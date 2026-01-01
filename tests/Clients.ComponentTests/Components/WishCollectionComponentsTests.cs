@@ -54,7 +54,7 @@ public class WishCollectionComponentsTests
         new() { Id = Guid.NewGuid(), Title = title, Kind = kind, IsDefault = isDefault, MediaType = mediaType };
 
     private static List<string> Tiles(IRenderedComponent<AddToCollectionDialog> cut) =>
-        [.. cut.FindAll(".collection-tile-title").Select(t => t.TextContent.Trim())];
+        [.. cut.FindAll(".collection-tile .k7-entity-row__title").Select(t => t.TextContent.Trim())];
 
     [Test]
     public void Picker_ShouldOfferOnlyTheWishCollectionsOfTheType_DefaultFirst_ForATitleOutsideTheCatalog()

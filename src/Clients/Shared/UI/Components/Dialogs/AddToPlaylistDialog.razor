@@ -20,15 +20,11 @@
             <div class="playlist-list">
                 @foreach (var playlist in _playlists)
                 {
-                    <div class="playlist-tile focusable" tabindex="0" role="button" @onclick="() => SelectPlaylist(playlist)">
-                        <K7Paper Elevation="2" Class="playlist-tile-paper">
-                            <K7Icon Icon="@Phosphor.Queue" Color="primary" />
-                            <div class="playlist-tile-info">
-                                <span class="playlist-tile-title">@playlist.Title</span>
-                                <span class="text-caption playlist-tile-count">@FormatItemCount(playlist)</span>
-                            </div>
-                        </K7Paper>
-                    </div>
+                    <K7EntityRow Title="@playlist.Title" Subtitle="@FormatItemCount(playlist)" Class="playlist-tile" OnClick="() => SelectPlaylist(playlist)">
+                        <Leading>
+                            <K7Icon Icon="@Phosphor.Queue" />
+                        </Leading>
+                    </K7EntityRow>
                 }
             </div>
             <hr class="k7-divider my-2" />
