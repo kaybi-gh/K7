@@ -17749,6 +17749,12 @@
               }
             ]
           },
+          "previewImageUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "itemCount": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -22024,6 +22030,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MetadataPictureDto"
+            }
+          },
+          "previewImageUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           },
           "itemCount": {

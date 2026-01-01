@@ -1,3 +1,4 @@
+using Bunit.TestDoubles;
 using K7.Clients.ComponentTests.Discovery;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
@@ -86,6 +87,17 @@ public class CollectionDetailPageTests
         Rows(cut)[0].Title.Should().Be("The Matrix");
         Rows(cut)[0].ReleaseDate.Should().Be(new DateOnly(1999, 1, 1));
         Rows(cut)[1].Media.Should().Be(media);
+    }
+
+    [Test]
+    public void Render_ShouldKeepTheCoverOfTheCollection_WhenItsEntriesAreNotListed()
+    {
+        using var ctx = CreateContext(Wishes() with { PreviewImageUrls = ["https://image.example/603.jpg"] });
+
+        var cut = ctx.Render<CollectionDetailPage>(p => p.Add(page => page.Id, _id.ToString()));
+
+        cut.WaitForAssertion(() => cut.FindComponents<Stub<K7CoverMosaic>>()[0].Instance.Parameters
+            .Get(c => c.ImageUrls).Should().Equal("https://image.example/603.jpg"));
     }
 
     [Test]

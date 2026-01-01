@@ -22,6 +22,16 @@ public static class CoverPreviewMappings
         public IReadOnlyList<MetadataPictureDto> ToPreviewPictureDtos() =>
             // A title the server does not have has no picture of the catalog: it is left out.
             GetPreviewPictures(collection.Items.OrderBy(i => i.Order).Where(i => i.Media is not null).Select(i => i.Media!));
+
+        /// <summary>The pictures of the first entries, with the provider's poster for a title the server does not have.</summary>
+        public IReadOnlyList<string> ToPreviewImageUrls() =>
+            [.. collection.Items
+                .OrderBy(i => i.Order)
+                .Select(i => (i.Media is null ? null : GetPrimaryPicture(i.Media)?.ToMetadataPictureDto().Uri?.OriginalString)
+                    ?? i.ExternalPosterUrl)
+                .Where(url => !string.IsNullOrEmpty(url))
+                .Cast<string>()
+                .Take(MaxPreviewCount)];
     }
 
     private static IReadOnlyList<MetadataPictureDto> GetPreviewPictures(IEnumerable<BaseMedia> medias)

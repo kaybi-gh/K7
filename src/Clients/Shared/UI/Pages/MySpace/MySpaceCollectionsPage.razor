@@ -110,6 +110,7 @@
                     <CoverContent>
                         <K7CoverMosaic CoverPicture="collection.CoverPicture"
                                        PreviewPictures="collection.PreviewPictures"
+                                       ImageUrls="collection.PreviewImageUrls"
                                        PlaceholderIcon="@placeholderIcon"
                                        PictureSize="MetadataPictureSize.Medium"
                                        Alt="@DisplayTitle(collection)"
@@ -134,6 +135,7 @@
                 <CoverContent>
                     <K7CoverMosaic CoverPicture="collection.CoverPicture"
                                    PreviewPictures="collection.PreviewPictures"
+                                   ImageUrls="collection.PreviewImageUrls"
                                    PlaceholderIcon="@placeholderIcon"
                                    PictureSize="MetadataPictureSize.Medium"
                                    Alt="@DisplayTitle(collection)"
@@ -175,6 +177,7 @@
                     <div class="library-table-title">
                         <LibraryItemCoverThumb CoverPicture="collection.CoverPicture"
                                                 PreviewPictures="collection.PreviewPictures"
+                                                ImageUrls="collection.PreviewImageUrls"
                                                 PreferPreviewWhenEmpty="@(collection.ItemCount == 0)"
                                                 PlaceholderIcon="@CollectionDisplay.Icon(collection.Kind, collection.IsDynamic)"
                                                 Alt="@DisplayTitle(collection)" />
@@ -225,6 +228,7 @@
                     </span>
                     <LibraryItemCoverThumb CoverPicture="collection.CoverPicture"
                                             PreviewPictures="collection.PreviewPictures"
+                                            ImageUrls="collection.PreviewImageUrls"
                                             PreferPreviewWhenEmpty="@(collection.ItemCount == 0)"
                                             PlaceholderIcon="@CollectionDisplay.Icon(collection.Kind, collection.IsDynamic)"
                                             Alt="@DisplayTitle(collection)" />
@@ -239,6 +243,7 @@
                 <a href="@GetCollectionHref(item)" class="library-list-item focusable">
                     <LibraryItemCoverThumb CoverPicture="collection.CoverPicture"
                                             PreviewPictures="collection.PreviewPictures"
+                                            ImageUrls="collection.PreviewImageUrls"
                                             PreferPreviewWhenEmpty="@(collection.ItemCount == 0)"
                                             PlaceholderIcon="@CollectionDisplay.Icon(collection.Kind, collection.IsDynamic)"
                                             Alt="@DisplayTitle(collection)" />

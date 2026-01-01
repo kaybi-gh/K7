@@ -5,6 +5,7 @@
 <div class="library-item-cover-thumb @Class">
     <K7CoverMosaic CoverPicture="CoverPicture"
                     PreviewPictures="PreviewPictures"
+                    ImageUrls="ImageUrls"
                     PreferPreviewWhenEmpty="PreferPreviewWhenEmpty"
                     PlaceholderIcon="@PlaceholderIcon"
                     PictureSize="PictureSize"
@@ -14,6 +15,7 @@
 @code {
     [Parameter] public MetadataPictureDto? CoverPicture { get; set; }
     [Parameter] public IReadOnlyList<MetadataPictureDto> PreviewPictures { get; set; } = [];
+    [Parameter] public IReadOnlyList<string>? ImageUrls { get; set; }
     [Parameter] public bool PreferPreviewWhenEmpty { get; set; }
     [Parameter] public string PlaceholderIcon { get; set; } = Phosphor.Image;
     [Parameter] public MetadataPictureSize PictureSize { get; set; } = MetadataPictureSize.Small;

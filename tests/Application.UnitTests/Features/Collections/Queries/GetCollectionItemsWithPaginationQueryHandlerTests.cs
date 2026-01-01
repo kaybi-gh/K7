@@ -1,6 +1,8 @@
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Common.Mappings;
 using K7.Server.Application.Common.Models;
 using K7.Server.Application.Common.Services;
+using K7.Server.Application.Features.Collections.Queries.GetCollection;
 using K7.Server.Application.Features.Collections.Queries.GetCollectionItems;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Features.MediaRequests.Services;
@@ -103,6 +105,45 @@ public class GetCollectionItemsWithPaginationQueryHandlerTests
     {
         _context.Dispose();
         _connection.Dispose();
+    }
+
+    private Guid SeedTrackWithAlbumCover()
+    {
+        var album = new MusicAlbum { Id = Guid.NewGuid(), Title = "Discovery" };
+        album.Pictures.Add(new MetadataPicture { Id = Guid.NewGuid(), Type = MetadataPictureType.Cover, LocalPath = "cover.jpg" });
+        var track = new MusicTrack { Id = Guid.NewGuid(), Title = "One More Time", Album = album, AlbumId = album.Id };
+        _context.Medias.AddRange(album, track);
+
+        var collectionId = Guid.NewGuid();
+        _context.Collections.Add(new Collection { Id = collectionId, Title = "Tracks", UserId = _userId });
+        _context.CollectionItems.Add(new CollectionItem { Id = Guid.NewGuid(), CollectionId = collectionId, MediaId = track.Id });
+        _context.SaveChanges();
+        _context.ChangeTracker.Clear();
+        return collectionId;
+    }
+
+    [Test]
+    public async Task Handle_ShouldGiveATrackTheCoverOfItsAlbum()
+    {
+        var collectionId = SeedTrackWithAlbumCover();
+
+        var result = await _handler.Handle(
+            new GetCollectionItemsWithPaginationQuery { CollectionId = collectionId, PageNumber = 1, PageSize = 50, IncludeUnavailable = true },
+            CancellationToken.None);
+
+        result.Items.Should().ContainSingle()
+            .Which.Media!.ToLiteMediaDto().Pictures.Should().ContainSingle(p => p.Type == MetadataPictureType.Cover);
+    }
+
+    [Test]
+    public async Task GetCollection_ShouldGiveThePicturesOfItsFirstEntries()
+    {
+        var collectionId = SeedTrackWithAlbumCover();
+
+        var result = await new GetCollectionQueryHandler(_context, _currentUser)
+            .Handle(new GetCollectionQuery(collectionId), CancellationToken.None);
+
+        result.ToCollectionDto().PreviewImageUrls.Should().ContainSingle();
     }
 
     [Test]

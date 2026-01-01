@@ -338,12 +338,7 @@
     border-radius: inherit;
 }
 
-/* A real background: the title stands at the bottom of it, over a scrim, and the cover has no
-   place beside it, except in the banner. */
-.list-page--backdrop:not(.list-page--banner) .list-page-cover {
-    display: none;
-}
-
+/* A real background: the cover and the title stand at the bottom of it, over a scrim. */
 .list-page--backdrop {
     --list-cover: 220px;
 }
@@ -372,6 +367,18 @@
     inset: 0;
     background:
         linear-gradient(to right, color-mix(in srgb, var(--color-bg) 82%, transparent) 0%, transparent 62%),
+        linear-gradient(to top, color-mix(in srgb, var(--color-bg) 60%, transparent) 0%, transparent 60%);
+}
+
+/* Beside a cover the title starts further right: the scrim goes as far as it does. */
+.list-page-header:has(.list-page-cover) > .list-page-backdrop::after {
+    background:
+        linear-gradient(
+            to right,
+            color-mix(in srgb, var(--color-bg) 82%, transparent) 0%,
+            color-mix(in srgb, var(--color-bg) 68%, transparent) 36%,
+            transparent 82%
+        ),
         linear-gradient(to top, color-mix(in srgb, var(--color-bg) 60%, transparent) 0%, transparent 60%);
 }
 
@@ -907,6 +914,11 @@ html.platform-tv .list-page-skeleton-button {
     .list-page--backdrop {
         --list-phone-picture: 56vw;
         --list-phone-title: calc(var(--list-phone-picture) + var(--space-4));
+    }
+
+    /* The picture takes the place of the cover, above the title. */
+    .list-page--backdrop:not(.list-page--banner) .list-page-cover {
+        display: none;
     }
 
     .list-page--backdrop .list-page-info {

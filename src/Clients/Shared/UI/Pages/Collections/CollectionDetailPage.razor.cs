@@ -274,6 +274,17 @@ public partial class CollectionDetailPage
             .SelectMany(r => GetItemPreviewUrls(r))
             .Take(4)
             .ToList();
+
+        // Entries the page does not list (unavailable, hidden) still make the cover, as in the list of collections.
+        if (_headerPreviewUrls.Count == 0 && _collection is { ItemCount: > 0 })
+        {
+            _headerPreviewUrls = _collection.PreviewImageUrls
+                .Select(url => MediaPictureUrlHelper.ToDisplayUrl(
+                    ApiClient, MediaPictureUrlHelper.WithPictureSize(url, nameof(MetadataPictureSize.Small))))
+                .OfType<string>()
+                .ToList();
+        }
+
         _backdropUrl = _browseRows
             .Select(row => row.Media?.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Backdrop))
             .Select(picture => MetadataPictureDisplayHelper.ResolveAdaptiveBackdropUrls(picture, ApiClient).DisplayUrl)

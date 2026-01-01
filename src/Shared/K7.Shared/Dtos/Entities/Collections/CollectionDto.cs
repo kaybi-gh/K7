@@ -30,6 +30,12 @@ public sealed record CollectionDto
     public bool OrderDescending { get; init; }
     public DateTimeOffset? LastEvaluatedAt { get; init; }
     public MetadataPictureDto? CoverPicture { get; init; }
+
+    /// <summary>
+    /// The pictures of the first entries, in their order: a picture of the catalog, or the poster
+    /// of the provider for a title the server does not have.
+    /// </summary>
+    public IReadOnlyList<string> PreviewImageUrls { get; init; } = [];
     public int ItemCount { get; init; }
     public DateTimeOffset Created { get; init; }
     public DateTimeOffset LastModified { get; init; }

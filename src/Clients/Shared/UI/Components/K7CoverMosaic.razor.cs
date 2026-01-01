@@ -56,7 +56,8 @@ public partial class K7CoverMosaic
         if (ImageUrls is { Count: > 0 })
         {
             return ImageUrls
-                .Select(url => MediaPictureUrlHelper.ToDisplayUrl(ApiClient, url))
+                .Select(url => MediaPictureUrlHelper.ToDisplayUrl(
+                    ApiClient, MediaPictureUrlHelper.WithPictureSize(url, PictureSize.ToString())))
                 .Where(url => !string.IsNullOrEmpty(url))
                 .Cast<string>()
                 .Take(4)

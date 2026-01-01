@@ -30,6 +30,7 @@ public static class CollectionMappings
             OrderDescending = domain.OrderDescending,
             LastEvaluatedAt = domain.LastEvaluatedAt,
             CoverPicture = domain.CoverPicture?.ToMetadataPictureDto(),
+            PreviewImageUrls = domain.ToPreviewImageUrls(),
             ItemCount = domain.Items.Count,
             Created = domain.Created,
             LastModified = domain.LastModified
@@ -50,6 +51,7 @@ public static class CollectionMappings
             IsHidden = domain.IsHidden,
             CoverPicture = domain.CoverPicture?.ToMetadataPictureDto(),
             PreviewPictures = domain.ToPreviewPictureDtos(),
+            PreviewImageUrls = domain.ToPreviewImageUrls(),
             ItemCount = domain.Items.Count,
             Created = domain.Created,
             LastModified = domain.LastModified

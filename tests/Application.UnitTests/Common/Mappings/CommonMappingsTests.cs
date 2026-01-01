@@ -1,6 +1,7 @@
 using K7.Server.Application.Common.Mappings;
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Collections;
+using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Entities.Playlists;
 using K7.Server.Domain.Entities.Restrictions;
 using K7.Server.Domain.Entities.Users;
@@ -51,6 +52,24 @@ public class CommonMappingsTests
 
         dto.VisibilityScope.Should().Be(VisibilityScope.Federation);
         dto.IsPublic.Should().BeTrue();
+    }
+
+    [Test]
+    public void ToLiteCollectionDto_ShouldPreviewTheTitlesTheServerDoesNotHave_InTheirOrder()
+    {
+        var movie = new Movie { Id = Guid.NewGuid(), Title = "Dune" };
+        var poster = new MetadataPicture { Id = Guid.NewGuid(), Type = MetadataPictureType.Poster, LocalPath = "poster.jpg" };
+        movie.Pictures.Add(poster);
+        var collection = new Collection { Id = Guid.NewGuid(), Title = "Wishes", Kind = CollectionKind.Wishes };
+        collection.Items.Add(new CollectionItem { Order = 2, Media = movie });
+        collection.Items.Add(new CollectionItem { Order = 1, ExternalId = "603", ExternalPosterUrl = "https://image.example/603.jpg" });
+        collection.Items.Add(new CollectionItem { Order = 0, ExternalId = "604" });
+
+        var urls = collection.ToLiteCollectionDto().PreviewImageUrls;
+
+        urls.Should().HaveCount(2, "an entry without a picture is left out");
+        urls[0].Should().Be("https://image.example/603.jpg");
+        urls[1].Should().Contain(poster.Id.ToString());
     }
 
     [Test]
