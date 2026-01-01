@@ -42,8 +42,8 @@ Albums, playlists et collections :
 
 | Réglage | Valeurs |
 |---|---|
-| **Style** de l'en-tête | Simple, image fondue, image coupée nette ou bannière. Une collection n'a pas le style simple |
-| **Fond de la page** | Thème, couleur du visuel ou visuel flouté |
+| **Style** de l'en-tête | Simple, image fondue (par défaut), image coupée nette ou bannière. Une collection n'a pas le style simple |
+| **Fond de la page** | Thème, couleur du visuel (par défaut) ou visuel flouté |
 | **Vue** d'une collection | Grille (affiches ou images paysage), liste ou tableau |
 
 ## Cartes

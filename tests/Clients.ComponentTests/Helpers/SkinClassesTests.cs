@@ -227,9 +227,9 @@ public class SkinClassesTests
         SkinClasses.ListPage(settings, DeviceType.Desktop, MediaPageKind.Season).Should().Be(expected);
     }
 
-    [TestCase(MediaPageBackground.Wash, "list-page--simple list-page--tinted")]
-    [TestCase(MediaPageBackground.Theme, "list-page--simple")]
-    [TestCase(MediaPageBackground.Blur, "list-page--simple list-page--blurred")]
+    [TestCase(MediaPageBackground.Wash, "list-page--fade list-page--tinted")]
+    [TestCase(MediaPageBackground.Theme, "list-page--fade")]
+    [TestCase(MediaPageBackground.Blur, "list-page--fade list-page--blurred")]
     public void ListPage_ShouldNameTheBackground(MediaPageBackground background, string expected)
     {
         var skin = MediaPageSkinDto.BuiltIn(MediaPageKind.Album);

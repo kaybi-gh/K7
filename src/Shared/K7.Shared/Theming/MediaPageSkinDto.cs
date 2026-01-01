@@ -50,7 +50,7 @@ public sealed record MediaPageSkinDto
 
     /// <summary>What a page that <see cref="StandsAlone"/> shows until it is set up.</summary>
     public static MediaPageSkinDto BuiltIn(MediaPageKind kind) =>
-        new() { Hero = kind is MediaPageKind.Collection ? MediaHeroStyle.Fade : MediaHeroStyle.Simple };
+        new() { Hero = MediaHeroStyle.Fade };
 
     /// <summary>The rows of a kind of page, in the order the page shows them.</summary>
     public static IReadOnlyList<MediaPageRows> RowsOf(MediaPageKind kind) => kind switch

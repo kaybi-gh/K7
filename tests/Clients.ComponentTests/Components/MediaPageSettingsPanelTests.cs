@@ -49,7 +49,7 @@ public class MediaPageSettingsPanelTests
 
         Shown.PageSkin(MediaPageKind.Movie).Hero.Should().Be(MediaHeroStyle.Cut);
         Shown.PageSkin(MediaPageKind.Series).Hero.Should().Be(MediaHeroStyle.Banner);
-        Shown.PageSkin(MediaPageKind.Album).Hero.Should().Be(MediaHeroStyle.Simple);
+        Shown.PageSkin(MediaPageKind.Album).Hero.Should().Be(MediaHeroStyle.Fade);
     }
 
     [Test]

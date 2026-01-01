@@ -170,7 +170,7 @@ public class MediaPageViewsTests
         ctx.Services.GetRequiredService<ISpatialNavService>().Received(1).FocusFirstAsync(FocusTarget);
     }
 
-    [TestCase(MediaPageKind.Album, "list-page--simple")]
+    [TestCase(MediaPageKind.Album, "list-page--fade")]
     [TestCase(MediaPageKind.Collection, "list-page--fade")]
     public void ListView_ShouldTakeTheBuiltInHeaderOfItsKind_WhenNothingIsSet(MediaPageKind kind, string expected)
     {

@@ -40,8 +40,8 @@ Albums, playlists and collections:
 
 | Setting | Values |
 |---|---|
-| **Style** of the header | Simple, faded picture, clean cut or banner. A collection has no simple style |
-| **Page background** | Theme, color of the cover or blurred cover |
+| **Style** of the header | Simple, faded picture (the default), clean cut or banner. A collection has no simple style |
+| **Page background** | Theme, color of the cover (the default) or blurred cover |
 | **View** of a collection | Grid (posters or landscape pictures), list or table |
 
 ## Cards
