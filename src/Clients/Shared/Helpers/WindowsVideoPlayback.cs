@@ -7,14 +7,20 @@ namespace K7.Clients.Shared.Helpers;
 public static class WindowsVideoPlayback
 {
     /// <summary>
-    /// True when the current stream should decode in the WebView Video.js (HLS transcode).
+    /// True when this host should decode HLS in the WebView Video.js element.
+    /// Android, iOS, and Mac play HLS in ExoPlayer or AVPlayer and must not mount that element.
     /// </summary>
     public static bool ShouldUseWebVideoPlayer(string? mimeType, string? url) =>
-        StreamingSourceKind.IsHls(mimeType, url);
+        StreamingSourceKind.IsHls(mimeType, url) && DecodesHlsInWebView;
 
     /// <summary>
     /// True when the current stream should decode in LibVLC (muxed direct-stream / local file).
     /// </summary>
     public static bool ShouldUseLibVlc(string? mimeType, string? url) =>
-        !string.IsNullOrEmpty(url) && !ShouldUseWebVideoPlayer(mimeType, url);
+        !string.IsNullOrEmpty(url) && !StreamingSourceKind.IsHls(mimeType, url);
+
+    private static bool DecodesHlsInWebView =>
+        !OperatingSystem.IsAndroid()
+        && !OperatingSystem.IsIOS()
+        && !OperatingSystem.IsMacCatalyst();
 }

@@ -12,7 +12,7 @@ How first-party clients play video, and why the MAUI hosts differ by platform.
 | Linux (GTK4, experimental) | Direct Play + offline: **LibVLC 4** (vmem frames into a `Gtk.Picture`). HLS transcode: **Video.js** (WebKitGTK) | Native XAML chrome for both, like Windows: the WebKitGTK view paints Video.js under the overlay and loses pointer targeting (`SetCanTarget(false)`). Music: audioplayer.js through a loopback auth proxy |
 | Web (WASM) | Video.js | Blazor `VideoPlayerControlsOverlay` |
 
-Browse / library UI stays Blazor Hybrid. On Android/iOS, when `IPlayerService.IsVisible` is true, MAUI hides the BlazorWebView and shows the native decode surface + XAML chrome. **Windows and Linux** hide the WebView for LibVLC Direct Play / local files. HLS transcode keeps the WebView visible under the same native chrome (Video.js video element only, no Blazor HUD). Web WASM keeps Video.js + Blazor controls. Control plane remains [`IPlayerService`](../../src/Clients/Shared/Interfaces/IPlayerService.cs).
+Browse / library UI stays Blazor Hybrid. On Android/iOS, when `IPlayerService.IsVisible` is true, MAUI hides the BlazorWebView and shows the native decode surface + XAML chrome. Android, iOS, and Mac do not mount a Video.js `<video>` for HLS. That element is only for Windows, Linux, and the browser. Leaving it in the Android WebView paints its play artwork once the native surface closes. **Windows and Linux** hide the WebView for LibVLC Direct Play / local files. HLS transcode keeps the WebView visible under the same native chrome (Video.js video element only, no Blazor HUD). Web WASM keeps Video.js + Blazor controls. Control plane remains [`IPlayerService`](../../src/Clients/Shared/Interfaces/IPlayerService.cs).
 
 ## Picture in picture
 
@@ -46,8 +46,12 @@ set, so a surface destroyed on close is never given back unless the player is nu
 set again. Do that only before Prepare. Doing it after Prepare (or calling
 `clearVideoSurface` on stop) leaves audio with no video output and the startup veil waits
 forever. Delayed placeholder `GONE` posts after close are ignored once video is visible
-again, so a quick HLS reopen cannot hide the new surface. `exo_error_message` and
-`exo_artwork` are forced `GONE`. HDMI tunneling stays **off** on every device, including Amlogic TV boxes
+again, so a quick HLS reopen cannot hide the new surface. `exo_error_message`, `exo_artwork`, and `exo_image` are forced `GONE` and their
+drawables cleared. `setUseArtwork(false)` is never called: Media3 maps it to artwork
+mode FIT, which is what stretches the idle placeholder. Artwork mode stays OFF.
+Flatten hides every non-surface child, including the controller. A late idle event
+repeats that hide. The surface stays in the tree and is only set `GONE` with the
+`PlayerView`. HDMI tunneling stays **off** on every device, including Amlogic TV boxes
 (Nokia Streaming Box 8000). Tunneling plus EAC3 Direct Play can throw ExoPlayer
 `ERROR_CODE_FAILED_RUNTIME_CHECK` (1004) at t=0 depending on HDMI sink and firmware, so two
 identical boxes can disagree. NVIDIA Shield already needed tunneling off (Media3 hitch on Tegra).
