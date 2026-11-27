@@ -1,5 +1,6 @@
 using System.Timers;
 using K7.Clients.MAUI.Playback;
+using K7.Clients.MAUI.Services;
 using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
@@ -44,6 +45,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     private readonly K7HubClient? _hubClient;
     private readonly IRemoteControlService? _remoteControl;
     private readonly RemotePlaybackLauncher? _remotePlayback;
+    private readonly IPictureInPictureService? _pip;
 
     private readonly Grid _chrome = new();
     private readonly BoxView _chromeGradient = new() { InputTransparent = true };
@@ -116,6 +118,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     private readonly Button _settingsButton = new();
     private readonly Button _castButton = new();
     private readonly Button _syncPlayButton = new();
+    private readonly Button _pipButton = new();
     private readonly Button _fullscreenButton = new();
     private readonly Button _skipSegmentButton = new();
     private readonly Border _skipSegmentFocusRing = new()
@@ -205,7 +208,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         IRemoteControlService? remoteControl = null,
         RemotePlaybackLauncher? remotePlayback = null,
         InactivityPromptTracker? inactivityTracker = null,
-        ThemeService? theme = null)
+        ThemeService? theme = null,
+        IPictureInPictureService? pictureInPicture = null)
     {
         _player = player;
         _theme = theme;
@@ -225,6 +229,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         _hubClient = hubClient;
         _remoteControl = remoteControl;
         _remotePlayback = remotePlayback;
+        _pip = pictureInPicture;
         _seekBar = new NativeSeekBar { Player = player, HorizontalOptions = LayoutOptions.Fill };
         _settings = new NativePlaybackSettingsPanel(player)
         {
@@ -241,6 +246,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         SafeAreaEdges = SafeAreaEdges.None;
 
         BuildLayout();
+        if (_pip is not null)
+            _pip.IsActiveChanged += OnPictureInPictureActiveChanged;
         WireEvents();
         InitializePlaybackStats();
 #if ANDROID
@@ -258,7 +265,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     }
 
     public bool IsChromeVisible =>
-        !_inputModalActive
+        _pip?.IsActive != true
+        && !_inputModalActive
         && (_showChrome || _settings.IsOpen || _volumeOpen || _seekScrubbing || _castPanelOpen || _syncPlayPanelOpen);
 
     private bool IsSkipSegmentOffered =>
@@ -1334,6 +1342,13 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         _syncPlayButton.Clicked += (_, _) => ToggleSyncPlayPanel();
         right.Children.Add(_syncPlayButton);
 
+        _pipButton.Text = NativePlayerGlyphs.PictureInPicture;
+        StyleTransportButton(_pipButton);
+        _pipButton.IsVisible = false;
+        SemanticProperties.SetDescription(_pipButton, NativeStrings.PictureInPicture);
+        _pipButton.Clicked += (_, _) => TogglePictureInPicture();
+        right.Children.Add(_pipButton);
+
         _fullscreenButton.Text = NativePlayerGlyphs.FullscreenEnter;
         StyleTransportButton(_fullscreenButton);
         _fullscreenButton.Clicked += (_, _) => ToggleFullscreen();
@@ -1865,6 +1880,9 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         if (_inputModalActive || IsNextEpisodeVisible)
             return;
 
+        if (_pip?.IsActive == true)
+            return;
+
         if (_settings.IsOpen)
         {
             _settings.Close();
@@ -1887,6 +1905,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     {
         // System volume on TV / phone / tablet - hide in-app volume control.
         _volumeButton.IsVisible = IsDesktopLike();
+        _pipButton.IsVisible = _pip?.IsSupported == true;
         _fullscreenButton.IsVisible = IsDesktopLike();
         _castButton.IsVisible = HasAnyCastOrRemoteDevice();
         _syncPlayButton.IsVisible = _syncPlay?.IsInGroup == true;
@@ -2260,6 +2279,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         _volumeButton.BackgroundColor = Colors.Transparent;
         _settingsButton.BackgroundColor = Colors.Transparent;
         _fullscreenButton.BackgroundColor = Colors.Transparent;
+        _pipButton.BackgroundColor = Colors.Transparent;
         _castButton.BackgroundColor = Colors.Transparent;
         _syncPlayButton.BackgroundColor = Colors.Transparent;
         _seekBarFocusRing.Stroke = Colors.Transparent;
@@ -2364,6 +2384,36 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         else
             _player.Mute();
         UpdateTransport();
+        ResetHideTimer();
+    }
+
+    private void OnPictureInPictureActiveChanged(bool active) =>
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            if (active)
+            {
+                if (_settings.IsOpen)
+                    _settings.Close();
+                SetVolumeOpen(false);
+                SetCastPanelOpen(false);
+                SetSyncPlayPanelOpen(false);
+            }
+
+            UpdateChromeVisibility();
+            if (!active && IsVisible)
+                ShowChrome();
+        });
+
+    private void TogglePictureInPicture()
+    {
+        if (_pip is null || !_pip.IsSupported)
+            return;
+
+        if (_pip.IsActive)
+            _pip.TryExit();
+        else
+            _pip.TryEnter();
+
         ResetHideTimer();
     }
 

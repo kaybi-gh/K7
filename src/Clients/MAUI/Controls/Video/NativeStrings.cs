@@ -44,6 +44,10 @@ internal static class NativeStrings
     public static string RemoteDevices => IsFrench ? "Appareils distants" : "Remote devices";
     public static string SearchingForDevices => IsFrench ? "Recherche d'appareils..." : "Searching for devices...";
 
+    public static string Play => IsFrench ? "Lecture" : "Play";
+    public static string Pause => IsFrench ? "Pause" : "Pause";
+    public static string PictureInPicture => IsFrench ? "Image dans l'image" : "Picture in picture";
+
     public static string Back => IsFrench ? "Retour" : "Back";
     public static string Close => IsFrench ? "Fermer" : "Close";
     public static string PlaybackSettings => IsFrench ? "Paramètres de lecture" : "Playback settings";

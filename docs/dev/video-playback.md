@@ -14,6 +14,15 @@ How first-party clients play video, and why the MAUI hosts differ by platform.
 
 Browse / library UI stays Blazor Hybrid. On Android/iOS, when `IPlayerService.IsVisible` is true, MAUI hides the BlazorWebView and shows the native decode surface + XAML chrome. **Windows and Linux** hide the WebView for LibVLC Direct Play / local files. HLS transcode keeps the WebView visible under the same native chrome (Video.js video element only, no Blazor HUD). Web WASM keeps Video.js + Blazor controls. Control plane remains [`IPlayerService`](../../src/Clients/Shared/Interfaces/IPlayerService.cs).
 
+## Picture in picture
+
+The native chrome shows a picture-in-picture button while a video session is open on Android, iOS, and Mac Catalyst. Android TV hides it. Windows and Linux have no button: a compact app window is not system picture-in-picture, and GTK4 cannot pin a window above others. The web player keeps the browser's own picture-in-picture control.
+
+| Host | Behavior |
+|---|---|
+| Android phone and tablet | System picture-in-picture (`supportsPictureInPicture`, API 26+). Home while video is playing enters it on Android 12+ via `SetAutoEnterEnabled`. Older releases use `OnUserLeaveHint`. The small window keeps ExoPlayer, including its subtitle view, and offers play/pause. Chrome hides until the window expands. Closing the player brings the activity back. |
+| iOS and Mac Catalyst | `AVPictureInPictureController` on the MediaElement `AVPlayerViewController`. Leaving the app can start it automatically. Text cues drawn by the XAML sidecar stay in the app window, so they do not follow the system picture. |
+
 [`WindowsVideoPlayback`](../../src/Clients/Shared/Helpers/WindowsVideoPlayback.cs) routes by URL: `ShouldUseLibVlc` for muxed `/direct-stream` and `file://`. `ShouldUseWebVideoPlayer` for HLS (`manifest.m3u8`). Windows **audio** still uses WebView2 (`WindowsAudioPlayback.UsesWebAudioPlayer`).
 
 Android video (muxed `/direct-stream`, HLS remux/encode, and offline `file://` downloads) uses

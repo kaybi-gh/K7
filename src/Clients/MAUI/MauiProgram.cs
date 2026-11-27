@@ -269,6 +269,13 @@ public static partial class MauiProgram
         builder.Services.AddSingleton<IVolumeService, VolumeService>();
         builder.Services.AddSingleton<IStreamUriService, StreamUriService>();
         builder.Services.AddSingleton<IPlayerService, PlayerService>();
+#if ANDROID
+        builder.Services.AddSingleton<K7.Clients.MAUI.Services.IPictureInPictureService, Platforms.Android.AndroidPictureInPictureService>();
+#elif IOS || MACCATALYST
+        builder.Services.AddSingleton<K7.Clients.MAUI.Services.IPictureInPictureService, K7.Clients.MAUI.Services.ApplePictureInPictureService>();
+#else
+        builder.Services.AddSingleton<K7.Clients.MAUI.Services.IPictureInPictureService, K7.Clients.MAUI.Services.UnsupportedPictureInPictureService>();
+#endif
         builder.Services.AddSingleton<IAudioPlayerService, AudioPlayerService>();
 #if ANDROID
         // Theme songs stream through the WebView interception (BlazorPage.OnWebResourceRequested).

@@ -204,6 +204,7 @@ public partial class BlazorPage : ContentPage
         {
             if (attachToTree && !RootGrid.Children.Contains(_nativePlayer))
                 RootGrid.Children.Insert(0, _nativePlayer);
+            Services.PictureInPicturePlayers.Attach(_nativePlayer);
             return;
         }
 
@@ -225,6 +226,8 @@ public partial class BlazorPage : ContentPage
 
         if (attachToTree)
             RootGrid.Children.Insert(0, _nativePlayer);
+
+        Services.PictureInPicturePlayers.Attach(_nativePlayer);
     }
 
 #if MACCATALYST

@@ -1,6 +1,7 @@
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
+using Android.Content.Res;
 using Android.OS;
 using Android.Views;
 using AndroidX.Core.View;
@@ -10,7 +11,7 @@ using K7.Clients.Shared.Helpers;
 
 namespace K7.Clients.MAUI;
 
-[Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, ResizeableActivity = true, LaunchMode = LaunchMode.SingleTask, ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
+[Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, ResizeableActivity = true, SupportsPictureInPicture = true, LaunchMode = LaunchMode.SingleTask, ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
 [IntentFilter([Android.Content.Intent.ActionMain], Categories = [Android.Content.Intent.CategoryLeanbackLauncher])]
 public class MainActivity : MauiAppCompatActivity
 {
@@ -21,6 +22,7 @@ public class MainActivity : MauiAppCompatActivity
     private bool _mediaLibraryStarted;
     private bool _mediaLibraryWarm;
     private CancellationTokenSource? _mediaLibraryStartCts;
+    private BroadcastReceiver? _pipReceiver;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -57,6 +59,8 @@ public class MainActivity : MauiAppCompatActivity
         {
             RequestPermissions([Android.Manifest.Permission.PostNotifications], requestCode: 0);
         }
+
+        RegisterPipReceiver();
 
         // Media3/ExoPlayer init and the service's DI graph are heavy. Start the service only
         // after the first Blazor paint plus an idle delay: at StartPageSet it landed on the
@@ -255,6 +259,28 @@ public class MainActivity : MauiAppCompatActivity
 
     private BlazorPage? GetBlazorPage() => AndroidBlazorHost.PageFor(this);
 
+    protected override void OnUserLeaveHint()
+    {
+        AndroidPictureInPicture.Current?.OnUserLeaveHint();
+        base.OnUserLeaveHint();
+    }
+
+    public override void OnPictureInPictureModeChanged(bool isInPictureInPictureMode, Configuration? newConfig)
+    {
+        base.OnPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+        AndroidPictureInPicture.Current?.OnModeChanged(isInPictureInPictureMode);
+    }
+
+    private void RegisterPipReceiver()
+    {
+        _pipReceiver = new PipPlayPauseReceiver();
+        var filter = new IntentFilter(AndroidPictureInPicture.PlayPauseAction);
+        if (OperatingSystem.IsAndroidVersionAtLeast(33))
+            RegisterReceiver(_pipReceiver, filter, ReceiverFlags.NotExported);
+        else
+            RegisterReceiver(_pipReceiver, filter);
+    }
+
     protected override void OnPause()
     {
         _selectDownTime = 0;
@@ -281,9 +307,24 @@ public class MainActivity : MauiAppCompatActivity
 
     protected override void OnDestroy()
     {
+        if (_pipReceiver is not null)
+        {
+            UnregisterReceiver(_pipReceiver);
+            _pipReceiver = null;
+        }
+
         _mediaLibraryStartCts?.Cancel();
         _mediaLibraryStartCts = null;
         AndroidStartupLottieOverlay.Dismiss();
         base.OnDestroy();
+    }
+}
+
+internal sealed class PipPlayPauseReceiver : BroadcastReceiver
+{
+    public override void OnReceive(Context? context, Intent? intent)
+    {
+        if (intent?.Action == AndroidPictureInPicture.PlayPauseAction)
+            AndroidPictureInPicture.TogglePlayback();
     }
 }
