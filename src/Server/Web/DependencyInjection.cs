@@ -148,6 +148,7 @@ public static class DependencyInjection
         services.AddSingleton<IUserCustomNavNotifier, UserCustomNavNotifier>();
         services.AddSingleton<IUserAppearanceNotifier, UserAppearanceNotifier>();
         services.AddSingleton<IUserHomeLayoutNotifier, UserHomeLayoutNotifier>();
+        services.AddSingleton<LibraryEventSender>();
         services.AddSingleton<MediaNotificationBatcher>();
         services.AddSingleton<ILibraryNotifier, LibraryNotifier>();
         services.AddSingleton<IBackgroundTaskNotifier, BackgroundTaskNotifier>();

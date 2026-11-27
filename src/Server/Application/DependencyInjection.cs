@@ -58,6 +58,7 @@ public static class DependencyInjection
         services.AddScoped<IMediaShareManager, MediaShareManager>();
         services.AddScoped<IShareSessionValidator, ShareSessionValidator>();
         services.AddScoped<IMediaLibraryAvailabilityService, MediaLibraryAvailabilityService>();
+        services.AddScoped<ILibraryNotificationAudience, LibraryNotificationAudience>();
 
         services.AddMediatR(cfg =>
         {
