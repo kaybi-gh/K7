@@ -131,6 +131,11 @@
 
             window.K7 = window.K7 || {};
 
+            // windowsStreamFetch.js is deferred. MainLayout registers on first render.
+            K7.initWindowsStreamFetchBridge = function (dotNetRef) {
+                K7._windowsStreamFetchRef = dotNetRef;
+            };
+
             // Stub until playbackAssets.js loads - players call ensurePlaybackAssets.
             K7.ensurePlaybackAssets = function () {
                 if (K7._playbackAssetsBootstrap)

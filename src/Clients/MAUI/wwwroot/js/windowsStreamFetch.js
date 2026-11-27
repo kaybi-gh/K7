@@ -1,4 +1,4 @@
-// Windows MAUI only: Video.js VHS xhr bridge via C# HttpClient.
+// Windows MAUI only: hls.js XMLHttpRequest bridge via C# HttpClient.
 // Loaded from MAUI wwwroot; no-ops until K7.initWindowsStreamFetchBridge is called.
 (function () {
     'use strict';
@@ -15,12 +15,6 @@
             || (url.indexOf('/subtitles/') !== -1 && url.indexOf('.vtt') !== -1);
     }
 
-    function getVhsModule() {
-        if (!window.videojs)
-            return null;
-
-        return videojs.Vhs || videojs.VHS || null;
-    }
 
     function wantsTextXhrBody(responseType, contentType, uri) {
         if (responseType === 'arraybuffer' || responseType === 'blob')
@@ -86,225 +80,90 @@
         return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
     }
 
-    function buildBridgeXhrResponse(options, uri, statusCode, contentType, body, request) {
-        return {
-            body: body,
-            statusCode: statusCode,
-            method: options.method || 'GET',
-            headers: {
-                'content-type': contentType || 'application/octet-stream'
-            },
-            uri: uri,
-            url: uri,
-            rawRequest: request
-        };
-    }
 
-    function createBridgeXhrRequest(options) {
-        const uri = options.uri || options.url;
-        const responseType = options.responseType || '';
-        const listeners = {};
-
-        const request = {
-            uri: uri,
-            url: uri,
-            method: options.method || 'GET',
-            responseType: responseType,
-            requestType: options.requestType || '',
-            readyState: 0,
-            status: 0,
-            response: null,
-            responseText: '',
-            aborted: false,
-            requestTime: Date.now(),
-            addEventListener: function (type, listener) {
-                if (!listeners[type])
-                    listeners[type] = [];
-
-                listeners[type].push(listener);
-            },
-            removeEventListener: function (type, listener) {
-                if (!listeners[type])
-                    return;
-
-                listeners[type] = listeners[type].filter(function (fn) {
-                    return fn !== listener;
-                });
-            },
-            dispatchEvent: function (type, event) {
-                const evt = event || {};
-                if (!evt.target)
-                    evt.target = request;
-
-                (listeners[type] || []).forEach(function (fn) {
-                    fn(evt);
-                });
-
-                const propertyHandler = request['on' + type];
-                if (typeof propertyHandler === 'function')
-                    propertyHandler.call(request, evt);
-            },
-            abort: function () {
-                if (request.aborted)
-                    return;
-
-                request.aborted = true;
-                request.readyState = 4;
-                request.dispatchEvent('abort', { target: request });
-                request.dispatchEvent('loadend', { target: request });
-            }
-        };
-
-        if (typeof options.beforeSend === 'function')
-            options.beforeSend(request);
-
-        return request;
-    }
-
-    function applyBridgeXhrBodyToRequest(request, body, responseType) {
-        request.status = request.status || 200;
-
-        if (responseType === 'arraybuffer') {
-            request.response = body;
-            request.responseText = '';
-            request.body = body;
-            return;
+    function completeNativeXhr(xhr, status, contentType, payload, failed) {
+        const responseText = typeof payload === 'string' ? payload : '';
+        try {
+            Object.defineProperty(xhr, 'readyState', { configurable: true, get: function () { return 4; } });
+            Object.defineProperty(xhr, 'status', { configurable: true, get: function () { return status; } });
+            Object.defineProperty(xhr, 'statusText', { configurable: true, get: function () { return failed ? 'Error' : 'OK'; } });
+            Object.defineProperty(xhr, 'responseURL', { configurable: true, get: function () { return xhr.__k7Url || ''; } });
+            Object.defineProperty(xhr, 'response', { configurable: true, get: function () { return payload; } });
+            Object.defineProperty(xhr, 'responseText', { configurable: true, get: function () { return responseText; } });
+        } catch (e) {
+            console.warn('K7 stream bridge could not override XHR result', e);
         }
 
-        const textBody = typeof body === 'string'
-            ? body
-            : (body ? new TextDecoder('utf-8').decode(new Uint8Array(body)) : '');
+        xhr.getResponseHeader = function (name) {
+            if (name && String(name).toLowerCase() === 'content-type')
+                return contentType || null;
+            return null;
+        };
+        xhr.getAllResponseHeaders = function () {
+            return 'content-type: ' + (contentType || 'application/octet-stream') + '\r\n';
+        };
 
-        request.responseText = textBody;
-        request.response = textBody;
-        request.body = textBody;
+        if (typeof xhr.onreadystatechange === 'function')
+            xhr.onreadystatechange();
     }
 
-    function getBridgeXhrBodyByteLength(body) {
-        if (typeof body === 'string')
-            return body.length;
-
-        if (body && body.byteLength)
-            return body.byteLength;
-
-        return 0;
-    }
-
-    function completeBridgeXhrRequest(request, body, responseType) {
-        applyBridgeXhrBodyToRequest(request, body, responseType);
-        request.readyState = 4;
-        request.responseTime = Date.now();
-        request.roundTripTime = request.responseTime - request.requestTime;
-
-        const byteLength = getBridgeXhrBodyByteLength(body);
-        request.bytesReceived = byteLength;
-
-        if (request.roundTripTime > 0 && byteLength > 0)
-            request.bandwidth = Math.floor(byteLength / request.roundTripTime * 8 * 1000);
-
-        if (byteLength > 0) {
-            request.dispatchEvent('progress', {
-                target: request,
-                loaded: byteLength,
-                total: byteLength,
-                lengthComputable: true
-            });
+    function bridgeNativeXhr(dotNetRef, xhr) {
+        const uri = xhr.__k7Url;
+        const responseType = xhr.responseType || '';
+        let rangeHeader = null;
+        const headers = xhr.__k7Headers || [];
+        for (let i = 0; i < headers.length; i++) {
+            if (String(headers[i][0]).toLowerCase() === 'range')
+                rangeHeader = headers[i][1];
         }
 
-        request.dispatchEvent('load', { target: request });
-        request.dispatchEvent('loadend', { target: request });
-    }
-
-    function fetchStreamViaBridge(dotNetRef, options, callback) {
-        const uri = options.uri || options.url;
-        const responseType = options.responseType || '';
-        const rangeHeader = options.headers
-            ? (options.headers.Range || options.headers.range || null)
-            : null;
-        const request = createBridgeXhrRequest(options);
+        let aborted = false;
+        const previousAbort = xhr.abort;
+        xhr.abort = function () {
+            aborted = true;
+            if (typeof previousAbort === 'function')
+                previousAbort.call(xhr);
+        };
 
         dotNetRef.invokeMethodAsync('FetchStreamAsync', uri, rangeHeader)
             .then(function (result) {
-                if (request.aborted)
+                if (aborted)
                     return;
 
                 if (!result) {
-                    callback(new Error('Stream fetch returned null for ' + uri), request);
+                    completeNativeXhr(xhr, 0, '', '', true);
                     return;
                 }
 
                 const contentType = result.contentType || '';
-                const body = resolveBridgeXhrBody(result.body, responseType, contentType, uri);
-
-                request.status = result.statusCode;
-                completeBridgeXhrRequest(request, body, responseType);
-                callback(null, buildBridgeXhrResponse(
-                    options,
-                    uri,
-                    result.statusCode,
-                    contentType,
-                    body,
-                    request));
+                const payload = resolveBridgeXhrBody(result.body, responseType, contentType, uri);
+                const status = result.statusCode || 0;
+                completeNativeXhr(xhr, status, contentType, payload, status < 200 || status >= 300);
             })
-            .catch(function (err) {
-                if (request.aborted)
-                    return;
-
-                request.readyState = 4;
-                request.dispatchEvent('error', { target: request });
-                request.dispatchEvent('loadend', { target: request });
-                callback(err, request);
+            .catch(function () {
+                if (!aborted)
+                    completeNativeXhr(xhr, 0, '', '', true);
             });
-
-        return request;
-    }
-
-    function wrapXhrForBridge(originalXhr, dotNetRef) {
-        const wrappedXhr = function (options, callback) {
-            const uri = options.uri || options.url;
-            if (!isK7StreamResource(uri))
-                return originalXhr(options, callback);
-
-            return fetchStreamViaBridge(dotNetRef, options, callback);
-        };
-
-        Object.keys(originalXhr).forEach(function (key) {
-            if (key === 'original')
-                return;
-
-            const value = originalXhr[key];
-            wrappedXhr[key] = typeof value === 'function' ? value.bind(originalXhr) : value;
-        });
-
-        // VHS instance xhr routes to videojs.xhr when Vhs.xhr.original is true.
-        wrappedXhr.original = false;
-        wrappedXhr.__k7WindowsStreamBridge = true;
-        return wrappedXhr;
     }
 
     function installWindowsStreamXhr(dotNetRef) {
-        if (!dotNetRef)
+        if (!dotNetRef || !window.K7 || typeof K7._xhrSend !== 'function')
             return false;
 
-        if (!window.videojs)
-            return false;
-
-        const vhsModule = getVhsModule();
-        if (!vhsModule || !vhsModule.xhr)
-            return false;
-
-        if (window.__k7WindowsStreamXhrInstalled)
+        if (K7._xhrSend.__k7WindowsStreamBridge)
             return true;
 
-        // VHS uses videojs.xhr when Vhs.xhr.original is true. Put the auth bridge there
-        // (not on Vhs.xhr) so Shared VTT 503 retry can wrap the same entry point.
-        if (videojs.xhr && !videojs.xhr.__k7WindowsStreamBridge)
-            videojs.xhr = wrapXhrForBridge(videojs.xhr, dotNetRef);
+        const originalSend = K7._xhrSend;
+        const wrapped = function (xhr, body) {
+            const uri = xhr && xhr.__k7Url;
+            if (!isK7StreamResource(uri))
+                return originalSend(xhr, body);
 
-        if (vhsModule.xhr)
-            vhsModule.xhr.original = true;
+            bridgeNativeXhr(dotNetRef, xhr);
+        };
+        wrapped.__k7WindowsStreamBridge = true;
+        K7._xhrSend = wrapped;
 
-        // Shared videoplayer.js wraps videojs.xhr again so VTT 503 retries stay outermost.
         if (typeof K7.ensureVtt503RetryXhr === 'function')
             K7.ensureVtt503RetryXhr();
 
@@ -338,6 +197,10 @@
         K7._windowsStreamFetchRef = dotNetRef;
         scheduleWindowsStreamBridgeInstall(dotNetRef);
     };
+
+    // MainLayout may have called the index.html stub before this file loaded.
+    if (K7._windowsStreamFetchRef)
+        scheduleWindowsStreamBridgeInstall(K7._windowsStreamFetchRef);
 
     K7.ensureWindowsStreamBridge = ensureWindowsStreamBridge;
 
@@ -476,10 +339,8 @@
         if (!K7._windowsStreamFetchRef)
             throw new Error('Windows stream fetch bridge not ready');
 
-        // GTK (WebKitGTK / GStreamer): blob: audio fails to parse, and a progressive
-        // upstream body is treated as live so currentTime seeks are ignored. The bridge
-        // downloads the file and serves it from a loopback range server. HLS audio keeps
-        // the blob path.
+        // GTK (WebKitGTK / GStreamer): blob: audio fails to parse; stream from the loopback
+        // auth proxy instead (Range-capable), HLS audio keeps the blob path.
         if (window.K7_LINUX_GTK && !isHlsAudioUrl(url, mimeType)) {
             try {
                 const local = await K7._windowsStreamFetchRef.invokeMethodAsync('GetLocalStreamUrlAsync', url);

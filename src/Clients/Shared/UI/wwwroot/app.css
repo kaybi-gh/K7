@@ -694,6 +694,7 @@ body.native-player-active.windows-web-video .vjs-modal-dialog,
 
 /* Windows WebView2: keep the tech in the paint tree without trapping cue DOM
    inside a stacking context below the controls overlay. */
+body.native-player-active.windows-web-video .k7-video-player,
 body.native-player-active.windows-web-video .video-js {
     z-index: 0;
 }

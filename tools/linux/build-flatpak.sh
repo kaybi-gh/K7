@@ -56,8 +56,9 @@ fi
 
 # LibMan assets (wwwroot/dist is gitignored): without them Video.js is missing and HLS / music
 # never start. Re-run "dotnet tool run libman -- restore" in src/Clients/Shared/UI and publish again.
-if [ ! -f "$PUBLISH_DIR/wwwroot/_content/K7.Clients.Shared.UI/dist/video.js/video.min.js" ]; then
-  echo "build-flatpak: $PUBLISH_DIR/wwwroot/_content/K7.Clients.Shared.UI/dist/video.js/video.min.js is missing (LibMan restore not run before publish)" >&2
+PLAYER_JS="$PUBLISH_DIR/wwwroot/_content/K7.Clients.Shared.UI/dist/video.js/video-player.js"
+if [ ! -f "$PLAYER_JS" ]; then
+  echo "build-flatpak: $PLAYER_JS is missing (LibMan restore not run before publish)" >&2
   exit 1
 fi
 
