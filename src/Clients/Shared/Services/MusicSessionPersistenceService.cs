@@ -170,16 +170,23 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
 
     public async Task FlushAsync()
     {
-        if (!_ready || !_remember || _scopeKey is null || _syncPlay.IsInGroup)
-            return;
+        try
+        {
+            if (!_ready || !_remember || _scopeKey is null || _syncPlay.IsInGroup)
+                return;
 
-        var snapshot = Capture();
-        if (snapshot is null)
-            return;
+            var snapshot = Capture();
+            if (snapshot is null)
+                return;
 
-        _store.Write(_scopeKey, snapshot);
-        MarkUnsynced();
-        await PushServerAsync(snapshot, positionOnly: false, CancellationToken.None).ConfigureAwait(false);
+            _store.Write(_scopeKey, snapshot);
+            MarkUnsynced();
+            await PushServerAsync(snapshot, positionOnly: false, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Music session flush failed");
+        }
     }
 
     public void Dispose()
@@ -353,9 +360,13 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
 
     private MusicSessionSnapshotDto? Capture()
     {
-        var queue = _audio.Queue;
+        // Queue is mutated on the player thread while flush runs elsewhere.
+        // CopyTo on the live list throws when the count changes mid-copy.
+        if (!TryCopyQueue(out var queue))
+            return null;
+
         var index = _audio.CurrentIndex;
-        if (queue.Count == 0 || index < 0 || index >= queue.Count)
+        if (index < 0 || index >= queue.Count)
             return null;
 
         var radio = _audio.ActiveRadioTitle is not null ? _radio.ActiveRequest : null;
@@ -379,6 +390,37 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
             Items = slice.Items.Select(MusicSessionMapper.ToSnapshotTrack).ToList(),
             UpdatedAt = DateTimeOffset.UtcNow
         };
+    }
+
+    private bool TryCopyQueue(out List<AudioQueueItem> queue)
+    {
+        queue = [];
+        var live = _audio.Queue;
+        try
+        {
+            var count = live.Count;
+            if (count == 0)
+                return false;
+
+            var copy = new List<AudioQueueItem>(count);
+            for (var i = 0; i < count; i++)
+            {
+                if ((uint)i >= (uint)live.Count)
+                    break;
+
+                copy.Add(live[i]);
+            }
+
+            if (copy.Count == 0)
+                return false;
+
+            queue = copy;
+            return true;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     private async Task RefillAsync(MusicSessionSnapshotDto snapshot)
