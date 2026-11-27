@@ -105,6 +105,30 @@ dotnet test
 dotnet format
 ```
 
+## Linux Flatpak from this Windows machine
+
+Do this when asked to generate, rebuild, or test a Flatpak. Do not invent another path.
+
+- This host cannot run `flatpak` or `flatpak-builder`. Do not call `bash` from PowerShell: the `bash` on PATH is a broken WSL relay.
+- Publish on Windows, then pack inside a privileged Ubuntu container. Version comes from `Directory.Build.props`.
+
+```bash
+dotnet publish src/Clients/MAUI/K7.Clients.MAUI.csproj -f net10.0 -c Release -r linux-x64 --self-contained true -p:K7PublishPlatform=linux -p:Version=VERSION -o artifacts/k7-linux
+```
+
+- The TFM is plain `net10.0` with `-p:K7PublishPlatform=linux`. A MAUI mobile TFM is the wrong publish.
+- Restore LibMan in `src/Clients/Shared/UI` (`dotnet tool restore` then `dotnet tool run libman -- restore`) before publish when `wwwroot/dist` is missing.
+- `src/Clients/MAUI/libvlc/linux-x64/libvlc.so.12` must exist. If it does not, run `tools/linux/bundle-libvlc.sh` inside the container. Do not pass `K7_FLATPAK_ALLOW_NO_VLC`.
+- Container: `docker run -d --name k7-flatpak --privileged -v "C:\Users\Kaybi\Documents\Workspace\K7:/src" -w /src ubuntu:24.04 sleep infinity`
+- Scripts copied into the container must be UTF-8 without BOM and LF. Windows PowerShell 5 has no `utf8NoBOM`. Write the file from Python (`newline='\n'`) or .NET, then `docker cp`. Do not pipe a PowerShell here-string into `bash`.
+- Inside the container, as root, `flatpak --user` needs `XDG_RUNTIME_DIR=/tmp/runtime-root` (mode 700) and `dbus-daemon --session --address=unix:path=/tmp/dbus-session.sock`. Install `flatpak`, `flatpak-builder`, `ca-certificates`, and `dbus`. Then install `org.gnome.Platform//49` and `org.gnome.Sdk//49` from Flathub. A new container downloads them again. They are not cached on Windows.
+- Pack with `bash /src/tools/linux/build-flatpak.sh /src/artifacts/k7-linux VERSION /tmp/K7-VERSION-linux-x64.flatpak`. The script stages the tree on the container filesystem. Do not point `flatpak-builder` at the Windows mount yourself.
+- Do not weaken the script checks. A missing or tiny `K7.Clients.Shared.UI.styles.css` is the overlapping nav (Release fingerprints the scoped bundle, `index.html` still requests `styles.css`).
+- `docker cp` the bundle to `C:\Users\Kaybi\Documents\K7-VERSION-linux-x64.flatpak`, then remove the container.
+- Install line for the user: `flatpak install --user --reinstall` then `flatpak run com.k7.maui`. An icon or `k7://` handler that appears only after the next login is the desktop export, not a bad bundle.
+
+Details: [docs/dev/releasing.md](docs/dev/releasing.md#linux-flatpak).
+
 ## References
 
 - `docs/README.md` - Documentation index

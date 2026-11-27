@@ -87,6 +87,19 @@ bash tools/linux/build-flatpak.sh /tmp/k7-linux 1.16.0 /tmp/K7-1.16.0-linux-x64.
 ```
 
 On WSL keep the publish dir and the output under `/tmp` (flatpak-builder wants one filesystem).
+
+From the Windows dev machine, do not run `flatpak-builder` on the host and do not call `bash` from PowerShell (that `bash` is a broken WSL relay). Cross-publish here, then pack in a privileged Ubuntu 24.04 container:
+
+```bash
+dotnet publish src/Clients/MAUI/K7.Clients.MAUI.csproj -f net10.0 -c Release -r linux-x64 --self-contained true -p:K7PublishPlatform=linux -p:Version=1.18.0 -o artifacts/k7-linux
+docker run -d --name k7-flatpak --privileged -v "%CD%:/src" -w /src ubuntu:24.04 sleep infinity
+```
+
+Use the version from `Directory.Build.props`. Restore LibMan in `src/Clients/Shared/UI` first when `wwwroot/dist` is missing. `src/Clients/MAUI/libvlc/linux-x64/libvlc.so.12` must already be there, or run `tools/linux/bundle-libvlc.sh` in the container. Do not set `K7_FLATPAK_ALLOW_NO_VLC`.
+
+In the container, install `flatpak`, `flatpak-builder`, `ca-certificates`, and `dbus`. `flatpak --user` as root needs `XDG_RUNTIME_DIR=/tmp/runtime-root` (mode 700) and a session bus at `/tmp/dbus-session.sock`. Install `org.gnome.Platform//49` and `org.gnome.Sdk//49` from Flathub (a new container downloads them again). Shell files copied from Windows must be UTF-8 without BOM and LF. Windows PowerShell 5 cannot write that encoding with `Set-Content`.
+
+Then `bash /src/tools/linux/build-flatpak.sh /src/artifacts/k7-linux 1.18.0 /tmp/K7-1.18.0-linux-x64.flatpak`. The script copies the publish tree onto the container disk before `flatpak-builder`. Leave its checks in place, including `K7.Clients.Shared.UI.styles.css` (Release fingerprints the scoped bundle and the GTK host only serves the stable name `index.html` requests). Copy the bundle out with `docker cp` to `C:\Users\Kaybi\Documents\K7-<version>-linux-x64.flatpak`.
 ### Linux libvlc bundle
 
 Windows ships libvlc 4 through the `VideoLAN.LibVLC.Windows` NuGet (copied to `libvlc/win-x64`). No such package exists for Linux, and distros only ship VLC 3, so the Linux job builds the bundle itself with [`tools/linux/bundle-libvlc.sh`](../../tools/linux/bundle-libvlc.sh):

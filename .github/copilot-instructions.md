@@ -66,6 +66,10 @@ No `Result<T>` wrapper pattern.
 - Description in lowercase, no period at the end.
 - Never amend a pushed commit.
 
+## Linux Flatpak
+
+On Windows, do not run `flatpak-builder` locally and do not call `bash` from PowerShell. Cross-publish with `-p:K7PublishPlatform=linux`, then pack in a privileged Ubuntu container. Checklist: [AGENTS.md](../AGENTS.md#linux-flatpak-from-this-windows-machine) and [docs/dev/releasing.md](../docs/dev/releasing.md#linux-flatpak).
+
 ## References
 
 - Architecture and conventions: [AGENTS.md](../AGENTS.md)
