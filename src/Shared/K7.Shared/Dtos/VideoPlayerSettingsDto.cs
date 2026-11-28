@@ -18,6 +18,17 @@ public sealed record VideoPlayerSettingsDto
     public IntroSkipBehavior IntroSkipBehavior { get; set; } = IntroSkipBehavior.ShowButton;
     public IntroSkipBehavior OutroSkipBehavior { get; set; } = IntroSkipBehavior.ShowButton;
 
+    /// <summary>
+    /// Quality when playback starts on Wi-Fi, Ethernet, or a non-cellular remote link.
+    /// </summary>
+    public PlaybackQualityPreference NetworkQuality { get; set; } = PlaybackQualityPreference.Original;
+
+    /// <summary>
+    /// Quality when playback starts on a cellular link. Browsers cannot tell cellular
+    /// apart and keep <see cref="NetworkQuality"/>.
+    /// </summary>
+    public PlaybackQualityPreference CellularQuality { get; set; } = PlaybackQualityPreference.Original;
+
     /// <summary>Short-press rewind duration for video (keyboard / TV remote), in seconds.</summary>
     public int SkipBackSeconds { get; set; } = 10;
 

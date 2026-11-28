@@ -37,6 +37,9 @@ public partial class VideoPlayer : IAsyncDisposable
     // Video.js MEDIA_ERR_SRC_NOT_SUPPORTED - hard failure only, not network stalls while burn-in runs.
     private const int MediaErrSrcNotSupported = 4;
     private DateTime _lastHardPlayerErrorReportUtc = DateTime.MinValue;
+    private readonly List<(string Name, int Bitrate)> _ladderLevels = [];
+    private int _abrIndex = -1;
+    private DateTime _lastAbrSwitchUtc = DateTime.MinValue;
     private string? _lastHardPlayerErrorReportKey;
     private double? _webPlaybackClock;
     private DateTime _webClockAdvancedUtc = DateTime.MinValue;
@@ -98,6 +101,7 @@ public partial class VideoPlayer : IAsyncDisposable
                             PlayerService.Source.PendingSeekTime = null;
                         // Sidecar fetch retries 503 for seconds; do not gate A/V start on it.
                         ApplyVideoJsSidecarSubtitleAsync(subtitleSlug).FireAndForget();
+                        await ApplyRenditionLockAsync();
                     }
                     else if (_sourceApplyPending || !string.IsNullOrEmpty(SourceUri))
                     {
@@ -150,6 +154,7 @@ public partial class VideoPlayer : IAsyncDisposable
     protected override void OnInitialized()
     {
         PlayerService.SourceChanged += OnSourceChange;
+        PlayerService.RenditionLockRequested += OnRenditionLockRequested;
         PlayerService.IsVisibleChanged += OnVisibilityChanged;
         PlayerService.PlaybackStartFailed += OnPlaybackStartFailed;
         RemoteControl.SessionChanged += OnRemoteSessionChanged;
@@ -392,6 +397,7 @@ public partial class VideoPlayer : IAsyncDisposable
         _durationWaitCts = null;
 
         PlayerService.SourceChanged -= OnSourceChange;
+        PlayerService.RenditionLockRequested -= OnRenditionLockRequested;
         PlayerService.IsVisibleChanged -= OnVisibilityChanged;
         PlayerService.PlaybackStartFailed -= OnPlaybackStartFailed;
         RemoteControl.SessionChanged -= OnRemoteSessionChanged;
@@ -557,6 +563,9 @@ public partial class VideoPlayer : IAsyncDisposable
         if (!_isInitialized || string.IsNullOrEmpty(_player.Id) || string.IsNullOrEmpty(source.Url))
             return;
 
+        _abrIndex = -1;
+        _lastAbrSwitchUtc = DateTime.MinValue;
+
         if (source.PendingSeekTime is double seekTime)
         {
             var subtitleSlug = ResolveActiveSubtitleSlug();
@@ -571,6 +580,7 @@ public partial class VideoPlayer : IAsyncDisposable
                 PlayerService.Source.PendingSeekTime = null;
             await ApplyWebPlayerVolumeAsync();
             ApplyVideoJsSidecarSubtitleAsync(subtitleSlug).FireAndForget();
+            await ApplyRenditionLockAsync();
             return;
         }
 
@@ -583,7 +593,115 @@ public partial class VideoPlayer : IAsyncDisposable
             null);
         await ApplyWebPlayerVolumeAsync();
         ApplyVideoJsSidecarSubtitleAsync(slug).FireAndForget();
+        await ApplyRenditionLockAsync();
     }
+
+    private void OnRenditionLockRequested(VideoQualityOption? quality)
+    {
+        _ = quality;
+        _ = ApplyRenditionLockAsync();
+    }
+
+    private async Task ApplyRenditionLockAsync()
+    {
+        if (!UsesWebVideoPlayer() || !_isInitialized || string.IsNullOrEmpty(_player.Id))
+            return;
+
+        _dotNetRef ??= DotNetObjectReference.Create(this);
+        var quality = PlayerService.SelectedQuality;
+        var mode = quality?.IsAuto == true ? "auto" : "lock";
+        var name = quality?.IsAuto == true
+            ? "auto"
+            : quality?.IsOriginal == true
+                ? "original"
+                : quality?.Label ?? "original";
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("k7ConfigureLadder", _player.Id, mode, name, _dotNetRef);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
+
+    [JSInvokable]
+    public void OnHlsLadderReady(string levelsJson)
+    {
+        _ladderLevels.Clear();
+        if (!string.IsNullOrWhiteSpace(levelsJson))
+        {
+            try
+            {
+                var parsed = System.Text.Json.JsonSerializer.Deserialize<List<LadderLevelDto>>(
+                    levelsJson,
+                    LadderJson);
+                if (parsed is not null)
+                {
+                    foreach (var level in parsed)
+                        _ladderLevels.Add((level.Name ?? "", level.Bitrate));
+                }
+            }
+            catch (System.Text.Json.JsonException)
+            {
+            }
+        }
+
+        PlayerService.NotifyHlsLadder(_ladderLevels.Count);
+        if (PlayerService.SelectedQuality?.IsAuto == true && _ladderLevels.Count > 0)
+            _abrIndex = _ladderLevels.Count - 1;
+    }
+
+    [JSInvokable]
+    public int OnHlsSegmentSample(
+        int waitMs,
+        int activeTranscodes,
+        int statusCode,
+        int transferMs,
+        int bytes,
+        double bufferAheadSeconds)
+    {
+        if (PlayerService.SelectedQuality?.IsAuto != true || _ladderLevels.Count < 2)
+            return -1;
+
+        var current = Math.Clamp(_abrIndex < 0 ? _ladderLevels.Count - 1 : _abrIndex, 0, _ladderLevels.Count - 1);
+        var clientMs = Math.Max(1, transferMs - Math.Max(0, waitMs));
+        var throughput = bytes > 0 ? bytes * 8.0 / (clientMs / 1000.0) : 0;
+        var bitrates = new int[_ladderLevels.Count];
+        for (var i = 0; i < _ladderLevels.Count; i++)
+            bitrates[i] = _ladderLevels[i].Bitrate;
+
+        var index = HlsAbrAdvisor.SelectIndex(bitrates, new HlsAbrObservation(
+            current,
+            _ladderLevels.Count,
+            bitrates[current],
+            current < bitrates.Length - 1 ? bitrates[current + 1] : 0,
+            bufferAheadSeconds,
+            throughput,
+            waitMs,
+            statusCode,
+            activeTranscodes,
+            _lastAbrSwitchUtc == DateTime.MinValue
+                ? HlsAbrAdvisor.MinSwitchIntervalSeconds
+                : (DateTime.UtcNow - _lastAbrSwitchUtc).TotalSeconds,
+            Locked: false));
+
+        if (index < 0 || index == current)
+            return -1;
+
+        _abrIndex = index;
+        _lastAbrSwitchUtc = DateTime.UtcNow;
+        return _abrIndex;
+    }
+
+    private static readonly System.Text.Json.JsonSerializerOptions LadderJson = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
+    private sealed record LadderLevelDto(string? Name, int Bitrate);
 
     private async Task ApplyWebPlayerVolumeAsync()
     {

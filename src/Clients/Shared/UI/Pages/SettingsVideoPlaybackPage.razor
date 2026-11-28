@@ -180,7 +180,8 @@ else if (_settings is not null && _preferences is not null && _videoPolicy is no
                     <VideoPlayerSettingsFields Settings="_settings"
                                                Section="@ActiveSection"
                                                Changed="StateHasChanged"
-                                               Localizer="L" />
+                                               Localizer="L"
+                                               AllowTranscodedQualities="_canTranscode" />
                     break;
             }
         </Detail>

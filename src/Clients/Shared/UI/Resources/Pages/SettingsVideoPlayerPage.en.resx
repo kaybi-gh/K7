@@ -104,6 +104,15 @@
   <data name="InactivityPromptAfterEpisodes" xml:space="preserve"><value>After {0} episodes</value></data>
   <data name="ResumeSectionTitle" xml:space="preserve"><value>Resume</value></data>
   <data name="TracksSectionDescription" xml:space="preserve"><value>Audio and subtitle languages picked when playback starts</value></data>
+  <data name="QualitySection" xml:space="preserve"><value>Quality</value></data>
+  <data name="QualitySectionDescription" xml:space="preserve"><value>Quality when playback starts on Wi-Fi and on cellular</value></data>
+  <data name="NetworkQuality" xml:space="preserve"><value>Wi-Fi and Internet</value></data>
+  <data name="NetworkQualityHint" xml:space="preserve"><value>Quality when playback starts on Wi-Fi, Ethernet, or a non-cellular remote link. A choice in the player does not change this setting.</value></data>
+  <data name="CellularQuality" xml:space="preserve"><value>Cellular</value></data>
+  <data name="CellularQualityHint" xml:space="preserve"><value>Quality when playback starts on a cellular network. A browser cannot tell cellular apart and uses Wi-Fi and Internet.</value></data>
+  <data name="QualityAuto" xml:space="preserve"><value>Auto</value></data>
+  <data name="QualityOriginal" xml:space="preserve"><value>Original</value></data>
+  <data name="QualityNoTranscodeHint" xml:space="preserve"><value>Without the transcode right, a fixed rung is ignored and Auto stays on the copy.</value></data>
   <data name="SeekbarSectionDescription" xml:space="preserve"><value>Thumbnails, chapters and skip duration</value></data>
   <data name="IntroSkipSectionDescription" xml:space="preserve"><value>Skip opening and closing credits</value></data>
   <data name="NextEpisodeSectionDescription" xml:space="preserve"><value>Episode auto-play and the still watching prompt</value></data>

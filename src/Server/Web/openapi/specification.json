@@ -22125,6 +22125,9 @@
       "PlaybackMode": {
         "type": "integer"
       },
+      "PlaybackQualityPreference": {
+        "type": "integer"
+      },
       "PlaybackSessionItem": {
         "required": [
           "mediaId",
@@ -25720,6 +25723,12 @@
           },
           "outroSkipBehavior": {
             "$ref": "#/components/schemas/IntroSkipBehavior"
+          },
+          "networkQuality": {
+            "$ref": "#/components/schemas/PlaybackQualityPreference"
+          },
+          "cellularQuality": {
+            "$ref": "#/components/schemas/PlaybackQualityPreference"
           },
           "skipBackSeconds": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",

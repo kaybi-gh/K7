@@ -39,6 +39,16 @@ public interface IPlayerService
     event Action<SubtitleFileTrackDto?>? SubtitleTrackChanged;
     event Action? SubtitleTracksChanged;
     event Action<VideoQualityOption?>? QualityChanged;
+
+    /// <summary>
+    /// Fired when the playing master already lists every rung and the quality
+    /// change must not reload the source.
+    /// </summary>
+    event Action<VideoQualityOption?>? RenditionLockRequested;
+
+    bool HlsLadderReady { get; }
+
+    void NotifyHlsLadder(int variantCount);
     event Action<AspectRatioMode>? AspectRatioModeChanged;
 
     IReadOnlyList<AudioFileTrackDto> AudioTracks { get; }
@@ -139,6 +149,13 @@ public interface IPlayerService
 
     /// <summary>Apply video UX settings to the in-memory player and notify listeners once.</summary>
     void ApplyVideoPlayerUxSettings(VideoPlayerSettingsDto settings);
+
+    /// <summary>
+    /// Whether this signed-in user may start an encode. The player is a singleton and
+    /// must not open its own scope to ask: a fresh web scope has no user, so the
+    /// quality setting would always fall back to Original.
+    /// </summary>
+    void SetTranscodeAllowed(bool allowed);
 
     /// <summary>
     /// Clock updates from an external player (MPC-HC). Drives

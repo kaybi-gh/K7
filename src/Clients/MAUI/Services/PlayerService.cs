@@ -3,6 +3,7 @@ using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
+using K7.Clients.Shared.Services;
 using K7.Server.Domain.Enums;
 using K7.Shared;
 using K7.Shared.Dtos;
@@ -20,7 +21,9 @@ internal class PlayerService(
     ISyncPlayService? syncPlayService = null,
     IRemoteControlService? remoteControlService = null,
     ICastService? castService = null,
-    IExternalPlayerPolicy? externalPlayerPolicy = null) : IPlayerService
+    IExternalPlayerPolicy? externalPlayerPolicy = null,
+    IConnectivityService? connectivityService = null,
+    IFeatureAccessService? featureAccessService = null) : IPlayerService
 {
     public event Func<Task>? PlayRequested;
     public event Func<Task>? PauseRequested;
@@ -50,6 +53,7 @@ internal class PlayerService(
     public event Action<SubtitleFileTrackDto?>? SubtitleTrackChanged;
     public event Action? SubtitleTracksChanged;
     public event Action<VideoQualityOption?>? QualityChanged;
+    public event Action<VideoQualityOption?>? RenditionLockRequested;
     public event Action<AspectRatioMode>? AspectRatioModeChanged;
 
     public event Action? BackPressed;
@@ -207,6 +211,10 @@ internal class PlayerService(
         PlayerUxSettingsChanged?.Invoke();
     }
 
+    private bool? _transcodeAllowed;
+
+    public void SetTranscodeAllowed(bool allowed) => _transcodeAllowed = allowed;
+
     public void SetSkipBackSeconds(int seconds)
     {
         _skipBackSeconds = Math.Max(1, seconds);
@@ -277,6 +285,11 @@ internal class PlayerService(
     /// Base manifest URL (without Quality param) used to rebuild the source when switching quality.
     /// </summary>
     private string? _baseManifestUrl;
+    private bool _hlsLadderReady;
+
+    public bool HlsLadderReady => _hlsLadderReady;
+
+    public void NotifyHlsLadder(int variantCount) => _hlsLadderReady = variantCount > 1;
 
     private int _playbackStartRecoveryAttempts;
     private int _remuxReloadsDone;
@@ -323,7 +336,7 @@ internal class PlayerService(
         _availableQualities = videoResolution is not null
             ? VideoQualityOption.BuildOptionsForResolution(videoResolution.Value).ToList()
             : [];
-        _selectedQuality = SelectInitialQuality(_availableQualities);
+        _selectedQuality = await SelectInitialQualityAsync(_availableQualities, cancellationToken);
 
         if (ShouldUseMpc())
         {
@@ -371,9 +384,11 @@ internal class PlayerService(
             out _selectedAudioTrack,
             out _selectedSubtitleTrack);
 
-        _baseManifestUrl = HlsManifestUrl.WithLadderIfHls(
+        _hlsLadderReady = false;
+        _baseManifestUrl = ApplyLadderPolicy(
             session.Source.Uri.OriginalString,
-            session.Source.MimeType);
+            session.Source.MimeType,
+            _selectedQuality);
         _playbackStartRecoveryAttempts = 0;
         _remuxReloadsDone = 0;
         _lastQualityFallbackUtc = DateTime.MinValue;
@@ -427,7 +442,7 @@ internal class PlayerService(
         _availableQualities = videoResolution is not null
             ? VideoQualityOption.BuildOptionsForResolution(videoResolution.Value).ToList()
             : [];
-        _selectedQuality = SelectInitialQuality(_availableQualities);
+        _selectedQuality = await SelectInitialQualityAsync(_availableQualities, cancellationToken);
 
         Source = new PlayerSource();
 
@@ -457,9 +472,11 @@ internal class PlayerService(
             out _selectedAudioTrack,
             out _selectedSubtitleTrack);
 
-        _baseManifestUrl = HlsManifestUrl.WithLadderIfHls(
+        _hlsLadderReady = false;
+        _baseManifestUrl = ApplyLadderPolicy(
             session.Source.Uri.OriginalString,
-            session.Source.MimeType);
+            session.Source.MimeType,
+            _selectedQuality);
         _playbackStartRecoveryAttempts = 0;
         _remuxReloadsDone = 0;
         _lastQualityFallbackUtc = DateTime.MinValue;
@@ -641,7 +658,8 @@ internal class PlayerService(
         if (quality is not null
             && _selectedQuality is not null
             && quality.Label == _selectedQuality.Label
-            && quality.IsOriginal == _selectedQuality.IsOriginal)
+            && quality.IsOriginal == _selectedQuality.IsOriginal
+            && quality.IsAuto == _selectedQuality.IsAuto)
         {
             return Task.CompletedTask;
         }
@@ -664,6 +682,9 @@ internal class PlayerService(
             return Task.CompletedTask;
         }
 
+        if (TryLockRendition(quality))
+            return Task.CompletedTask;
+
         _selectedQuality = quality;
         QualityChanged?.Invoke(quality);
 
@@ -673,9 +694,10 @@ internal class PlayerService(
         var seekTime = CaptureResumeTime();
         var previousDuration = Duration;
 
-        var newUrl = HlsManifestUrl.WithLadderIfHls(
+        var newUrl = ApplyLadderPolicy(
             BuildManifestUrlWithQuality(_baseManifestUrl, quality),
-            "application/vnd.apple.mpegurl");
+            "application/vnd.apple.mpegurl",
+            quality);
         newUrl = BuildManifestUrlWithSubtitleSettings(newUrl, _selectedSubtitleTrack);
         if (_selectedAudioTrack is not null)
             newUrl = BuildManifestUrlWithAudioTrack(newUrl, _selectedAudioTrack.Index);
@@ -840,7 +862,7 @@ internal class PlayerService(
 
             if (_selectedQuality?.IsOriginal == true)
             {
-                var fallbackQuality = _availableQualities.FirstOrDefault(q => !q.IsOriginal);
+                var fallbackQuality = _availableQualities.FirstOrDefault(q => !q.IsOriginal && !q.IsAuto);
                 if (fallbackQuality is not null)
                 {
                     NativeVideoDebug.Log(
@@ -1149,7 +1171,7 @@ internal class PlayerService(
             + Source!.StreamSessionId!.Value.ToString("D")
             + " url="
             + SummarizePlaybackUrl(hlsUrl));
-        _baseManifestUrl = HlsManifestUrl.WithLadderIfHls(hlsUrl, "application/vnd.apple.mpegurl");
+        _baseManifestUrl = ApplyLadderPolicy(hlsUrl, "application/vnd.apple.mpegurl", _selectedQuality);
         if (Source is not null)
             Source.MimeType = "application/vnd.apple.mpegurl";
         return true;
@@ -1235,7 +1257,7 @@ internal class PlayerService(
             return localPath;
 
         var url = baseUrl;
-        var qualityValue = quality is null || quality.IsOriginal ? (string?)null : quality.Label;
+        var qualityValue = quality is null || quality.IsOriginal || quality.IsAuto ? (string?)null : quality.Label;
 
         url = System.Text.RegularExpressions.Regex.Replace(url, @"[&?]Quality=[^&]*", "");
 
@@ -1248,13 +1270,88 @@ internal class PlayerService(
         return url;
     }
 
-    private static VideoQualityOption? SelectInitialQuality(IReadOnlyList<VideoQualityOption> availableQualities)
+    private bool TryLockRendition(VideoQualityOption? quality)
     {
-        if (availableQualities.Count == 0)
-            return null;
+        if (!PlatformLocksRenditions()
+            || !_hlsLadderReady
+            || _baseManifestUrl is null
+            || !HlsManifestUrl.HasLadderAll(_baseManifestUrl)
+            || !StreamingSourceKind.IsHls(Source?.MimeType, _baseManifestUrl))
+        {
+            return false;
+        }
 
-        return availableQualities.FirstOrDefault(q => q.IsOriginal)
-            ?? availableQualities.FirstOrDefault();
+        _selectedQuality = quality;
+        _baseManifestUrl = ApplyLadderPolicy(
+            BuildManifestUrlWithQuality(_baseManifestUrl, quality),
+            Source?.MimeType,
+            quality);
+        QualityChanged?.Invoke(quality);
+        RenditionLockRequested?.Invoke(quality);
+        return true;
+    }
+
+    private static bool PlatformLocksRenditions()
+    {
+#if ANDROID || WINDOWS || LINUX
+        return true;
+#else
+        return false;
+#endif
+    }
+
+    private static string ApplyLadderPolicy(string url, string? mimeType, VideoQualityOption? quality)
+    {
+        if (LocalPlaybackUrl.TryGetLocalFilesystemPath(url, out var localPath))
+            return localPath;
+
+        if (!StreamingSourceKind.IsHls(mimeType, url))
+            return HlsManifestUrl.WithoutLadder(url);
+
+#if ANDROID || WINDOWS || LINUX
+        return HlsManifestUrl.WithLadderAll(url);
+#else
+        return quality?.IsAuto == true
+            ? HlsManifestUrl.WithLadderAll(url)
+            : HlsManifestUrl.WithoutLadder(url);
+#endif
+    }
+
+    private async Task<VideoQualityOption?> SelectInitialQualityAsync(
+        IReadOnlyList<VideoQualityOption> availableQualities,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var settings = await userPreferencesService.GetEffectiveVideoPlayerSettingsAsync(cancellationToken);
+            if (settings is not null)
+                _videoPlayerUxSettings = settings;
+        }
+        catch (Exception)
+        {
+        }
+
+        var canTranscode = false;
+        if (_transcodeAllowed is bool known)
+            canTranscode = known;
+        else
+        {
+            try
+            {
+                if (featureAccessService is not null)
+                    canTranscode = await featureAccessService.HasCapabilityAsync(Capability.CanTranscode);
+            }
+            catch (Exception)
+            {
+                canTranscode = false;
+            }
+        }
+
+        var preference = PlaybackQualitySelector.Effective(
+            _videoPlayerUxSettings,
+            connectivityService?.IsCellular == true,
+            canTranscode);
+        return PlaybackQualitySelector.Select(availableQualities, preference);
     }
 
     private VideoQualityOption? GetNextLowerTranscodedQuality()
@@ -1262,7 +1359,7 @@ internal class PlayerService(
         if (_selectedQuality is null || _selectedQuality.IsOriginal)
             return null;
 
-        var transcodedQualities = _availableQualities.Where(q => !q.IsOriginal).ToList();
+        var transcodedQualities = _availableQualities.Where(q => !q.IsOriginal && !q.IsAuto).ToList();
         var currentIndex = transcodedQualities.FindIndex(q => q.Height == _selectedQuality.Height);
         if (currentIndex < 0 || currentIndex >= transcodedQualities.Count - 1)
             return null;

@@ -1098,6 +1098,9 @@ public class TranscodeJobManager(
         TryDeleteDirectory(parentDir, recursive: false, job.JobId);
     }
 
+    public int CountRunningVideoEncodes() =>
+        _activeJobs.Values.Count(job => job.IsFfmpegRunning && !job.IsAudioOnly);
+
     private bool HasActiveJobsForIndexedFile(Guid indexedFileId) =>
         _activeJobs.Values.Any(j => j.IndexedFileId == indexedFileId);
 

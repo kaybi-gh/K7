@@ -87,6 +87,37 @@
             </K7SettingRow>
             break;
 
+        case VideoSettingsSections.Quality:
+            @if (!AllowTranscodedQualities)
+            {
+                <span class="settings-field-hint">@Localizer["QualityNoTranscodeHint"]</span>
+            }
+
+            <K7SettingRow Label="@Localizer["NetworkQuality"]" Hint="@Localizer["NetworkQualityHint"]">
+                <K7Select TValue="PlaybackQualityPreference"
+                          Value="Settings.NetworkQuality"
+                          ValueChanged="OnNetworkQualityChanged">
+                    @foreach (var choice in ChoicesFor(Settings.NetworkQuality))
+                    {
+                        var label = QualityLabel(choice);
+                        <K7SelectItem TValue="PlaybackQualityPreference" Value="@choice" Text="@label">@label</K7SelectItem>
+                    }
+                </K7Select>
+            </K7SettingRow>
+
+            <K7SettingRow Label="@Localizer["CellularQuality"]" Hint="@Localizer["CellularQualityHint"]">
+                <K7Select TValue="PlaybackQualityPreference"
+                          Value="Settings.CellularQuality"
+                          ValueChanged="OnCellularQualityChanged">
+                    @foreach (var choice in ChoicesFor(Settings.CellularQuality))
+                    {
+                        var label = QualityLabel(choice);
+                        <K7SelectItem TValue="PlaybackQualityPreference" Value="@choice" Text="@label">@label</K7SelectItem>
+                    }
+                </K7Select>
+            </K7SettingRow>
+            break;
+
         case VideoSettingsSections.Subtitles:
             <SubtitlePreview Family="Settings.SubtitleFontFamily"
                              Size="Settings.SubtitleFontSize"

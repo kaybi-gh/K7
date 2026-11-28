@@ -104,6 +104,15 @@
   <data name="InactivityPromptAfterEpisodes" xml:space="preserve"><value>Après {0} épisodes</value></data>
   <data name="ResumeSectionTitle" xml:space="preserve"><value>Reprise de lecture</value></data>
   <data name="TracksSectionDescription" xml:space="preserve"><value>Langues audio et sous-titres choisies au lancement</value></data>
+  <data name="QualitySection" xml:space="preserve"><value>Qualité</value></data>
+  <data name="QualitySectionDescription" xml:space="preserve"><value>Qualité au démarrage sur Wi-Fi et sur cellulaire</value></data>
+  <data name="NetworkQuality" xml:space="preserve"><value>Wi-Fi et Internet</value></data>
+  <data name="NetworkQualityHint" xml:space="preserve"><value>Qualité au démarrage sur Wi-Fi, Ethernet ou un accès distant non cellulaire. Le choix dans le lecteur ne change pas ce réglage.</value></data>
+  <data name="CellularQuality" xml:space="preserve"><value>Cellulaire</value></data>
+  <data name="CellularQualityHint" xml:space="preserve"><value>Qualité au démarrage sur un réseau cellulaire. Le navigateur ne distingue pas le cellulaire et utilise Wi-Fi et Internet.</value></data>
+  <data name="QualityAuto" xml:space="preserve"><value>Automatique</value></data>
+  <data name="QualityOriginal" xml:space="preserve"><value>Original</value></data>
+  <data name="QualityNoTranscodeHint" xml:space="preserve"><value>Sans le droit de transcoder, un palier fixe est ignoré et Automatique reste sur la copie.</value></data>
   <data name="SeekbarSectionDescription" xml:space="preserve"><value>Miniatures, chapitres et durée des sauts</value></data>
   <data name="IntroSkipSectionDescription" xml:space="preserve"><value>Passer les génériques de début et de fin</value></data>
   <data name="NextEpisodeSectionDescription" xml:space="preserve"><value>Enchaînement des épisodes et invite d'inactivité</value></data>

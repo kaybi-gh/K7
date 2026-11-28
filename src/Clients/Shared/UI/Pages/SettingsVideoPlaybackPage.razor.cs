@@ -4,6 +4,7 @@ using K7.Shared.Dtos.Entities;
 using K7.Shared.Helpers;
 using K7.Shared.Interfaces;
 using K7.Clients.Shared.Helpers;
+using K7.Clients.Shared.Services;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
@@ -48,6 +49,7 @@ public partial class SettingsVideoPlaybackPage : IDisposable
     [Inject] private IDeviceService DeviceService { get; set; } = default!;
     [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
     [Inject] private ILocalPathPicker LocalPathPicker { get; set; } = default!;
+    [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
 
     private VideoPlayerSettingsDto? _settings;
     private VideoPlaybackPolicySettingsDto? _videoPolicy;
@@ -71,6 +73,7 @@ public partial class SettingsVideoPlaybackPage : IDisposable
     private string _mpcExtraArgs = WindowsMpcPlaybackSettings.DefaultExtraArgs;
     private Dictionary<Guid, string> _mpcLibraryLocalRoots = new();
     private bool _loading = true;
+    private bool _canTranscode = true;
     private bool _saving;
     private bool _hasUserOverride;
     private readonly SettingsFormTracker<VideoFormState> _formTracker = new();
@@ -85,6 +88,7 @@ public partial class SettingsVideoPlaybackPage : IDisposable
             var sections = new List<SettingsSection>
             {
                 new(VideoSettingsSections.Tracks, Phosphor.Translate, Lt["SectionTitle"], L["TracksSectionDescription"]),
+                new(VideoSettingsSections.Quality, Phosphor.Sliders, L["QualitySection"], L["QualitySectionDescription"]),
                 new(VideoSettingsSections.Seekbar, Phosphor.FastForward, L["SeekbarSection"], L["SeekbarSectionDescription"]),
                 new(VideoSettingsSections.Skip, Phosphor.SkipForward, L["IntroSkipSection"], L["IntroSkipSectionDescription"]),
                 new(VideoSettingsSections.NextEpisode, Phosphor.Queue, L["NextEpisodeSection"], L["NextEpisodeSectionDescription"]),
@@ -172,7 +176,22 @@ public partial class SettingsVideoPlaybackPage : IDisposable
             await RefreshOverrideStateAsync();
         }
 
+        await LoadTranscodeRightAsync();
         _loading = false;
+    }
+
+    private async Task LoadTranscodeRightAsync()
+    {
+        try
+        {
+            _canTranscode = await FeatureAccess.HasCapabilityAsync(Capability.CanTranscode);
+            PlayerService.SetTranscodeAllowed(_canTranscode);
+        }
+        catch (Exception)
+        {
+            _canTranscode = false;
+            PlayerService.SetTranscodeAllowed(false);
+        }
     }
 
     protected override void OnAfterRender(bool firstRender)

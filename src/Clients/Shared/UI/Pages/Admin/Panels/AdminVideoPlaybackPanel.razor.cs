@@ -40,6 +40,7 @@ public partial class AdminVideoPlaybackPanel
     private IReadOnlyList<SettingsSection> Sections =>
     [
         new(VideoSettingsSections.Tracks, Phosphor.Translate, Lt["SectionTitle"], Ls["TracksSectionDescription"]),
+        new(VideoSettingsSections.Quality, Phosphor.Sliders, L["QualitySection"], Ls["QualitySectionDescription"]),
         new(VideoSettingsSections.Seekbar, Phosphor.FastForward, L["SeekbarSection"], Ls["SeekbarSectionDescription"]),
         new(VideoSettingsSections.Skip, Phosphor.SkipForward, L["IntroSkipSection"], Ls["IntroSkipSectionDescription"]),
         new(VideoSettingsSections.NextEpisode, Phosphor.Queue, L["NextEpisodeSection"], Ls["NextEpisodeSectionDescription"]),

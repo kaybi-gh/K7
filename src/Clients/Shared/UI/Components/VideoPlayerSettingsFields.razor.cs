@@ -14,6 +14,19 @@ public partial class VideoPlayerSettingsFields
 {
     private static readonly int[] InactivityPromptChoices = [2, 3, 4, 5];
 
+    private static readonly PlaybackQualityPreference[] EncodeRungs =
+    [
+        PlaybackQualityPreference.P4320,
+        PlaybackQualityPreference.P2160,
+        PlaybackQualityPreference.P1440,
+        PlaybackQualityPreference.P1080,
+        PlaybackQualityPreference.P720,
+        PlaybackQualityPreference.P480,
+        PlaybackQualityPreference.P360,
+        PlaybackQualityPreference.P240,
+        PlaybackQualityPreference.P144
+    ];
+
     [Parameter, EditorRequired] public VideoPlayerSettingsDto? Settings { get; set; }
     [Parameter] public EventCallback Changed { get; set; }
 
@@ -25,6 +38,12 @@ public partial class VideoPlayerSettingsFields
 
     /// <summary>True on the admin page: hints describe the server default instead of the user's choice.</summary>
     [Parameter] public bool ServerDefaults { get; set; }
+
+    /// <summary>
+    /// When false, encode rungs stay out of the lists. A saved rung still shows so the
+    /// select does not go blank. Playback ignores it without the transcode right.
+    /// </summary>
+    [Parameter] public bool AllowTranscodedQualities { get; set; } = true;
 
     private string ThumbnailsHint =>
         Localizer[ServerDefaults ? "ShowSeekbarThumbnailsHintLibrary" : "ShowSeekbarThumbnailsHint"];
@@ -54,6 +73,55 @@ public partial class VideoPlayerSettingsFields
     ];
 
     private Task NotifyChangedAsync() => Changed.InvokeAsync();
+
+    private IReadOnlyList<PlaybackQualityPreference> ChoicesFor(PlaybackQualityPreference current)
+    {
+        var choices = new List<PlaybackQualityPreference>
+        {
+            PlaybackQualityPreference.Auto,
+            PlaybackQualityPreference.Original
+        };
+
+        if (AllowTranscodedQualities)
+        {
+            choices.AddRange(EncodeRungs);
+            return choices;
+        }
+
+        if (current is not PlaybackQualityPreference.Auto
+            and not PlaybackQualityPreference.Original
+            && Enum.IsDefined(current))
+        {
+            choices.Add(current);
+        }
+
+        return choices;
+    }
+
+    private string QualityLabel(PlaybackQualityPreference value) => value switch
+    {
+        PlaybackQualityPreference.Auto => Localizer["QualityAuto"],
+        PlaybackQualityPreference.Original => Localizer["QualityOriginal"],
+        _ => $"{(int)value}p"
+    };
+
+    private Task OnNetworkQualityChanged(PlaybackQualityPreference value)
+    {
+        if (Settings is null)
+            return Task.CompletedTask;
+
+        Settings.NetworkQuality = value;
+        return NotifyChangedAsync();
+    }
+
+    private Task OnCellularQualityChanged(PlaybackQualityPreference value)
+    {
+        if (Settings is null)
+            return Task.CompletedTask;
+
+        Settings.CellularQuality = value;
+        return NotifyChangedAsync();
+    }
 
     private static string FormatOpacity(double value) => $"{value:P0}";
 

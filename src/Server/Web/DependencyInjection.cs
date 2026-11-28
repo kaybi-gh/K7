@@ -8,6 +8,7 @@ using K7.Server.Web.Components.Account;
 using K7.Server.Web.Infrastructure;
 using K7.Server.Web.OpenSubsonic;
 using K7.Server.Web.Services;
+using K7.Shared;
 using K7.Shared.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -230,7 +231,11 @@ public static class DependencyInjection
                 }
 
                 policy.AllowAnyMethod()
-                      .AllowAnyHeader();
+                      .AllowAnyHeader()
+                      .WithExposedHeaders(
+                          HlsPlaybackHintHeaders.SegmentWaitMs,
+                          HlsPlaybackHintHeaders.TranscodeActive,
+                          HlsPlaybackHintHeaders.Congestion);
             });
         });
 

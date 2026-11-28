@@ -393,6 +393,7 @@ public sealed class StreamPlaybackService(
         }
 
         var snapshot = new HlsSegmentSnapshot();
+        var wait = System.Diagnostics.Stopwatch.StartNew();
         var generationFailure = await HlsSegmentFileWaiter.WaitUntilAvailableAsync(
             segmentPath,
             job,
@@ -400,6 +401,7 @@ public sealed class StreamPlaybackService(
             cancellationToken,
             maxTotalSeconds: segmentNumber == -1 ? 90 : 180,
             snapshot: snapshot);
+        var waitMs = wait.ElapsedMilliseconds;
         if (generationFailure is not null)
         {
             logger.LogError(
@@ -409,10 +411,10 @@ public sealed class StreamPlaybackService(
                 job.JobId,
                 job.IsFfmpegRunning,
                 HlsSegmentFileWaiter.DescribeUnreadiness(segmentPath));
-            return new TextHttpContentResult(
+            return WithSegmentHints(new TextHttpContentResult(
                 $"Transcoding failed: {generationFailure.Message}",
                 "text/plain",
-                503);
+                503), waitMs);
         }
 
         // The wait above already read and validated the segment; re-read only if it did not.
@@ -428,10 +430,10 @@ public sealed class StreamPlaybackService(
                     job.JobId,
                     segmentPath,
                     HlsSegmentFileWaiter.DescribeUnreadiness(segmentPath));
-                return new TextHttpContentResult(
+                return WithSegmentHints(new TextHttpContentResult(
                     "Transcoding failed: segment file is incomplete or corrupt.",
                     "text/plain",
-                    503);
+                    503), waitMs);
             }
 
             segmentBytes = rereadBytes;
@@ -508,7 +510,20 @@ public sealed class StreamPlaybackService(
 
         // Serve a snapshot - never stream a live ffmpeg output file (partial init.m4s
         // parses as ISO BMFF garbage; ExoPlayer reports "Top bit not zero").
-        return new BytesHttpContentResult(segmentBytes, contentType);
+        return WithSegmentHints(new BytesHttpContentResult(segmentBytes, contentType), waitMs);
+    }
+
+    private HttpContentResult WithSegmentHints(HttpContentResult result, long waitMs)
+    {
+        var hints = HlsPlaybackHints.ForSegment(
+            waitMs > int.MaxValue ? int.MaxValue : (int)waitMs,
+            transcodeJobManager.CountRunningVideoEncodes());
+        return result switch
+        {
+            BytesHttpContentResult bytes => bytes with { Headers = hints },
+            TextHttpContentResult text => text with { Headers = hints },
+            _ => result
+        };
     }
 
     private async Task<bool> ShouldDemoteOpenGopCraOnServeAsync(

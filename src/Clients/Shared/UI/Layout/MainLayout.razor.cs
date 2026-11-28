@@ -165,6 +165,7 @@ public partial class MainLayout : IDisposable
                 _sessionUserId = null;
                 _appearanceUserId = null;
                 _deviceCatalogPublished = false;
+                PlayerService.SetTranscodeAllowed(false);
                 return;
             }
 
@@ -199,6 +200,8 @@ public partial class MainLayout : IDisposable
 
             var canReport = await FeatureAccess.HasCapabilityAsync(Capability.CanReportPlaybackProgress);
             AudioProgressTracker.SetCanReport(canReport);
+            PlayerService.SetTranscodeAllowed(
+                await FeatureAccess.HasCapabilityAsync(Capability.CanTranscode));
 
             var deviceStorageService = Services.GetRequiredService<IDeviceStorageService>();
             var deviceId = deviceStorageService.Get(PreferenceKeys.DEVICE_ID);

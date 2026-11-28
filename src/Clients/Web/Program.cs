@@ -101,7 +101,12 @@ builder.Services.AddSingleton<IStreamUriService>(sp => new ShareAwareStreamUriSe
     sp.GetRequiredService<ISharePlaybackScope>(),
     sp.GetRequiredService<IPublicShareService>()));
 builder.Services.AddScoped<IFeatureAccessService, FeatureAccessService>();
-builder.Services.AddSingleton<IPlayerService, PlayerService>();
+builder.Services.AddSingleton<IPlayerService>(sp => new PlayerService(
+    sp.GetRequiredService<IStreamUriService>(),
+    sp.GetRequiredService<IDeviceStorageService>(),
+    sp.GetRequiredService<IUserPreferencesService>(),
+    sp.GetRequiredService<IConnectivityService>(),
+    new ScopedFeatureAccess(sp.GetRequiredService<IServiceScopeFactory>())));
 builder.Services.AddSingleton<IAudioPlayerService, AudioPlayerService>();
 builder.Services.AddSingleton<IThemeSongSourceResolver, SameOriginThemeSongSourceResolver>();
 builder.Services.AddSingleton<IAmbientThemeService, AmbientThemeService>();

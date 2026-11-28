@@ -67,6 +67,12 @@ public interface ITranscodeJobManager
     /// Used to soft-gate demuxed audio until video init.m4s is ready.
     /// </summary>
     TranscodeJob? FindVideoJobForIndexedFile(Guid indexedFileId);
+
+    /// <summary>
+    /// Video ffmpeg processes currently running. The requesting job is included.
+    /// Audio-only jobs are not. Used as an ABR congestion hint.
+    /// </summary>
+    int CountRunningVideoEncodes();
 }
 
 public class TranscodeJob

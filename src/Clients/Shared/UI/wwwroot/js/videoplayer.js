@@ -87,6 +87,38 @@ function installNativeXhrVtt503Retry() {
 
     XMLHttpRequest.prototype.send = function (body) {
         const xhr = this;
+        const segmentUrl = xhr.__k7Url || '';
+        if (/\/hls-stream\/video\/[^/]+\/segments\//i.test(segmentUrl)) {
+            const started = k7NowMs();
+            xhr.addEventListener('progress', function (ev) {
+                if (!ev.loaded)
+                    return;
+
+                if (!xhr.__k7FirstByteAt)
+                    xhr.__k7FirstByteAt = k7NowMs();
+
+                if (ev.loaded < 32768 || k7NowMs() - xhr.__k7FirstByteAt < 250)
+                    return;
+
+                if (xhr.__k7AbrProgressAt && k7NowMs() - xhr.__k7AbrProgressAt < 400)
+                    return;
+
+                xhr.__k7AbrProgressAt = k7NowMs();
+                noteHlsVideoSegment(segmentUrl, xhr.__k7FirstByteAt, null, {
+                    statusCode: 200,
+                    headers: '',
+                    body: { byteLength: ev.loaded }
+                }, true);
+            });
+            xhr.addEventListener('loadend', function () {
+                noteHlsVideoSegment(segmentUrl, started, null, {
+                    statusCode: xhr.status,
+                    headers: typeof xhr.getAllResponseHeaders === 'function' ? xhr.getAllResponseHeaders() : '',
+                    body: xhr.response
+                }, false);
+            });
+        }
+
         if (!isVttSubtitleUrl(xhr.__k7Url) || xhr.__k7VttHooked)
             return K7._xhrSend(xhr, body);
 
@@ -173,8 +205,16 @@ function installNativeXhrVtt503Retry() {
 function wrapXhrForVtt503Retry(originalXhr) {
     const wrappedXhr = function (options, callback) {
         const uri = options && (options.uri || options.url);
-        if (!isVttSubtitleUrl(uri) || typeof callback !== 'function')
-            return originalXhr(options, callback);
+        if (!isVttSubtitleUrl(uri) || typeof callback !== 'function') {
+            if (typeof callback !== 'function')
+                return originalXhr(options, callback);
+
+            const started = k7NowMs();
+            return originalXhr(options, function (err, response) {
+                noteHlsVideoSegment(uri, started, err, response);
+                callback(err, response);
+            });
+        }
 
         let attempt = 0;
         let aborted = false;
@@ -2508,6 +2548,122 @@ window.k7PgsAddFrame = function (id, time, planeWidth, planeHeight, layout, rgba
         state.loadedUntil = time;
 };
 
+function k7NowMs() {
+    return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+}
+
+function k7Header(response, name) {
+    if (!response)
+        return '';
+
+    const headers = response.headers;
+    if (!headers)
+        return '';
+
+    if (typeof headers === 'string') {
+        const match = new RegExp('^' + name + ':\\s*(.*)$', 'im').exec(headers);
+        return match ? match[1].trim() : '';
+    }
+
+    if (typeof headers.get === 'function')
+        return headers.get(name) || headers.get(name.toLowerCase()) || '';
+
+    const value = headers[name] || headers[name.toLowerCase()];
+    return value == null ? '' : String(value);
+}
+
+function k7LevelName(level) {
+    const uri = (level && (
+        (level.playlist && (level.playlist.resolvedUri || level.playlist.uri))
+        || level.id
+        || '')) || '';
+    const match = /video\/([^/?#]+)\//i.exec(String(uri));
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
+function k7LadderPlayer() {
+    const ids = Object.keys(players);
+    for (let i = 0; i < ids.length; i++) {
+        const player = players[ids[i]];
+        if (player && player.__k7Ladder && player.__k7Ladder.mode === 'auto' && player.__k7Ladder.dotNet)
+            return player;
+    }
+
+    return null;
+}
+
+function k7AbandonSlowFetch(player) {
+    if (!player || player.__k7AbrRestart)
+        return;
+
+    const hls = k7HlsEngine(player);
+    if (!hls || typeof hls.stopLoad !== 'function' || typeof hls.startLoad !== 'function')
+        return;
+
+    player.__k7AbrRestart = true;
+    try {
+        hls.stopLoad();
+        hls.startLoad(k7HlsStartAt(player));
+    } catch (e) {
+    }
+
+    setTimeout(function () {
+        player.__k7AbrRestart = false;
+    }, 1500);
+}
+
+function noteHlsVideoSegment(uri, started, err, response, abandonSlowFetch) {
+    if (!uri || !/\/hls-stream\/video\/[^/]+\/segments\//i.test(String(uri)))
+        return;
+
+    const player = k7LadderPlayer();
+    if (!player || player.__k7Ladder.mode === 'auto')
+        return;
+
+    const elapsed = Math.max(0, Math.round(k7NowMs() - started));
+    const status = getXhrStatusCode(err, response);
+    if (!status)
+        return;
+    const wait = parseInt(k7Header(response, 'X-K7-Segment-Wait-Ms'), 10);
+    const active = parseInt(k7Header(response, 'X-K7-Transcode-Active'), 10);
+    const body = response && response.body;
+    const bytes = body && (body.byteLength || body.length) ? (body.byteLength || body.length) : 0;
+    let bufferAhead = 0;
+    try {
+        bufferAhead = Math.max(0, getPlayerBufferedEnd(player) - (player.currentTime() || 0));
+    } catch (e) {
+    }
+
+    const dotNet = player.__k7Ladder.dotNet;
+    if (!dotNet || typeof dotNet.invokeMethodAsync !== 'function')
+        return;
+
+    dotNet.invokeMethodAsync(
+        'OnHlsSegmentSample',
+        isNaN(wait) ? 0 : wait,
+        isNaN(active) ? 0 : active,
+        status,
+        elapsed,
+        bytes,
+        bufferAhead
+    ).then(function (index) {
+        if (typeof index !== 'number' || index < 0 || !player.__k7Ladder)
+            return;
+
+        const previous = player.__k7Ladder.autoIndex;
+        player.__k7Ladder.autoIndex = index;
+        k7EnableOnly(player, index);
+        if (!abandonSlowFetch)
+            return;
+
+        if (typeof previous === 'number' && index >= previous)
+            return;
+
+        k7AbandonSlowFetch(player);
+    }).catch(function () {
+    });
+}
+
 function k7VisibleVideo(media) {
     if (!media)
         return null;
@@ -2638,6 +2794,15 @@ function k7SelectHlsAudio(player, trackName) {
     return false;
 }
 
+function k7PreferredAutoRow(rows) {
+    for (let i = rows.length - 1; i >= 0; i--) {
+        if ((rows[i].name || '').toLowerCase() === 'original')
+            return rows[i];
+    }
+
+    return rows.length ? rows[rows.length - 1] : null;
+}
+
 function k7HlsEngine(player) {
     const media = player && player.media;
     const engine = media && media.engine;
@@ -2645,6 +2810,36 @@ function k7HlsEngine(player) {
         return null;
 
     return engine;
+}
+
+function k7HlsLevelName(level) {
+    if (!level)
+        return '';
+
+    let url = level.url || level.uri || '';
+    if (Array.isArray(url))
+        url = url[0] || '';
+
+    const match = /video\/([^/?#]+)\//i.exec(String(url));
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
+function k7HlsRows(hls) {
+    const rows = [];
+    for (let i = 0; i < hls.levels.length; i++) {
+        const level = hls.levels[i];
+        rows.push({
+            index: i,
+            name: k7HlsLevelName(level),
+            bitrate: level.bitrate || 0,
+            height: level.height || 0
+        });
+    }
+
+    rows.sort(function (a, b) {
+        return a.bitrate - b.bitrate || a.height - b.height;
+    });
+    return rows;
 }
 
 function k7TuneHls(media) {
@@ -2664,3 +2859,124 @@ function k7TuneHls(media) {
     if (hls.config)
         hls.config.capLevelToPlayerSize = false;
 }
+
+function k7SetNextLevel(player, levelIndex) {
+    const hls = k7HlsEngine(player);
+    if (!hls || levelIndex == null || levelIndex < 0)
+        return;
+
+    if (typeof hls.currentLevel === 'number' && hls.currentLevel < 0)
+        hls.startLevel = levelIndex;
+
+    // Kyoo: nextLevel switches at the next segment and does not reload the source.
+    hls.nextLevel = levelIndex;
+}
+
+function k7EnableOnly(player, sortedIndex) {
+    const hls = k7HlsEngine(player);
+    if (!hls)
+        return;
+
+    const rows = k7HlsRows(hls);
+    if (!rows.length)
+        return;
+
+    const row = rows[Math.max(0, Math.min(sortedIndex, rows.length - 1))];
+    k7SetNextLevel(player, row.index);
+}
+
+function k7ApplyLadder(player) {
+    const cfg = player.__k7Ladder;
+    const hls = k7HlsEngine(player);
+    if (!cfg || !hls || !hls.levels || !hls.levels.length)
+        return;
+
+    k7TuneHls(player.media);
+    const rows = k7HlsRows(hls);
+    const described = rows.map(function (row) {
+        return { name: row.name, bitrate: row.bitrate };
+    });
+
+    if (cfg.dotNet && typeof cfg.dotNet.invokeMethodAsync === 'function'
+        && cfg.reported !== rows.length) {
+        cfg.reported = rows.length;
+        cfg.dotNet.invokeMethodAsync('OnHlsLadderReady', JSON.stringify(described)).catch(function () {
+        });
+    }
+
+    if (cfg.mode === 'auto') {
+        // Kyoo: leave the ladder to hls.js. A pinned nextLevel blocks the climb
+        // back to original and a restarted load asks every rung at once.
+        if (hls.nextLevel !== -1)
+            hls.nextLevel = -1;
+        return;
+    }
+
+    const want = (cfg.qualityName || 'original').toLowerCase();
+    let row = null;
+    for (let i = 0; i < rows.length; i++) {
+        if ((rows[i].name || '').toLowerCase() === want) {
+            row = rows[i];
+            break;
+        }
+    }
+
+    if (!row) {
+        const height = parseInt(want, 10);
+        if (!isNaN(height)) {
+            for (let i = 0; i < rows.length; i++) {
+                if (rows[i].height === height && (rows[i].name || '').toLowerCase() !== 'original')
+                    row = rows[i];
+            }
+        }
+    }
+
+    if (!row)
+        row = want === 'original' ? rows[rows.length - 1] : rows[0];
+
+    k7SetNextLevel(player, row.index);
+}
+
+window.k7ConfigureLadder = function (id, mode, qualityName, dotNetRef) {
+    const player = players[id];
+    if (!player)
+        return;
+
+    const previous = player.__k7Ladder || {};
+    player.__k7Ladder = {
+        mode: mode === 'auto' ? 'auto' : 'lock',
+        qualityName: qualityName || 'original',
+        dotNet: dotNetRef || previous.dotNet || null,
+        reported: previous.reported,
+        autoIndex: mode === 'auto' ? (typeof previous.autoIndex === 'number' ? previous.autoIndex : null) : null
+    };
+
+    k7TuneHls(player.media);
+    if (!player.__k7LadderHooked) {
+        player.__k7LadderHooked = true;
+        const arm = function () {
+            const hls = k7HlsEngine(player);
+            if (!hls || hls.__k7LadderHook)
+                return;
+
+            hls.__k7LadderHook = true;
+            if (typeof hls.on === 'function') {
+                hls.on('hlsManifestParsed', function () { k7ApplyLadder(player); });
+                hls.on('hlsCuesParsed', function () {
+                    if (player._k7ActiveSubtitleSlug)
+                        k7ShowSubtitleTrack(player, player._k7ActiveSubtitleSlug);
+                    k7RenderCueOverlay(player);
+                });
+            }
+
+            k7ApplyLadder(player);
+        };
+        player.on('loadedmetadata', arm);
+        player.on('loadstart', arm);
+        arm();
+    }
+
+    k7ApplyLadder(player);
+};
+
+;

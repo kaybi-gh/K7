@@ -9,6 +9,7 @@ public sealed record SettingsSection(string Key, string Icon, string Title, stri
 public static class VideoSettingsSections
 {
     public const string Tracks = "tracks";
+    public const string Quality = "quality";
     public const string Seekbar = "seekbar";
     public const string Skip = "skip";
     public const string NextEpisode = "next-episode";

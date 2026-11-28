@@ -176,11 +176,17 @@ names. Labels not covered by `IStringLocalizer<SharedResource>` use hard-coded F
 Player quality options: **Original (Np)** is remux / bitstream copy when the client cannot
 Direct Play the file. The ladder also offers the same height as a bitrate-capped encode
 (e.g. `1080p` next to `Original (1080p)`), then lower rungs (`720p`, `480p`, ...).
-Clients that can switch rungs add `Ladder=all` on the master.
+**Auto** is the first entry. Clients that can switch rungs add `Ladder=all` on the master.
 A current server then lists every rung (remux when copy is possible, plus encodes at or below
 the source and any display cap) with one shared audio group and one shared subtitle group.
 Segments stay on the same keyframe timeline, so the player changes rung without reloading.
-The master lists `original` next to the encodes. hls.js orders same-height rungs by `AVERAGE-BANDWIDTH` and tries the last one first, so the remux average stays above the same-height encode. Audio and subtitle changes use the renditions already in the master. A cold encode can still wait for the next segment. The picture stays on the buffer already playing.
+The web player is Video.js 10 with hls.js. A manual rung sets `nextLevel` on that master. Auto leaves `nextLevel` at -1, the same as Kyoo. Playback starts from the video settings quality for the link (Wi-Fi and Internet, or cellular on a phone). A phone that keeps mobile data on while Wi-Fi or Ethernet is connected uses the Wi-Fi value. Both default to Original. A browser cannot tell cellular apart. Without the transcode right, Auto and a fixed rung stay on the copy. The master lists `original` next to the encodes. hls.js orders same-height rungs by `AVERAGE-BANDWIDTH` and tries the last one first, so the remux average stays above the same-height encode. It then picks one rung from the estimate and can climb back to the remux when the link allows it. Audio and subtitle changes use the renditions already in the master. A cold encode can still wait for the next segment. The picture stays on the buffer already playing.
+`Quality` is still a real rung name. Auto is never sent as that value, so an older server
+ignores `Ladder` and keeps returning one variant. Playback starts either way.
+Manual quality locks one rung inside the master. Auto uses buffer health and client throughput.
+Segment responses may include `X-K7-Segment-Wait-Ms`, `X-K7-Transcode-Active` and
+`X-K7-Congestion`. A long encode wait or several running transcodes holds the rung, or steps
+down once if the buffer is almost empty. Only a weak client link keeps walking down.
 Web does not transcode just because the source is taller than the screen. The browser
 decodes and scales. Devices report both logical screen size (`DisplayScreenHeight`,
 CSS pixels or DIP) and physical pixels (`DisplayResolutionHeight`, CSS * DPR or DIP *

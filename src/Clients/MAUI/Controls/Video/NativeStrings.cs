@@ -59,6 +59,7 @@ internal static class NativeStrings
     public static string SubtitleTypeForced => IsFrench ? "Forcé" : "Forced";
     public static string SubtitleTypeHearingImpaired => "SDH";
     public static string Quality => IsFrench ? "Qualité" : "Quality";
+    public static string QualityAuto => IsFrench ? "Automatique" : "Auto";
     public static string Speed => IsFrench ? "Vitesse" : "Speed";
     public static string AspectRatio => IsFrench ? "Format d'image" : "Aspect ratio";
     public static string PlaybackStats => IsFrench ? "Statistiques" : "Playback stats";
