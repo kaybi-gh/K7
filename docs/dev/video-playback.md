@@ -293,7 +293,7 @@ Pipeline swaps are exclusive. Direct to HLS fully disposes LibVLC (`StopWindowsV
 next Direct). HLS to Direct disposes Video.js (`DisposeWebPlayerAsync`). Text subtitles on
 Windows HLS use a full sidecar VTT (`/subtitles/{index}.vtt` via the stream-fetch bridge,
 parsed into in-memory `VTTCue`s - no `track.src` / blob XHR), not VHS `EXT-X-MEDIA` segments
-(unreliable in WebView2).
+(unreliable in WebView2). The XAML popup is the only cue painter on Windows. The Video.js overlay stays empty there so the same line is not drawn twice. Linux still paints in Video.js and skips the GTK label.
 Volume is shared via `IPlayerService.Volume`. On Windows Direct, LibVLC maps UI 0-1 to software
 volume 0-200 so perceived loudness matches Video.js/WebView2 (HTML5 0-1). The WASAPI "K7"
 session is left alone (mmdevice owns it). Do not also drive it from `VolumeService` or Direct

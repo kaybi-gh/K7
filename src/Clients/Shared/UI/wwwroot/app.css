@@ -699,6 +699,14 @@ body.native-player-active.windows-web-video .video-js {
     z-index: 0;
 }
 
+/* Windows MAUI paints cues in the XAML popup. Hide the Video.js copy. */
+body.native-player-active.windows-web-video .k7-text-track-display,
+body.native-player-active.windows-web-video .vjs-text-track-display,
+body.native-player-active.windows-web-video video::cue {
+    display: none !important;
+    visibility: hidden !important;
+}
+
 /* Paint cues above the full-bleed controls overlay (z-index 100000). pointer-events
    stay none so chrome clicks still reach the overlay. */
 .video-container .vjs-text-track-display {

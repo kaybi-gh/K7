@@ -518,10 +518,25 @@ function k7MountPlayerMedia(player, src, type) {
     k7ApplyAspect(player);
 }
 
+function k7HostPaintsCuesOutsideVideoJs() {
+    // Windows MAUI draws the same VTT in an XAML popup. This overlay would stack a second copy.
+    // Linux keeps this overlay and skips the GTK label.
+    const root = document.documentElement;
+    return !!(root && root.classList.contains('platform-maui') && !window.K7_LINUX_GTK);
+}
+
 function k7RenderCueOverlay(player) {
     const root = player && player._cues;
     if (!root)
         return;
+
+    if (k7HostPaintsCuesOutsideVideoJs()) {
+        if (root._k7Text) {
+            root._k7Text = '';
+            root.textContent = '';
+        }
+        return;
+    }
 
     const tracks = player.textTracks && player.textTracks();
     const lines = [];
