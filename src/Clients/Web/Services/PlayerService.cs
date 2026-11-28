@@ -301,7 +301,9 @@ public class PlayerService(
             SelectedAudioTrack = selectedAudio;
             SelectedSubtitleTrack = selectedSubtitle;
 
-            _baseManifestUrl = session.Source.Uri.OriginalString;
+            _baseManifestUrl = HlsManifestUrl.WithLadderIfHls(
+                session.Source.Uri.OriginalString,
+                session.Source.MimeType);
 
             var resolvedChapters = chapters ?? session.Chapters;
             Source = new PlayerSource
@@ -409,7 +411,9 @@ public class PlayerService(
             SelectedAudioTrack = selectedAudio;
             SelectedSubtitleTrack = selectedSubtitle;
 
-            _baseManifestUrl = session.Source.Uri.OriginalString;
+            _baseManifestUrl = HlsManifestUrl.WithLadderIfHls(
+                session.Source.Uri.OriginalString,
+                session.Source.MimeType);
 
             Source = new PlayerSource
             {
@@ -472,35 +476,12 @@ public class PlayerService(
             return Task.CompletedTask;
         }
 
-        // Demuxed HLS: reload master with DefaultAudioTrackIndex. Do not also call
-        // switchAudioTrack (VHS label match is unreliable, especially over federation).
-        var seekTime = CaptureResumeTime();
-        var newUrl = BuildManifestUrlWithAudioTrack(_baseManifestUrl, matched.Index);
-        newUrl = BuildManifestUrlWithQuality(newUrl, SelectedQuality);
-        newUrl = BuildManifestUrlWithSubtitleSettings(newUrl, SelectedSubtitleTrack);
-        _baseManifestUrl = newUrl;
-
-        var current = Source;
-        if (current is null)
-            return Task.CompletedTask;
-
-        Source = new PlayerSource
-        {
-            MediaId = current.MediaId,
-            StreamSessionId = current.StreamSessionId,
-            IndexedFileId = current.IndexedFileId,
-            OriginalLanguage = current.OriginalLanguage ?? _originalLanguage,
-            Url = BuildManifestUrlWithStartPosition(newUrl, seekTime),
-            MimeType = current.MimeType ?? "application/vnd.apple.mpegurl",
-            ThumbnailsUrl = current.ThumbnailsUrl,
-            Chapters = current.Chapters,
-            Title = current.Title,
-            CoverUrl = current.CoverUrl,
-            PendingSeekTime = seekTime > 0 ? seekTime : null
-        };
-        Source.CopyVideoTimingFrom(current);
-        Source.ApplyStreamDecision(current.StreamDecision, SelectedQuality?.IsOriginal ?? true);
-
+        // Every AUDIO rendition is already in the master. hls.js switches with
+        // audioTrack and keeps the video buffer. Replacing the source blacks the picture.
+        _baseManifestUrl = BuildManifestUrlWithAudioTrack(_baseManifestUrl, matched.Index);
+        _baseManifestUrl = BuildManifestUrlWithQuality(_baseManifestUrl, SelectedQuality);
+        _baseManifestUrl = BuildManifestUrlWithSubtitleSettings(_baseManifestUrl, SelectedSubtitleTrack);
+        SwitchAudioTrackRequested?.Invoke($"audio-{matched.Index}");
         return Task.CompletedTask;
     }
 
@@ -595,7 +576,9 @@ public class PlayerService(
         var current = Source;
         if (current is null)
             return Task.CompletedTask;
-        var newUrl = BuildManifestUrlWithQuality(_baseManifestUrl, quality);
+        var newUrl = HlsManifestUrl.WithLadderIfHls(
+            BuildManifestUrlWithQuality(_baseManifestUrl, quality),
+            "application/vnd.apple.mpegurl");
         newUrl = BuildManifestUrlWithSubtitleSettings(newUrl, SelectedSubtitleTrack);
         if (SelectedAudioTrack is not null)
             newUrl = BuildManifestUrlWithAudioTrack(newUrl, SelectedAudioTrack.Index);
@@ -699,7 +682,7 @@ public class PlayerService(
             return false;
         }
 
-        _baseManifestUrl = hlsUrl;
+        _baseManifestUrl = HlsManifestUrl.WithLadderIfHls(hlsUrl, "application/vnd.apple.mpegurl");
         if (Source is not null)
             Source.MimeType = "application/vnd.apple.mpegurl";
         return true;

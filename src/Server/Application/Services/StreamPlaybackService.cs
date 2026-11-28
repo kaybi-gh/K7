@@ -181,10 +181,15 @@ public sealed class StreamPlaybackService(
     {
         await accessGuard.EnsureAccessByIndexedFileAsync(query.Id, cancellationToken);
 
-        var quality = DisplayEncodeCap.ResolveJobQuality(
-            query.Quality,
-            activeStreamTracker.GetStreamInfo(query.StreamSessionId)?.StreamDecision);
-        query = query with { Quality = quality };
+        // Remux=1 is the ladder copy variant. A later encode rung must not rewrite it
+        // through the session display cap, or the original playlist would serve the transcode.
+        if (!query.Remux)
+        {
+            var quality = DisplayEncodeCap.ResolveJobQuality(
+                query.Quality,
+                activeStreamTracker.GetStreamInfo(query.StreamSessionId)?.StreamDecision);
+            query = query with { Quality = quality };
+        }
 
         if (query.Quality != "original")
         {
@@ -329,6 +334,16 @@ public sealed class StreamPlaybackService(
                 }
             }
         }
+        else if (IsVideoCopy(query))
+        {
+            var existing = activeStreamTracker.GetStreamInfo(query.StreamSessionId)?.StreamDecision;
+            if (existing is not null)
+            {
+                var released = StreamDecisionExtensions.ReleaseQualityDownscale(existing);
+                if (!ReferenceEquals(released, existing))
+                    activeStreamTracker.UpdateStreamDecision(query.StreamSessionId, released);
+            }
+        }
 
         if (query.SubtitleBurnInStreamIndex is not int burnInIndex || entity.FileMetadata is not VideoFileMetadata videoMetadata)
             return videoCodec;
@@ -349,6 +364,11 @@ public sealed class StreamPlaybackService(
             StreamDecisionExtensions.ApplySubtitleBurnIn(existingDecision, burnInTrack));
         return videoCodec;
     }
+
+    private static bool IsVideoCopy(GetHlsVideoStreamSegmentQuery query) =>
+        query.Quality == "original"
+        && (query.Remux
+            || (string.IsNullOrEmpty(query.TranscodingVideoCodec) && !query.SubtitleBurnInStreamIndex.HasValue));
 
     private async Task<HttpContentResult> GetSegmentResultAsync(
         string segmentPath,

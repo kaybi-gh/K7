@@ -176,6 +176,11 @@ names. Labels not covered by `IStringLocalizer<SharedResource>` use hard-coded F
 Player quality options: **Original (Np)** is remux / bitstream copy when the client cannot
 Direct Play the file. The ladder also offers the same height as a bitrate-capped encode
 (e.g. `1080p` next to `Original (1080p)`), then lower rungs (`720p`, `480p`, ...).
+Clients that can switch rungs add `Ladder=all` on the master.
+A current server then lists every rung (remux when copy is possible, plus encodes at or below
+the source and any display cap) with one shared audio group and one shared subtitle group.
+Segments stay on the same keyframe timeline, so the player changes rung without reloading.
+The master lists `original` next to the encodes. hls.js orders same-height rungs by `AVERAGE-BANDWIDTH` and tries the last one first, so the remux average stays above the same-height encode. Audio and subtitle changes use the renditions already in the master. A cold encode can still wait for the next segment. The picture stays on the buffer already playing.
 Web does not transcode just because the source is taller than the screen. The browser
 decodes and scales. Devices report both logical screen size (`DisplayScreenHeight`,
 CSS pixels or DIP) and physical pixels (`DisplayResolutionHeight`, CSS * DPR or DIP *

@@ -371,7 +371,9 @@ internal class PlayerService(
             out _selectedAudioTrack,
             out _selectedSubtitleTrack);
 
-        _baseManifestUrl = session.Source.Uri.OriginalString;
+        _baseManifestUrl = HlsManifestUrl.WithLadderIfHls(
+            session.Source.Uri.OriginalString,
+            session.Source.MimeType);
         _playbackStartRecoveryAttempts = 0;
         _remuxReloadsDone = 0;
         _lastQualityFallbackUtc = DateTime.MinValue;
@@ -455,7 +457,9 @@ internal class PlayerService(
             out _selectedAudioTrack,
             out _selectedSubtitleTrack);
 
-        _baseManifestUrl = session.Source.Uri.OriginalString;
+        _baseManifestUrl = HlsManifestUrl.WithLadderIfHls(
+            session.Source.Uri.OriginalString,
+            session.Source.MimeType);
         _playbackStartRecoveryAttempts = 0;
         _remuxReloadsDone = 0;
         _lastQualityFallbackUtc = DateTime.MinValue;
@@ -515,10 +519,10 @@ internal class PlayerService(
             return Task.CompletedTask;
         }
 
-#if ANDROID || LINUX
+#if ANDROID || LINUX || WINDOWS
         // Demuxed HLS: all AUDIO renditions are already in the master. A master reload cuts
-        // audio on Exo and leaves WebKitGTK Video.js paused after src() (endless spinner);
-        // the in-player override keeps the previous language until the new one buffers.
+        // audio on Exo and leaves the web player on a black frame. hls.js audioTrack and the
+        // Exo override keep the picture up while the new language buffers.
         if (_baseManifestUrl is not null)
         {
             _baseManifestUrl = BuildManifestUrlWithAudioTrack(_baseManifestUrl, matched.Index);
@@ -669,7 +673,9 @@ internal class PlayerService(
         var seekTime = CaptureResumeTime();
         var previousDuration = Duration;
 
-        var newUrl = BuildManifestUrlWithQuality(_baseManifestUrl, quality);
+        var newUrl = HlsManifestUrl.WithLadderIfHls(
+            BuildManifestUrlWithQuality(_baseManifestUrl, quality),
+            "application/vnd.apple.mpegurl");
         newUrl = BuildManifestUrlWithSubtitleSettings(newUrl, _selectedSubtitleTrack);
         if (_selectedAudioTrack is not null)
             newUrl = BuildManifestUrlWithAudioTrack(newUrl, _selectedAudioTrack.Index);
@@ -1143,7 +1149,7 @@ internal class PlayerService(
             + Source!.StreamSessionId!.Value.ToString("D")
             + " url="
             + SummarizePlaybackUrl(hlsUrl));
-        _baseManifestUrl = hlsUrl;
+        _baseManifestUrl = HlsManifestUrl.WithLadderIfHls(hlsUrl, "application/vnd.apple.mpegurl");
         if (Source is not null)
             Source.MimeType = "application/vnd.apple.mpegurl";
         return true;

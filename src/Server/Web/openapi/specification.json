@@ -7577,6 +7577,13 @@
             }
           },
           {
+            "name": "ladder",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "videoCodecsOnly",
             "in": "query",
             "schema": {
@@ -7694,6 +7701,13 @@
                 "string"
               ],
               "format": "int32"
+            }
+          },
+          {
+            "name": "ladder",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -7981,6 +7995,13 @@
               ],
               "format": "double"
             }
+          },
+          {
+            "name": "Remux",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -8051,6 +8072,13 @@
               ],
               "format": "double"
             }
+          },
+          {
+            "name": "Remux",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -8119,6 +8147,13 @@
               ],
               "format": "int32"
             }
+          },
+          {
+            "name": "Remux",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -8184,6 +8219,13 @@
                 "string"
               ],
               "format": "int32"
+            }
+          },
+          {
+            "name": "Remux",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],

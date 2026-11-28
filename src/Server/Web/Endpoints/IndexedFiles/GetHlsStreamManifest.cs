@@ -1,4 +1,5 @@
 ﻿using K7.Server.Application.Features.IndexedFiles.Queries.GetHlsStreamManifest;
+using K7.Server.Application.Helpers;
 using K7.Server.Domain.Constants;
 using Microsoft.AspNetCore.Mvc;
 
@@ -24,6 +25,7 @@ public class GetHlsStreamManifest : IEndpoint
                 [FromQuery] string? audioTrackTranscodings,
                 [FromQuery] double? startSeconds,
                 [FromQuery] int? maxAudioChannels,
+                [FromQuery] string? ladder,
                 [FromQuery] bool videoCodecsOnly = false) =>
         {
             return (await sender.Send(new GetHlsStreamManifestQuery()
@@ -38,7 +40,8 @@ public class GetHlsStreamManifest : IEndpoint
                 AudioTrackTranscodings = GetHlsStreamManifestQueryUriBuilder.DeserializeAudioTrackTranscodings(audioTrackTranscodings),
                 StartSeconds = startSeconds is > 0 ? startSeconds : null,
                 MaxAudioChannels = maxAudioChannels is > 0 ? maxAudioChannels : null,
-                VideoCodecsOnly = videoCodecsOnly
+                VideoCodecsOnly = videoCodecsOnly,
+                LadderAll = HlsMasterLadder.IsAll(ladder)
             })).ToIResult();
         })
         .RequireAuthorization(Policies.StreamAccess)
