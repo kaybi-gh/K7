@@ -32,6 +32,7 @@ public partial class BlazorPage
     private int _androidDirectPlayRuntimeRetryCount;
     private bool? _androidLastSourceWasHls;
     private int _androidPlaceholderSuppressGeneration;
+    private bool _androidRenditionPinned;
     /// <summary>
     /// Ignore Exo STATE_ENDED from Stop()/replace until the new source reaches READY.
     /// <see cref="_openingNativeSource"/> alone is cleared when OpenAndroidExoSource returns,
@@ -46,13 +47,18 @@ public partial class BlazorPage
     private static DateTime _lastTvBridgeRestartUtc;
     private bool _tvBridgeCheckPosted;
     private int _tvBridgeProbeGeneration;
-
     partial void InitializePlayerPlatform()
     {
         _playerService.SwitchAudioTrackRequested += OnSwitchAudioTrack;
         _playerService.SwitchSubtitleTrackRequested += OnSwitchSubtitleTrack;
         _playerService.SubtitleTrackChanged += _ => SyncAndroidPgsSubtitles();
-        _playerService.SourceChanged += _ => SyncAndroidPgsSubtitles();
+        _playerService.SourceChanged += _ =>
+        {
+            K7HlsRenditionDirector.Use(_playerService.SelectedQuality);
+            SyncAndroidPgsSubtitles();
+        };
+        _playerService.RenditionLockRequested += quality =>
+            MainThread.BeginInvokeOnMainThread(() => ApplyAndroidRenditionLock(quality));
     }
 
     /// <summary>
@@ -214,6 +220,12 @@ public partial class BlazorPage
 
     private void OnNativeVideoFirstFrame()
     {
+        if (!_playerService.IsVisible)
+        {
+            SuppressAndroidPlayerViewPlaceholder();
+            return;
+        }
+
         EnsureVideoSurfaceNotFocusable();
 
         var platformView = NativePlayer.Handler?.PlatformView as Android.Views.View;
@@ -681,6 +693,7 @@ public partial class BlazorPage
 
             exo.PlayWhenReady = true;
             exo.SetMediaSource(mediaSource);
+            K7HlsRenditionDirector.Use(_playerService.SelectedQuality);
             exo.Prepare();
             // Start with text off so an AUTOSELECT/forced HLS subtitle rendition cannot
             // auto-load and 503-stall before the sidecar VTT is extracted. The explicit
@@ -1032,6 +1045,7 @@ public partial class BlazorPage
 
             exo.PlayWhenReady = true;
             exo.SetMediaSource(mediaSource);
+            K7HlsRenditionDirector.Use(_playerService.SelectedQuality);
             exo.Prepare();
             // Start with text off so an AUTOSELECT/forced HLS subtitle rendition cannot
             // auto-load and 503-stall before the sidecar VTT is extracted. The explicit
@@ -1529,6 +1543,7 @@ public partial class BlazorPage
         _exoPlaybackBridge.TracksChanged = () => MainThread.BeginInvokeOnMainThread(() =>
         {
             ApplySelectedTrackOverrides();
+            ApplyAndroidHlsRendition();
             TryApplyHdmiAutoFrameRate();
         });
         _exoPlaybackBridge.PositionHeard = OnExoPositionHeard;
@@ -1637,7 +1652,12 @@ public partial class BlazorPage
     private void OnExoPlaybackStateHeard(int exoState, bool playWhenReady, bool isPlaying)
     {
         if (!_playerService.IsVisible)
+        {
+            // Stop posts a late idle event that paints exo_edit_mode_logo after the close hide.
+            if (exoState is ExoPlaybackStateMapping.StateIdle or ExoPlaybackStateMapping.StateEnded)
+                SuppressAndroidPlayerViewPlaceholder();
             return;
+        }
 
         if (exoState == ExoPlaybackStateMapping.StateEnded
             && (_openingNativeSource || _suppressExoEndedUntilReady))
@@ -1646,7 +1666,10 @@ public partial class BlazorPage
         }
 
         if (exoState == ExoPlaybackStateMapping.StateReady)
+        {
             _suppressExoEndedUntilReady = false;
+            ApplyAndroidHlsRendition();
+        }
 
         var mapped = ExoPlaybackStateMapping.Map(exoState, playWhenReady, isPlaying);
         mapped = NativeVideoPlaybackEnd.PromoteIfMediaEnded(
@@ -2151,6 +2174,183 @@ public partial class BlazorPage
                 }
             }
         });
+    }
+
+    private void ApplyAndroidRenditionLock(VideoQualityOption? quality)
+    {
+        K7HlsRenditionDirector.Use(quality);
+
+        try
+        {
+            var player = UnwrapPlayer(GetPlayer(NativePlayer));
+            if (player is not IExoPlayer exo)
+                return;
+
+            var auto = quality is null || quality.IsAuto;
+            if (auto
+                || !TryResolveAndroidVideoTarget(
+                    exo,
+                    quality!,
+                    out var trackGroup,
+                    out var trackIndex,
+                    out var insideAdaptive,
+                    out var alreadySelected))
+            {
+                if (_androidRenditionPinned)
+                {
+                    ClearAndroidVideoOverride(exo);
+                    _androidRenditionPinned = false;
+                }
+
+                return;
+            }
+
+            // Same group as the adaptive selection: the custom selection switches on the next segment.
+            if (insideAdaptive)
+            {
+                if (_androidRenditionPinned)
+                {
+                    ClearAndroidVideoOverride(exo);
+                    _androidRenditionPinned = false;
+                    NativeVideoDebug.Log("HlsRendition clear override");
+                }
+
+                return;
+            }
+
+            if (alreadySelected || trackGroup is null)
+                return;
+
+            var updated = exo.TrackSelectionParameters?
+                .BuildUpon()?
+                .SetOverrideForType(new TrackSelectionOverride(trackGroup, trackIndex))?
+                .Build();
+            if (updated is null)
+                return;
+
+            exo.TrackSelectionParameters = updated;
+            _androidRenditionPinned = true;
+            NativeVideoDebug.Log("HlsRendition override index=" + trackIndex);
+        }
+        catch
+        {
+        }
+    }
+
+    private static bool TryResolveAndroidVideoTarget(
+        IExoPlayer exo,
+        VideoQualityOption quality,
+        out TrackGroup? trackGroup,
+        out int trackIndex,
+        out bool insideAdaptive,
+        out bool alreadySelected)
+    {
+        trackGroup = null;
+        trackIndex = 0;
+        insideAdaptive = false;
+        alreadySelected = false;
+
+        var tracks = exo.CurrentTracks;
+        if (tracks?.Groups is null)
+            return false;
+
+        var entries = new List<(TrackGroup Group, int Index, HlsVideoTrackChoice Choice, bool Selected)>();
+        TrackGroup? adaptiveGroup = null;
+        var adaptiveCount = 0;
+        for (var i = 0; i < tracks.Groups.Size(); i++)
+        {
+            var group = (Tracks.Group)tracks.Groups.Get(i)!;
+            if (group.Type != C.TrackTypeVideo || group.MediaTrackGroup is null)
+                continue;
+
+            var count = 0;
+            for (var j = 0; j < group.Length; j++)
+            {
+                var format = group.GetTrackFormat(j);
+                if (format is null)
+                    continue;
+
+                entries.Add((
+                    group.MediaTrackGroup,
+                    j,
+                    new HlsVideoTrackChoice(format.Height, format.Bitrate),
+                    group.IsTrackSelected(j)));
+                count++;
+            }
+
+            if (count > adaptiveCount)
+            {
+                adaptiveCount = count;
+                adaptiveGroup = group.MediaTrackGroup;
+            }
+        }
+
+        if (entries.Count == 0 || adaptiveGroup is null)
+            return false;
+
+        var choices = new HlsVideoTrackChoice[entries.Count];
+        for (var i = 0; i < entries.Count; i++)
+            choices[i] = entries[i].Choice;
+
+        var pick = HlsRenditionPicker.PickIndex(choices, quality);
+        if ((uint)pick >= (uint)entries.Count)
+            return false;
+
+        var winner = entries[pick];
+        trackGroup = winner.Group;
+        trackIndex = winner.Index;
+        alreadySelected = winner.Selected;
+        insideAdaptive = adaptiveCount >= 2
+            && K7HlsRenditionDirector.VideoSelectionWrapped
+            && winner.Group.Handle == adaptiveGroup.Handle;
+        return true;
+    }
+
+    private static void ClearAndroidVideoOverride(IExoPlayer exo)
+    {
+        var updated = exo.TrackSelectionParameters?
+            .BuildUpon()?
+            .ClearOverridesOfType(C.TrackTypeVideo)?
+            .Build();
+        if (updated is not null)
+            exo.TrackSelectionParameters = updated;
+    }
+
+    private void ApplyAndroidHlsRendition()
+    {
+        try
+        {
+            var player = UnwrapPlayer(GetPlayer(NativePlayer));
+            if (player is not IExoPlayer exo)
+                return;
+
+            var tracks = exo.CurrentTracks;
+            if (tracks?.Groups is null)
+                return;
+
+            var videoTracks = 0;
+            for (var i = 0; i < tracks.Groups.Size(); i++)
+            {
+                var group = (Tracks.Group)tracks.Groups.Get(i)!;
+                if (group.Type != C.TrackTypeVideo)
+                    continue;
+
+                for (var j = 0; j < group.Length; j++)
+                {
+                    if (group.GetTrackFormat(j) is not null)
+                        videoTracks++;
+                }
+            }
+
+            if (videoTracks == 0)
+                return;
+
+            _playerService.NotifyHlsLadder(videoTracks);
+            K7HlsRenditionDirector.Use(_playerService.SelectedQuality);
+        }
+        catch
+        {
+        }
     }
 
     private static void SelectAudioOverride(IPlayer player, Tracks.Group group, int trackIndex)
