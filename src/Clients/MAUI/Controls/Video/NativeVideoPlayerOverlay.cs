@@ -395,6 +395,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     private bool _seekSpinnerActive;
 #if WINDOWS || LINUX
     private bool _seekSawBuffering;
+    private double _seekSpinnerClockBaseline = double.NaN;
+    private double _seekSpinnerTarget = -1;
 #endif
     private bool _userPaused;
     private DateTime _firstFrameUtc;
@@ -465,24 +467,28 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         });
     }
 
-#if LINUX
-    private double _seekSpinnerClockBaseline = double.NaN;
-#endif
-
     /// <summary>Spinner only while a seek rebuffers. Keeps the last decoded frame.</summary>
-    public void ShowSeekSpinner()
+    public void ShowSeekSpinner() => ShowSeekSpinner(-1);
+
+    private void ShowSeekSpinner(double seekTarget)
     {
         MainThread.BeginInvokeOnMainThread(() =>
         {
             if (!IsVisible || _startFailureVisible)
                 return;
 
-            _seekSpinnerActive = true;
-#if LINUX
-            _seekSpinnerClockBaseline = double.NaN;
-#endif
 #if WINDOWS || LINUX
+            var alreadyActive = _seekSpinnerActive;
+#endif
+            _seekSpinnerActive = true;
+#if WINDOWS || LINUX
+            if (seekTarget >= 0 || !alreadyActive)
+                _seekSpinnerTarget = seekTarget;
+            if (!alreadyActive)
+                _seekSpinnerClockBaseline = double.NaN;
             _seekSawBuffering = false;
+#else
+            _ = seekTarget;
 #endif
             _loadingVeil.IsVisible = false;
             _loadingSpinner.IsVisible = true;
@@ -1638,9 +1644,9 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
 
     private void OnBackPressed() => MainThread.BeginInvokeOnMainThread(() => HandleBack());
 
-    private Task OnSeekRequestedShowSpinner(double _)
+    private Task OnSeekRequestedShowSpinner(double time)
     {
-        ShowSeekSpinner();
+        ShowSeekSpinner(time);
         return Task.CompletedTask;
     }
 
@@ -1729,18 +1735,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             }
 
             TryHideRemuxSeekSpinnerFromBuffer();
-#if LINUX
-            // WebKitGTK Video.js seeks go seeking -> seeked -> playing without a Buffering
-            // state, so the Windows "saw buffering" rule never fires: the clock advancing
-            // past the landing point is the proof playback resumed. LibVLC holds the
-            // published clock on the pin until frames flow, so this does not fire early.
-            if (_seekSpinnerActive && !_awaitingFirstFrame && time > 0)
-            {
-                if (double.IsNaN(_seekSpinnerClockBaseline))
-                    _seekSpinnerClockBaseline = time;
-                else if (time - _seekSpinnerClockBaseline >= 0.75)
-                    HideSeekSpinner();
-            }
+#if WINDOWS || LINUX
+            TryHideSeekSpinnerFromClock(time);
 #endif
             UpdateSkipSegment(time);
             // Sidecar VTT follows the held resume clock; do not paint cues over the veil.
@@ -1766,6 +1762,30 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
                 _seekBar.Refresh();
         });
     }
+
+#if WINDOWS || LINUX
+    private void TryHideSeekSpinnerFromClock(double time)
+    {
+        if (HoldsRemuxSeekSpinner()
+            && !NativeSeekSpinnerPolicy.ShouldAcceptSeekFirstFrame(time, _seekSpinnerTarget))
+        {
+            _seekSpinnerClockBaseline = double.NaN;
+            return;
+        }
+
+        if (double.IsNaN(_seekSpinnerClockBaseline))
+            _seekSpinnerClockBaseline = time;
+
+        if (NativeSeekSpinnerPolicy.ShouldHideSeekSpinnerOnClock(
+                _seekSpinnerActive,
+                _awaitingFirstFrame,
+                HoldsRemuxSeekSpinner(),
+                _seekSpinnerTarget,
+                _seekSpinnerClockBaseline,
+                time))
+            HideSeekSpinner();
+    }
+#endif
 
     private void TryHideRemuxSeekSpinnerFromBuffer()
     {

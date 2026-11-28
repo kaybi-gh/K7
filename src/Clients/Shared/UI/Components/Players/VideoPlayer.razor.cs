@@ -1121,9 +1121,11 @@ public partial class VideoPlayer : IAsyncDisposable
                     PlayerService.PlaybackState = PlaybackState.Buffering;
                 break;
 
-            // Fired whenever the player is jumping to a new time
+            // Fired whenever the player is jumping to a new time.
+            // A late seeking event after the clock is already moving must not put the spinner back.
             case "seeking":
-                PlayerService.PlaybackState = PlaybackState.Buffering;
+                if (!WebClockRecentlyAdvanced())
+                    PlayerService.PlaybackState = PlaybackState.Buffering;
                 break;
 
             // The media is no longer blocked from playback, and has started playing.
@@ -1291,7 +1293,7 @@ public partial class VideoPlayer : IAsyncDisposable
     private void ApplyWebPlaybackClock(double value)
     {
         var state = PlayerService.PlaybackState;
-        if (UsesWindowsWebHlsPlayer()
+        if (UsesWebVideoPlayer()
             && state is PlaybackState.Buffering or PlaybackState.Idle or PlaybackState.Playing
             && NativeSeekSpinnerPolicy.IsForwardPlaybackStep(_webPlaybackClock, value))
         {
@@ -1306,7 +1308,7 @@ public partial class VideoPlayer : IAsyncDisposable
     }
 
     private bool WebClockRecentlyAdvanced() =>
-        UsesWindowsWebHlsPlayer()
+        UsesWebVideoPlayer()
         && DateTime.UtcNow - _webClockAdvancedUtc < TimeSpan.FromSeconds(1.5);
 
     [JSInvokable]
