@@ -9899,6 +9899,122 @@
         }
       }
     },
+    "/api/diagnostics/redaction-key": {
+      "get": {
+        "tags": [
+          "Diagnostics"
+        ],
+        "operationId": "GetDiagnosticRedactionKey",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/diagnostics/client-reports": {
+      "post": {
+        "tags": [
+          "Diagnostics"
+        ],
+        "operationId": "ClientDiagnosticReports",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientDiagnosticReportPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Diagnostics"
+        ],
+        "operationId": "ListClientDiagnosticReports",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClientDiagnosticReportListItemDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/diagnostics/client-reports/{id}": {
+      "get": {
+        "tags": [
+          "Diagnostics"
+        ],
+        "operationId": "DownloadClientDiagnosticReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Diagnostics"
+        ],
+        "operationId": "DeleteClientDiagnosticReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/reports/server": {
+      "get": {
+        "tags": [
+          "Diagnostics"
+        ],
+        "operationId": "DownloadServerDiagnosticReport",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/diagnostics/fix": {
       "post": {
         "tags": [
@@ -13662,6 +13778,102 @@
           },
           "mediaType": {
             "$ref": "#/components/schemas/MediaType"
+          }
+        }
+      },
+      "ClientDiagnosticReportListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "deviceName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "clientVersion": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "includesPlayback": {
+            "type": "boolean"
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "ClientDiagnosticReportPayload": {
+        "type": "object",
+        "properties": {
+          "clientVersion": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "operatingSystem": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "screen": {
+            "type": "string"
+          },
+          "configJson": {
+            "type": "string"
+          },
+          "clientLog": {
+            "type": "string"
+          },
+          "authLog": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "jsExceptionsLog": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "playbackJson": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "includesPlayback": {
+            "type": "boolean"
+          },
+          "deviceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "store": {
+            "type": "boolean"
           }
         }
       },

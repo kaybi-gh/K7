@@ -3,6 +3,7 @@ using Blazored.LocalStorage;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
+using K7.Clients.Shared.Services.Diagnostics;
 using K7.Clients.Shared.Services.K7Server;
 using K7.Clients.Web.Services;
 using K7.Shared.Interfaces;
@@ -20,6 +21,13 @@ builder.Services.AddLocalization(options => options.ResourcesPath = "Resources")
 
 builder.Services.AddSingleton<UnauthorizedRedirectGate>();
 builder.Services.AddTransient<UnauthorizedRedirectHandler>();
+builder.Services.AddSingleton<IClientLogDurableStore, IndexedDbClientLogStore>();
+builder.Services.AddSingleton<ClientDiagnosticLog>();
+builder.Services.AddSingleton<IClientDiagnosticLog>(sp => sp.GetRequiredService<ClientDiagnosticLog>());
+builder.Services.AddSingleton<ILoggerProvider, ClientDiagnosticLoggerProvider>();
+builder.Services.AddSingleton<IDiagnosticExtraLogs, EmptyDiagnosticExtraLogs>();
+builder.Services.AddSingleton<IDiagnosticReportSaver, JsDiagnosticReportSaver>();
+builder.Services.AddTransient<DiagnosticHttpFailureHandler>();
 builder.Services.AddTransient<PerfTraceHttpHandler>();
 builder.Services.AddTransient<SharedProfileHeaderHandler>();
 builder.Services.AddSingleton<ISharePlaybackScope, SharePlaybackScope>();
@@ -28,6 +36,7 @@ builder.Services.AddHttpClient(nameof(K7ServerService), httpClient =>
 {
     httpClient.BaseAddress = new Uri(builder.HostEnvironment.BaseAddress);
 })
+.AddHttpMessageHandler<DiagnosticHttpFailureHandler>()
 .AddHttpMessageHandler<PerfTraceHttpHandler>()
 .AddHttpMessageHandler<SharedProfileHeaderHandler>()
 .AddHttpMessageHandler<ShareVisitorHttpHandler>()

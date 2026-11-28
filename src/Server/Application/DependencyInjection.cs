@@ -2,6 +2,7 @@ using System.Reflection;
 using K7.Server.Application.Common.Behaviours;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Services;
+using K7.Server.Application.Features.DiagnosticReports;
 using K7.Server.Application.Features.Diagnostics.Services;
 using K7.Server.Application.Features.Federation.Services;
 using K7.Server.Application.Features.Home.Services;
@@ -92,6 +93,7 @@ public static class DependencyInjection
         services.AddHostedService(sp => sp.GetRequiredService<LibraryFolderWatcherService>());
         services.AddSingleton<ActiveStreamTracker>();
         services.AddSingleton<IActiveStreamTracker>(sp => sp.GetRequiredService<ActiveStreamTracker>());
+        services.AddScoped<DiagnosticReportService>();
         services.AddSingleton<IFederatedPlaybackSessionStore, FederatedPlaybackSessionStore>();
         services.AddSingleton<IFederatedMediaCache, FederatedMediaCache>();
         services.AddScoped<IFederatedRequesterHlsService, FederatedRequesterHlsService>();

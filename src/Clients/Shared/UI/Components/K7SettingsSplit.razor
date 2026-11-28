@@ -22,7 +22,13 @@
                     {
                         @BackLink
                     }
-                    <h5 class="k7-settings-split__title">@DetailTitle</h5>
+                    <div class="k7-settings-split__heading">
+                        <h5 class="k7-settings-split__title">@DetailTitle</h5>
+                        @if (DetailActions is not null)
+                        {
+                            <div class="k7-settings-split__actions">@DetailActions</div>
+                        }
+                    </div>
                 </header>
                 <div class="k7-settings-split__body">
                     @Detail

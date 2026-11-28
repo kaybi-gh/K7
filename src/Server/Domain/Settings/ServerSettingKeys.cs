@@ -42,4 +42,10 @@ public static class ServerSettingKeys
     public static readonly SettingKey<string> TranscodeSettings = new("TranscodeSettings");
     public static readonly SettingKey<string> FederationSocialPolicy = new("FederationSocialPolicy");
     public static readonly SettingKey<string> PasswordPolicy = new("PasswordPolicy");
+
+    /// <summary>
+    /// HMAC key for diagnostic archives. Stable labels match across client and server excerpts.
+    /// Never copied into an archive.
+    /// </summary>
+    public static readonly SettingKey<string> DiagnosticRedactionKey = new("DiagnosticRedactionKey");
 }

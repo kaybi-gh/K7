@@ -6,13 +6,16 @@ namespace K7.Clients.Shared.UI.Helpers;
 /// </summary>
 public static class SettingsMirror
 {
-    private static readonly (string Settings, string Admin)[] Pairs =
+    private readonly record struct Pair(string Settings, string Admin, string? ToAdminKey, string? ToSettingsKey);
+
+    private static readonly Pair[] Pairs =
     [
-        ("/settings/interface", "/admin/interface"),
-        ("/settings/audio-player", "/admin/audio-playback"),
-        ("/settings/video-playback", "/admin/video-playback"),
-        ("/settings/libraries", "/admin/libraries"),
-        ("/settings/scrobbling", "/admin/scrobbling")
+        new("/settings/interface", "/admin/interface", null, null),
+        new("/settings/audio-player", "/admin/audio-playback", null, null),
+        new("/settings/video-playback", "/admin/video-playback", null, null),
+        new("/settings/libraries", "/admin/libraries", null, null),
+        new("/settings/scrobbling", "/admin/scrobbling", null, null),
+        new("/settings/device/troubleshooting", "/admin/reports", "ToReceivedReports", "ToSendReport")
     ];
 
     /// <summary>
@@ -21,15 +24,15 @@ public static class SettingsMirror
     /// </summary>
     public static string? GetCounterpart(string path, out bool toAdmin)
     {
-        foreach (var (settings, admin) in Pairs)
+        foreach (var pair in Pairs)
         {
-            if (TrySwap(path, settings, admin, out var adminPath))
+            if (TrySwap(path, pair.Settings, pair.Admin, out var adminPath))
             {
                 toAdmin = true;
                 return adminPath;
             }
 
-            if (TrySwap(path, admin, settings, out var settingsPath))
+            if (TrySwap(path, pair.Admin, pair.Settings, out var settingsPath))
             {
                 toAdmin = false;
                 return settingsPath;
@@ -37,6 +40,22 @@ public static class SettingsMirror
         }
 
         toAdmin = false;
+        return null;
+    }
+
+    /// <summary>
+    /// Resource key for the link label, or null when the shared wording applies.
+    /// </summary>
+    public static string? GetLabelKey(string path, bool toAdmin)
+    {
+        foreach (var pair in Pairs)
+        {
+            var from = toAdmin ? pair.Settings : pair.Admin;
+            if (path.Equals(from, StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith(from + "/", StringComparison.OrdinalIgnoreCase))
+                return toAdmin ? pair.ToAdminKey : pair.ToSettingsKey;
+        }
+
         return null;
     }
 

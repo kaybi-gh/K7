@@ -44,6 +44,9 @@ public partial class K7SettingsSplit
 
     [Parameter, EditorRequired] public string DetailTitle { get; set; } = "";
 
+    /// <summary>Actions on the sub-page title row, such as a link to the matching page.</summary>
+    [Parameter] public RenderFragment? DetailActions { get; set; }
+
     /// <summary>Address of the index alone, target of the back link.</summary>
     [Parameter, EditorRequired] public string BackHref { get; set; } = "";
 

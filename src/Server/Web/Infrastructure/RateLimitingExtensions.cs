@@ -11,6 +11,7 @@ public static class RateLimitingExtensions
     public const string ShareOpenPolicy = "share-open";
     public const string ShareStreamPolicy = "share-stream";
     public const string ShareVisitorPolicy = "share-visitor";
+    public const string DiagnosticReportPolicy = "diagnostic-report";
 
     public static IServiceCollection AddK7RateLimiting(this IServiceCollection services)
     {
@@ -67,6 +68,16 @@ public static class RateLimitingExtensions
                     {
                         PermitLimit = 120,
                         Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0
+                    }));
+
+            options.AddPolicy(DiagnosticReportPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    ResolveClientPartitionKey(context),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 5,
+                        Window = TimeSpan.FromMinutes(10),
                         QueueLimit = 0
                     }));
 

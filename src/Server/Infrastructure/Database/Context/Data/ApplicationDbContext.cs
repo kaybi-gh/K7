@@ -104,6 +104,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<SyncPlayInvite> SyncPlayInvites => Set<SyncPlayInvite>();
     public DbSet<MediaShare> MediaShares => Set<MediaShare>();
     public DbSet<MediaShareSession> MediaShareSessions => Set<MediaShareSession>();
+    public DbSet<ClientDiagnosticArchive> ClientDiagnosticArchives => Set<ClientDiagnosticArchive>();
 
     public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default) =>
         Database.BeginTransactionAsync(cancellationToken);

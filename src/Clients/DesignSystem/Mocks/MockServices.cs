@@ -885,6 +885,12 @@ public sealed class MockDiagnosticsService : IDiagnosticsService
     public Task<PaginatedListDto<DiagnosticItemDto>> GetDiagnosticItemsAsync(Guid? libraryId = null, DiagnosticEntityType? entityType = null, DiagnosticIssue? issue = null, IReadOnlyCollection<DiagnosticIssue>? issues = null, int pageNumber = 1, int pageSize = 20, DiagnosticSeverity? severity = null, CancellationToken cancellationToken = default) => Task.FromResult(new PaginatedListDto<DiagnosticItemDto>());
     public Task<int> FixDiagnosticItemsAsync(IReadOnlyList<Guid> entityIds, DiagnosticFixAction action, CancellationToken cancellationToken = default) => Task.FromResult(0);
     public Task<int> QueueDiagnosticFixesAsync(DiagnosticIssue issue, Guid? libraryId = null, CancellationToken cancellationToken = default) => Task.FromResult(0);
+    public Task<string?> GetDiagnosticRedactionKeyAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>("design-system");
+    public Task<byte[]> SubmitDiagnosticReportAsync(ClientDiagnosticReportPayload payload, CancellationToken cancellationToken = default) => Task.FromResult(Array.Empty<byte>());
+    public Task<IReadOnlyList<ClientDiagnosticReportListItemDto>> ListDiagnosticReportsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<ClientDiagnosticReportListItemDto>>([]);
+    public Task<byte[]> DownloadDiagnosticReportAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(Array.Empty<byte>());
+    public Task DeleteDiagnosticReportAsync(Guid id, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<byte[]> DownloadServerDiagnosticReportAsync(CancellationToken cancellationToken = default) => Task.FromResult(Array.Empty<byte>());
 }
 
 public sealed class MockServerInfoService : IServerInfoService

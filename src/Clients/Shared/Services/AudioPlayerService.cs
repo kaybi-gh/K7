@@ -1,4 +1,5 @@
 using K7.Clients.Shared.Enums;
+using K7.Clients.Shared.Services.Diagnostics;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
@@ -8,7 +9,10 @@ using K7.Shared.Dtos;
 
 namespace K7.Clients.Shared.Services;
 
-public class AudioPlayerService(IStreamUriService streamUriService, IDeviceStorageService deviceStorageService) : IAudioPlayerService
+public class AudioPlayerService(
+    IStreamUriService streamUriService,
+    IDeviceStorageService deviceStorageService,
+    IClientDiagnosticLog? diagnosticLog = null) : IAudioPlayerService
 {
     // Transport events
     public event Func<Task>? PlayRequested;
@@ -207,6 +211,9 @@ public class AudioPlayerService(IStreamUriService streamUriService, IDeviceStora
     // Transport controls
     public void Play()
     {
+        if (diagnosticLog is not null)
+            PlaybackDiagnostic.Note(diagnosticLog, "play", null, "audio");
+
         _queueExhausted = false;
         if (_awaitingRestoredPlay)
         {

@@ -4,7 +4,9 @@ using K7.Clients.MAUI.Data;
 using K7.Clients.MAUI.Interfaces;
 using K7.Clients.MAUI.Services;
 using K7.Clients.MAUI.Services.Authentication;
+using K7.Clients.MAUI.Services.Diagnostics;
 using K7.Clients.Shared.Helpers;
+using K7.Clients.Shared.Services.Diagnostics;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
 using K7.Shared.Interfaces;
@@ -200,9 +202,17 @@ public static partial class MauiProgram
         builder.Services.AddSingleton<BackButtonService>();
         builder.Services.AddSingleton<ThemeService>();
 
+        builder.Services.AddSingleton<IClientLogDurableStore, MauiClientLogStore>();
+        builder.Services.AddSingleton<ClientDiagnosticLog>();
+        builder.Services.AddSingleton<IClientDiagnosticLog>(sp => sp.GetRequiredService<ClientDiagnosticLog>());
+        builder.Services.AddSingleton<ILoggerProvider, ClientDiagnosticLoggerProvider>();
+        builder.Services.AddSingleton<IDiagnosticExtraLogs, MauiDiagnosticExtraLogs>();
+        builder.Services.AddSingleton<IDiagnosticReportSaver, MauiDiagnosticReportSaver>();
+        builder.Services.AddTransient<DiagnosticHttpFailureHandler>();
         builder.Services.AddTransient<PerfTraceHttpHandler>();
         builder.Services.AddTransient<AuthenticationDelegatingHandler>();
         builder.Services.AddHttpClient(nameof(K7ServerService))
+            .AddHttpMessageHandler<DiagnosticHttpFailureHandler>()
             .AddHttpMessageHandler<PerfTraceHttpHandler>()
             .AddHttpMessageHandler<AuthenticationDelegatingHandler>()
 #if !IOS && !MACCATALYST

@@ -1080,6 +1080,24 @@ public class TranscodeJobManager(
         return null;
     }
 
+    public IReadOnlyList<TranscodeJobDiagnosticSnapshot> GetDiagnosticSnapshots() =>
+        _activeJobs.Values
+            .Select(job => new TranscodeJobDiagnosticSnapshot(
+                job.JobId,
+                job.IndexedFileId,
+                job.Quality,
+                job.VideoCodec,
+                job.AudioCodec,
+                job.IsAudioOnly,
+                job.IsFfmpegRunning,
+                job.IsCopyRemux,
+                job.TargetSegmentIndex,
+                job.LastRequestedSegmentIndex,
+                job.GeneratingFromSegmentIndex,
+                job.GeneratingUntilSegmentIndex,
+                job.WindowStartIndex))
+            .ToList();
+
     private void TryDeleteJobCache(TranscodeJob job)
     {
         TryDeleteDirectory(job.OutputDirectory, recursive: true, job.JobId);

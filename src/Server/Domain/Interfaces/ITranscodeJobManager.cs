@@ -73,7 +73,27 @@ public interface ITranscodeJobManager
     /// Audio-only jobs are not. Used as an ABR congestion hint.
     /// </summary>
     int CountRunningVideoEncodes();
+
+    /// <summary>
+    /// Technical view of running jobs for a diagnostic archive. Paths are omitted.
+    /// </summary>
+    IReadOnlyList<TranscodeJobDiagnosticSnapshot> GetDiagnosticSnapshots();
 }
+
+public readonly record struct TranscodeJobDiagnosticSnapshot(
+    Guid JobId,
+    Guid IndexedFileId,
+    string Quality,
+    string? VideoCodec,
+    string? AudioCodec,
+    bool IsAudioOnly,
+    bool IsFfmpegRunning,
+    bool IsCopyRemux,
+    int TargetSegmentIndex,
+    int LastRequestedSegmentIndex,
+    int GeneratingFromSegmentIndex,
+    int GeneratingUntilSegmentIndex,
+    int WindowStartIndex);
 
 public class TranscodeJob
 {

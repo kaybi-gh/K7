@@ -37,6 +37,19 @@ public partial class SettingsMirrorLink
         }
     }
 
+    private string Label
+    {
+        get
+        {
+            var key = _href is null
+                ? null
+                : SettingsMirror.GetLabelKey(CustomNavPath.From(Navigation), _toAdmin);
+            return key is null
+                ? (_toAdmin ? L["ToServerDefaults"] : L["ToMySettings"])
+                : L[key];
+        }
+    }
+
     private void Resolve() => _href = SettingsMirror.GetCounterpart(CustomNavPath.From(Navigation), out _toAdmin);
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)

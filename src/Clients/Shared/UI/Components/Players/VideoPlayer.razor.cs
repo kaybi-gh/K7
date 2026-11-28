@@ -2,6 +2,7 @@ using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
+using K7.Clients.Shared.Services.Diagnostics;
 using K7.Clients.Shared.UI;
 using K7.Server.Domain.Enums;
 using K7.Shared.QueryBuilders;
@@ -511,6 +512,7 @@ public partial class VideoPlayer : IAsyncDisposable
 
     private async Task OnSourceChangeAsync(PlayerSource playerSource)
     {
+        PlaybackDiagnostic.Note(DiagnosticLog, "play", playerSource);
         SourceUri = playerSource.Url!;
         SourceMimeType = playerSource.MimeType!;
 
@@ -1063,7 +1065,10 @@ public partial class VideoPlayer : IAsyncDisposable
             // Fires when the browser is trying to get media data, but data is not available.
             case "stalled":
                 if (!WebClockRecentlyAdvanced())
+                {
                     PlayerService.PlaybackState = PlaybackState.Buffering;
+                    PlaybackDiagnostic.Note(DiagnosticLog, "stall", PlayerService.Source, "position=" + PlayerService.CurrentTime.ToString("0"));
+                }
                 break;
 
             // Called when the player is being disposed of.
@@ -1226,6 +1231,7 @@ public partial class VideoPlayer : IAsyncDisposable
                 + "s UsesWebVideoPlayer="
                 + UsesWebVideoPlayer();
 
+            PlaybackDiagnostic.Note(DiagnosticLog, "error", source, "code=" + code);
             ClientErrorReporter.ReportError(
                 new InvalidOperationException(reportMessage),
                 "VideoPlayer.OnPlayerError",

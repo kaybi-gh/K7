@@ -11,6 +11,7 @@ public class SettingsMirrorTests
     [TestCase("/settings/video-playback/subtitles", "/admin/video-playback/subtitles")]
     [TestCase("/settings/libraries", "/admin/libraries")]
     [TestCase("/settings/scrobbling", "/admin/scrobbling")]
+    [TestCase("/settings/device/troubleshooting", "/admin/reports")]
     public void GetCounterpart_ShouldLeadToTheAdminSubPage_WhenOnPersonalSettings(string path, string expected)
     {
         var result = SettingsMirror.GetCounterpart(path, out var toAdmin);
@@ -22,6 +23,7 @@ public class SettingsMirrorTests
     [TestCase("/admin/interface/home", "/settings/interface/home")]
     [TestCase("/admin/audio-playback", "/settings/audio-player")]
     [TestCase("/admin/video-playback/tracks", "/settings/video-playback/tracks")]
+    [TestCase("/admin/reports", "/settings/device/troubleshooting")]
     public void GetCounterpart_ShouldLeadToThePersonalSubPage_WhenOnAdmin(string path, string expected)
     {
         var result = SettingsMirror.GetCounterpart(path, out var toAdmin);
@@ -30,6 +32,7 @@ public class SettingsMirrorTests
         toAdmin.Should().BeFalse();
     }
 
+    [TestCase("/settings/device")]
     [TestCase("/settings/account")]
     [TestCase("/admin/users")]
     [TestCase("/settings/interfaces")]

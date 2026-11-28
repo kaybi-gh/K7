@@ -163,6 +163,7 @@ public static class DependencyInjection
         services.AddHostedService<ScrobbleQueueHostedService>();
         services.AddHostedService<StreamSessionCleanupService>();
         services.AddHostedService<MediaShareCleanupService>();
+        services.AddHostedService<DiagnosticReportCleanupService>();
 
         services.AddScoped<K7DialogService>();
         services.AddScoped<IK7DialogService>(sp => sp.GetRequiredService<K7DialogService>());

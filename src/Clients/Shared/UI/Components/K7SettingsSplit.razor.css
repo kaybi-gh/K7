@@ -87,8 +87,23 @@
     text-decoration: none;
 }
 
+.k7-settings-split__heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.k7-settings-split__actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+}
+
 .k7-settings-split__title {
     margin: 0;
+    min-width: 0;
 }
 
 .k7-settings-split__body {

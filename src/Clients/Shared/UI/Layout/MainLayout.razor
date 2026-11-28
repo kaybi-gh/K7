@@ -18,6 +18,7 @@
 @inject IStringLocalizer<MainLayout> L
 
 
+<DiagnosticRedactionKeyLoader />
 <div class="app-shell @(_showCustomNavBar ? "app-shell--custom-nav" : null) @(!_chromeReady ? "app-shell--pending" : null) @(PlayerAtBottom ? "app-shell--player-bottom" : null) @MediaPageClasses">
     @if (_showOverlay)
     {

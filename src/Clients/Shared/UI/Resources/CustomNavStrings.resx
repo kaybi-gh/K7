@@ -51,6 +51,8 @@
   <data name="RouteAdminPlaybackHistory" xml:space="preserve"><value>Historique de lecture</value></data>
   <data name="RouteAdminStats" xml:space="preserve"><value>Statistiques</value></data>
   <data name="RouteAdminBackgroundTasks" xml:space="preserve"><value>Tâches d'arrière-plan</value></data>
+  <data name="RouteSettingsDevice" xml:space="preserve"><value>Mon périphérique</value></data>
+  <data name="RouteAdminReports" xml:space="preserve"><value>Rapports</value></data>
   <data name="RouteAdminDiagnostics" xml:space="preserve"><value>Diagnostic</value></data>
   <data name="RouteAdminFederation" xml:space="preserve"><value>Fédération</value></data>
   <data name="RouteAdminNotifications" xml:space="preserve"><value>Notifications</value></data>

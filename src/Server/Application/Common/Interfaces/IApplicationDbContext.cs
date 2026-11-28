@@ -87,6 +87,7 @@ public interface IApplicationDbContext // How to put this into domain?
     DbSet<SyncPlayInvite> SyncPlayInvites { get; }
     DbSet<MediaShare> MediaShares { get; }
     DbSet<MediaShareSession> MediaShareSessions { get; }
+    DbSet<ClientDiagnosticArchive> ClientDiagnosticArchives { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
     Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);

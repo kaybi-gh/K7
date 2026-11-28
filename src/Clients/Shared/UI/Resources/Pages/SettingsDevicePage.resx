@@ -46,4 +46,28 @@
   <data name="ClearAllPreferencesMessage" xml:space="preserve"><value>Effacer les réglages enregistrés sur cet appareil (lecteur, barre latérale, téléchargements, filtres) ? L'URL du serveur et la connexion restent en place. L'application sera rechargée.</value></data>
   <data name="ClearPreferencesSuccess" xml:space="preserve"><value>Personnalisations locales effacées.</value></data>
   <data name="ChangeServer" xml:space="preserve"><value>Changer de serveur</value></data>
+  <data name="InfoDescription" xml:space="preserve"><value>Type d'appareil, HDR et codecs lus ici</value></data>
+  <data name="LocalDescription" xml:space="preserve"><value>Adresse du serveur et réglages enregistrés ici</value></data>
+  <data name="TroubleshootingDescription" xml:space="preserve"><value>Envoyer un rapport anonymisé de cet appareil</value></data>
+  <data name="MeasurementsDescription" xml:space="preserve"><value>Temps de chargement des pages et des appels</value></data>
+  <data name="TroubleshootingSection" xml:space="preserve"><value>Dépannage</value></data>
+  <data name="PrivacyLead" xml:space="preserve"><value>Ce rapport ne contient aucune donnée personnelle.</value></data>
+  <data name="PrivacyBody" xml:space="preserve"><value>Il décrit cet appareil : version, langue, écran, réglages de lecture et journaux. Les adresses, les secrets et les chemins de vos dossiers en sont retirés. Si vous ajoutez les lectures, elles ne donnent que des détails techniques, sans titre ni nom de fichier. Votre nom et les informations du serveur n'y sont pas.</value></data>
+  <data name="IncludePlayback" xml:space="preserve"><value>Inclure les 5 dernières lectures</value></data>
+  <data name="Download" xml:space="preserve"><value>Télécharger</value></data>
+  <data name="DownloadHint" xml:space="preserve"><value>Copie de cet appareil sur ce périphérique, sans l'enregistrer sur le serveur. Les secrets, adresses et chemins personnels sont retirés.</value></data>
+  <data name="Downloading" xml:space="preserve"><value>Téléchargement...</value></data>
+  <data name="Downloaded" xml:space="preserve"><value>Copie téléchargée.</value></data>
+  <data name="DownloadFailed" xml:space="preserve"><value>Le téléchargement a échoué.</value></data>
+  <data name="DownloadCopy" xml:space="preserve"><value>Télécharger une copie à l'envoi</value></data>
+  <data name="DownloadCopyHint" xml:space="preserve"><value>En plus de l'envoi, une copie de cet appareil est enregistrée ici.</value></data>
+  <data name="Send" xml:space="preserve"><value>Envoyer au serveur</value></data>
+  <data name="SendHint" xml:space="preserve"><value>Le rapport reste sur ce serveur K7. Il n'est pas envoyé ailleurs.</value></data>
+  <data name="Sending" xml:space="preserve"><value>Envoi...</value></data>
+  <data name="Sent" xml:space="preserve"><value>Rapport envoyé sur ce serveur.</value></data>
+  <data name="SentAndDownloaded" xml:space="preserve"><value>Rapport envoyé. Copie téléchargée.</value></data>
+  <data name="SendFailed" xml:space="preserve"><value>L'envoi du rapport a échoué.</value></data>
+  <data name="PerfTraceSection" xml:space="preserve"><value>Mesures</value></data>
+  <data name="PerfTrace" xml:space="preserve"><value>Mesures de performance sur cet appareil</value></data>
+  <data name="PerfTraceHint" xml:space="preserve"><value>Écrit les temps de chargement des pages, des appels au serveur et du D-pad dans les journaux de l'appareil. À désactiver une fois les mesures faites.</value></data>
 </root>
