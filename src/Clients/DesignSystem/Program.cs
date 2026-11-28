@@ -5,8 +5,14 @@ using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Hosting.StaticWebAssets;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// A built exe runs outside Development, so the project wwwroot is not copied beside it.
+// Load the static web asset manifest or catalog CSS and scripts 404 and every demo looks clipped.
+if (!builder.Environment.IsDevelopment())
+    StaticWebAssetsLoader.UseStaticWebAssets(builder.Environment, builder.Configuration);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();

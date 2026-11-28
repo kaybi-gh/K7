@@ -1180,9 +1180,9 @@ public sealed class MockPlaybackSyncService : IPlaybackSyncService
 
 public sealed class MockCastService : ICastService
 {
-    public bool IsAvailable => false;
+    public bool IsAvailable => true;
     public bool IsCasting => false;
-    public IReadOnlyList<CastDeviceInfo> DiscoveredDevices => [];
+    public IReadOnlyList<CastDeviceInfo> DiscoveredDevices { get; } = [new("living-room", "Living room")];
 #pragma warning disable CS0067
     public event Action? StateChanged;
     public event Action<IReadOnlyList<CastDeviceInfo>>? DevicesDiscovered;
@@ -1207,11 +1207,11 @@ public sealed class MockRemoteControlService : IRemoteControlService
     public bool IsControlling => false;
     public bool IsAudio => false;
     public bool IsCastSession => false;
-    public Guid? TargetDeviceId => null;
-    public string? TargetDeviceName => null;
-    public RemotePlaybackState PlaybackState => RemotePlaybackState.Stopped;
-    public double Position => 0;
-    public double Duration => 0;
+    public Guid? TargetDeviceId => Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+    public string? TargetDeviceName => "Living room";
+    public RemotePlaybackState PlaybackState => RemotePlaybackState.Playing;
+    public double Position => 754;
+    public double Duration => 169 * 60;
     public double Volume => 1;
     public double PlaybackRate => 1;
     public AspectRatioMode AspectRatio => AspectRatioMode.Fit;
@@ -1220,10 +1220,10 @@ public sealed class MockRemoteControlService : IRemoteControlService
     public IReadOnlyList<RemoteTrackInfoDto> AudioTracks => [];
     public IReadOnlyList<RemoteTrackInfoDto> SubtitleTracks => [];
     public IReadOnlyList<ChapterMarkerDto> Chapters => [];
-    public string? Title => null;
-    public string? Artist => null;
-    public string? AlbumTitle => null;
-    public string? CoverUrl => null;
+    public string? Title => "Interstellar";
+    public string? Artist => "Hans Zimmer";
+    public string? AlbumTitle => "Interstellar";
+    public string? CoverUrl => "https://picsum.photos/seed/interstellar/400/400";
     public string? ThumbnailsUrl => null;
     public Guid? MediaId => null;
     public Guid? IndexedFileId => null;

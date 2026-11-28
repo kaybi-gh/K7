@@ -152,7 +152,7 @@ Both root layouts (`MainLayout` and `EmptyLayout`, which hosts the profile picke
 
 ## DesignSystem
 
-`src/Clients/DesignSystem` is a **Blazor Server catalog** of the shared UI library (branding, tokens, components, players, dialogs, layout). It uses mock services - no K7 server required.
+`src/Clients/DesignSystem` is a **Blazor Server catalog** of the shared UI library (branding, tokens, components, forms, settings, collections, media, players, dialogs, layout). It uses mock services - no K7 server required. Wide pages (forms, settings, collections, media, players) drop the 900px column so split settings, heroes, and virtual lists can lay out.
 
 Pre-colored logo and symbol SVGs (the Branding page variants) live in [`branding/`](../../branding/).
 
@@ -167,9 +167,9 @@ Standalone URL: see `src/Clients/DesignSystem/Properties/launchSettings.json` (t
 ### Adding or changing a shared component
 
 1. Implement in `src/Clients/Shared/UI/Components/` (or `Dialogs/`, `Players/`) with the triad + localization. `K7GroupedList` is the searchable grouped catalog (notification parameters, rule fields).
-2. Add a demo section on the matching DesignSystem page (`Pages/Components.razor`, `Players.razor`, `Dialogs.razor`, ... ) with a stable `id`.
-3. If the type name starts with `K7`, add it to the `demoed` set in `Pages/Index.razor.cs` (home page lists uncatalogued `K7*` types via reflection).
-4. Add a sidebar anchor in `Layout/DesignLayout.razor`.
+2. Add a demo section on the matching DesignSystem page (`Pages/Components.razor`, `Forms.razor`, `Settings.razor`, `Collections.razor`, `Media.razor`, `Players.razor`, `Dialogs.razor`, ...) with a stable `id`.
+3. If the type name starts with `K7`, add it to that section in `DesignCatalog.cs`. The home page lists uncatalogued `K7*` types via reflection, and the sidebar is generated from the same catalog.
+4. Keep the sidebar entry in `DesignCatalog.cs` (do not hand-edit `Layout/DesignLayout.razor`).
 5. If the component needs services, add a mock in `Mocks/MockServices.cs` and register it in `Program.cs`.
 6. Run DesignSystem and confirm the home page no longer flags the component as missing.
 7. Extend `Clients.DesignSystem.SmokeTests` only if new host DI is required for startup.

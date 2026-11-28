@@ -10,7 +10,7 @@
 
 <PageTitle>Players - K7 Design System</PageTitle>
 
-<div class="ds-page">
+<div class="ds-page ds-page--wide">
     <header class="ds-page-header">
         <h1>Players</h1>
         <p class="ds-lead">
@@ -30,7 +30,7 @@
                     <K7Icon Name="@(isCurrent && MockAudio.PlaybackState == K7.Server.Domain.Enums.PlaybackState.Playing ? Phosphor.SpeakerHigh : Phosphor.MusicNote)"  IconSize="@K7IconSize.Sm" />
                     <div class="ds-track-info">
                         <span class="ds-track-title">@track.Title</span>
-                        <span class="ds-track-artist">@track.Artist — @track.AlbumTitle</span>
+                        <span class="ds-track-artist">@track.Artist - @track.AlbumTitle</span>
                     </div>
                     <span class="ds-track-duration">@TimeSpan.FromSeconds(track.Duration ?? 0).ToString(@"m\:ss")</span>
                 </div>
@@ -159,6 +159,41 @@
             <NextEpisodeOverlay DemoEpisode="@_demoNextEpisode"
                                 DemoStillUrl="https://picsum.photos/seed/episode/800/450"
                                 DemoStillWatching="true" />
+        </div>
+    </section>
+
+    <section id="playback-settings" class="ds-section">
+        <h2>PlaybackSettingsMenu</h2>
+        <p class="ds-description">Gear menu used by the video player and the remote panel: audio, subtitles, speed, aspect.</p>
+        <div class="ds-preview">
+            <PlaybackSettingsMenu />
+        </div>
+    </section>
+
+    <section id="remote-control" class="ds-section">
+        <h2>Remote control</h2>
+        <p class="ds-description"><code>RemoteControlPanel</code> is the screen that drives another device. <code>RemoteControlSeekClock</code> is its seek row, fed by the remote session.</p>
+        <div class="ds-preview ds-preview--block">
+            <div class="ds-remote-frame">
+                <RemoteControlPanel />
+            </div>
+            <RemoteControlSeekClock />
+        </div>
+    </section>
+
+    <section id="play-on-device" class="ds-section">
+        <h2>Play on device</h2>
+        <p class="ds-description"><code>MediaPlayOnDeviceButton</code> opens <code>PlayOnDevicePicker</code>. The catalog mock advertises one Cast device.</p>
+        <div class="ds-preview">
+            <MediaPlayOnDeviceButton />
+        </div>
+    </section>
+
+    <section id="sync-reactions" class="ds-section">
+        <h2>SyncPlayReactionPicker</h2>
+        <p class="ds-description">Emoji reactions sent to the current sync play group.</p>
+        <div class="ds-preview">
+            <SyncPlayReactionPicker />
         </div>
     </section>
 

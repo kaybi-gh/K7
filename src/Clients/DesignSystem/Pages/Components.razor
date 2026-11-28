@@ -1,8 +1,4 @@
 @page "/components"
-@using K7.Clients.Shared.UI.Components.Dialogs
-@using K7.Shared.Dtos.Entities.Medias
-@using K7.Clients.Shared.Enums
-@inject IK7DialogService DialogService
 @inject IK7Snackbar Snackbar
 
 <PageTitle>Components - K7 Design System</PageTitle>
@@ -10,7 +6,7 @@
 <div class="ds-page">
     <header class="ds-page-header">
         <h1>Components</h1>
-        <p class="ds-lead">All UI components used throughout K7.</p>
+        <p class="ds-lead">Buttons, icons, feedback, and surfaces. Fields live on Forms, settings chrome on Settings, lists on Collections, and artwork on Media.</p>
     </header>
 
     <section id="k7-alert" class="ds-section">
@@ -42,6 +38,15 @@
         </div>
     </section>
 
+    <section id="k7-button-group" class="ds-section">
+        <h2>K7ButtonGroup</h2>
+        <p class="ds-description">Single choice shown as adjacent buttons. One remote press selects an option.</p>
+        <div class="ds-preview ds-preview--column">
+            <K7ButtonGroup TValue="string" AriaLabel="Artwork shape" Options="_shapes" @bind-Value="_shape" />
+            <p class="ds-meta">Selected: @_shape</p>
+        </div>
+    </section>
+
     <section id="k7-chip" class="ds-section">
         <h2>K7Chip</h2>
         <div class="ds-preview">
@@ -57,7 +62,6 @@
 
     <section id="k7-icon" class="ds-section">
         <h2>K7Icon</h2>
-
         <h3>Icons</h3>
         <div class="ds-preview">
             <K7Icon Icon="@Phosphor.House" />
@@ -71,11 +75,10 @@
             <K7Icon Icon="@Phosphor.Heart" />
             <K7Icon Icon="@Phosphor.Bell" />
         </div>
-
         <h3>Sizes</h3>
         <div class="ds-preview ds-preview--align-end">
             <div class="ds-labeled-item">
-                <K7Icon Icon="@Phosphor.House"  IconSize="@K7IconSize.Sm" />
+                <K7Icon Icon="@Phosphor.House" IconSize="@K7IconSize.Sm" />
                 <span class="ds-label">sm</span>
             </div>
             <div class="ds-labeled-item">
@@ -83,41 +86,22 @@
                 <span class="ds-label">md</span>
             </div>
             <div class="ds-labeled-item">
-                <K7Icon Icon="@Phosphor.House"  IconSize="@K7IconSize.Lg" />
+                <K7Icon Icon="@Phosphor.House" IconSize="@K7IconSize.Lg" />
                 <span class="ds-label">lg</span>
             </div>
             <div class="ds-labeled-item">
-                <K7Icon Icon="@Phosphor.House"  IconSize="@K7IconSize.Xl" />
+                <K7Icon Icon="@Phosphor.House" IconSize="@K7IconSize.Xl" />
                 <span class="ds-label">xl</span>
             </div>
         </div>
-
         <h3>Variants</h3>
         <div class="ds-preview">
-            <div class="ds-labeled-item">
-                <K7Icon Icon="@Phosphor.House"  IconSize="@K7IconSize.Lg" />
-                <span class="ds-label">Regular</span>
-            </div>
-            <div class="ds-labeled-item">
-                <K7Icon Icon="@Phosphor.Fill.House"  IconSize="@K7IconSize.Lg" />
-                <span class="ds-label">Fill</span>
-            </div>
-            <div class="ds-labeled-item">
-                <K7Icon Icon="@Phosphor.Bold.House"  IconSize="@K7IconSize.Lg" />
-                <span class="ds-label">Bold</span>
-            </div>
-            <div class="ds-labeled-item">
-                <K7Icon Icon="@Phosphor.Thin.House"  IconSize="@K7IconSize.Lg" />
-                <span class="ds-label">Thin</span>
-            </div>
-            <div class="ds-labeled-item">
-                <K7Icon Icon="@Phosphor.Light.House"  IconSize="@K7IconSize.Lg" />
-                <span class="ds-label">Light</span>
-            </div>
-            <div class="ds-labeled-item">
-                <K7Icon Icon="@Phosphor.Duotone.House"  IconSize="@K7IconSize.Lg" />
-                <span class="ds-label">Duotone</span>
-            </div>
+            <div class="ds-labeled-item"><K7Icon Icon="@Phosphor.House" IconSize="@K7IconSize.Lg" /><span class="ds-label">Regular</span></div>
+            <div class="ds-labeled-item"><K7Icon Icon="@Phosphor.Fill.House" IconSize="@K7IconSize.Lg" /><span class="ds-label">Fill</span></div>
+            <div class="ds-labeled-item"><K7Icon Icon="@Phosphor.Bold.House" IconSize="@K7IconSize.Lg" /><span class="ds-label">Bold</span></div>
+            <div class="ds-labeled-item"><K7Icon Icon="@Phosphor.Thin.House" IconSize="@K7IconSize.Lg" /><span class="ds-label">Thin</span></div>
+            <div class="ds-labeled-item"><K7Icon Icon="@Phosphor.Light.House" IconSize="@K7IconSize.Lg" /><span class="ds-label">Light</span></div>
+            <div class="ds-labeled-item"><K7Icon Icon="@Phosphor.Duotone.House" IconSize="@K7IconSize.Lg" /><span class="ds-label">Duotone</span></div>
         </div>
     </section>
 
@@ -204,73 +188,6 @@
         </div>
     </section>
 
-    <section id="media-sections" class="ds-section">
-        <h2>MediaSections</h2>
-        <p class="ds-description">Wraps the sections under the hero of a media page (cast, seasons, reviews, similar titles) and tells the carousels inside how to show. It adds no element of its own.</p>
-        <p class="ds-description">A Carousel inside the sections shows as a grid when the lists setting of media pages says so (parameter <code>Grid</code> of Carousel, <code>Lists</code> to force it here): every card at once, nothing slides. With the "limit grids" setting (<code>GridRows</code>, <code>Rows</code> here) the grid stops after two lines and a "show more" button unfolds the rest.</p>
-        <div class="ds-preview ds-preview--column">
-            <MediaSections Lists="true" Rows="2">
-                    <Carousel Title="Grid of cards">
-                        @for (var i = 1; i <= 14; i++)
-                        {
-                            var n = i;
-                            <CarouselItem @key="n">
-                                <MediaCard Model="@(new K7.Clients.Shared.Models.MediaCardViewModel { Id = n.ToString(), Title = "Title " + n })" FooterVisible="true" />
-                            </CarouselItem>
-                        }
-                    </Carousel>
-            </MediaSections>
-        </div>
-        <p class="ds-description">MediaHeroPoster is the optional poster of media pages: first child of <code>.media-hero</code>, rendered only when the "show the poster" setting is on (class <code>media-pages--poster</code> on the app shell, wide screens).</p>
-    </section>
-
-    <section id="custom-nav-preview" class="ds-section">
-        <h2>CustomNavPreview</h2>
-        <p class="ds-description">Sketch of the app with the custom navigation applied, shown with its settings (Settings - Interface - Navigation, and the server default in Admin): the shortcuts as a bar under the top bar, or as a row of tiles among the rows of the page. Blocks only, like SkinPreview.</p>
-        <div class="ds-preview ds-preview--column">
-            <CustomNavPreview Enabled="true" Placement="K7.Shared.Enums.CustomNavPlacement.Bar" ShowIcons="true" Items="@(new[] { "Movies", "Series", "Music", "My space" })" AriaLabel="Shortcuts in a bar, with icons" />
-            <CustomNavPreview Enabled="true" Placement="K7.Shared.Enums.CustomNavPlacement.FeedRow" RowTitle="Shortcuts" Items="@(new[] { "Movies", "Series", "Music" })" AriaLabel="Shortcuts in a row" />
-            <CustomNavPreview Enabled="false" Placement="K7.Shared.Enums.CustomNavPlacement.Bar" AriaLabel="Custom navigation off" />
-        </div>
-    </section>
-
-    <section id="skin-preview" class="ds-section">
-        <h2>SkinPreview</h2>
-        <p class="ds-description">Sketch of a media page or of a player with the skin settings applied, shown next to those settings (Settings - Interface - Media pages / Music player / Video player). Blocks only: nothing is loaded and nothing plays. <code>Device</code> gives the sketch the shape of the device the settings are for: a phone is drawn upright. <code>PageKind</code> draws one kind of media page (its lists, a portrait for a person, the list or the immersive page of a season).</p>
-        <div class="ds-preview ds-preview--column">
-            <SkinPreview Kind="SkinPreviewKind.MediaPage" Settings="@(new K7.Shared.Theming.AppearanceSettingsDto())" SampleTitle="Movie title" AriaLabel="Default media page" />
-            <SkinPreview Kind="SkinPreviewKind.MediaPage" Settings="@(new K7.Shared.Theming.AppearanceSettingsDto { MediaPageHeroSize = K7.Shared.Enums.MediaHeroSize.Half, MediaPagePoster = true })" SampleTitle="Movie title" AriaLabel="Faded backdrop on half of the page, with the poster" />
-            <SkinPreview Kind="SkinPreviewKind.MediaPage" Settings="@(new K7.Shared.Theming.AppearanceSettingsDto { MediaPageHero = K7.Shared.Enums.MediaHeroStyle.Cut, MediaPageHeroSize = K7.Shared.Enums.MediaHeroSize.Third, MediaPageLists = K7.Shared.Enums.MediaListStyle.Grid })" SampleTitle="Movie title" AriaLabel="Clean cut on a third of the page, grids" />
-            <SkinPreview Kind="SkinPreviewKind.MediaPage" Settings="@(new K7.Shared.Theming.AppearanceSettingsDto { MediaPageHero = K7.Shared.Enums.MediaHeroStyle.Banner, MediaPageHeroSize = K7.Shared.Enums.MediaHeroSize.Half })" SampleTitle="Movie title" AriaLabel="Banner on half of the page" />
-            <SkinPreview Kind="SkinPreviewKind.MediaPage" PageKind="K7.Shared.Enums.MediaPageKind.Series" Settings="@(new K7.Shared.Theming.AppearanceSettingsDto { MediaPageHeroSize = K7.Shared.Enums.MediaHeroSize.Half })" SampleTitle="Series title" AriaLabel="Series page: seasons first" />
-            <SkinPreview Kind="SkinPreviewKind.MediaPage" PageKind="K7.Shared.Enums.MediaPageKind.Person" Settings="@(new K7.Shared.Theming.AppearanceSettingsDto { MediaPageHeroSize = K7.Shared.Enums.MediaHeroSize.Half })" SampleTitle="Person name" AriaLabel="Person page: a portrait" />
-            <SkinPreview Kind="SkinPreviewKind.MediaPage" PageKind="K7.Shared.Enums.MediaPageKind.Season" Settings="@(new K7.Shared.Theming.AppearanceSettingsDto())" SampleTitle="Season 1" AriaLabel="Season page as a list" />
-            <SkinPreview Kind="SkinPreviewKind.MediaPage" PageKind="K7.Shared.Enums.MediaPageKind.Season" Device="K7.Server.Domain.Enums.DeviceType.TV" Settings="@(new K7.Shared.Theming.AppearanceSettingsDto())" SampleTitle="Season 1" AriaLabel="Season page on a TV: the immersive page" />
-            <SkinPreview Kind="SkinPreviewKind.MediaPage" Device="K7.Server.Domain.Enums.DeviceType.Phone" Settings="@(new K7.Shared.Theming.AppearanceSettingsDto { MediaPageLists = K7.Shared.Enums.MediaListStyle.Grid })" SampleTitle="Movie title" AriaLabel="Media page on a phone, with grids" />
-            <SkinPreview Kind="SkinPreviewKind.AudioPlayer" Settings="@(new K7.Shared.Theming.AppearanceSettingsDto())" SampleTitle="Track title" AriaLabel="Default music player" />
-            <SkinPreview Kind="SkinPreviewKind.AudioPlayer" Device="K7.Server.Domain.Enums.DeviceType.Phone" Settings="@(new K7.Shared.Theming.AppearanceSettingsDto())" SampleTitle="Track title" AriaLabel="Music player on a phone" />
-            <SkinPreview Kind="SkinPreviewKind.AudioPlayer" Settings="@(new K7.Shared.Theming.AppearanceSettingsDto { AudioSeek = K7.Shared.Enums.AudioSeekStyle.Ring, AudioLayout = K7.Shared.Enums.AudioPlayerLayout.Centered, AudioBackground = K7.Shared.Enums.AudioPlayerBackground.Gradient })" SampleTitle="Track title" AriaLabel="Centered music player with the ring" />
-            <SkinPreview Kind="SkinPreviewKind.VideoPlayer" Settings="@(new K7.Shared.Theming.AppearanceSettingsDto())" SampleTitle="Movie title" AriaLabel="Default video player" />
-            <SkinPreview Kind="SkinPreviewKind.VideoPlayer" Settings="@(new K7.Shared.Theming.AppearanceSettingsDto { VideoControls = K7.Shared.Enums.VideoControlsLayout.Stacked, VideoCenterControls = true, VideoPoster = true, VideoLogo = true, VideoAccent = K7.Shared.Enums.PlayerAccent.Theme })" SampleTitle="Movie title" AriaLabel="Video player with every option" />
-        </div>
-    </section>
-
-    <section id="media-hero-skeleton" class="ds-section">
-        <h2>MediaHeroSkeleton</h2>
-        <p class="ds-description">Page-shell placeholder for movie, serie, season, episode, and person detail. Matches the hero plus cast layout so TV does not flash a spinner. DetailLayout sizes the logo like Movie/Serie (up to 500 x 180). SeasonLayout matches the desktop season page (compact logo, icon actions, episode rows). PortraitLayout uses a 2:3 portrait beside the bio. The person page itself reuses the person hero shell so phone, desktop, and TV breakpoints apply while loading.</p>
-        <div class="ds-preview ds-preview--column" style="min-height: 420px; width: 100%;">
-            <MediaHeroSkeleton DetailLayout="true" />
-        </div>
-        <p class="ds-description">SeasonLayout for the desktop season page.</p>
-        <div class="ds-preview ds-preview--column" style="min-height: 640px; width: 100%;">
-            <MediaHeroSkeleton SeasonLayout="true" ShowCast="false" />
-        </div>
-        <p class="ds-description">PortraitLayout for the person catalog preview (the live person page uses the person hero shell).</p>
-        <div class="ds-preview ds-preview--column" style="min-height: 420px; width: 100%;">
-            <MediaHeroSkeleton PortraitLayout="true" ShowCast="false" />
-        </div>
-    </section>
-
     <section id="k7-spinner" class="ds-section">
         <h2>K7Spinner</h2>
         <div class="ds-preview">
@@ -305,22 +222,21 @@
 
     <section id="k7-icon-toggle" class="ds-section">
         <h2>K7IconToggleButton</h2>
-        <p class="ds-description">Toggle button with distinct icons for each state. Binds to a boolean value.</p>
+        <p class="ds-description">Toggle button with distinct icons for each state.</p>
         <div class="ds-preview">
-            <K7IconToggleButton Icon="@Phosphor.Heart" ActiveIcon="@Phosphor.Fill.Heart"
-                                @bind-Value="_liked"
-                                AriaLabel="Like" ActiveAriaLabel="Unlike" />
-            <K7IconToggleButton Icon="@Phosphor.SpeakerSlash" ActiveIcon="@Phosphor.SpeakerHigh"
-                                @bind-Value="_muted"
-                                AriaLabel="Unmute" ActiveAriaLabel="Mute" />
-            <K7IconToggleButton Icon="@Phosphor.Star" ActiveIcon="@Phosphor.Fill.Star"
-                                @bind-Value="_starred"
-                                AriaLabel="Star" ActiveAriaLabel="Unstar" />
-            <K7IconToggleButton @bind-Value="_custom" AriaLabel="Toggle" Icon="@Phosphor.Heart" ActiveIcon="@Phosphor.Fill.Heart" />
+            <K7IconToggleButton Icon="@Phosphor.Heart" ActiveIcon="@Phosphor.Fill.Heart" @bind-Value="_liked" AriaLabel="Like" ActiveAriaLabel="Unlike" />
+            <K7IconToggleButton Icon="@Phosphor.SpeakerSlash" ActiveIcon="@Phosphor.SpeakerHigh" @bind-Value="_muted" AriaLabel="Unmute" ActiveAriaLabel="Mute" />
+            <K7IconToggleButton Icon="@Phosphor.Star" ActiveIcon="@Phosphor.Fill.Star" @bind-Value="_starred" AriaLabel="Star" ActiveAriaLabel="Unstar" />
         </div>
-        <p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--spacing-2)">
-            Liked: @_liked | Muted: @_muted | Starred: @_starred | Custom: @_custom
-        </p>
+        <p class="ds-meta">Liked: @_liked | Muted: @_muted | Starred: @_starred</p>
+    </section>
+
+    <section id="k7-back-button" class="ds-section">
+        <h2>K7BackButton</h2>
+        <p class="ds-description">Returns to the previous catalog page, or home when there is no history.</p>
+        <div class="ds-preview">
+            <K7BackButton />
+        </div>
     </section>
 
     <section id="k7-paper" class="ds-section">
@@ -331,7 +247,6 @@
             <K7Paper Elevation="1" Style="padding:var(--space-4);width:120px;text-align:center">Shadow e1</K7Paper>
             <K7Paper Elevation="2" Style="padding:var(--space-4);width:120px;text-align:center">Shadow e2</K7Paper>
             <K7Paper Elevation="3" Style="padding:var(--space-4);width:120px;text-align:center">Shadow e3</K7Paper>
-            <K7Paper Elevation="4" Style="padding:var(--space-4);width:120px;text-align:center">Shadow e4</K7Paper>
             <K7Paper Outlined="true" Elevation="0" Style="padding:var(--space-4);width:120px;text-align:center">Outlined</K7Paper>
             <K7Paper Outlined="true" Square="true" Style="padding:var(--space-4);width:120px;text-align:center">Square</K7Paper>
         </div>
@@ -346,367 +261,44 @@
         </div>
     </section>
 
-    <section id="k7-textfield" class="ds-section">
-        <h2>K7TextField</h2>
-        <div class="ds-preview ds-preview--column ds-preview--narrow">
-            <K7TextField TValue="string" Label="Default" @bind-Value="_text1" />
-            <K7TextField TValue="string" Label="With placeholder" Placeholder="Enter value..." @bind-Value="_text2" />
-            <K7TextField TValue="string" Label="Disabled" Value="@("Disabled value")" Disabled="@true" />
-            <K7TextField TValue="string" Label="Password" Type="password" @bind-Value="_text4" />
-            <K7TextField TValue="string" Label="With adornment" Placeholder="Search..." @bind-Value="_textAdornment" AdornmentIcon="@Phosphor.MagnifyingGlass" />
-            <K7TextField TValue="string" Label="Clearable" Placeholder="Type something..." @bind-Value="_textClearable" Clearable="true" />
+    <section id="k7-tabs" class="ds-section">
+        <h2>K7Tabs</h2>
+        <div class="ds-preview ds-preview--column">
+            <K7Tabs TValue="string" Tabs="_tabs" @bind-Value="_tab" />
+            <p class="ds-meta">Selected: @_tab</p>
         </div>
     </section>
 
-    <section id="k7-select" class="ds-section">
-        <h2>K7Select</h2>
-        <div class="ds-preview ds-preview--column ds-preview--narrow">
-            <K7Select TValue="string" Label="Genre" @bind-Value="_genre">
-                <K7SelectItem Value="@("action")" Text="Action">Action</K7SelectItem>
-                <K7SelectItem Value="@("drama")" Text="Drama">Drama</K7SelectItem>
-                <K7SelectItem Value="@("comedy")" Text="Comedy">Comedy</K7SelectItem>
-                <K7SelectItem Value="@("thriller")" Text="Thriller">Thriller</K7SelectItem>
-            </K7Select>
-            <K7Select TValue="string" Label="Clearable" Clearable="true" @bind-Value="_genre2">
-                <K7SelectItem Value="@("a")" Text="Option A">Option A</K7SelectItem>
-                <K7SelectItem Value="@("b")" Text="Option B">Option B</K7SelectItem>
-            </K7Select>
-            <K7Select TValue="string" Label="Disabled" Disabled="true">
-                <K7SelectItem Value="@("x")" Text="Disabled option">Disabled option</K7SelectItem>
-            </K7Select>
-        </div>
-    </section>
-
-    <section id="k7-date-range-picker" class="ds-section">
-        <h2>K7DateRangePicker</h2>
-        <p class="ds-description">Calendar-based date range picker with popover dropdown. Click to select start date, then end date.</p>
+    <section id="k7-result-count" class="ds-section">
+        <h2>K7ResultCount</h2>
         <div class="ds-preview">
-            <K7DateRangePicker @bind-From="_dateFrom" @bind-To="_dateTo" Label="Pick a date range" HintSelectEnd="Select end date" />
+            <K7ResultCount Count="0" />
+            <K7ResultCount Count="1" />
+            <K7ResultCount Count="128" />
         </div>
-        <p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-2)">
-            From: @(_dateFrom?.ToString("yyyy-MM-dd") ?? "none") | To: @(_dateTo?.ToString("yyyy-MM-dd") ?? "none")
-        </p>
     </section>
 
-    <section id="k7-slider" class="ds-section">
-        <h2>K7Slider</h2>
-        <div class="ds-preview ds-preview--column ds-preview--narrow">
-            <div>
-                <label style="font-size:var(--text-sm);color:var(--color-text-secondary)">Volume: @_volume%</label>
-                <K7Slider TValue="double" @bind-Value="_volume" Min="@((double)0)" Max="@((double)100)" />
-            </div>
-            <div>
-                <label style="font-size:var(--text-sm);color:var(--color-text-secondary)">Brightness: @_brightness%</label>
-                <K7Slider TValue="double" @bind-Value="_brightness" Min="@((double)0)" Max="@((double)100)" />
-            </div>
-            <div>
-                <label style="font-size:var(--text-sm);color:var(--color-text-secondary)">Disabled</label>
-                <K7Slider TValue="double" Value="@((double)40)" Min="@((double)0)" Max="@((double)100)" Disabled="true" />
+    <section id="k7-dialog-stepper" class="ds-section">
+        <h2>K7DialogStepper</h2>
+        <p class="ds-description">Step chips inside a multi-step dialog. Visited steps stay clickable.</p>
+        <div class="ds-preview ds-preview--column">
+            <K7DialogStepper Steps="_steps" ActiveStep="_step" MaxVisitedStep="_maxStep" OnStepClick="SelectStep" />
+            <div class="ds-preview ds-preview--bare">
+                <K7Button Variant="outlined" Disabled="@(_step == 0)" OnClick="() => SelectStep(_step - 1)">Back</K7Button>
+                <K7Button Disabled="@(_step == _steps.Count - 1)" OnClick="AdvanceStep">Next</K7Button>
             </div>
         </div>
     </section>
 
-    <section id="k7-switch" class="ds-section">
-        <h2>K7Switch</h2>
-        <div class="ds-preview ds-preview--column">
-            <K7Switch @bind-Value="_switch1" Label="Enable notifications" />
-            <K7Switch @bind-Value="_switch2" Label="Auto-play" />
-            <K7Switch Value="true" Label="Always on" Disabled="true" />
-            <K7Switch Value="false" Label="Always off" Disabled="true" />
-        </div>
-    </section>
-
-    <section id="k7-save-indicator" class="ds-section">
-        <h2>K7SaveIndicator</h2>
-        <p class="ds-description">State of a settings page that saves on change: spinner while a change waits or is being sent, round check once saved, warning on failure. Personal settings use it instead of Save and Cancel, in the <code>K7SettingsSplit</code> footer or in <code>K7SettingsActionBar</code> with <code>AutoSave</code>.</p>
-        <div class="ds-preview">
-            <K7SaveIndicator State="SettingsSaveState.Saving" />
-            <K7SaveIndicator State="SettingsSaveState.Saved" />
-            <K7SaveIndicator State="SettingsSaveState.Failed" />
-        </div>
-        <div class="ds-preview ds-preview--column">
-            <K7SettingsActionBar AutoSave="true" SaveState="SettingsSaveState.Saved" />
-        </div>
-    </section>
-
-    <section id="k7-entity-row" class="ds-section">
-        <h2>K7EntityRow / K7SheetAction</h2>
-        <p class="ds-description">Admin lists of items (users, devices, rules): <code>K7EntityRow</code> is one two-level line (visual, title, secondary line, state chips) linking to the item's sheet, used as the <code>Index</code> of <code>K7SettingsSplit</code>. With <code>OnClick</code> it becomes a button and <code>Checked</code> shows a selection mark. The sheet lists what can be done as <code>K7SheetAction</code> lines, with <code>Badges</code> saying what is already set.</p>
-        <div class="ds-preview ds-preview--column">
-            <K7EntityRow Title="alice" Subtitle="alice@example.com" Href="/components#k7-entity-row" Active="true">
-                <Leading><K7Avatar Size="sm" Letter="A" /></Leading>
-                <Trailing>
-                    <K7Chip Size="sm" Variant="filled" Color="primary">You</K7Chip>
-                    <K7Chip Size="sm" Color="default">Administrator</K7Chip>
-                </Trailing>
-            </K7EntityRow>
-            <K7EntityRow Title="bob" Subtitle="bob@example.com" Href="/components#k7-entity-row" Dimmed="true">
-                <Leading><K7Avatar Size="sm" Letter="B" /></Leading>
-                <Trailing><K7Chip Size="sm" Color="default">Inactive</K7Chip></Trailing>
-            </K7EntityRow>
-            <K7EntityRow Title="carol" Subtitle="Selection mode" Checked="true" OnClick="@(() => { })">
-                <Leading><K7Avatar Size="sm" Letter="C" /></Leading>
-            </K7EntityRow>
-        </div>
-        <div class="ds-preview ds-preview--column">
-            <K7SheetAction Icon="@Phosphor.VideoCamera" Label="Library access" Badges="@(new[] { "1 blocked" })" />
-            <K7SheetAction Icon="@Phosphor.Shield" Label="Content restrictions" Badges="@(new[] { "Profile applied", "Age limit" })" />
-            <K7SheetAction Icon="@Phosphor.Trash" Label="Delete the account" Danger="true" />
-        </div>
-    </section>
-
-    <section id="k7-hint-link" class="ds-section">
-        <h2>K7HintLink</h2>
-        <p class="ds-description">Outgoing link inside a row hint (<code>K7SettingRow.HintContent</code>), so the control keeps its place on the right: text with the "opens elsewhere" icon.</p>
-        <div class="ds-preview ds-preview--column">
-            <K7SettingRow Label="Service token" Hint="Create or copy the token on the service's settings page.">
-                <HintContent>
-                    <K7HintLink Label="Open the service settings" />
-                </HintContent>
-                <ChildContent>
-                    <K7TextField TValue="string" Type="password" />
-                </ChildContent>
-            </K7SettingRow>
-        </div>
-    </section>
-
-    <section id="k7-setting-row" class="ds-section">
-        <h2>K7SettingRow</h2>
-        <p class="ds-description">One setting per line: label and hint on the left, a compact control on the right. Selects keep a fixed width instead of stretching. <code>Stacked</code> puts the control under the label (option lists, sliders). Under 600px, anything wider than a switch drops under its label.</p>
-        <div class="ds-preview ds-preview--column">
-            <K7SettingRow Label="Seek bar thumbnails" Hint="Preview frames while scrubbing.">
-                <K7Switch AriaLabel="Seek bar thumbnails" @bind-Value="_settingRowSwitch" />
-            </K7SettingRow>
-            <K7SettingRow Label="Subtitle font">
-                <K7Select TValue="string" @bind-Value="_settingRowFont">
-                    <K7SelectItem Value="@("Default")" Text="Default">Default</K7SelectItem>
-                    <K7SelectItem Value="@("Serif")" Text="Serif">Serif</K7SelectItem>
-                </K7Select>
-            </K7SettingRow>
-            <K7SettingRow Label="When an episode ends" Hint="Applies when a next episode exists." Stacked="true">
-                <K7OptionList TValue="string" Options="_optionListOptions" AriaLabel="When an episode ends" @bind-Value="_optionListValue" />
-            </K7SettingRow>
-        </div>
-    </section>
-
-    <section id="k7-option-list" class="ds-section">
-        <h2>K7OptionList</h2>
-        <p class="ds-description">Single choice among a few options, all visible. Prefer it over K7Select for short lists on settings pages: one remote press picks an option, with no popup to open.</p>
-        <div class="ds-preview ds-preview--column">
-            <K7OptionList TValue="string" Options="_optionListOptions" AriaLabel="Next episode" @bind-Value="_optionListValue" />
-            <K7OptionList TValue="string" Options="_optionListOptions" AriaLabel="Disabled" Value="@("wait")" Disabled="true" />
-        </div>
-    </section>
-
-    <section id="k7-theme-picker" class="ds-section">
-        <h2>K7ThemePicker</h2>
-        <p class="ds-description">Single choice among themes, each drawn with its own colors (background, surface, text, accent). Used by Settings - Interface - Appearance and by the admin default theme. Themes are data (nine colors), never CSS.</p>
-        <div class="ds-preview ds-preview--column">
-            <K7ThemePicker Themes="BuiltInThemes.All" AriaLabel="Theme" @bind-Value="_themePickerValue" />
-            <K7ThemePicker Themes="_themePickerShortList" AriaLabel="Disabled" Value="@BuiltInThemes.DefaultLightId" Disabled="true" />
-        </div>
-    </section>
-
-    <section id="k7-settings-split" class="ds-section">
-        <h2>K7SettingsSplit</h2>
-        <p class="ds-description">Long settings page split into an index (<code>K7SettingsNavItem</code>: icon, title, short description) and one sub-page at a time. Wide screens show both side by side. When the content area is narrower than about 52rem (window under 1100px with the page sidebar open, 900px with it folded) and on TV it behaves like a menu: the index alone, then the sub-page as its own screen (<code>Header</code> hidden, back link on top) once <code>DetailOpen</code> is set. <code>Footer</code> holds page-wide actions such as reset, and <code>SaveState</code> shows a <code>K7SaveIndicator</code> beside them on pages that save on change. <code>Extra</code> adds a second panel under the sub-page, titled <code>ExtraTitle</code>, for settings that sit there but are about something else; <code>ExtraFirst</code> shows it above the sub-page instead, with the back link.</p>
-        <div class="ds-preview ds-preview--column">
-            <K7SettingsSplit IndexLabel="Video playback"
-                             DetailTitle="Next episode"
-                             BackHref="/components#k7-settings-split"
-                             DetailOpen="true"
-                             ExtraTitle="Credits"
-                             SaveState="SettingsSaveState.Saved">
-                <Extra>
-                    <K7SettingRow Label="Skip credits" Hint="Jump to the next episode when the credits start.">
-                        <K7Switch AriaLabel="Skip credits" @bind-Value="_splitExtraSwitch" />
-                    </K7SettingRow>
-                </Extra>
-                <Footer>
-                    <K7Button Variant="outlined" Color="secondary">Reset to defaults</K7Button>
-                </Footer>
-                <Index>
-                    <K7SettingsNavItem Href="/components#k7-settings-split" Icon="@Phosphor.Translate" Title="Default tracks" Description="Audio and subtitle languages picked when playback starts" />
-                    <K7SettingsNavItem Href="/components#k7-settings-split" Icon="@Phosphor.Queue" Title="Next episode" Description="Episode auto-play and the still watching prompt" Active="true" />
-                    <K7SettingsNavItem Href="/components#k7-settings-split" Icon="@Phosphor.ClosedCaptioning" Title="Subtitles" Description="Font, size, colors and shadow" />
-                </Index>
-                <Detail>
-                    <K7SettingRow Label="When an episode ends" Stacked="true">
-                        <K7OptionList TValue="string" Options="_optionListOptions" AriaLabel="When an episode ends" @bind-Value="_optionListValue" />
-                    </K7SettingRow>
-                    <K7SettingRow Label="Ask if you are still watching" Hint="After several episodes played in a row without any interaction.">
-                        <K7Select TValue="string" @bind-Value="_settingRowPrompt">
-                            <K7SelectItem Value="@("Never")" Text="Never">Never</K7SelectItem>
-                            <K7SelectItem Value="@("After 3 episodes")" Text="After 3 episodes">After 3 episodes</K7SelectItem>
-                        </K7Select>
-                    </K7SettingRow>
-                </Detail>
-            </K7SettingsSplit>
-        </div>
-    </section>
-
-    <section id="k7-checkbox-list" class="ds-section">
-        <h2>K7CheckboxList</h2>
-        <p class="ds-description">Zebra-striped scrollable checkbox list for multi-selection scenarios (permissions, library access, event selection).</p>
-
-        <h3>With ItemLabel</h3>
-        <div class="ds-preview ds-preview--column ds-preview--narrow">
-            <K7CheckboxList TItem="string"
-                            Items="_checkboxListItems"
-                            IsChecked="@(item => _selectedItems.Contains(item))"
-                            CheckedChanged="@(e => ToggleCheckboxItem(e.Item, e.Checked))"
-                            ItemLabel="@(item => item)" />
-        </div>
-
-        <h3>With disabled items</h3>
-        <div class="ds-preview ds-preview--column ds-preview--narrow">
-            <K7CheckboxList TItem="string"
-                            Items="_checkboxListItems"
-                            IsChecked="@(item => _selectedItems.Contains(item) || item == _checkboxListItems[0])"
-                            IsDisabled="@(item => item == _checkboxListItems[0])"
-                            CheckedChanged="@(e => ToggleCheckboxItem(e.Item, e.Checked))"
-                            ItemLabel="@(item => item)" />
-        </div>
-
-        <h3>With ItemTemplate</h3>
-        <div class="ds-preview ds-preview--column ds-preview--narrow">
-            <K7CheckboxList TItem="string"
-                            Items="_checkboxListItems"
-                            IsChecked="@(item => _selectedItems.Contains(item))"
-                            CheckedChanged="@(e => ToggleCheckboxItem(e.Item, e.Checked))">
-                <ItemTemplate>
-                    <K7Icon Icon="@Phosphor.MusicNote"  IconSize="@K7IconSize.Sm" />
-                    <span>@context</span>
-                </ItemTemplate>
-            </K7CheckboxList>
-        </div>
-    </section>
-
-    <section id="k7-sortable-list" class="ds-section">
-        <h2>K7SortableList</h2>
-        <p class="ds-description">Compact reorderable rows. Drag the handle (a gap shows the drop slot). Keyboard: Enter to pick up, arrows to move, Enter to drop, Escape to cancel.</p>
-
-        <h3>Interactive</h3>
-        <div class="ds-preview ds-preview--column ds-preview--narrow">
-            <K7SortableList TItem="SortableDemoItem" Items="_sortableItems" ItemKey="@(item => item.Id)">
-                <span class="text-sm">@context.Title</span>
-            </K7SortableList>
-        </div>
-
-        <h3>Disabled</h3>
-        <div class="ds-preview ds-preview--column ds-preview--narrow">
-            <K7SortableList TItem="SortableDemoItem" Items="_sortableDisabledItems" ItemKey="@(item => item.Id)" Disabled="true">
-                <span class="text-sm">@context.Title</span>
-            </K7SortableList>
-        </div>
-    </section>
-
-    <section id="k7-grouped-list" class="ds-section">
-        <h2>K7GroupedList</h2>
-        <p class="ds-description">Searchable catalog with sticky group headers. Used for notification parameters, rule fields, and other pickers.</p>
-
-        <div class="ds-preview ds-preview--column ds-preview--narrow">
-            <K7GroupedList TItem="string"
-                           Groups="_groupedListGroups"
-                           Searchable="true"
-                           SearchPlaceholder="Search parameters"
-                           ItemLabel="@(item => item)"
-                           ItemDescription="@(item => "{{" + item + "}}")"
-                           ItemClicked="OnGroupedListClicked" />
-            @if (!string.IsNullOrWhiteSpace(_lastGroupedClick))
-            {
-                <p class="text-caption">Last click: @_lastGroupedClick</p>
-            }
-        </div>
-    </section>
-
-    <section id="k7-expansion" class="ds-section">
-        <h2>K7ExpansionPanel</h2>
-        <div class="ds-preview ds-preview--block">
-            <K7ExpansionPanel Text="Audio settings">
-                <p style="padding:var(--spacing-4)">Content of the audio settings panel. Adjust equalizer, normalization, crossfade settings here.</p>
-            </K7ExpansionPanel>
-            <K7ExpansionPanel Text="Video settings" Expanded="true">
-                <p style="padding:var(--spacing-4)">Content of the video settings panel. Resolution, subtitles, and audio tracks.</p>
-            </K7ExpansionPanel>
-            <K7ExpansionPanel Text="Advanced settings">
-                <p style="padding:var(--spacing-4)">Advanced configuration options for power users.</p>
-            </K7ExpansionPanel>
-            <p class="text-caption" style="margin-top:var(--space-2)">Chevron at the start rotates when expanded. Focus the header and press Enter or Space to toggle.</p>
-        </div>
-    </section>
-
-    <section id="k7-table" class="ds-section">
-        <h2>K7Table</h2>
-        <div class="ds-preview ds-preview--block">
-            <K7Table TItem="TrackRow" Items="_tracks" Hover="true" Dense="true">
-                <HeaderContent>
-                    <th>#</th>
-                    <th>Title</th>
-                    <th>Artist</th>
-                    <th>Album</th>
-                    <th>Duration</th>
-                </HeaderContent>
-                <RowTemplate Context="row">
-                    <td>@row.Track</td>
-                    <td>@row.Title</td>
-                    <td>@row.Artist</td>
-                    <td>@row.Album</td>
-                    <td>@row.Duration</td>
-                </RowTemplate>
-            </K7Table>
-        </div>
-    </section>
-
-    <section id="k7-menu" class="ds-section">
-        <h2>K7Menu</h2>
-        <p class="ds-description">Action menus are made of <code>K7MenuSection</code>s, always in the same order: play or open (one <code>Primary</code> entry at most) with the "go to" shortcuts right below, my state, organize, manage, then destructive entries (<code>Danger</code>) last. A separator is drawn between two sections. <code>Hint</code> adds a short secondary text on the right, <code>Title</code> and <code>Subtitle</code> say what the menu acts on, and <code>k7-menu-row</code> hosts a control such as rating stars.</p>
-        <div class="ds-preview">
-            <K7Menu Title="Blade Runner" Subtitle="1982">
-                <ActivatorContent>
-                    <button type="button" class="k7-icon-btn focusable" aria-label="Options"><i class="ph ph-dots-three-vertical"></i></button>
-                </ActivatorContent>
-                <ChildContent>
-                    <K7MenuSection>
-                        <K7MenuItem Icon="play" Primary="true" Hint="42 min">Resume playback</K7MenuItem>
-                        <K7MenuItem Icon="arrow-counter-clockwise">Play from the beginning</K7MenuItem>
-                    </K7MenuSection>
-                    <K7MenuSection>
-                        <K7MenuItem Icon="check-circle">Mark as watched</K7MenuItem>
-                    </K7MenuSection>
-                    <K7MenuSection>
-                        <K7MenuItem Icon="playlist">Add to a playlist</K7MenuItem>
-                        <K7MenuItem Icon="folders">Add to a collection</K7MenuItem>
-                    </K7MenuSection>
-                    <K7MenuSection>
-                        <K7MenuItem Icon="trash" Danger="true">Delete</K7MenuItem>
-                    </K7MenuSection>
-                </ChildContent>
-            </K7Menu>
-
-            <K7Menu>
-                <ActivatorContent>
-                    <K7Button StartIcon="sort-ascending">Sort by</K7Button>
-                </ActivatorContent>
-                <ChildContent>
-                    <K7MenuItem>Title</K7MenuItem>
-                    <K7MenuItem>Artist</K7MenuItem>
-                    <K7MenuItem>Year</K7MenuItem>
-                    <K7MenuItem>Rating</K7MenuItem>
-                </ChildContent>
-            </K7Menu>
-        </div>
-    </section>
-
-    <section id="k7-dialog" class="ds-section">
-        <h2>K7Dialog</h2>
-        <div class="ds-preview">
-            <K7Button OnClick="ShowInfoDialog">Show info dialog</K7Button>
-        </div>
-    </section>
-
-    <section id="k7-snackbar" class="ds-section">
-        <h2>K7Snackbar</h2>
+    <section id="shell-hosts" class="ds-section">
+        <h2>K7DialogHost and K7SnackbarHost</h2>
+        <p class="ds-description">Mounted once in the catalog shell. Dialogs are opened from the <a href="/dialogs">Dialogs</a> page. <code>K7DialogErrorBoundary</code> wraps each dialog: a render error is reported, then the dialog closes. Snackbars stack above the page.</p>
+        <K7DialogErrorBoundary>
+            <p class="ds-meta">This sentence is inside a K7DialogErrorBoundary.</p>
+        </K7DialogErrorBoundary>
+        <K7ErrorBoundary>
+            <p class="ds-meta">This sentence is inside a K7ErrorBoundary, the page-level boundary.</p>
+        </K7ErrorBoundary>
         <div class="ds-preview">
             <K7Button OnClick='() => Snackbar.Add("Operation completed.", K7Severity.Success)'>Success</K7Button>
             <K7Button OnClick='() => Snackbar.Add("Something went wrong.", K7Severity.Error)'>Error</K7Button>
@@ -714,569 +306,39 @@
             <K7Button OnClick='() => Snackbar.Add("Here is some info.", K7Severity.Info)'>Info</K7Button>
         </div>
     </section>
-
-    <section id="k7-category-card" class="ds-section">
-        <h2>K7CategoryCard</h2>
-        <p class="ds-description">Full-width card with gradient background, bold italic title, description, and icon badge. Optional long-press / right-click menu for alternate destinations. <code>k7-category-card--sm</code> is the compact Home shortcut size (smaller title and icon).</p>
-        <div class="ds-preview ds-preview--block" style="max-width:480px">
-            <div style="display:flex;flex-direction:column;gap:var(--space-3)">
-                <K7CategoryCard Title="Films"
-                                Description="Cinematic wonders"
-                                Icon="@Phosphor.FilmSlate"
-                                GradientStart="rgba(110,25,25,0.92)"
-                                IconColor="rgba(0,0,0,0.55)"
-                                ContextMenuTitle="Films">
-                    <ContextMenu>
-                        <K7MenuItem Icon="rows">Suggestions</K7MenuItem>
-                        <K7MenuItem Icon="squares-four">Browse</K7MenuItem>
-                    </ContextMenu>
-                </K7CategoryCard>
-                <K7CategoryCard Title="Series"
-                                Description="Binge-worthy stories"
-                                Icon="@Phosphor.MonitorPlay"
-                                GradientStart="rgba(10,70,75,0.92)"                                IconColor="rgba(0,0,0,0.55)" />
-                <K7CategoryCard Title="Anime"
-                                Description="Art in motion"
-                                Icon="@Phosphor.MaskHappy"
-                                GradientStart="rgba(65,20,80,0.92)"                                IconColor="rgba(0,0,0,0.55)" />
-                <K7CategoryCard Title="Music"
-                                Description="Sonic journeys"
-                                Icon="@Phosphor.MusicNote"
-                                GradientStart="rgba(10,65,65,0.92)"                                IconColor="rgba(0,0,0,0.55)" />
-                <div style="width:240px">
-                    <K7CategoryCard Title="Shortcuts"
-                                    Icon="film-slate"
-                                    GradientStart="rgba(110,25,25,0.92)"
-                                    IconColor="rgba(0,0,0,0.55)"
-                                    Class="k7-category-card--sm" />
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section id="media-card" class="ds-section">
-        <h2>MediaCard</h2>
-        <p class="ds-description">Supports three variants: Poster (portrait), Backdrop (wide), and Cover (square).</p>
-        <h3 class="ds-sub-heading">Poster</h3>
-        <div class="ds-preview">
-            @foreach (var card in _posterCards)
-            {
-                <div style="width:160px"><MediaCard Model="card" Variant="MediaCardVariant.Poster" /></div>
-            }
-            <div style="width:160px"><MediaCard Skeleton="true" Variant="MediaCardVariant.Poster" Model="_skeletonCard" /></div>
-        </div>
-        <h3 class="ds-sub-heading">Hover overlay</h3>
-        <p class="ds-description">Hover and focus use an offset accent outline. Artwork stays undimmed.</p>
-        <div class="ds-preview">
-            <div style="width:160px">
-                <MediaCard Model="_watchedCard"
-                           Variant="MediaCardVariant.Poster"
-                           OverlayEnabled="true"
-                           WatchedStatusEnabled="true"
-                           Href="/components#media-card" />
-            </div>
-            <div style="width:160px">
-                <MediaCard Model="_inProgressCard"
-                           Variant="MediaCardVariant.Poster"
-                           OverlayEnabled="true"
-                           ProgressEnabled="true"
-                           Href="/components#media-card" />
-            </div>
-        </div>
-
-        <h3 class="ds-sub-heading">Backdrop</h3>
-        <div class="ds-preview">
-            @foreach (var card in _backdropCards)
-            {
-                <div style="width:280px"><MediaCard Model="card" Variant="MediaCardVariant.Backdrop" /></div>
-            }
-        </div>
-
-        <h3 class="ds-sub-heading">Cover</h3>
-        <div class="ds-preview">
-            @foreach (var card in _coverCards)
-            {
-                <div style="width:160px"><MediaCard Model="card" Variant="MediaCardVariant.Cover" /></div>
-            }
-        </div>
-    </section>
-
-    <section id="carousel" class="ds-section">
-        <h2>Carousel</h2>
-        <div class="ds-preview ds-preview--block">
-            <Carousel Title="Recently Added">
-                @foreach (var card in _posterCards)
-                {
-                    <CarouselItem>
-                        <MediaCard Model="card" Variant="MediaCardVariant.Poster" />
-                    </CarouselItem>
-                }
-            </Carousel>
-        </div>
-    </section>
-
-    <section id="home-rows" class="ds-section">
-        <h2>Home rows</h2>
-        <p class="ds-description">A home row is a carousel (posters by default, or wide landscape cards) or a banner (contained or bleed). <code>HomeRowDisplay</code> picks the items and the card shape; <code>HomeRowList</code> is the editor used in the personal and admin home settings.</p>
-        <h3 class="ds-sub-heading">Landscape</h3>
-        <div class="ds-preview ds-preview--block">
-            <Carousel Title="Landscape">
-                @foreach (var card in _landscapeCards)
-                {
-                    <CarouselItem>
-                        <MediaCard Model="card" Variant="HomeRowDisplay.Variant(HomeRowDisplayType.Landscape, card)" FooterVisible="true" />
-                    </CarouselItem>
-                }
-            </Carousel>
-        </div>
-        <h3 class="ds-sub-heading">Banner, contained style (HomeHero)</h3>
-        <p class="ds-description">A banner row features one title at a time on desktop, tablet and phone. Dots switch between up to five titles. This one auto-advances every 8 seconds: the active dot fills while it waits. On TV the row shows as posters.</p>
-        <div class="ds-preview ds-preview--block">
-            <div style="width:100%">
-                <HomeHero Items="_heroCards" Label="New movies" AutoAdvanceSeconds="8" HrefFor="@(_ => "/components#home-rows")" />
-            </div>
-        </div>
-        <h3 class="ds-sub-heading">Banner, bleed style</h3>
-        <p class="ds-description">Edge to edge. The artwork runs behind the top of the next row and fades out slowly. Meant as the first row of Home. This one auto-advances every 5 seconds: it pauses on hover and focus and has a pause button.</p>
-        <div class="ds-preview ds-preview--block" style="padding:0;isolation:isolate;overflow:hidden">
-            <div style="width:100%">
-                <div style="position:relative;z-index:1">
-                    <HomeHero Items="_heroCards" Label="New movies" Bleed="true" AutoAdvanceSeconds="5" HrefFor="@(_ => "/components#home-rows")" />
-                </div>
-                <div style="position:relative;z-index:1">
-                <Carousel Title="Next row">
-                    @foreach (var card in _posterCards)
-                    {
-                        <CarouselItem>
-                            <MediaCard Model="card" Variant="MediaCardVariant.Poster" FooterVisible="true" />
-                        </CarouselItem>
-                    }
-                </Carousel>
-                </div>
-            </div>
-        </div>
-        <h3 class="ds-sub-heading">Card styles</h3>
-        <p class="ds-description">Card style preferences (<code>MediaCardStyleContext</code>, cascaded by the main layout): details under the card or as badges, hidden title or subtitle, hover effect.</p>
-        @foreach (var (name, context) in _cardStyleDemos)
-        {
-            <div class="ds-preview ds-preview--block">
-                <CascadingValue Value="context">
-                    <Carousel Title="@name">
-                        @foreach (var card in _heroCards)
-                        {
-                            <CarouselItem>
-                                <MediaCard Model="card" Variant="MediaCardVariant.Poster" FooterVisible="true" OverlayEnabled="true" ContextMenuEnabled="false" />
-                            </CarouselItem>
-                        }
-                    </Carousel>
-                </CascadingValue>
-            </div>
-        }
-        <h3 class="ds-sub-heading">Badges on a card in progress</h3>
-        <p class="ds-description">On hover or focus, the "time left" label takes its own line above the badges, and the badges leave the corner to the menu button.</p>
-        <div class="ds-preview ds-preview--block">
-            <CascadingValue Value="_cardStyleDemos[1].Context">
-                <Carousel Title="Continue watching">
-                    @foreach (var card in _heroCards)
-                    {
-                        <CarouselItem>
-                            <MediaCard Model="@(card with { Progress = 40 })" Variant="MediaCardVariant.Poster" FooterVisible="true" OverlayEnabled="true" ProgressEnabled="true" Href="/components#home-rows" />
-                        </CarouselItem>
-                    }
-                </Carousel>
-            </CascadingValue>
-        </div>
-        <h3 class="ds-sub-heading">HomeRowList</h3>
-        <div class="ds-preview ds-preview--block">
-            <HomeRowList Rows="_homeRows" OnChanged="StateHasChanged" />
-        </div>
-    </section>
-
-    <section id="rating-stars" class="ds-section">
-        <h2>RatingStars</h2>
-        <p class="ds-description">10-point scale shown as 0-5 stars with half-star steps. Drag (or click) to set; drag left to clear.</p>
-        <div class="ds-preview">
-            <div class="d-flex flex-col gap-2">
-                <div class="d-flex align-center gap-3">
-                    <span style="font-size:var(--text-sm);width:60px">No rating</span>
-                    <RatingStars MediaId="@Guid.NewGuid()" Value="null" Size="md" />
-                </div>
-                <div class="d-flex align-center gap-3">
-                    <span style="font-size:var(--text-sm);width:60px">1/10</span>
-                    <RatingStars MediaId="@Guid.NewGuid()" Value="1" Size="md" />
-                </div>
-                <div class="d-flex align-center gap-3">
-                    <span style="font-size:var(--text-sm);width:60px">4/10</span>
-                    <RatingStars MediaId="@Guid.NewGuid()" Value="4" Size="md" />
-                </div>
-                <div class="d-flex align-center gap-3">
-                    <span style="font-size:var(--text-sm);width:60px">7/10</span>
-                    <RatingStars MediaId="@Guid.NewGuid()" Value="7" Size="md" />
-                </div>
-                <div class="d-flex align-center gap-3">
-                    <span style="font-size:var(--text-sm);width:60px">10/10</span>
-                    <RatingStars MediaId="@Guid.NewGuid()" Value="10" Size="md" />
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section id="episode-list-item" class="ds-section">
-        <h2>EpisodeListItem</h2>
-        <div class="ds-preview ds-preview--block">
-            @foreach (var episode in _episodes)
-            {
-                <EpisodeListItem Episode="episode" StillUrl="@($"https://picsum.photos/seed/{episode.Id}/320/180")" />
-            }
-        </div>
-    </section>
-
-    <section id="person-role" class="ds-section">
-        <h2>PersonRole</h2>
-        <p class="ds-description">Displays a person's role in a production - actor, crew member, or music artist. Supports skeleton state.</p>
-        <div class="ds-preview">
-            @foreach (var role in _personRoles)
-            {
-                <PersonRole LitePersonRoleDto="role" />
-            }
-            <PersonRole Skeleton="true" LitePersonRoleDto="@_skeletonRole" />
-        </div>
-    </section>
-
-    <section id="share-media-view" class="ds-section">
-        <h2>ShareMediaView</h2>
-        <p class="ds-description">A media as a public share visitor sees it: what it is, what is below it, play and download. Nothing personal and no way up to its parents. Shown inside <code>ShareLayout</code> with <code>SharePlayer</code> on the public pages.</p>
-        <div class="ds-preview ds-preview--block">
-            <K7.Clients.Shared.UI.Components.Shares.ShareMediaView Media="_sharedAlbum" Session="_shareSession" />
-        </div>
-    </section>
-
-    <section id="browse-view" class="ds-section">
-        <h2>BrowseView</h2>
-        <p class="ds-description">Switchable grid / list / table view with virtual scrolling and persistent layout preferences.</p>
-        <div class="ds-preview ds-preview--block" style="height:400px">
-            <BrowseView TItem="MediaCardViewModel" Items="_allCards" PersistenceKey="ds-browse" DefaultMode="BrowseViewMode.Grid" DefaultItemWidth="160" GridItemAspectRatio="1.5f">
-                <GridTemplate Context="item">
-                    <MediaCard Model="item" Variant="MediaCardVariant.Poster" />
-                </GridTemplate>
-                <ListTemplate Context="item">
-                    <div style="display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-3)">
-                        <K7Image Src="@item.PictureUrl" Alt="@item.Title" />
-                        <span style="font-size:var(--text-sm)">@item.Title</span>
-                    </div>
-                </ListTemplate>
-                <TableHeaderContent>
-                    <th>Title</th>
-                    <th>Type</th>
-                </TableHeaderContent>
-                <TableRowTemplate Context="row">
-                    <td>@row.Item.Title</td>
-                    <td>@row.Item.Kind</td>
-                </TableRowTemplate>
-            </BrowseView>
-        </div>
-    </section>
-
-    <section id="k7-data-table" class="ds-section">
-        <h2>K7DataTable</h2>
-        <p class="ds-description">Virtualized data table with sortable columns, column picker, and row click support.</p>
-        <div class="ds-preview ds-preview--block" style="height:300px">
-            <K7DataTable TItem="TrackRow" Items="_tracks">
-                <K7DataColumn TItem="TrackRow" Title="#" Property="@(t => t.Track)" Width="60px" />
-                <K7DataColumn TItem="TrackRow" Title="Title" SortKey="title">
-                    <CellTemplate>
-                        <strong>@context.Title</strong>
-                    </CellTemplate>
-                </K7DataColumn>
-                <K7DataColumn TItem="TrackRow" Title="Artist" Property="@(t => t.Artist)" SortKey="artist" />
-                <K7DataColumn TItem="TrackRow" Title="Album" Property="@(t => t.Album)" Hideable="true" />
-                <K7DataColumn TItem="TrackRow" Title="Duration" Property="@(t => t.Duration)" Width="80px" />
-            </K7DataTable>
-        </div>
-    </section>
-
-    <section id="k7-back-to-top" class="ds-section">
-        <h2>K7BackToTop</h2>
-        <p class="ds-description">Floating button that appears after scrolling past a threshold. Scrolls the nearest scroll container back to top.</p>
-        <div class="ds-preview ds-preview--block" style="height:200px; overflow-y:auto; position:relative;">
-            <div style="height:800px; padding:16px;">
-                <p>Scroll down to see the back-to-top button appear.</p>
-            </div>
-            <K7BackToTop Threshold="100" />
-        </div>
-    </section>
-
-    <section id="k7-jump-index" class="ds-section">
-        <h2>K7JumpIndex</h2>
-        <p class="ds-description">Vertical alphabet rail for quick navigation. Supports click and drag. Integrates with BrowseView for scrolling to letter positions.</p>
-        <div class="ds-preview ds-preview--block" style="height:520px; position:relative; overflow:hidden;">
-            <div style="height:100%; overflow-y:auto; padding: 16px; padding-right: 48px; box-sizing:border-box;">
-                @foreach (var letter in _jumpLabels)
-                {
-                    <div id="jump-@letter" style="padding: 8px 0; border-bottom: 1px solid var(--color-border);">
-                        <strong>@letter</strong> - Items starting with @letter
-                    </div>
-                }
-            </div>
-            <K7JumpIndex Labels="_jumpLabels" OnJumpRequested="OnJumpDemoRequested" />
-        </div>
-    </section>
 </div>
 
 @code {
-    // Base
     private bool _liked;
     private bool _muted = true;
     private bool _starred;
-    private bool _custom;
+    private string _shape = "square";
+    private string _tab = "posters";
+    private int _step;
+    private int _maxStep;
 
-    // Forms
-    private string? _text1, _text2, _text4, _textAdornment, _textClearable;
-    private string? _genre, _genre2;
-    private DateOnly? _dateFrom, _dateTo;
-    private double _volume = 70;
-    private double _brightness = 100;
-    private bool _switch1 = true;
-    private bool _switch2;
-
-    // Settings rows, option list, settings split
-    private bool _settingRowSwitch = true;
-    private string? _settingRowFont = "Default";
-    private bool _splitExtraSwitch = true;
-    private string? _settingRowPrompt = "Never";
-    private string? _optionListValue = "countdown";
-    private string? _themePickerValue = BuiltInThemes.DefaultDarkId;
-    private static readonly IReadOnlyList<ThemeDefinition> _themePickerShortList =
-        [BuiltInThemes.DefaultDark, BuiltInThemes.DefaultLight, BuiltInThemes.Paper];
-    private static readonly IReadOnlyList<ButtonGroupOption<string>> _optionListOptions =
+    private static readonly IReadOnlyList<ButtonGroupOption<string>> _shapes =
     [
-        new("countdown", "Play the next one after a countdown"),
-        new("wait", "Offer the next one without a countdown"),
-        new("close", "Close the player")
+        new("square", "Square", Phosphor.Square),
+        new("round", "Round", Phosphor.Circle),
+        new("wide", "Wide", Phosphor.Rectangle)
     ];
 
-    // CheckboxList
-    private static readonly IReadOnlyList<string> _checkboxListItems =
-        ["Movies", "TV Shows", "Music", "Podcasts", "Audiobooks", "Live TV"];
-    private readonly HashSet<string> _selectedItems = ["Movies", "Music"];
+    private static readonly IReadOnlyList<TabOption<string>> _tabs =
+    [
+        new("posters", "Posters", Phosphor.Image),
+        new("list", "List", Phosphor.ListBullets),
+        new("table", "Table", Phosphor.Table)
+    ];
 
-    private void ToggleCheckboxItem(string item, bool isChecked)
+    private static readonly IReadOnlyList<string> _steps = ["Details", "Rules", "Review"];
+
+    private void SelectStep(int step)
     {
-        if (isChecked)
-            _selectedItems.Add(item);
-        else
-            _selectedItems.Remove(item);
+        _step = step;
+        if (step > _maxStep)
+            _maxStep = step;
     }
 
-    private sealed class SortableDemoItem
-    {
-        public string Id { get; init; } = "";
-        public string Title { get; set; } = "";
-    }
-
-    private readonly List<SortableDemoItem> _sortableItems =
-    [
-        new() { Id = "1", Title = "Continue watching" },
-        new() { Id = "2", Title = "Recently added" },
-        new() { Id = "3", Title = "Movies" },
-        new() { Id = "4", Title = "TV Shows" }
-    ];
-
-    private readonly List<SortableDemoItem> _sortableDisabledItems =
-    [
-        new() { Id = "d1", Title = "Cannot drag this" },
-        new() { Id = "d2", Title = "Or this" }
-    ];
-
-    private string? _lastGroupedClick;
-    private static readonly IReadOnlyList<K7GroupedListGroup<string>> _groupedListGroups =
-    [
-        new() { Key = "Media", Label = "Media", Items = ["Media.Title", "Media.Year", "Media.Type"] },
-        new() { Key = "Session", Label = "Session", Items = ["Session.State", "Session.ProgressPercent"] },
-        new() { Key = "Server", Label = "Server", Items = ["Server.Name", "Server.Url"] }
-    ];
-
-    private void OnGroupedListClicked(string item) => _lastGroupedClick = item;
-
-    private readonly List<TrackRow> _tracks =
-    [
-        new(1, "Bohemian Rhapsody", "Queen", "A Night at the Opera", "5:54"),
-        new(2, "Hotel California", "Eagles", "Hotel California", "6:30"),
-        new(3, "Stairway to Heaven", "Led Zeppelin", "Led Zeppelin IV", "8:02"),
-        new(4, "Comfortably Numb", "Pink Floyd", "The Wall", "6:23"),
-        new(5, "Wish You Were Here", "Pink Floyd", "Wish You Were Here", "5:40"),
-    ];
-
-    private record TrackRow(int Track, string Title, string Artist, string Album, string Duration);
-
-    private async Task ShowInfoDialog()
-    {
-        var parameters = new K7DialogParameters<K7MessageBoxDialog>();
-        parameters.Add(x => x.Message, "This is a dialog shown from the K7 design system demo page.");
-        await DialogService.ShowAsync<K7MessageBoxDialog>("Example dialog", parameters);
-    }
-
-    // Media
-
-    private static readonly MediaCardViewModel _skeletonCard = new() { Id = "skeleton" };
-
-    private static readonly MediaCardViewModel _watchedCard = new()
-    {
-        Id = Guid.NewGuid().ToString(),
-        Title = "Dune",
-        PictureUrl = "https://picsum.photos/seed/dune-watched/200/300",
-        Kind = MediaCardKind.Poster,
-        Watched = true
-    };
-
-    private static readonly MediaCardViewModel _inProgressCard = new()
-    {
-        Id = Guid.NewGuid().ToString(),
-        Title = "Oppenheimer",
-        PictureUrl = "https://picsum.photos/seed/opp-progress/200/300",
-        Kind = MediaCardKind.Poster,
-        Progress = 42,
-        RuntimeMinutes = 180
-    };
-
-    private static readonly List<MediaCardViewModel> _posterCards =
-    [
-        new() { Id = Guid.NewGuid().ToString(), Title = "Dune", PictureUrl = "https://picsum.photos/seed/dune/200/300", Kind = MediaCardKind.Poster },
-        new() { Id = Guid.NewGuid().ToString(), Title = "Oppenheimer", PictureUrl = "https://picsum.photos/seed/opp/200/300", Kind = MediaCardKind.Poster },
-        new() { Id = Guid.NewGuid().ToString(), Title = "The Revenant", PictureUrl = "https://picsum.photos/seed/rev/200/300", Kind = MediaCardKind.Poster },
-        new() { Id = Guid.NewGuid().ToString(), Title = "Interstellar", PictureUrl = "https://picsum.photos/seed/inter/200/300", Kind = MediaCardKind.Poster },
-    ];
-
-    private static readonly List<MediaCardViewModel> _backdropCards =
-    [
-        new() { Id = Guid.NewGuid().ToString(), Title = "Breaking Bad - S01E01", PictureUrl = "https://picsum.photos/seed/bb/320/180", Kind = MediaCardKind.Episode },
-        new() { Id = Guid.NewGuid().ToString(), Title = "The Witcher - S01E01", PictureUrl = "https://picsum.photos/seed/tw/320/180", Kind = MediaCardKind.Episode },
-    ];
-
-    private static readonly List<MediaCardViewModel> _landscapeCards =
-    [
-        new() { Id = "landscape-1", Title = "Inception", AdditionalInformations = "2010", PictureUrl = "https://picsum.photos/seed/inception/200/300", LandscapeUrl = "https://picsum.photos/seed/inception-wide/640/360", Kind = MediaCardKind.Poster },
-        new() { Id = "landscape-2", Title = "Interstellar", AdditionalInformations = "2014", PictureUrl = "https://picsum.photos/seed/interstellar/200/300", LandscapeUrl = "https://picsum.photos/seed/interstellar-wide/640/360", Kind = MediaCardKind.Poster },
-        new() { Id = "landscape-3", Title = "No backdrop", AdditionalInformations = "Poster, cropped", PictureUrl = "https://picsum.photos/seed/matrix/200/300", Kind = MediaCardKind.Poster },
-        new() { Id = "landscape-4", Title = "Abbey Road", AdditionalInformations = "Cover, cropped", PictureUrl = "https://picsum.photos/seed/ar/200/200", Kind = MediaCardKind.Cover },
-    ];
-
-    private static readonly CardDetailField[] _cardDetailFields =
-        [CardDetailField.Year, CardDetailField.Runtime, CardDetailField.Rating];
-
-    private static readonly (string Name, MediaCardStyleContext Context)[] _cardStyleDemos =
-    [
-        ("Details under the card", CardStyle(new() { Details = [.. _cardDetailFields] })),
-        ("Badges on the artwork, zoom on hover", CardStyle(new()
-        {
-            Details = [.. _cardDetailFields], DetailsPlacement = CardDetailPlacement.Overlay, Hover = CardHoverStyle.Zoom
-        })),
-        ("Badges on hover, no subtitle, lift on hover", CardStyle(new()
-        {
-            Details = [.. _cardDetailFields], DetailsPlacement = CardDetailPlacement.Hover, ShowSubtitle = false, Hover = CardHoverStyle.Lift
-        })),
-        ("Artwork only", CardStyle(new() { ShowTitle = false, ShowSubtitle = false })),
-    ];
-
-    private static MediaCardStyleContext CardStyle(MediaCardStyleDto style) =>
-        new(new MediaCardPreferencesDto { Default = style });
-
-    private static readonly List<MediaCardViewModel> _heroCards =
-    [
-        new()
-        {
-            Id = "hero-1", Title = "Interstellar", AdditionalInformations = "Christopher Nolan", MediaType = MediaType.Movie,
-            PictureUrl = "https://picsum.photos/seed/interstellar/200/300",
-            BackdropUrl = "https://picsum.photos/seed/interstellar-wide/1280/720",
-            ReleaseYear = 2014, RuntimeMinutes = 169, Rating = 8.4, ContentRating = "PG-13",
-            Genres = ["Science Fiction", "Drama"],
-            Overview = "A team of explorers travels through a wormhole in space in an attempt to ensure the survival of humanity, while a father tries to keep a promise made to his daughter."
-        },
-        new()
-        {
-            Id = "hero-2", Title = "A much longer title to check how the hero wraps on narrow screens", MediaType = MediaType.Serie,
-            PictureUrl = "https://picsum.photos/seed/longtitle/200/300",
-            BackdropUrl = "https://picsum.photos/seed/longtitle-wide/1280/720",
-            ReleaseYear = 2022, Rating = 7.1, Genres = ["Comedy"],
-            Overview = "Short overview."
-        },
-        new()
-        {
-            Id = "hero-3", Title = "No details", MediaType = MediaType.Movie,
-            PictureUrl = "https://picsum.photos/seed/nodetails/200/300",
-            BackdropUrl = "https://picsum.photos/seed/nodetails-wide/1280/720"
-        },
-    ];
-
-    private readonly List<HomeRowEditModel> _homeRows =
-    [
-        new() { Id = Guid.NewGuid(), Title = "Spotlight", DisplayType = HomeRowDisplayType.FeaturedBleed, PageSize = 5, AutoAdvanceSeconds = 8, MediaTypes = [MediaType.Movie], Order = 0 },
-        new() { Id = Guid.NewGuid(), Title = "Continue watching", ContinueWatching = true, Order = 1 },
-        new() { Id = Guid.NewGuid(), Title = "New movies", DisplayType = HomeRowDisplayType.Landscape, MediaTypes = [MediaType.Movie, MediaType.Serie], IsVisible = false, Order = 2 },
-    ];
-
-    private static readonly List<MediaCardViewModel> _coverCards =
-    [
-        new() { Id = Guid.NewGuid().ToString(), Title = "Random Access Memories", PictureUrl = "https://picsum.photos/seed/ram/200/200", Kind = MediaCardKind.Cover },
-        new() { Id = Guid.NewGuid().ToString(), Title = "Abbey Road", PictureUrl = "https://picsum.photos/seed/ar/200/200", Kind = MediaCardKind.Cover },
-        new() { Id = Guid.NewGuid().ToString(), Title = "Dark Side of the Moon", PictureUrl = "https://picsum.photos/seed/dsm/200/200", Kind = MediaCardKind.Cover },
-    ];
-
-    private static readonly List<MediaCardViewModel> _allCards =
-    [
-        new() { Id = Guid.NewGuid().ToString(), Title = "Dune", PictureUrl = "https://picsum.photos/seed/dune/200/300", Kind = MediaCardKind.Poster },
-        new() { Id = Guid.NewGuid().ToString(), Title = "Oppenheimer", PictureUrl = "https://picsum.photos/seed/opp/200/300", Kind = MediaCardKind.Poster },
-        new() { Id = Guid.NewGuid().ToString(), Title = "Interstellar", PictureUrl = "https://picsum.photos/seed/inter/200/300", Kind = MediaCardKind.Poster },
-        new() { Id = Guid.NewGuid().ToString(), Title = "The Revenant", PictureUrl = "https://picsum.photos/seed/rev/200/300", Kind = MediaCardKind.Poster },
-        new() { Id = Guid.NewGuid().ToString(), Title = "Arrival", PictureUrl = "https://picsum.photos/seed/arr/200/300", Kind = MediaCardKind.Poster },
-        new() { Id = Guid.NewGuid().ToString(), Title = "1917", PictureUrl = "https://picsum.photos/seed/1917/200/300", Kind = MediaCardKind.Poster },
-    ];
-
-    private static readonly K7.Shared.Dtos.Shares.OpenShareResultDto _shareSession = new()
-    {
-        Outcome = K7.Shared.Dtos.Shares.OpenShareOutcome.Opened,
-        ShareId = Guid.NewGuid(),
-        AllowPlayback = true,
-        AllowDownload = true
-    };
-
-    private static readonly MusicAlbumDto _sharedAlbum = new()
-    {
-        Id = Guid.NewGuid(),
-        Title = "Random Access Memories",
-        ArtistName = "Daft Punk",
-        ReleaseDate = new DateOnly(2013, 5, 17),
-        Genres = ["Electronic", "Disco"],
-        Tracks =
-        [
-            new() { Id = Guid.NewGuid(), Title = "Give Life Back to Music", TrackNumber = 1, Duration = 274, IndexedFileId = Guid.NewGuid() },
-            new() { Id = Guid.NewGuid(), Title = "The Game of Love", TrackNumber = 2, Duration = 322, IndexedFileId = Guid.NewGuid() },
-            new() { Id = Guid.NewGuid(), Title = "Giorgio by Moroder", TrackNumber = 3, Duration = 544, IndexedFileId = Guid.NewGuid() }
-        ]
-    };
-
-    private static readonly LiteActorDto _skeletonRole = new() { Id = Guid.Empty, MediaId = Guid.Empty };
-
-    private static readonly List<LiteActorDto> _personRoles =
-    [
-        new() { Id = Guid.NewGuid(), MediaId = Guid.NewGuid(), CharacterName = "Walter White", Person = new() { Id = Guid.NewGuid(), Name = "Bryan Cranston" } },
-        new() { Id = Guid.NewGuid(), MediaId = Guid.NewGuid(), CharacterName = "Jesse Pinkman", Person = new() { Id = Guid.NewGuid(), Name = "Aaron Paul" } },
-        new() { Id = Guid.NewGuid(), MediaId = Guid.NewGuid(), CharacterName = "Gus Fring", Person = new() { Id = Guid.NewGuid(), Name = "Giancarlo Esposito" } },
-    ];
-
-    private static readonly List<LiteSerieEpisodeDto> _episodes =
-    [
-        new() { Id = Guid.NewGuid(), Title = "Pilot", EpisodeNumber = 1, SeasonNumber = 1, Duration = 47.5, SerieId = Guid.NewGuid(), SerieSeasonCount = 5 },
-        new() { Id = Guid.NewGuid(), Title = "The Cat's in the Bag", EpisodeNumber = 2, SeasonNumber = 1, Duration = 48.0, SerieId = Guid.NewGuid(), SerieSeasonCount = 5 },
-        new() { Id = Guid.NewGuid(), Title = "...And the Bag's in the River", EpisodeNumber = 3, SeasonNumber = 1, Duration = 50.2, SerieId = Guid.NewGuid(), SerieSeasonCount = 5 },
-    ];
-
-    // Jump Index
-    private static readonly IReadOnlyList<string> _jumpLabels =
-        ["#", ..Enumerable.Range('A', 26).Select(c => ((char)c).ToString())];
-
-    private void OnJumpDemoRequested(string label)
-    {
-        // Demo only - in real usage this scrolls a BrowseView
-    }
+    private void AdvanceStep() => SelectStep(_step + 1);
 }
