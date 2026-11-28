@@ -98,7 +98,7 @@ public static class PreferenceKeys
     public static readonly PreferenceKey<string> VIDEO_EXO_BUFFER = new("VideoExoBuffer");
     /// <summary>
     /// HDMI auto frame rate on Android TV: disabled / device / tv.
-    /// Local device preference. Empty means the device default (Amlogic=off, other TV=device).
+    /// Local device preference. Empty means disabled on every device.
     /// </summary>
     public static readonly PreferenceKey<string> VIDEO_HDMI_AFR = new("VideoHdmiAfr");
     /// <summary>

@@ -72,7 +72,7 @@
   <data name="HdmiAfrDisabled" xml:space="preserve"><value>Disabled</value></data>
   <data name="HdmiAfrScaleOnTv" xml:space="preserve"><value>Scale on TV</value></data>
   <data name="HdmiAfrScaleOnDevice" xml:space="preserve"><value>Scale on device</value></data>
-  <data name="HdmiAfrHint" xml:space="preserve"><value>Matches HDMI Hz to the file (23.976 to 23.98). Disabled keeps the TV at 59.94. Restart playback after changing this. Amlogic (Nokia) defaults to disabled.</value></data>
+  <data name="HdmiAfrHint" xml:space="preserve"><value>Matches HDMI Hz to the file (23.976 to 23.98). Disabled keeps the TV at 59.94. Restart playback after changing this. Off by default on every device.</value></data>
   <data name="DolbyVision" xml:space="preserve"><value>Dolby Vision</value></data>
   <data name="DolbyVisionNative" xml:space="preserve"><value>Native (DV banner)</value></data>
   <data name="DolbyVisionHevc" xml:space="preserve"><value>Play as HDR10 (HEVC)</value></data>

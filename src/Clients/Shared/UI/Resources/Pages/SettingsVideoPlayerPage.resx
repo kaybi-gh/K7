@@ -72,7 +72,7 @@
   <data name="HdmiAfrDisabled" xml:space="preserve"><value>Désactivé</value></data>
   <data name="HdmiAfrScaleOnTv" xml:space="preserve"><value>Mise à l'échelle sur la TV</value></data>
   <data name="HdmiAfrScaleOnDevice" xml:space="preserve"><value>Mise à l'échelle sur l'appareil</value></data>
-  <data name="HdmiAfrHint" xml:space="preserve"><value>Aligne le Hz HDMI sur le film (23.976 vers 23.98). Désactivé : le téléviseur reste en 59.94. Relancer la lecture après un changement. Sur Amlogic (Nokia), désactivé est le défaut.</value></data>
+  <data name="HdmiAfrHint" xml:space="preserve"><value>Aligne le Hz HDMI sur le film (23.976 vers 23.98). Désactivé : le téléviseur reste en 59.94. Relancer la lecture après un changement. Désactivé par défaut sur tous les appareils.</value></data>
   <data name="DolbyVision" xml:space="preserve"><value>Dolby Vision</value></data>
   <data name="DolbyVisionNative" xml:space="preserve"><value>Natif (bannière DV)</value></data>
   <data name="DolbyVisionHevc" xml:space="preserve"><value>Lire en HDR10 (HEVC)</value></data>

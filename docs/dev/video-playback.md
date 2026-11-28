@@ -62,13 +62,12 @@ That player uses Media3
 LoadControl). Extra-large is 100s min / 120s max. Phone/tablet stay on Exo defaults unless the
 user picks a size. The choice is device-local (`VideoExoBuffer`: auto / default /
 large / extralarge) under Settings -> Video playback. HDMI auto frame rate is a
-device-local setting (`VideoHdmiAfr`: disabled / device / tv). **Disabled** leaves the TV at its current Hz (often 59.94).
-**Scale on device** keeps the current panel size and switches rate only.
-**Scale on TV** picks the 1x/2x/2.5x HDMI size closest to the file (1080p film
-goes to `1080p @ 23.98` instead of 4K). Amlogic (Nokia Streaming Box) defaults
-to **disabled**: 24 Hz HDMI on that HAL can hitch more than 23.976 on 59.94
-(Direct Play with AFR off was smoother). Other Android TV defaults to
-scale on device. When AFR is on, `preferredDisplayModeId` matches content fps from
+device-local setting (`VideoHdmiAfr`: disabled / device / tv). **Disabled** is the
+default on every device, including Shield and Amlogic, and leaves the TV at its
+current Hz (often 59.94). **Scale on device** keeps the current panel size and
+switches rate only. **Scale on TV** picks the 1x/2x/2.5x HDMI size closest to the
+file (1080p film goes to `1080p @ 23.98` instead of 4K). An empty preference stays
+disabled. A value already stored on the device is kept. When AFR is on, `preferredDisplayModeId` matches content fps from
 the file (ffprobe `avg_frame_rate` on the stream session) before ExoPlayer starts, then waits until the HDMI
 mode is current. After the
 switch, Amlogic HAL AFR is set to policy=0 so the
@@ -206,6 +205,12 @@ playback on a native device can turn **audio passthrough** off. That stays on th
 (`VideoAudioPassthrough`) and is sent on the stream session (`AudioPassthrough=false`).
 GetStreamUri then treats AC3/EAC3/DTS/TrueHD as not Direct Playable for that play
 (remux/transcode to AAC) without rewriting the device capability list.
+Android also adds `truehd` and `dts` when the platform reports HDMI bitstream for
+TrueHD or DTS-HD (48 kHz, stereo, 5.1, or 7.1). API 33+ uses
+`AudioManager.getDirectPlaybackSupport` and keeps the codec only when the bitstream
+bit is set. API 29-32 uses `AudioTrack.isDirectPlaybackSupported`.
+MediaCodec often omits those encodings, so a Shield used to transcode them.
+The probe only adds those two names. It does not drop a codec MediaCodec already listed.
 
 HLS AAC encode channel count: the Web client stores `achannels:N`
 (`AudioContext.destination.maxChannelCount`) next to its format ids

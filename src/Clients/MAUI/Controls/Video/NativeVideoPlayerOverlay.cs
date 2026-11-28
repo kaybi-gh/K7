@@ -444,7 +444,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     /// <summary>
     /// Cover the decode surface again (VLC audio reopen) until
     /// <see cref="NotifyFirstFrameReady"/> runs. Seek buffering uses
-    /// <see cref="ShowSeekSpinner"/> instead (last frame stays visible).
+    /// ShowSeekSpinner instead (last frame stays visible).
     /// </summary>
     public void ShowTransientVeil(bool dimBackground = true)
     {
