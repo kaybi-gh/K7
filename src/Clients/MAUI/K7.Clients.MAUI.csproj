@@ -135,11 +135,26 @@
     <AndroidCreatePackagePerAbi>False</AndroidCreatePackagePerAbi>
     <RuntimeIdentifiers Condition="'$(K7AndroidRids)' != ''">$(K7AndroidRids)</RuntimeIdentifiers>
     <RuntimeIdentifiers Condition="'$(K7AndroidRids)' == ''">android-arm;android-arm64</RuntimeIdentifiers>
+    <!-- The TV that records the profile is armeabi-v7a. The MIBC lists IL methods, so one ABI is enough. -->
+    <RuntimeIdentifiers Condition="'$(MauiProfilingHelperInject)' == 'true'">android-arm</RuntimeIdentifiers>
+    <!--
+      maui profile startup compiles its own AutoInitialize.cs into this project.
+      MainPage is obsolete (CS0618) and ModuleInitializer trips CA2255. Both are errors
+      while TreatWarningsAsErrors is on. The shipping build does not inject that file.
+    -->
+    <NoWarn Condition="'$(MauiProfilingHelperInject)' == 'true'">$(NoWarn);CS0618;CA2255</NoWarn>
     <!-- EF Core trimmer bug: IL2037 on ExecuteUpdateAsync -->
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
     <NoWarn>$(NoWarn);IL2037</NoWarn>
-    <!-- CoreCLR Release. RunAOTCompilation stays unset (XA1044). -->
+    <!--
+      CoreCLR Release. Full ReadyToRun precompiles the app and the JIT keeps EF,
+      OpenIddict, reflection JSON and Exo. NativeAOT replaces that JIT, so it stays off.
+      RunAOTCompilation must stay unset (XA1044 on CoreCLR).
+      A recorded tour.mibc switches the app back to partial ReadyToRun plus that profile.
+      The profiling launch itself (maui profile startup) also skips full ReadyToRun.
+    -->
     <TrimMode>partial</TrimMode>
+    <MauiEnableFullReadyToRun Condition="'$(MauiProfilingHelperInject)' != 'true' and !Exists('$(MSBuildThisFileDirectory)tour.mibc')">true</MauiEnableFullReadyToRun>
     <!--
       R8 shrinks the Java side (AndroidX, Media3, Play services, Material). Obfuscation and
       optimization are off by default on the .NET 11 Android SDK (AndroidR8ObfuscationMode =
@@ -154,8 +169,103 @@
 
   <ItemGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net11.0-android|AnyCPU'">
     <ProguardConfiguration Include="Platforms\Android\proguard.cfg" />
+    <_ReadyToRunPgoFiles Include="$(MSBuildThisFileDirectory)tour.mibc" Condition="Exists('$(MSBuildThisFileDirectory)tour.mibc')" />
   </ItemGroup>
 
+  <!-- record-mibc-profile.ps1 writes this from its keystore parameters and deletes it afterwards. -->
+  <Import Project="AndroidSigning.props" Condition="Exists('$(MSBuildThisFileDirectory)AndroidSigning.props')" />
+
+  <!--
+    A direct test launch can set K7MibcLaunch so the APK carries K7_MIBC without
+    the maui profiler. The profiling script overwrites its own env file instead.
+  -->
+  <Target Name="K7WriteMibcLaunchEnv"
+          BeforeTargets="PrepareForBuild"
+          Condition="'$(K7MibcLaunch)' == 'true'">
+    <WriteLinesToFile File="$(IntermediateOutputPath)k7-mibc.env"
+                      Lines="K7_MIBC=1"
+                      Overwrite="true" />
+    <ItemGroup>
+      <AndroidEnvironment Include="$(IntermediateOutputPath)k7-mibc.env" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    maui profile injects a helper and a runtime env that still dies in OnCreate.
+    Keep the launch on the normal runtime and mark it with K7_MIBC so MainActivity
+    calls AndroidX onCreate itself and the tour still runs.
+  -->
+  <Target Name="K7KeepProfilingLaunchOnReadyToRun"
+          AfterTargets="GenerateMauiProfilingHelperEnvironment"
+          BeforeTargets="CoreCompile"
+          Condition="Exists('$(IntermediateOutputPath)MauiProfilingHelper.env')">
+    <PropertyGroup>
+      <_K7ProfilingEnv>$(IntermediateOutputPath)MauiProfilingHelper.env</_K7ProfilingEnv>
+    </PropertyGroup>
+    <ItemGroup>
+      <Compile Remove="@(Compile)" Condition="$([System.String]::Copy('%(Identity)').Contains('MauiProfilingHelper'))" />
+      <Reference Remove="@(Reference)" Condition="'%(Identity)' == 'Microsoft.Maui.ProfilingHelper'" />
+    </ItemGroup>
+    <ItemGroup>
+      <_K7PgoLine Include="DOTNET_TieredPGO=1" />
+      <_K7PgoLine Include="DOTNET_TieredPGO_InstrumentOnlyHotCode=0" />
+      <_K7PgoLine Include="DOTNET_TC_QuickJitForLoops=1" />
+      <_K7PgoLine Include="DOTNET_TC_CallCountThreshold=10000" />
+      <_K7PgoLine Include="DOTNET_ReadyToRun=0" />
+      <_K7PgoLine Include="DOTNET_JitMinimalJitProfiling=1" />
+      <_K7PgoLine Include="DOTNET_JitProfileCasts=1" />
+      <_K7PgoLine Include="DOTNET_JitDelegateProfiling=0" />
+      <_K7PgoLine Include="DOTNET_MULTILEVEL_LOOKUP=0" />
+      <_K7PgoLine Include="K7_MIBC=1" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_K7ProfilingEnv)"
+                      Lines="@(_K7PgoLine)"
+                      Overwrite="true"
+                      Condition="Exists('$(_K7ProfilingEnv)')" />
+  </Target>
+
+  <UsingTask TaskName="K7ClearAndroidDebuggable"
+             TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <ManifestPath ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Xml" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+if (!System.IO.File.Exists(ManifestPath))
+    return true;
+
+var document = new XmlDocument { PreserveWhitespace = true };
+document.Load(ManifestPath);
+var application = document.SelectSingleNode("/manifest/application") as XmlElement;
+if (application is null)
+    return true;
+
+var debuggable = application.GetAttributeNode("debuggable", "http://schemas.android.com/apk/res/android");
+if (debuggable is null)
+    return true;
+
+debuggable.Value = "false";
+document.Save(ManifestPath);
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="K7UndoProfilingDebuggable"
+          AfterTargets="EnableMauiProfilingHelperAndroidDebuggable"
+          BeforeTargets="_BuildApkEmbed"
+          Condition="Exists('$(IntermediateOutputPath)android\AndroidManifest.xml') or Exists('$(IntermediateOutputPath)AndroidManifest.xml') or Exists('$(IntermediateOutputPath)android\manifest\AndroidManifest.xml')">
+    <ItemGroup>
+      <_K7ProfilingManifest Include="$(IntermediateOutputPath)AndroidManifest.xml"
+                           Condition="Exists('$(IntermediateOutputPath)AndroidManifest.xml')" />
+      <_K7ProfilingManifest Include="$(IntermediateOutputPath)android\AndroidManifest.xml"
+                           Condition="Exists('$(IntermediateOutputPath)android\AndroidManifest.xml')" />
+      <_K7ProfilingManifest Include="$(IntermediateOutputPath)android\manifest\AndroidManifest.xml"
+                           Condition="Exists('$(IntermediateOutputPath)android\manifest\AndroidManifest.xml')" />
+    </ItemGroup>
+    <K7ClearAndroidDebuggable ManifestPath="%(_K7ProfilingManifest.Identity)" />
+  </Target>
   
   <ItemGroup>
     <!-- App Icon -->

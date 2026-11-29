@@ -6,6 +6,7 @@ using K7.Clients.MAUI.Services;
 using K7.Clients.MAUI.Services.Authentication;
 using K7.Clients.MAUI.Services.Diagnostics;
 using K7.Clients.Shared.Helpers;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.Services.Diagnostics;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
@@ -45,10 +46,10 @@ public static partial class MauiProgram
     {
         MauiStartupTrace.Mark("CreateMauiApp-start");
         ColdStartTrace.Mark = MauiStartupTrace.Mark;
+        // Registers the provider before the trace filter, and stops the MIBC session when the tour ends.
+        _ = MibcProfileTrace.Log;
+        AotProfileTour.OnFinished = static () => MibcProfileTrace.Log.TourComplete();
         PerfTrace.Sink = MauiStartupTrace.WritePerf;
-#if K7_AOT_PROFILING
-        global::K7.Clients.Shared.UI.Helpers.AotProfileTour.Enabled = true;
-#endif
         // AppReady may fire at SelectProfile OnInitialized (before first paint). Do not start
         // OpenIddict there - it starved EmptyLayout ~13s on TV. Heavy work waits FirstPaint.
         AppReadySignal.OnSignaled = static () => MauiStartupTrace.Mark("AppReadySignal");

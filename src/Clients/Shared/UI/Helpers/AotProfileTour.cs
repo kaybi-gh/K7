@@ -1,3 +1,4 @@
+using System.Diagnostics.Tracing;
 using System.Text.Json;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
@@ -12,14 +13,15 @@ using Microsoft.JSInterop;
 namespace K7.Clients.Shared.UI.Helpers;
 
 /// <summary>
-/// Walks the app through what the custom AOT profile should cover, so recording the profile needs
+/// Walks the app through what a custom ReadyToRun profile should cover, so recording needs
 /// nobody on the remote: every page (feeds, each detail page type, browse, music, My space,
 /// settings) with a few D-pad moves, then a card menu, a movie and an episode playback with the
 /// playback settings menu, and an album playback with the full screen music player. Menus and
 /// playbacks are started by clicking the real buttons, so the page handlers end up in the profile.
-/// Only the profiling build (-p:K7AotProfiling=true) sets <see cref="Enabled"/>; other builds
-/// never start it. Ends with the K7-Startup marker <c>AotProfileTour-done</c>, which
-/// tools/record-aot-profile.ps1 waits for.
+/// Starts only while a profiling launch has set <c>MAUI_PROFILING_HELPER</c> or <c>K7_MIBC</c>.
+/// The trace is attached by the recorder before the walk. The tour does not wait on
+/// EventSource.IsEnabled, which stays false under EventPipe on this runtime.
+/// Ends with the K7-Startup marker <c>AotProfileTour-done</c>, then <see cref="OnFinished"/>.
 /// </summary>
 public static class AotProfileTour
 {
@@ -55,12 +57,14 @@ public static class AotProfileTour
         "/settings/libraries", "/settings/hidden", "/settings/history", "/settings/stats", "/settings/offline",
         "/settings/scrobbling", "/settings/external-apps", "/settings/shared-profiles", "/settings/syncplay",
         "/settings/social", "/settings/about",
+        "/select-profile",
         "/"
     ];
 
     private static int _started;
 
-    public static bool Enabled { get; set; }
+    /// <summary>Invoked on <c>AotProfileTour-done</c>. The MAUI host emits the trace stopping event.</summary>
+    public static Action? OnFinished { get; set; }
 
     /// <param name="invoke">The calling component's InvokeAsync, so navigation runs on the renderer.</param>
     public static void Start(
@@ -69,7 +73,7 @@ public static class AotProfileTour
         IJSRuntime js,
         Func<Func<Task>, Task> invoke)
     {
-        if (!Enabled || Interlocked.Exchange(ref _started, 1) == 1)
+        if (!IsProfilingSession() || Interlocked.Exchange(ref _started, 1) == 1)
             return;
 
         _ = RunAsync(services, navigation, js, invoke);
@@ -82,6 +86,10 @@ public static class AotProfileTour
         Func<Func<Task>, Task> invoke)
     {
         ColdStartTrace.Write("AotProfileTour-start");
+        // EventPipe does not flip EventSource.IsEnabled on this runtime, so a live
+        // trace can be invisible to the wait. Give it a moment, then walk anyway.
+        await WaitForTraceSessionAsync();
+
         await Task.Delay(PageSettle);
 
         var plan = await BuildPlanAsync(services);
@@ -116,6 +124,53 @@ public static class AotProfileTour
 
         await RunStepAsync(() => GoToAsync(context, "/"));
         ColdStartTrace.Write("AotProfileTour-done");
+        OnFinished?.Invoke();
+    }
+
+    // The recorder attaches dotnet-trace after home is up. Stay idle until that session
+    // is visible so the walk is what ends up in the profile.
+    private static async Task<bool> WaitForTraceSessionAsync()
+    {
+        var started = DateTime.UtcNow;
+        while (!IsTraceSessionActive())
+        {
+            if (DateTime.UtcNow - started >= TimeSpan.FromSeconds(5))
+            {
+                ColdStartTrace.Write("AotProfileTour-walk");
+                return true;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(500));
+        }
+
+        ColdStartTrace.Write("AotProfileTour-trace-attached");
+        return true;
+    }
+
+    private static bool IsTraceSessionActive()
+    {
+        foreach (var source in EventSource.GetSources())
+        {
+            if (!source.IsEnabled())
+                continue;
+
+            if (source.Name is "Microsoft-Windows-DotNETRuntime" or "Microsoft-DotNETCore-SampleProfiler" or "K7.MibcProfile")
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsProfilingSession()
+    {
+        var profiling = Environment.GetEnvironmentVariable("MAUI_PROFILING_HELPER");
+        if (string.Equals(profiling, "1", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(profiling, "true", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var mibc = Environment.GetEnvironmentVariable("K7_MIBC");
+        return string.Equals(mibc, "1", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mibc, "true", StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task RunStepAsync(Func<Task> step)
@@ -126,7 +181,7 @@ public static class AotProfileTour
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or OperationCanceledException or HttpRequestException)
         {
-            // A step that fails here still left its code in the profile; keep touring.
+            // A step that fails here still left its code in the profile. Keep touring.
             ColdStartTrace.Write("AotProfileTour-step-failed-" + ex.GetType().Name);
         }
     }
@@ -285,7 +340,7 @@ public static class AotProfileTour
             return Task.CompletedTask;
         });
 
-    /// <summary>Clicks the index-th element matching the selector; false when there is none.</summary>
+    /// <summary>Clicks the index-th element matching the selector. Returns false when there is none.</summary>
     private static async Task<bool> ClickAsync(IJSRuntime js, string selector, int index = 0)
     {
         var script = "(function(){var e=document.querySelectorAll(" + JsonSerializer.Serialize(selector) + ")[" + index

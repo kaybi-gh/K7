@@ -681,7 +681,10 @@ public partial class BlazorPage
         {
             var player = UnwrapPlayer(GetPlayer(NativePlayer));
             if (player is not IExoPlayer exo)
+            {
+                NativeVideoDebug.Log("BindExo no player type=" + (player?.GetType().Name ?? "null"));
                 return;
+            }
 
             var httpFactory = GetOrCreateExoHttpDataSourceFactory(connectTimeoutMs, readTimeoutMs);
             ApplyExoPlayerHttpAuthHeaders();
@@ -689,7 +692,10 @@ public partial class BlazorPage
             var mediaItem = MediaItem.FromUri(url)!;
             var mediaSource = AndroidExoHlsTuning.CreateStreamingMediaSource(httpFactory, mediaItem, url);
             if (mediaSource is null)
+            {
+                NativeVideoDebug.Log("BindExo no media source");
                 return;
+            }
 
             exo.PlayWhenReady = true;
             exo.SetMediaSource(mediaSource);
@@ -709,8 +715,9 @@ public partial class BlazorPage
             // startSeconds/segment boundaries (~1015s jumps), fights PendingSeek, and blinks.
             // Long timeouts are already on this bind; MediaFailed auth path rebinds explicitly.
         }
-        catch
+        catch (Exception ex)
         {
+            NativeVideoDebug.Log("BindExo failed " + ex.GetType().Name + " " + ex.Message);
         }
     }
 
