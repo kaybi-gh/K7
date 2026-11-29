@@ -104,7 +104,7 @@ jobs:
           echo "Resolved ${TAG} (draft=${DRAFT}, target=${TARGET})"
 
   # Windows runner: Linux hits NU1102 on Microsoft.NETCore.App.Runtime.Mono.linux-x64
-  # (desktop Mono host packs removed in .NET 9+; not published for .NET 10).
+  # (desktop Mono host packs removed in .NET 9+; not published for .NET 11).
   publish-android:
     needs: resolve
     runs-on: windows-latest
@@ -125,7 +125,7 @@ jobs:
           java-version: '17'
 
       # Pin the workload set to the SDK in use. --skip-manifest-update falls back to the
-      # .NET 10 GA manifests on runner images without a VS-managed SDK, and those ask for
+      # .NET 11 GA manifests on runner images without a VS-managed SDK, and those ask for
       # the unpublished Microsoft.NETCore.App.Runtime.Mono.win-x64 pack (NU1102).
       - name: Install MAUI Android workload
         run: dotnet workload install maui-android --version $(dotnet --version)
@@ -188,7 +188,7 @@ jobs:
           # without global -p:TargetFrameworks=, which breaks ProjectReference restore).
           # Version alone drives ApplicationDisplayVersion via csproj (_VersionCore).
           dotnet publish "${{ env.MAUI_PROJECT }}" \
-            -f net10.0-android \
+            -f net11.0-android \
             -c Release \
             -p:K7PublishPlatform=android \
             -p:Version="${{ needs.resolve.outputs.version }}" \
@@ -257,7 +257,7 @@ jobs:
           # UseMonoRuntime=false: avoid Microsoft.NETCore.App.Runtime.Mono.win-x64 (NU1102).
           # Version alone drives ApplicationDisplayVersion via csproj (_VersionCore / no -rc label).
           dotnet publish $env:MAUI_PROJECT `
-            -f net10.0-windows10.0.19041.0 `
+            -f net11.0-windows10.0.19041.0 `
             -c Release `
             -r win-x64 `
             --self-contained true `
@@ -346,9 +346,9 @@ jobs:
           VERSION="${{ needs.resolve.outputs.version }}"
           NAME="K7-${VERSION}-linux-x64"
           OUT="${RUNNER_TEMP}/${NAME}"
-          # K7PublishPlatform=linux: plain net10.0 TFM (labs GTK4 backend, no MAUI workload).
+          # K7PublishPlatform=linux: plain net11.0 TFM (labs GTK4 backend, no MAUI workload).
           dotnet publish "${MAUI_PROJECT}" \
-            -f net10.0 \
+            -f net11.0 \
             -c Release \
             -r linux-x64 \
             --self-contained true \
@@ -437,11 +437,10 @@ jobs:
       # Build the device .app WITHOUT code signing (the sideloader supplies the
       # signature). Sideload-specific build choices live here, not in the csproj,
       # so the app's normal iOS build is unaffected:
-      #   - UseInterpreter: full AOT produces a ~104MB main binary that some
-      #     re-signers (isign) fail to process. The Mono interpreter (allowed on
-      #     iOS, no JIT) yields a small runtime that re-signs cleanly and builds
-      #     in minutes instead of ~30.
-      #   - -no_fixup_chains: .NET 10 + Xcode 26 emit LC_DYLD_CHAINED_FIXUPS by
+      #   - CoreCLR is required. .NET 11 rejects UseMonoRuntime on iOS (NETSDK1242).
+      #     Do not pass RunAOTCompilation or UseInterpreter. Those are Mono-only
+      #     and ReadyToRun is the SDK default.
+      #   - -no_fixup_chains: .NET 11 + Xcode 26 emit LC_DYLD_CHAINED_FIXUPS by
       #     default; older Mach-O parsers in some sideloaders cannot read it. Force
       #     the classic LC_DYLD_INFO fixup format for broad sideloader compat.
       #     Quote the value for MSBuild (`'"..."'`): `-p:` splits on commas, so
@@ -456,13 +455,11 @@ jobs:
           set -euo pipefail
           dotnet build "${MAUI_PROJECT}" \
             -c Release \
-            -f net10.0-ios \
+            -f net11.0-ios \
             -p:K7PublishPlatform=ios \
             -p:RuntimeIdentifier=ios-arm64 \
             -p:Version="${{ needs.resolve.outputs.version }}" \
             -p:ApplicationVersion="${{ github.run_number }}" \
-            -p:RunAOTCompilation=false \
-            -p:UseInterpreter=true \
             -p:MtouchLink=None \
             -p:MtouchExtraArgs='"-gcc_flags -Wl,-no_fixup_chains"' \
             -p:TreatWarningsAsErrors=false \
@@ -488,10 +485,10 @@ jobs:
         id: pack
         run: |
           set -euo pipefail
-          app=$(find src/Clients/MAUI/bin/Release/net10.0-ios -maxdepth 3 -type d -name '*.app' | head -n 1)
+          app=$(find src/Clients/MAUI/bin/Release/net11.0-ios -maxdepth 3 -type d -name '*.app' | head -n 1)
           if [ -z "${app}" ]; then
             echo "::error::No .app bundle produced"
-            find src/Clients/MAUI/bin/Release/net10.0-ios -maxdepth 3 | head -n 100
+            find src/Clients/MAUI/bin/Release/net11.0-ios -maxdepth 3 | head -n 100
             exit 1
           fi
           echo "Found app bundle: ${app}"
@@ -525,7 +522,7 @@ jobs:
       - name: Verify classic fixups
         run: |
           set -euo pipefail
-          app=$(find src/Clients/MAUI/bin/Release/net10.0-ios -maxdepth 3 -type d -name '*.app' | head -n 1)
+          app=$(find src/Clients/MAUI/bin/Release/net11.0-ios -maxdepth 3 -type d -name '*.app' | head -n 1)
           bin="${app}/$(basename "${app}" .app)"
           if otool -l "${bin}" | grep -q LC_DYLD_CHAINED_FIXUPS; then
             echo "::error::Binary still uses LC_DYLD_CHAINED_FIXUPS; -no_fixup_chains did not take effect"

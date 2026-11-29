@@ -97,5 +97,5 @@ body:
           required: true
         - label: I attached a report (Admin -> Reports if I am an administrator, otherwise the device download). Recommended.
           required: false
-        - label: I am running a supported setup (Docker, .NET 10, or a current MAUI build).
+        - label: I am running a supported setup (Docker, .NET 11, or a current MAUI build).
           required: false

@@ -1,5 +1,5 @@
 {
-  "openapi": "3.1.1",
+  "openapi": "3.2.0",
   "info": {
     "title": "K7 Server API",
     "version": "v1"
@@ -3932,10 +3932,7 @@
                       "type": "null"
                     },
                     {
-                      "type": [
-                        "null",
-                        "string"
-                      ],
+                      "type": "string",
                       "format": "uuid"
                     }
                   ]
@@ -15861,6 +15858,7 @@
         "required": [
           "container"
         ],
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -15897,6 +15895,7 @@
           "videoResolution",
           "container"
         ],
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -17109,6 +17108,7 @@
         }
       },
       "LiteMediaDtoLiteMovieDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -17187,6 +17187,7 @@
         }
       },
       "LiteMediaDtoLiteMusicAlbumDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -17278,6 +17279,7 @@
         }
       },
       "LiteMediaDtoLiteMusicArtistDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -17398,6 +17400,7 @@
         }
       },
       "LiteMediaDtoLiteMusicTrackDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -17591,6 +17594,7 @@
         }
       },
       "LiteMediaDtoLiteSerieDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -17669,6 +17673,7 @@
         }
       },
       "LiteMediaDtoLiteSerieEpisodeDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -17867,6 +17872,7 @@
         }
       },
       "LiteMediaDtoLiteSerieSeasonDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -18035,7 +18041,15 @@
             ],
             "format": "date-time"
           },
-          "pictures": { },
+          "pictures": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MetadataPictureDto"
+            }
+          },
           "userState": {
             "oneOf": [
               {
@@ -18329,6 +18343,7 @@
         }
       },
       "LitePersonRoleDtoLiteActorDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -18388,6 +18403,7 @@
         }
       },
       "LitePersonRoleDtoLiteCrewMemberDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -18453,6 +18469,7 @@
         }
       },
       "LitePersonRoleDtoLiteMusicArtistRoleDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -19039,6 +19056,7 @@
         }
       },
       "MediaDtoMovieDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -19245,6 +19263,7 @@
         }
       },
       "MediaDtoMusicAlbumDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -19416,6 +19435,7 @@
         }
       },
       "MediaDtoMusicArtistDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -19583,6 +19603,7 @@
         }
       },
       "MediaDtoMusicTrackDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -19829,6 +19850,7 @@
         }
       },
       "MediaDtoSerieDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -20041,6 +20063,7 @@
         }
       },
       "MediaDtoSerieEpisodeDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -20242,6 +20265,7 @@
         }
       },
       "MediaDtoSerieSeasonDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -20444,6 +20468,7 @@
           "id",
           "container"
         ],
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -20468,6 +20493,7 @@
           "id",
           "container"
         ],
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -20816,7 +20842,15 @@
               "string"
             ]
           },
-          "tracks": { },
+          "tracks": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LiteMusicTrackDto"
+            }
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -20846,14 +20880,78 @@
             ],
             "format": "date"
           },
-          "pictures": { },
-          "personRoles": { },
-          "ratings": { },
-          "indexedFiles": { },
-          "remoteIndexedFiles": { },
-          "genres": { },
-          "lockedFields": { },
-          "externalIds": { },
+          "pictures": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MetadataPictureDto"
+            }
+          },
+          "personRoles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LitePersonRoleDto"
+            }
+          },
+          "ratings": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RatingDto"
+            }
+          },
+          "indexedFiles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/IndexedFileDto"
+            }
+          },
+          "remoteIndexedFiles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RemoteIndexedFileDto"
+            }
+          },
+          "genres": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "lockedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "externalIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ExternalIdDto"
+            }
+          },
           "userState": {
             "oneOf": [
               {
@@ -21926,6 +22024,7 @@
         }
       },
       "PersonRoleDtoActorDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -21995,6 +22094,7 @@
         }
       },
       "PersonRoleDtoCrewMemberDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -22070,6 +22170,7 @@
         }
       },
       "PersonRoleDtoMusicArtistRoleDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -23126,6 +23227,7 @@
           "field",
           "operator"
         ],
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -23148,6 +23250,7 @@
         }
       },
       "RuleGroupItemDtoNestedGroupItemDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -26155,58 +26258,52 @@
   },
   "tags": [
     {
-      "name": "OpenSubsonic"
+      "name": "About"
     },
     {
-      "name": "Users"
+      "name": "Admin"
     },
     {
-      "name": "Tracks"
+      "name": "Authentication"
     },
     {
-      "name": "StreamSessions"
+      "name": "BackgroundTasks"
     },
     {
-      "name": "Stats"
+      "name": "Collections"
     },
     {
-      "name": "Shares"
+      "name": "Connect"
     },
     {
-      "name": "SharedProfiles"
+      "name": "Devices"
     },
     {
-      "name": "Setup"
+      "name": "Diagnostics"
     },
     {
-      "name": "Server"
+      "name": "Downloads"
     },
     {
-      "name": "Search"
+      "name": "DynamicPlaylists"
     },
     {
-      "name": "Scrobbling"
+      "name": "Federation"
     },
     {
-      "name": "Reviews"
+      "name": "FileSystem"
     },
     {
-      "name": "Restrictions"
+      "name": "Home"
     },
     {
-      "name": "Playlists"
+      "name": "IndexedFiles"
     },
     {
-      "name": "Persons"
+      "name": "Libraries"
     },
     {
-      "name": "Notifications"
-    },
-    {
-      "name": "Music"
-    },
-    {
-      "name": "MusicIntelligence"
+      "name": "Medias"
     },
     {
       "name": "Metadata"
@@ -26215,55 +26312,61 @@
       "name": "MetadataPictures"
     },
     {
-      "name": "Medias"
+      "name": "Music"
     },
     {
-      "name": "Libraries"
+      "name": "MusicIntelligence"
     },
     {
-      "name": "IndexedFiles"
+      "name": "Notifications"
     },
     {
-      "name": "Home"
+      "name": "OpenSubsonic"
     },
     {
-      "name": "FileSystem"
+      "name": "Persons"
     },
     {
-      "name": "Federation"
+      "name": "Playlists"
+    },
+    {
+      "name": "Restrictions"
+    },
+    {
+      "name": "Reviews"
+    },
+    {
+      "name": "Scrobbling"
+    },
+    {
+      "name": "Search"
+    },
+    {
+      "name": "Server"
+    },
+    {
+      "name": "Setup"
+    },
+    {
+      "name": "SharedProfiles"
+    },
+    {
+      "name": "Shares"
     },
     {
       "name": "Social"
     },
     {
-      "name": "DynamicPlaylists"
+      "name": "Stats"
     },
     {
-      "name": "Downloads"
+      "name": "StreamSessions"
     },
     {
-      "name": "Diagnostics"
+      "name": "Tracks"
     },
     {
-      "name": "Devices"
-    },
-    {
-      "name": "Connect"
-    },
-    {
-      "name": "Collections"
-    },
-    {
-      "name": "BackgroundTasks"
-    },
-    {
-      "name": "Authentication"
-    },
-    {
-      "name": "Admin"
-    },
-    {
-      "name": "About"
+      "name": "Users"
     }
   ]
 }

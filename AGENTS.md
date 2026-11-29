@@ -7,7 +7,7 @@ Human docs: [docs/README.md](docs/README.md). Setup and PRs: [CONTRIBUTING.md](C
 
 ## Project
 
-K7 is a self-hosted media server (music, movies, TV shows). .NET 10, C# 14, `TreatWarningsAsErrors`, nullable enabled, implicit usings, file-scoped namespaces.
+K7 is a self-hosted media server (music, movies, TV shows). .NET 11, C# 15, `TreatWarningsAsErrors`, nullable enabled, implicit usings, file-scoped namespaces.
 
 ## Architecture
 
@@ -113,10 +113,10 @@ Do this when asked to generate, rebuild, or test a Flatpak. Do not invent anothe
 - Publish on Windows, then pack inside a privileged Ubuntu container. Version comes from `Directory.Build.props`.
 
 ```bash
-dotnet publish src/Clients/MAUI/K7.Clients.MAUI.csproj -f net10.0 -c Release -r linux-x64 --self-contained true -p:K7PublishPlatform=linux -p:Version=VERSION -o artifacts/k7-linux
+dotnet publish src/Clients/MAUI/K7.Clients.MAUI.csproj -f net11.0 -c Release -r linux-x64 --self-contained true -p:K7PublishPlatform=linux -p:Version=VERSION -o artifacts/k7-linux
 ```
 
-- The TFM is plain `net10.0` with `-p:K7PublishPlatform=linux`. A MAUI mobile TFM is the wrong publish.
+- The TFM is plain `net11.0` with `-p:K7PublishPlatform=linux`. A MAUI mobile TFM is the wrong publish.
 - Restore LibMan in `src/Clients/Shared/UI` (`dotnet tool restore` then `dotnet tool run libman -- restore`) before publish when `wwwroot/dist` is missing.
 - `src/Clients/MAUI/libvlc/linux-x64/libvlc.so.12` must exist. If it does not, run `tools/linux/bundle-libvlc.sh` inside the container. Do not pass `K7_FLATPAK_ALLOW_NO_VLC`.
 - Container: `docker run -d --name k7-flatpak --privileged -v "C:\Users\Kaybi\Documents\Workspace\K7:/src" -w /src ubuntu:24.04 sleep infinity`

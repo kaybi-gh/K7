@@ -1,6 +1,6 @@
 # K7 - Copilot Instructions
 
-K7 is a self-hosted media server (music, movies, TV shows). .NET 10, C# 14, `TreatWarningsAsErrors`, nullable enabled, implicit usings, file-scoped namespaces.
+K7 is a self-hosted media server (music, movies, TV shows). .NET 11, C# 15, `TreatWarningsAsErrors`, nullable enabled, implicit usings, file-scoped namespaces.
 
 ## Architecture
 

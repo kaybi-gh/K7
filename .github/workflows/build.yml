@@ -132,7 +132,7 @@ jobs:
             ${{ runner.os }}-nuget-
 
       # Pin the workload set to the SDK in use. --skip-manifest-update falls back to the
-      # .NET 10 GA manifests on runner images without a VS-managed SDK, and those ask for
+      # .NET 11 GA manifests on runner images without a VS-managed SDK, and those ask for
       # the unpublished Microsoft.NETCore.App.Runtime.Mono.win-x64 pack (NU1102).
       - name: Install MAUI workload
         run: dotnet workload install maui --version $(dotnet --version)
@@ -150,13 +150,13 @@ jobs:
         run: >
           dotnet build tests/Clients.MAUI.SmokeTests/Clients.MAUI.SmokeTests.csproj
           --configuration Release
-          -f net10.0-windows10.0.19041.0
+          -f net11.0-windows10.0.19041.0
 
       - name: Test (maui smoke)
         run: >
           dotnet test tests/Clients.MAUI.SmokeTests/Clients.MAUI.SmokeTests.csproj
           --configuration Release
-          -f net10.0-windows10.0.19041.0
+          -f net11.0-windows10.0.19041.0
           --no-build
           --verbosity normal
 
@@ -218,11 +218,9 @@ jobs:
           set -euo pipefail
           dotnet build src/Clients/MAUI/K7.Clients.MAUI.csproj \
             -c Release \
-            -f net10.0-ios \
+            -f net11.0-ios \
             -p:K7PublishPlatform=ios \
             -p:RuntimeIdentifier=ios-arm64 \
-            -p:RunAOTCompilation=false \
-            -p:UseInterpreter=true \
             -p:MtouchLink=None \
             -p:MtouchExtraArgs='"-gcc_flags -Wl,-no_fixup_chains"' \
             -p:TreatWarningsAsErrors=false \
@@ -234,10 +232,10 @@ jobs:
       - name: Verify .app and classic fixups
         run: |
           set -euo pipefail
-          app=$(find src/Clients/MAUI/bin/Release/net10.0-ios -path '*/ios-arm64/*.app' -type d -print -quit)
+          app=$(find src/Clients/MAUI/bin/Release/net11.0-ios -path '*/ios-arm64/*.app' -type d -print -quit)
           if [ -z "${app}" ]; then
             echo "::error::No ios-arm64 .app bundle produced"
-            find src/Clients/MAUI/bin/Release/net10.0-ios -maxdepth 3 | head -n 100
+            find src/Clients/MAUI/bin/Release/net11.0-ios -maxdepth 3 | head -n 100
             exit 1
           fi
           echo "Found app bundle: ${app}"

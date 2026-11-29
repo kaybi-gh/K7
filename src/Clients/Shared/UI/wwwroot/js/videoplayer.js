@@ -2883,7 +2883,7 @@ function k7SetNextLevel(player, levelIndex) {
     if (typeof hls.currentLevel === 'number' && hls.currentLevel < 0)
         hls.startLevel = levelIndex;
 
-    // Kyoo: nextLevel switches at the next segment and does not reload the source.
+    // nextLevel switches at the next segment and does not reload the source.
     hls.nextLevel = levelIndex;
 }
 
@@ -2920,7 +2920,7 @@ function k7ApplyLadder(player) {
     }
 
     if (cfg.mode === 'auto') {
-        // Kyoo: leave the ladder to hls.js. A pinned nextLevel blocks the climb
+        // Leave the ladder to hls.js. A pinned nextLevel blocks the climb
         // back to original and a restarted load asks every rung at once.
         if (hls.nextLevel !== -1)
             hls.nextLevel = -1;

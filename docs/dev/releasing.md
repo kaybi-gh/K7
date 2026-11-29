@@ -91,7 +91,7 @@ On WSL keep the publish dir and the output under `/tmp` (flatpak-builder wants o
 From the Windows dev machine, do not run `flatpak-builder` on the host and do not call `bash` from PowerShell (that `bash` is a broken WSL relay). Cross-publish here, then pack in a privileged Ubuntu 24.04 container:
 
 ```bash
-dotnet publish src/Clients/MAUI/K7.Clients.MAUI.csproj -f net10.0 -c Release -r linux-x64 --self-contained true -p:K7PublishPlatform=linux -p:Version=1.18.0 -o artifacts/k7-linux
+dotnet publish src/Clients/MAUI/K7.Clients.MAUI.csproj -f net11.0 -c Release -r linux-x64 --self-contained true -p:K7PublishPlatform=linux -p:Version=1.18.0 -o artifacts/k7-linux
 docker run -d --name k7-flatpak --privileged -v "%CD%:/src" -w /src ubuntu:24.04 sleep infinity
 ```
 

@@ -86,14 +86,8 @@ try
     app.UseForwardedHeaders();
     app.UseExceptionHandler(_ => { });
 
-    if (app.Environment.IsDevelopment())
-    {
-        app.UseWebAssemblyDebugging();
-    }
-    else
-    {
+    if (!app.Environment.IsDevelopment())
         app.UseHsts();
-    }
 
     app.UseSecurityHeaders();
     app.UseRateLimiter();
