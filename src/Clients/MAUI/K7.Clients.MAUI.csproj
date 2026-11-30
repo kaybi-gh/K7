@@ -276,6 +276,10 @@ document.Save(ManifestPath);
 
     <!-- Images -->
     <MauiImage Include="Resources\Images\*" />
+    <MauiImage Include="..\Shared\UI\wwwroot\dist\flag-icons\flags\4x3\*.svg"
+               Link="Resources\Images\flags\%(Filename)%(Extension)"
+               BaseSize="40,30"
+               Resize="True" />
 
     <!-- Custom Fonts -->
     <MauiFont Include="Resources\Fonts\*" />

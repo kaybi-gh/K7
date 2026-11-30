@@ -638,12 +638,17 @@ public sealed class NativePlaybackSettingsPanel : Border
 }
 
 /// <summary>
-/// Font-family independent flag fallback for the native settings panel: no flag-icons SVG
-/// assets are bundled in MAUI, so ISO 3166-1 alpha-2 country codes map to Unicode regional
-/// indicator flag emoji (rendered by the OS emoji font, not Phosphor).
+/// Flag for a language track. Bundled flag-icons PNGs when the country is in the LibMan set.
+/// Other countries use the regional-indicator emoji, which stays on the device.
 /// </summary>
 public static class NativeLanguageFlags
 {
+    private static readonly HashSet<string> BundledFlags = new(StringComparer.Ordinal)
+    {
+        "br", "cn", "cz", "de", "dk", "es", "fi", "fr", "gb", "gr", "hu", "id", "il", "in",
+        "it", "jp", "kr", "nl", "no", "pl", "ro", "ru", "sa", "se", "th", "tr", "ua", "vn"
+    };
+
     public static string? GetCountryCode(string? languageCode)
     {
         if (string.IsNullOrWhiteSpace(languageCode))
@@ -657,10 +662,6 @@ public static class NativeLanguageFlags
         return countryCode.ToLowerInvariant();
     }
 
-    /// <summary>
-    /// WinUI does not render regional-indicator flag emoji. Use the same flag-icons
-    /// PNGs as the web via flagcdn (session is already online for playback).
-    /// </summary>
     public static View? CreateFlagView(string? languageCode, string? trackTitle = null)
     {
         var resolved = LanguageNormalizer.ResolveTrackLanguage(languageCode, trackTitle);
@@ -668,13 +669,31 @@ public static class NativeLanguageFlags
         if (country is null)
             return null;
 
-        return new Image
+        if (BundledFlags.Contains(country))
         {
-            Source = ImageSource.FromUri(new Uri("https://flagcdn.com/w40/" + country + ".png")),
-            WidthRequest = 22,
-            HeightRequest = 16,
-            Aspect = Aspect.AspectFit,
-            VerticalOptions = LayoutOptions.Center
+            return new Image
+            {
+                Source = ImageSource.FromFile(country + ".png"),
+                WidthRequest = 22,
+                HeightRequest = 16,
+                Aspect = Aspect.AspectFit,
+                VerticalOptions = LayoutOptions.Center
+            };
+        }
+
+        return new Label
+        {
+            Text = ToRegionalIndicator(country),
+            FontSize = 16,
+            TextColor = Colors.White,
+            VerticalOptions = LayoutOptions.Center,
+            FontAutoScalingEnabled = false
         };
+    }
+
+    private static string ToRegionalIndicator(string country)
+    {
+        var upper = country.ToUpperInvariant();
+        return string.Concat(upper.Select(letter => char.ConvertFromUtf32(letter + 0x1F1A5)));
     }
 }

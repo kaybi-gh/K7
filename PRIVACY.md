@@ -25,7 +25,7 @@ The app keeps on the device what it needs to run: the server address, the sessio
 ## Other requests
 
 - Google Cast is used only if you start casting. Playback then goes to the Cast device you select.
-- Language flags in the player are loaded from flagcdn.com. That request shows your IP address to that host. No account data is sent with it.
+- Language flags in the player are bundled with the app. No flag image is requested from another host.
 
 ## Children
 
@@ -64,7 +64,7 @@ L'application conserve sur l'appareil ce qui lui sert à fonctionner : l'adresse
 ## Autres requêtes
 
 - Google Cast n'est utilisé que si vous lancez une diffusion. La lecture part alors vers l'appareil Cast que vous sélectionnez.
-- Les drapeaux de langue dans le lecteur sont chargés depuis flagcdn.com. Cette requête montre votre adresse IP à cet hébergeur. Aucune donnée de compte n'est envoyée avec.
+- Les drapeaux de langue dans le lecteur sont inclus dans l'application. Aucune image de drapeau n'est demandée à un autre hébergeur.
 
 ## Enfants
 
