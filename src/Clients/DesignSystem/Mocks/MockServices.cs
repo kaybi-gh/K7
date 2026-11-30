@@ -1187,6 +1187,7 @@ public sealed class MockPlaybackSyncService : IPlaybackSyncService
 public sealed class MockCastService : ICastService
 {
     public bool IsAvailable => true;
+    public bool IsLocalNetworkDenied => false;
     public bool IsCasting => false;
     public IReadOnlyList<CastDeviceInfo> DiscoveredDevices { get; } = [new("living-room", "Living room")];
 #pragma warning disable CS0067

@@ -107,6 +107,8 @@ Published Release assets (APK, Windows zip, Linux deb / tarball / Flatpak, iOS s
 
 Android Release builds run R8 (`AndroidLinkTool=r8`, `AndroidR8ObfuscationMode=private-members`): the Java side is shrunk, optimized and its private members are renamed. Google Play flags a release whose DEX obfuscation or optimization is below 25 %; each build writes the same figures to `obj/Release/net11.0-android/r8.json` (`stats`, as "no..." percentages, so 100 minus the value). Java members reached only by name through reflection are invisible to R8 and must be kept in [`Platforms/Android/proguard.cfg`](../../src/Clients/MAUI/Platforms/Android/proguard.cfg) (the public surface of Media3 is kept for that reason). Keep rules as narrow as possible: every kept private member lowers the obfuscation score. The build writes `mapping.txt` next to the APK / AAB; the AAB embeds it so Play deobfuscates Java stack traces.
 
+Android 17 (API 37) requires `ACCESS_LOCAL_NETWORK` for a server on the LAN and for Cast discovery. The manifest declares it. On API 37 the app asks once, before the first server connection and before Cast discovery. A denial is not asked again. Setup and the Cast picker explain it. Older Android versions skip the prompt.
+
 Android TV: leanback launcher category is registered - use a TV emulator for D-pad testing. Fire TV Stick uses the same APK (leanback / Fire TV feature / AFT model, not UiMode alone). Couch layout stays near 1920 CSS px so a 4K framebuffer does not shrink the 10-foot UI.
 
 Shared UI placement: [architecture.md](architecture.md#ui-layout).
