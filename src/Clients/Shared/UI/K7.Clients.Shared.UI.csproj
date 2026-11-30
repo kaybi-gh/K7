@@ -64,9 +64,12 @@
   <Target Name="IncludeLibraryManagerWwwrootContent" AfterTargets="LibraryManagerRestore">
     <PropertyGroup>
       <_EmblaUmd>$(MSBuildProjectDirectory)\wwwroot\dist\embla-carousel\embla-carousel.umd.js</_EmblaUmd>
+      <_VideoJsPlayer>$(MSBuildProjectDirectory)\wwwroot\dist\video.js\video-player.js</_VideoJsPlayer>
     </PropertyGroup>
     <Error Text="LibMan asset missing: $(_EmblaUmd). Run 'dotnet tool restore' and 'dotnet tool run libman restore' in $(MSBuildProjectDirectory)."
            Condition="!Exists('$(_EmblaUmd)')" />
+    <Error Text="LibMan asset missing: $(_VideoJsPlayer). Run 'dotnet tool restore' and 'dotnet tool run libman restore' in $(MSBuildProjectDirectory)."
+           Condition="!Exists('$(_VideoJsPlayer)')" />
     <ItemGroup>
       <_LibManDistFiles Include="wwwroot\dist\**\*" />
       <Content Include="@(_LibManDistFiles)" Exclude="@(Content)" />

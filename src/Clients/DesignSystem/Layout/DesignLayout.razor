@@ -1,12 +1,11 @@
-@inherits LayoutComponentBase
+﻿@inherits LayoutComponentBase
 @implements IDisposable
-@using K7.Clients.Shared.Services.Resources
 @inject NavigationManager Nav
 @inject ThemeService ThemeService
 @inject IJSRuntime JS
 
 @{
-    var page = new Uri(Nav.Uri).AbsolutePath.TrimStart('/').Split('/')[0] switch { "" => "index", var s => s };
+    var path = CurrentPath(Nav.Uri);
 }
 
 <div class="ds-shell">
@@ -16,119 +15,36 @@
             <span>K7 Design System</span>
         </div>
         <ul class="ds-nav-links">
-            <li><NavLink href="/" Match="NavLinkMatch.All"><K7Icon Icon="@Phosphor.House" />Overview</NavLink></li>
-            <li><NavLink href="/branding"><K7Icon Icon="@K7Brand.Symbol" />Branding</NavLink></li>
-            @if (page == "branding")
+            @foreach (var entry in DesignCatalog.Pages)
             {
-                <ul class="ds-nav-sub">
-                    <li><a href="/branding#symbol">Symbol</a></li>
-                    <li><a href="/branding#logo">Logo</a></li>
-                    <li><a href="/branding#app-manifests">App Manifests</a></li>
-                    <li><a href="/branding#splash">Splash Animation</a></li>
-                </ul>
-            }
-            <li><NavLink href="/tokens"><K7Icon Icon="@Phosphor.Palette" />Tokens</NavLink></li>
-            <li><NavLink href="/components"><K7Icon Icon="@Phosphor.SquaresFour" />Components</NavLink></li>
-            @if (page == "components")
-            {
-                <ul class="ds-nav-sub">
-                    <li><a href="/components#k7-alert">K7Alert</a></li>
-                    <li><a href="/components#k7-button">K7Button</a></li>
-                    <li><a href="/components#k7-chip">K7Chip</a></li>
-                    <li><a href="/components#k7-icon">K7Icon</a></li>
-                    <li><a href="/components#k7-avatar">K7Avatar</a></li>
-                    <li><a href="/components#k7-avatar-group">K7AvatarGroup</a></li>
-                    <li><a href="/components#k7-divider">K7Divider</a></li>
-                    <li><a href="/components#k7-progress-bar">K7ProgressBar</a></li>
-                    <li><a href="/components#k7-skeleton">K7Skeleton</a></li>
-                    <li><a href="/components#media-hero-skeleton">MediaHeroSkeleton</a></li>
-                    <li><a href="/components#k7-spinner">K7Spinner</a></li>
-                    <li><a href="/components#k7-fab-button">K7FabButton</a></li>
-                    <li><a href="/components#k7-icon-button">K7IconButton</a></li>
-                    <li><a href="/components#k7-icon-toggle">K7IconToggleButton</a></li>
-                    <li><a href="/components#k7-paper">K7Paper</a></li>
-                    <li><a href="/components#k7-image">K7Image</a></li>
-                    <li><a href="/components#k7-textfield">K7TextField</a></li>
-                    <li><a href="/components#k7-select">K7Select</a></li>
-                    <li><a href="/components#k7-date-range-picker">K7DateRangePicker</a></li>
-                    <li><a href="/components#k7-slider">K7Slider</a></li>
-                    <li><a href="/components#k7-switch">K7Switch</a></li>
-                    <li><a href="/components#k7-checkbox-list">K7CheckboxList</a></li>
-                    <li><a href="/components#k7-sortable-list">K7SortableList</a></li>
-                    <li><a href="/components#k7-grouped-list">K7GroupedList</a></li>
-                    <li><a href="/components#k7-expansion">K7ExpansionPanel</a></li>
-                    <li><a href="/components#k7-table">K7Table</a></li>
-                    <li><a href="/components#k7-menu">K7Menu</a></li>
-                    <li><a href="/components#k7-dialog">K7Dialog</a></li>
-                    <li><a href="/components#k7-snackbar">K7Snackbar</a></li>
-                    <li><a href="/components#k7-category-card">K7CategoryCard</a></li>
-                    <li><a href="/components#media-card">MediaCard</a></li>
-                    <li><a href="/components#carousel">Carousel</a></li>
-                    <li><a href="/components#rating-stars">RatingStars</a></li>
-                    <li><a href="/components#episode-list-item">EpisodeListItem</a></li>
-                    <li><a href="/components#person-role">PersonRole</a></li>
-                    <li><a href="/components#browse-view">BrowseView</a></li>
-                    <li><a href="/components#k7-jump-index">K7JumpIndex</a></li>
-                </ul>
-            }
-            <li><NavLink href="/players"><K7Icon Icon="@Phosphor.PlayCircle" />Players</NavLink></li>
-            @if (page == "players")
-            {
-                <ul class="ds-nav-sub">
-                    <li><a href="/players#demo-playlist">Demo Playlist</a></li>
-                    <li><a href="/players#seek-bar">SeekBar</a></li>
-                    <li><a href="/players#mini-music-player">MiniMusicPlayer</a></li>
-                    <li><a href="/players#audio-player">FullScreenMusicPlayer</a></li>
-                    <li><a href="/players#video-player">VideoPlayer</a></li>
-                    <li><a href="/players#track-context-menu">TrackContextMenu</a></li>
-                    <li><a href="/players#synced-lyrics">SyncedLyricsDisplay</a></li>
-                    <li><a href="/players#next-episode">NextEpisodeOverlay</a></li>
-                </ul>
-            }
-            <li><NavLink href="/layout"><K7Icon Icon="@Phosphor.AppWindow" />Layout</NavLink></li>
-            @if (page == "layout")
-            {
-                <ul class="ds-nav-sub">
-                    <li><a href="/layout#desktop">Desktop</a></li>
-                    <li><a href="/layout#sidebar-open">Sidebar expanded</a></li>
-                    <li><a href="/layout#mobile">Mobile</a></li>
-                    <li><a href="/layout#breakpoints">Breakpoints</a></li>
-                    <li><a href="/layout#css-vars">CSS variables</a></li>
-                </ul>
-            }
-            <li><NavLink href="/dialogs"><K7Icon Icon="@Phosphor.Layout" />Dialogs</NavLink></li>
-            @if (page == "dialogs")
-            {
-                <ul class="ds-nav-sub">
-                    <li><a href="/dialogs#message-box">K7MessageBoxDialog</a></li>
-                    <li><a href="/dialogs#overview">OverviewDialog</a></li>
-                    <li><a href="/dialogs#pin">PinDialog</a></li>
-                    <li><a href="/dialogs#create-playlist">CreatePlaylistDialog</a></li>
-                    <li><a href="/dialogs#edit-playlist">EditPlaylistDialog</a></li>
-                    <li><a href="/dialogs#create-library">CreateLibraryDialog</a></li>
-                    <li><a href="/dialogs#edit-library">EditLibraryDialog</a></li>
-                    <li><a href="/dialogs#smart-playlist">DynamicPlaylistDialog</a></li>
-                    <li><a href="/dialogs#add-to-playlist">AddToPlaylistDialog</a></li>
-                    <li><a href="/dialogs#folder-browser">FolderBrowserDialog</a></li>
-                    <li><a href="/dialogs#exclude-users">ExcludeMediaForUsersDialog</a></li>
-                    <li><a href="/dialogs#re-identify">ReIdentifyDialog</a></li>
-                    <li><a href="/dialogs#playback-options">PlaybackOptionsDialog</a></li>
-                    <li><a href="/dialogs#indexed-files">IndexedFilesDialog</a></li>
-                    <li><a href="/dialogs#trailer">TrailerDialog</a></li>
-                </ul>
+                <li>
+                    <NavLink href="@entry.Href" Match="@(entry.MatchAll ? NavLinkMatch.All : NavLinkMatch.Prefix)">
+                        <K7Icon Icon="@entry.Icon" />
+                        @entry.Title
+                    </NavLink>
+                </li>
+                @if (entry.Sections.Length != 0 && string.Equals(path, entry.Href, StringComparison.OrdinalIgnoreCase))
+                {
+                    <ul class="ds-nav-sub">
+                        @foreach (var section in entry.Sections)
+                        {
+                            <li><a href="@($"{entry.Href}#{section.Id}")">@section.Title</a></li>
+                        }
+                    </ul>
+                }
             }
         </ul>
 
         <div class="ds-theme-toggle">
             <button type="button"
-                    class="@ThemeButtonClass(Themes.DefaultDark)"
-                    @onclick="() => SetThemeAsync(Themes.DefaultDark)">
+                    class="@ThemeButtonClass(BuiltInThemes.DefaultDark)"
+                    @onclick="() => SetThemeAsync(BuiltInThemes.DefaultDark)">
                 <K7Icon Icon="@Phosphor.Moon" />
                 Dark
             </button>
             <button type="button"
-                    class="@ThemeButtonClass(Themes.DefaultLight)"
-                    @onclick="() => SetThemeAsync(Themes.DefaultLight)">
+                    class="@ThemeButtonClass(BuiltInThemes.DefaultLight)"
+                    @onclick="() => SetThemeAsync(BuiltInThemes.DefaultLight)">
                 <K7Icon Icon="@Phosphor.Sun" />
                 Light
             </button>
@@ -145,6 +61,9 @@
 </div>
 
 @code {
+    private string? _scrollTarget;
+    private bool _scrollPending;
+
     protected override void OnInitialized()
     {
         Nav.LocationChanged += OnLocationChanged;
@@ -152,42 +71,79 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
-            return;
-
-        try
+        if (firstRender)
         {
-            var saved = await JS.InvokeAsync<string?>("K7.getSavedTheme");
-            var theme = Themes.FromCssDataAttribute(saved) ?? Themes.DefaultDark;
-            if (ThemeService.Theme != theme)
+            try
             {
-                ThemeService.Theme = theme;
+                await JS.InvokeVoidAsync("K7Design.watchNav");
+            }
+            catch (JSException)
+            {
+            }
+
+            try
+            {
+                var saved = await JS.InvokeAsync<string?>("K7.getSavedTheme");
+                var theme = BuiltInThemes.Find(saved) ?? BuiltInThemes.DefaultDark;
+                ThemeService.Apply(new AppearancePreferencesDto { Default = { ThemeId = theme.Id } }, ThemeService.DeviceType);
                 await InvokeAsync(StateHasChanged);
             }
+            catch (JSException)
+            {
+            }
+
+            QueueScroll(Nav.Uri);
+        }
+
+        if (!_scrollPending)
+            return;
+
+        _scrollPending = false;
+        var target = _scrollTarget;
+        try
+        {
+            await JS.InvokeVoidAsync("K7Design.scrollCatalog", target);
         }
         catch (JSException)
+        {
+        }
+        catch (JSDisconnectedException)
         {
         }
     }
 
     private string ThemeButtonClass(ThemeDefinition theme) =>
-        ThemeService.Theme == theme ? "ds-theme-toggle__btn is-active" : "ds-theme-toggle__btn";
+        ThemeService.Theme.BaseAttribute == theme.Id ? "ds-theme-toggle__btn is-active" : "ds-theme-toggle__btn";
 
     private async Task SetThemeAsync(ThemeDefinition theme)
     {
-        ThemeService.Theme = theme;
+        ThemeService.Apply(new AppearancePreferencesDto { Default = { ThemeId = theme.Id } }, ThemeService.DeviceType);
         try
         {
-            await JS.InvokeVoidAsync("K7.applyTheme", theme.CssDataAttribute);
+            await ThemeBootstrap.ApplyToDocumentAsync(JS, ThemeService.Css);
         }
         catch (JSException)
         {
         }
     }
 
+    private static string CurrentPath(string uri)
+    {
+        var absolute = new Uri(uri).AbsolutePath.TrimEnd('/');
+        return absolute.Length == 0 ? "/" : absolute;
+    }
+
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
+        QueueScroll(e.Location);
         InvokeAsync(StateHasChanged);
+    }
+
+    private void QueueScroll(string uri)
+    {
+        var fragment = Uri.UnescapeDataString(new Uri(uri).Fragment.TrimStart('#'));
+        _scrollTarget = fragment.Length == 0 ? null : fragment;
+        _scrollPending = true;
     }
 
     public void Dispose()

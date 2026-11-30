@@ -21,6 +21,7 @@ public static class NativePlayerGlyphs
     public const string Cast = "\ue404"; // screencast
     public const string SyncPlay = "\ue68e"; // users-three
     public const string Users = "\ue4d6"; // users
+    public const string PictureInPicture = "\ue64c"; // picture-in-picture
     public const string FullscreenEnter = "\ue0a2"; // arrows-out
     public const string FullscreenExit = "\ue09a"; // arrows-in
     public const string Check = "\ue182"; // check

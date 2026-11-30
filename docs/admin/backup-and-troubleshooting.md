@@ -123,14 +123,14 @@ Install ffmpeg or set `Paths__FFMpegBinaryFolder`. The official image already in
 
 ### Hardware encoder test fails / playback stuck on nvenc
 
-Symptom: Admin -> Transcoding **Test encoder** fails with `Cannot load libcuda.so.1`, or logs show `Using video encoder h264_nvenc` then conversion failed. Capabilities used to list every encoder compiled into ffmpeg even when no GPU was present. K7 now only lists encoders that pass a verification encode.
+Symptom: Admin -> Experience -> Advanced -> Transcoding **Test encoder** fails with `Cannot load libcuda.so.1`, or logs show `Using video encoder h264_nvenc` then conversion failed. Capabilities used to list every encoder compiled into ffmpeg even when no GPU was present. K7 now only lists encoders that pass a verification encode.
 
 NVENC probes used to apply `scale_cuda` without a CUDA device context, so a working GPU was reported as missing (Aspire/local and Docker). The probe now encodes from system memory. Quality downscale stays on the GPU only when ffmpeg was built with `scale_cuda`.
 
 - `/dev/dri` enables **VAAPI** (Intel/AMD), not NVIDIA NVENC. For NVIDIA, use `gpus: all` (or the deploy reservations form) with nvidia-container-toolkit and set `NVIDIA_DRIVER_CAPABILITIES=compute,utility,video` - see [Operating - Hardware acceleration](operating.md#hardware-acceleration).
 - The K7 image needs VAAPI driver packages (included in current Dockerfiles). Rebuild or pull a recent image. Mounting `/dev/dri` alone is not enough if drivers are missing.
 - After changing devices or image, recreate the container so the probe runs again.
-- Temporary workaround: set encoder mode to **Software** in Admin -> Transcoding.
+- Temporary workaround: set encoder mode to **Software** in Admin -> Experience -> Advanced -> Transcoding.
 - Debug inside the container: `vainfo` and logs containing `Hardware encoder h264_vaapi ... failed verification`.
 
 ### Setup / login 500: antiforgery SecurePolicy Always
@@ -209,6 +209,20 @@ Logs: `Realtime monitor for library ... created no watches at /media/...`.
 - Check the filesystem type: `findmnt -T /media/Series -o TARGET,FSTYPE,OPTIONS` inside the container. NFS/CIFS often cannot use inotify; disable realtime monitoring on that library and rely on Auto scan interval.
 - Compare with a library that starts successfully (`Started realtime monitor ...`): use the same mount style when possible.
 - For huge **local** trees only: raise host `fs.inotify.max_user_watches` if the recursive watcher fails. That does not fix zero watches on NFS.
+
+### Diagnostic reports
+
+A signed-in user can download a client-only copy from Settings -> My device -> Troubleshooting without storing it, or send the report. A send stores it on this K7 server only. The device downloads a copy only when that switch is on. The server stores both sides under `Paths:Logs/support` and freezes a server excerpt at the same moment. Administrators open Admin -> System -> Reports to list those reports, download one, or delete it. That download is one zip:
+
+- `INDEX.txt` explains the two sides
+- `client/` holds the device report (versions, allowlisted settings, logs, and when requested the last 5 playbacks on that device, including the played file's technical tracks, plus the live player)
+- `server/` holds the excerpt from that moment (allowlisted config, a short log window, active streams, the current transcode job, recent sessions for that device with the played file's technical tracks, media health counts)
+
+The list shows the user and the device. The zip does not. The same path or the same token becomes the same label in both sides. The key that produces those labels stays on the server.
+
+**Server report** on that page builds the server side only, at the moment you click. It is not stored. Use it when the bug has no client report.
+
+Each side stays under about 8 MB. A user keeps 5 reports for 14 days, and the disk cap drops the oldest files. The stored files are already redacted. Send the downloaded zip as a file. There is no button that opens an issue.
 
 ### Health endpoint
 

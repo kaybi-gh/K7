@@ -8,7 +8,7 @@ namespace K7.Clients.MAUI.Platforms.Linux;
 /// <summary>
 /// The labs Essentials package only wires a few static defaults (Preferences, FilePicker, ...).
 /// K7 also calls <c>FileSystem</c>, <c>DeviceInfo</c>, <c>DeviceDisplay</c>, <c>Connectivity</c>,
-/// <c>Launcher</c>, <c>Browser</c> and <c>MainThread</c> statically. On the plain net10.0 TFM those
+/// <c>Launcher</c>, <c>Browser</c> and <c>MainThread</c> statically. On the plain net11.0 TFM those
 /// throw until an implementation is set, which MAUI only exposes through internal setters.
 /// </summary>
 internal static class LinuxEssentialsDefaults

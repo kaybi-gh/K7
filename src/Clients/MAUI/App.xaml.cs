@@ -108,7 +108,21 @@ public partial class App : Application
             return;
 
         _startPageAssigned = true;
+        _ = AssignStartPageCoreAsync(window);
+    }
+
+    private async Task AssignStartPageCoreAsync(Window window)
+    {
         MauiStartupTrace.Mark("AssignStartPage-begin");
+        try
+        {
+            await AndroidLocalNetworkPermission.EnsureAsync();
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"K7 MAUI - Local network permission request failed: {ex}");
+        }
+
         // Under DecorView splash: first OpenIddict/auth DI resolve is expensive on TV.
         MauiStartupTrace.Mark("SessionRestore-start");
         PrepareServerConnectionAndRestore();

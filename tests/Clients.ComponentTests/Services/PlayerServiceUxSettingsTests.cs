@@ -1,9 +1,11 @@
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
+using K7.Clients.Shared.Services;
 using K7.Clients.Web.Services;
 using K7.Server.Domain.Enums;
 using K7.Shared;
 using K7.Shared.Dtos;
+using K7.Shared.Dtos.Entities.Metadatas.Files.Tracks;
 using K7.Shared.Enums;
 using K7.Shared.Interfaces;
 
@@ -14,6 +16,9 @@ public class PlayerServiceUxSettingsTests
 {
     private IStreamUriService _streamUri = null!;
     private IDeviceStorageService _storage = null!;
+    private IUserPreferencesService _preferences = null!;
+    private IConnectivityService _connectivity = null!;
+    private IFeatureAccessService _featureAccess = null!;
     private PlayerService _sut = null!;
 
     [SetUp]
@@ -21,6 +26,9 @@ public class PlayerServiceUxSettingsTests
     {
         _streamUri = Substitute.For<IStreamUriService>();
         _storage = Substitute.For<IDeviceStorageService>();
+        _preferences = Substitute.For<IUserPreferencesService>();
+        _connectivity = Substitute.For<IConnectivityService>();
+        _featureAccess = Substitute.For<IFeatureAccessService>();
         _storage.Get(Arg.Any<PreferenceKey<int>>(), Arg.Any<int>())
             .Returns(ci => ci.ArgAt<int>(1));
         _storage.Get(Arg.Any<PreferenceKey<double>>(), Arg.Any<double>())
@@ -33,7 +41,9 @@ public class PlayerServiceUxSettingsTests
         _sut = new PlayerService(
             _streamUri,
             _storage,
-            Substitute.For<IUserPreferencesService>());
+            _preferences,
+            _connectivity,
+            _featureAccess);
     }
 
     [Test]
@@ -118,5 +128,92 @@ public class PlayerServiceUxSettingsTests
         _sut.IsMuted.Should().BeFalse();
         _sut.Source.MediaId.Should().Be(mediaId);
         _sut.Source.Url.Should().Be("https://example/video.m3u8");
+    }
+
+    [Test]
+    public async Task PlayIndexedFileAsync_ShouldStartOnTheSavedRung_WhenTranscodeIsAllowed()
+    {
+        _preferences.GetEffectiveVideoPlayerSettingsAsync(Arg.Any<CancellationToken>())
+            .Returns(new VideoPlayerSettingsDto { NetworkQuality = PlaybackQualityPreference.P720 });
+        _featureAccess.HasCapabilityAsync(Capability.CanTranscode).Returns(false);
+        _sut.SetTranscodeAllowed(true);
+
+        await StartPlaybackAsync();
+
+        _sut.SelectedQuality!.Label.Should().Be("720p");
+        _sut.SelectedQuality.IsOriginal.Should().BeFalse();
+        _sut.Source!.Url.Should().Contain("Quality=720p");
+    }
+
+    [Test]
+    public async Task PlayIndexedFileAsync_ShouldStayOnOriginal_WhenTranscodeIsDenied()
+    {
+        _preferences.GetEffectiveVideoPlayerSettingsAsync(Arg.Any<CancellationToken>())
+            .Returns(new VideoPlayerSettingsDto { NetworkQuality = PlaybackQualityPreference.P720 });
+        _featureAccess.HasCapabilityAsync(Capability.CanTranscode).Returns(false);
+
+        await StartPlaybackAsync();
+
+        _sut.SelectedQuality!.IsOriginal.Should().BeTrue();
+        _sut.Source!.Url.Should().NotContain("Quality=");
+    }
+
+    [Test]
+    public async Task PlayIndexedFileAsync_ShouldUseCellularQuality_WhenTheLinkIsCellular()
+    {
+        _connectivity.IsCellular.Returns(true);
+        _preferences.GetEffectiveVideoPlayerSettingsAsync(Arg.Any<CancellationToken>())
+            .Returns(new VideoPlayerSettingsDto
+            {
+                NetworkQuality = PlaybackQualityPreference.Original,
+                CellularQuality = PlaybackQualityPreference.P480
+            });
+        _sut.SetTranscodeAllowed(true);
+
+        await StartPlaybackAsync();
+
+        _sut.SelectedQuality!.Label.Should().Be("480p");
+        _sut.Source!.Url.Should().Contain("Quality=480p");
+    }
+
+    [Test]
+    public async Task PlayIndexedFileAsync_ShouldStartInAuto_WithoutAQualityQuery()
+    {
+        _preferences.GetEffectiveVideoPlayerSettingsAsync(Arg.Any<CancellationToken>())
+            .Returns(new VideoPlayerSettingsDto { NetworkQuality = PlaybackQualityPreference.Auto });
+        _sut.SetTranscodeAllowed(true);
+
+        await StartPlaybackAsync();
+
+        _sut.SelectedQuality!.IsAuto.Should().BeTrue();
+        _sut.Source!.Url.Should().NotContain("Quality=");
+    }
+
+    private async Task StartPlaybackAsync()
+    {
+        var sessionId = Guid.NewGuid();
+        var fileId = Guid.NewGuid();
+        _streamUri.GetOrCreateSessionAsync(
+                fileId,
+                Arg.Any<int?>(),
+                Arg.Any<int?>(),
+                Arg.Any<double?>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new StreamingSessionDto
+            {
+                Id = sessionId,
+                IndexedFileId = fileId,
+                PlaybackSettings = new PlaybackSettingsDto(),
+                Source = new IndexedFileStreamUri
+                {
+                    Uri = new Uri($"/api/indexed-files/{fileId}/hls-stream/manifest.m3u8?streamSessionId={sessionId}", UriKind.Relative),
+                    MimeType = "application/vnd.apple.mpegurl"
+                }
+            });
+
+        await _sut.PlayIndexedFileAsync(
+            fileId,
+            Array.Empty<AudioFileTrackDto>(),
+            videoResolution: VideoResolutionIdentifier._1080p);
     }
 }

@@ -3,10 +3,17 @@ using K7.Clients.DesignSystem.Services;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
+using K7.Clients.Shared.Services.Diagnostics;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Hosting.StaticWebAssets;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// A built exe runs outside Development, so the project wwwroot is not copied beside it.
+// Load the static web asset manifest or catalog CSS and scripts 404 and every demo looks clipped.
+if (!builder.Environment.IsDevelopment())
+    StaticWebAssetsLoader.UseStaticWebAssets(builder.Environment, builder.Configuration);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
@@ -44,7 +51,17 @@ builder.Services.AddScoped<DemoPlayerService>();
 builder.Services.AddScoped<IPlayerService>(sp => sp.GetRequiredService<DemoPlayerService>());
 builder.Services.AddSingleton<IMediaPlayerService, MockMediaPlayerService>();
 builder.Services.AddSingleton<IFeatureAccessService, MockFeatureAccessService>();
+builder.Services.AddSingleton<IMediaSharingAccess, MockMediaSharingAccess>();
+builder.Services.AddSingleton<ISharePlaybackScope, SharePlaybackScope>();
+builder.Services.AddSingleton<IMediaShareService, MockMediaShareService>();
+builder.Services.AddSingleton<IPublicShareService, MockPublicShareService>();
 builder.Services.AddSingleton<IClientErrorReporter, MockClientErrorReporter>();
+builder.Services.AddSingleton<IClientLogDurableStore, MemoryClientLogStore>();
+builder.Services.AddSingleton<ClientDiagnosticLog>();
+builder.Services.AddSingleton<IClientDiagnosticLog>(sp => sp.GetRequiredService<ClientDiagnosticLog>());
+builder.Services.AddSingleton<IDiagnosticExtraLogs, EmptyDiagnosticExtraLogs>();
+// Scoped: IJSRuntime is scoped on this host.
+builder.Services.AddScoped<IDiagnosticReportSaver, JsDiagnosticReportSaver>();
 builder.Services.AddSingleton<ICustomAuthenticationStateProvider, MockCustomAuthStateProvider>();
 builder.Services.AddSingleton<WebViewJsBridge>();
 builder.Services.AddSingleton<IDeviceService, MockDeviceService>();
@@ -116,6 +133,7 @@ builder.Services.AddSingleton<IExploreGroupStore, ExploreGroupStore>();
 builder.Services.AddSingleton<ICustomNavStore, CustomNavStore>();
 builder.Services.AddSingleton<ILibraryGroupContextStore, LibraryGroupContextStore>();
 builder.Services.AddScoped<PlaybackProgressTracker>();
+builder.Services.AddScoped<InactivityPromptTracker>();
 builder.Services.AddScoped<AudioPlaybackProgressTracker>();
 builder.Services.AddScoped<ISyncPlayMediaLoader, SyncPlayMediaLoader>();
 builder.Services.AddScoped<SyncPlayPlaybackHandler>();

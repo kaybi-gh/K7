@@ -15,6 +15,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0d0907" />
     <title>@PageTitle</title>
+    @if (IsPublicSharePath)
+    {
+        @* Share links are private by obscurity: keep them out of search engines and never
+           leak the page address to other sites. *@
+        <meta name="robots" content="noindex, nofollow" />
+        <meta name="referrer" content="no-referrer" />
+    }
     <meta name="description" content="@PageDescription" />
     <meta name="application-name" content="@ServerName" />
     <meta property="og:type" content="website" />
@@ -45,13 +52,13 @@
     <script>window.__K7_DEFAULT_THEME__ = "@_defaultTheme";</script>
     <script>window.__K7_DEFAULT_LANGUAGE__ = "@_defaultLanguage";</script>
     <script src="@Assets["_content/K7.Clients.Shared.UI/js/theme.js"]"></script>
+    <script src="@Assets["_content/K7.Clients.Shared.UI/js/clientLog.js"]"></script>
 
     <link rel="stylesheet" href="@Assets["_content/K7.Clients.Shared.UI/app.css"]" />
     <link rel="stylesheet" href="@Assets["K7.Server.Web.styles.css"]" />
     <link rel="stylesheet" href="@Assets["css/auth.css"]" />
     @if (PageRenderMode is not null)
     {
-        <link rel="stylesheet" href="@Assets["_content/K7.Clients.Shared.UI/dist/video.js/video-js.min.css"]" />
         <link rel="modulepreload" href="@Assets["_content/K7.Clients.Shared.UI/js/carousel.js"]" />
         <link rel="modulepreload" href="@Assets["_content/K7.Clients.Shared.UI/js/home-restore.js"]" />
         <link rel="modulepreload" href="@Assets["_content/K7.Clients.Shared.UI/js/vertical-carousel.js"]" />
@@ -173,7 +180,10 @@
     {
         await using var scope = ScopeFactory.CreateAsyncScope();
         var serverSettings = scope.ServiceProvider.GetRequiredService<IServerSettingsService>();
-        _defaultTheme = await serverSettings.GetAsync(ServerSettingKeys.DefaultTheme) ?? "default-dark";
+        // The startup script only needs the base (dark or light) of the default theme.
+        _defaultTheme = K7.Shared.Theming.ServerThemes.BaseAttribute(
+            await serverSettings.GetAsync(ServerSettingKeys.DefaultTheme),
+            K7.Shared.Theming.ServerThemes.Parse(await serverSettings.GetAsync(ServerSettingKeys.ServerThemes)));
         _defaultLanguage = await serverSettings.GetAsync(ServerSettingKeys.DefaultLanguage) ?? "en";
 
         var path = HttpContext.Request.Path.Value ?? "/";
@@ -198,6 +208,8 @@
     private IComponentRenderMode? PageRenderMode => IsAuthSsrPath
         ? null
         : new InteractiveWebAssemblyRenderMode(false);
+
+    private bool IsPublicSharePath => HttpContext.Request.Path.StartsWithSegments("/share");
 
     private bool IsAuthSsrPath =>
         !HttpContext.AcceptsInteractiveRouting()

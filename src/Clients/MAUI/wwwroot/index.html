@@ -33,6 +33,7 @@
     <link rel="icon" type="image/svg+xml" href="_content/K7.Clients.Shared.UI/assets/favicon.svg" />
 
     <script src="_content/K7.Clients.Shared.UI/js/theme.js"></script>
+    <script src="_content/K7.Clients.Shared.UI/js/clientLog.js"></script>
     <script src="_content/K7.Clients.Shared.UI/js/deviceCapabilities.js"></script>
     <script>k7StartupMark('head-end');</script>
 </head>
@@ -130,6 +131,11 @@
             }
 
             window.K7 = window.K7 || {};
+
+            // windowsStreamFetch.js is deferred. MainLayout registers on first render.
+            K7.initWindowsStreamFetchBridge = function (dotNetRef) {
+                K7._windowsStreamFetchRef = dotNetRef;
+            };
 
             // Stub until playbackAssets.js loads - players call ensurePlaybackAssets.
             K7.ensurePlaybackAssets = function () {

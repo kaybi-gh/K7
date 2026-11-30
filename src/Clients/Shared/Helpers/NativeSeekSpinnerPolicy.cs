@@ -10,6 +10,7 @@ namespace K7.Clients.Shared.Helpers;
 public static class NativeSeekSpinnerPolicy
 {
     public const double SeekFirstFrameSlopSeconds = 2.5;
+    public const double SeekSpinnerClockAdvanceSeconds = 0.75;
     public static readonly TimeSpan SeekFirstFrameHoldWindow = TimeSpan.FromSeconds(15);
 
     public static bool ShouldArmStartupVeil(bool dimBackground) => dimBackground;
@@ -84,6 +85,32 @@ public static class NativeSeekSpinnerPolicy
         PlaybackState state) =>
         state is PlaybackState.Buffering or PlaybackState.Idle
         && IsForwardPlaybackStep(previousClock, currentClock);
+
+    /// <summary>
+    /// Hide once playback has moved forward from the landing point.
+    /// A remux keep-frame still reports the old position, so that sample does not count.
+    /// Buffer lead is not required: Video.js often plays at the end of the buffered range.
+    /// </summary>
+    public static bool ShouldHideSeekSpinnerOnClock(
+        bool spinnerActive,
+        bool awaitingFirstFrame,
+        bool holdUntilDecoderReachesSeek,
+        double seekTargetSeconds,
+        double baselineSeconds,
+        double currentSeconds)
+    {
+        if (!spinnerActive || awaitingFirstFrame || currentSeconds <= 0)
+            return false;
+
+        if (holdUntilDecoderReachesSeek
+            && !ShouldAcceptSeekFirstFrame(currentSeconds, seekTargetSeconds))
+            return false;
+
+        if (double.IsNaN(baselineSeconds))
+            return false;
+
+        return currentSeconds - baselineSeconds >= SeekSpinnerClockAdvanceSeconds;
+    }
 
     public static bool ShouldAcceptSeekFirstFrame(double decoderPositionSeconds, double seekTargetSeconds)
     {

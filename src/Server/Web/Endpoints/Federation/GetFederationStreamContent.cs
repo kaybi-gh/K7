@@ -92,7 +92,8 @@ public class GetFederationStreamContent : IEndpoint
                 var videoIndexQuery = new GetHlsVideoStreamIndexQuery(
                     indexedFileId, quality, streamSessId, query["TranscodingVideoCodec"].FirstOrDefault(),
                     int.TryParse(query["SubtitleBurnInStreamIndex"], out var vSubBurn) ? vSubBurn : null,
-                    videoStart);
+                    videoStart,
+                    query["Remux"].FirstOrDefault() == "1");
                 return (await sender.Send(videoIndexQuery, cancellationToken)).ToIResult();
             }
 
@@ -107,7 +108,8 @@ public class GetFederationStreamContent : IEndpoint
                 var segStreamSessId = Guid.TryParse(query["streamSessionId"], out var vSegSsId) ? vSegSsId : sessionId;
                 var segmentQuery = new GetHlsVideoStreamSegmentQuery(
                     indexedFileId, quality, segmentIndex, segStreamSessId, query["TranscodingVideoCodec"].FirstOrDefault(),
-                    int.TryParse(query["SubtitleBurnInStreamIndex"], out var vSegSubBurn) ? vSegSubBurn : null);
+                    int.TryParse(query["SubtitleBurnInStreamIndex"], out var vSegSubBurn) ? vSegSubBurn : null,
+                    query["Remux"].FirstOrDefault() == "1");
                 return (await sender.Send(segmentQuery, cancellationToken)).ToIResult();
             }
 

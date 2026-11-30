@@ -9,6 +9,11 @@ namespace K7.Clients.Shared.Interfaces;
 public interface ISharedProfileService
 {
     Task<IReadOnlyList<SharedProfileDto>> GetSharedProfilesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Profiles that can be pinned from the device link page. Does not touch the device cache.
+    /// </summary>
+    Task<IReadOnlyList<DeviceLinkSharedProfileDto>> GetDeviceLinkSharedProfilesAsync(Guid? userId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<SharedProfileMemberCandidateDto>> GetMemberCandidatesAsync(CancellationToken cancellationToken = default);
     Task<Guid> CreateAsync(CreateSharedProfileRequest request, CancellationToken cancellationToken = default);
     Task UpdateAsync(Guid id, UpdateSharedProfileRequest request, CancellationToken cancellationToken = default);
@@ -16,6 +21,11 @@ public interface ISharedProfileService
     Task SetPinAsync(Guid id, string? pin, CancellationToken cancellationToken = default);
     Task LeaveAsync(Guid id, Guid? newHostUserId = null, CancellationToken cancellationToken = default);
     Task<bool> VerifyGroupPinAsync(SharedProfileDto group, string pin, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// True when the profile still exists, false when it does not, null when the server cannot be asked.
+    /// </summary>
+    Task<bool?> ProfileExistsAsync(Guid id, CancellationToken cancellationToken = default);
     Task<VideoPlaybackPolicySettingsDto> GetVideoPlaybackPolicyAsync(Guid id, CancellationToken cancellationToken = default);
     Task UpdateVideoPlaybackPolicyAsync(Guid id, VideoPlaybackPolicySettingsDto settings, CancellationToken cancellationToken = default);
     Task<AudioPlaybackPolicySettingsDto> GetAudioPlaybackPolicyAsync(Guid id, CancellationToken cancellationToken = default);

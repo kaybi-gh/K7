@@ -8,6 +8,7 @@ namespace K7.Clients.MAUI.Services;
 internal sealed class NullCastService : ICastService
 {
     public bool IsAvailable => false;
+    public bool IsLocalNetworkDenied => false;
     public bool IsCasting => false;
     public IReadOnlyList<CastDeviceInfo> DiscoveredDevices => [];
 

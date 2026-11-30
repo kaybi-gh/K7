@@ -1,3 +1,4 @@
+using K7.Clients.DesignSystem;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
 using K7.Shared.Interfaces;
@@ -46,5 +47,11 @@ public class DesignSystemHostSmokeTests
         response.IsSuccessStatusCode.Should().BeTrue();
         var body = await response.Content.ReadAsStringAsync();
         body.ToLowerInvariant().Should().Contain("<html");
+    }
+
+    [Test]
+    public void Catalog_ShouldIncludeEveryK7Component()
+    {
+        DesignCatalog.MissingComponents().Should().BeEmpty();
     }
 }

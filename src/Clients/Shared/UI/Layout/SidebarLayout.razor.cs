@@ -119,7 +119,6 @@ public partial class SidebarLayout : IAsyncDisposable
         _desktopCollapsed = !_desktopCollapsed;
         DeviceStorage.Set(PreferenceKeys.PAGE_SIDEBAR_COLLAPSED, _desktopCollapsed);
         UpdateSidebarContext();
-        StateHasChanged();
     }
 
     private void UpdateSidebarContext() =>

@@ -379,7 +379,7 @@ public partial class Person : IAsyncDisposable
             { x => x.Person, _person }
         };
 
-        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Medium, FullWidth = true };
+        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Large, FullWidth = true };
         var dialog = await DialogService.ShowAsync<EditMetadataDialog>(L["EditMetadata"], parameters, options);
         var result = await dialog.Result;
 
@@ -388,7 +388,6 @@ public partial class Person : IAsyncDisposable
             _person = await k7ServerService.GetPersonAsync(Guid.Parse(Id));
             if (_person is not null)
                 ApplyPortraitUrl(_person, DateTimeOffset.UtcNow);
-            StateHasChanged();
         }
     }
 

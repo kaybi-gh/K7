@@ -32,7 +32,7 @@ public partial class SetupPage : ContentPage
         };
     }
 
-    private void OnValidateClicked(object sender, EventArgs e) => OnValidateClickedAsync().FireAndForget();
+    private void OnValidateClicked(object? sender, EventArgs e) => OnValidateClickedAsync().FireAndForget();
 
     private async Task OnValidateClickedAsync()
     {
@@ -52,6 +52,15 @@ public partial class SetupPage : ContentPage
 
         try
         {
+#if ANDROID
+            if (!await Platforms.Android.AndroidLocalNetworkPermission.EnsureAsync())
+            {
+                SetStatus(
+                    "Local network access was denied. Allow it in Android settings, then try again.",
+                    isError: true);
+                return;
+            }
+#endif
             SetStatus($"Checking {k7ServerUrl}...");
 
             using var cts = new CancellationTokenSource(MauiTimeouts.ServerReachability);
