@@ -671,7 +671,7 @@ jobs:
     name: iOS
     needs: prepare
     if: needs.prepare.outputs.ios == 'true'
-    runs-on: macos-15
+    runs-on: macos-26
     permissions:
       contents: read
     outputs:
@@ -710,18 +710,17 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nuget-
 
-      # .NET for iOS pins to an EXACT Xcode version. The workload bundled with the
-      # SDK (Microsoft.iOS 26.0.x) needs Xcode 26.0. Use it if present; otherwise
-      # select the newest Xcode and update the workload to match it.
+      # .NET 11 maui-ios (26.5) requires Xcode 26.6. That Xcode ships on macos-26.
+      # Use it when present. Otherwise take the newest Xcode and update the workload to match.
       - name: Select matching Xcode
         run: |
           set -euo pipefail
           echo "Installed Xcodes:"
           ls -d /Applications/Xcode*.app
-          if ls -d /Applications/Xcode_26.0*.app >/dev/null 2>&1; then
-            target=$(ls -d /Applications/Xcode_26.0*.app | sort -V | tail -n 1)
+          if ls -d /Applications/Xcode_26.6*.app >/dev/null 2>&1; then
+            target=$(ls -d /Applications/Xcode_26.6*.app | sort -V | tail -n 1)
           else
-            echo "::warning::Xcode 26.0 not installed; using newest and updating workload"
+            echo "::warning::Xcode 26.6 not installed. Using the newest Xcode and updating the workload"
             target=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
             echo "NEED_WORKLOAD_UPDATE=1" >> "$GITHUB_ENV"
           fi

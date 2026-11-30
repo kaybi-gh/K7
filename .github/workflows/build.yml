@@ -167,7 +167,7 @@ jobs:
     if: |
       github.event_name != 'pull_request_target' ||
       contains(fromJson('["github-actions[bot]","dependabot[bot]"]'), github.event.pull_request.user.login)
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         name: Checkout code
@@ -184,10 +184,10 @@ jobs:
           set -euo pipefail
           echo "Installed Xcodes:"
           ls -d /Applications/Xcode*.app
-          if ls -d /Applications/Xcode_26.0*.app >/dev/null 2>&1; then
-            target=$(ls -d /Applications/Xcode_26.0*.app | sort -V | tail -n 1)
+          if ls -d /Applications/Xcode_26.6*.app >/dev/null 2>&1; then
+            target=$(ls -d /Applications/Xcode_26.6*.app | sort -V | tail -n 1)
           else
-            echo "::warning::Xcode 26.0 not installed, using newest and updating workload"
+            echo "::warning::Xcode 26.6 not installed. Using the newest Xcode and updating the workload"
             target=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
             echo "NEED_WORKLOAD_UPDATE=1" >> "$GITHUB_ENV"
           fi
