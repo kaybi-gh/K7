@@ -167,7 +167,7 @@ jobs:
     if: |
       github.event_name != 'pull_request_target' ||
       contains(fromJson('["github-actions[bot]","dependabot[bot]"]'), github.event.pull_request.user.login)
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         name: Checkout code
@@ -179,32 +179,43 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Select matching Xcode
-        run: |
-          set -euo pipefail
-          echo "Installed Xcodes:"
-          ls -d /Applications/Xcode*.app
-          if ls -d /Applications/Xcode_26.6*.app >/dev/null 2>&1; then
-            target=$(ls -d /Applications/Xcode_26.6*.app | sort -V | tail -n 1)
-          else
-            echo "::warning::Xcode 26.6 not installed. Using the newest Xcode and updating the workload"
-            target=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
-            echo "NEED_WORKLOAD_UPDATE=1" >> "$GITHUB_ENV"
-          fi
-          echo "Selecting ${target}"
-          sudo xcode-select -s "${target}/Contents/Developer"
-          xcodebuild -version
-
+      # Microsoft.Maui 11.0.10 only publishes net11.0-ios27.0 assemblies.
+      # The SDK still ships the preview.6 maui-ios manifest (iOS 26.5).
+      # --skip-manifest-update keeps that manifest, so the compile cannot see
+      # MauiUIApplicationDelegate or ConnectHandler(WKWebView).
+      # Install the workload set for this SDK, then select the Xcode it requires.
+      # The xcode-27 image defaults to 27.1 while the 27.2 workload requires 27.2.
       - name: Install MAUI iOS workload
         run: |
           set -euo pipefail
-          if [ "${NEED_WORKLOAD_UPDATE:-0}" = "1" ]; then
-            dotnet workload install maui-ios
-            dotnet workload update
-          else
-            dotnet workload install maui-ios --skip-manifest-update
-          fi
+          dotnet workload install maui-ios --version "$(dotnet --version)"
           dotnet workload list
+
+      - name: Select matching Xcode
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          sdk_ver=$(dotnet --version)
+          sdk_dir=$(dotnet --list-sdks | awk -v v="$sdk_ver" '$1 == v { gsub(/[\[\]]/, "", $2); print $2; exit }')
+          root=$(dirname "$sdk_dir")
+          props=$(find "$root/packs" -path '*/Microsoft.iOS.Sdk.net11.0_*/targets/Microsoft.iOS.Sdk.Versions.props' | sort | tail -n 1)
+          if [ -z "${props}" ]; then
+            echo "::error::iOS SDK props not found under ${root}/packs"
+            exit 1
+          fi
+          ver=$(sed -n 's/.*<RecommendedXcodeVersion>\([^<]*\)<\/RecommendedXcodeVersion>.*/\1/p' "$props" | head -n 1)
+          echo "Workload wants Xcode ${ver}"
+          echo "Installed Xcodes:"
+          ls -d /Applications/Xcode*.app
+          matches=(/Applications/Xcode_${ver}.app /Applications/Xcode_${ver}.*.app)
+          if [ ${#matches[@]} -eq 0 ]; then
+            echo "::error::Xcode ${ver} required by the iOS workload is not installed"
+            exit 1
+          fi
+          target=$(printf '%s\n' "${matches[@]}" | sort -V | tail -n 1)
+          echo "Selecting ${target}"
+          sudo xcode-select -s "${target}/Contents/Developer"
+          xcodebuild -version
 
       - name: Restore LibMan libraries
         working-directory: src/Clients/Shared/UI
