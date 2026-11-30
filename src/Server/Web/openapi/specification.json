@@ -1,5 +1,5 @@
 {
-  "openapi": "3.1.1",
+  "openapi": "3.2.0",
   "info": {
     "title": "K7 Server API",
     "version": "v1"
@@ -328,6 +328,13 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "includeSystem",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -388,6 +395,51 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/users/me/preferences/appearance": {
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "DeleteUserAppearancePreferences",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "GetUserAppearancePreferences",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "UpdateUserAppearancePreferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppearancePreferencesDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK"
@@ -941,6 +993,19 @@
           "Users"
         ],
         "operationId": "GetLoginMethods",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/users/me/managed-accounts": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "GetManagedAccounts",
         "responses": {
           "200": {
             "description": "OK"
@@ -1558,6 +1623,40 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateUserCapabilitiesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/users/{id}/guardians": {
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "UpdateUserGuardians",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserGuardiansRequest"
               }
             }
           },
@@ -2326,6 +2425,415 @@
         }
       }
     },
+    "/api/shares": {
+      "get": {
+        "tags": [
+          "Shares"
+        ],
+        "operationId": "GetMediaShares",
+        "parameters": [
+          {
+            "name": "all",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "mediaId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Shares"
+        ],
+        "operationId": "CreateMediaShare",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMediaShareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/shares/availability": {
+      "get": {
+        "tags": [
+          "Shares"
+        ],
+        "operationId": "GetMediaSharingAvailability",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/shares/{id}": {
+      "get": {
+        "tags": [
+          "Shares"
+        ],
+        "operationId": "GetMediaShare",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Shares"
+        ],
+        "operationId": "UpdateMediaShare",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMediaShareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Shares"
+        ],
+        "operationId": "DeleteMediaShare",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/shares/{id}/revoke": {
+      "post": {
+        "tags": [
+          "Shares"
+        ],
+        "operationId": "RevokeMediaShare",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/shares/{id}/regenerate-link": {
+      "post": {
+        "tags": [
+          "Shares"
+        ],
+        "operationId": "RegenerateMediaShareLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/public/shares/open": {
+      "post": {
+        "tags": [
+          "Shares"
+        ],
+        "operationId": "OpenPublicShare",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenShareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/public/shares/{shareId}/session": {
+      "get": {
+        "tags": [
+          "Shares"
+        ],
+        "operationId": "GetPublicShareSession",
+        "parameters": [
+          {
+            "name": "shareId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/public/shares/{shareId}/medias/{mediaId}": {
+      "get": {
+        "tags": [
+          "Shares"
+        ],
+        "operationId": "GetPublicShareMedia",
+        "parameters": [
+          {
+            "name": "shareId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/shares/{shareId}/stream-sessions": {
+      "post": {
+        "tags": [
+          "Shares"
+        ],
+        "operationId": "CreatePublicShareStreamSession",
+        "parameters": [
+          {
+            "name": "shareId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShareStreamSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/public/shares/{shareId}/progress": {
+      "post": {
+        "tags": [
+          "Shares"
+        ],
+        "operationId": "ReportPublicShareProgress",
+        "parameters": [
+          {
+            "name": "shareId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportShareProgressRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/public/shares/{shareId}/files/{indexedFileId}/download": {
+      "get": {
+        "tags": [
+          "Shares"
+        ],
+        "operationId": "DownloadPublicShareFile",
+        "parameters": [
+          {
+            "name": "shareId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "indexedFileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "head": {
+        "tags": [
+          "Shares"
+        ],
+        "operationId": "DownloadPublicShareFile",
+        "parameters": [
+          {
+            "name": "shareId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "indexedFileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/shared-profiles": {
       "get": {
         "tags": [
@@ -2366,6 +2874,39 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/shared-profiles/device-link": {
+      "get": {
+        "tags": [
+          "SharedProfiles"
+        ],
+        "operationId": "GetDeviceLinkSharedProfiles",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceLinkSharedProfileDto"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -2544,6 +3085,30 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/shared-profiles/{id}/exists": {
+      "get": {
+        "tags": [
+          "SharedProfiles"
+        ],
+        "operationId": "SharedProfileExistsEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -3367,10 +3932,7 @@
                       "type": "null"
                     },
                     {
-                      "type": [
-                        "null",
-                        "string"
-                      ],
+                      "type": "string",
                       "format": "uuid"
                     }
                   ]
@@ -5510,6 +6072,13 @@
             }
           },
           {
+            "name": "IncludeCardDetails",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "PageNumber",
             "in": "query",
             "required": true,
@@ -6429,6 +6998,30 @@
         }
       }
     },
+    "/api/libraries/{id}/subtitle-pre-extraction": {
+      "post": {
+        "tags": [
+          "Libraries"
+        ],
+        "operationId": "QueueLibrarySubtitlePreExtraction",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/libraries/{id}/refresh-metadata": {
       "post": {
         "tags": [
@@ -6981,6 +7574,13 @@
             }
           },
           {
+            "name": "ladder",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "videoCodecsOnly",
             "in": "query",
             "schema": {
@@ -7098,6 +7698,13 @@
                 "string"
               ],
               "format": "int32"
+            }
+          },
+          {
+            "name": "ladder",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -7385,6 +7992,13 @@
               ],
               "format": "double"
             }
+          },
+          {
+            "name": "Remux",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -7455,6 +8069,13 @@
               ],
               "format": "double"
             }
+          },
+          {
+            "name": "Remux",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -7523,6 +8144,13 @@
               ],
               "format": "int32"
             }
+          },
+          {
+            "name": "Remux",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -7589,6 +8217,74 @@
               ],
               "format": "int32"
             }
+          },
+          {
+            "name": "Remux",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/indexed-files/{id}/subtitles/{subtitleTrackIndex}.sup": {
+      "get": {
+        "tags": [
+          "IndexedFiles"
+        ],
+        "operationId": "GetSubtitleSup",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "subtitleTrackIndex",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "position",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          {
+            "name": "duration",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
           }
         ],
         "responses": {
@@ -7626,6 +8322,18 @@
               ],
               "format": "int32"
             }
+          },
+          {
+            "name": "position",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
           }
         ],
         "responses": {
@@ -7660,6 +8368,18 @@
                 "string"
               ],
               "format": "int32"
+            }
+          },
+          {
+            "name": "position",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
             }
           }
         ],
@@ -9169,6 +9889,122 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/diagnostics/redaction-key": {
+      "get": {
+        "tags": [
+          "Diagnostics"
+        ],
+        "operationId": "GetDiagnosticRedactionKey",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/diagnostics/client-reports": {
+      "post": {
+        "tags": [
+          "Diagnostics"
+        ],
+        "operationId": "ClientDiagnosticReports",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientDiagnosticReportPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Diagnostics"
+        ],
+        "operationId": "ListClientDiagnosticReports",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClientDiagnosticReportListItemDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/diagnostics/client-reports/{id}": {
+      "get": {
+        "tags": [
+          "Diagnostics"
+        ],
+        "operationId": "DownloadClientDiagnosticReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Diagnostics"
+        ],
+        "operationId": "DeleteClientDiagnosticReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/reports/server": {
+      "get": {
+        "tags": [
+          "Diagnostics"
+        ],
+        "operationId": "DownloadServerDiagnosticReport",
         "responses": {
           "200": {
             "description": "OK"
@@ -11404,6 +12240,29 @@
         }
       }
     },
+    "/api/admin/settings/cards": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "UpdateDefaultCardStyle",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDefaultCardStyleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/admin/settings/default-language": {
       "put": {
         "tags": [
@@ -11415,6 +12274,29 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateDefaultLanguageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/settings/skins": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "UpdateDefaultSkins",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDefaultSkinsRequest"
               }
             }
           },
@@ -11461,6 +12343,29 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PasswordPolicyDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/settings/themes": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "UpdateServerThemes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServerThemesRequest"
               }
             }
           },
@@ -11922,6 +12827,164 @@
       "ApiKeyScope": {
         "type": "integer"
       },
+      "AppearanceCornerStyle": {
+        "type": "integer"
+      },
+      "AppearancePreferencesDto": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "$ref": "#/components/schemas/AppearanceSettingsDto"
+          },
+          "deviceOverrides": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AppearanceSettingsDto"
+            }
+          },
+          "customThemes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomThemeDto"
+            }
+          },
+          "cards": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MediaCardPreferencesDto"
+              }
+            ]
+          }
+        }
+      },
+      "AppearanceSettingsDto": {
+        "type": "object",
+        "properties": {
+          "themeId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "accentColor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "textSize": {
+            "$ref": "#/components/schemas/AppearanceTextSize"
+          },
+          "cornerStyle": {
+            "$ref": "#/components/schemas/AppearanceCornerStyle"
+          },
+          "cornerStyleOwn": {
+            "type": "boolean"
+          },
+          "miniPlayer": {
+            "$ref": "#/components/schemas/MiniPlayerPlacement"
+          },
+          "mediaPageHero": {
+            "$ref": "#/components/schemas/MediaHeroStyle"
+          },
+          "mediaPageHeroSize": {
+            "$ref": "#/components/schemas/MediaHeroSize"
+          },
+          "mediaPagePoster": {
+            "type": "boolean"
+          },
+          "mediaPageLists": {
+            "$ref": "#/components/schemas/MediaListStyle"
+          },
+          "mediaPageGridMore": {
+            "type": "boolean"
+          },
+          "mediaPageOverrides": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MediaPageSkinDto"
+            }
+          },
+          "seasonPage": {
+            "$ref": "#/components/schemas/SeasonPageLayout"
+          },
+          "audioBackground": {
+            "$ref": "#/components/schemas/AudioPlayerBackground"
+          },
+          "audioLayout": {
+            "$ref": "#/components/schemas/AudioPlayerLayout"
+          },
+          "audioArtwork": {
+            "$ref": "#/components/schemas/AudioArtworkShape"
+          },
+          "audioSeek": {
+            "$ref": "#/components/schemas/AudioSeekStyle"
+          },
+          "audioAccent": {
+            "$ref": "#/components/schemas/PlayerAccent"
+          },
+          "videoControls": {
+            "$ref": "#/components/schemas/VideoControlsLayout"
+          },
+          "videoCenterControls": {
+            "type": "boolean"
+          },
+          "videoPoster": {
+            "type": "boolean"
+          },
+          "videoLogo": {
+            "type": "boolean"
+          },
+          "videoAccent": {
+            "$ref": "#/components/schemas/PlayerAccent"
+          },
+          "mediaPagesOwn": {
+            "type": "boolean"
+          },
+          "audioPlayerOwn": {
+            "type": "boolean"
+          },
+          "videoPlayerOwn": {
+            "type": "boolean"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "isLookDefault": {
+            "type": "boolean"
+          },
+          "ownsCorners": {
+            "type": "boolean"
+          },
+          "isMediaPagesDefault": {
+            "type": "boolean"
+          },
+          "isAudioPlayerDefault": {
+            "type": "boolean"
+          },
+          "isVideoPlayerDefault": {
+            "type": "boolean"
+          },
+          "ownsMediaPages": {
+            "type": "boolean"
+          },
+          "ownsAudioPlayer": {
+            "type": "boolean"
+          },
+          "ownsVideoPlayer": {
+            "type": "boolean"
+          },
+          "isPlayersDefault": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AppearanceTextSize": {
+        "type": "integer"
+      },
       "ArtistLinkItem": {
         "required": [
           "mediaId",
@@ -11964,6 +13027,9 @@
             "format": "uuid"
           }
         }
+      },
+      "AudioArtworkShape": {
+        "type": "integer"
       },
       "AudioFileTrackDto": {
         "required": [
@@ -12051,6 +13117,12 @@
             "format": "int32"
           }
         }
+      },
+      "AudioPlayerBackground": {
+        "type": "integer"
+      },
+      "AudioPlayerLayout": {
+        "type": "integer"
       },
       "AudioPlayerSettingsDto": {
         "type": "object",
@@ -12153,6 +13225,9 @@
             ]
           }
         }
+      },
+      "AudioSeekStyle": {
+        "type": "integer"
       },
       "AuthTraceReport": {
         "required": [
@@ -12603,6 +13678,15 @@
           }
         }
       },
+      "CardDetailField": {
+        "type": "integer"
+      },
+      "CardDetailPlacement": {
+        "type": "integer"
+      },
+      "CardHoverStyle": {
+        "type": "integer"
+      },
       "ChangePasswordRequest": {
         "required": [
           "currentPassword",
@@ -12691,6 +13775,102 @@
           },
           "mediaType": {
             "$ref": "#/components/schemas/MediaType"
+          }
+        }
+      },
+      "ClientDiagnosticReportListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "deviceName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "clientVersion": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "includesPlayback": {
+            "type": "boolean"
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "ClientDiagnosticReportPayload": {
+        "type": "object",
+        "properties": {
+          "clientVersion": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "operatingSystem": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "screen": {
+            "type": "string"
+          },
+          "configJson": {
+            "type": "string"
+          },
+          "clientLog": {
+            "type": "string"
+          },
+          "authLog": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "jsExceptionsLog": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "playbackJson": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "includesPlayback": {
+            "type": "boolean"
+          },
+          "deviceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "store": {
+            "type": "boolean"
           }
         }
       },
@@ -13302,6 +14482,9 @@
           "chapterExtractionEnabled": {
             "type": "boolean"
           },
+          "subtitlePreExtractionEnabled": {
+            "type": "boolean"
+          },
           "musicAudioAnalysisEnabled": {
             "type": "boolean"
           },
@@ -13330,6 +14513,52 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "CreateMediaShareRequest": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "maxAccessCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "allowPlayback": {
+            "type": "boolean"
+          },
+          "allowDownload": {
+            "type": "boolean"
+          },
+          "closeWhenConsumed": {
+            "type": "boolean"
           }
         }
       },
@@ -13504,6 +14733,85 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "CreateShareStreamSessionRequest": {
+        "type": "object",
+        "properties": {
+          "indexedFileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "audioTrackIndex": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "subtitleTrackIndex": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "startSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "supportedContainers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "supportedAudioCodecs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "supportedVideoCodecs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "capabilityTokens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "supportsHdr": {
+            "type": "boolean"
+          },
+          "displayResolutionWidth": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "displayResolutionHeight": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -13863,6 +15171,20 @@
       "CustomNavPlacement": {
         "type": "integer"
       },
+      "CustomThemeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "palette": {
+            "$ref": "#/components/schemas/ThemePaletteDto"
+          }
+        }
+      },
       "DayOfWeekPointDto": {
         "required": [
           "name"
@@ -14003,6 +15325,32 @@
           "lastSeen": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "DeviceLinkSharedProfileDto": {
+        "required": [
+          "id",
+          "name",
+          "hasPin"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "hasPin": {
+            "type": "boolean"
+          },
+          "avatarUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -14510,6 +15858,7 @@
         "required": [
           "container"
         ],
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -14546,6 +15895,7 @@
           "videoResolution",
           "container"
         ],
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -14724,6 +16074,15 @@
           },
           "displayType": {
             "$ref": "#/components/schemas/HomeRowDisplayType"
+          },
+          "autoAdvanceSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
           "libraryIds": {
             "type": [
@@ -15160,6 +16519,9 @@
             "type": "boolean"
           },
           "chapterExtractionEnabled": {
+            "type": "boolean"
+          },
+          "subtitlePreExtractionEnabled": {
             "type": "boolean"
           },
           "musicAudioAnalysisEnabled": {
@@ -15666,6 +17028,44 @@
           }
         }
       },
+      "LiteMediaCardDetailsDto": {
+        "type": "object",
+        "properties": {
+          "genre": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contentRating": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "runtimeMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "rating": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "isEmpty": {
+            "type": "boolean"
+          }
+        }
+      },
       "LiteMediaDto": {
         "required": [
           "$type"
@@ -15708,6 +17108,7 @@
         }
       },
       "LiteMediaDtoLiteMovieDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -15772,10 +17173,21 @@
               "string"
             ],
             "format": "int32"
+          },
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiteMediaCardDetailsDto"
+              }
+            ]
           }
         }
       },
       "LiteMediaDtoLiteMusicAlbumDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -15853,10 +17265,21 @@
               "string"
             ],
             "format": "int32"
+          },
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiteMediaCardDetailsDto"
+              }
+            ]
           }
         }
       },
       "LiteMediaDtoLiteMusicArtistDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -15963,10 +17386,21 @@
               "string"
             ],
             "format": "int32"
+          },
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiteMediaCardDetailsDto"
+              }
+            ]
           }
         }
       },
       "LiteMediaDtoLiteMusicTrackDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -16146,10 +17580,21 @@
               "string"
             ],
             "format": "int32"
+          },
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiteMediaCardDetailsDto"
+              }
+            ]
           }
         }
       },
       "LiteMediaDtoLiteSerieDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -16214,10 +17659,21 @@
               "string"
             ],
             "format": "int32"
+          },
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiteMediaCardDetailsDto"
+              }
+            ]
           }
         }
       },
       "LiteMediaDtoLiteSerieEpisodeDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -16402,10 +17858,21 @@
               "string"
             ],
             "format": "int32"
+          },
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiteMediaCardDetailsDto"
+              }
+            ]
           }
         }
       },
       "LiteMediaDtoLiteSerieSeasonDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -16515,6 +17982,16 @@
               "string"
             ],
             "format": "int32"
+          },
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiteMediaCardDetailsDto"
+              }
+            ]
           }
         }
       },
@@ -16564,7 +18041,15 @@
             ],
             "format": "date-time"
           },
-          "pictures": { },
+          "pictures": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MetadataPictureDto"
+            }
+          },
           "userState": {
             "oneOf": [
               {
@@ -16583,6 +18068,16 @@
               "string"
             ],
             "format": "int32"
+          },
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiteMediaCardDetailsDto"
+              }
+            ]
           }
         }
       },
@@ -16761,6 +18256,16 @@
               "string"
             ],
             "format": "int32"
+          },
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiteMediaCardDetailsDto"
+              }
+            ]
           }
         }
       },
@@ -16838,6 +18343,7 @@
         }
       },
       "LitePersonRoleDtoLiteActorDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -16897,6 +18403,7 @@
         }
       },
       "LitePersonRoleDtoLiteCrewMemberDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -16962,6 +18469,7 @@
         }
       },
       "LitePersonRoleDtoLiteMusicArtistRoleDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -17269,6 +18777,16 @@
               "string"
             ],
             "format": "int32"
+          },
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiteMediaCardDetailsDto"
+              }
+            ]
           }
         }
       },
@@ -17377,6 +18895,16 @@
               "string"
             ],
             "format": "int32"
+          },
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiteMediaCardDetailsDto"
+              }
+            ]
           }
         }
       },
@@ -17437,6 +18965,55 @@
           }
         }
       },
+      "MediaCardPreferencesDto": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "$ref": "#/components/schemas/MediaCardStyleDto"
+          },
+          "overrides": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MediaCardStyleDto"
+            }
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "needsDetailedFeed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MediaCardStyleDto": {
+        "type": "object",
+        "properties": {
+          "showTitle": {
+            "type": "boolean"
+          },
+          "showSubtitle": {
+            "type": "boolean"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardDetailField"
+            }
+          },
+          "detailsPlacement": {
+            "$ref": "#/components/schemas/CardDetailPlacement"
+          },
+          "hover": {
+            "$ref": "#/components/schemas/CardHoverStyle"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "needsDetailedFeed": {
+            "type": "boolean"
+          }
+        }
+      },
       "MediaDto": {
         "required": [
           "$type"
@@ -17479,6 +19056,7 @@
         }
       },
       "MediaDtoMovieDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -17685,6 +19263,7 @@
         }
       },
       "MediaDtoMusicAlbumDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -17856,6 +19435,7 @@
         }
       },
       "MediaDtoMusicArtistDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -18023,6 +19603,7 @@
         }
       },
       "MediaDtoMusicTrackDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -18269,6 +19850,7 @@
         }
       },
       "MediaDtoSerieDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -18481,6 +20063,7 @@
         }
       },
       "MediaDtoSerieEpisodeDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -18682,6 +20265,7 @@
         }
       },
       "MediaDtoSerieSeasonDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -18884,6 +20468,7 @@
           "id",
           "container"
         ],
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -18908,6 +20493,7 @@
           "id",
           "container"
         ],
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -18931,6 +20517,12 @@
             "type": "string"
           }
         }
+      },
+      "MediaHeroSize": {
+        "type": "integer"
+      },
+      "MediaHeroStyle": {
+        "type": "integer"
       },
       "MediaIdentificationDto": {
         "required": [
@@ -19004,8 +20596,31 @@
           }
         }
       },
+      "MediaListStyle": {
+        "type": "integer"
+      },
       "MediaOrderingOption": {
         "type": "integer"
+      },
+      "MediaPageSkinDto": {
+        "type": "object",
+        "properties": {
+          "hero": {
+            "$ref": "#/components/schemas/MediaHeroStyle"
+          },
+          "heroSize": {
+            "$ref": "#/components/schemas/MediaHeroSize"
+          },
+          "poster": {
+            "type": "boolean"
+          },
+          "lists": {
+            "$ref": "#/components/schemas/MediaListStyle"
+          },
+          "gridMore": {
+            "type": "boolean"
+          }
+        }
       },
       "MediaProvenance": {
         "type": "integer"
@@ -19202,6 +20817,9 @@
       "MetadataTagKind": {
         "type": "integer"
       },
+      "MiniPlayerPlacement": {
+        "type": "integer"
+      },
       "MusicAlbumDto": {
         "type": "object",
         "properties": {
@@ -19224,7 +20842,15 @@
               "string"
             ]
           },
-          "tracks": { },
+          "tracks": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LiteMusicTrackDto"
+            }
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -19254,14 +20880,78 @@
             ],
             "format": "date"
           },
-          "pictures": { },
-          "personRoles": { },
-          "ratings": { },
-          "indexedFiles": { },
-          "remoteIndexedFiles": { },
-          "genres": { },
-          "lockedFields": { },
-          "externalIds": { },
+          "pictures": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MetadataPictureDto"
+            }
+          },
+          "personRoles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LitePersonRoleDto"
+            }
+          },
+          "ratings": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RatingDto"
+            }
+          },
+          "indexedFiles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/IndexedFileDto"
+            }
+          },
+          "remoteIndexedFiles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RemoteIndexedFileDto"
+            }
+          },
+          "genres": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "lockedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "externalIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ExternalIdDto"
+            }
+          },
           "userState": {
             "oneOf": [
               {
@@ -19701,6 +21391,9 @@
           }
         }
       },
+      "NextEpisodeBehavior": {
+        "type": "integer"
+      },
       "NotificationEventDescriptorDto": {
         "required": [
           "eventTypeName",
@@ -19928,6 +21621,20 @@
           },
           "rawJsonTemplate": {
             "type": "string"
+          }
+        }
+      },
+      "OpenShareRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -20181,11 +21888,15 @@
       },
       "PeerRejectRequest": {
         "required": [
-          "providerUrl"
+          "providerUrl",
+          "token"
         ],
         "type": "object",
         "properties": {
           "providerUrl": {
+            "type": "string"
+          },
+          "token": {
             "type": "string"
           }
         }
@@ -20313,6 +22024,7 @@
         }
       },
       "PersonRoleDtoActorDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -20382,6 +22094,7 @@
         }
       },
       "PersonRoleDtoCrewMemberDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -20457,6 +22170,7 @@
         }
       },
       "PersonRoleDtoMusicArtistRoleDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -20724,6 +22438,9 @@
       "PlaybackMode": {
         "type": "integer"
       },
+      "PlaybackQualityPreference": {
+        "type": "integer"
+      },
       "PlaybackSessionItem": {
         "required": [
           "mediaId",
@@ -20848,6 +22565,9 @@
         "type": "integer"
       },
       "PlayCountMergeMode": {
+        "type": "integer"
+      },
+      "PlayerAccent": {
         "type": "integer"
       },
       "PlaylistDto": {
@@ -21061,11 +22781,24 @@
       },
       "ProviderRevokeRequest": {
         "required": [
-          "providerUrl"
+          "providerUrl",
+          "expires",
+          "signature"
         ],
         "type": "object",
         "properties": {
           "providerUrl": {
+            "type": "string"
+          },
+          "expires": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "signature": {
             "type": "string"
           }
         }
@@ -21347,6 +23080,79 @@
           }
         }
       },
+      "ReportShareProgressRequest": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "positionSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "durationSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "sessionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "referenceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "state": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "indexedFileId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "audioTrackIndex": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "subtitleTrackIndex": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ResetUserPasswordRequest": {
         "required": [
           "newPassword"
@@ -21421,6 +23227,7 @@
           "field",
           "operator"
         ],
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -21443,6 +23250,7 @@
         }
       },
       "RuleGroupItemDtoNestedGroupItemDto": {
+        "type": "object",
         "properties": {
           "$type": {
             "enum": [
@@ -21578,6 +23386,9 @@
           }
         }
       },
+      "SeasonPageLayout": {
+        "type": "integer"
+      },
       "ServerDiskVolumeDto": {
         "required": [
           "label",
@@ -21626,6 +23437,9 @@
             "type": "boolean"
           },
           "mediaLinkPreviewsEnabled": {
+            "type": "boolean"
+          },
+          "publicSharesEnabled": {
             "type": "boolean"
           }
         }
@@ -22277,6 +24091,41 @@
           }
         }
       },
+      "ThemePaletteDto": {
+        "type": "object",
+        "properties": {
+          "isDark": {
+            "type": "boolean"
+          },
+          "background": {
+            "type": "string"
+          },
+          "surface": {
+            "type": "string"
+          },
+          "surfaceAlt": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "textSecondary": {
+            "type": "string"
+          },
+          "textMuted": {
+            "type": "string"
+          },
+          "accent": {
+            "type": "string"
+          },
+          "onAccent": {
+            "type": "string"
+          },
+          "accentText": {
+            "type": "string"
+          }
+        }
+      },
       "TimeSeriesPointDto": {
         "required": [
           "date"
@@ -22664,6 +24513,17 @@
           }
         }
       },
+      "UpdateDefaultCardStyleRequest": {
+        "required": [
+          "cards"
+        ],
+        "type": "object",
+        "properties": {
+          "cards": {
+            "$ref": "#/components/schemas/MediaCardPreferencesDto"
+          }
+        }
+      },
       "UpdateDefaultLanguageRequest": {
         "required": [
           "language"
@@ -22672,6 +24532,26 @@
         "properties": {
           "language": {
             "type": "string"
+          }
+        }
+      },
+      "UpdateDefaultSkinsRequest": {
+        "required": [
+          "skins"
+        ],
+        "type": "object",
+        "properties": {
+          "skins": {
+            "$ref": "#/components/schemas/AppearanceSettingsDto"
+          },
+          "deviceSkins": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AppearanceSettingsDto"
+            }
           }
         }
       },
@@ -22890,6 +24770,12 @@
             ]
           },
           "chapterExtractionEnabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "subtitlePreExtractionEnabled": {
             "type": [
               "null",
               "boolean"
@@ -23132,6 +25018,48 @@
             "items": {
               "$ref": "#/components/schemas/ExternalIdEditDto"
             }
+          }
+        }
+      },
+      "UpdateMediaShareRequest": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "maxAccessCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "allowPlayback": {
+            "type": "boolean"
+          },
+          "allowDownload": {
+            "type": "boolean"
+          },
+          "closeWhenConsumed": {
+            "type": "boolean"
           }
         }
       },
@@ -23499,6 +25427,20 @@
           }
         }
       },
+      "UpdateServerThemesRequest": {
+        "required": [
+          "themes"
+        ],
+        "type": "object",
+        "properties": {
+          "themes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomThemeDto"
+            }
+          }
+        }
+      },
       "UpdateSharedProfileRequest": {
         "type": "object",
         "properties": {
@@ -23537,6 +25479,21 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CapabilityOverrideDto"
+            }
+          }
+        }
+      },
+      "UpdateUserGuardiansRequest": {
+        "required": [
+          "guardianUserIds"
+        ],
+        "type": "object",
+        "properties": {
+          "guardianUserIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         }
@@ -23909,6 +25866,9 @@
           }
         }
       },
+      "VideoControlsLayout": {
+        "type": "integer"
+      },
       "VideoFileTrackDto": {
         "required": [
           "width",
@@ -24079,6 +26039,12 @@
           "outroSkipBehavior": {
             "$ref": "#/components/schemas/IntroSkipBehavior"
           },
+          "networkQuality": {
+            "$ref": "#/components/schemas/PlaybackQualityPreference"
+          },
+          "cellularQuality": {
+            "$ref": "#/components/schemas/PlaybackQualityPreference"
+          },
           "skipBackSeconds": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -24100,6 +26066,17 @@
               "null",
               "boolean"
             ]
+          },
+          "nextEpisodeBehavior": {
+            "$ref": "#/components/schemas/NextEpisodeBehavior"
+          },
+          "inactivityPromptAfterEpisodes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -24281,55 +26258,52 @@
   },
   "tags": [
     {
-      "name": "OpenSubsonic"
+      "name": "About"
     },
     {
-      "name": "Users"
+      "name": "Admin"
     },
     {
-      "name": "Tracks"
+      "name": "Authentication"
     },
     {
-      "name": "StreamSessions"
+      "name": "BackgroundTasks"
     },
     {
-      "name": "Stats"
+      "name": "Collections"
     },
     {
-      "name": "SharedProfiles"
+      "name": "Connect"
     },
     {
-      "name": "Setup"
+      "name": "Devices"
     },
     {
-      "name": "Server"
+      "name": "Diagnostics"
     },
     {
-      "name": "Search"
+      "name": "Downloads"
     },
     {
-      "name": "Scrobbling"
+      "name": "DynamicPlaylists"
     },
     {
-      "name": "Reviews"
+      "name": "Federation"
     },
     {
-      "name": "Restrictions"
+      "name": "FileSystem"
     },
     {
-      "name": "Playlists"
+      "name": "Home"
     },
     {
-      "name": "Persons"
+      "name": "IndexedFiles"
     },
     {
-      "name": "Notifications"
+      "name": "Libraries"
     },
     {
-      "name": "Music"
-    },
-    {
-      "name": "MusicIntelligence"
+      "name": "Medias"
     },
     {
       "name": "Metadata"
@@ -24338,55 +26312,61 @@
       "name": "MetadataPictures"
     },
     {
-      "name": "Medias"
+      "name": "Music"
     },
     {
-      "name": "Libraries"
+      "name": "MusicIntelligence"
     },
     {
-      "name": "IndexedFiles"
+      "name": "Notifications"
     },
     {
-      "name": "Home"
+      "name": "OpenSubsonic"
     },
     {
-      "name": "FileSystem"
+      "name": "Persons"
     },
     {
-      "name": "Federation"
+      "name": "Playlists"
+    },
+    {
+      "name": "Restrictions"
+    },
+    {
+      "name": "Reviews"
+    },
+    {
+      "name": "Scrobbling"
+    },
+    {
+      "name": "Search"
+    },
+    {
+      "name": "Server"
+    },
+    {
+      "name": "Setup"
+    },
+    {
+      "name": "SharedProfiles"
+    },
+    {
+      "name": "Shares"
     },
     {
       "name": "Social"
     },
     {
-      "name": "DynamicPlaylists"
+      "name": "Stats"
     },
     {
-      "name": "Downloads"
+      "name": "StreamSessions"
     },
     {
-      "name": "Diagnostics"
+      "name": "Tracks"
     },
     {
-      "name": "Devices"
-    },
-    {
-      "name": "Connect"
-    },
-    {
-      "name": "Collections"
-    },
-    {
-      "name": "BackgroundTasks"
-    },
-    {
-      "name": "Authentication"
-    },
-    {
-      "name": "Admin"
-    },
-    {
-      "name": "About"
+      "name": "Users"
     }
   ]
 }

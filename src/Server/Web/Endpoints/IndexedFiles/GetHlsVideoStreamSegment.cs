@@ -16,6 +16,7 @@ public class GetHlsVideoStreamSegment : IEndpoint
                     [FromQuery] Guid streamSessionId,
                     [FromQuery] string? TranscodingVideoCodec,
                     [FromQuery] int? SubtitleBurnInStreamIndex,
+                    [FromQuery] string? Remux,
                     [FromServices] ISender sender, 
                     CancellationToken cancellationToken) =>
                 {
@@ -27,7 +28,8 @@ public class GetHlsVideoStreamSegment : IEndpoint
                         segmentIndex,
                         streamSessionId,
                         TranscodingVideoCodec,
-                        SubtitleBurnInStreamIndex), cancellationToken)).ToIResult();
+                        SubtitleBurnInStreamIndex,
+                        Remux == "1"), cancellationToken)).ToIResult();
                 })
             .RequireAuthorization(Policies.StreamAccess)
             .WithName(nameof(GetHlsVideoStreamSegment))

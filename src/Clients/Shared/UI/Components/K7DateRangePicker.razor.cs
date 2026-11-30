@@ -170,7 +170,6 @@ public partial class K7DateRangePicker : IAsyncDisposable
         catch (Exception ex) when (ex is JSException or InvalidOperationException)
         {
         }
-        StateHasChanged();
     }
 
     private void OnLayerClosed()

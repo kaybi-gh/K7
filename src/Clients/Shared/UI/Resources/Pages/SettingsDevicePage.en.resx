@@ -45,4 +45,29 @@
   <data name="ClearAllPreferencesTitle" xml:space="preserve"><value>Clear this device's settings</value></data>
   <data name="ClearAllPreferencesMessage" xml:space="preserve"><value>Clear settings stored on this device (player, sidebar, downloads, filters)? The server URL and your sign-in stay in place. The app will reload.</value></data>
   <data name="ClearPreferencesSuccess" xml:space="preserve"><value>Local customizations cleared.</value></data>
+  <data name="ChangeServer" xml:space="preserve"><value>Change server</value></data>
+  <data name="InfoDescription" xml:space="preserve"><value>Form factor, HDR, and codecs this device can play</value></data>
+  <data name="LocalDescription" xml:space="preserve"><value>Server address and settings stored on this device</value></data>
+  <data name="TroubleshootingDescription" xml:space="preserve"><value>Send an anonymized report from this device</value></data>
+  <data name="MeasurementsDescription" xml:space="preserve"><value>Page and server call timings</value></data>
+  <data name="TroubleshootingSection" xml:space="preserve"><value>Troubleshooting</value></data>
+  <data name="PrivacyLead" xml:space="preserve"><value>This report contains no personal data.</value></data>
+  <data name="PrivacyBody" xml:space="preserve"><value>It describes this device: version, language, screen, playback settings, and logs. Addresses, secrets, and your folder paths are removed. If you add playbacks, they only include technical details, with no title and no file name. Your name and the server information are not included.</value></data>
+  <data name="IncludePlayback" xml:space="preserve"><value>Include the last 5 playbacks</value></data>
+  <data name="Download" xml:space="preserve"><value>Download</value></data>
+  <data name="DownloadHint" xml:space="preserve"><value>Saves a copy of this device here, without storing it on the server. Secrets, addresses, and personal paths are removed.</value></data>
+  <data name="Downloading" xml:space="preserve"><value>Downloading...</value></data>
+  <data name="Downloaded" xml:space="preserve"><value>Copy downloaded.</value></data>
+  <data name="DownloadFailed" xml:space="preserve"><value>The download failed.</value></data>
+  <data name="DownloadCopy" xml:space="preserve"><value>Download a copy when sending</value></data>
+  <data name="DownloadCopyHint" xml:space="preserve"><value>Along with the send, a copy of this device is saved here.</value></data>
+  <data name="Send" xml:space="preserve"><value>Send to the server</value></data>
+  <data name="SendHint" xml:space="preserve"><value>The report stays on this K7 server. It is not sent anywhere else.</value></data>
+  <data name="Sending" xml:space="preserve"><value>Sending...</value></data>
+  <data name="Sent" xml:space="preserve"><value>Report sent to this server.</value></data>
+  <data name="SentAndDownloaded" xml:space="preserve"><value>Report sent. Copy downloaded.</value></data>
+  <data name="SendFailed" xml:space="preserve"><value>The report could not be sent.</value></data>
+  <data name="PerfTraceSection" xml:space="preserve"><value>Measurements</value></data>
+  <data name="PerfTrace" xml:space="preserve"><value>Performance measurements on this device</value></data>
+  <data name="PerfTraceHint" xml:space="preserve"><value>Writes page, server call, and D-pad timings to the device logs. Turn this off once you are done measuring.</value></data>
 </root>

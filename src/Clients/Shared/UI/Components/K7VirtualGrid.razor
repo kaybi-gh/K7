@@ -33,7 +33,7 @@
     else if (ItemsProvider is not null && _containerWidth > 0)
     {
         <Virtualize ItemsProvider="ProvideRowsAsync" Context="row" ItemSize="_estimatedRowHeight"
-                    OverscanCount="OverscanCount" @ref="_virtualizeRef">
+                    ItemComparer="RowComparer" OverscanCount="OverscanCount" @ref="_virtualizeRef">
             <ItemContent>
                 <div class="k7-virtual-grid-row @(IsCompactGrid ? "k7-virtual-grid-row--compact" : "")"
                      data-grid-row="@GetRowIndex(row)"

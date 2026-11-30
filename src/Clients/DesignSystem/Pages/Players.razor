@@ -4,10 +4,13 @@
 @inject K7.Clients.DesignSystem.Services.DemoPlayerService DemoPlayer
 @inject K7.Clients.DesignSystem.Mocks.MockAudioPlayerService MockAudio
 @inject IJSRuntime JS
+@inject K7.Clients.Shared.Services.ThemeService ThemeService
+@using K7.Shared.Enums
+@using K7.Shared.Theming
 
 <PageTitle>Players - K7 Design System</PageTitle>
 
-<div class="ds-page">
+<div class="ds-page ds-page--wide">
     <header class="ds-page-header">
         <h1>Players</h1>
         <p class="ds-lead">
@@ -27,7 +30,7 @@
                     <K7Icon Name="@(isCurrent && MockAudio.PlaybackState == K7.Server.Domain.Enums.PlaybackState.Playing ? Phosphor.SpeakerHigh : Phosphor.MusicNote)"  IconSize="@K7IconSize.Sm" />
                     <div class="ds-track-info">
                         <span class="ds-track-title">@track.Title</span>
-                        <span class="ds-track-artist">@track.Artist — @track.AlbumTitle</span>
+                        <span class="ds-track-artist">@track.Artist - @track.AlbumTitle</span>
                     </div>
                     <span class="ds-track-duration">@TimeSpan.FromSeconds(track.Duration ?? 0).ToString(@"m\:ss")</span>
                 </div>
@@ -66,12 +69,43 @@
         </div>
     </section>
 
+    <section id="player-skins" class="ds-section">
+        <h2>Player skins</h2>
+        <p class="ds-description">Appearance settings of the players (Settings - Interface - Music player / Video player). They apply to the FullScreenMusicPlayer and to the controls of the VideoPlayer below: start a track or the video, then change a value.</p>
+        <div class="ds-preview ds-preview--column">
+            <K7SettingRow Label="Audio background">
+                <K7ButtonGroup TValue="AudioPlayerBackground" Options="_audioBackgrounds" Value="Skin.AudioBackground" ValueChanged="@(v => ChangeSkin(s => s.AudioBackground = v))" AriaLabel="Audio background" />
+            </K7SettingRow>
+            <K7SettingRow Label="Audio layout">
+                <K7ButtonGroup TValue="AudioPlayerLayout" Options="_audioLayouts" Value="Skin.AudioLayout" ValueChanged="@(v => ChangeSkin(s => s.AudioLayout = v))" AriaLabel="Audio layout" />
+            </K7SettingRow>
+            <K7SettingRow Label="Audio progress">
+                <K7ButtonGroup TValue="AudioSeekStyle" Options="_audioSeeks" Value="Skin.AudioSeek" ValueChanged="@(v => ChangeSkin(s => s.AudioSeek = v))" AriaLabel="Audio progress" />
+            </K7SettingRow>
+            <K7SettingRow Label="Audio cover">
+                <K7ButtonGroup TValue="AudioArtworkShape" Options="_audioArtworks" Value="Skin.AudioArtwork" ValueChanged="@(v => ChangeSkin(s => s.AudioArtwork = v))" AriaLabel="Audio cover" />
+            </K7SettingRow>
+            <K7SettingRow Label="Audio accent">
+                <K7ButtonGroup TValue="PlayerAccent" Options="_accents" Value="Skin.AudioAccent" ValueChanged="@(v => ChangeSkin(s => s.AudioAccent = v))" AriaLabel="Audio accent" />
+            </K7SettingRow>
+            <K7SettingRow Label="Video controls">
+                <K7ButtonGroup TValue="VideoControlsLayout" Options="_videoLayouts" Value="Skin.VideoControls" ValueChanged="@(v => ChangeSkin(s => s.VideoControls = v))" AriaLabel="Video controls" />
+            </K7SettingRow>
+            <K7SettingRow Label="Video center controls">
+                <K7Switch AriaLabel="Video center controls" Value="Skin.VideoCenterControls" ValueChanged="@(v => ChangeSkin(s => s.VideoCenterControls = v))" />
+            </K7SettingRow>
+            <K7SettingRow Label="Video accent">
+                <K7ButtonGroup TValue="PlayerAccent" Options="_accents" Value="Skin.VideoAccent" ValueChanged="@(v => ChangeSkin(s => s.VideoAccent = v))" AriaLabel="Video accent" />
+            </K7SettingRow>
+        </div>
+    </section>
+
     <section id="audio-player" class="ds-section">
         <h2>FullScreenMusicPlayer</h2>
         <p class="ds-description">Overlay <code>position:fixed; inset:0</code>. Cliquer sur la pochette dans le MiniMusicPlayer ou utiliser le bouton ci-dessous pour l'ouvrir.</p>
         @if (MockAudio.CurrentTrack is not null)
         {
-            <K7Button OnClick="() => MockAudio.ToggleFullScreen()" Variant="K7ButtonVariant.Outlined">
+            <K7Button OnClick="() => MockAudio.ToggleFullScreen()" Variant="outlined">
                 @(MockAudio.IsFullScreenVisible ? "Fermer le player" : "Ouvrir le player plein ecran")
             </K7Button>
         }
@@ -86,8 +120,8 @@
         <p class="ds-description">Video player via Video.js. Cliquer "Play" charge Big Buck Bunny - utiliser le bouton play de l'overlay K7 ou les controles Video.js pour lancer la lecture.</p>
         <div class="ds-preview ds-preview--block">
             <div style="display:flex;gap:var(--space-2);margin-bottom:var(--space-4)">
-                <K7Button OnClick="ShowVideoPlayer" Variant="K7ButtonVariant.Filled">Play Big Buck Bunny</K7Button>
-                <K7Button OnClick="HideVideoPlayer" Variant="K7ButtonVariant.Outlined">Hide</K7Button>
+                <K7Button OnClick="ShowVideoPlayer" Variant="filled">Play Big Buck Bunny</K7Button>
+                <K7Button OnClick="HideVideoPlayer" Variant="outlined">Hide</K7Button>
             </div>
             <VideoPlayer />
         </div>
@@ -120,11 +154,73 @@
                                 DemoStillUrl="https://picsum.photos/seed/episode/800/450"
                                 DemoCountdown="12" />
         </div>
+        <p class="ds-description"><code>DemoStillWatching</code> shows the inactivity prompt that replaces the countdown after several unattended episodes.</p>
+        <div class="ds-preview ds-preview--block" style="position:relative;min-height:320px;overflow:hidden">
+            <NextEpisodeOverlay DemoEpisode="@_demoNextEpisode"
+                                DemoStillUrl="https://picsum.photos/seed/episode/800/450"
+                                DemoStillWatching="true" />
+        </div>
+    </section>
+
+    <section id="playback-settings" class="ds-section">
+        <h2>PlaybackSettingsMenu</h2>
+        <p class="ds-description">Gear menu used by the video player and the remote panel: audio, subtitles, speed, aspect.</p>
+        <div class="ds-preview">
+            <PlaybackSettingsMenu />
+        </div>
+    </section>
+
+    <section id="remote-control" class="ds-section">
+        <h2>Remote control</h2>
+        <p class="ds-description"><code>RemoteControlPanel</code> is the screen that drives another device. <code>RemoteControlSeekClock</code> is its seek row, fed by the remote session.</p>
+        <div class="ds-preview ds-preview--block">
+            <div class="ds-remote-frame">
+                <RemoteControlPanel />
+            </div>
+            <RemoteControlSeekClock />
+        </div>
+    </section>
+
+    <section id="play-on-device" class="ds-section">
+        <h2>Play on device</h2>
+        <p class="ds-description"><code>MediaPlayOnDeviceButton</code> opens <code>PlayOnDevicePicker</code>. The catalog mock advertises one Cast device.</p>
+        <div class="ds-preview">
+            <MediaPlayOnDeviceButton />
+        </div>
+    </section>
+
+    <section id="sync-reactions" class="ds-section">
+        <h2>SyncPlayReactionPicker</h2>
+        <p class="ds-description">Emoji reactions sent to the current sync play group.</p>
+        <div class="ds-preview">
+            <SyncPlayReactionPicker />
+        </div>
     </section>
 
 </div>
 
 @code {
+    private static readonly IReadOnlyList<ButtonGroupOption<AudioPlayerBackground>> _audioBackgrounds =
+        [new(AudioPlayerBackground.Blur, "Blur"), new(AudioPlayerBackground.Gradient, "Gradient"), new(AudioPlayerBackground.Plain, "Plain")];
+    private static readonly IReadOnlyList<ButtonGroupOption<AudioPlayerLayout>> _audioLayouts =
+        [new(AudioPlayerLayout.Side, "Side"), new(AudioPlayerLayout.Centered, "Centered")];
+    private static readonly IReadOnlyList<ButtonGroupOption<AudioSeekStyle>> _audioSeeks =
+        [new(AudioSeekStyle.Waveform, "Waveform"), new(AudioSeekStyle.Bar, "Bar"), new(AudioSeekStyle.Ring, "Waveform ring"), new(AudioSeekStyle.PlainRing, "Ring")];
+    private static readonly IReadOnlyList<ButtonGroupOption<AudioArtworkShape>> _audioArtworks =
+        [new(AudioArtworkShape.Square, "Square"), new(AudioArtworkShape.Round, "Round")];
+    private static readonly IReadOnlyList<ButtonGroupOption<PlayerAccent>> _accents =
+        [new(PlayerAccent.Auto, "Auto"), new(PlayerAccent.Theme, "Theme")];
+    private static readonly IReadOnlyList<ButtonGroupOption<VideoControlsLayout>> _videoLayouts =
+        [new(VideoControlsLayout.Inline, "Inline"), new(VideoControlsLayout.Stacked, "Stacked")];
+
+    private AppearanceSettingsDto Skin => ThemeService.Settings;
+
+    private void ChangeSkin(Action<AppearanceSettingsDto> change)
+    {
+        change(ThemeService.Preferences.Default);
+        ThemeService.Update(ThemeService.Preferences);
+    }
+
     private readonly LiteSerieEpisodeDto _demoNextEpisode = new()
     {
         Id = Guid.NewGuid(),

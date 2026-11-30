@@ -43,6 +43,7 @@ public sealed class DemoPlayerService : IPlayerService
     public event Action<SubtitleFileTrackDto?>? SubtitleTrackChanged;
     public event Action? SubtitleTracksChanged;
     public event Action<VideoQualityOption?>? QualityChanged;
+    public event Action<VideoQualityOption?>? RenditionLockRequested;
     public event Action<AspectRatioMode>? AspectRatioModeChanged;
     public event Action? BackPressed;
     public event Action? PlaybackStartFailed;
@@ -56,6 +57,8 @@ public sealed class DemoPlayerService : IPlayerService
     public SubtitleFileTrackDto? SelectedSubtitleTrack => null;
     public IReadOnlyList<VideoQualityOption> AvailableQualities => [];
     public VideoQualityOption? SelectedQuality => null;
+    public bool HlsLadderReady => false;
+    public void NotifyHlsLadder(int variantCount) { }
 
     public bool IsVisible { get; private set; }
     public PlayerSource Source { get; set; } = new();
@@ -166,6 +169,10 @@ public sealed class DemoPlayerService : IPlayerService
 
         CurrentTime = Math.Max(0, positionSeconds);
         PlaybackState = state;
+    }
+
+    public void SetTranscodeAllowed(bool allowed)
+    {
     }
 
     public void ApplyVideoPlayerUxSettings(VideoPlayerSettingsDto settings)

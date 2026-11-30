@@ -1,0 +1,188 @@
+@page "/settings"
+
+<PageTitle>Settings - K7 Design System</PageTitle>
+
+<div class="ds-page ds-page--wide">
+    <header class="ds-page-header">
+        <h1>Settings</h1>
+        <p class="ds-lead">Rows, navigation, and the split shell used by personal settings and admin. The page is wide so the split can show both panes.</p>
+    </header>
+
+    <section id="k7-save-indicator" class="ds-section">
+        <h2>K7SaveIndicator</h2>
+        <p class="ds-description">State of a page that saves on change. <code>K7SettingsActionBar</code> with <code>AutoSave</code> hosts it in place of Save and Cancel.</p>
+        <div class="ds-preview">
+            <K7SaveIndicator State="SettingsSaveState.Saving" />
+            <K7SaveIndicator State="SettingsSaveState.Saved" />
+            <K7SaveIndicator State="SettingsSaveState.Failed" />
+        </div>
+        <div class="ds-preview ds-preview--column">
+            <K7SettingsActionBar AutoSave="true" SaveState="SettingsSaveState.Saved" />
+            <K7SettingsActionBar AutoSave="false" SaveState="SettingsSaveState.Failed" />
+        </div>
+    </section>
+
+    <section id="k7-entity-row" class="ds-section">
+        <h2>K7EntityRow and K7SheetAction</h2>
+        <p class="ds-description"><code>K7EntityRow</code> is one admin list line. <code>K7SheetAction</code> is an action inside the item sheet. <code>Checked</code> shows a selection mark when <code>OnClick</code> is set.</p>
+        <div class="ds-preview ds-preview--column">
+            <K7EntityRow Title="alice" Subtitle="alice@example.com" Href="/settings#k7-entity-row" Active="true">
+                <Leading><K7Avatar Size="sm" Letter="A" /></Leading>
+                <Trailing>
+                    <K7Chip Size="sm" Variant="filled" Color="primary">You</K7Chip>
+                    <K7Chip Size="sm" Color="default">Administrator</K7Chip>
+                </Trailing>
+            </K7EntityRow>
+            <K7EntityRow Title="bob" Subtitle="bob@example.com" Href="/settings#k7-entity-row" Dimmed="true">
+                <Leading><K7Avatar Size="sm" Letter="B" /></Leading>
+                <Trailing><K7Chip Size="sm" Color="default">Inactive</K7Chip></Trailing>
+            </K7EntityRow>
+            <K7EntityRow Title="carol" Subtitle="Selection mode" Checked="true" OnClick="@(() => { })">
+                <Leading><K7Avatar Size="sm" Letter="C" /></Leading>
+            </K7EntityRow>
+        </div>
+        <div class="ds-preview ds-preview--column">
+            <K7SheetAction Icon="@Phosphor.VideoCamera" Label="Library access" Badges="@(new[] { "1 blocked" })" />
+            <K7SheetAction Icon="@Phosphor.Shield" Label="Content restrictions" Badges="@(new[] { "Profile applied", "Age limit" })" />
+            <K7SheetAction Icon="@Phosphor.Trash" Label="Delete the account" Danger="true" />
+        </div>
+    </section>
+
+    <section id="k7-hint-link" class="ds-section">
+        <h2>K7HintLink</h2>
+        <p class="ds-description">Link inside a row hint so the control stays on the right.</p>
+        <div class="ds-preview ds-preview--column">
+            <K7SettingRow Label="Service token" Hint="Create or copy the token on the service settings page.">
+                <HintContent>
+                    <K7HintLink Label="Open the service settings" />
+                </HintContent>
+                <ChildContent>
+                    <K7TextField TValue="string" Type="password" />
+                </ChildContent>
+            </K7SettingRow>
+        </div>
+    </section>
+
+    <section id="k7-setting-row" class="ds-section">
+        <h2>K7SettingRow</h2>
+        <p class="ds-description">Label and hint on the left, a compact control on the right. <code>Stacked</code> puts the control under the label.</p>
+        <div class="ds-preview ds-preview--column">
+            <K7SettingRow Label="Seek bar thumbnails" Hint="Preview frames while scrubbing.">
+                <K7Switch AriaLabel="Seek bar thumbnails" @bind-Value="_settingRowSwitch" />
+            </K7SettingRow>
+            <K7SettingRow Label="Subtitle font">
+                <K7Select TValue="string" @bind-Value="_settingRowFont">
+                    <K7SelectItem Value="@("Default")" Text="Default">Default</K7SelectItem>
+                    <K7SelectItem Value="@("Serif")" Text="Serif">Serif</K7SelectItem>
+                </K7Select>
+            </K7SettingRow>
+            <K7SettingRow Label="When an episode ends" Hint="Applies when a next episode exists." Stacked="true">
+                <K7OptionList TValue="string" Options="_optionListOptions" AriaLabel="When an episode ends" @bind-Value="_optionListValue" />
+            </K7SettingRow>
+        </div>
+    </section>
+
+    <section id="k7-option-list" class="ds-section">
+        <h2>K7OptionList</h2>
+        <p class="ds-description">Every option stays visible. Prefer it over K7Select for short lists.</p>
+        <div class="ds-preview ds-preview--column">
+            <K7OptionList TValue="string" Options="_optionListOptions" AriaLabel="Next episode" @bind-Value="_optionListValue" />
+            <K7OptionList TValue="string" Options="_optionListOptions" AriaLabel="Disabled" Value="@("wait")" Disabled="true" />
+        </div>
+    </section>
+
+    <section id="k7-theme-picker" class="ds-section">
+        <h2>K7ThemePicker</h2>
+        <p class="ds-description">Each theme is drawn with its own colors. Themes are data, not CSS.</p>
+        <div class="ds-preview ds-preview--column">
+            <K7ThemePicker Themes="BuiltInThemes.All" AriaLabel="Theme" @bind-Value="_themePickerValue" />
+            <K7ThemePicker Themes="_themePickerShortList" AriaLabel="Disabled" Value="@BuiltInThemes.DefaultLightId" Disabled="true" />
+        </div>
+    </section>
+
+    <section id="k7-settings-split" class="ds-section">
+        <h2>K7SettingsSplit</h2>
+        <p class="ds-description">Index of <code>K7SettingsNavItem</code> plus one sub-page. Side by side when the window is at least 1100px. Narrower windows show the index, then the sub-page.</p>
+        <div class="ds-preview ds-preview--column">
+            <K7SettingsSplit IndexLabel="Video playback"
+                             DetailTitle="Next episode"
+                             BackHref="/settings#k7-settings-split"
+                             DetailOpen="true"
+                             ExtraTitle="Credits"
+                             SaveState="SettingsSaveState.Saved">
+                <Extra>
+                    <K7SettingRow Label="Skip credits" Hint="Jump to the next episode when the credits start.">
+                        <K7Switch AriaLabel="Skip credits" @bind-Value="_splitExtraSwitch" />
+                    </K7SettingRow>
+                </Extra>
+                <Footer>
+                    <K7Button Variant="outlined" Color="secondary">Reset to defaults</K7Button>
+                </Footer>
+                <Index>
+                    <K7SettingsNavItem Href="/settings#k7-settings-split" Icon="@Phosphor.Translate" Title="Default tracks" Description="Audio and subtitle languages picked when playback starts" />
+                    <K7SettingsNavItem Href="/settings#k7-settings-split" Icon="@Phosphor.Queue" Title="Next episode" Description="Episode auto-play and the still watching prompt" Active="true" />
+                    <K7SettingsNavItem Href="/settings#k7-settings-split" Icon="@Phosphor.ClosedCaptioning" Title="Subtitles" Description="Font, size, colors and shadow" />
+                </Index>
+                <Detail>
+                    <K7SettingRow Label="When an episode ends" Stacked="true">
+                        <K7OptionList TValue="string" Options="_optionListOptions" AriaLabel="When an episode ends" @bind-Value="_optionListValue" />
+                    </K7SettingRow>
+                    <K7SettingRow Label="Ask if you are still watching" Hint="After several episodes played in a row without any interaction.">
+                        <K7Select TValue="string" @bind-Value="_settingRowPrompt">
+                            <K7SelectItem Value="@("Never")" Text="Never">Never</K7SelectItem>
+                            <K7SelectItem Value="@("After 3 episodes")" Text="After 3 episodes">After 3 episodes</K7SelectItem>
+                        </K7Select>
+                    </K7SettingRow>
+                </Detail>
+            </K7SettingsSplit>
+        </div>
+    </section>
+
+    <section id="appearance-panel" class="ds-section">
+        <h2>AppearanceSettingsPanel</h2>
+        <p class="ds-description">The media-page section of Settings, Interface, Appearance. The other sections are Look, Music player, and Video player.</p>
+        <div class="ds-preview ds-preview--column">
+            <AppearanceSettingsPanel Section="AppearancePanelSection.MediaPages" />
+        </div>
+    </section>
+
+    <section id="custom-themes" class="ds-section">
+        <h2>CustomThemeList</h2>
+        <p class="ds-description">Create, import, export, and delete themes stored with appearance preferences.</p>
+        <div class="ds-preview ds-preview--column">
+            <CustomThemeList Themes="_customThemes" OnAdded="OnThemeAdded" OnEdited="OnThemeEdited" OnDeleted="OnThemeDeleted" />
+        </div>
+    </section>
+</div>
+
+@code {
+    private bool _settingRowSwitch = true;
+    private string? _settingRowFont = "Default";
+    private bool _splitExtraSwitch = true;
+    private string? _settingRowPrompt = "Never";
+    private string? _optionListValue = "countdown";
+    private string? _themePickerValue = BuiltInThemes.DefaultDarkId;
+    private readonly List<CustomThemeDto> _customThemes = [];
+
+    private void OnThemeAdded(CustomThemeDto theme) => _customThemes.Add(theme);
+
+    private void OnThemeEdited(CustomThemeDto theme)
+    {
+        var index = _customThemes.FindIndex(item => item.Id == theme.Id);
+        if (index >= 0)
+            _customThemes[index] = theme;
+    }
+
+    private void OnThemeDeleted(CustomThemeDto theme) =>
+        _customThemes.RemoveAll(item => item.Id == theme.Id);
+
+    private static readonly IReadOnlyList<ThemeDefinition> _themePickerShortList =
+        [BuiltInThemes.DefaultDark, BuiltInThemes.DefaultLight, BuiltInThemes.Paper];
+
+    private static readonly IReadOnlyList<ButtonGroupOption<string>> _optionListOptions =
+    [
+        new("countdown", "Play the next one after a countdown"),
+        new("wait", "Offer the next one without a countdown"),
+        new("close", "Close the player")
+    ];
+}

@@ -500,6 +500,11 @@ src/Clients/MAUI/libvlc/
 # flatpak-builder default state (build-flatpak.sh uses /tmp instead)
 .flatpak-builder/
 
+# Local Android release signing so maui profile startup can update an installed APK. Never commit.
+src/Clients/MAUI/AndroidSigning.props
+src/Clients/MAUI/*.nettrace
+src/Clients/MAUI/*.etlx
+
 # Coding agents
 .github/agents
 /.vscode/tasks.json

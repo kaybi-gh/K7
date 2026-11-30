@@ -372,7 +372,6 @@ public partial class CollectionDetailPage
         if (_collection is null) return;
 
         _evaluating = true;
-        StateHasChanged();
         try
         {
             await K7ServerService.EvaluateCollectionAsync(_collection.Id);
@@ -393,7 +392,6 @@ public partial class CollectionDetailPage
         finally
         {
             _evaluating = false;
-            StateHasChanged();
         }
     }
 

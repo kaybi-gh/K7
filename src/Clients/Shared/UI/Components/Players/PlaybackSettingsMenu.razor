@@ -135,7 +135,7 @@
                                 {
                                     <K7MenuItem @key="quality.Label" OnClick="@(() => OnQualitySelected(quality))"
                                                 Icon="@(PlayerService.SelectedQuality == quality ? "check-circle" : null)">
-                                        @quality.Label
+                                        @(quality.IsAuto ? L["QualityAuto"] : quality.Label)
                                     </K7MenuItem>
                                 }
                                 break;

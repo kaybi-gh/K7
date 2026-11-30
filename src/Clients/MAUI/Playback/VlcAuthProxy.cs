@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Text;
 using K7.Clients.Shared.Helpers;
+using K7.Shared;
 
 namespace K7.Clients.MAUI.Playback;
 
@@ -1749,7 +1750,13 @@ internal sealed class VlcAuthProxy : IDisposable
             header.Append("Accept-Ranges: bytes\r\n");
         // The app:// WebView origin is never in anyone's allow list; <audio crossorigin> needs it.
         header.Append("Access-Control-Allow-Origin: *\r\n");
-        header.Append("Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges, Content-Type\r\n");
+        header.Append("Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges, Content-Type, ")
+            .Append(HlsPlaybackHintHeaders.SegmentWaitMs).Append(", ")
+            .Append(HlsPlaybackHintHeaders.TranscodeActive).Append(", ")
+            .Append(HlsPlaybackHintHeaders.Congestion).Append("\r\n");
+        AppendHintHeader(header, response, HlsPlaybackHintHeaders.SegmentWaitMs);
+        AppendHintHeader(header, response, HlsPlaybackHintHeaders.TranscodeActive);
+        AppendHintHeader(header, response, HlsPlaybackHintHeaders.Congestion);
         header.Append(keepAlive ? "Connection: keep-alive\r\n\r\n" : "Connection: close\r\n\r\n");
 
         var headerBytes = Encoding.ASCII.GetBytes(header.ToString());
@@ -1764,5 +1771,16 @@ internal sealed class VlcAuthProxy : IDisposable
             await body.CopyToAsync(client, cancellationToken).ConfigureAwait(false);
 
         await client.FlushAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static void AppendHintHeader(StringBuilder header, HttpResponseMessage response, string name)
+    {
+        if (!response.Headers.TryGetValues(name, out var values)
+            && !response.Content.Headers.TryGetValues(name, out values))
+        {
+            return;
+        }
+
+        header.Append(name).Append(": ").Append(string.Join(",", values)).Append("\r\n");
     }
 }

@@ -37,6 +37,9 @@ public class TransparentBlazorWebViewHandler : BlazorWebViewHandler
         // Allow ambient theme songs (HTML5 Audio) without a fresh user gesture.
         // Navigation into a media page already counts as intentional interaction.
         platformView.Settings.MediaPlaybackRequiresUserGesture = false;
+        // The app document is served from https://0.0.0.1/, so a server configured as
+        // http://ip:port makes every <img>/<audio> URL mixed content, blocked by default.
+        platformView.Settings.MixedContentMode = global::Android.Webkit.MixedContentHandling.AlwaysAllow;
         // Restored WebView snapshots after process death leave a painted page
         // with no Blazor circuit (TV sleep/wake freeze on select-profile).
         platformView.SaveEnabled = false;
@@ -178,6 +181,18 @@ public class TransparentBlazorWebViewHandler : BlazorWebViewHandler
             settings.UserAgentString = string.IsNullOrWhiteSpace(currentUa)
                 ? TelevisionLayout.UserAgentMarker
                 : $"{currentUa} {TelevisionLayout.UserAgentMarker}";
+        }
+
+        // The WebView zooms text by the font size of the system and leaves boxes alone: on a
+        // TV set to a large font, icons got clipped and the mini player grew out of its bar.
+        // Text zoom is turned off and the factor goes to the page, which scales its root font
+        // size with it (tv-layout.js), so text and boxes grow together.
+        var fontScale = webView.Context?.Resources?.Configuration?.FontScale ?? 1f;
+        settings.TextZoom = 100;
+        var ua = settings.UserAgentString ?? string.Empty;
+        if (!ua.Contains(TelevisionLayout.TextScaleMarkerPrefix, System.StringComparison.Ordinal))
+        {
+            settings.UserAgentString = $"{ua} {TelevisionLayout.TextScaleMarker(fontScale)}";
         }
     }
 

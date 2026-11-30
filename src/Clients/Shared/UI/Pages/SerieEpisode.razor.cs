@@ -385,7 +385,7 @@ public partial class SerieEpisode : IAsyncDisposable
         {
             { x => x.Media, _episode }
         };
-        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Medium, FullWidth = true };
+        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Large, FullWidth = true };
         var dialog = await DialogService.ShowAsync<EditMetadataDialog>(S["EditMetadata"], parameters, options);
         var result = await dialog.Result;
 
@@ -394,7 +394,6 @@ public partial class SerieEpisode : IAsyncDisposable
             var media = await k7ServerService.GetMediaAsync(_episode.Id, bypassCache: true);
             _episode = media as SerieEpisodeDto;
             UpdateStillFromEpisode(DateTimeOffset.UtcNow);
-            StateHasChanged();
         }
     }
 
@@ -406,7 +405,7 @@ public partial class SerieEpisode : IAsyncDisposable
             { x => x.Media, _episode },
             { x => x.OnReIdentifyFile, EventCallback.Factory.Create<Guid>(this, OpenFileReIdentifyDialogAsync) }
         };
-        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Medium, FullWidth = true };
+        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Large, FullWidth = true };
         await DialogService.ShowAsync<IndexedFilesDialog>(S["IndexedVersions"], parameters, options);
     }
 
@@ -621,7 +620,6 @@ public partial class SerieEpisode : IAsyncDisposable
             .Where(e => e.EpisodeNumber != EpisodeNumber)
             .Where(SeriePlaybackHelper.IsPlayable)
             .ToList();
-        StateHasChanged();
     }
 
     private async Task OpenReviewDialogAsync()

@@ -62,7 +62,6 @@ public partial class AdminTranscodingPanel
     {
         _testing = true;
         _testResult = null;
-        StateHasChanged();
 
         try
         {
@@ -76,6 +75,5 @@ public partial class AdminTranscodingPanel
         }
 
         _testing = false;
-        StateHasChanged();
     }
 }

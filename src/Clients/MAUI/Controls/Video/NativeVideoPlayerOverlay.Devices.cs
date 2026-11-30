@@ -114,7 +114,17 @@ public sealed partial class NativeVideoPlayerOverlay
         _castFocusIndex = -1;
 
         var castDevices = _castService?.DiscoveredDevices ?? [];
-        if (_castService?.IsAvailable == true)
+        if (_castService?.IsLocalNetworkDenied == true)
+        {
+            _deviceList.Children.Add(new Label
+            {
+                Text = NativeStrings.LocalNetworkDenied,
+                TextColor = Colors.White,
+                FontSize = 14,
+                Padding = new Thickness(12, 10)
+            });
+        }
+        else if (_castService?.IsAvailable == true)
         {
             _deviceList.Children.Add(CreateSectionHeader(NativeStrings.Chromecast));
             if (castDevices.Count > 0)
