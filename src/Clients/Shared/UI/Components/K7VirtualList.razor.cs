@@ -172,6 +172,16 @@ public partial class K7VirtualList<TItem> : IAsyncDisposable
         _module = null;
     }
 
+    private static readonly IndexComparer _indexComparer = new();
+
+    private sealed class IndexComparer : IEqualityComparer<IndexedListItem>
+    {
+        public bool Equals(IndexedListItem? x, IndexedListItem? y) =>
+            x is not null && y is not null && x.Index == y.Index;
+
+        public int GetHashCode(IndexedListItem obj) => obj.Index;
+    }
+
     private sealed record IndexedListItem(TItem Item, int Index)
     {
         public bool IsAlternate => Index % 2 == 1;

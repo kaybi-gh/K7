@@ -27,6 +27,7 @@
   <data name="SubtitleTypeForced" xml:space="preserve"><value>Forced</value></data>
   <data name="SubtitleTypeHearingImpaired" xml:space="preserve"><value>SDH</value></data>
   <data name="Quality" xml:space="preserve"><value>Quality</value></data>
+  <data name="QualityAuto" xml:space="preserve"><value>Auto</value></data>
   <data name="Speed" xml:space="preserve"><value>Speed</value></data>
   <data name="SpeedNormal" xml:space="preserve"><value>Normal</value></data>
   <data name="AspectRatio" xml:space="preserve"><value>Aspect Ratio</value></data>

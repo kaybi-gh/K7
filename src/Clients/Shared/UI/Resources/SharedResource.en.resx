@@ -164,7 +164,7 @@
   <data name="Back" xml:space="preserve"><value>Back</value></data>
   <data name="GoToArtist" xml:space="preserve"><value>Go to artist</value></data>
   <data name="GoToAlbum" xml:space="preserve"><value>Go to album</value></data>
-  <data name="AddToPlaylist" xml:space="preserve"><value>Add to playlist...</value></data>
+  <data name="AddToPlaylist" xml:space="preserve"><value>Add to playlist</value></data>
   <data name="PlayingOn" xml:space="preserve"><value>Playing on {0}</value></data>
   <data name="ResumeHere" xml:space="preserve"><value>Resume here</value></data>
   <data name="LeaveRemoteControl" xml:space="preserve"><value>Leave remote control</value></data>
@@ -193,4 +193,11 @@
   <data name="Outro" xml:space="preserve"><value>Outro</value></data>
   <data name="TrailerOpenFailed" xml:space="preserve"><value>Could not open the trailer</value></data>
   <data name="LinuxLibVlcUnavailable" xml:space="preserve"><value>LibVLC 4 not found: playing through HLS transcode. Install VLC 4 for Direct Play.</value></data>
+  <data name="AutoSaveSaving" xml:space="preserve"><value>Saving...</value></data>
+  <data name="AutoSaveSaved" xml:space="preserve"><value>Saved</value></data>
+  <data name="AutoSaveFailed" xml:space="preserve"><value>Not saved</value></data>
+  <data name="SkipBack" xml:space="preserve"><value>Skip back</value></data>
+  <data name="SkipForward" xml:space="preserve"><value>Skip forward</value></data>
+  <data name="ShowMore" xml:space="preserve"><value>Show more</value></data>
+  <data name="ShowLess" xml:space="preserve"><value>Show less</value></data>
 </root>

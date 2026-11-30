@@ -25,7 +25,9 @@ public partial class SyncPlayJoin : IDisposable
         SyncPlay.GroupUpdated += OnGroupJoined;
         SyncPlay.ErrorReceived += OnError;
 
+#pragma warning disable BL0013 // One-shot gate for guest vs signed-in join, not a live auth view.
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+#pragma warning restore BL0013
         var isAuthenticated = authState.User.Identity?.IsAuthenticated == true;
 
         if (isAuthenticated)

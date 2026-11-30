@@ -16,7 +16,7 @@ public class LinuxProtocolCallbackTests
     public void TryGetCommandLineCallback_ShouldReturnFirstK7Uri_WhenPresent()
     {
         var callback = LinuxProtocolCallback.TryGetCommandLineCallback(
-            ["/opt/k7/K7.Clients.MAUI", "--verbose", "k7://callback/login?code=abc&state=x"]);
+            (string[])["/opt/k7/K7.Clients.MAUI", "--verbose", "k7://callback/login?code=abc&state=x"]);
 
         callback.Should().Be(new Uri("k7://callback/login?code=abc&state=x"));
     }
@@ -24,7 +24,7 @@ public class LinuxProtocolCallbackTests
     [Test]
     public void TryGetCommandLineCallback_ShouldReturnNull_WhenNoK7Uri()
     {
-        LinuxProtocolCallback.TryGetCommandLineCallback(["/opt/k7/K7.Clients.MAUI", "https://k7.example.com"])
+        LinuxProtocolCallback.TryGetCommandLineCallback((string[])["/opt/k7/K7.Clients.MAUI", "https://k7.example.com"])
             .Should().BeNull();
     }
 

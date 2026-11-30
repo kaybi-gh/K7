@@ -458,6 +458,17 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
     private static object CellKey(TItem item) =>
         item is UnloadedBrowseItem unloaded ? unloaded.SlotIndex : item!;
 
+    private static readonly RowIndexComparer RowComparer = new();
+
+    private sealed class RowIndexComparer : IEqualityComparer<List<TItem>>
+    {
+        public bool Equals(List<TItem>? x, List<TItem>? y) =>
+            x is IndexedRow left && y is IndexedRow right && left.RowIndex == right.RowIndex;
+
+        public int GetHashCode(List<TItem> obj) =>
+            obj is IndexedRow indexed ? indexed.RowIndex : 0;
+    }
+
     private sealed class IndexedRow : List<TItem>
     {
         public int RowIndex { get; }

@@ -1,4 +1,5 @@
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Services;
 using K7.Clients.Web.Services;
 using K7.Server.Domain.Enums;
 using K7.Shared;
@@ -32,7 +33,9 @@ public class PlayerServicePlaybackRecoveryTests
         _sut = new PlayerService(
             _streamUri,
             _storage,
-            Substitute.For<IUserPreferencesService>());
+            Substitute.For<IUserPreferencesService>(),
+            Substitute.For<IConnectivityService>(),
+            Substitute.For<IFeatureAccessService>());
     }
 
     [Test]

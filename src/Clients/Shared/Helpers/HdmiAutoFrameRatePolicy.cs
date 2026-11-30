@@ -33,20 +33,18 @@ public static class HdmiAutoFrameRatePolicy
     };
 
     /// <summary>
-    /// Amlogic (Nokia) defaults to off: 24 Hz HDMI on that HAL can hitch more than
-    /// 23.976 on 59.94. Other Android TV keeps SCALE_ON_DEVICE (previous K7 behavior).
+    /// Off on every device. 24 Hz HDMI switches hitch on several HALs, and a stored
+    /// choice (device or tv) is still honored by <see cref="Resolve"/>.
     /// </summary>
     public static HdmiAutoFrameRateMode DefaultForDevice(
         bool isTelevision,
         string? manufacturer,
         string? model)
     {
-        if (AndroidExoPlaybackPolicy.IsAmlogicDevice(manufacturer, model))
-            return HdmiAutoFrameRateMode.Disabled;
-
-        return isTelevision
-            ? HdmiAutoFrameRateMode.ScaleOnDevice
-            : HdmiAutoFrameRateMode.Disabled;
+        _ = isTelevision;
+        _ = manufacturer;
+        _ = model;
+        return HdmiAutoFrameRateMode.Disabled;
     }
 
     public static HdmiAutoFrameRateMode Resolve(

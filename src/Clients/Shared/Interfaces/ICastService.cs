@@ -3,6 +3,7 @@ namespace K7.Clients.Shared.Interfaces;
 public interface ICastService
 {
     bool IsAvailable { get; }
+    bool IsLocalNetworkDenied { get; }
     bool IsCasting { get; }
     IReadOnlyList<CastDeviceInfo> DiscoveredDevices { get; }
 

@@ -397,8 +397,13 @@ public sealed class NativePlaybackSettingsPanel : Border
     {
         foreach (var quality in _player.AvailableQualities)
         {
-            var selected = _player.SelectedQuality?.Label == quality.Label;
-            AddSelectRow(quality.Label, selected, () => _ = _player.ChangeQualityAsync(quality));
+            var selected = _player.SelectedQuality?.Label == quality.Label
+                && _player.SelectedQuality?.IsAuto == quality.IsAuto
+                && _player.SelectedQuality?.IsOriginal == quality.IsOriginal;
+            AddSelectRow(
+                quality.IsAuto ? NativeStrings.QualityAuto : quality.Label,
+                selected,
+                () => _ = _player.ChangeQualityAsync(quality));
         }
     }
 

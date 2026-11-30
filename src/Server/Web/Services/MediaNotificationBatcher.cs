@@ -1,15 +1,12 @@
 using System.Collections.Concurrent;
-using K7.Server.Web.Endpoints.Hubs;
 using K7.Shared.Dtos.Notifications;
-using K7.Shared.Interfaces;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
 
 namespace K7.Server.Web.Services;
 
 internal sealed class MediaNotificationBatcher : IAsyncDisposable
 {
-    private readonly IHubContext<K7Hub, IK7HubClient> _hubContext;
+    private readonly LibraryEventSender _sender;
     private readonly ILogger<MediaNotificationBatcher> _logger;
     private readonly ConcurrentQueue<MediaBatchItem> _queue = new();
     private readonly Timer _idleTimer;
@@ -19,9 +16,9 @@ internal sealed class MediaNotificationBatcher : IAsyncDisposable
     private static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan MaxWaitTimeout = TimeSpan.FromSeconds(30);
 
-    public MediaNotificationBatcher(IHubContext<K7Hub, IK7HubClient> hubContext, ILogger<MediaNotificationBatcher> logger)
+    public MediaNotificationBatcher(LibraryEventSender sender, ILogger<MediaNotificationBatcher> logger)
     {
-        _hubContext = hubContext;
+        _sender = sender;
         _logger = logger;
         _idleTimer = new Timer(OnIdleTimeout, null, Timeout.Infinite, Timeout.Infinite);
         _maxWaitTimer = new Timer(OnMaxWaitTimeout, null, Timeout.Infinite, Timeout.Infinite);
@@ -66,7 +63,7 @@ internal sealed class MediaNotificationBatcher : IAsyncDisposable
             _maxWaitTimer.Change(Timeout.Infinite, Timeout.Infinite);
 
             _logger.LogDebug("Flushing {Count} batched media notifications", items.Count);
-            await _hubContext.Clients.All.ReceiveMediaBatchAdded(items);
+            await _sender.SendBatchAsync(items, CancellationToken.None);
 
             if (!_queue.IsEmpty)
             {

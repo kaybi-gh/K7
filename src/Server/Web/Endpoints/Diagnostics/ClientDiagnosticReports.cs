@@ -1,0 +1,104 @@
+using System.Net.Mime;
+using K7.Server.Application.Features.DiagnosticReports;
+using K7.Server.Application.Features.DiagnosticReports.Commands.DeleteClientDiagnosticReport;
+using K7.Server.Application.Features.DiagnosticReports.Commands.SubmitClientDiagnosticReport;
+using K7.Server.Application.Features.DiagnosticReports.Queries.DownloadClientDiagnosticReport;
+using K7.Server.Application.Features.DiagnosticReports.Queries.DownloadServerDiagnosticReport;
+using K7.Server.Application.Features.DiagnosticReports.Queries.GetDiagnosticRedactionKey;
+using K7.Server.Application.Features.DiagnosticReports.Queries.ListClientDiagnosticReports;
+using K7.Server.Domain.Constants;
+using K7.Server.Web.Infrastructure;
+using K7.Shared.Dtos.Diagnostics;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace K7.Server.Web.Endpoints.Diagnostics;
+
+public class ClientDiagnosticReports : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/diagnostics/redaction-key", async (
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var key = await sender.Send(new GetDiagnosticRedactionKeyQuery(), cancellationToken);
+            return Results.Ok(new { key });
+        })
+        .RequireAuthorization()
+        .WithName("GetDiagnosticRedactionKey")
+        .WithTags(groupName);
+
+        endpointRouteBuilder.MapPost("/api/diagnostics/client-reports", async (
+            [FromBody] ClientDiagnosticReportPayload payload,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var file = await sender.Send(new SubmitClientDiagnosticReportCommand(payload), cancellationToken);
+            return Results.File(file.Bytes, MediaTypeNames.Application.Zip, file.FileName);
+        })
+        .RequireAuthorization()
+        .RequireRateLimiting(RateLimitingExtensions.DiagnosticReportPolicy)
+        .AddEndpointFilter(LimitBody)
+        .WithName(type.Name)
+        .WithTags(groupName);
+
+        endpointRouteBuilder.MapGet("/api/diagnostics/client-reports", async (
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            return await sender.Send(new ListClientDiagnosticReportsQuery(), cancellationToken);
+        })
+        .RequireAuthorization(Policies.AdminOnly)
+        .WithName("ListClientDiagnosticReports")
+        .WithTags(groupName);
+
+        endpointRouteBuilder.MapGet("/api/diagnostics/client-reports/{id:guid}", async (
+            Guid id,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var file = await sender.Send(new DownloadClientDiagnosticReportQuery(id), cancellationToken);
+            return Results.File(file.Bytes, MediaTypeNames.Application.Zip, file.FileName);
+        })
+        .RequireAuthorization()
+        .WithName("DownloadClientDiagnosticReport")
+        .WithTags(groupName);
+
+        endpointRouteBuilder.MapDelete("/api/diagnostics/client-reports/{id:guid}", async (
+            Guid id,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            await sender.Send(new DeleteClientDiagnosticReportCommand(id), cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization()
+        .WithName("DeleteClientDiagnosticReport")
+        .WithTags(groupName);
+
+        endpointRouteBuilder.MapGet("/api/admin/reports/server", async (
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var file = await sender.Send(new DownloadServerDiagnosticReportQuery(), cancellationToken);
+            return Results.File(file.Bytes, MediaTypeNames.Application.Zip, file.FileName);
+        })
+        .RequireAuthorization(Policies.AdminOnly)
+        .WithName("DownloadServerDiagnosticReport")
+        .WithTags(groupName);
+    }
+
+    private static async ValueTask<object?> LimitBody(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        var feature = context.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>();
+        if (feature is { IsReadOnly: false })
+            feature.MaxRequestBodySize = DiagnosticReportService.MaxArchiveBytes + (512 * 1024);
+
+        return await next(context);
+    }
+}

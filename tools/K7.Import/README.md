@@ -136,7 +136,7 @@ Same CLI flags as the native binary. Back up the database first (see below).
 dotnet build tools/K7.Import/K7.Import.csproj -c Release
 ```
 
-The executable is at `tools/K7.Import/bin/Release/net10.0/k7-import`.
+The executable is at `tools/K7.Import/bin/Release/net11.0/k7-import`.
 
 ## Usage
 

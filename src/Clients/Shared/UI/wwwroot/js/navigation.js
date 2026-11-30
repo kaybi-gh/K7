@@ -575,24 +575,31 @@ var SpatialNav = (function () {
         var rootRect = root.getBoundingClientRect();
         var cardRect = measureEl.getBoundingClientRect();
 
-        var overflowBottom = cardRect.bottom - rootRect.bottom;
-        var overflowTop = rootRect.top - cardRect.top;
+        // A hero <-> below scroll may still be animating: measure the card where it will be
+        // once that scroll lands, and aim from there. Measuring mid-flight would replace the
+        // running animation with a jump to a wrong position.
+        var pendingTop = window.K7.TvDetailScroll.pendingTop(root);
+        var baseTop = pendingTop === null ? root.scrollTop : pendingTop;
+        var shift = baseTop - root.scrollTop;
+
+        var overflowBottom = cardRect.bottom - shift - rootRect.bottom;
+        var overflowTop = rootRect.top - (cardRect.top - shift);
 
         // While focused in the below zone, never scroll back into the hero.
         var minScroll = 0;
         if (el.closest('[data-tv-scroll-zone="below"]')) {
             var mainZone = root.querySelector('[data-tv-scroll-zone="main"]');
-            if (mainZone) minScroll = mainZone.offsetHeight;
+            if (mainZone) minScroll = window.K7.TvDetailScroll.belowOffset(root, mainZone);
         }
 
         if (overflowBottom > -margin) {
-            root.scrollBy({ top: overflowBottom + margin, behavior: 'smooth' });
+            root.scrollTo({ top: baseTop + overflowBottom + margin, behavior: 'smooth' });
         } else if (overflowTop > -margin) {
             var delta = -(overflowTop + margin);
-            var nextTop = root.scrollTop + delta;
-            if (nextTop < minScroll) delta = minScroll - root.scrollTop;
+            var nextTop = baseTop + delta;
+            if (nextTop < minScroll) delta = minScroll - baseTop;
             if (delta !== 0) {
-                root.scrollBy({ top: delta, behavior: 'smooth' });
+                root.scrollTo({ top: baseTop + delta, behavior: 'smooth' });
             }
         }
     }
@@ -617,10 +624,28 @@ var SpatialNav = (function () {
         var allItems = Array.from(carousel.querySelectorAll('[data-carousel-item]')).filter(function (item) {
             if (item.hasAttribute('data-carousel-loop-back') && !item.classList.contains('visible'))
                 return false;
+            // A grid limited to its first lines hides the cards after them.
+            if (item.hasAttribute('data-grid-hidden'))
+                return false;
             return true;
         });
         var currentIdx = allItems.indexOf(currentItem);
         if (currentIdx === -1) return false;
+
+        // Edit actions sit in one slide (move, hide, remove). Left and right
+        // must visit each button before the carousel jumps to the next card.
+        var actionRow = active.closest('.select-profile-edit-actions');
+        if (actionRow && currentItem.contains(actionRow)) {
+            var buttons = editActionButtons(actionRow);
+            var buttonIdx = buttons.indexOf(active);
+            if (buttonIdx >= 0) {
+                var step = direction === 'ArrowRight' ? buttonIdx + 1 : buttonIdx - 1;
+                if (step >= 0 && step < buttons.length) {
+                    buttons[step].focus({ preventScroll: true });
+                    return true;
+                }
+            }
+        }
 
         var targetIdx = direction === 'ArrowRight' ? currentIdx + 1 : currentIdx - 1;
         // At horizontal edges, stay on the current tile (do not let spatial nav escape
@@ -629,6 +654,15 @@ var SpatialNav = (function () {
 
         var targetItem = allItems[targetIdx];
         var target = targetItem.matches(FOCUSABLE) ? targetItem : targetItem.querySelector(FOCUSABLE);
+        if (actionRow) {
+            var targetRow = targetItem.querySelector('.select-profile-edit-actions');
+            var targetButtons = targetRow ? editActionButtons(targetRow) : [];
+            if (targetButtons.length) {
+                target = direction === 'ArrowRight'
+                    ? targetButtons[0]
+                    : targetButtons[targetButtons.length - 1];
+            }
+        }
         if (!target) return false;
 
         if (carousel.__embla) {
@@ -646,6 +680,12 @@ var SpatialNav = (function () {
             setTimeout(function () { _carouselNavHandled = false; }, 50);
         }, 10);
         return true;
+    }
+
+    function editActionButtons(row) {
+        return Array.from(row.querySelectorAll(FOCUSABLE)).filter(function (el) {
+            return !el.disabled;
+        });
     }
 
     // Editing Mode
@@ -1130,6 +1170,15 @@ var SpatialNav = (function () {
             perfNote('select ' + phase + ' held=' + heldMs + ' active=' + perfDescribe(document.activeElement)
                 + ' snapshot=' + perfDescribe(_tvSelectSnapshotEl));
 
+        var authRoot = getStandaloneAuthRoot();
+        var authLayer = peekLayer();
+        var inAuthLayer = !!(authLayer && authLayer.el && _tvSelectSnapshotEl
+            && authLayer.el.contains(_tvSelectSnapshotEl));
+        if (authRoot && !inAuthLayer && _tvSelectSnapshotEl && _tvSelectSnapshotEl.isConnected
+            && !authRoot.contains(_tvSelectSnapshotEl)) {
+            _tvSelectSnapshotEl = null;
+        }
+
         if (phase === 'down') {
             // After TV standby, document.activeElement is often body. Focus a card
             // before the snapshot so the matching key-up can activate it.
@@ -1143,6 +1192,17 @@ var SpatialNav = (function () {
                 ? _tvSelectSnapshotEl
                 : document.activeElement)
             : document.activeElement;
+
+        var activeInLayer = !!(authLayer && authLayer.el && active && authLayer.el.contains(active));
+        if (authRoot && !activeInLayer && active && !authRoot.contains(active)) {
+            ensurePageFocus();
+            active = document.activeElement;
+            activeInLayer = !!(authLayer && authLayer.el && active && authLayer.el.contains(active));
+            if (!activeInLayer && (!active || !authRoot.contains(active))) {
+                _tvSelectSnapshotEl = null;
+                return;
+            }
+        }
 
 
         var openMenuEl = active && active.closest ? active.closest('.k7-menu-dropdown--open') : null;
@@ -2422,6 +2482,15 @@ var SpatialNav = (function () {
                     return inLayer[l];
             }
         }
+        var authRoot = getStandaloneAuthRoot();
+        if (authRoot) {
+            var authMatches = authRoot.querySelectorAll(selector);
+            for (var a = 0; a < authMatches.length; a++) {
+                if (!isInsideInactiveFeedHub(authMatches[a]))
+                    return authMatches[a];
+            }
+            return null;
+        }
         var roots = [
             document.querySelector('.app-main .page-viewport'),
             document.querySelector('.empty-layout'),
@@ -2445,6 +2514,12 @@ var SpatialNav = (function () {
 
     function isStandaloneAuthPage() {
         return /^\/(welcome|sign-in|sign-up|linkdevice|select-profile|select-user)(\/|$)/.test(window.location.pathname);
+    }
+
+    function getStandaloneAuthRoot() {
+        if (!isStandaloneAuthPage()) return null;
+        return document.querySelector('.empty-layout')
+            || document.querySelector('.select-profile-page');
     }
 
     function applyDomFocus(el) {
@@ -2491,6 +2566,8 @@ var SpatialNav = (function () {
     }
 
     function getPageFocusRoot() {
+        var authRoot = getStandaloneAuthRoot();
+        if (authRoot) return authRoot;
         return document.querySelector('[data-page-focus]')
             || document.querySelector('.app-main .page-viewport')
             || document.querySelector('.empty-layout')
@@ -2512,7 +2589,8 @@ var SpatialNav = (function () {
     }
 
     function getPageFocusTarget() {
-        var markers = document.querySelectorAll('[data-initial-focus]');
+        var authRoot = getStandaloneAuthRoot();
+        var markers = (authRoot || document).querySelectorAll('[data-initial-focus]');
         for (var i = 0; i < markers.length; i++) {
             var marker = markers[i];
             if (isInsideInactiveFeedHub(marker)) continue;
@@ -2730,7 +2808,10 @@ var SpatialNav = (function () {
         if (document.querySelector('[data-sn-editing]')) return;
         if (!shouldRefocusPage(document.activeElement)) return;
 
-        if (restoreLastPageContentFocus()) {
+        if (isStandaloneAuthPage()) {
+            _lastPageContentFocus = null;
+            _lastPageContentFocusId = null;
+        } else if (restoreLastPageContentFocus()) {
             markPageFocusSettled();
             return;
         }
@@ -2898,6 +2979,12 @@ var SpatialNav = (function () {
                 navigableFilter: function (el) {
                     var layer = peekLayer();
                     if (layer && layer.el && !layer.el.contains(el)) return false;
+                    // select-profile can stay painted over a page that was not unmounted
+                    // after a TV activity recreate. Do not move onto that page.
+                    if (!layer) {
+                        var authRoot = getStandaloneAuthRoot();
+                        if (authRoot && !authRoot.contains(el)) return false;
+                    }
                     if (isInsideInactiveFeedHub(el)) return false;
                     if (isInClosedDetailsContent(el)) return false;
                     return window.getComputedStyle(el).visibility !== 'hidden';
@@ -3092,6 +3179,33 @@ var SpatialNav = (function () {
         document.addEventListener('contextmenu', function (e) {
             var target = e.target;
             if (!target || !target.closest) return;
+
+            // An open menu covers the page with its backdrop, which would swallow the right
+            // click. Hand it to the element underneath, so a second right click opens that
+            // element's menu; when nothing underneath has one, it just closes the open menu.
+            if (target.classList && target.classList.contains('k7-backdrop')
+                && document.querySelector('.k7-menu-dropdown--open')) {
+                e.preventDefault();
+                e.stopPropagation();
+                var previousPointerEvents = target.style.pointerEvents;
+                target.style.pointerEvents = 'none';
+                var below = document.elementFromPoint(e.clientX, e.clientY);
+                target.style.pointerEvents = previousPointerEvents;
+
+                var handled = !!below && !below.dispatchEvent(new MouseEvent('contextmenu', {
+                    bubbles: true,
+                    cancelable: true,
+                    view: window,
+                    button: 2,
+                    clientX: e.clientX,
+                    clientY: e.clientY
+                }));
+                // The shared card menu swaps its content by itself; any other menu is closed.
+                var sharedMenuOpen = !!document.querySelector('.media-card-context-menu-host__menu.k7-menu--open');
+                if (!handled || !sharedMenuOpen) target.click();
+                return;
+            }
+
             if (target.closest('[data-longpress]')) {
                 e.preventDefault();
             }
@@ -3109,12 +3223,22 @@ var SpatialNav = (function () {
                 if (window.SpatialNavigation && SpatialNavigation.resume) SpatialNavigation.resume();
                 if (window.K7.reInitAndRestoreCarousels) K7.reInitAndRestoreCarousels();
                 if (window.SpatialNav && SpatialNav.refresh) SpatialNav.refresh();
+                var authRoot = getStandaloneAuthRoot();
+                if (authRoot) {
+                    _lastPageContentFocus = null;
+                    _lastPageContentFocusId = null;
+                    var outside = document.activeElement;
+                    if (outside && outside.blur && !authRoot.contains(outside)) {
+                        try { outside.blur(); } catch (exBlur) { }
+                    }
+                }
                 ensurePageFocus();
-                var initial = document.querySelector('[data-initial-focus]');
+                var scope = authRoot || document;
+                var initial = scope.querySelector('[data-initial-focus]');
                 if (initial && window.SpatialNav && SpatialNav.focusElement) {
                     SpatialNav.focusElement(initial);
                 } else if (window.SpatialNavigation && SpatialNavigation.focus) {
-                    var first = document.querySelector('.focusable');
+                    var first = scope.querySelector('.focusable');
                     if (first) SpatialNavigation.focus(first);
                 }
             } catch (e) { /* host resume best-effort */ }
@@ -4754,6 +4878,15 @@ K7.positionSelectDropdown = function (button, dropdown) {
 K7.TvDetailScroll = (function () {
     var _instances = new WeakMap();
 
+    // Scroll position that puts what follows the hero at the top of the view. The hero can
+    // have margins (banner style of media pages): its height alone would leave its edge in view.
+    function belowOffset(root, main) {
+        if (!root || !main) return 0;
+        var marginBottom = parseFloat(getComputedStyle(main).marginBottom) || 0;
+        return Math.max(0, Math.round(
+            main.getBoundingClientRect().bottom - root.getBoundingClientRect().top + root.scrollTop + marginBottom));
+    }
+
     function getZone(root, name) {
         return root.querySelector('[data-tv-scroll-zone="' + name + '"]');
     }
@@ -4764,9 +4897,39 @@ K7.TvDetailScroll = (function () {
     }
 
     function createHandlers(inst) {
+        // The smooth scroll between hero and below content is still running while focus moves
+        // (the focus handlers run a few milliseconds after the key). pendingTop is where it is
+        // heading: the handlers that pin the view (snap to below, clamp to the hero) leave it
+        // alone until it lands, otherwise the animation starts and is cut by a jump.
+        function clearPending() {
+            inst.pendingTop = null;
+            clearTimeout(inst.pendingTimer);
+        }
+
+        function smoothTo(top) {
+            var max = Math.max(0, inst.root.scrollHeight - inst.root.clientHeight);
+            top = Math.max(0, Math.min(top, max));
+            clearPending();
+            if (Math.abs(inst.root.scrollTop - top) > 1) {
+                inst.pendingTop = top;
+                // Safety net for a scroll that never lands (interrupted, no scrollend event).
+                inst.pendingTimer = setTimeout(clearPending, 1000);
+            }
+            inst.root.scrollTo({ top: top, behavior: 'smooth' });
+        }
+
+        function onScroll() {
+            if (inst.pendingTop !== null && Math.abs(inst.root.scrollTop - inst.pendingTop) <= 1) clearPending();
+        }
+
         function scrollToMain(instant) {
             inst.showingBelow = false;
-            inst.root.scrollTo({ top: 0, behavior: instant ? 'instant' : 'smooth' });
+            if (instant) {
+                clearPending();
+                inst.root.scrollTo({ top: 0, behavior: 'instant' });
+            } else {
+                smoothTo(0);
+            }
         }
 
         function scrollToBelow() {
@@ -4774,10 +4937,12 @@ K7.TvDetailScroll = (function () {
             var below = getZone(inst.root, 'below');
             if (!main || !below) return;
             inst.showingBelow = true;
-            inst.root.scrollTo({ top: main.offsetHeight, behavior: 'smooth' });
+            smoothTo(belowOffset(inst.root, main));
         }
 
         function clampMainView() {
+            // Already on its way back to the hero: let the animation finish.
+            if (inst.pendingTop === 0) return;
             if (!inst.showingBelow && inst.root.scrollTop !== 0) {
                 inst.root.scrollTop = 0;
             }
@@ -4802,11 +4967,13 @@ K7.TvDetailScroll = (function () {
             } else if (isInZone(e.target, 'below')) {
                 if (!inst.showingBelow) {
                     scrollToBelow();
-                } else {
-                    // Keep the below snap if a prior scroll nudge revealed the hero.
+                } else if (inst.pendingTop === null) {
+                    // Keep the below snap if a prior scroll nudge revealed the hero. Not while
+                    // the scroll to below is still animating: it is on its way there.
                     var main = getZone(inst.root, 'main');
-                    if (main && inst.root.scrollTop < main.offsetHeight - 8) {
-                        inst.root.scrollTop = main.offsetHeight;
+                    var belowTop = belowOffset(inst.root, main);
+                    if (main && inst.root.scrollTop < belowTop - 8) {
+                        inst.root.scrollTop = belowTop;
                     }
                 }
             } else if (isInZoneCarousel(e.target, 'episodes') || isInZoneCarousel(e.target, 'seasons')) {
@@ -4821,6 +4988,8 @@ K7.TvDetailScroll = (function () {
             }
         }
 
+        inst.onScroll = onScroll;
+        inst.clearPending = clearPending;
         inst.scrollToMain = scrollToMain;
         inst.scrollToBelow = scrollToBelow;
         inst.clampMainView = clampMainView;
@@ -4919,13 +5088,16 @@ K7.TvDetailScroll = (function () {
     }
 
     return {
+        belowOffset: belowOffset,
         init: function (root) {
             if (!isElement(root)) return false;
             K7.TvDetailScroll.dispose(root);
-            var inst = { root: root, showingBelow: false, lastHeroFocus: null, onFocusIn: null };
+            var inst = { root: root, showingBelow: false, lastHeroFocus: null, onFocusIn: null, pendingTop: null, pendingTimer: 0 };
             createHandlers(inst);
             root.scrollTop = 0;
             root.addEventListener('focusin', inst.onFocusIn, true);
+            root.addEventListener('scroll', inst.onScroll, { passive: true });
+            root.addEventListener('scrollend', inst.clearPending);
             _instances.set(root, inst);
             return true;
         },
@@ -4936,6 +5108,9 @@ K7.TvDetailScroll = (function () {
             if (inst.onFocusIn) {
                 inst.root.removeEventListener('focusin', inst.onFocusIn, true);
             }
+            inst.root.removeEventListener('scroll', inst.onScroll);
+            inst.root.removeEventListener('scrollend', inst.clearPending);
+            inst.clearPending();
             _instances.delete(root);
         },
         sync: function (root) {
@@ -4944,7 +5119,14 @@ K7.TvDetailScroll = (function () {
             if (!inst || inst.showingBelow) return;
             // Do not yank scroll back to the hero while the user is on mouse/touch.
             if (window.K7 && window.K7.isKeyboardNavMode && !window.K7.isKeyboardNavMode()) return;
+            // A render landing while the view animates back to the hero must not cut it.
+            if (inst.pendingTop === 0) return;
             inst.root.scrollTop = 0;
+        },
+        // Where a running hero <-> below scroll is heading, null when the view is at rest.
+        pendingTop: function (root) {
+            var inst = isElement(root) ? _instances.get(root) : null;
+            return inst ? inst.pendingTop : null;
         },
         hasInstance: function (root) {
             return isElement(root) && _instances.has(root);
