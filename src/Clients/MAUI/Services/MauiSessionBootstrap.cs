@@ -254,9 +254,17 @@ internal static class MauiSessionBootstrap
         var musicSessions = services.GetService<MusicSessionPersistenceService>();
         if (musicSessions is not null)
         {
+            // Device init can outlive a profile switch. Bind whoever is signed in now.
+            var rebound = await authProvider.GetAuthenticationStateAsync().WaitAsync(cancellationToken);
+            var reboundUserId = rebound.User.Identity?.IsAuthenticated == true
+                ? AuthIdentity.GetUserId(rebound.User)
+                : null;
+            if (reboundUserId is null)
+                return;
+
             // Queue restore raises IAudioPlayerService events: keep it on the main thread (the
             // Blazor dispatcher), like the interactive MainLayout path.
-            await MainThread.InvokeOnMainThreadAsync(() => musicSessions.BindAndRestoreAsync(userId, cancellationToken));
+            await MainThread.InvokeOnMainThreadAsync(() => musicSessions.BindAndRestoreAsync(reboundUserId, cancellationToken));
         }
 
         MauiStartupTrace.MarkRepeat("Headless-music-done");

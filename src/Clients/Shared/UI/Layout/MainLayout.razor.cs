@@ -44,6 +44,7 @@ public partial class MainLayout : IDisposable
     private ElementReference _reconnectAnimationContainer;
 
     private string? _sessionUserId;
+    private int _sessionBindVersion;
     private bool _showCustomNavBar;
     private bool _chromeReady;
     private MediaCardStyleContext? _cardStyles;
@@ -150,22 +151,28 @@ public partial class MainLayout : IDisposable
 
     private async Task EnsureUserSessionAsync()
     {
+        var version = ++_sessionBindVersion;
         try
         {
             var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            if (version != _sessionBindVersion)
+                return;
+
             var isAuth = authState.User.Identity?.IsAuthenticated == true;
-            var userId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-                         ?? authState.User.FindFirst("sub")?.Value;
+            var userId = AuthIdentity.GetUserId(authState.User);
 
             if (!isAuth || string.IsNullOrEmpty(userId))
             {
-                if (_sessionUserId is not null)
+                var hadUser = _sessionUserId is not null;
+                if (hadUser)
                     CustomNavStore.BindUser(null);
 
                 _sessionUserId = null;
                 _appearanceUserId = null;
                 _deviceCatalogPublished = false;
                 PlayerService.SetTranscodeAllowed(false);
+                if (hadUser && version == _sessionBindVersion)
+                    await MusicSessions.ReleaseAsync();
                 return;
             }
 
@@ -234,7 +241,31 @@ public partial class MainLayout : IDisposable
                     .FireAndForget(Logger, "Hub startup failed");
             }
 
-            await MusicSessions.BindAndRestoreAsync(userId);
+            if (version != _sessionBindVersion)
+                return;
+
+            var latest = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            if (version != _sessionBindVersion)
+                return;
+
+            var latestUserId = latest.User.Identity?.IsAuthenticated == true
+                ? AuthIdentity.GetUserId(latest.User)
+                : null;
+            if (string.IsNullOrEmpty(latestUserId))
+            {
+                var hadUser = _sessionUserId is not null;
+                if (hadUser)
+                    CustomNavStore.BindUser(null);
+
+                _sessionUserId = null;
+                _appearanceUserId = null;
+                _deviceCatalogPublished = false;
+                if (hadUser && version == _sessionBindVersion)
+                    await MusicSessions.ReleaseAsync();
+                return;
+            }
+
+            await MusicSessions.BindAndRestoreAsync(latestUserId);
         }
         catch (Exception ex)
         {
