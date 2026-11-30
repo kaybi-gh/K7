@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 
 namespace K7.Clients.MAUI.Services;
@@ -8,7 +9,17 @@ public class ConnectivityService : IConnectivityService
 
     public bool IsWifi => Connectivity.Current.ConnectionProfiles.Contains(ConnectionProfile.WiFi);
 
-    public bool IsCellular => Connectivity.Current.ConnectionProfiles.Contains(ConnectionProfile.Cellular);
+    public bool IsCellular
+    {
+        get
+        {
+            var profiles = Connectivity.Current.ConnectionProfiles.ToArray();
+            return PlaybackQualitySelector.UsesCellularQuality(
+                profiles.Contains(ConnectionProfile.Cellular),
+                profiles.Contains(ConnectionProfile.WiFi),
+                profiles.Contains(ConnectionProfile.Ethernet));
+        }
+    }
 
     public event Action<bool>? ConnectivityChanged;
 

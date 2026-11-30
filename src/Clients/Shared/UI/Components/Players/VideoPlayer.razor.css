@@ -75,26 +75,51 @@
     flex: 1;
 }
 
-.video-container.native-overlay {
-    /* Cover the detail page until MediaElement is Playing. Transparent too early shows the
-       Movie page through the HUD; leaving black after Playing covers TextureView (audio-only). */
-    background-color: #000;
-}
-
-body.native-player-playing .video-container.native-overlay {
-    background-color: transparent;
-}
-
-/* video.js's own video-js.min.css sets .video-js.vjs-fill to the same 100% width/height with
-   equal specificity; !important guarantees we win regardless of stylesheet load order. */
+/* video.js 10 player element fills the container. hlsjs-video uses display:contents
+   and paints an internal video. The placeholder <video> stays in the tree for Blazor. */
+.video-container ::deep .k7-video-player,
 .video-container ::deep .video-js {
+    position: absolute;
+    inset: 0;
     width: 100% !important;
     height: 100% !important;
     pointer-events: none;
     background: #000;
-    /* Keep the tech in the normal paint tree on Windows WebView2 (visibility tricks break frames). */
     visibility: visible !important;
     opacity: 1 !important;
+}
+
+.video-container ::deep .k7-media-container,
+.video-container ::deep .k7-video-player hlsjs-video,
+.video-container ::deep .k7-video-player .k7-media {
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.video-container ::deep .k7-text-track-display,
+.video-container ::deep .vjs-text-track-display {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: 8%;
+    box-sizing: border-box;
+    pointer-events: none;
+}
+
+.video-container ::deep .k7-text-track-display .vjs-text-track-cue,
+.video-container ::deep .vjs-text-track-display .vjs-text-track-cue {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    width: 100%;
+    text-align: center;
 }
 
 .video-container ::deep .vjs-error-display,

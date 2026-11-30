@@ -1,4 +1,5 @@
 using K7.Clients.Shared.Helpers;
+using K7.Clients.Shared.Services.Diagnostics;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Shared;
@@ -18,6 +19,7 @@ public partial class PlaybackSettingsMenu : IDisposable
     [Parameter] public string Class { get; set; } = "";
     [Parameter] public bool RemoteSession { get; set; }
     [Inject] private ILogger<PlaybackSettingsMenu> Logger { get; set; } = default!;
+    [Inject] private IClientDiagnosticLog DiagnosticLog { get; set; } = default!;
     [Inject] private ISpatialNavService SpatialNav { get; set; } = default!;
     [Inject] private IRemoteControlService Remote { get; set; } = default!;
 
@@ -403,6 +405,7 @@ public partial class PlaybackSettingsMenu : IDisposable
         if (PlayerService.SelectedQuality == quality)
             return;
 
+        PlaybackDiagnostic.Note(DiagnosticLog, "quality", PlayerService.Source, "quality=" + quality.Label);
         await PlayerService.ChangeQualityAsync(quality);
     }
 

@@ -147,6 +147,7 @@ public partial class BlazorPage : ContentPage
         if (AndroidStartupLottieOverlay.IsShown)
             SplashLogo.IsVisible = false;
 #elif LINUX
+        // No MediaElement: GTK has no toolkit handler. Direct Play is LibVLC, HLS is Video.js.
         // Skottie -> Gdk.MemoryTexture (splash.json MauiAsset next to the exe).
         var linuxSplashLottie = new Platforms.Linux.LinuxLottieView
         {
@@ -203,6 +204,7 @@ public partial class BlazorPage : ContentPage
         {
             if (attachToTree && !RootGrid.Children.Contains(_nativePlayer))
                 RootGrid.Children.Insert(0, _nativePlayer);
+            Services.PictureInPicturePlayers.Attach(_nativePlayer);
             return;
         }
 
@@ -224,6 +226,8 @@ public partial class BlazorPage : ContentPage
 
         if (attachToTree)
             RootGrid.Children.Insert(0, _nativePlayer);
+
+        Services.PictureInPicturePlayers.Attach(_nativePlayer);
     }
 
 #if MACCATALYST
@@ -785,6 +789,10 @@ public partial class BlazorPage : ContentPage
     {
 #if ANDROID
         // MediaElement stays detached until first play (see EnsureNativeVideoPlayerReady).
+#elif LINUX
+        // NativePlayer is never created. Wiring it here throws during BlazorPage construction
+        // and GetStartPage shows "Unable to start K7".
+        InitializePlayerPlatform();
 #else
         WireNativeVideoPlayerEvents();
         InitializePlayerPlatform();
@@ -849,6 +857,7 @@ public partial class BlazorPage : ContentPage
                 return;
             }
 #endif
+#if !LINUX
 #if ANDROID
             EnsureNativeVideoPlayerReady();
             if (TrySetAndroidVideoPlayWhenReady(true))
@@ -866,6 +875,7 @@ public partial class BlazorPage : ContentPage
             }
 
             NativePlayer.Play();
+#endif
         });
     }
 
@@ -883,6 +893,7 @@ public partial class BlazorPage : ContentPage
                 return;
             }
 #endif
+#if !LINUX
 #if ANDROID
             if (!_nativeVideoPlayerAttached)
                 return;
@@ -890,6 +901,7 @@ public partial class BlazorPage : ContentPage
                 return;
 #endif
             NativePlayer.Pause();
+#endif
         });
         return Task.CompletedTask;
     }
@@ -904,11 +916,13 @@ public partial class BlazorPage : ContentPage
             if (IsDesktopWebVideoActive)
                 return;
 #endif
+#if !LINUX
 #if ANDROID
             if (!_nativeVideoPlayerAttached)
                 return;
 #endif
             NativePlayer.ShouldMute = true;
+#endif
         });
         return Task.CompletedTask;
     }
@@ -923,11 +937,13 @@ public partial class BlazorPage : ContentPage
             if (IsDesktopWebVideoActive)
                 return;
 #endif
+#if !LINUX
 #if ANDROID
             if (!_nativeVideoPlayerAttached)
                 return;
 #endif
             NativePlayer.ShouldMute = false;
+#endif
         });
         return Task.CompletedTask;
     }
@@ -942,11 +958,13 @@ public partial class BlazorPage : ContentPage
             if (IsDesktopWebVideoActive)
                 return;
 #endif
+#if !LINUX
 #if ANDROID
             if (!_nativeVideoPlayerAttached)
                 return;
 #endif
             NativePlayer.Volume = volume;
+#endif
         });
         return Task.CompletedTask;
     }
@@ -961,6 +979,7 @@ public partial class BlazorPage : ContentPage
             if (IsDesktopWebVideoActive)
                 return;
 #endif
+#if !LINUX
 #if ANDROID
             if (!_nativeVideoPlayerAttached)
                 return;
@@ -968,6 +987,7 @@ public partial class BlazorPage : ContentPage
                 return;
 #endif
             NativePlayer.Speed = rate;
+#endif
         });
         return Task.CompletedTask;
     }
@@ -982,6 +1002,7 @@ public partial class BlazorPage : ContentPage
             if (IsDesktopWebVideoActive)
                 return;
 #endif
+#if !LINUX
 #if ANDROID
             if (!_nativeVideoPlayerAttached)
                 return;
@@ -989,6 +1010,7 @@ public partial class BlazorPage : ContentPage
                 return;
 #endif
             NativePlayer.Stop();
+#endif
         });
         return Task.CompletedTask;
     }
@@ -1394,7 +1416,9 @@ public partial class BlazorPage : ContentPage
         MainThread.BeginInvokeOnMainThread(() =>
         {
 #if WINDOWS || LINUX
+#if WINDOWS
             NativePlayer.IsVisible = false;
+#endif
             ConfigureDesktopVideoPlayerLayout();
             OnNativeVideoVisibilityChanged(_playerService.IsVisible);
             try
@@ -1493,12 +1517,14 @@ public partial class BlazorPage : ContentPage
             if (TryHandleDesktopVlcAspect(mode))
                 return;
 #endif
+#if !LINUX
             NativePlayer.Aspect = mode switch
             {
                 AspectRatioMode.Fill => Aspect.AspectFill,
                 AspectRatioMode.Stretch => Aspect.Fill,
                 _ => Aspect.AspectFit,
             };
+#endif
         });
     }
 
@@ -1857,20 +1883,54 @@ public partial class BlazorPage : ContentPage
 
     protected override void OnDisappearing()
     {
-        base.OnDisappearing();
+        // Window.Destroying calls this on the UI thread. A throw aborts teardown, so the
+        // activity recreate paints a new select-profile over this page and the remote
+        // still drives the page behind. Always detach, and never let a missing player escape.
+        try
+        {
+            base.OnDisappearing();
 #if ANDROID
-        TryStopAndroidVideo();
+            TryStopAndroidVideo();
 #endif
-        // Players are created lazily (Android video attaches on first play, audio players exist
-        // on Mac Catalyst only): the activity can be destroyed before they were ever created.
-        _nativePlayer?.Stop();
+            // Players are created lazily (Android video attaches on first play, audio players exist
+            // on Mac Catalyst only): the activity can be destroyed before they were ever created.
+            try
+            {
+                _nativePlayer?.Stop();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("K7 MAUI - video stop on disappear failed: " + ex.Message);
+            }
 #if ANDROID
-        SuppressAndroidPlayerViewPlaceholder();
+            SuppressAndroidPlayerViewPlaceholder();
 #endif
 #if !WINDOWS
-        _nativeAudioPlayer?.Stop();
+            try
+            {
+                _nativeAudioPlayer?.Stop();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("K7 MAUI - audio stop on disappear failed: " + ex.Message);
+            }
 #endif
-        DetachEventHandlers();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine("K7 MAUI - OnDisappearing failed: " + ex.Message);
+        }
+        finally
+        {
+            try
+            {
+                DetachEventHandlers();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("K7 MAUI - detach on disappear failed: " + ex.Message);
+            }
+        }
     }
 
     private void OnNativePlayerCloseClicked(object? sender, EventArgs e) => OnNativePlayerCloseClickedAsync().FireAndForget();
@@ -2637,7 +2697,7 @@ public partial class BlazorPage : ContentPage
         if (IsAndroidExoHostActive())
             return AndroidExoPlayerHasError();
 #endif
-        return NativePlayer.CurrentState is MediaElementState.Failed;
+        return _nativePlayer?.CurrentState is MediaElementState.Failed;
     }
 
     private double CaptureNativeVideoResumePosition()

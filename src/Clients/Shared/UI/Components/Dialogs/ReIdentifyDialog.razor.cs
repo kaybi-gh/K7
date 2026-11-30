@@ -111,7 +111,6 @@ public partial class ReIdentifyDialog
 
         _isSearching = true;
         _selectedResult = null;
-        StateHasChanged();
 
         try
         {
@@ -132,7 +131,6 @@ public partial class ReIdentifyDialog
         finally
         {
             _isSearching = false;
-            StateHasChanged();
         }
     }
 
@@ -190,7 +188,6 @@ public partial class ReIdentifyDialog
         if (_selectedResult is null) return;
 
         _isSubmitting = true;
-        StateHasChanged();
 
         try
         {
@@ -219,7 +216,6 @@ public partial class ReIdentifyDialog
         {
             Snackbar.Add(string.Format(L["ReidentifyError"], ex.Message), K7Severity.Error);
             _isSubmitting = false;
-            StateHasChanged();
         }
     }
 

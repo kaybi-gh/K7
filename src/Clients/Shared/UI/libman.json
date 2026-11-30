@@ -69,11 +69,13 @@
       ]
     },
     {
-      "library": "video.js@8.22.0",
+      "provider": "jsdelivr",
+      "library": "@videojs/cdn@10.0.1",
       "destination": "wwwroot/dist/video.js/",
       "files": [
-        "video.min.js",
-        "video-js.min.css"
+        "**/*.js",
+        "!**/*.min.js",
+        "!**/*.dev.js"
       ]
     },
     {

@@ -1,20 +1,19 @@
 using System.Globalization;
 using K7.Clients.Shared.Interfaces;
-using K7.Clients.Shared.Models;
-using K7.Clients.Shared.Services.Resources;
+using K7.Clients.Shared.UI.Components;
 using K7.Shared;
 using K7.Shared.Dtos;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
 
 namespace K7.Clients.Shared.UI.Pages;
 
 public partial class SettingsGeneralPage : IDisposable
 {
-    private string _currentCulture = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    private readonly string _currentCulture = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
     private string _serverDefaultLanguage = "en";
-    private string _serverDefaultThemeCss = "default-dark";
     private bool _serverDefaultPlayThemeSongs = true;
     private bool _hasLanguageOverride;
     private bool _resetting;
@@ -22,16 +21,51 @@ public partial class SettingsGeneralPage : IDisposable
     private bool _playThemeSongs = true;
     private bool _disableThemeSongsOnDevice;
     private bool _themeSongsSaving;
+    private AppearanceSettingsPanel? _appearancePanel;
 
-    private bool IsOnDefaults =>
-        !_hasLanguageOverride
-        && ThemeService.Theme.CssDataAttribute == _serverDefaultThemeCss
-        && _playThemeSongs == _serverDefaultPlayThemeSongs
+    /// <summary>Media pages, with the theme songs that play on them. The former theme songs address lands here.</summary>
+    private bool IsMediaPages => ActiveSection == InterfaceSettingsSections.MediaPages;
+
+    private string ActiveSection => InterfaceSettingsSections.Current(NavigationManager) switch
+    {
+        InterfaceSettingsSections.ThemeSongs or InterfaceSettingsSections.MediaPages => InterfaceSettingsSections.MediaPages,
+        InterfaceSettingsSections.AudioPlayer => InterfaceSettingsSections.AudioPlayer,
+        InterfaceSettingsSections.VideoPlayer => InterfaceSettingsSections.VideoPlayer,
+        _ => InterfaceSettingsSections.Appearance
+    };
+
+    /// <summary>Media pages and the two players are parts of the appearance settings, shown by the same panel.</summary>
+    private AppearancePanelSection PanelSection => ActiveSection switch
+    {
+        InterfaceSettingsSections.MediaPages => AppearancePanelSection.MediaPages,
+        InterfaceSettingsSections.AudioPlayer => AppearancePanelSection.AudioPlayer,
+        InterfaceSettingsSections.VideoPlayer => AppearancePanelSection.VideoPlayer,
+        _ => AppearancePanelSection.Look
+    };
+
+    private bool AppearanceOnDefaults =>
+        (PanelSection != AppearancePanelSection.Look || !_hasLanguageOverride)
+        && (_appearancePanel?.IsOnDefaults ?? true);
+
+    /// <summary>The appearance panel saves on its own and reports its state.</summary>
+    private SettingsSaveState ActiveSaveState
+    {
+        get => IsMediaPages && field != SettingsSaveState.Idle
+            ? field
+            : _appearancePanel?.SaveState ?? SettingsSaveState.Idle;
+        set;
+    }
+
+    private bool ThemeSongsOnDefaults =>
+        _playThemeSongs == _serverDefaultPlayThemeSongs
         && !_disableThemeSongsOnDevice;
+
+    /// <summary>Reset only covers the sub-page on screen.</summary>
+    private bool ResetDisabled => AppearanceOnDefaults && (!IsMediaPages || ThemeSongsOnDefaults);
 
     protected override void OnInitialized()
     {
-        ThemeService.ThemeOnChange += OnThemeChanged;
+        NavigationManager.LocationChanged += OnLocationChanged;
         _disableThemeSongsOnDevice = DeviceStorageService.Get(PreferenceKeys.THEME_SONGS_DISABLED_ON_DEVICE) == true;
     }
 
@@ -43,7 +77,6 @@ public partial class SettingsGeneralPage : IDisposable
             if (serverInfo is not null)
             {
                 _serverDefaultLanguage = serverInfo.DefaultLanguage;
-                _serverDefaultThemeCss = serverInfo.DefaultTheme;
             }
 
             var userLanguage = await UserService.GetUserLanguageAsync();
@@ -72,12 +105,16 @@ public partial class SettingsGeneralPage : IDisposable
 
     public void Dispose()
     {
-        ThemeService.ThemeOnChange -= OnThemeChanged;
+        NavigationManager.LocationChanged -= OnLocationChanged;
     }
 
-    private void OnThemeChanged()
+    // Appearance and Theme songs are the same page: render again when only the address changes.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+
+    private void OnAppearanceStateChanged()
     {
-        InvokeAsync(StateHasChanged);
+        // The panel has news: its state replaces the one a theme song switch left.
+        ActiveSaveState = SettingsSaveState.Idle;
     }
 
     private async Task OnCultureChanged(string culture)
@@ -108,11 +145,13 @@ public partial class SettingsGeneralPage : IDisposable
         {
             _videoPlayerSettings.PlayThemeSongs = enabled;
             await UserPreferencesService.UpdateUserVideoPlayerSettingsAsync(_videoPlayerSettings);
+            ActiveSaveState = SettingsSaveState.Saved;
         }
         catch (Exception ex)
         {
             _playThemeSongs = previous;
             _videoPlayerSettings.PlayThemeSongs = previous;
+            ActiveSaveState = SettingsSaveState.Failed;
             Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Error);
         }
         finally
@@ -125,67 +164,22 @@ public partial class SettingsGeneralPage : IDisposable
     {
         _disableThemeSongsOnDevice = disabled;
         DeviceStorageService.Set(PreferenceKeys.THEME_SONGS_DISABLED_ON_DEVICE, disabled);
+        ActiveSaveState = SettingsSaveState.Saved;
     }
 
     private async Task ResetToDefaultsAsync()
     {
-        if (_resetting || IsOnDefaults)
-            return;
-
-        var confirmed = await DialogService.ShowMessageBoxAsync(
-            L["ResetServerDefaultsTitle"],
-            L["ResetServerDefaultsMessage"],
-            yesText: L["ResetServerDefaults"],
-            cancelText: S["Cancel"]);
-
-        if (confirmed is not true)
+        if (_resetting || ResetDisabled)
             return;
 
         _resetting = true;
+        ActiveSaveState = SettingsSaveState.Idle;
         try
         {
-            var defaultTheme = Themes.FromCssDataAttribute(_serverDefaultThemeCss) ?? Themes.DefaultDark;
-            var needsCultureReload = _hasLanguageOverride
-                || !string.Equals(
-                    CultureInfo.CurrentUICulture.TwoLetterISOLanguageName,
-                    _serverDefaultLanguage,
-                    StringComparison.OrdinalIgnoreCase);
+            if (IsMediaPages && !ThemeSongsOnDefaults)
+                await ResetThemeSongsAsync();
 
-            try
-            {
-                await UserService.DeleteUserLanguageAsync();
-            }
-            catch
-            {
-                // Best effort
-            }
-
-            await JSRuntime.InvokeVoidAsync("K7.clearSavedTheme");
-            ThemeService.Theme = defaultTheme;
-            await JSRuntime.InvokeVoidAsync("K7.applyTheme", defaultTheme.CssDataAttribute);
-
-            _hasLanguageOverride = false;
-
-            if (_disableThemeSongsOnDevice)
-            {
-                _disableThemeSongsOnDevice = false;
-                DeviceStorageService.Remove(PreferenceKeys.THEME_SONGS_DISABLED_ON_DEVICE);
-            }
-
-            if (_playThemeSongs != _serverDefaultPlayThemeSongs)
-            {
-                _playThemeSongs = _serverDefaultPlayThemeSongs;
-                _videoPlayerSettings.PlayThemeSongs = _serverDefaultPlayThemeSongs;
-                await UserPreferencesService.UpdateUserVideoPlayerSettingsAsync(_videoPlayerSettings);
-            }
-
-            Snackbar.Add(L["GeneralResetSuccess"], K7Severity.Success);
-
-            if (needsCultureReload)
-            {
-                await JSRuntime.InvokeVoidAsync("blazorCulture.set", _serverDefaultLanguage);
-                NavigationManager.NavigateTo(NavigationManager.Uri, forceLoad: true);
-            }
+            await ResetAppearanceAsync();
         }
         catch (Exception ex)
         {
@@ -197,4 +191,50 @@ public partial class SettingsGeneralPage : IDisposable
         }
     }
 
+    private async Task ResetAppearanceAsync()
+    {
+        var needsCultureReload = _hasLanguageOverride
+            || !string.Equals(
+                CultureInfo.CurrentUICulture.TwoLetterISOLanguageName,
+                _serverDefaultLanguage,
+                StringComparison.OrdinalIgnoreCase);
+
+        try
+        {
+            await UserService.DeleteUserLanguageAsync();
+        }
+        catch
+        {
+            // Best effort
+        }
+
+        if (_appearancePanel is not null)
+            await _appearancePanel.ResetAsync();
+
+        _hasLanguageOverride = false;
+        ActiveSaveState = SettingsSaveState.Idle;
+        Snackbar.Add(L["GeneralResetSuccess"], K7Severity.Success);
+
+        if (needsCultureReload)
+        {
+            await JSRuntime.InvokeVoidAsync("blazorCulture.set", _serverDefaultLanguage);
+            NavigationManager.NavigateTo(NavigationManager.Uri, forceLoad: true);
+        }
+    }
+
+    private async Task ResetThemeSongsAsync()
+    {
+        if (_disableThemeSongsOnDevice)
+        {
+            _disableThemeSongsOnDevice = false;
+            DeviceStorageService.Remove(PreferenceKeys.THEME_SONGS_DISABLED_ON_DEVICE);
+        }
+
+        if (_playThemeSongs != _serverDefaultPlayThemeSongs)
+        {
+            _playThemeSongs = _serverDefaultPlayThemeSongs;
+            _videoPlayerSettings.PlayThemeSongs = _serverDefaultPlayThemeSongs;
+            await UserPreferencesService.UpdateUserVideoPlayerSettingsAsync(_videoPlayerSettings);
+        }
+    }
 }

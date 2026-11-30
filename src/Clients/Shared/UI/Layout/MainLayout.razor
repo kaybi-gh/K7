@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@using K7.Clients.Shared.UI.Helpers
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.Extensions.Localization
 @inject ThemeService ThemeService
@@ -7,6 +8,7 @@
 @inject NavigationManager NavigationManager
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IFeatureAccessService FeatureAccess
+@inject IPlayerService PlayerService
 @inject AudioPlaybackProgressTracker AudioProgressTracker
 @inject IServiceProvider Services
 @inject K7.Clients.Shared.Services.SyncPlayPlaybackHandler SyncPlayHandler
@@ -16,7 +18,8 @@
 @inject IStringLocalizer<MainLayout> L
 
 
-<div class="app-shell @(_showCustomNavBar ? "app-shell--custom-nav" : null) @(!_chromeReady ? "app-shell--pending" : null)">
+<DiagnosticRedactionKeyLoader />
+<div class="app-shell @(_showCustomNavBar ? "app-shell--custom-nav" : null) @(!_chromeReady ? "app-shell--pending" : null) @(PlayerAtBottom ? "app-shell--player-bottom" : null) @MediaPageClasses">
     @if (_showOverlay)
     {
         <div class="reconnection-overlay">
@@ -36,7 +39,7 @@
             <ChildContent>
                 <MediaPlayer />
                 <div class="mini-player-dock">
-                    <MiniMusicPlayer VisibleMediaQuery="(max-width: 599.98px)" />
+                    <MiniMusicPlayer VisibleMediaQuery="@MiniPlayerSlots.DockQuery(ThemeService.Settings.MiniPlayer)" Bar="PlayerAtBottom" />
                 </div>
                 <FullScreenMusicPlayer />
             </ChildContent>
@@ -50,24 +53,26 @@
         </K7ErrorBoundary>
         <SyncPlayListener />
         <PlaybackHandoverListener />
-        <div class="page-viewport">
-            <FeedHubPageHost />
-            <div class="page-route @(FeedHub.IsEnabled && FeedHub.IsHubRouteActive ? "page-route--hub-delegated" : null)">
-                <K7ErrorBoundary @ref="_errorBoundary">
-                    <ChildContent>
-                        @Body
-                    </ChildContent>
-                    <ErrorContent>
-                        <div class="error-state">
-                            <K7Icon Name="warning-circle"  IconSize="@K7IconSize.Xl" class="error-icon" />
-                            <p class="error-state-title">@L["UnexpectedError"]</p>
-                            <p class="error-state-description">@L["UnexpectedErrorDescription"]</p>
-                            <button class="k7-btn k7-btn--filled k7-btn--primary mt-4 focusable" @onclick="Recover">@L["Retry"]</button>
-                        </div>
-                    </ErrorContent>
-                </K7ErrorBoundary>
+        <CascadingValue Value="_cardStyles" IsFixed="false">
+            <div class="page-viewport">
+                <FeedHubPageHost />
+                <div class="page-route @(FeedHub.IsEnabled && FeedHub.IsHubRouteActive ? "page-route--hub-delegated" : null)">
+                    <K7ErrorBoundary @ref="_errorBoundary">
+                        <ChildContent>
+                            @Body
+                        </ChildContent>
+                        <ErrorContent>
+                            <div class="error-state">
+                                <K7Icon Name="warning-circle"  IconSize="@K7IconSize.Xl" class="error-icon" />
+                                <p class="error-state-title">@L["UnexpectedError"]</p>
+                                <p class="error-state-description">@L["UnexpectedErrorDescription"]</p>
+                                <button class="k7-btn k7-btn--filled k7-btn--primary mt-4 focusable" @onclick="Recover">@L["Retry"]</button>
+                            </div>
+                        </ErrorContent>
+                    </K7ErrorBoundary>
+                </div>
             </div>
-        </div>
+        </CascadingValue>
     </main>
 </div>
 

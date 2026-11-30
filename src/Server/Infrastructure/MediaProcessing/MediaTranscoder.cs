@@ -4,6 +4,7 @@ using System.Text.Json;
 using FFMpegCore;
 using FFMpegCore.Arguments;
 using FFMpegCore.Enums;
+using FFMpegCore.Pipes;
 using K7.Server.Application.Common;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Helpers;
@@ -63,9 +64,9 @@ public class MediaTranscoder : IMediaTranscoder
                 .WithHardwareAcceleration(HardwareAccelerationDevice.Auto)
                 .ConfigureSeekOptions(firstSegment, lastSegment))
             .OutputToFile(outputFilePath, overwrite: true, options => options
-                .SelectStream(0, channel: Channel.Video)
-                .SelectStream(0, channel: Channel.Audio)
-                .CopyChannel(Channel.All)
+                .WithMap(0, StreamType.Video, 0)
+                .WithMap(0, StreamType.Audio, 0)
+                .CopyStreams(StreamType.All)
                 .WithCustomArgument("-f hls")
                 .WithCustomArgument("-hls_segment_type fmp4")
                 .WithCustomArgument($"-hls_segment_options movflags=+{HlsFmp4MovFlags}")
@@ -74,7 +75,7 @@ public class MediaTranscoder : IMediaTranscoder
                 .WithCustomArgument("-hls_segment_filename segment_%05d.m4s"))
             .Configure(options => options.WorkingDirectory = outputDirectory)
             .Configure(options => options.TemporaryFilesFolder = tempDirectory)
-            .CancellableThrough(cancellationToken, timeout: (int)TimeSpan.FromMinutes(30).TotalMilliseconds)
+            .CancellableThrough(cancellationToken, TimeSpan.FromMinutes(30))
             .ProcessAsynchronously(throwOnError: true)
             .ConfigureAwait(false);
 
@@ -105,9 +106,9 @@ public class MediaTranscoder : IMediaTranscoder
                 .WithHardwareAcceleration(HardwareAccelerationDevice.Auto)
                 .ConfigureSeekOptions(firstSegment, lastSegment))
             .OutputToFile(outputFilePath, overwrite: true, options => options
-                .SelectStream(0, channel: Channel.Video)
+                .WithMap(0, StreamType.Video, 0)
                 .WithVideoCodec(VideoCodec.LibX264)
-                .SelectStream(0, channel: Channel.Audio)
+                .WithMap(0, StreamType.Audio, 0)
                 .WithAudioCodec(AudioCodec.Aac)
                 .ConfigureVideoScalingHlsOptions(quality?.Height)
                 .WithCustomArgument("-an")
@@ -120,7 +121,7 @@ public class MediaTranscoder : IMediaTranscoder
                 .WithCustomArgument("-hls_segment_filename segment_%05d.m4s"))
             .Configure(options => options.WorkingDirectory = outputDirectory)
             .Configure(options => options.TemporaryFilesFolder = tempDirectory)
-            .CancellableThrough(cancellationToken, timeout: (int)TimeSpan.FromMinutes(30).TotalMilliseconds)
+            .CancellableThrough(cancellationToken, TimeSpan.FromMinutes(30))
             .ProcessAsynchronously(throwOnError: true)
             .ConfigureAwait(false);
 
@@ -191,11 +192,15 @@ public class MediaTranscoder : IMediaTranscoder
         // Remux (seek and sequential continue): past-IDR + -noaccurate_seek.
         // Accurate remux -ss snaps to the previous IDR (rewind + same GOP twice).
         // Encode: exact keyframe (re-encode, no prior-GOP snap).
+        var containerStartTime = ffmpegStartIndex == 0
+            ? await ProbeContainerStartTimeAsync(inputFilePath, cancellationToken)
+            : TimeSpan.Zero;
         var cutOrigin = FfmpegStreamingArgs.ResolveVideoCutOrigin(
             allSegments,
             ffmpegStartIndex,
             seekTime,
-            accurateSeek);
+            accurateSeek,
+            containerStartTime);
 
         _logger.LogDebug(
             "Starting video streaming transcode: input={Input}, output={Output}, deliverStart={DeliverStart}, deliverEnd={DeliverEnd}, ffmpegStart={FfmpegStart}, ffmpegEnd={FfmpegEnd}, videoCodec={VideoCodec}, burnInStreamIndex={BurnInStreamIndex}",
@@ -424,7 +429,7 @@ public class MediaTranscoder : IMediaTranscoder
             })
             .Configure(options => options.WorkingDirectory = outputDirectory)
             .Configure(options => options.TemporaryFilesFolder = outputDirectory)
-            .NotifyOnError(stderrLines.Add)
+            .NotifyOnStandardError(stderrLines.Add)
             .CancellableThrough(cancellationToken);
 
         var result = await RunStreamingFfmpegWithTfdtFinalizeAsync(
@@ -469,7 +474,7 @@ public class MediaTranscoder : IMediaTranscoder
             if (stream is null)
                 return null;
 
-            var filter = FfmpegStereoDownmix.TryBuildPanFilter(stream.ChannelLayout, stream.Channels, outputChannels: 2);
+            var filter = FfmpegStereoDownmix.TryBuildPanFilter(stream.ChannelLayout, stream.Channels ?? 0, outputChannels: 2);
             if (filter is null)
             {
                 _logger.LogDebug(
@@ -728,7 +733,7 @@ public class MediaTranscoder : IMediaTranscoder
             })
             .Configure(options => options.WorkingDirectory = outputDirectory)
             .Configure(options => options.TemporaryFilesFolder = outputDirectory)
-            .NotifyOnError(stderrLines.Add)
+            .NotifyOnStandardError(stderrLines.Add)
             .CancellableThrough(cancellationToken);
 
         var result = await RunStreamingFfmpegWithTfdtFinalizeAsync(
@@ -775,7 +780,7 @@ public class MediaTranscoder : IMediaTranscoder
         var result = false;
         try
         {
-            result = await ffmpegTask.ProcessAsynchronously(throwOnError: false);
+            result = (await ffmpegTask.ProcessAsynchronously(throwOnError: false)).Success;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -847,6 +852,32 @@ public class MediaTranscoder : IMediaTranscoder
         }
     }
 
+    /// <summary>
+    /// Container start time (ffprobe format start_time): what -copyts -start_at_zero
+    /// subtracts from a window that begins at the head of the file. Zero when unknown.
+    /// </summary>
+    private async Task<TimeSpan> ProbeContainerStartTimeAsync(
+        string inputFilePath,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var analysis = await FFProbe.AnalyseAsync(inputFilePath, cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+            var start = analysis.Format.StartTime;
+            return start > TimeSpan.Zero ? start : TimeSpan.Zero;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Container start time probe failed for {Input}", inputFilePath);
+            return TimeSpan.Zero;
+        }
+    }
+
     private static (TimeSpan StartTime, TimeSpan EndTime) ValidateAndComputeTimeRange(
         List<HlsSegment> allSegments, int startSegmentIndex, int endSegmentIndex)
     {
@@ -869,7 +900,7 @@ public class MediaTranscoder : IMediaTranscoder
     /// Used for video transmux and transcode so ABR variants share the same boundaries.
     /// </summary>
     private static void ConfigureKeyframeAlignedSegmentOutput(
-        FFMpegArgumentOptions options,
+        FFMpegOutputOptions options,
         List<HlsSegment> allSegments,
         int startSegmentIndex,
         int endSegmentIndex,
@@ -905,7 +936,7 @@ public class MediaTranscoder : IMediaTranscoder
     /// Force IDR frames at relative cut times (same as -segment_times).
     /// </summary>
     private static void ApplyKeyframeAlignedEncodeFlags(
-        FFMpegArgumentOptions options,
+        FFMpegOutputOptions options,
         List<HlsSegment> allSegments,
         int startSegmentIndex,
         int endSegmentIndex,
@@ -927,7 +958,7 @@ public class MediaTranscoder : IMediaTranscoder
         }
     }
 
-    private static void ConfigureHlsOutput(FFMpegArgumentOptions options, int startSegmentIndex, TimeSpan endTime)
+    private static void ConfigureHlsOutput(FFMpegOutputOptions options, int startSegmentIndex, TimeSpan endTime)
     {
         // Duration limit (using -to because of -copyts)
         options.WithCustomArgument($"-to {endTime.TotalSeconds.ToString("F3", CultureInfo.InvariantCulture)}");
@@ -957,37 +988,136 @@ public class MediaTranscoder : IMediaTranscoder
         string outputVttPath,
         CancellationToken cancellationToken = default)
     {
-        var outputDir = Path.GetDirectoryName(outputVttPath)!;
-        Directory.CreateDirectory(outputDir);
-
         _logger.LogInformation(
             "Extracting subtitle stream {StreamIndex} from {Input} to {Output}",
             subtitleStreamIndex, inputFilePath, outputVttPath);
 
-        var stderrLines = new List<string>();
+        await RunSubtitleVttExtractionAsync(
+            inputFilePath,
+            [new KeyValuePair<int, string>(subtitleStreamIndex, outputVttPath)],
+            window: null,
+            cancellationToken);
 
+        _logger.LogInformation("Subtitle extraction completed: {Output}", outputVttPath);
+    }
+
+    public async Task ExtractSubtitlesAsVttAsync(
+        string inputFilePath,
+        IReadOnlyDictionary<int, string> outputVttPathsByStreamIndex,
+        CancellationToken cancellationToken = default)
+    {
+        if (outputVttPathsByStreamIndex.Count == 0)
+            return;
+
+        var streamIndexes = string.Join(",", outputVttPathsByStreamIndex.Keys);
+        _logger.LogInformation(
+            "Extracting subtitle streams {StreamIndexes} from {Input} in one pass",
+            streamIndexes, inputFilePath);
+
+        await RunSubtitleVttExtractionAsync(
+            inputFilePath,
+            [.. outputVttPathsByStreamIndex],
+            window: null,
+            cancellationToken);
+
+        _logger.LogInformation(
+            "Subtitle extraction completed for streams {StreamIndexes} of {Input}",
+            streamIndexes, inputFilePath);
+    }
+
+    public async Task ExtractSubtitleWindowAsVttAsync(
+        string inputFilePath,
+        int subtitleStreamIndex,
+        TimeSpan start,
+        TimeSpan end,
+        string outputVttPath,
+        CancellationToken cancellationToken = default)
+    {
+        _logger.LogDebug(
+            "Extracting subtitle stream {StreamIndex} from {Input} between {Start} and {End}",
+            subtitleStreamIndex, inputFilePath, start, end);
+
+        await RunSubtitleVttExtractionAsync(
+            inputFilePath,
+            [new KeyValuePair<int, string>(subtitleStreamIndex, outputVttPath)],
+            (start, end),
+            cancellationToken);
+    }
+
+    private async Task RunSubtitleVttExtractionAsync(
+        string inputFilePath,
+        IReadOnlyList<KeyValuePair<int, string>> outputs,
+        (TimeSpan Start, TimeSpan End)? window,
+        CancellationToken cancellationToken)
+    {
+        if (!File.Exists(inputFilePath))
+            throw new FileNotFoundException("Input file not found.", inputFilePath);
+
+        foreach (var output in outputs)
+            Directory.CreateDirectory(Path.GetDirectoryName(output.Value)!);
+
+        var stderrLines = new List<string>();
+        var exitCode = await SafeProcessRunner.RunAsync(
+            GlobalFFOptions.GetFFMpegBinaryPath(),
+            FfmpegSubtitleVttArgs.Build(inputFilePath, outputs, window),
+            onStderr: line => stderrLines.Add(line),
+            cancellationToken: cancellationToken);
+
+        if (exitCode != 0 || outputs.Any(output => !File.Exists(output.Value)))
+        {
+            var streamIndexes = string.Join(",", outputs.Select(output => output.Key));
+            var stderr = string.Join(Environment.NewLine, stderrLines);
+            _logger.LogError(
+                "Failed to extract subtitle streams {StreamIndexes} from {Input}. FFmpeg stderr: {Stderr}",
+                streamIndexes, inputFilePath, stderr);
+            throw new InvalidOperationException($"FFmpeg failed to extract subtitle stream {streamIndexes}");
+        }
+    }
+
+    public async Task ExtractPgsSubtitleWindowAsync(
+        string inputFilePath,
+        int subtitleStreamIndex,
+        TimeSpan position,
+        TimeSpan duration,
+        Stream output,
+        CancellationToken cancellationToken = default)
+    {
+        _logger.LogDebug(
+            "Extracting PGS stream {StreamIndex} from {Input} at {Position} for {Duration}",
+            subtitleStreamIndex, inputFilePath, position, duration);
+
+        var stderrLines = new List<string>();
+        var seconds = position.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
+        var length = duration.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
+
+        // Input seek: ffmpeg jumps through the container index instead of reading from 0.
+        // copyts + start_at_zero keep display sets on the media timeline whatever the
+        // container start time is, so the client compares them with the player clock.
         var result = await FFMpegArguments
-            .FromFileInput(inputFilePath, verifyExists: true)
-            .OutputToFile(outputVttPath, overwrite: true, options =>
+            .FromFileInput(inputFilePath, verifyExists: true, options =>
+            {
+                options.WithCustomArgument($"-ss {seconds}");
+                options.WithCustomArgument($"-t {length}");
+            })
+            .OutputToPipe(new StreamPipeSink(output), options =>
             {
                 options.WithCustomArgument($"-map 0:{subtitleStreamIndex}");
-                options.WithCustomArgument("-c:s webvtt");
+                options.WithCustomArgument("-c:s copy");
+                options.WithCustomArgument("-copyts -start_at_zero");
+                // One display set per write: the client draws while ffmpeg is still reading.
+                options.WithCustomArgument("-flush_packets 1");
+                options.ForceFormat("sup");
             })
-            .NotifyOnOutput((output) => _logger.LogDebug("FFmpeg subtitle stdout: {Output}", output))
-            .NotifyOnError((error) => stderrLines.Add(error))
+            .NotifyOnStandardError((error) => stderrLines.Add(error))
             .CancellableThrough(cancellationToken)
             .ProcessAsynchronously(throwOnError: false);
 
-        if (!result || !File.Exists(outputVttPath))
+        if (!result.Success && !cancellationToken.IsCancellationRequested)
         {
-            var stderr = string.Join(Environment.NewLine, stderrLines);
-            _logger.LogError(
-                "Failed to extract subtitle stream {StreamIndex} from {Input}. FFmpeg stderr: {Stderr}",
-                subtitleStreamIndex, inputFilePath, stderr);
-            throw new InvalidOperationException($"FFmpeg failed to extract subtitle stream {subtitleStreamIndex}");
+            _logger.LogWarning(
+                "Failed to extract PGS stream {StreamIndex} from {Input}. FFmpeg stderr: {Stderr}",
+                subtitleStreamIndex, inputFilePath, string.Join(Environment.NewLine, stderrLines));
         }
-
-        _logger.LogInformation("Subtitle extraction completed: {Output}", outputVttPath);
     }
 
     public async Task RemuxWithAudioTranscodeAsync(
@@ -1029,12 +1159,12 @@ public class MediaTranscoder : IMediaTranscoder
                     options.WithCustomArgument(arg);
                 options.WithCustomArgument("-movflags +faststart");
             })
-            .NotifyOnOutput((output) => _logger.LogDebug("FFmpeg remux stdout: {Output}", output))
-            .NotifyOnError((error) => _logger.LogDebug("FFmpeg remux stderr: {Error}", error))
-            .CancellableThrough(cancellationToken, timeout: (int)TimeSpan.FromHours(2).TotalMilliseconds)
+            .NotifyOnStandardOutput((output) => _logger.LogDebug("FFmpeg remux stdout: {Output}", output))
+            .NotifyOnStandardError((error) => _logger.LogDebug("FFmpeg remux stderr: {Error}", error))
+            .CancellableThrough(cancellationToken, TimeSpan.FromHours(2))
             .ProcessAsynchronously(throwOnError: false);
 
-        if (!result || !File.Exists(outputFilePath))
+        if (!result.Success || !File.Exists(outputFilePath))
         {
             _logger.LogError("Failed to remux {Input} with audio transcode", inputFilePath);
             throw new InvalidOperationException("FFmpeg failed to remux video with audio transcode to AAC");
@@ -1055,7 +1185,7 @@ public class MediaTranscoder : IMediaTranscoder
         return Constants.VideoQualities.FirstOrDefault(kvp => kvp.Value.Name == videoResolutionIdentifier).Value;
     }
 
-    private static void ApplyQualityBitrate(FFMpegArgumentOptions options, string? videoResolutionIdentifier)
+    private static void ApplyQualityBitrate(FFMpegOutputOptions options, string? videoResolutionIdentifier)
     {
         var quality = ResolveQuality(videoResolutionIdentifier);
         if (quality is null)
@@ -1070,7 +1200,7 @@ public class MediaTranscoder : IMediaTranscoder
     }
 
     private static void ApplyVideoFilterOrScale(
-        FFMpegArgumentOptions options,
+        FFMpegOutputOptions options,
         VideoEncoderSelection? encoder,
         int? scaleHeight,
         int? scaleWidth,
@@ -1118,28 +1248,28 @@ internal static class FfmpegStreamingInput
     /// </summary>
     public static FFMpegArguments Create(
         FfmpegMediaInput input,
-        Action<FFMpegArgumentOptions> configure) =>
+        Action<FFMpegInputOptions> configure) =>
         FFMpegArguments.FromFileInput(input.PathOrUrl, verifyExists: true, configure);
 }
 
 internal static class FFMpegArgumentsExtensions
 {
-    public static FFMpegArgumentOptions ConfigureSeekOptions(this FFMpegArgumentOptions options, HlsSegment firstSegment, HlsSegment lastSegment)
+    public static FFMpegInputOptions ConfigureSeekOptions(this FFMpegInputOptions options, HlsSegment firstSegment, HlsSegment lastSegment)
     {
         var startTimeStamp = TimeSpan.FromMilliseconds(firstSegment.StartTimestamp);
 
         return firstSegment != lastSegment
             ? options
-                .Seek(startTimeStamp)
-                .EndSeek(TimeSpan.FromMilliseconds(lastSegment.StartTimestamp + 10))
+                .WithStartTime(startTimeStamp)
+                .WithStopTime(TimeSpan.FromMilliseconds(lastSegment.StartTimestamp + 10))
             : options
-                .Seek(startTimeStamp);
+                .WithStartTime(startTimeStamp);
     }
 
-    public static FFMpegArgumentOptions ConfigureVideoScalingHlsOptions(this FFMpegArgumentOptions options, int? height)
+    public static FFMpegOutputOptions ConfigureVideoScalingHlsOptions(this FFMpegOutputOptions options, int? height)
     {
         return height is int targetHeight ?
-            options.WithVideoFilters(filterOptions => filterOptions.Arguments.Add(new AutoScaleArgument(targetHeight)))
+            options.WithVideoFilters(filterOptions => filterOptions.WithFilter(new AutoScaleArgument(targetHeight)))
             : options;
     }
 }

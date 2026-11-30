@@ -1,0 +1,337 @@
+@page "/collections"
+@inject IJSRuntime JS
+
+<PageTitle>Collections - K7 Design System</PageTitle>
+
+<div class="ds-page ds-page--wide">
+    <header class="ds-page-header">
+        <h1>Collections</h1>
+        <p class="ds-lead">Lists, tables, menus, and virtual scrolling. Stages have a real height so virtualized surfaces render.</p>
+    </header>
+
+    <section id="k7-checkbox-list" class="ds-section">
+        <h2>K7CheckboxList</h2>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <K7CheckboxList TItem="string"
+                            Items="_checkboxListItems"
+                            IsChecked="@(item => _selectedItems.Contains(item))"
+                            CheckedChanged="@(e => ToggleCheckboxItem(e.Item, e.Checked))"
+                            ItemLabel="@(item => item)" />
+        </div>
+        <h3>Disabled items</h3>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <K7CheckboxList TItem="string"
+                            Items="_checkboxListItems"
+                            IsChecked="@(item => _selectedItems.Contains(item) || item == _checkboxListItems[0])"
+                            IsDisabled="@(item => item == _checkboxListItems[0])"
+                            CheckedChanged="@(e => ToggleCheckboxItem(e.Item, e.Checked))"
+                            ItemLabel="@(item => item)" />
+        </div>
+    </section>
+
+    <section id="k7-sortable-list" class="ds-section">
+        <h2>K7SortableList</h2>
+        <p class="ds-description">Drag the handle. Keyboard: Enter to pick up, arrows to move, Enter to drop, Escape to cancel.</p>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <K7SortableList TItem="SortableDemoItem" Items="_sortableItems" ItemKey="@(item => item.Id)">
+                <span class="text-sm">@context.Title</span>
+            </K7SortableList>
+        </div>
+        <h3>Disabled</h3>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <K7SortableList TItem="SortableDemoItem" Items="_sortableDisabledItems" ItemKey="@(item => item.Id)" Disabled="true">
+                <span class="text-sm">@context.Title</span>
+            </K7SortableList>
+        </div>
+    </section>
+
+    <section id="k7-grouped-list" class="ds-section">
+        <h2>K7GroupedList</h2>
+        <p class="ds-description">Searchable catalog with sticky group headers.</p>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <K7GroupedList TItem="string"
+                           Groups="_groupedListGroups"
+                           Searchable="true"
+                           SearchPlaceholder="Search parameters"
+                           ItemLabel="@(item => item)"
+                           ItemDescription="@(item => "{{" + item + "}}")"
+                           ItemClicked="OnGroupedListClicked" />
+            @if (!string.IsNullOrWhiteSpace(_lastGroupedClick))
+            {
+                <p class="ds-meta">Last click: @_lastGroupedClick</p>
+            }
+        </div>
+    </section>
+
+    <section id="k7-expansion" class="ds-section">
+        <h2>K7ExpansionPanel</h2>
+        <div class="ds-preview ds-preview--block">
+            <K7ExpansionPanel Text="Audio settings">
+                <p class="ds-expansion-body">Equalizer, normalization, and crossfade.</p>
+            </K7ExpansionPanel>
+            <K7ExpansionPanel Text="Video settings" Expanded="true">
+                <p class="ds-expansion-body">Resolution, subtitles, and audio tracks.</p>
+            </K7ExpansionPanel>
+            <K7ExpansionPanel Text="Advanced settings">
+                <p class="ds-expansion-body">Options for power users.</p>
+            </K7ExpansionPanel>
+        </div>
+    </section>
+
+    <section id="k7-table" class="ds-section">
+        <h2>K7Table</h2>
+        <div class="ds-preview ds-preview--block">
+            <K7Table TItem="TrackRow" Items="_tracks" Hover="true" Dense="true">
+                <HeaderContent>
+                    <th>#</th>
+                    <th>Title</th>
+                    <th>Artist</th>
+                    <th>Album</th>
+                    <th>Duration</th>
+                </HeaderContent>
+                <RowTemplate Context="row">
+                    <td>@row.Track</td>
+                    <td>@row.Title</td>
+                    <td>@row.Artist</td>
+                    <td>@row.Album</td>
+                    <td>@row.Duration</td>
+                </RowTemplate>
+            </K7Table>
+        </div>
+    </section>
+
+    <section id="k7-menu" class="ds-section">
+        <h2>K7Menu</h2>
+        <p class="ds-description"><code>K7MenuSection</code> groups entries. <code>K7MenuItem</code> is one action. A separator is drawn between sections. Danger entries go last.</p>
+        <div class="ds-preview">
+            <K7Menu Title="Blade Runner" Subtitle="1982">
+                <ActivatorContent>
+                    <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="Options" />
+                </ActivatorContent>
+                <ChildContent>
+                    <K7MenuSection>
+                        <K7MenuItem Icon="play" Primary="true" Hint="42 min">Resume playback</K7MenuItem>
+                        <K7MenuItem Icon="arrow-counter-clockwise">Play from the beginning</K7MenuItem>
+                    </K7MenuSection>
+                    <K7MenuSection>
+                        <K7MenuItem Icon="check-circle">Mark as watched</K7MenuItem>
+                    </K7MenuSection>
+                    <K7MenuSection>
+                        <K7MenuItem Icon="playlist">Add to a playlist</K7MenuItem>
+                        <K7MenuItem Icon="folders">Add to a collection</K7MenuItem>
+                    </K7MenuSection>
+                    <K7MenuSection>
+                        <K7MenuItem Icon="trash" Danger="true">Delete</K7MenuItem>
+                    </K7MenuSection>
+                </ChildContent>
+            </K7Menu>
+            <K7Menu>
+                <ActivatorContent>
+                    <K7Button StartIcon="sort-ascending">Sort by</K7Button>
+                </ActivatorContent>
+                <ChildContent>
+                    <K7MenuItem>Title</K7MenuItem>
+                    <K7MenuItem>Artist</K7MenuItem>
+                    <K7MenuItem>Year</K7MenuItem>
+                    <K7MenuItem>Rating</K7MenuItem>
+                </ChildContent>
+            </K7Menu>
+        </div>
+    </section>
+
+    <section id="k7-filter-menu" class="ds-section">
+        <h2>K7FilterMenu</h2>
+        <p class="ds-description">Filter button with a root menu, inline picks, and a submenu (<code>K7FilterMenuNav</code>, <code>K7FilterMenuBack</code>, <code>K7FilterMenuGroup</code>).</p>
+        <div class="ds-preview">
+            <K7FilterMenu HasActiveFilters="@_filterMovies" ActiveLabel="@(_filterMovies ? "Movies" : null)" OnClear="ClearFilter">
+                <K7FilterMenuRoot>
+                    <K7FilterMenuSection>
+                        <K7FilterMenuPick Label="All" Selected="@(!_filterMovies)" OnClick="ClearFilter" />
+                        <K7FilterMenuPick Label="Movies" Selected="@_filterMovies" OnClick="() => _filterMovies = true" />
+                    </K7FilterMenuSection>
+                    <K7FilterMenuGroup SubmenuKey="decade" Title="Decade">
+                        <ChildContent>
+                            <K7FilterMenuNav SubmenuKey="decade" Label="Decade" Summary="@_decade" />
+                        </ChildContent>
+                        <SubmenuContent>
+                            <K7FilterMenuPick Label="2010s" Selected="@(_decade == "2010s")" OnClick="@(() => SetDecade("2010s"))" />
+                            <K7FilterMenuPick Label="2020s" Selected="@(_decade == "2020s")" OnClick="@(() => SetDecade("2020s"))" />
+                        </SubmenuContent>
+                    </K7FilterMenuGroup>
+                </K7FilterMenuRoot>
+            </K7FilterMenu>
+        </div>
+    </section>
+
+    <section id="k7-data-table" class="ds-section">
+        <h2>K7DataTable</h2>
+        <p class="ds-description">Virtualized table. Columns are <code>K7DataColumn</code> children.</p>
+        <div class="ds-stage">
+            <K7DataTable TItem="TrackRow" Items="_tracks">
+                <K7DataColumn TItem="TrackRow" Title="#" Property="@(t => t.Track)" Width="60px" />
+                <K7DataColumn TItem="TrackRow" Title="Title" SortKey="title">
+                    <CellTemplate>
+                        <strong>@context.Title</strong>
+                    </CellTemplate>
+                </K7DataColumn>
+                <K7DataColumn TItem="TrackRow" Title="Artist" Property="@(t => t.Artist)" SortKey="artist" />
+                <K7DataColumn TItem="TrackRow" Title="Album" Property="@(t => t.Album)" Hideable="true" />
+                <K7DataColumn TItem="TrackRow" Title="Duration" Property="@(t => t.Duration)" Width="80px" />
+            </K7DataTable>
+        </div>
+    </section>
+
+    <section id="k7-virtual-list" class="ds-section">
+        <h2>K7VirtualList</h2>
+        <div class="ds-stage">
+            <K7VirtualList TItem="string" Items="_virtualItems" ItemHeight="48">
+                <ItemTemplate>
+                    <div class="ds-virtual-row">@context</div>
+                </ItemTemplate>
+            </K7VirtualList>
+        </div>
+    </section>
+
+    <section id="k7-virtual-grid" class="ds-section">
+        <h2>K7VirtualGrid</h2>
+        <div class="ds-stage">
+            <K7VirtualGrid TItem="MediaCardViewModel" Items="_gridCards" ItemWidth="140" AspectRatio="1.5f" FooterHeight="36">
+                <ItemTemplate>
+                    <MediaCard Model="context" Variant="MediaCardVariant.Poster" />
+                </ItemTemplate>
+            </K7VirtualGrid>
+        </div>
+    </section>
+
+    <section id="k7-cover-mosaic" class="ds-section">
+        <h2>K7CoverMosaic</h2>
+        <div class="ds-preview">
+            <K7CoverMosaic Class="ds-mosaic" ImageUrls="_mosaicUrls" Alt="Four covers" />
+            <K7CoverMosaic Class="ds-mosaic" ImageUrls="@(_mosaicUrls.Take(1).ToList())" Alt="Single cover" />
+            <K7CoverMosaic Class="ds-mosaic" Alt="Empty mosaic" />
+        </div>
+    </section>
+
+    <section id="k7-back-to-top" class="ds-section">
+        <h2>K7BackToTop</h2>
+        <p class="ds-description">Appears after the sibling scroller passes the threshold. The button is positioned against the stage, not the window.</p>
+        <div class="ds-stage ds-stage--short">
+            <div class="ds-stage-scroll ds-stage-scroll--plain">
+                <div class="ds-back-to-top-tall">
+                    <p>Scroll this panel. The button sits in the corner once you pass the threshold.</p>
+                </div>
+            </div>
+            <K7BackToTop Threshold="80" />
+        </div>
+    </section>
+
+    <section id="k7-jump-index" class="ds-section">
+        <h2>K7JumpIndex</h2>
+        <p class="ds-description">Alphabet rail. Click or drag a letter to scroll the list beside it.</p>
+        <div class="ds-stage">
+            <div class="ds-stage-scroll">
+                @foreach (var letter in _jumpLabels)
+                {
+                    <div id="@JumpId(letter)" class="ds-jump-row">
+                        <strong>@letter</strong> - Items starting with @letter
+                    </div>
+                }
+            </div>
+            <K7JumpIndex Labels="_jumpLabels" OnJumpRequested="OnJumpDemoRequested" />
+        </div>
+    </section>
+</div>
+
+@code {
+    private static readonly IReadOnlyList<string> _checkboxListItems =
+        ["Movies", "TV Shows", "Music", "Podcasts", "Audiobooks", "Live TV"];
+
+    private readonly HashSet<string> _selectedItems = ["Movies", "Music"];
+
+    private void ToggleCheckboxItem(string item, bool isChecked)
+    {
+        if (isChecked)
+            _selectedItems.Add(item);
+        else
+            _selectedItems.Remove(item);
+    }
+
+    private sealed class SortableDemoItem
+    {
+        public string Id { get; init; } = "";
+        public string Title { get; set; } = "";
+    }
+
+    private readonly List<SortableDemoItem> _sortableItems =
+    [
+        new() { Id = "1", Title = "Continue watching" },
+        new() { Id = "2", Title = "Recently added" },
+        new() { Id = "3", Title = "Movies" },
+        new() { Id = "4", Title = "TV Shows" }
+    ];
+
+    private readonly List<SortableDemoItem> _sortableDisabledItems =
+    [
+        new() { Id = "d1", Title = "Cannot drag this" },
+        new() { Id = "d2", Title = "Or this" }
+    ];
+
+    private string? _lastGroupedClick;
+
+    private static readonly IReadOnlyList<K7GroupedListGroup<string>> _groupedListGroups =
+    [
+        new() { Key = "Media", Label = "Media", Items = ["Media.Title", "Media.Year", "Media.Type"] },
+        new() { Key = "Session", Label = "Session", Items = ["Session.State", "Session.ProgressPercent"] },
+        new() { Key = "Server", Label = "Server", Items = ["Server.Name", "Server.Url"] }
+    ];
+
+    private void OnGroupedListClicked(string item) => _lastGroupedClick = item;
+
+    private readonly List<TrackRow> _tracks =
+    [
+        new(1, "Bohemian Rhapsody", "Queen", "A Night at the Opera", "5:54"),
+        new(2, "Hotel California", "Eagles", "Hotel California", "6:30"),
+        new(3, "Stairway to Heaven", "Led Zeppelin", "Led Zeppelin IV", "8:02"),
+        new(4, "Comfortably Numb", "Pink Floyd", "The Wall", "6:23"),
+        new(5, "Wish You Were Here", "Pink Floyd", "Wish You Were Here", "5:40"),
+        new(6, "Imagine", "John Lennon", "Imagine", "3:04"),
+        new(7, "Billie Jean", "Michael Jackson", "Thriller", "4:54"),
+        new(8, "Smells Like Teen Spirit", "Nirvana", "Nevermind", "5:01")
+    ];
+
+    private record TrackRow(int Track, string Title, string Artist, string Album, string Duration);
+
+    private bool _filterMovies;
+    private string? _decade;
+
+    private void ClearFilter() => _filterMovies = false;
+
+    private void SetDecade(string decade) => _decade = decade;
+
+    private readonly List<string> _virtualItems = Enumerable.Range(1, 80).Select(i => $"Row {i:00}").ToList();
+
+    private static readonly List<MediaCardViewModel> _gridCards =
+        Enumerable.Range(1, 24).Select(i => new MediaCardViewModel
+        {
+            Id = $"grid-{i}",
+            Title = $"Title {i}",
+            PictureUrl = $"https://picsum.photos/seed/grid{i}/200/300",
+            Kind = MediaCardKind.Poster
+        }).ToList();
+
+    private static readonly IReadOnlyList<string> _mosaicUrls =
+    [
+        "https://picsum.photos/seed/m1/200/200",
+        "https://picsum.photos/seed/m2/200/200",
+        "https://picsum.photos/seed/m3/200/200",
+        "https://picsum.photos/seed/m4/200/200"
+    ];
+
+    private static readonly IReadOnlyList<string> _jumpLabels =
+        ["#", .. Enumerable.Range('A', 26).Select(c => ((char)c).ToString())];
+
+    private static string JumpId(string label) => label == "#" ? "jump-hash" : "jump-" + label;
+
+    private async Task OnJumpDemoRequested(string label) =>
+        await JS.InvokeVoidAsync("K7Design.scrollToId", JumpId(label));
+}

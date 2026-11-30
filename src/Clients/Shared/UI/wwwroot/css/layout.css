@@ -143,7 +143,6 @@ html.platform-tv .app-shell--custom-nav {
     .app-main:has(.music-mini-player) .page-scrollable:not(:has(.k7-virtual-grid)):not(:has(.k7-virtual-list)):not(:has(.k7-data-table-scroll)):not(:has(.browse-view-table)):not(:has(.browse-view-list)):not(:has(.browse-view-simple-grid))::after,
     .app-main:has(.music-mini-player) .page-content:not(:has(> .full-bleed-page)):not(:has(> .admin-data-page)):not(:has(.settings-form-page))::after,
     .app-main:has(.music-mini-player) .page-sidebar-scroll::after,
-    .app-main:has(.music-mini-player) .users-mobile::after,
     .app-main:has(.music-mini-player) .k7-virtual-grid::after,
     .app-main:has(.music-mini-player) .k7-virtual-list::after,
     .app-main:has(.music-mini-player) .k7-data-table-scroll::after,
@@ -184,6 +183,16 @@ html.platform-tv .app-shell--custom-nav {
 
     .app-main:has(.music-mini-player):has(.k7-settings-action-bar) .mini-player-dock {
         bottom: calc(var(--nav-height) + var(--k7-safe-bottom) + var(--k7-settings-action-bar-height, 4rem) + var(--space-2));
+    }
+}
+
+/* Mini player at the bottom on wide screens (appearance setting). The page area gives it its
+   room instead of running underneath: nothing is covered, on scrolling pages as on the fixed
+   TV pages, and no page needs a spacer of its own. Only while something is playing. */
+@media (min-width: 600px) {
+    .app-shell--player-bottom .app-main:has(.mini-player-dock .music-mini-player) {
+        /* Height of the bar: its content plus the progress line on top. */
+        padding-bottom: calc(var(--mini-player-height) + 4px);
     }
 }
 
@@ -341,6 +350,11 @@ html .app-nav-main .k7-btn.active {
 .page-sidebar:not(.page-sidebar--collapsed) .nav-label {
     max-width: none;
     overflow: visible;
+    /* Long labels wrap inside the sidebar instead of running past its edge. */
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: break-word;
+    line-height: 1.25;
 }
 
 .page-sidebar .nav-link,
@@ -685,6 +699,25 @@ html .app-nav-main .k7-btn.active {
     padding-bottom: var(--space-4);
 }
 
+/* Full-width controls (sliders, text fields) between K7SettingRow lines. */
+.settings-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.settings-field-group:last-child {
+    border-bottom: none;
+}
+
+.settings-field-hint {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+}
+
 .k7-settings-action-bar {
     position: sticky;
     bottom: 0;
@@ -700,6 +733,35 @@ html .app-nav-main .k7-btn.active {
     padding: var(--space-3) var(--space-6);
     background: var(--color-surface);
     border-top: 1px solid var(--color-border);
+}
+
+/* Pages that save on change: reset and the save indicator side by side, no Cancel/Save. */
+.k7-settings-action-bar--auto-save {
+    justify-content: flex-start;
+    min-height: 3.5rem;
+}
+
+.k7-settings-action-bar--empty {
+    visibility: hidden;
+}
+
+/* Bar that belongs to one sub-page of a K7SettingsSplit: no bar under the index alone, i.e.
+   wherever the split is in menu mode. Same thresholds as K7SettingsSplit.razor.css: 1100px with
+   the page sidebar open, 900px with it folded. */
+@media (max-width: 899.98px) {
+    .settings-form-page--section-actions:has(.k7-settings-split:not(.k7-settings-split--detail-open)) .k7-settings-action-bar {
+        display: none;
+    }
+}
+
+@media (min-width: 900px) and (max-width: 1099.98px) {
+    .page-with-sidebar:not(.page-with-sidebar--rail) .settings-form-page--section-actions:has(.k7-settings-split:not(.k7-settings-split--detail-open)) .k7-settings-action-bar {
+        display: none;
+    }
+}
+
+html.platform-tv .settings-form-page--section-actions:has(.k7-settings-split:not(.k7-settings-split--detail-open)) .k7-settings-action-bar {
+    display: none;
 }
 
 .k7-settings-action-bar__primary {

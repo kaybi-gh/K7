@@ -56,6 +56,10 @@ try
                 || httpContext.Request.Path.StartsWithSegments(HealthProbePaths.Liveness))
                 return LogEventLevel.Verbose;
 
+            if (ex is null
+                && RequestLogLevels.IsSubtitleExtractionInProgress(httpContext.Request.Path, httpContext.Response.StatusCode))
+                return LogEventLevel.Debug;
+
             if (ex is not null || httpContext.Response.StatusCode > 499)
                 return LogEventLevel.Error;
 
@@ -82,14 +86,8 @@ try
     app.UseForwardedHeaders();
     app.UseExceptionHandler(_ => { });
 
-    if (app.Environment.IsDevelopment())
-    {
-        app.UseWebAssemblyDebugging();
-    }
-    else
-    {
+    if (!app.Environment.IsDevelopment())
         app.UseHsts();
-    }
 
     app.UseSecurityHeaders();
     app.UseRateLimiter();

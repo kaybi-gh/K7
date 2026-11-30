@@ -14,6 +14,13 @@ public static class ServerSettingKeys
     public static readonly SettingKey<string> SetupToken = new("SetupToken");
     public static readonly SettingKey<string> DefaultLanguage = new("DefaultLanguage", "en");
     public static readonly SettingKey<string> DefaultTheme = new("DefaultTheme", "default-dark");
+
+    /// <summary>JSON list of the themes made by an administrator and offered to every account.</summary>
+    public static readonly SettingKey<string> ServerThemes = new("ServerThemes");
+    public static readonly SettingKey<string> DefaultCardStyle = new("DefaultCardStyle");
+
+    /// <summary>JSON of the default media pages and players, for accounts that did not set them up.</summary>
+    public static readonly SettingKey<string> DefaultSkins = new("DefaultSkins");
     public static readonly SettingKey<int> BackgroundTaskWorkerCount = new("BackgroundTaskWorkerCount", BackgroundTaskScheduling.DefaultWorkerCount);
 
     /// <summary>
@@ -35,4 +42,10 @@ public static class ServerSettingKeys
     public static readonly SettingKey<string> TranscodeSettings = new("TranscodeSettings");
     public static readonly SettingKey<string> FederationSocialPolicy = new("FederationSocialPolicy");
     public static readonly SettingKey<string> PasswordPolicy = new("PasswordPolicy");
+
+    /// <summary>
+    /// HMAC key for diagnostic archives. Stable labels match across client and server excerpts.
+    /// Never copied into an archive.
+    /// </summary>
+    public static readonly SettingKey<string> DiagnosticRedactionKey = new("DiagnosticRedactionKey");
 }

@@ -18,7 +18,8 @@ public class GetHlsVideoStreamIndex : IEndpoint
             [FromQuery] Guid streamSessionId,
             [FromQuery] string? TranscodingVideoCodec,
             [FromQuery] int? SubtitleBurnInStreamIndex,
-            [FromQuery] double? startSeconds) =>
+            [FromQuery] double? startSeconds,
+            [FromQuery] string? Remux) =>
         {
             return (await sender.Send(new GetHlsVideoStreamIndexQuery(
                 id, 
@@ -26,7 +27,8 @@ public class GetHlsVideoStreamIndex : IEndpoint
                 streamSessionId,
                 TranscodingVideoCodec,
                 SubtitleBurnInStreamIndex,
-                startSeconds is > 0 ? startSeconds : null))).ToIResult();
+                startSeconds is > 0 ? startSeconds : null,
+                Remux == "1"))).ToIResult();
         })
         .RequireAuthorization(Policies.StreamAccess)
         .WithName(type.Name)

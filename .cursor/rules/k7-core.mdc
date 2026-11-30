@@ -5,7 +5,7 @@ alwaysApply: true
 
 # K7 Core
 
-Self-hosted media server. .NET 10, C# 14, Clean Architecture: Domain -> Application -> Infrastructure -> Web.
+Self-hosted media server. .NET 11, C# 15, Clean Architecture: Domain -> Application -> Infrastructure -> Web.
 
 ## Code Style
 

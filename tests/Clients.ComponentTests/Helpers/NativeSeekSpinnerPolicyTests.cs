@@ -52,6 +52,43 @@ public class NativeSeekSpinnerPolicyTests
     }
 
     [Test]
+    public void ShouldHideSeekSpinnerOnClock_ShouldWaitForLandingThenAdvance()
+    {
+        NativeSeekSpinnerPolicy.ShouldHideSeekSpinnerOnClock(
+                spinnerActive: true,
+                awaitingFirstFrame: false,
+                holdUntilDecoderReachesSeek: true,
+                seekTargetSeconds: 100,
+                baselineSeconds: 12,
+                currentSeconds: 13)
+            .Should().BeFalse();
+        NativeSeekSpinnerPolicy.ShouldHideSeekSpinnerOnClock(
+                spinnerActive: true,
+                awaitingFirstFrame: false,
+                holdUntilDecoderReachesSeek: true,
+                seekTargetSeconds: 100,
+                baselineSeconds: double.NaN,
+                currentSeconds: 100)
+            .Should().BeFalse();
+        NativeSeekSpinnerPolicy.ShouldHideSeekSpinnerOnClock(
+                spinnerActive: true,
+                awaitingFirstFrame: false,
+                holdUntilDecoderReachesSeek: true,
+                seekTargetSeconds: 100,
+                baselineSeconds: 100,
+                currentSeconds: 100.8)
+            .Should().BeTrue();
+        NativeSeekSpinnerPolicy.ShouldHideSeekSpinnerOnClock(
+                spinnerActive: true,
+                awaitingFirstFrame: true,
+                holdUntilDecoderReachesSeek: false,
+                seekTargetSeconds: -1,
+                baselineSeconds: 10,
+                currentSeconds: 11)
+            .Should().BeFalse();
+    }
+
+    [Test]
     public void ShouldHideOnPlaying_ShouldSkipRemuxAudioSeek()
     {
         NativeSeekSpinnerPolicy.ShouldHideOnPlaying(

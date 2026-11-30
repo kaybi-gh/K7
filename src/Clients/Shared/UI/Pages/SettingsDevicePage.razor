@@ -1,4 +1,5 @@
 @page "/settings/device"
+@page "/settings/device/{Section}"
 @layout SettingsLayout
 @using K7.Clients.Shared.Helpers
 @using K7.Server.Domain.Enums
@@ -7,140 +8,139 @@
 
 <PageTitle>@L["PageTitle"]</PageTitle>
 
-<div class="admin-page-intro">
-    <AdminPageHeader Title="@L["PageTitle"]" Subtitle="@L["Subtitle"]" />
+<div class="device-page">
+    <K7SettingsSplit IndexLabel="@L["PageTitle"]"
+                     DetailTitle="@ActiveSectionTitle"
+                     BackHref="@BasePath"
+                     DetailOpen="IsSectionOpen"
+                     ExtraTitle="@L["SupportedCodecs"]"
+                     Extra="@(ActiveSection == DeviceSections.Info ? CodecsPanel : null)"
+                     DetailActions="@(ActiveSection == DeviceSections.Troubleshooting ? ReportLink : null)">
+        <Header>
+            <div class="admin-page-intro">
+                <AdminPageHeader Title="@L["PageTitle"]" Subtitle="@L["Subtitle"]" />
+            </div>
+        </Header>
+        <Index>
+            @foreach (var section in Sections)
+            {
+                <K7SettingsNavItem Href="@($"{BasePath}/{section.Key}")"
+                                   Icon="@section.Icon"
+                                   Title="@section.Title"
+                                   Description="@section.Description"
+                                   Active="@(section.Key == ActiveSection)" />
+            }
+        </Index>
+        <Detail>
+            @switch (ActiveSection)
+            {
+                case DeviceSections.Info:
+                    @if (!_infoLoaded)
+                    {
+                        <K7Spinner />
+                    }
+                    else
+                    {
+                        <K7SettingRow Label="@L["FormFactor"]">
+                            <span class="device-value">@DeviceTypeDisplay</span>
+                        </K7SettingRow>
+                        <K7SettingRow Label="@L["Hdr"]">
+                            <span class="device-value">@HdrDisplay</span>
+                        </K7SettingRow>
+                    }
+                    break;
+
+                case DeviceSections.Local:
+                    <K7SettingRow Label="@L["ServerUrl"]" Hint="@_backendUrl">
+                        @if (DeviceService.GetClientType() != ClientType.Web)
+                        {
+                            <K7Button Variant="outlined" OnClick="ChangeBackendUrl">@L["ChangeServer"]</K7Button>
+                        }
+                    </K7SettingRow>
+                    <K7SettingRow Label="@L["ClearAllPreferences"]" Hint="@L["LocalDataSectionHint"]">
+                        <K7Button Variant="filled"
+                                  Color="error"
+                                  Disabled="_clearingPreferences"
+                                  OnClick="ClearAllPreferencesAsync">
+                            @L["ClearAllPreferences"]
+                        </K7Button>
+                    </K7SettingRow>
+                    break;
+
+                case DeviceSections.Troubleshooting:
+                    <div class="device-privacy">
+                        <K7Alert Severity="K7Severity.Info" Variant="outlined" Icon="@Phosphor.Info">
+                            <p class="device-privacy__text">@L["PrivacyLead"]</p>
+                            <p class="device-privacy__text">@L["PrivacyBody"]</p>
+                        </K7Alert>
+                    </div>
+                    <K7SettingRow Label="@L["IncludePlayback"]">
+                        <K7Switch AriaLabel="@L["IncludePlayback"]"
+                                  Value="_includePlayback"
+                                  ValueChanged="OnIncludePlaybackChanged" />
+                    </K7SettingRow>
+                    <K7SettingRow Label="@L["Download"]" Hint="@L["DownloadHint"]">
+                        <K7Button Variant="outlined" OnClick="DownloadReportAsync" Disabled="_reportBusy">
+                            @(_downloading ? L["Downloading"] : L["Download"])
+                        </K7Button>
+                    </K7SettingRow>
+                    <K7SettingRow Label="@L["DownloadCopy"]" Hint="@L["DownloadCopyHint"]">
+                        <K7Switch AriaLabel="@L["DownloadCopy"]"
+                                  Value="_downloadCopy"
+                                  ValueChanged="OnDownloadCopyChanged" />
+                    </K7SettingRow>
+                    <K7SettingRow Label="@L["Send"]" Hint="@L["SendHint"]">
+                        <K7Button Variant="filled" Color="primary" OnClick="SendReportAsync" Disabled="_reportBusy">
+                            @(_sendingReport ? L["Sending"] : L["Send"])
+                        </K7Button>
+                    </K7SettingRow>
+                    break;
+
+                case DeviceSections.Measurements:
+                    <K7SettingRow Label="@L["PerfTrace"]" Hint="@L["PerfTraceHint"]">
+                        <K7Switch AriaLabel="@L["PerfTrace"]"
+                                  Value="_perfTraceEnabled"
+                                  ValueChanged="OnPerfTraceChangedAsync" />
+                    </K7SettingRow>
+                    break;
+            }
+        </Detail>
+    </K7SettingsSplit>
 </div>
 
-<div class="settings-form-page">
-    <div class="settings-form-page__body pa-4 d-flex flex-col gap-6">
-        <section class="d-flex flex-col gap-4">
-            <h6 class="device-section-title">@L["IdentitySection"]</h6>
-            @if (!_infoLoaded)
+@code {
+    private RenderFragment ReportLink => @<SettingsMirrorLink />;
+
+    private RenderFragment CodecsPanel =>
+        @<text>
+            @if (_codecSummary is null)
             {
-                <K7Spinner />
+                <p class="device-hint">@L["LoadingCodecs"]</p>
             }
             else
             {
-                <div class="device-facts">
-                    <span class="device-facts__label">@L["FormFactor"]</span>
-                    <span class="device-facts__value">@DeviceTypeDisplay</span>
-                    <span class="device-facts__label">@L["Hdr"]</span>
-                    <span class="device-facts__value">@HdrDisplay</span>
-                </div>
+                @CodecRow(L["CodecContainers"], DeviceCodecDisplay.FormatContainers(_codecSummary))
+                @CodecRow(L["CodecVideo"], DeviceCodecDisplay.FormatVideo(_codecSummary))
+                @CodecRow(L["CodecAudio"], DeviceCodecDisplay.FormatAudio(_codecSummary))
+                @CodecRow(L["CodecSubtitles"], DeviceCodecDisplay.FormatSubtitles(_codecSummary))
             }
-        </section>
+        </text>;
 
-        <K7Paper Outlined="true" Elevation="0" Class="admin-surface-card">
-            <div class="d-flex flex-col gap-4">
-                <h6 class="device-section-title">@L["SupportedCodecs"]</h6>
-                @if (_codecSummary is null)
+    // One codec family per line: its name on the left, what the device decodes as chips.
+    private RenderFragment CodecRow(string label, IReadOnlyCollection<string>? values) =>
+        @<K7SettingRow Label="@label" Class="device-codec-row">
+            <div class="device-codec-chips">
+                @if (values is { Count: > 0 })
                 {
-                    <p class="device-hint">@L["LoadingCodecs"]</p>
+                    @foreach (var value in values)
+                    {
+                        <K7Chip Size="sm" Variant="outlined" Text="@value" />
+                    }
                 }
                 else
                 {
-                    <div class="device-codec-group">
-                        <p class="device-codec-group__title">@L["CodecContainers"]</p>
-                        <div class="device-codec-chips">
-                            @if (DeviceCodecDisplay.FormatContainers(_codecSummary) is { Count: > 0 } containers)
-                            {
-                                @foreach (var value in containers)
-                                {
-                                    <K7Chip Size="sm" Variant="outlined" Text="@value" />
-                                }
-                            }
-                            else
-                            {
-                                <span class="device-hint">@L["Unavailable"]</span>
-                            }
-                        </div>
-                    </div>
-                    <div class="device-codec-group">
-                        <p class="device-codec-group__title">@L["CodecVideo"]</p>
-                        <div class="device-codec-chips">
-                            @if (DeviceCodecDisplay.FormatVideo(_codecSummary) is { Count: > 0 } video)
-                            {
-                                @foreach (var value in video)
-                                {
-                                    <K7Chip Size="sm" Variant="outlined" Text="@value" />
-                                }
-                            }
-                            else
-                            {
-                                <span class="device-hint">@L["Unavailable"]</span>
-                            }
-                        </div>
-                    </div>
-                    <div class="device-codec-group">
-                        <p class="device-codec-group__title">@L["CodecAudio"]</p>
-                        <div class="device-codec-chips">
-                            @if (DeviceCodecDisplay.FormatAudio(_codecSummary) is { Count: > 0 } audio)
-                            {
-                                @foreach (var value in audio)
-                                {
-                                    <K7Chip Size="sm" Variant="outlined" Text="@value" />
-                                }
-                            }
-                            else
-                            {
-                                <span class="device-hint">@L["Unavailable"]</span>
-                            }
-                        </div>
-                    </div>
-                    <div class="device-codec-group">
-                        <p class="device-codec-group__title">@L["CodecSubtitles"]</p>
-                        <div class="device-codec-chips">
-                            @if (DeviceCodecDisplay.FormatSubtitles(_codecSummary) is { Count: > 0 } subtitles)
-                            {
-                                @foreach (var value in subtitles)
-                                {
-                                    <K7Chip Size="sm" Variant="outlined" Text="@value" />
-                                }
-                            }
-                            else
-                            {
-                                <span class="device-hint">@L["Unavailable"]</span>
-                            }
-                        </div>
-                    </div>
+                    <span class="device-hint">@L["Unavailable"]</span>
                 }
             </div>
-        </K7Paper>
-
-        <K7Divider />
-
-        <section class="d-flex flex-col gap-4">
-            <h6 class="device-section-title">@L["LocalDataSection"]</h6>
-            <div class="device-server">
-                @if (DeviceService.GetClientType() == ClientType.Web)
-                {
-                    <K7TextField Value="@_backendUrl"
-                                 Label="@L["ServerUrl"]"
-                                 ReadOnly="true"
-                                 Disabled="true"
-                                 Variant="text" />
-                }
-                else
-                {
-                    <K7TextField Value="@_backendUrl"
-                                 Label="@L["ServerUrl"]"
-                                 ReadOnly="true"
-                                 Variant="text"
-                                 Adornment="end"
-                                 AdornmentIcon="@Phosphor.Trash"
-                                 OnAdornmentClick="ChangeBackendUrl" />
-                }
-            </div>
-            <K7Divider />
-            <div class="d-flex flex-col gap-3">
-                <p class="device-hint">@L["LocalDataSectionHint"]</p>
-                <K7Button Variant="outlined"
-                          Color="error"
-                          Disabled="_clearingPreferences"
-                          OnClick="ClearAllPreferencesAsync">
-                    @L["ClearAllPreferences"]
-                </K7Button>
-            </div>
-        </section>
-    </div>
-</div>
+        </K7SettingRow>;
+}

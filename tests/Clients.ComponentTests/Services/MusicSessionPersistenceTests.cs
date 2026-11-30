@@ -6,6 +6,8 @@ using K7.Clients.Shared.Enums;
 using K7.Server.Domain.Enums;
 using K7.Shared;
 using K7.Shared.Dtos;
+using K7.Shared.Dtos.Entities.Medias;
+using K7.Shared.Dtos.Requests;
 using K7.Shared.Interfaces;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -277,6 +279,120 @@ public class MusicSessionPersistenceTests
         store.DidNotReceive().Delete(Arg.Any<string>());
     }
 
+    [Test]
+    public async Task BindAndRestore_ShouldDropThePreviousQueue_WhenTheNewUserHasNoSession()
+    {
+        var audio = CreateAudio();
+        var store = Substitute.For<IMusicSessionStore>();
+        var sut = CreateSut(audio, store, remember: true, online: false);
+        await sut.BindAndRestoreAsync("user-1");
+        await audio.PlayTracksAsync([Track("First")]);
+
+        await sut.BindAndRestoreAsync("user-2");
+
+        audio.Queue.Should().BeEmpty();
+        audio.IsVisible.Should().BeFalse();
+        store.DidNotReceive().Write(
+            Arg.Is<string>(key => key.StartsWith("user-2")),
+            Arg.Any<MusicSessionSnapshotDto>());
+    }
+
+    [Test]
+    public async Task BindAndRestore_ShouldIgnoreAStaleRestore_WhenAnotherUserBindsDuringTheFetch()
+    {
+        var audio = CreateAudio();
+        var store = Substitute.For<IMusicSessionStore>();
+        var deviceId = Guid.NewGuid();
+        var api = Substitute.For<IMusicSessionApi>();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var first = new TaskCompletionSource<MusicSessionSnapshotDto?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        api.GetMusicSessionAsync(deviceId, Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                var call = Interlocked.Increment(ref calls);
+                if (call == 1)
+                {
+                    started.TrySetResult();
+                    return first.Task;
+                }
+
+                return Task.FromResult<MusicSessionSnapshotDto?>(StoredSnapshot("Second"));
+            });
+        var sut = CreateSut(audio, store, remember: true, api: api, online: true, deviceId: deviceId);
+
+        var firstBind = sut.BindAndRestoreAsync("user-1");
+        await started.Task;
+        var secondBind = sut.BindAndRestoreAsync("user-2");
+        first.SetResult(StoredSnapshot("First"));
+        await Task.WhenAll(firstBind, secondBind);
+
+        audio.CurrentTrack!.Title.Should().Be("Second");
+    }
+
+    [Test]
+    public async Task BindAndRestore_ShouldLoadTheProfileSession_WhenTheSharedProfileChanges()
+    {
+        var audio = CreateAudio();
+        var store = Substitute.For<IMusicSessionStore>();
+        var profileId = Guid.NewGuid();
+        var profiles = Substitute.For<ISharedProfileSessionService>();
+        profiles.ActiveGroupId.Returns((Guid?)null);
+        store.Read($"user-1.{profileId:D}").Returns(StoredSnapshot("Profile"));
+        var sut = CreateSut(audio, store, remember: true, online: false, profiles: profiles);
+        await sut.BindAndRestoreAsync("user-1");
+        await audio.PlayTracksAsync([Track("Personal")]);
+
+        profiles.ActiveGroupId.Returns(profileId);
+        profiles.ActiveGroupChanged += Raise.Event<Action>();
+        await WaitUntilAsync(() => audio.CurrentTrack?.Title == "Profile");
+
+        audio.Queue.Should().ContainSingle();
+        audio.CurrentTrack!.Title.Should().Be("Profile");
+        store.DidNotReceive().Write(
+            Arg.Is<string>(key => key.Contains(profileId.ToString("D"))),
+            Arg.Is<MusicSessionSnapshotDto>(snapshot => snapshot.Items.Any(item => item.Title == "Personal")));
+    }
+
+    [Test]
+    public async Task BindAndRestore_ShouldShowTheSignedInUsersRating_WhenTheSnapshotHasAnotherRating()
+    {
+        var audio = CreateAudio();
+        var saved = StoredSnapshot("Saved");
+        var mediaId = saved.Items[0].MediaId;
+        var rated = saved with
+        {
+            Items = [saved.Items[0] with { UserRating = 9 }]
+        };
+        var store = Substitute.For<IMusicSessionStore>();
+        store.Read(Arg.Any<string>()).Returns(rated);
+        var deviceId = Guid.NewGuid();
+        var api = Substitute.For<IMusicSessionApi>();
+        api.GetMusicSessionAsync(deviceId, Arg.Any<CancellationToken>())
+            .Returns((MusicSessionSnapshotDto?)null);
+        var media = Substitute.For<IMediaService>();
+        media.GetLiteMediasAsync(Arg.Any<GetMediasWithPaginationQuery>(), Arg.Any<CancellationToken>())
+            .Returns(new PaginatedListDto<LiteMediaDto>
+            {
+                Items = [new LiteMusicTrackDto { Id = mediaId, UserRating = null }]
+            });
+        var sut = CreateSut(
+            audio,
+            store,
+            remember: true,
+            api: api,
+            online: true,
+            deviceId: deviceId,
+            media: media);
+
+        await sut.BindAndRestoreAsync("user-1");
+
+        audio.CurrentTrack!.Title.Should().Be("Saved");
+        audio.CurrentTrack.UserRating.Should().BeNull();
+        await WaitUntilAsync(() => media.ReceivedCalls().Any());
+        audio.CurrentTrack.UserRating.Should().BeNull();
+    }
+
     private static AudioPlayerService CreateAudio()
     {
         var streamUri = Substitute.For<IStreamUriService>();
@@ -300,13 +416,24 @@ public class MusicSessionPersistenceTests
             AlbumTitle = "Album"
         };
 
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(2);
+        while (!condition() && DateTime.UtcNow < deadline)
+            await Task.Delay(10);
+
+        condition().Should().BeTrue();
+    }
+
     private static MusicSessionPersistenceService CreateSut(
         AudioPlayerService audio,
         IMusicSessionStore store,
         bool remember,
         IMusicSessionApi? api = null,
         bool online = false,
-        Guid? deviceId = null)
+        Guid? deviceId = null,
+        ISharedProfileSessionService? profiles = null,
+        IMediaService? media = null)
     {
         var preferences = Substitute.For<IUserPreferencesService>();
         preferences.GetEffectiveAudioPlayerSettingsAsync(Arg.Any<CancellationToken>())
@@ -315,7 +442,7 @@ public class MusicSessionPersistenceTests
         var syncPlay = Substitute.For<ISyncPlayService>();
         syncPlay.IsInGroup.Returns(false);
 
-        var profiles = Substitute.For<ISharedProfileSessionService>();
+        profiles ??= Substitute.For<ISharedProfileSessionService>();
         profiles.ActiveGroupId.Returns((Guid?)null);
 
         var connectivity = Substitute.For<IConnectivityService>();
@@ -332,12 +459,13 @@ public class MusicSessionPersistenceTests
             api ?? Substitute.For<IMusicSessionApi>(),
             storage,
             preferences,
-            Substitute.For<IMediaService>(),
+            media ?? Substitute.For<IMediaService>(),
             Substitute.For<IPlaylistService>(),
             Substitute.For<IK7ServerService>(),
             syncPlay,
             profiles,
             connectivity,
+            Substitute.For<IUserRatingSync>(),
             NullLogger<MusicSessionPersistenceService>.Instance);
     }
 
