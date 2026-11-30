@@ -353,6 +353,7 @@ public class CustomAuthenticationStateProvider : AuthenticationStateProvider, IC
                     PersistSessionClaims();
                     await SaveLocalUserFromCurrentUserAsync(timeout.Token).ConfigureAwait(false);
                     await TryAttachCurrentUserToDeviceAsync(timeout.Token).ConfigureAwait(false);
+                    await PinLinkedSharedProfilesAsync(accessToken, timeout.Token).ConfigureAwait(false);
                 }
             }
 
@@ -491,8 +492,51 @@ public class CustomAuthenticationStateProvider : AuthenticationStateProvider, IC
         PersistSessionClaims();
         await SaveLocalUserFromCurrentUserAsync(cancellationToken);
         await TryAttachCurrentUserToDeviceAsync(cancellationToken);
+        await PinLinkedSharedProfilesAsync(result.AccessToken, cancellationToken);
 
         NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
+    }
+
+    private async Task PinLinkedSharedProfilesAsync(string? accessToken, CancellationToken cancellationToken)
+    {
+        var ids = ReadLinkedSharedProfileIds(accessToken);
+        if (ids.Count == 0 || _viewingGroupCache is null)
+            return;
+
+        var api = _services.GetService<ISharedProfileApi>();
+        var pins = _services.GetService<ISharedProfileDevicePinService>();
+        if (api is null || pins is null)
+            return;
+
+        try
+        {
+            var groups = await api.GetSharedProfilesAsync(cancellationToken);
+            _viewingGroupCache.UpdateCache(groups);
+            foreach (var id in ids)
+            {
+                if (groups.Any(group => group.Id == id))
+                    pins.SetPinned(id, true);
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _logger.LogWarning(ex, "Could not pin shared profiles chosen while linking this device");
+        }
+    }
+
+    private static IReadOnlyList<Guid> ReadLinkedSharedProfileIds(string? accessToken)
+    {
+        var raw = JwtAccessToken.ReadClaims(accessToken)
+            .FirstOrDefault(claim => claim.Type == DeviceLinkClaims.SharedProfileIds)?.Value;
+        if (string.IsNullOrEmpty(raw))
+            return [];
+
+        return raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(value => Guid.TryParse(value, out var id) ? id : (Guid?)null)
+            .Where(id => id is not null)
+            .Select(id => id!.Value)
+            .Distinct()
+            .ToList();
     }
 
     public Task EndSessionAsync(CancellationToken cancellationToken = default)
@@ -730,7 +774,7 @@ public class CustomAuthenticationStateProvider : AuthenticationStateProvider, IC
             // Reuse a still-valid access token unless the caller just got a 401 for that exact token,
             // or proactive rotation was requested (native ExoPlayer keeps a baked Bearer).
             // Never reuse on user switch - SwitchToUserAsync clears the prior session first.
-            // Validity comes from the stored expiry: the token itself is an opaque JWE.
+            // Validity comes from the stored expiry: older servers issue opaque JWEs.
             var mustHitTokenEndpoint = forceRefresh
                 || (!string.IsNullOrEmpty(rejectedAccessToken)
                     && string.Equals(accessToken, rejectedAccessToken, StringComparison.Ordinal));
@@ -1062,7 +1106,7 @@ public class CustomAuthenticationStateProvider : AuthenticationStateProvider, IC
 
     /// <summary>
     /// Signs in from storage without the token endpoint: the stored access token is still
-    /// valid (expiry taken from the token response - the JWE itself is opaque) and the claims
+    /// valid (expiry taken from the token response - older servers issue opaque JWEs) and the claims
     /// snapshot carries a user id. Applies the Bearer without rewriting storage.
     /// </summary>
     private bool TryRestoreFromStoredSession(StoredSessionSnapshot stored)

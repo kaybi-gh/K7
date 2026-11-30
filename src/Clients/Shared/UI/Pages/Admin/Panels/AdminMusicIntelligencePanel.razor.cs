@@ -71,7 +71,6 @@ public partial class AdminMusicIntelligencePanel
 
         _testing = true;
         _testResult = null;
-        StateHasChanged();
 
         try
         {
@@ -83,6 +82,5 @@ public partial class AdminMusicIntelligencePanel
         }
 
         _testing = false;
-        StateHasChanged();
     }
 }

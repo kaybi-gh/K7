@@ -38,6 +38,16 @@ $env:K7_SCREENSHOTS_FILES = "movie-detail-sintel-desktop.png,movie-detail-sintel
 npm run capture
 ```
 
+## Play Store assets
+
+Writes phone screenshots, Android TV screenshots, the 512x512 icon, and the 1024x500 feature graphic to [`screenshots/play/`](../../../screenshots/play/). Phone shots are 1080x1920 (9:16). TV shots are 1920x1080. The README gallery is left unchanged.
+
+```bash
+npm run play
+```
+
+Upload every `phone-*.png` on the phone listing and every `tv-*.png` on the Android TV listing, plus `icon.png`, `feature-graphic.png`, and `tv-banner.png` (1280x720).
+
 ## Device showcase composite
 
 Builds `screenshots/movie-showcase-devices.png` from existing captures (TV home, Sintel on laptop and phone):

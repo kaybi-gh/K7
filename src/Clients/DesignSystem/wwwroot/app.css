@@ -1,5 +1,11 @@
 /* Design System shell */
 
+html,
+body {
+    height: 100%;
+    overflow: hidden;
+}
+
 /* Alias spacing tokens to the shared --space-N scale */
 :root {
     --spacing-1:  var(--space-1);
@@ -141,6 +147,17 @@
     gap: var(--spacing-16);
 }
 
+/* Wide catalogs (settings split, heroes, virtual lists) use the content column. */
+.ds-page--wide {
+    max-width: none;
+}
+
+.ds-page--wide .ds-page-header,
+.ds-page--wide .ds-description,
+.ds-page--wide .ds-lead {
+    max-width: 46rem;
+}
+
 .ds-page-header {
     display: flex;
     flex-direction: column;
@@ -216,6 +233,7 @@ section[id] {
 
 .ds-preview--block {
     flex-direction: column;
+    align-items: stretch;
 }
 
 .ds-preview--bare {
@@ -227,6 +245,125 @@ section[id] {
 
 .ds-preview--align-end {
     align-items: flex-end;
+}
+
+.ds-preview--bleed {
+    padding: 0;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.ds-field-label,
+.ds-meta {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+    margin: 0;
+}
+
+.ds-meta {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+.ds-card-slot {
+    width: 160px;
+}
+
+.ds-card-slot--wide {
+    width: 280px;
+}
+
+.ds-category-sm {
+    width: 240px;
+}
+
+.ds-mosaic {
+    width: 160px;
+    height: 160px;
+}
+
+.ds-hero-poster {
+    width: min(100%, 720px);
+}
+
+/* Fixed-height stage so virtualized surfaces get a real flex height. */
+.ds-stage {
+    display: flex;
+    flex-direction: column;
+    height: 440px;
+    min-height: 0;
+    position: relative;
+    padding: var(--spacing-5);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+}
+
+.ds-stage--short {
+    height: 240px;
+}
+
+.ds-remote-frame {
+    position: relative;
+    height: 640px;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+}
+
+.ds-remote-frame .remote-control-panel {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    min-height: 0;
+}
+
+.ds-stage > .ds-stage-scroll,
+.ds-stage > .browse-view,
+.ds-stage > .k7-virtual-list,
+.ds-stage > .k7-virtual-grid,
+.ds-stage > .k7-data-table {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.ds-stage-scroll {
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+    padding-right: 48px;
+}
+
+.ds-stage-scroll--plain {
+    padding-right: 0;
+}
+
+.ds-jump-row {
+    padding: var(--spacing-2) 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.ds-virtual-row {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 var(--spacing-3);
+}
+
+.ds-bleed-stack {
+    position: relative;
+    z-index: 1;
+}
+
+.ds-expansion-body {
+    margin: 0;
+    padding: var(--spacing-4);
+}
+
+.ds-back-to-top-tall {
+    height: 720px;
+    padding: var(--spacing-4);
 }
 
 .ds-labeled-item {
@@ -326,9 +463,7 @@ section[id] {
     text-decoration: none;
     border-left: 2px solid transparent;
     transition: color 100ms, border-color 100ms;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.35;
 }
 
 .ds-nav-sub li a:hover {

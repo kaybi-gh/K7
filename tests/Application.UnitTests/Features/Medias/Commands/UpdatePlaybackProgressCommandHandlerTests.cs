@@ -32,6 +32,7 @@ public class UpdatePlaybackProgressCommandHandlerTests
     private IPlaybackPolicySettingsProvider _policies = null!;
     private IPlaybackProgressNotifier _notifier = null!;
     private IIdentityService _identityService = null!;
+    private IMediaQueryCacheInvalidator _cacheInvalidator = null!;
     private UpdatePlaybackProgressCommandHandler _handler = null!;
     private Guid _userId;
     private Guid _movieId;
@@ -97,6 +98,7 @@ public class UpdatePlaybackProgressCommandHandlerTests
 
         _identityService = Substitute.For<IIdentityService>();
         _identityService.IsInRoleAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(false);
+        _cacheInvalidator = Substitute.For<IMediaQueryCacheInvalidator>();
 
         _handler = new UpdatePlaybackProgressCommandHandler(
             _context,
@@ -105,7 +107,7 @@ public class UpdatePlaybackProgressCommandHandlerTests
             _accessGuard,
             _tracker,
             _identityService,
-            Substitute.For<IMediaQueryCacheInvalidator>(),
+            _cacheInvalidator,
             _stateUpdater,
             _sharedProfileStateUpdater,
             _policies,
@@ -163,6 +165,36 @@ public class UpdatePlaybackProgressCommandHandlerTests
         session.CompletedAt.Should().BeNull();
         await _accessGuard.Received(1).EnsureAccessAsync(_movieId, Arg.Any<CancellationToken>());
         _tracker.Received(1).Upsert(sessionId, Arg.Any<ActiveStreamInfo>());
+    }
+
+    [Test]
+    public async Task Handle_ShouldInvalidateOnlyReportingUserCache_WhenPlainProgressTick()
+    {
+        await _handler.Handle(new UpdatePlaybackProgressCommand(
+            _movieId,
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Position: 10,
+            Duration: 100,
+            State: PlaybackState.Playing), CancellationToken.None);
+
+        _cacheInvalidator.Received(1).InvalidateUser("ident");
+        _cacheInvalidator.DidNotReceive().InvalidateAll();
+    }
+
+    [Test]
+    public async Task Handle_ShouldInvalidateCatalogCache_WhenSessionNewlyCompleted()
+    {
+        await _handler.Handle(new UpdatePlaybackProgressCommand(
+            _movieId,
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Position: 91,
+            Duration: 100,
+            State: PlaybackState.Playing), CancellationToken.None);
+
+        _cacheInvalidator.Received(1).InvalidateAll();
+        _cacheInvalidator.DidNotReceive().InvalidateUser(Arg.Any<string>());
     }
 
     [Test]
@@ -481,5 +513,52 @@ public class UpdatePlaybackProgressCommandHandlerTests
         var session = await _context.MediaPlaybackSessions.SingleAsync(s => s.SessionId == sessionId);
         session.State.Should().Be(PlaybackState.Idle);
         session.CompletedAt.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Handle_ShouldUpdateStoredBookmark_WhenConcurrentTickAlreadyInsertedIt()
+    {
+        _context.PlaybackBookmarks.Add(new ItemPlaybackBookmark
+        {
+            UserId = _userId,
+            MediaId = _movieId,
+            PositionSeconds = 5,
+            DurationSeconds = 100,
+            UpdatedAt = DateTime.UtcNow.AddSeconds(-1)
+        });
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        // Simulates the losing side of the race: the lookup ran before the other tick committed,
+        // so the updater queues a second insert for the same user and media.
+        _stateUpdater.ApplyAsync(
+                Arg.Any<Guid>(), Arg.Any<BaseMedia>(), Arg.Any<Guid>(), Arg.Any<double>(), Arg.Any<double>(),
+                Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                _context.PlaybackBookmarks.Add(new ItemPlaybackBookmark
+                {
+                    UserId = _userId,
+                    MediaId = _movieId,
+                    PositionSeconds = call.ArgAt<double>(3),
+                    DurationSeconds = call.ArgAt<double>(4),
+                    UpdatedAt = call.ArgAt<DateTime>(5)
+                });
+                return new UserMediaStateUpdateResult(10, false, false, null);
+            });
+
+        var sessionId = Guid.NewGuid();
+        await _handler.Handle(new UpdatePlaybackProgressCommand(
+            _movieId,
+            sessionId,
+            Guid.NewGuid(),
+            Position: 10,
+            Duration: 100,
+            State: PlaybackState.Playing), CancellationToken.None);
+
+        _context.ChangeTracker.Clear();
+        var bookmark = await _context.PlaybackBookmarks.OfType<ItemPlaybackBookmark>().SingleAsync();
+        bookmark.PositionSeconds.Should().Be(10);
+        (await _context.MediaPlaybackSessions.SingleAsync(s => s.SessionId == sessionId)).PositionSeconds.Should().Be(10);
     }
 }

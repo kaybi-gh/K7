@@ -117,6 +117,9 @@ public partial class SerieEpisode : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!_loading && _episode is not null)
+            PerfTrace.Mark("Episode", "ready");
+
         if (!_loading && _episode is not null && HasBelowContent)
         {
             if (!_tvScrollInitialized)
@@ -188,7 +191,9 @@ public partial class SerieEpisode : IAsyncDisposable
 
         _serieOriginalLanguage = serie.OriginalLanguage;
 
-        await ThemeSongPlaybackHelper.TryStartAsync(
+        // The theme song downloads alongside the season/episode fetches instead of holding
+        // first paint behind the MP3 transfer.
+        ThemeSongPlaybackHelper.TryStartAsync(
             serie.Id,
             serie.HasThemeSong,
             k7ServerService,
@@ -196,7 +201,7 @@ public partial class SerieEpisode : IAsyncDisposable
             AmbientThemeService,
             AudioPlayerService,
             PlayerService,
-            DeviceStorageService);
+            DeviceStorageService).FireAndForget();
 
         var seasonSummary = serie.Seasons?.FirstOrDefault(s => s.SeasonNumber == SeasonNumber);
         if (seasonSummary is null)
@@ -231,6 +236,7 @@ public partial class SerieEpisode : IAsyncDisposable
             return;
         }
 
+        PerfTrace.Mark("Episode", "data");
         _indexedFile = _episode.IndexedFiles?.FirstOrDefault();
         _episodeUserRating = GetUserRating(_episode.Ratings);
         _pageTitle = $"{_episode.SerieTitle} - S{SeasonNumber:00}E{EpisodeNumber:00} - {_episode.Title}";
@@ -379,7 +385,7 @@ public partial class SerieEpisode : IAsyncDisposable
         {
             { x => x.Media, _episode }
         };
-        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Medium, FullWidth = true };
+        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Large, FullWidth = true };
         var dialog = await DialogService.ShowAsync<EditMetadataDialog>(S["EditMetadata"], parameters, options);
         var result = await dialog.Result;
 
@@ -388,7 +394,6 @@ public partial class SerieEpisode : IAsyncDisposable
             var media = await k7ServerService.GetMediaAsync(_episode.Id, bypassCache: true);
             _episode = media as SerieEpisodeDto;
             UpdateStillFromEpisode(DateTimeOffset.UtcNow);
-            StateHasChanged();
         }
     }
 
@@ -400,7 +405,7 @@ public partial class SerieEpisode : IAsyncDisposable
             { x => x.Media, _episode },
             { x => x.OnReIdentifyFile, EventCallback.Factory.Create<Guid>(this, OpenFileReIdentifyDialogAsync) }
         };
-        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Medium, FullWidth = true };
+        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Large, FullWidth = true };
         await DialogService.ShowAsync<IndexedFilesDialog>(S["IndexedVersions"], parameters, options);
     }
 
@@ -615,7 +620,6 @@ public partial class SerieEpisode : IAsyncDisposable
             .Where(e => e.EpisodeNumber != EpisodeNumber)
             .Where(SeriePlaybackHelper.IsPlayable)
             .ToList();
-        StateHasChanged();
     }
 
     private async Task OpenReviewDialogAsync()

@@ -56,8 +56,15 @@ try
                 || httpContext.Request.Path.StartsWithSegments(HealthProbePaths.Liveness))
                 return LogEventLevel.Verbose;
 
-            return ex is not null || httpContext.Response.StatusCode > 499
-                ? LogEventLevel.Error
+            if (ex is null
+                && RequestLogLevels.IsSubtitleExtractionInProgress(httpContext.Request.Path, httpContext.Response.StatusCode))
+                return LogEventLevel.Debug;
+
+            if (ex is not null || httpContext.Response.StatusCode > 499)
+                return LogEventLevel.Error;
+
+            return RequestLogLevels.IsHighVolumePath(httpContext.Request.Path)
+                ? LogEventLevel.Debug
                 : LogEventLevel.Information;
         };
         options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
@@ -79,14 +86,8 @@ try
     app.UseForwardedHeaders();
     app.UseExceptionHandler(_ => { });
 
-    if (app.Environment.IsDevelopment())
-    {
-        app.UseWebAssemblyDebugging();
-    }
-    else
-    {
+    if (!app.Environment.IsDevelopment())
         app.UseHsts();
-    }
 
     app.UseSecurityHeaders();
     app.UseRateLimiter();
@@ -102,6 +103,7 @@ try
     app.UseAuthLegacyRedirects();
 
     app.UseRequestLocalization(RequestLocalizationSetup.CreateOptions());
+    app.UseK7ResponseCompression();
 
     app.MapStaticAssets();
 

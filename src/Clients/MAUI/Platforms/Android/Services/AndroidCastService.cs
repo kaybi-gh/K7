@@ -1,5 +1,6 @@
 #if ANDROID
 using Android.Content;
+using K7.Clients.MAUI.Platforms.Android;
 using K7.Clients.Shared.Interfaces;
 using Microsoft.Extensions.Logging;
 using AndroidX.MediaRouter.Media;
@@ -35,6 +36,8 @@ internal sealed class AndroidCastService : ICastService, IDisposable
             return _castContext is not null;
         }
     }
+
+    public bool IsLocalNetworkDenied { get; private set; }
 
     public bool IsCasting => _isCasting;
     public IReadOnlyList<CastDeviceInfo> DiscoveredDevices => _devices;
@@ -91,15 +94,24 @@ internal sealed class AndroidCastService : ICastService, IDisposable
         }
     }
 
-    public Task StartDiscoveryAsync()
+    public async Task StartDiscoveryAsync()
     {
+        if (!await AndroidLocalNetworkPermission.EnsureAsync())
+        {
+            IsLocalNetworkDenied = true;
+            _logger.LogWarning("Local network permission denied. Cast discovery skipped");
+            StateChanged?.Invoke();
+            DevicesDiscovered?.Invoke(_devices);
+            return;
+        }
+
+        IsLocalNetworkDenied = false;
         EnsureCastContext();
-        if (_mediaRouter is null || _mediaRouteSelector is null) return Task.CompletedTask;
+        if (_mediaRouter is null || _mediaRouteSelector is null) return;
 
         _routerCallback = new CastMediaRouterCallback(this);
         _mediaRouter.AddCallback(_mediaRouteSelector, _routerCallback, MediaRouter.CallbackFlagPerformActiveScan);
         _logger.LogDebug("Started Cast device discovery");
-        return Task.CompletedTask;
     }
 
     public Task StopDiscoveryAsync()

@@ -581,8 +581,8 @@ public class TMDbSerieMetadataProvider : ISerieMetadataProvider, ISearchableMeta
             ids.Add(new ExternalId { ProviderName = "tmdb", Value = tmdbEpisodeId.Value.ToString() });
         if (!string.IsNullOrEmpty(externalIds?.ImdbId))
             ids.Add(new ExternalId { ProviderName = "imdb", Value = externalIds.ImdbId });
-        if (!string.IsNullOrEmpty(externalIds?.TvdbId))
-            ids.Add(new ExternalId { ProviderName = "tvdb", Value = externalIds.TvdbId });
+        if (TmdbLibCompat.FormatTvdbId(externalIds?.TvdbId) is string episodeTvdbId)
+            ids.Add(new ExternalId { ProviderName = "tvdb", Value = episodeTvdbId });
         return ids;
     }
 
@@ -598,9 +598,9 @@ public class TMDbSerieMetadataProvider : ISerieMetadataProvider, ISearchableMeta
             ids.Add(new ExternalId { ProviderName = "imdb", Value = externalIds.ImdbId });
         }
 
-        if (!string.IsNullOrEmpty(externalIds?.TvdbId))
+        if (TmdbLibCompat.FormatTvdbId(externalIds?.TvdbId) is string showTvdbId)
         {
-            ids.Add(new ExternalId { ProviderName = "tvdb", Value = externalIds.TvdbId });
+            ids.Add(new ExternalId { ProviderName = "tvdb", Value = showTvdbId });
         }
 
         return ids;

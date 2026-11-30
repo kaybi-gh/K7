@@ -29,6 +29,7 @@ public partial class Serie : IAsyncDisposable
 
     private SerieDto? _serie;
     private string? _backdropUrl;
+    private string? _posterUrl;
     private string? _backdropHighResUrl;
     private string? _dominantColor;
     private string? _logoUrl;
@@ -210,15 +211,32 @@ public partial class Serie : IAsyncDisposable
                     .GetUri(MetadataPictureSize.Medium)?.OriginalString)?.AbsoluteUri;
             _logoUrl = MediaPictureUrlHelper.WithCacheBuster(logoUri, cacheVersion);
 
+            var posterUri = apiClient.GetAbsoluteUri(
+                serie.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Poster)?
+                    .GetUri(MetadataPictureSize.Medium)?.OriginalString)?.AbsoluteUri;
+            _posterUrl = MediaPictureUrlHelper.WithCacheBuster(posterUri, cacheVersion);
+
             _seasons = (serie.Seasons ?? [])
                 .Where(s => s.EpisodeCount > 0)
                 .OrderBy(s => s.SeasonNumber == 0 ? int.MaxValue : s.SeasonNumber)
                 .ToList();
 
             BuildStudioNetworkChips();
-            await ResolveLibraryGroupIdAsync();
 
             if (!isBackgroundRefresh && !isPicturesRefresh)
+            {
+                // Paint the hero as soon as the serie is mapped: the library group, the theme song
+                // and the resume episode follow instead of holding first paint.
+                PerfTrace.Mark("Serie", "data");
+                _loading = false;
+                StateHasChanged();
+            }
+
+            await ResolveLibraryGroupIdAsync();
+
+            // The user may have navigated to another serie while the group was resolving.
+            if (!isBackgroundRefresh && !isPicturesRefresh
+                && Guid.TryParse(Id, out var currentId) && currentId == serie.Id)
             {
                 await ThemeSongPlaybackHelper.TryStartAsync(
                     serie.Id,
@@ -258,8 +276,9 @@ public partial class Serie : IAsyncDisposable
 
     private async Task RefreshResumeEpisodeAsync()
     {
-        var episode = await SeriePlaybackHelper.ResolveEpisodeToPlayAsync(k7ServerService, _seasons);
+        var episode = await SeriePlaybackHelper.ResolveEpisodeToPlayAsync(k7ServerService, Guid.Parse(Id), _seasons);
         _resumeEpisode = SeriePlaybackHelper.IsInProgress(episode) ? episode : null;
+        PerfTrace.Mark("Serie", "resume");
     }
 
     private bool CanResumePlayback =>
@@ -282,6 +301,9 @@ public partial class Serie : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!_loading && _serie is not null)
+            PerfTrace.Mark("Serie", "ready");
+
         if (!_loading && _serie is not null && HasTvScrollContent)
         {
             if (!_tvScrollInitialized)
@@ -323,7 +345,7 @@ public partial class Serie : IAsyncDisposable
             return;
 
         var episode = _resumeEpisode
-            ?? await SeriePlaybackHelper.ResolveEpisodeToPlayAsync(k7ServerService, _seasons);
+            ?? await SeriePlaybackHelper.ResolveEpisodeToPlayAsync(k7ServerService, Guid.Parse(Id), _seasons);
         if (episode is null)
             return;
 
@@ -451,7 +473,7 @@ public partial class Serie : IAsyncDisposable
             { x => x.Media, _serie }
         };
 
-        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Medium, FullWidth = true };
+        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Large, FullWidth = true };
         var dialog = await DialogService.ShowAsync<EditMetadataDialog>(L["EditMetadata"], parameters, options);
         var result = await dialog.Result;
 
@@ -461,7 +483,6 @@ public partial class Serie : IAsyncDisposable
             if (media is SerieDto serie)
             {
                 _serie = serie;
-                StateHasChanged();
             }
         }
     }
@@ -642,7 +663,6 @@ public partial class Serie : IAsyncDisposable
             .OrderBy(s => s.SeasonNumber == 0 ? int.MaxValue : s.SeasonNumber)
             .ToList();
         BuildStudioNetworkChips();
-        StateHasChanged();
     }
 
     private string FormatSeasonNumber(int seasonNumber) => string.Format(S["SeasonNumber"], seasonNumber);

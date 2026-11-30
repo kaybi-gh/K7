@@ -1,12 +1,15 @@
 using System.Net.Http;
+using System.Text.Json;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Mappings;
 using K7.Clients.Shared.Models;
 using K7.Server.Domain.Enums;
+using K7.Shared;
 using K7.Shared.Dtos.Home;
 using K7.Shared.Dtos.Notifications;
 using K7.Shared.Dtos.Requests;
+using K7.Shared.Enums;
 using K7.Shared.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -29,18 +32,28 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
     private CancellationTokenSource? _membershipRefreshCts;
     private CancellationTokenSource? _continueWatchingRefreshCts;
     private CancellationTokenSource? _watchStateRefreshCts;
+    private CancellationTokenSource? _invalidatedRefreshCts;
     private Task? _loadTask;
     private int _catalogRefreshGeneration;
     private int _loadGeneration;
     private bool _isTv;
+    private bool _detailedRequested;
+    private readonly IDeviceStorageService _deviceStorage;
+    private string? _skeletonUserId;
+
+    // Survives a reload: the next load shows placeholders of the same shape straight away.
     private bool _hubHandlersRegistered;
     private bool _pendingRefresh;
     private bool _hasFeedContext;
     private Guid? _feedSharedProfileId;
     private string? _feedIdentityUserId;
+    private string? _membershipCheckMediaId;
+    private DateTime _membershipCheckAtUtc;
 
     private static readonly TimeSpan ContinueWatchingRefreshDelay = TimeSpan.FromSeconds(1.5);
     private static readonly TimeSpan WatchStateRefreshDelay = TimeSpan.FromSeconds(1.5);
+    private static readonly TimeSpan HomeFeedInvalidatedDelay = TimeSpan.FromMilliseconds(300);
+    private static readonly TimeSpan ContinueWatchingMembershipInterval = TimeSpan.FromMinutes(1);
 
     public event Action? Changed;
 
@@ -68,6 +81,7 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
         K7HubClient hubClient,
         MediaCacheStore cacheStore,
         IDeviceService deviceService,
+        IDeviceStorageService deviceStorage,
         IConnectivityService connectivity,
         ISharedProfileSessionService sharedProfileSession,
         ILogger<HomeFeedStore> logger)
@@ -76,11 +90,70 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
         _hubClient = hubClient;
         _cacheStore = cacheStore;
         _deviceService = deviceService;
+        _deviceStorage = deviceStorage;
         _connectivity = connectivity;
         _sharedProfileSession = sharedProfileSession;
         _logger = logger;
         _connectivity.ConnectivityChanged += OnConnectivityChanged;
         _sharedProfileSession.ActiveGroupChanged += OnActiveGroupChanged;
+    }
+
+    public async Task SetDetailedAsync(bool detailed, CancellationToken cancellationToken = default)
+    {
+        if (_detailedRequested == detailed)
+            return;
+
+        _detailedRequested = detailed;
+        if (!IsLoaded)
+            return;
+
+        // Cached rows were fetched without (or with) the details: fetch them again.
+        InvalidateCache();
+        await RefreshAsync(cancellationToken);
+    }
+
+    public IReadOnlyList<HomeRowConfigDto> SkeletonRows { get; private set; } = [];
+
+    /// <summary>Shape of the home as stored on the device: whose home it is, and its visible rows.</summary>
+    private sealed record SkeletonShape(string? UserId, List<HomeRowConfigDto> Rows);
+
+    // The shape kept in memory belongs to one user. For another user (or after a restart of the
+    // app) it comes from the device, if this user is the one whose home was stored there.
+    private void RestoreSkeletonRows(string? identityUserId)
+    {
+        if (SkeletonRows.Count > 0 && string.Equals(_skeletonUserId, identityUserId, StringComparison.Ordinal))
+            return;
+
+        _skeletonUserId = identityUserId;
+        SkeletonRows = [];
+
+        try
+        {
+            var json = _deviceStorage.Get(PreferenceKeys.HOME_SKELETON_SHAPE);
+            if (string.IsNullOrEmpty(json))
+                return;
+
+            var shape = JsonSerializer.Deserialize<SkeletonShape>(json);
+            if (shape?.Rows is { Count: > 0 } rows && string.Equals(shape.UserId, identityUserId, StringComparison.Ordinal))
+                SkeletonRows = rows;
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or NotSupportedException)
+        {
+            // Unreadable or from another version: the home falls back to generic placeholders.
+        }
+    }
+
+    private void SaveSkeletonRows(string? identityUserId, List<HomeRowConfigDto> rows)
+    {
+        _skeletonUserId = identityUserId;
+        try
+        {
+            _deviceStorage.Set(PreferenceKeys.HOME_SKELETON_SHAPE, JsonSerializer.Serialize(new SkeletonShape(identityUserId, rows)));
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
+        {
+            // Storage not available (private mode, quota): only the next cold start loses the shape.
+        }
     }
 
     public Task ResetAndReloadAsync(CancellationToken cancellationToken = default)
@@ -94,6 +167,7 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
         string? identityUserId,
         CancellationToken cancellationToken = default)
     {
+        RestoreSkeletonRows(identityUserId);
         var capabilityEnabled = !CanTrackProgress && canTrackProgress;
         CanTrackProgress = canTrackProgress;
 
@@ -119,7 +193,9 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
             }
             else
             {
-                if (_loadTask is { IsFaulted: true } or { IsCanceled: true })
+                // A load that ended without loading the home (faulted, cancelled, or failed
+                // before its task was even stored) is not kept: this call loads again.
+                if (_loadTask is { IsCompleted: true })
                     _loadTask = null;
 
                 _loadTask ??= LoadAsync(cancellationToken);
@@ -153,6 +229,11 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
     }
 
     public void InvalidateCache() => _cacheStore.InvalidateByPrefix("home-feed");
+
+    // The layout changed on another device of the user (rows, their order, the style of the
+    // banner): the home follows at once. The device that made the change reloads as well, on
+    // top of the reload it did itself: the same layout, so nothing moves.
+    private void OnHomeLayoutUpdated() => ResetAndReloadAsync().FireAndForget();
 
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
@@ -304,6 +385,13 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
                 FailTransientLoad();
             return;
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // A cancelled load is not a home without rows: it stays to be loaded.
+            if (!IsLoadSuperseded(loadGeneration, profileAtStart, identityAtStart))
+                FailTransientLoad();
+            return;
+        }
         catch
         {
             layout = new HomeLayoutDto { Rows = [] };
@@ -325,7 +413,13 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
             _rows.Clear();
             foreach (var config in rowConfigs)
                 _rows.Add(new HomeFeedRow { Config = config });
+            SkeletonRows = rowConfigs;
         }
+
+        SaveSkeletonRows(identityAtStart, rowConfigs);
+
+        // The layout is known before its items: placeholders can take its shape now.
+        NotifyChanged();
 
         var rowsSnapshot = GetRowsSnapshot();
         var tasks = rowsSnapshot
@@ -407,6 +501,7 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
         CancelAndDispose(ref _membershipRefreshCts);
         CancelAndDispose(ref _continueWatchingRefreshCts);
         CancelAndDispose(ref _watchStateRefreshCts);
+        CancelAndDispose(ref _invalidatedRefreshCts);
     }
 
     private static void CancelAndDispose(ref CancellationTokenSource? cts)
@@ -428,6 +523,7 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
         _hubClient.MediaMetadataRefreshed += OnMediaMetadataRefreshed;
         _hubClient.MediaPicturesUpdated += OnMediaPicturesUpdated;
         _hubClient.ProgressUpdated += OnProgressUpdated;
+        _hubClient.HomeLayoutUpdated += OnHomeLayoutUpdated;
         _cacheStore.HomeFeedInvalidated += OnHomeFeedInvalidated;
     }
 
@@ -443,6 +539,7 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
         _hubClient.MediaMetadataRefreshed -= OnMediaMetadataRefreshed;
         _hubClient.MediaPicturesUpdated -= OnMediaPicturesUpdated;
         _hubClient.ProgressUpdated -= OnProgressUpdated;
+        _hubClient.HomeLayoutUpdated -= OnHomeLayoutUpdated;
         _cacheStore.HomeFeedInvalidated -= OnHomeFeedInvalidated;
     }
 
@@ -485,7 +582,14 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
         // Membership may still change (enter/leave Keep Watching). Patch existing bars live;
         // debounce membership refresh so progress ticks do not storm the feed API.
         // Completion still refreshes immediately so the card leaves CW without waiting.
-        if (GetRowsSnapshot().Any(r => r.Config.ContinueWatching))
+        // Once the media leads a Keep Watching row, a tick changes neither membership nor
+        // order: the patched bar is enough, so a 2 h movie no longer refetches the row
+        // every 10 s on every device of the user.
+        var continueWatchingRows = GetRowsSnapshot().Where(r => r.Config.ContinueWatching).ToList();
+        if (continueWatchingRows.Count > 0
+            && (isCompleted
+                || (!continueWatchingRows.Any(r => r.Items.Count > 0 && r.Items[0].Id == id)
+                    && ShouldCheckContinueWatchingMembership(id))))
         {
             var delay = isCompleted ? TimeSpan.Zero : ContinueWatchingRefreshDelay;
             ScheduleContinueWatchingRefresh(delay);
@@ -614,13 +718,58 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
             return;
         }
 
-        Interlocked.Increment(ref _catalogRefreshGeneration);
-        _ = RefreshAllRowsAsync().ContinueWith(t =>
+        ScheduleInvalidatedRefresh();
+    }
+
+    // Playback stop invalidates twice (terminal progress report, then tracker stop) and other
+    // callers can follow: one refresh of every row covers them all, including the Keep
+    // Watching refresh a progress tick may have scheduled.
+    private void ScheduleInvalidatedRefresh()
+    {
+        _invalidatedRefreshCts?.Cancel();
+        _invalidatedRefreshCts?.Dispose();
+        _invalidatedRefreshCts = new CancellationTokenSource();
+        var token = _invalidatedRefreshCts.Token;
+
+        _ = Task.Run(async () =>
         {
-            if (t.IsFaulted)
+            try
+            {
+                await Task.Delay(HomeFeedInvalidatedDelay, token);
+                CancelAndDispose(ref _continueWatchingRefreshCts);
+                Interlocked.Increment(ref _catalogRefreshGeneration);
+                await RefreshAllRowsAsync();
+                NotifyChanged();
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Home feed refresh after invalidation failed");
                 _pendingRefresh = true;
-            NotifyChanged();
-        }, TaskScheduler.Default);
+                NotifyChanged();
+            }
+        }, token);
+    }
+
+    // A media that does not lead Keep Watching may enter it once the server resume threshold
+    // is met. Checking that once a minute, instead of on every 10 s progress tick, is enough.
+    private bool ShouldCheckContinueWatchingMembership(string mediaId)
+    {
+        var now = DateTime.UtcNow;
+        lock (_sync)
+        {
+            if (string.Equals(_membershipCheckMediaId, mediaId, StringComparison.Ordinal)
+                && now - _membershipCheckAtUtc < ContinueWatchingMembershipInterval)
+            {
+                return false;
+            }
+
+            _membershipCheckMediaId = mediaId;
+            _membershipCheckAtUtc = now;
+            return true;
+        }
     }
 
     private void OnMediaBatchAdded(List<MediaBatchItem> items)
@@ -733,7 +882,10 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
             try
             {
                 await Task.Delay(500, token);
-                await ResetAndReloadAsync(token);
+
+                // The token only covers the wait: the reload cancels the pending refreshes,
+                // this one included, and would cancel its own request for the layout with it.
+                await ResetAndReloadAsync(CancellationToken.None);
             }
             catch (OperationCanceledException)
             {
@@ -1005,7 +1157,9 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
     }
 
     private GetHomeFeedQuery BuildQuery(HomeRowConfigDto config) =>
-        BuildFeedQuery(config, detailed: _isTv);
+        BuildFeedQuery(
+            config,
+            detailed: _isTv || _detailedRequested || config.DisplayType.IsBanner());
 
     /// <summary>
     /// Builds the home-feed API query for a layout row. Library-group scope wins over library ids.

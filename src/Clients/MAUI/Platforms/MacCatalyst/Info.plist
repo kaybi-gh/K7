@@ -53,6 +53,6 @@
         <string>audio</string>
     </array>
     <key>NSLocalNetworkUsageDescription</key>
-    <string></string>
+    <string>K7 connects to your server on the local network and looks for Cast devices.</string>
 </dict>
 </plist>

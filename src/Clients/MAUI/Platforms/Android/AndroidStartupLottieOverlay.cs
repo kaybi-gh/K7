@@ -211,7 +211,8 @@ internal static class AndroidStartupLottieOverlay
 
     public static void Dismiss()
     {
-        if (_root is null)
+        var root = _root;
+        if (root is null)
             return;
 
         global::K7.Clients.MAUI.MauiStartupTrace.Mark("splash-dismiss");
@@ -223,15 +224,28 @@ internal static class AndroidStartupLottieOverlay
         if (_driver is not null)
             _driver.FirstOpaqueFrame -= OnFirstOpaqueFrame;
 
-        _root.RemoveCallbacks(HideStaticLogo);
-        _root.RemoveCallbacks(SignalReadyToBuildStartPage);
-        (_root.Parent as ViewGroup)?.RemoveView(_root);
-        _driver?.Teardown();
+        root.RemoveCallbacks(HideStaticLogo);
+        root.RemoveCallbacks(SignalReadyToBuildStartPage);
+
+        var driver = _driver;
         _driver = null;
         _lottieView = null;
         _logo = null;
         _root = null;
         ReadyToBuildStartPage = null;
+        // Per activity: a stale "ready" made a recreated activity build its Blazor page inside
+        // base.OnCreate, before Show(), unlike the cold start it is supposed to mirror.
+        _readySignaled = false;
+
+        // SetupPage.Loaded runs inside the first performTraversals. View.Post before
+        // attach is flushed from dispatchAttachedToWindow, RemoveView leaves a null
+        // child, and the next sibling NPEs on getVisibility. A looper message runs
+        // after that traversal.
+        new Handler(Looper.MainLooper!).Post(() =>
+        {
+            (root.Parent as ViewGroup)?.RemoveView(root);
+            driver?.Teardown();
+        });
     }
 
     private static void OnFirstOpaqueFrame() => HideStaticLogo();

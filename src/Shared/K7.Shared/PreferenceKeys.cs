@@ -8,6 +8,18 @@ public sealed class PreferenceKey<T>(string name)
 public static class PreferenceKeys
 {
     public static readonly PreferenceKey<string> K7_SERVER_URL = new("BackendUrl");
+
+    /// <summary>
+    /// Shape of the home of the last user on this device (its rows, as JSON), so the home shows
+    /// placeholders of the right shape as soon as the app opens.
+    /// </summary>
+    public static readonly PreferenceKey<string> HOME_SKELETON_SHAPE = new("HomeSkeletonShape");
+
+    /// <summary>
+    /// Appearance preferences of the last user on this device (JSON, with their id), so the app
+    /// opens with their card style and asks for the right home feed before the server answers.
+    /// </summary>
+    public static readonly PreferenceKey<string> APPEARANCE_PREFERENCES_CACHE = new("AppearancePreferencesCache");
     public static readonly PreferenceKey<string> DEVICE_ID = new("DeviceId");
     public static readonly PreferenceKey<string> DEVICE_NAME = new("DeviceName");
     public static readonly PreferenceKey<string> DEVICE_ATTACHED_USER_ID = new("DeviceAttachedUserId");
@@ -44,7 +56,14 @@ public static class PreferenceKeys
     public static readonly PreferenceKey<long> LAST_PROFILE_SELECT_AT = new("LastProfileSelectAt");
     public static readonly PreferenceKey<string> SHARED_PROFILES_CACHE = new("SharedProfilesCache");
     public static readonly PreferenceKey<string> PINNED_SHARED_PROFILE_IDS = new("PinnedSharedProfileIds");
-    public static readonly PreferenceKey<string> NEXT_EPISODE_BEHAVIOR = new("NextEpisodeBehavior");
+    /// <summary>
+    /// JSON list of profile-picker tokens (user:identityId, group:guid) for card order.
+    /// </summary>
+    public static readonly PreferenceKey<string> PROFILE_PICKER_ORDER = new("ProfilePickerOrder");
+    /// <summary>
+    /// JSON list of identity user ids hidden on the profile picker. The account stays on the device.
+    /// </summary>
+    public static readonly PreferenceKey<string> HIDDEN_PROFILE_PICKER_USER_IDS = new("HiddenProfilePickerUserIds");
     public static readonly PreferenceKey<long> MAX_DOWNLOAD_STORAGE_BYTES = new("MaxDownloadStorageBytes");
     public static readonly PreferenceKey<long> MAX_CACHE_STORAGE_BYTES = new("MaxCacheStorageBytes");
     public static readonly PreferenceKey<bool> DOWNLOAD_ALLOW_MOBILE_DATA = new("DownloadAllowMobileData");
@@ -79,7 +98,7 @@ public static class PreferenceKeys
     public static readonly PreferenceKey<string> VIDEO_EXO_BUFFER = new("VideoExoBuffer");
     /// <summary>
     /// HDMI auto frame rate on Android TV: disabled / device / tv.
-    /// Local device preference. Empty means the device default (Amlogic=off, other TV=device).
+    /// Local device preference. Empty means disabled on every device.
     /// </summary>
     public static readonly PreferenceKey<string> VIDEO_HDMI_AFR = new("VideoHdmiAfr");
     /// <summary>
@@ -125,8 +144,14 @@ public static class PreferenceKeys
     // Ambient media theme on serie/movie detail pages
     public static readonly PreferenceKey<bool> THEME_SONGS_DISABLED_ON_DEVICE = new("ThemeSongsDisabledOnDevice");
 
+    // Opt-in page timing lines (Settings -> About -> Diagnostics, admins)
+    public static readonly PreferenceKey<bool> PERF_TRACE_ENABLED = new("PerfTraceEnabled");
+
     // Page sidebar (admin / settings)
     public static readonly PreferenceKey<bool> PAGE_SIDEBAR_COLLAPSED = new("PageSidebarCollapsed");
+
+    /// <summary>JSON map: table persistence key -> keys of the columns hidden in its column picker.</summary>
+    public static readonly PreferenceKey<string> DATA_TABLE_HIDDEN_COLUMNS = new("DataTableHiddenColumns");
 
     // Desktop window chrome (MAUI Windows)
     public static readonly PreferenceKey<int> WINDOW_X = new("WindowX");

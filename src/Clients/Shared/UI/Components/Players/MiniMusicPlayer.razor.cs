@@ -19,6 +19,18 @@ public partial class MiniMusicPlayer : IAsyncDisposable
     [Inject] private IDeviceService DeviceService { get; set; } = default!;
     [Inject] private ISpatialNavService SpatialNav { get; set; } = default!;
 
+    /// <summary>
+    /// CSS media query under which this copy is displayed. The layout mounts one copy in the
+    /// navbar and one in the bottom dock; the hidden one skips its progress renders.
+    /// </summary>
+    [Parameter] public string? VisibleMediaQuery { get; set; }
+
+    /// <summary>
+    /// Shows as a playback bar across the whole screen (the bottom placement on wide screens),
+    /// with shuffle, previous and repeat, instead of the compact player of the navigation bar.
+    /// </summary>
+    [Parameter] public bool Bar { get; set; }
+
     private ElementReference _progressBarRef;
     private bool _isDragging;
     private bool _showVolumeControls = true;
@@ -30,6 +42,11 @@ public partial class MiniMusicPlayer : IAsyncDisposable
     private bool _needsRender = true;
     private DateTime _lastProgressRenderUtc;
     private volatile bool _disposed;
+    private bool _slotVisible = true;
+    private int? _slotObservationId;
+    private string? _observedQuery;
+    private bool _slotObserved;
+    private bool _renderedBar;
 
     private AudioQueueItem? DisplayedTrack => Audio.CurrentDisplayedTrack ?? Audio.CurrentPlayingTrack;
 
@@ -104,7 +121,29 @@ public partial class MiniMusicPlayer : IAsyncDisposable
                 _dotNetRef?.Dispose();
                 _dotNetRef = null;
             }
+
+            await ObserveSlotAsync();
+            _slotObserved = true;
         }
+    }
+
+    // The slot can move while the app runs (the user changes where the mini player sits). This
+    // runs on every parameter change, even for the hidden copy, which skips its renders.
+    protected override async Task OnParametersSetAsync()
+    {
+        // Renders are gated: a change of shape has to ask for one.
+        if (Bar != _renderedBar)
+        {
+            _renderedBar = Bar;
+            _needsRender = true;
+        }
+
+        if (!_slotObserved || string.Equals(VisibleMediaQuery, _observedQuery, StringComparison.Ordinal))
+            return;
+
+        await ObserveSlotAsync();
+        if (_slotVisible)
+            RequestRender();
     }
 
     public async ValueTask DisposeAsync()
@@ -124,6 +163,17 @@ public partial class MiniMusicPlayer : IAsyncDisposable
         Audio.IsMutedChanged -= OnMutedStateChanged;
         Audio.IsVisibleChanged -= OnVisibilityChanged;
         AppLifecycleGate.ForegroundChanged -= OnAppForegroundChanged;
+
+        if (_slotObservationId is { } observationId)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("K7.MiniPlayerSlot.unobserve", observationId);
+            }
+            catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+            {
+            }
+        }
 
         if (_dotNetRef is not null)
         {
@@ -299,6 +349,48 @@ public partial class MiniMusicPlayer : IAsyncDisposable
             RequestRender();
     }
 
+    private async Task ObserveSlotAsync()
+    {
+        if (_slotObservationId is { } previous)
+        {
+            _slotObservationId = null;
+            try
+            {
+                await JS.InvokeVoidAsync("K7.MiniPlayerSlot.unobserve", previous);
+            }
+            catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+            {
+            }
+        }
+
+        _observedQuery = VisibleMediaQuery;
+        if (string.IsNullOrEmpty(VisibleMediaQuery) || _disposed)
+        {
+            _slotVisible = true;
+            return;
+        }
+
+        try
+        {
+            _dotNetRef ??= DotNetObjectReference.Create(this);
+            _slotObservationId = await JS.InvokeAsync<int>(
+                "K7.MiniPlayerSlot.observe", VisibleMediaQuery, _dotNetRef);
+            _slotVisible = await JS.InvokeAsync<bool>("K7.MiniPlayerSlot.matches", VisibleMediaQuery);
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+        {
+            _slotVisible = true;
+        }
+    }
+
+    [JSInvokable]
+    public void OnSlotVisibilityChanged(bool visible)
+    {
+        _slotVisible = visible;
+        if (visible)
+            RequestRender();
+    }
+
     private void RequestProgressRender()
     {
         if (DateTime.UtcNow - _lastProgressRenderUtc < TimeSpan.FromMilliseconds(250))
@@ -314,6 +406,9 @@ public partial class MiniMusicPlayer : IAsyncDisposable
             return;
 
         _needsRender = true;
+        if (!_slotVisible)
+            return;
+
         InvokeAsync(StateHasChanged).FireAndForget();
     }
 

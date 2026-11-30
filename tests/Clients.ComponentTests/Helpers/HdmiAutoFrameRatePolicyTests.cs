@@ -42,11 +42,11 @@ public class HdmiAutoFrameRatePolicyTests
     }
 
     [Test]
-    public void DefaultForDevice_ShouldBeScaleOnDevice_WhenOtherTelevision()
+    public void DefaultForDevice_ShouldBeDisabled_WhenOtherTelevision()
     {
         HdmiAutoFrameRatePolicy
             .DefaultForDevice(isTelevision: true, "NVIDIA", "SHIELD Android TV")
-            .Should().Be(HdmiAutoFrameRateMode.ScaleOnDevice);
+            .Should().Be(HdmiAutoFrameRateMode.Disabled);
     }
 
     [Test]
@@ -73,6 +73,6 @@ public class HdmiAutoFrameRatePolicyTests
             .Should().Be(HdmiAutoFrameRateMode.Disabled);
         HdmiAutoFrameRatePolicy
             .Resolve(null, isTelevision: true, "NVIDIA", "SHIELD Android TV")
-            .Should().Be(HdmiAutoFrameRateMode.ScaleOnDevice);
+            .Should().Be(HdmiAutoFrameRateMode.Disabled);
     }
 }

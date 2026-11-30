@@ -17,7 +17,7 @@ Install first: [install.md](install.md). Day-to-day features: [operating.md](ope
 
 Discord, Telegram, Slack, and iMessage fetch the media URL **without** a session cookie. K7 answers those GETs **before** login redirection, with a small public HTML document. Recipients still sign in to open the app. The document is sent with `Cache-Control: no-store`: the same URL serves the app once the browser holds a session cookie, so neither the browser nor a caching reverse proxy may keep a copy. A cached copy redirected signed-in browsers to the welcome page in a loop. The `og:image` host must be reachable from the internet (reverse proxy TLS plus forwarded `Host` / `X-Forwarded-Proto`, or `BaseUrl` when Host is missing).
 
-Media title, overview, and poster are **on by default**. Turn them off under **Admin -> Experience -> General** (`MediaLinkPreviewsEnabled`) to keep crawlers on the 1200x630 K7 card only. The public HTML (and no login redirect) stays either way.
+Media title, overview, and poster are **on by default**. Turn them off under **Admin -> Experience -> Advanced -> Link previews** (`MediaLinkPreviewsEnabled`) to keep crawlers on the 1200x630 K7 card only. The public HTML (and no login redirect) stays either way.
 
 ## Database
 
@@ -279,6 +279,8 @@ Run K7 behind a reverse proxy for TLS. The app listens on **7080** inside the co
 | `Cors:Origins` | Only if WASM is on another origin |
 
 By default K7 trusts private networks for `X-Forwarded-Proto`, so Traefik/Caddy/nginx on the same Docker network works without listing proxy IPs. Set `KnownProxies` only when you need a tighter or non-private allowlist (that list then **replaces** the private defaults). Misconfiguration still causes cookie/HTTPS mismatches or redirect loops.
+
+K7 compresses API JSON reads itself (Brotli or gzip, `GET` and `QUERY` under `/api/`, credential endpoints excluded). Static assets are served precompressed. The proxy does not need to compress, and must not strip `Accept-Encoding` or `Content-Encoding`.
 
 Do not publish K7 `:7080` on an untrusted LAN while trusting private proxies: a client on that network could spoof `X-Forwarded-Proto`. Prefer exposing only the reverse proxy.
 

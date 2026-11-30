@@ -33,8 +33,9 @@ public partial class Movie : IAsyncDisposable
     [Parameter] public required string Id { get; set; }
 
     private bool isLoading { get; set; } = true;
-    private static MovieDto? _movie;
-    private static MediaCardViewModel? _mediaCard;
+    // Per instance: a static field showed the previous movie (page title included) until the
+    // next one loaded.
+    private MovieDto? _movie;
     private string? _backdropUrl;
     private string? _backdropHighResUrl;
     private string? _dominantColor;
@@ -191,13 +192,6 @@ public partial class Movie : IAsyncDisposable
                     .GetUri(MetadataPictureSize.Medium)?.OriginalString)?.AbsoluteUri;
             _posterSmallUrl = MediaPictureUrlHelper.WithCacheBuster(posterUri, cacheVersion);
 
-            _mediaCard = new MediaCardViewModel()
-            {
-                Id = _movie.Id.ToString(),
-                Title = _movie.Title,
-                PictureUrl = _posterSmallUrl
-            };
-
             _selectedFile = _movie.IndexedFiles?.FirstOrDefault();
             _selectedRemoteFile = _selectedFile is null
                 ? _movie.RemoteIndexedFiles?.FirstOrDefault()
@@ -209,9 +203,20 @@ public partial class Movie : IAsyncDisposable
                 _useExplicitTrackSelection = false;
             }
 
+            if (!isBackgroundRefresh && !isPicturesRefresh)
+            {
+                // Paint the hero as soon as the movie is mapped: the library group and the theme
+                // song used to hold first paint behind 2-3 more round trips and the MP3 download.
+                PerfTrace.Mark("Movie", "data");
+                isLoading = false;
+                StateHasChanged();
+            }
+
             await ResolveLibraryGroupIdAsync();
 
-            if (!isBackgroundRefresh && !isPicturesRefresh)
+            // The user may have navigated to another movie while the group was resolving.
+            if (!isBackgroundRefresh && !isPicturesRefresh
+                && Guid.TryParse(Id, out var currentId) && currentId == movie.Id)
             {
                 await ThemeSongPlaybackHelper.TryStartAsync(
                     movie.Id,
@@ -244,6 +249,9 @@ public partial class Movie : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!isLoading && _movie is not null)
+            PerfTrace.Mark("Movie", "ready");
+
         if (!isLoading && _movie is not null && HasTvBelowContent)
         {
             if (!_tvScrollInitialized)
@@ -521,7 +529,7 @@ public partial class Movie : IAsyncDisposable
             { x => x.OnReIdentifyFile, EventCallback.Factory.Create<Guid>(this, OpenFileReIdentifyDialogAsync) }
         };
 
-        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Medium, FullWidth = true };
+        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Large, FullWidth = true };
         await DialogService.ShowAsync<IndexedFilesDialog>(L["IndexedVersions"], parameters, options);
     }
 
@@ -601,14 +609,13 @@ public partial class Movie : IAsyncDisposable
             { x => x.Media, _movie }
         };
 
-        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Medium, FullWidth = true };
+        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Large, FullWidth = true };
         var dialog = await DialogService.ShowAsync<EditMetadataDialog>(L["EditMetadata"], parameters, options);
         var result = await dialog.Result;
 
         if (result is { Canceled: false })
         {
             _movie = await k7ServerService.GetMovieAsync(Guid.Parse(Id));
-            StateHasChanged();
         }
     }
 
@@ -632,7 +639,6 @@ public partial class Movie : IAsyncDisposable
             return;
 
         _movie = await k7ServerService.GetMovieAsync(_movie.Id);
-        StateHasChanged();
     }
 
     private string FormatSeasonNumber(int seasonNumber) => string.Format(S["SeasonNumber"], seasonNumber);

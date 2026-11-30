@@ -20,7 +20,8 @@ using Microsoft.Extensions.Logging;
 
 namespace K7.Server.Application.Features.Medias.Commands.UpdatePlaybackProgress;
 
-[Authorize(Roles = $"{Roles.Guest},{Roles.User},{Roles.Administrator}")]
+// Share visitors only reach this through ReportShareProgressCommand, which checks the share first.
+[Authorize(Roles = $"{Roles.Guest},{Roles.User},{Roles.Administrator},{Roles.ShareVisitor}")]
 public record UpdatePlaybackProgressCommand(
     Guid MediaId,
     Guid SessionId,
@@ -86,8 +87,11 @@ public class UpdatePlaybackProgressCommandHandler(
         if (media is null) return;
 
         var timeNow = DateTime.UtcNow;
-        var isGuest = !string.IsNullOrEmpty(_currentUser.IdentityId)
-            && await _identityService.IsInRoleAsync(_currentUser.IdentityId, Roles.Guest);
+        // A public share visitor is recorded like a guest: session history and live streams,
+        // no personal state.
+        var isGuest = _currentUser.IsInRole(Roles.ShareVisitor)
+            || (!string.IsNullOrEmpty(_currentUser.IdentityId)
+                && await _identityService.IsInRoleAsync(_currentUser.IdentityId, Roles.Guest));
 
         if (request.State is PlaybackState.Playing or PlaybackState.Buffering or PlaybackState.Paused or PlaybackState.Ended)
             await TryHydrateStreamDecisionAsync(request.SessionId, cancellationToken);
@@ -541,7 +545,19 @@ public class UpdatePlaybackProgressCommandHandler(
             }
         }
 
-        _cacheInvalidator.InvalidateAll();
+        // A plain progress tick only changes the reporting user's own rows (Continue Watching,
+        // progress bars), so it bumps that user's cache version. Completion, shared profiles and
+        // co-watching also change what other users see (watched badges, trending, group state).
+        var affectsOtherUsers = newlyCompletedSession
+            || hostResult?.WasNewlyCompleted == true
+            || sharedResult?.WasNewlyCompleted == true
+            || viewingGroup is not null
+            || syncPlay is not null;
+        var reportingIdentityId = _currentUser.IdentityId;
+        if (affectsOtherUsers || string.IsNullOrEmpty(reportingIdentityId))
+            _cacheInvalidator.InvalidateAll();
+        else
+            _cacheInvalidator.InvalidateUser(reportingIdentityId);
 
         var identityByUserId = await _context.Users
             .AsNoTracking()
@@ -700,7 +716,8 @@ public class UpdatePlaybackProgressCommandHandler(
     /// <summary>
     /// Progress ticks race on bookmark delete / state updates. Without row versions EF still
     /// throws concurrency when a DELETE/UPDATE affects 0 rows. Retry so completion domain
-    /// events (scrobble Watched) are not dropped.
+    /// events (scrobble Watched) are not dropped. Concurrent first ticks can also both insert
+    /// the resume bookmark; the loser folds its values into the row that won and retries.
     /// </summary>
     private async Task SavePlaybackChangesAsync(CancellationToken cancellationToken)
     {
@@ -738,7 +755,62 @@ public class UpdatePlaybackProgressCommandHandler(
                     entry.OriginalValues.SetValues(databaseValues);
                 }
             }
+            catch (DbUpdateException ex) when (attempt < maxAttempts && IsDuplicateItemBookmark(ex))
+            {
+                _logger.LogWarning(
+                    ex,
+                    "Playback bookmark insert conflict on attempt {Attempt}, retrying",
+                    attempt);
+
+                if (!await MergeDuplicateItemBookmarksAsync(cancellationToken))
+                    throw;
+            }
         }
+    }
+
+    /// <summary>
+    /// Replaces pending bookmark inserts that lost a race with an update of the stored row.
+    /// Returns false when nothing could be reconciled, so the caller does not retry blindly.
+    /// </summary>
+    private async Task<bool> MergeDuplicateItemBookmarksAsync(CancellationToken cancellationToken)
+    {
+        var pending = _context.PlaybackBookmarks.Local
+            .OfType<ItemPlaybackBookmark>()
+            .Where(b => _context.Entry(b).State is EntityState.Added)
+            .ToList();
+
+        var merged = false;
+        foreach (var bookmark in pending)
+        {
+            var query = _context.PlaybackBookmarks
+                .OfType<ItemPlaybackBookmark>()
+                .Where(b => b.Id != bookmark.Id && b.MediaId == bookmark.MediaId);
+
+            query = bookmark.UserId is { } userId
+                ? query.Where(b => b.UserId == userId)
+                : query.Where(b => b.SharedProfileId == bookmark.SharedProfileId);
+
+            var stored = await query.FirstOrDefaultAsync(cancellationToken);
+            if (stored is null)
+                continue;
+
+            _context.Entry(bookmark).State = EntityState.Detached;
+            stored.PositionSeconds = bookmark.PositionSeconds;
+            stored.DurationSeconds = bookmark.DurationSeconds > 0 ? bookmark.DurationSeconds : stored.DurationSeconds;
+            stored.UpdatedAt = bookmark.UpdatedAt;
+            merged = true;
+        }
+
+        return merged;
+    }
+
+    private static bool IsDuplicateItemBookmark(DbUpdateException ex)
+    {
+        var message = ex.InnerException?.Message ?? ex.Message;
+        return message.Contains("IX_PlaybackBookmarks_UserId_MediaId_Item", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("IX_PlaybackBookmarks_SharedProfileId_MediaId_Item", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("PlaybackBookmarks.UserId, PlaybackBookmarks.MediaId", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("PlaybackBookmarks.SharedProfileId, PlaybackBookmarks.MediaId", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsDuplicateSessionId(DbUpdateException ex)

@@ -4,10 +4,13 @@ using TMDbLib.Objects.General;
 namespace K7.Server.Infrastructure.MediaProcessing.MetadataProvider;
 
 /// <summary>
-/// Adapters for TMDbLib 3.0 nullable annotations and episode-number widening.
+/// Adapters for TMDbLib nullable annotations, episode-number widening, and numeric TVDB ids.
 /// </summary>
 internal static class TmdbLibCompat
 {
+    public static string? FormatTvdbId(int? tvdbId) =>
+        tvdbId is > 0 ? tvdbId.Value.ToString() : null;
+
     public static int ToEpisodeNumber(long episodeNumber)
     {
         if (episodeNumber is < int.MinValue or > int.MaxValue)

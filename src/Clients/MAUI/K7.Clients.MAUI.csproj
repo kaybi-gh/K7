@@ -3,17 +3,17 @@
     <PropertyGroup>
     <!-- Workaround to not get Directory.Build.props TargetFramework on this project -->
     <TargetFramework></TargetFramework>
-    <TargetFrameworks>net10.0-android;net10.0-ios;net10.0-maccatalyst</TargetFrameworks>
-    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks>
+    <TargetFrameworks>net11.0-android;net11.0-ios;net11.0-maccatalyst</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net11.0-windows10.0.19041.0</TargetFrameworks>
     <!-- CI single-platform publish: set on this project only via -p:K7PublishPlatform=...
          Do not pass global -p:TargetFrameworks= (poisons ProjectReference restore / NETSDK1005). -->
-    <TargetFrameworks Condition="'$(K7PublishPlatform)' == 'android'">net10.0-android</TargetFrameworks>
-    <TargetFrameworks Condition="'$(K7PublishPlatform)' == 'windows'">net10.0-windows10.0.19041.0</TargetFrameworks>
-    <TargetFrameworks Condition="'$(K7PublishPlatform)' == 'ios'">net10.0-ios</TargetFrameworks>
-    <!-- Linux desktop (GTK4 via dotnet/maui-labs) is a plain net10.0 TFM: no custom TFM, no MAUI
+    <TargetFrameworks Condition="'$(K7PublishPlatform)' == 'android'">net11.0-android</TargetFrameworks>
+    <TargetFrameworks Condition="'$(K7PublishPlatform)' == 'windows'">net11.0-windows10.0.19041.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(K7PublishPlatform)' == 'ios'">net11.0-ios</TargetFrameworks>
+    <!-- Linux desktop (GTK4 via dotnet/maui-labs) is a plain net11.0 TFM: no custom TFM, no MAUI
          workload. Default on Linux hosts, opt-in elsewhere with -p:K7PublishPlatform=linux. -->
-    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('linux')) and '$(K7PublishPlatform)' == ''">net10.0</TargetFrameworks>
-    <TargetFrameworks Condition="'$(K7PublishPlatform)' == 'linux'">net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('linux')) and '$(K7PublishPlatform)' == ''">net11.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(K7PublishPlatform)' == 'linux'">net11.0</TargetFrameworks>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Uncomment to also build the tizen app. You will need to install tizen by following this: https://github.com/Samsung/Tizen.NET -->
     <!-- <TargetFrameworks>$(TargetFrameworks);net9.0-tizen</TargetFrameworks> -->
@@ -44,11 +44,18 @@
          (no prerelease label). System.Version also rejects labels, so parse the core only. -->
     <_VersionCore>$([System.String]::Copy('$(Version)').Split('-')[0])</_VersionCore>
     <ApplicationDisplayVersion>$(_VersionCore)</ApplicationDisplayVersion>
-    <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Add($([MSBuild]::Multiply($([System.Version]::Parse('$(_VersionCore)').Major), 10000)), $([MSBuild]::Multiply($([System.Version]::Parse('$(_VersionCore)').Minor), 100)))), $([System.Version]::Parse('$(_VersionCore)').Build)))</ApplicationVersion>
+    <!-- Android versionCode is (major*10000 + minor*100 + patch) * 100 + K7VersionCodeOffset.
+         Offset 0 is a release. PR builds pass 1..99 so they install over that release
+         and stay below the next patch, which lands 100 higher. Other platforms keep the base. -->
+    <_VersionCodeBase>$([MSBuild]::Add($([MSBuild]::Add($([MSBuild]::Multiply($([System.Version]::Parse('$(_VersionCore)').Major), 10000)), $([MSBuild]::Multiply($([System.Version]::Parse('$(_VersionCore)').Minor), 100)))), $([System.Version]::Parse('$(_VersionCore)').Build)))</_VersionCodeBase>
+    <K7VersionCodeOffset Condition="'$(K7VersionCodeOffset)' == ''">0</K7VersionCodeOffset>
+    <ApplicationVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">$([MSBuild]::Add($([MSBuild]::Multiply($(_VersionCodeBase), 100)), $(K7VersionCodeOffset)))</ApplicationVersion>
+    <ApplicationVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'android'">$(_VersionCodeBase)</ApplicationVersion>
 
     <!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
     <WindowsPackageType>None</WindowsPackageType>
-    <!-- Mono win-x64 runtime packs are not published for .NET 10; CoreCLR is required for RID publish. -->
+    <!-- Mono win-x64 runtime packs are not published for .NET 11. CoreCLR is required on Windows,
+         and .NET 11 rejects UseMonoRuntime on Android, iOS and Mac Catalyst (NETSDK1242). -->
     <UseMonoRuntime Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">false</UseMonoRuntime>
 
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
@@ -61,16 +68,16 @@
     <NoWarn>$(NoWarn);NU1608</NoWarn>
   </PropertyGroup>
 
-  <!-- net10.0 = Linux GTK4 head. The MAUI SDK is not imported for this TFM (labs pattern), so the
+  <!-- net11.0 = Linux GTK4 head. The MAUI SDK is not imported for this TFM (labs pattern), so the
        Platforms folder filtering, implicit usings and static web asset copy are declared here. -->
-  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0'">
     <UseMaui>false</UseMaui>
     <EnableDefaultMauiResourceItems>false</EnableDefaultMauiResourceItems>
     <DefaultItemExcludes>$(DefaultItemExcludes);Platforms\**</DefaultItemExcludes>
     <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
   </PropertyGroup>
 
-  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
     <Compile Include="Platforms\Linux\**\*.cs" />
     <!-- SingleProject targets (Controls.Build.Tasks) drop every Platforms/** compile item that is
          not on this allow-list. Condition-gated so the other TFMs still exclude Platforms/Linux. -->
@@ -116,56 +123,149 @@
     <Using Include="Microsoft.Maui.Storage" />
   </ItemGroup>
 
-  <PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net10.0-android|AnyCPU'">
+  <PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net11.0-android|AnyCPU'">
     <AndroidCreatePackagePerAbi>True</AndroidCreatePackagePerAbi>
     <RuntimeIdentifiers>android-arm;android-arm64</RuntimeIdentifiers>
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net10.0-android|AnyCPU'">
+  <PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net11.0-android|AnyCPU'">
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <AndroidUseAapt2>True</AndroidUseAapt2>
     <AndroidCreatePackagePerAbi>False</AndroidCreatePackagePerAbi>
-    <RuntimeIdentifiers>android-arm;android-arm64</RuntimeIdentifiers>
-    <!-- EF Core 10.0 trimmer bug: IL2037 on ExecuteUpdateAsync -->
+    <RuntimeIdentifiers Condition="'$(K7AndroidRids)' != ''">$(K7AndroidRids)</RuntimeIdentifiers>
+    <RuntimeIdentifiers Condition="'$(K7AndroidRids)' == ''">android-arm;android-arm64</RuntimeIdentifiers>
+    <!-- The TV that records the profile is armeabi-v7a. The MIBC lists IL methods, so one ABI is enough. -->
+    <RuntimeIdentifiers Condition="'$(MauiProfilingHelperInject)' == 'true'">android-arm</RuntimeIdentifiers>
+    <!--
+      maui profile startup compiles its own AutoInitialize.cs into this project.
+      MainPage is obsolete (CS0618) and ModuleInitializer trips CA2255. Both are errors
+      while TreatWarningsAsErrors is on. The shipping build does not inject that file.
+    -->
+    <NoWarn Condition="'$(MauiProfilingHelperInject)' == 'true'">$(NoWarn);CS0618;CA2255</NoWarn>
+    <!-- EF Core trimmer bug: IL2037 on ExecuteUpdateAsync -->
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
     <NoWarn>$(NoWarn);IL2037</NoWarn>
-    <TrimMode>partial</TrimMode>
     <!--
-      Profiled Mono AOT: the default maui / maui-blazor profiles plus custom.aprof recorded on
-      the TV box (K7 pages, SignalR, auth stack and the generic instantiations created at
-      runtime by System.Text.Json / EF Core, which a static full AOT cannot see). Full AOT of
-      every assembly was measured at 105 MB for no first-paint gain; it stays available for
-      an A/B with -p:AndroidEnableProfiledAot=false. Not NativeAOT / PublishAot (EF Core,
-      OpenIddict and Blazor Hybrid still need the JIT fallback for dynamic code).
+      CoreCLR Release. Full ReadyToRun precompiles the app and the JIT keeps EF,
+      OpenIddict, reflection JSON and Exo. NativeAOT replaces that JIT, so it stays off.
+      RunAOTCompilation must stay unset (XA1044 on CoreCLR).
+      A recorded tour.mibc switches the app back to partial ReadyToRun plus that profile.
+      The profiling launch itself (maui profile startup) also skips full ReadyToRun.
     -->
-    <RunAOTCompilation>true</RunAOTCompilation>
-    <AndroidEnableProfiledAot Condition="'$(AndroidEnableProfiledAot)' == ''">true</AndroidEnableProfiledAot>
+    <TrimMode>partial</TrimMode>
+    <MauiEnableFullReadyToRun Condition="'$(MauiProfilingHelperInject)' != 'true' and !Exists('$(MSBuildThisFileDirectory)tour.mibc')">true</MauiEnableFullReadyToRun>
+    <!--
+      R8 shrinks the Java side (AndroidX, Media3, Play services, Material). Obfuscation and
+      optimization are off by default on the .NET 11 Android SDK (AndroidR8ObfuscationMode =
+      disabled); private-members is the only other mode it supports, since bindings resolve
+      public names over JNI. Google Play flags a release whose DEX obfuscation or optimization
+      is below 25 %: the build writes the same figures to obj/.../r8.json (stats).
+      K7-specific keep rules: Platforms/Android/proguard.cfg.
+    -->
+    <AndroidLinkTool>r8</AndroidLinkTool>
+    <AndroidR8ObfuscationMode>private-members</AndroidR8ObfuscationMode>
   </PropertyGroup>
 
-  <!--
-    Custom AOT profile recorded on a device with Mono.AotProfiler.Android (docs/dev/developing.md,
-    MAUI startup). Picked up automatically when the file exists; only used when
-    AndroidEnableProfiledAot is true, next to the default maui / maui-blazor profiles.
-  -->
-  <ItemGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net10.0-android|AnyCPU' And Exists('$(MSBuildThisFileDirectory)custom.aprof')">
-    <AndroidAotProfile Include="$(MSBuildThisFileDirectory)custom.aprof" />
+  <ItemGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net11.0-android|AnyCPU'">
+    <ProguardConfiguration Include="Platforms\Android\proguard.cfg" />
+    <_ReadyToRunPgoFiles Include="$(MSBuildThisFileDirectory)tour.mibc" Condition="Exists('$(MSBuildThisFileDirectory)tour.mibc')" />
   </ItemGroup>
 
+  <!-- record-mibc-profile.ps1 writes this from its keystore parameters and deletes it afterwards. -->
+  <Import Project="AndroidSigning.props" Condition="Exists('$(MSBuildThisFileDirectory)AndroidSigning.props')" />
+
   <!--
-    AOT profile recording build: -p:K7AotProfiling=true (docs/dev/developing.md, MAUI startup).
-    The JIT must stay on so the profiler sees every method, and the Android SDK does not ship
-    libmono-profiler-aot.so itself: it comes from the Mono.AotProfiler.Android package.
+    A direct test launch can set K7MibcLaunch so the APK carries K7_MIBC without
+    the maui profiler. The profiling script overwrites its own env file instead.
   -->
-  <PropertyGroup Condition="'$(K7AotProfiling)' == 'true' And '$(TargetFramework)' == 'net10.0-android'">
-    <RunAOTCompilation>false</RunAOTCompilation>
-    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
-    <AndroidEnableAotProfiler>true</AndroidEnableAotProfiler>
-    <AndroidEmbedProfilers>aot</AndroidEmbedProfilers>
-  </PropertyGroup>
-  <ItemGroup Condition="'$(K7AotProfiling)' == 'true' And '$(TargetFramework)' == 'net10.0-android'">
-    <PackageReference Include="Mono.AotProfiler.Android" />
-  </ItemGroup>
+  <Target Name="K7WriteMibcLaunchEnv"
+          BeforeTargets="PrepareForBuild"
+          Condition="'$(K7MibcLaunch)' == 'true'">
+    <WriteLinesToFile File="$(IntermediateOutputPath)k7-mibc.env"
+                      Lines="K7_MIBC=1"
+                      Overwrite="true" />
+    <ItemGroup>
+      <AndroidEnvironment Include="$(IntermediateOutputPath)k7-mibc.env" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    maui profile injects a helper and a runtime env that still dies in OnCreate.
+    Keep the launch on the normal runtime and mark it with K7_MIBC so MainActivity
+    calls AndroidX onCreate itself and the tour still runs.
+  -->
+  <Target Name="K7KeepProfilingLaunchOnReadyToRun"
+          AfterTargets="GenerateMauiProfilingHelperEnvironment"
+          BeforeTargets="CoreCompile"
+          Condition="Exists('$(IntermediateOutputPath)MauiProfilingHelper.env')">
+    <PropertyGroup>
+      <_K7ProfilingEnv>$(IntermediateOutputPath)MauiProfilingHelper.env</_K7ProfilingEnv>
+    </PropertyGroup>
+    <ItemGroup>
+      <Compile Remove="@(Compile)" Condition="$([System.String]::Copy('%(Identity)').Contains('MauiProfilingHelper'))" />
+      <Reference Remove="@(Reference)" Condition="'%(Identity)' == 'Microsoft.Maui.ProfilingHelper'" />
+    </ItemGroup>
+    <ItemGroup>
+      <_K7PgoLine Include="DOTNET_TieredPGO=1" />
+      <_K7PgoLine Include="DOTNET_TieredPGO_InstrumentOnlyHotCode=0" />
+      <_K7PgoLine Include="DOTNET_TC_QuickJitForLoops=1" />
+      <_K7PgoLine Include="DOTNET_TC_CallCountThreshold=10000" />
+      <_K7PgoLine Include="DOTNET_ReadyToRun=0" />
+      <_K7PgoLine Include="DOTNET_JitMinimalJitProfiling=1" />
+      <_K7PgoLine Include="DOTNET_JitProfileCasts=1" />
+      <_K7PgoLine Include="DOTNET_JitDelegateProfiling=0" />
+      <_K7PgoLine Include="DOTNET_MULTILEVEL_LOOKUP=0" />
+      <_K7PgoLine Include="K7_MIBC=1" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_K7ProfilingEnv)"
+                      Lines="@(_K7PgoLine)"
+                      Overwrite="true"
+                      Condition="Exists('$(_K7ProfilingEnv)')" />
+  </Target>
+
+  <UsingTask TaskName="K7ClearAndroidDebuggable"
+             TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <ManifestPath ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Xml" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+if (!System.IO.File.Exists(ManifestPath))
+    return true;
+
+var document = new XmlDocument { PreserveWhitespace = true };
+document.Load(ManifestPath);
+var application = document.SelectSingleNode("/manifest/application") as XmlElement;
+if (application is null)
+    return true;
+
+var debuggable = application.GetAttributeNode("debuggable", "http://schemas.android.com/apk/res/android");
+if (debuggable is null)
+    return true;
+
+debuggable.Value = "false";
+document.Save(ManifestPath);
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="K7UndoProfilingDebuggable"
+          AfterTargets="EnableMauiProfilingHelperAndroidDebuggable"
+          BeforeTargets="_BuildApkEmbed"
+          Condition="Exists('$(IntermediateOutputPath)android\AndroidManifest.xml') or Exists('$(IntermediateOutputPath)AndroidManifest.xml') or Exists('$(IntermediateOutputPath)android\manifest\AndroidManifest.xml')">
+    <ItemGroup>
+      <_K7ProfilingManifest Include="$(IntermediateOutputPath)AndroidManifest.xml"
+                           Condition="Exists('$(IntermediateOutputPath)AndroidManifest.xml')" />
+      <_K7ProfilingManifest Include="$(IntermediateOutputPath)android\AndroidManifest.xml"
+                           Condition="Exists('$(IntermediateOutputPath)android\AndroidManifest.xml')" />
+      <_K7ProfilingManifest Include="$(IntermediateOutputPath)android\manifest\AndroidManifest.xml"
+                           Condition="Exists('$(IntermediateOutputPath)android\manifest\AndroidManifest.xml')" />
+    </ItemGroup>
+    <K7ClearAndroidDebuggable ManifestPath="%(_K7ProfilingManifest.Identity)" />
+  </Target>
   
   <ItemGroup>
     <!-- App Icon -->
@@ -247,7 +347,7 @@
 
   <!-- Linux: appicon.svg is only the background layer of the composed MAUI icon (Resizetizer
        does not run here). Without this the labs host shows a plain dark square as window icon. -->
-  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
     <MauiIcon Remove="Resources\AppIcon\appicon.svg" />
   </ItemGroup>
 
@@ -263,7 +363,7 @@
 
   <Target Name="K7CopyLibVlcLinuxNatives"
           AfterTargets="CopyFilesToOutputDirectory"
-          Condition="'$(TargetFramework)' == 'net10.0' and Exists('$(K7LinuxLibVlcDir)/libvlc.so.12')">
+          Condition="'$(TargetFramework)' == 'net11.0' and Exists('$(K7LinuxLibVlcDir)/libvlc.so.12')">
     <ItemGroup>
       <_K7LibVlcLinuxFiles Include="$(K7LinuxLibVlcDir)/**/*" />
     </ItemGroup>
@@ -274,7 +374,7 @@
 
   <Target Name="K7PublishLibVlcLinuxNatives"
           AfterTargets="Publish"
-          Condition="'$(TargetFramework)' == 'net10.0'">
+          Condition="'$(TargetFramework)' == 'net11.0'">
     <Message Importance="high"
              Condition="!Exists('$(K7LinuxLibVlcDir)/libvlc.so.12')"
              Text="K7: no libvlc bundle at $(K7LinuxLibVlcDir) (run tools/linux/bundle-libvlc.sh); Direct Play will need a system VLC 4" />
@@ -292,7 +392,7 @@
   <Target Name="K7CopyStaticWebAssetsLinux"
           AfterTargets="CopyFilesToOutputDirectory"
           DependsOnTargets="ResolveProjectReferences;StaticWebAssetsPrepareForRun;StaticWebAssetsPrepareForPublish;LoadStaticWebAssetsPublishManifest"
-          Condition="'$(TargetFramework)' == 'net10.0'">
+          Condition="'$(TargetFramework)' == 'net11.0'">
     <ComputeStaticWebAssetsTargetPaths Assets="@(StaticWebAsset)" PathPrefix="wwwroot">
       <Output TaskParameter="AssetsWithTargetPath" ItemName="_K7LinuxStaticWebAsset" />
     </ComputeStaticWebAssetsTargetPaths>
@@ -306,6 +406,7 @@
                                Condition="$([System.String]::new('%(TargetPath)').Contains('Blazor-ApexCharts')) And $([System.String]::new('%(TargetPath)').EndsWith('.js'))" />
     </ItemGroup>
     <K7StripModuleVersionQuery Files="@(_K7LinuxVersionedModule)" />
+    <K7AliasLinuxScopedCss WwwRoot="$(OutDir)wwwroot" />
   </Target>
 
   <UsingTask TaskName="K7StripModuleVersionQuery"
@@ -333,10 +434,74 @@
     </Task>
   </UsingTask>
 
+  <!-- Release fingerprints the RCL scoped bundle to Name.hash.bundle.scp.css.
+       index.html still requests Name.styles.css. The GTK host serves files by path,
+       so a missing alias drops AppNav layout (items overlap, bar not fixed). -->
+  <UsingTask TaskName="K7AliasLinuxScopedCss"
+             TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <WwwRoot ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Collections.Generic" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        if (string.IsNullOrEmpty(WwwRoot) || !Directory.Exists(WwwRoot))
+            return true;
+
+        // Hash is the SDK fingerprint (lowercase, 8+). A short segment like "UI" is part of the assembly name.
+        var fingerprinted = new Regex(
+            @"^(?<name>.+)\.[a-z0-9]{8,}\.bundle\.scp\.css$",
+            RegexOptions.CultureInvariant);
+        var plain = new Regex(
+            @"^(?<name>.+)\.bundle\.scp\.css$",
+            RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+        var bestPath = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var bestTime = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var bundle in Directory.EnumerateFiles(WwwRoot, "*.bundle.scp.css", SearchOption.AllDirectories))
+        {
+            if (bundle.EndsWith(".br", StringComparison.OrdinalIgnoreCase)
+                || bundle.EndsWith(".gz", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var fileName = Path.GetFileName(bundle);
+            var match = fingerprinted.Match(fileName);
+            if (!match.Success)
+                match = plain.Match(fileName);
+            if (!match.Success)
+                continue;
+
+            var directory = Path.GetDirectoryName(bundle);
+            var destination = Path.Combine(directory, match.Groups["name"].Value + ".styles.css");
+            var time = File.GetLastWriteTimeUtc(bundle);
+            DateTime known;
+            if (!bestTime.TryGetValue(destination, out known) || time >= known)
+            {
+                bestTime[destination] = time;
+                bestPath[destination] = bundle;
+            }
+        }
+
+        foreach (var pair in bestPath)
+        {
+            if (string.Equals(Path.GetFullPath(pair.Key), Path.GetFullPath(pair.Value), StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            File.Copy(pair.Value, pair.Key, true);
+        }
+
+        return true;
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
   <Target Name="K7PublishStaticWebAssetsLinux"
           AfterTargets="Publish"
           BeforeTargets="_PrepareDebStagingDir;_PrepareAppImageDir"
-          Condition="'$(TargetFramework)' == 'net10.0'">
+          Condition="'$(TargetFramework)' == 'net11.0'">
     <Copy SourceFiles="@(_K7LinuxStaticWebAsset)"
           DestinationFiles="@(_K7LinuxStaticWebAsset->'$(PublishDir)%(TargetPath)')"
           SkipUnchangedFiles="true" />
@@ -345,6 +510,40 @@
                                       Condition="$([System.String]::new('%(TargetPath)').Contains('Blazor-ApexCharts')) And $([System.String]::new('%(TargetPath)').EndsWith('.js'))" />
     </ItemGroup>
     <K7StripModuleVersionQuery Files="@(_K7LinuxVersionedPublishModule)" />
+    <K7AliasLinuxScopedCss WwwRoot="$(PublishDir)wwwroot" />
+  </Target>
+
+  <!--
+    MediaLibraryService and MediaSessionService both bind JNI name onGetSession.
+    The return types differ, so Java sees one method. The typemap generator emits both
+    and javac stops. Keep the MediaLibrarySession override, drop the MediaSession stub.
+  -->
+  <UsingTask TaskName="K7DedupMediaLibraryOnGetSession"
+             TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <JavaPath ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        if (File.Exists(JavaPath))
+        {
+            var text = File.ReadAllText(JavaPath);
+            var pattern = "\t@Override\r?\n\tpublic androidx\\.media3\\.session\\.MediaSession onGetSession \\([^)]+\\)\r?\n\t\\{\r?\n\t\treturn n_OnGetSession_[^;]+;\r?\n\t\\}\r?\n\tpublic native androidx\\.media3\\.session\\.MediaSession n_OnGetSession_[^;]+;\r?\n";
+            var stripped = Regex.Replace(text, pattern, "");
+            if (!string.Equals(text, stripped, StringComparison.Ordinal))
+                File.WriteAllText(JavaPath, stripped);
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="K7DedupMediaLibraryOnGetSessionBeforeJavac"
+          BeforeTargets="_CompileJava"
+          Condition="'$(TargetFramework)' == 'net11.0-android'">
+    <K7DedupMediaLibraryOnGetSession JavaPath="$(IntermediateOutputPath)typemap\java\com\k7\maui\K7MediaLibraryService.java" />
   </Target>
 
 </Project>

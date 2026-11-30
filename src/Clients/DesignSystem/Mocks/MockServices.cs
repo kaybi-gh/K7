@@ -634,6 +634,7 @@ public sealed class MockMediaService : IMediaService
     public Task<Guid> ImportPersonPictureFromUrlAsync(Guid personId, ImportMediaPictureFromUrlRequest request, CancellationToken cancellationToken = default) => Task.FromResult(Guid.Empty);
     public Task<IReadOnlyList<ProviderImageDto>> GetPersonProviderImagesAsync(Guid personId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<ProviderImageDto>>([]);
     public Task<LiteSerieEpisodeDto?> GetNextEpisodeAsync(Guid serieId, Guid currentEpisodeId, CancellationToken cancellationToken = default) => Task.FromResult<LiteSerieEpisodeDto?>(null);
+    public Task<LiteSerieEpisodeDto?> GetEpisodeToPlayAsync(Guid serieId, CancellationToken cancellationToken = default) => Task.FromResult<LiteSerieEpisodeDto?>(null);
     public Task<IReadOnlyList<K7.Shared.Dtos.Entities.Medias.MediaSegmentDto>> GetMediaSegmentsAsync(Guid mediaId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<K7.Shared.Dtos.Entities.Medias.MediaSegmentDto>>([]);
     public Task DetectMediaSegmentsAsync(Guid seasonId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public string? GetMediaThemeSongUrl(Guid mediaId) => null;
@@ -666,6 +667,7 @@ public sealed class MockLibraryService : ILibraryService
     public Task UpdateLibraryAsync(Guid id, UpdateLibraryRequest request, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task DeleteLibraryAsync(Guid id, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task IndexLibraryFilesAsync(Guid libraryId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<int> QueueSubtitlePreExtractionAsync(Guid libraryId, CancellationToken cancellationToken = default) => Task.FromResult(0);
     public Task RematchLibraryMediaAsync(Guid libraryId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<int> RefreshLibraryMetadataAsync(Guid libraryId, CancellationToken cancellationToken = default) => Task.FromResult(0);
     public Task<DirectoryContentDto?> GetDirectoriesAsync(string? path = null, CancellationToken cancellationToken = default) => Task.FromResult<DirectoryContentDto?>(null);
@@ -721,6 +723,7 @@ public sealed class MockDeviceApiService : IDeviceApiService
 public sealed class MockUserAdminService : IUserAdminService
 {
     public Task<List<UserDto>> GetUsersAsync(CancellationToken cancellationToken = default) => Task.FromResult(new List<UserDto>());
+    public Task<List<UserDto>> GetUsersAsync(bool includeSystemUsers, CancellationToken cancellationToken = default) => Task.FromResult(new List<UserDto>());
     public Task<UserDto?> GetCurrentUserAsync(CancellationToken cancellationToken = default) => Task.FromResult<UserDto?>(null);
     public Task UpdateUserRoleAsync(Guid userId, UpdateUserRoleRequest request, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task UpdateUserCapabilitiesAsync(Guid userId, UpdateUserCapabilitiesRequest request, CancellationToken cancellationToken = default) => Task.CompletedTask;
@@ -744,6 +747,8 @@ public sealed class MockUserAdminService : IUserAdminService
     public Task<UserDto> CreateUserAsync(CreateUserRequest request, CancellationToken cancellationToken = default) => Task.FromResult(new UserDto { Id = Guid.Empty, UserName = null, Role = "Admin", Created = DateTimeOffset.UtcNow, IsActive = true, IsGuest = false, HasPin = false, CapabilityOverrides = [], LibraryExclusions = [], MediaExclusions = [] });
     public Task MergeUsersAsync(Guid sourceUserId, Guid targetUserId, MergeStrategy? strategy = null, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task ResetUserPasswordAsync(Guid userId, ResetUserPasswordRequest request, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task UpdateUserGuardiansAsync(Guid userId, UpdateUserGuardiansRequest request, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<List<ManagedAccountDto>> GetManagedAccountsAsync(CancellationToken cancellationToken = default) => Task.FromResult(new List<ManagedAccountDto>());
     public Task UpdateProfileAsync(UpdateProfileRequest request, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task UploadAvatarAsync(Stream stream, string fileName, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task RemoveAvatarAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
@@ -880,6 +885,12 @@ public sealed class MockDiagnosticsService : IDiagnosticsService
     public Task<PaginatedListDto<DiagnosticItemDto>> GetDiagnosticItemsAsync(Guid? libraryId = null, DiagnosticEntityType? entityType = null, DiagnosticIssue? issue = null, IReadOnlyCollection<DiagnosticIssue>? issues = null, int pageNumber = 1, int pageSize = 20, DiagnosticSeverity? severity = null, CancellationToken cancellationToken = default) => Task.FromResult(new PaginatedListDto<DiagnosticItemDto>());
     public Task<int> FixDiagnosticItemsAsync(IReadOnlyList<Guid> entityIds, DiagnosticFixAction action, CancellationToken cancellationToken = default) => Task.FromResult(0);
     public Task<int> QueueDiagnosticFixesAsync(DiagnosticIssue issue, Guid? libraryId = null, CancellationToken cancellationToken = default) => Task.FromResult(0);
+    public Task<string?> GetDiagnosticRedactionKeyAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>("design-system");
+    public Task<byte[]> SubmitDiagnosticReportAsync(ClientDiagnosticReportPayload payload, CancellationToken cancellationToken = default) => Task.FromResult(Array.Empty<byte>());
+    public Task<IReadOnlyList<ClientDiagnosticReportListItemDto>> ListDiagnosticReportsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<ClientDiagnosticReportListItemDto>>([]);
+    public Task<byte[]> DownloadDiagnosticReportAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(Array.Empty<byte>());
+    public Task DeleteDiagnosticReportAsync(Guid id, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<byte[]> DownloadServerDiagnosticReportAsync(CancellationToken cancellationToken = default) => Task.FromResult(Array.Empty<byte>());
 }
 
 public sealed class MockServerInfoService : IServerInfoService
@@ -900,6 +911,9 @@ public sealed class MockServerInfoService : IServerInfoService
     public Task<List<LiteMediaDto>?> GetMusicRadioAsync(string radioType, Guid[]? libraryIds = null, Guid[]? libraryGroupIds = null, Guid? seedTrackId = null, Guid? seedArtistId = null, string? genre = null, int limit = 50, Guid[]? excludeIds = null, CancellationToken cancellationToken = default) => Task.FromResult<List<LiteMediaDto>?>(null);
     public Task UpdateDefaultLanguageAsync(string language, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task UpdateDefaultThemeAsync(string theme, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task UpdateServerThemesAsync(IReadOnlyList<K7.Shared.Theming.CustomThemeDto> themes, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task UpdateDefaultCardStyleAsync(K7.Shared.Theming.MediaCardPreferencesDto cards, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task UpdateDefaultSkinsAsync(K7.Shared.Theming.ServerSkinsDto skins, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<List<ActiveStreamDto>?> GetActiveStreamsAsync(CancellationToken cancellationToken = default) => Task.FromResult<List<ActiveStreamDto>?>(null);
     public Task<ServerMetricsHistoryDto?> GetServerMetricsAsync(CancellationToken cancellationToken = default)
     {
@@ -983,6 +997,9 @@ public sealed class MockUserPreferencesService : IUserPreferencesService
     public Task UpdateSyncPlayPreferencesAsync(K7.Shared.Dtos.SyncPlayPreferencesDto preferences, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<K7.Shared.Dtos.SharedProfilePreferencesDto> GetSharedProfilePreferencesAsync(CancellationToken cancellationToken = default) => Task.FromResult(new K7.Shared.Dtos.SharedProfilePreferencesDto());
     public Task UpdateSharedProfilePreferencesAsync(K7.Shared.Dtos.SharedProfilePreferencesDto preferences, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<K7.Shared.Theming.AppearancePreferencesDto> GetAppearancePreferencesAsync(CancellationToken cancellationToken = default) => Task.FromResult(new K7.Shared.Theming.AppearancePreferencesDto());
+    public Task UpdateAppearancePreferencesAsync(K7.Shared.Theming.AppearancePreferencesDto preferences, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task ResetAppearancePreferencesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<bool> UserSettingExistsAsync(string key, CancellationToken cancellationToken = default) => Task.FromResult(false);
 }
 
@@ -1052,6 +1069,9 @@ public sealed class MockSharedProfileService : ISharedProfileService
     public Task<IReadOnlyList<SharedProfileDto>> GetSharedProfilesAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<SharedProfileDto>>([]);
 
+    public Task<IReadOnlyList<DeviceLinkSharedProfileDto>> GetDeviceLinkSharedProfilesAsync(Guid? userId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<DeviceLinkSharedProfileDto>>([]);
+
     public Task<IReadOnlyList<SharedProfileMemberCandidateDto>> GetMemberCandidatesAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<SharedProfileMemberCandidateDto>>([]);
 
@@ -1072,6 +1092,9 @@ public sealed class MockSharedProfileService : ISharedProfileService
 
     public Task<bool> VerifyGroupPinAsync(SharedProfileDto group, string pin, CancellationToken cancellationToken = default) =>
         Task.FromResult(true);
+
+    public Task<bool?> ProfileExistsAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult<bool?>(true);
 
     public Task<VideoPlaybackPolicySettingsDto> GetVideoPlaybackPolicyAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(new VideoPlaybackPolicySettingsDto());
@@ -1134,6 +1157,7 @@ public sealed class MockSharedProfileLocalCache : ISharedProfileLocalCache
     public SharedProfileDto? FindById(Guid id) => null;
     public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     public void UpdateCache(IReadOnlyList<SharedProfileDto> groups) { }
+    public void Remove(Guid id) { }
 }
 
 public sealed class MockSharedProfileDevicePinService : ISharedProfileDevicePinService
@@ -1162,9 +1186,10 @@ public sealed class MockPlaybackSyncService : IPlaybackSyncService
 
 public sealed class MockCastService : ICastService
 {
-    public bool IsAvailable => false;
+    public bool IsAvailable => true;
+    public bool IsLocalNetworkDenied => false;
     public bool IsCasting => false;
-    public IReadOnlyList<CastDeviceInfo> DiscoveredDevices => [];
+    public IReadOnlyList<CastDeviceInfo> DiscoveredDevices { get; } = [new("living-room", "Living room")];
 #pragma warning disable CS0067
     public event Action? StateChanged;
     public event Action<IReadOnlyList<CastDeviceInfo>>? DevicesDiscovered;
@@ -1189,11 +1214,11 @@ public sealed class MockRemoteControlService : IRemoteControlService
     public bool IsControlling => false;
     public bool IsAudio => false;
     public bool IsCastSession => false;
-    public Guid? TargetDeviceId => null;
-    public string? TargetDeviceName => null;
-    public RemotePlaybackState PlaybackState => RemotePlaybackState.Stopped;
-    public double Position => 0;
-    public double Duration => 0;
+    public Guid? TargetDeviceId => Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+    public string? TargetDeviceName => "Living room";
+    public RemotePlaybackState PlaybackState => RemotePlaybackState.Playing;
+    public double Position => 754;
+    public double Duration => 169 * 60;
     public double Volume => 1;
     public double PlaybackRate => 1;
     public AspectRatioMode AspectRatio => AspectRatioMode.Fit;
@@ -1202,10 +1227,10 @@ public sealed class MockRemoteControlService : IRemoteControlService
     public IReadOnlyList<RemoteTrackInfoDto> AudioTracks => [];
     public IReadOnlyList<RemoteTrackInfoDto> SubtitleTracks => [];
     public IReadOnlyList<ChapterMarkerDto> Chapters => [];
-    public string? Title => null;
-    public string? Artist => null;
-    public string? AlbumTitle => null;
-    public string? CoverUrl => null;
+    public string? Title => "Interstellar";
+    public string? Artist => "Hans Zimmer";
+    public string? AlbumTitle => "Interstellar";
+    public string? CoverUrl => "https://picsum.photos/seed/interstellar/400/400";
     public string? ThumbnailsUrl => null;
     public Guid? MediaId => null;
     public Guid? IndexedFileId => null;

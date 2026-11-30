@@ -1,13 +1,16 @@
-﻿using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Helpers;
+using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
+using K7.Shared.Enums;
 using K7.Shared.Interfaces;
+using K7.Shared.Theming;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Localization;
-using Microsoft.JSInterop;
 using Microsoft.Extensions.Logging;
+using Microsoft.JSInterop;
 
 namespace K7.Clients.Shared.UI.Components;
 
@@ -46,6 +49,9 @@ public partial class MediaCard : IDisposable
     /// <summary>Native img loading hint. Prefer lazy; TV browse preloads nearby pages separately.</summary>
     [Parameter] public string ImageLoading { get; set; } = "lazy";
 
+    /// <summary>Card style preferences of the user, cascaded by the main layout. None means the defaults.</summary>
+    [CascadingParameter] public MediaCardStyleContext? CardStyles { get; set; }
+
     [Inject] private NavigationManager NavigationManager { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private ILogger<MediaCard> Logger { get; set; } = default!;
@@ -58,6 +64,8 @@ public partial class MediaCard : IDisposable
     private const double DragCancelClickThresholdSquared = 100; // 10px
 
     private readonly Guid _menuOwnerId = Guid.NewGuid();
+    private bool _parametersPending;
+    private RenderState? _lastRenderState;
     private bool _menuOpen;
     private bool _longPressTriggered;
     private bool _keyHeldDown;
@@ -103,6 +111,42 @@ public partial class MediaCard : IDisposable
         }
     }
 
+    private MediaCardStyleDto CardStyle => MediaCardStyleContext.Resolve(CardStyles, Model);
+
+    private string? ShownSubtitle => CardStyle.ShowSubtitle ? DisplaySubtitle : null;
+
+    private string? DetailsLine => CardStyle.DetailsPlacement == CardDetailPlacement.Below
+        ? MediaCardDetails.Build(Model, CardStyle.Details, ShownSubtitle, L)
+        : null;
+
+    private IReadOnlyList<string> DetailBadges => CardStyle.DetailsPlacement == CardDetailPlacement.Below
+        ? []
+        : MediaCardDetails.Parts(Model, CardStyle.Details, ShownSubtitle, L);
+
+    // The "time left" label of a card in progress, shown on hover and focus.
+    private bool ShowsProgressLabel => ProgressEnabled && Model is not null && !ProgressBarIsHidden();
+
+    private string BadgesClass => CardStyle.DetailsPlacement == CardDetailPlacement.Hover
+        ? "media-card-badges media-card-badges--hover"
+        : "media-card-badges";
+
+    // A skeleton has no item yet: it reserves the details line whenever the style has one.
+    private bool SkeletonDetailsShown =>
+        CardStyle.Details.Count > 0 && CardStyle.DetailsPlacement == CardDetailPlacement.Below;
+
+    private bool SkeletonFooterShown =>
+        FooterVisible && (CardStyle.ShowTitle || CardStyle.ShowSubtitle || SkeletonDetailsShown);
+
+    // A footer with nothing in it would only leave a gap under the artwork.
+    private bool FooterShown =>
+        FooterVisible && (CardStyle.ShowTitle || CardStyle.ShowSubtitle || DetailsLine is not null);
+
+    // A wide card shows the backdrop when the item has one, else its poster or cover, cropped.
+    private string? CardPictureUrl =>
+        Variant == MediaCardVariant.Backdrop && !string.IsNullOrEmpty(Model.LandscapeUrl)
+            ? Model.LandscapeUrl
+            : Model.PictureUrl;
+
     private string? TitleLinkHref =>
         !string.IsNullOrEmpty(Model?.TitleHref) ? Model.TitleHref : Href;
 
@@ -117,6 +161,10 @@ public partial class MediaCard : IDisposable
             classes.Add("media-card--menu-open");
         if (Selected)
             classes.Add("media-card--selected");
+        if (CardStyle.Hover == CardHoverStyle.Zoom)
+            classes.Add("media-card--hover-zoom");
+        else if (CardStyle.Hover == CardHoverStyle.Lift)
+            classes.Add("media-card--hover-lift");
         return string.Join(" ", classes);
     }
 
@@ -147,6 +195,94 @@ public partial class MediaCard : IDisposable
 
         return L["ProgressPercent", (int)Math.Round(Model.Progress)];
     }
+
+    // Parents pass new EventCallback instances on every render, so Blazor re-diffed every card
+    // (and its image) each time a Home row, a grid or a season page rendered. Parent-driven
+    // renders now go through only when something the card displays changed. Internal state
+    // changes (menu, long press, drag) do not go through SetParametersAsync and still render.
+    public override Task SetParametersAsync(ParameterView parameters)
+    {
+        _parametersPending = true;
+        return base.SetParametersAsync(parameters);
+    }
+
+    protected override bool ShouldRender()
+    {
+        if (!_parametersPending)
+            return true;
+
+        _parametersPending = false;
+
+        // Arbitrary child content cannot be compared.
+        if (CoverContent is not null)
+            return true;
+
+        var state = CaptureRenderState();
+        if (state == _lastRenderState)
+            return false;
+
+        _lastRenderState = state;
+        return true;
+    }
+
+    // Model is copied: feeds patch Progress / Watched on the same instance.
+    private RenderState CaptureRenderState() => new(
+        Model is null ? null : Model with { },
+        Skeleton,
+        Variant,
+        Href,
+        OverlayEnabled,
+        HoverOverlayEnabled,
+        Selected,
+        ContextMenuEnabled,
+        ProgressEnabled,
+        WatchedStatusEnabled,
+        FooterVisible,
+        ExcludeMenuEnabled,
+        ContinueWatchingMenuEnabled,
+        WatchStateMenuEnabled,
+        BulkEpisodeCount,
+        IsAdmin,
+        ElementId,
+        PlaceholderIcon,
+        TypeBadgeIcon,
+        ImageLoading,
+        CardStyles,
+        OnActivated.HasDelegate,
+        OnFocused.HasDelegate,
+        OnWatchStateChanged.HasDelegate,
+        OnExcludeForSelf.HasDelegate,
+        OnExcludeForOthers.HasDelegate,
+        OnDismissFromContinueWatching.HasDelegate);
+
+    private sealed record RenderState(
+        MediaCardViewModel? Model,
+        bool Skeleton,
+        MediaCardVariant Variant,
+        string? Href,
+        bool OverlayEnabled,
+        bool HoverOverlayEnabled,
+        bool Selected,
+        bool ContextMenuEnabled,
+        bool ProgressEnabled,
+        bool WatchedStatusEnabled,
+        bool FooterVisible,
+        bool ExcludeMenuEnabled,
+        bool ContinueWatchingMenuEnabled,
+        bool WatchStateMenuEnabled,
+        int? BulkEpisodeCount,
+        bool IsAdmin,
+        string? ElementId,
+        string? PlaceholderIcon,
+        string? TypeBadgeIcon,
+        string ImageLoading,
+        MediaCardStyleContext? CardStyles,
+        bool HasActivated,
+        bool HasFocused,
+        bool HasWatchStateChanged,
+        bool HasExcludeForSelf,
+        bool HasExcludeForOthers,
+        bool HasDismissFromContinueWatching);
 
     protected override void OnInitialized() =>
         ContextMenuService.Changed += OnContextMenuServiceChanged;
@@ -514,7 +650,6 @@ public partial class MediaCard : IDisposable
 
         _dragSuppressClick = true;
         // Refresh @onclick:preventDefault before the click event is dispatched.
-        StateHasChanged();
     }
 
     private async Task OnLinkClick(MouseEventArgs e)
@@ -595,10 +730,11 @@ public partial class MediaCard : IDisposable
             return;
         }
 
-        if (!string.IsNullOrEmpty(Model.PictureUrl))
+        var pictureUrl = CardPictureUrl;
+        if (!string.IsNullOrEmpty(pictureUrl))
         {
             builder.OpenComponent<K7Image>(1);
-            builder.AddAttribute(2, "Src", Model.PictureUrl);
+            builder.AddAttribute(2, "Src", pictureUrl);
             builder.AddAttribute(3, "Alt", Model.Title);
             builder.AddAttribute(4, "Class", "rounded-lg");
             builder.AddAttribute(5, "Fluid", true);

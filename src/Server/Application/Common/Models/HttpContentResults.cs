@@ -11,9 +11,16 @@ public sealed record FileHttpContentResult(
 
 public sealed record StreamHttpContentResult(Func<Stream> OpenStream, string ContentType, string? FileDownloadName = null) : HttpContentResult;
 
-public sealed record BytesHttpContentResult(byte[] Content, string ContentType) : HttpContentResult;
+public sealed record BytesHttpContentResult(
+    byte[] Content,
+    string ContentType,
+    IReadOnlyDictionary<string, string>? Headers = null) : HttpContentResult;
 
-public sealed record TextHttpContentResult(string Content, string ContentType, int StatusCode = 200) : HttpContentResult;
+public sealed record TextHttpContentResult(
+    string Content,
+    string ContentType,
+    int StatusCode = 200,
+    IReadOnlyDictionary<string, string>? Headers = null) : HttpContentResult;
 
 public sealed record EmptyHttpContentResult(int StatusCode) : HttpContentResult;
 

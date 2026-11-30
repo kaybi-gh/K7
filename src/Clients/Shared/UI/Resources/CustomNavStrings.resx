@@ -42,7 +42,7 @@
   <data name="RouteAdminDevices" xml:space="preserve"><value>Appareils</value></data>
   <data name="RouteAdminRestrictions" xml:space="preserve"><value>Restrictions</value></data>
   <data name="RouteAdminAuthentication" xml:space="preserve"><value>Authentification</value></data>
-  <data name="RouteAdminGeneral" xml:space="preserve"><value>Général</value></data>
+  <data name="RouteAdminGeneral" xml:space="preserve"><value>Aperçus de liens</value></data>
   <data name="RouteAdminHomeLayout" xml:space="preserve"><value>Disposition de l'accueil</value></data>
   <data name="RouteAdminNavigation" xml:space="preserve"><value>Navigation</value></data>
   <data name="RouteAdminAudioPlayback" xml:space="preserve"><value>Lecture audio</value></data>
@@ -51,6 +51,8 @@
   <data name="RouteAdminPlaybackHistory" xml:space="preserve"><value>Historique de lecture</value></data>
   <data name="RouteAdminStats" xml:space="preserve"><value>Statistiques</value></data>
   <data name="RouteAdminBackgroundTasks" xml:space="preserve"><value>Tâches d'arrière-plan</value></data>
+  <data name="RouteSettingsDevice" xml:space="preserve"><value>Mon périphérique</value></data>
+  <data name="RouteAdminReports" xml:space="preserve"><value>Rapports</value></data>
   <data name="RouteAdminDiagnostics" xml:space="preserve"><value>Diagnostic</value></data>
   <data name="RouteAdminFederation" xml:space="preserve"><value>Fédération</value></data>
   <data name="RouteAdminNotifications" xml:space="preserve"><value>Notifications</value></data>

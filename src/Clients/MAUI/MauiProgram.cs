@@ -4,7 +4,10 @@ using K7.Clients.MAUI.Data;
 using K7.Clients.MAUI.Interfaces;
 using K7.Clients.MAUI.Services;
 using K7.Clients.MAUI.Services.Authentication;
+using K7.Clients.MAUI.Services.Diagnostics;
 using K7.Clients.Shared.Helpers;
+using K7.Clients.Shared.UI.Helpers;
+using K7.Clients.Shared.Services.Diagnostics;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
 using K7.Shared.Interfaces;
@@ -43,6 +46,10 @@ public static partial class MauiProgram
     {
         MauiStartupTrace.Mark("CreateMauiApp-start");
         ColdStartTrace.Mark = MauiStartupTrace.Mark;
+        // Registers the provider before the trace filter, and stops the MIBC session when the tour ends.
+        _ = MibcProfileTrace.Log;
+        AotProfileTour.OnFinished = static () => MibcProfileTrace.Log.TourComplete();
+        PerfTrace.Sink = MauiStartupTrace.WritePerf;
         // AppReady may fire at SelectProfile OnInitialized (before first paint). Do not start
         // OpenIddict there - it starved EmptyLayout ~13s on TV. Heavy work waits FirstPaint.
         AppReadySignal.OnSignaled = static () => MauiStartupTrace.Mark("AppReadySignal");
@@ -162,6 +169,9 @@ public static partial class MauiProgram
         builder.Logging.AddFilter("Microsoft.AspNetCore.Components", LogLevel.Information);
 #endif
 
+        // Blazor errors outside an ErrorBoundary were invisible in Release (no log sink).
+        builder.Services.AddSingleton<ILoggerProvider, BlazorErrorLoggerProvider>();
+
         // https://github.com/dotnet/maui/issues/14185
         // https://github.com/microsoft/microsoft-ui-xaml/issues/6527
         builder.ConfigureMauiHandlers(handlers =>
@@ -193,13 +203,27 @@ public static partial class MauiProgram
         builder.Services.AddSingleton<BackButtonService>();
         builder.Services.AddSingleton<ThemeService>();
 
+        builder.Services.AddSingleton<IClientLogDurableStore, MauiClientLogStore>();
+        builder.Services.AddSingleton<ClientDiagnosticLog>();
+        builder.Services.AddSingleton<IClientDiagnosticLog>(sp => sp.GetRequiredService<ClientDiagnosticLog>());
+        builder.Services.AddSingleton<ILoggerProvider, ClientDiagnosticLoggerProvider>();
+        builder.Services.AddSingleton<IDiagnosticExtraLogs, MauiDiagnosticExtraLogs>();
+        builder.Services.AddSingleton<IDiagnosticReportSaver, MauiDiagnosticReportSaver>();
+        builder.Services.AddTransient<DiagnosticHttpFailureHandler>();
+        builder.Services.AddTransient<PerfTraceHttpHandler>();
         builder.Services.AddTransient<AuthenticationDelegatingHandler>();
         builder.Services.AddHttpClient(nameof(K7ServerService))
+            .AddHttpMessageHandler<DiagnosticHttpFailureHandler>()
+            .AddHttpMessageHandler<PerfTraceHttpHandler>()
             .AddHttpMessageHandler<AuthenticationDelegatingHandler>()
-#if ANDROID
-            // HttpURLConnection (AndroidMessageHandler) only allows standard HTTP methods.
-            // SocketsHttpHandler supports QUERY and other custom methods.
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler())
+#if !IOS && !MACCATALYST
+            // Android: HttpURLConnection (AndroidMessageHandler) only allows standard HTTP methods;
+            // SocketsHttpHandler supports QUERY and other custom methods. Every socket-based head
+            // also asks for and decodes Brotli/gzip API responses (Apple's NSUrlSession does it itself).
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AutomaticDecompression = System.Net.DecompressionMethods.All
+            })
 #endif
             ;
         builder.Services.AddSingleton<K7ServerService>(sp =>
@@ -227,6 +251,12 @@ public static partial class MauiProgram
         builder.Services.AddSingleton<IMusicSessionApi>(sp => sp.GetRequiredService<K7ServerService>());
         builder.Services.AddSingleton<IServerPreferencesService>(sp => sp.GetRequiredService<K7ServerService>());
         builder.Services.AddSingleton<IApiKeyAdminService>(sp => sp.GetRequiredService<K7ServerService>());
+        builder.Services.AddSingleton<IMediaShareService>(sp => sp.GetRequiredService<K7ServerService>());
+        builder.Services.AddSingleton<IMediaSharingAccess, MediaSharingAccess>();
+        builder.Services.AddSingleton<ISharePlaybackScope, SharePlaybackScope>();
+        // Share links open in a browser. The native app only creates and manages them.
+        builder.Services.AddSingleton<IPublicShareService>(sp =>
+            new PublicShareService(sp.GetRequiredService<K7ServerService>().HttpClient));
         builder.Services.AddSingleton<IClientAppPasswordUserService>(sp => sp.GetRequiredService<K7ServerService>());
         builder.Services.AddSingleton<IMusicIntelligenceAdminService>(sp => sp.GetRequiredService<K7ServerService>());
         builder.Services.AddSingleton<IScrobblingAdminService>(sp => sp.GetRequiredService<K7ServerService>());
@@ -250,7 +280,18 @@ public static partial class MauiProgram
         builder.Services.AddSingleton<IVolumeService, VolumeService>();
         builder.Services.AddSingleton<IStreamUriService, StreamUriService>();
         builder.Services.AddSingleton<IPlayerService, PlayerService>();
+#if ANDROID
+        builder.Services.AddSingleton<K7.Clients.MAUI.Services.IPictureInPictureService, Platforms.Android.AndroidPictureInPictureService>();
+#elif IOS || MACCATALYST
+        builder.Services.AddSingleton<K7.Clients.MAUI.Services.IPictureInPictureService, K7.Clients.MAUI.Services.ApplePictureInPictureService>();
+#else
+        builder.Services.AddSingleton<K7.Clients.MAUI.Services.IPictureInPictureService, K7.Clients.MAUI.Services.UnsupportedPictureInPictureService>();
+#endif
         builder.Services.AddSingleton<IAudioPlayerService, AudioPlayerService>();
+#if ANDROID
+        // Theme songs stream through the WebView interception (BlazorPage.OnWebResourceRequested).
+        builder.Services.AddSingleton<IThemeSongSourceResolver, ThemeSongAuthProxy>();
+#endif
         // Scoped: IJSRuntime is scoped in Blazor Hybrid; a singleton would capture a dead runtime.
         builder.Services.AddScoped<IAmbientThemeService, AmbientThemeService>();
         builder.Services.AddSingleton<ISleepTimerService, SleepTimerService>();
@@ -283,6 +324,7 @@ public static partial class MauiProgram
         builder.Services.AddSingleton<ICustomNavStore, CustomNavStore>();
         builder.Services.AddSingleton<ILibraryGroupContextStore, LibraryGroupContextStore>();
         builder.Services.AddSingleton<PlaybackProgressTracker>();
+        builder.Services.AddSingleton<InactivityPromptTracker>();
         builder.Services.AddSingleton<AudioPlaybackProgressTracker>();
 
         // Offline playback services

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using K7.Shared;
 using K7.Server.Infrastructure.Database.Context.Identity;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
@@ -13,6 +14,18 @@ namespace K7.Server.Web.Endpoints.Connect;
 
 public class Verify : IEndpoint
 {
+    /// <summary>Form field: the managed account the session is asked for. Empty for the signed-in user.</summary>
+    public const string TargetUserIdParameter = DeviceLinkSessionChoice.TargetUserIdParameter;
+
+    /// <summary>Form field: the PIN of the managed account, when it has one.</summary>
+    public const string PinParameter = DeviceLinkSessionChoice.PinParameter;
+
+    /// <summary>Form field: shared profiles of the linked account to show on that device.</summary>
+    public const string SharedProfileIdParameter = DeviceLinkSessionChoice.SharedProfileIdParameter;
+
+    private const string AccessDeniedError = DeviceLinkSessionChoice.AccessDeniedError;
+    private const string InvalidPinError = DeviceLinkSessionChoice.InvalidPinError;
+
     public void Map(IEndpointRouteBuilder endpointRouteBuilder)
     {
         var type = GetType();
@@ -21,7 +34,9 @@ public class Verify : IEndpoint
         endpointRouteBuilder.MapMethods("/connect/verify", [HttpMethods.Get, HttpMethods.Post], async (HttpContext context,
             [FromServices] UserManager<ApplicationUser> userManager,
             [FromServices] SignInManager<ApplicationUser> signInManager,
-            [FromServices] IOpenIddictScopeManager scopeManager) =>
+            [FromServices] IOpenIddictScopeManager scopeManager,
+            [FromServices] ISender sender,
+            [FromServices] ILogger<Verify> logger) =>
         {
             var request = context.GetOpenIddictServerRequest() ??
                 throw new InvalidOperationException("The OpenID Connect request cannot be retrieved.");
@@ -62,6 +77,37 @@ public class Verify : IEndpoint
                 return Results.Redirect("/link?error=access_denied");
             }
 
+            // A guardian can ask the session for an account they manage instead of their own.
+            // The signed-in browser user stays the one who authorizes. Only the token subject changes.
+            var targetUserId = (string?)request[TargetUserIdParameter];
+            if (!string.IsNullOrEmpty(targetUserId))
+            {
+                if (!Guid.TryParse(targetUserId, out var managedUserId))
+                {
+                    return Results.Redirect("/link?error=access_denied");
+                }
+
+                var (managedAccount, error) = await DeviceLinkSessionChoice.ResolveManagedAccountAsync(
+                    user,
+                    managedUserId,
+                    (string?)request[PinParameter],
+                    userManager,
+                    sender,
+                    context.RequestAborted);
+
+                if (managedAccount is null || !await signInManager.CanSignInAsync(managedAccount))
+                {
+                    return Results.Redirect(LinkError(request.UserCode, error ?? AccessDeniedError, managedUserId));
+                }
+
+                logger.LogInformation(
+                    "Guardian {GuardianIdentityUserId} opens a device session for managed account {ManagedIdentityUserId}",
+                    user.Id,
+                    managedAccount.Id);
+
+                user = managedAccount;
+            }
+
             var identity = new ClaimsIdentity(
                 TokenValidationParameters.DefaultAuthenticationType,
                 Claims.Name,
@@ -75,6 +121,11 @@ public class Verify : IEndpoint
 
             identity.SetScopes(oidcResult.Principal.GetScopes());
             identity.SetResources(await scopeManager.ListResourcesAsync(identity.GetScopes()).ToListAsync());
+
+            var pinnedProfiles = await DeviceLinkSessionChoice.FilterPinnedProfilesAsync(context, sender, user.Id);
+            if (pinnedProfiles.Count > 0)
+                identity.SetClaim(DeviceLinkClaims.SharedProfileIds, string.Join(',', pinnedProfiles));
+
             identity.SetDestinations(GetDestinations);
 
             return Results.SignIn(new ClaimsPrincipal(identity),
@@ -82,8 +133,20 @@ public class Verify : IEndpoint
                 OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         })
         .DisableAntiforgery()
+        // The form can carry the PIN of a managed account: same throttle as the PIN check.
+        .RequireRateLimiting(RateLimitingExtensions.PinVerifyPolicy)
         .WithName(type.Name)
         .WithTags(groupName);
+    }
+
+    // Keeps the code and the chosen account in the address: the guardian retries without scanning
+    // again, and the retry does not fall back to the guardian's own account.
+    private static string LinkError(string? userCode, string error, Guid managedUserId)
+    {
+        var url = $"/link?error={error}&{TargetUserIdParameter}={managedUserId}";
+        return string.IsNullOrEmpty(userCode)
+            ? url
+            : $"{url}&user_code={Uri.EscapeDataString(userCode)}";
     }
 
     private static IEnumerable<string> GetDestinations(Claim claim)

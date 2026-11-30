@@ -3,6 +3,7 @@ using Blazored.LocalStorage;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
+using K7.Clients.Shared.Services.Diagnostics;
 using K7.Clients.Shared.Services.K7Server;
 using K7.Clients.Web.Services;
 using K7.Shared.Interfaces;
@@ -20,12 +21,25 @@ builder.Services.AddLocalization(options => options.ResourcesPath = "Resources")
 
 builder.Services.AddSingleton<UnauthorizedRedirectGate>();
 builder.Services.AddTransient<UnauthorizedRedirectHandler>();
+builder.Services.AddSingleton<IClientLogDurableStore, IndexedDbClientLogStore>();
+builder.Services.AddSingleton<ClientDiagnosticLog>();
+builder.Services.AddSingleton<IClientDiagnosticLog>(sp => sp.GetRequiredService<ClientDiagnosticLog>());
+builder.Services.AddSingleton<ILoggerProvider, ClientDiagnosticLoggerProvider>();
+builder.Services.AddSingleton<IDiagnosticExtraLogs, EmptyDiagnosticExtraLogs>();
+builder.Services.AddSingleton<IDiagnosticReportSaver, JsDiagnosticReportSaver>();
+builder.Services.AddTransient<DiagnosticHttpFailureHandler>();
+builder.Services.AddTransient<PerfTraceHttpHandler>();
 builder.Services.AddTransient<SharedProfileHeaderHandler>();
+builder.Services.AddSingleton<ISharePlaybackScope, SharePlaybackScope>();
+builder.Services.AddTransient<ShareVisitorHttpHandler>();
 builder.Services.AddHttpClient(nameof(K7ServerService), httpClient =>
 {
     httpClient.BaseAddress = new Uri(builder.HostEnvironment.BaseAddress);
 })
+.AddHttpMessageHandler<DiagnosticHttpFailureHandler>()
+.AddHttpMessageHandler<PerfTraceHttpHandler>()
 .AddHttpMessageHandler<SharedProfileHeaderHandler>()
+.AddHttpMessageHandler<ShareVisitorHttpHandler>()
 .AddHttpMessageHandler<UnauthorizedRedirectHandler>();
 
 builder.Services.AddSingleton<K7ServerService>(sp =>
@@ -55,6 +69,16 @@ builder.Services.AddSingleton<IServerPreferencesService>(sp => sp.GetRequiredSer
 builder.Services.AddSingleton<INotificationAdminService>(sp => sp.GetRequiredService<K7ServerService>());
 builder.Services.AddSingleton<IFederationService>(sp => sp.GetRequiredService<K7ServerService>());
 builder.Services.AddSingleton<IApiKeyAdminService>(sp => sp.GetRequiredService<K7ServerService>());
+builder.Services.AddSingleton<IMediaShareService>(sp => sp.GetRequiredService<K7ServerService>());
+builder.Services.AddSingleton<IMediaSharingAccess, MediaSharingAccess>();
+
+// Public share visitors are anonymous: this client has no sign-in redirect on purpose.
+builder.Services.AddHttpClient(PublicShareService.HttpClientName, httpClient =>
+{
+    httpClient.BaseAddress = new Uri(builder.HostEnvironment.BaseAddress);
+});
+builder.Services.AddSingleton<IPublicShareService>(sp =>
+    new PublicShareService(sp.GetRequiredService<IHttpClientFactory>().CreateClient(PublicShareService.HttpClientName)));
 builder.Services.AddSingleton<IClientAppPasswordUserService>(sp => sp.GetRequiredService<K7ServerService>());
 builder.Services.AddSingleton<IMusicIntelligenceAdminService>(sp => sp.GetRequiredService<K7ServerService>());
 builder.Services.AddSingleton<IScrobblingAdminService>(sp => sp.GetRequiredService<K7ServerService>());
@@ -79,16 +103,28 @@ builder.Services.AddSingleton<IAppExitService, AppExitService>();
 builder.Services.AddSingleton<IBrightnessService, BrightnessService>();
 builder.Services.AddSingleton<IVolumeService, VolumeService>();
 builder.Services.AddSingleton<ICustomAuthenticationStateProvider, CustomAuthenticationStateProvider>();
-builder.Services.AddSingleton<IStreamUriService, StreamUriService>();
+builder.Services.AddSingleton<StreamUriService>();
+// On a public share page the players stream through the share.
+builder.Services.AddSingleton<IStreamUriService>(sp => new ShareAwareStreamUriService(
+    sp.GetRequiredService<StreamUriService>(),
+    sp.GetRequiredService<ISharePlaybackScope>(),
+    sp.GetRequiredService<IPublicShareService>()));
 builder.Services.AddScoped<IFeatureAccessService, FeatureAccessService>();
-builder.Services.AddSingleton<IPlayerService, PlayerService>();
+builder.Services.AddSingleton<IPlayerService>(sp => new PlayerService(
+    sp.GetRequiredService<IStreamUriService>(),
+    sp.GetRequiredService<IDeviceStorageService>(),
+    sp.GetRequiredService<IUserPreferencesService>(),
+    sp.GetRequiredService<IConnectivityService>(),
+    new ScopedFeatureAccess(sp.GetRequiredService<IServiceScopeFactory>())));
 builder.Services.AddSingleton<IAudioPlayerService, AudioPlayerService>();
+builder.Services.AddSingleton<IThemeSongSourceResolver, SameOriginThemeSongSourceResolver>();
 builder.Services.AddSingleton<IAmbientThemeService, AmbientThemeService>();
 builder.Services.AddSingleton<ISleepTimerService, SleepTimerService>();
 builder.Services.AddSingleton<AutoplayService>();
 builder.Services.AddSingleton<IMusicRadioPlaybackService, MusicRadioPlaybackService>();
 builder.Services.AddSingleton<IMediaPlayerService, MediaPlayerService>();
 builder.Services.AddSingleton<PlaybackProgressTracker>();
+builder.Services.AddSingleton<InactivityPromptTracker>();
 builder.Services.AddSingleton<AudioPlaybackProgressTracker>();
 builder.Services.AddSingleton<K7HubClient>();
 builder.Services.AddSingleton<IVideoPlayerSettingsHubEvents>(sp => sp.GetRequiredService<K7HubClient>());

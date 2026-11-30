@@ -23,4 +23,5 @@
   <data name="NoDevicesFound" xml:space="preserve"><value>No devices found</value></data>
   <data name="Chromecast" xml:space="preserve"><value>Chromecast</value></data>
   <data name="RemoteDevices" xml:space="preserve"><value>Remote devices</value></data>
+  <data name="LocalNetworkDenied" xml:space="preserve"><value>Local network access was denied. Allow it in settings to find Cast devices.</value></data>
 </root>

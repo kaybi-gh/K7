@@ -1,4 +1,5 @@
 using K7.Clients.Shared.Enums;
+using K7.Clients.Shared.Services.Diagnostics;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
@@ -8,7 +9,10 @@ using K7.Shared.Dtos;
 
 namespace K7.Clients.Shared.Services;
 
-public class AudioPlayerService(IStreamUriService streamUriService, IDeviceStorageService deviceStorageService) : IAudioPlayerService
+public class AudioPlayerService(
+    IStreamUriService streamUriService,
+    IDeviceStorageService deviceStorageService,
+    IClientDiagnosticLog? diagnosticLog = null) : IAudioPlayerService
 {
     // Transport events
     public event Func<Task>? PlayRequested;
@@ -55,6 +59,10 @@ public class AudioPlayerService(IStreamUriService streamUriService, IDeviceStora
                 return;
             _playbackState = value;
             PlaybackStateChanged?.Invoke(value);
+            // A native controller (notification, Android Auto) can start a restored session
+            // without going through Play().
+            if (value == PlaybackState.Playing)
+                NotifyRestoredPlaybackStarted();
         }
     }
 
@@ -193,6 +201,7 @@ public class AudioPlayerService(IStreamUriService streamUriService, IDeviceStora
 
     private bool _preserveShuffleSeed;
     private bool _awaitingRestoredPlay;
+    private bool _restoredStartPending;
     private bool _queueExhausted;
     private double _restoredPosition;
     private Guid? _restoredMediaId;
@@ -202,6 +211,9 @@ public class AudioPlayerService(IStreamUriService streamUriService, IDeviceStora
     // Transport controls
     public void Play()
     {
+        if (diagnosticLog is not null)
+            PlaybackDiagnostic.Note(diagnosticLog, "play", null, "audio");
+
         _queueExhausted = false;
         if (_awaitingRestoredPlay)
         {
@@ -401,6 +413,7 @@ public class AudioPlayerService(IStreamUriService streamUriService, IDeviceStora
     private async Task LoadQueueAsync(IEnumerable<AudioQueueItem> tracks, int startIndex, CancellationToken cancellationToken)
     {
         _awaitingRestoredPlay = false;
+        _restoredStartPending = false;
         _restoredMediaId = null;
         _queueExhausted = false;
         _queue.Clear();
@@ -571,6 +584,7 @@ public class AudioPlayerService(IStreamUriService streamUriService, IDeviceStora
         _restoredPosition = Math.Max(0, snapshot.PositionSeconds);
         _restoredMediaId = snapshot.CurrentMediaId;
         _awaitingRestoredPlay = true;
+        _restoredStartPending = true;
         Duration = CurrentTrack?.Duration ?? 0;
         CurrentTime = _restoredPosition;
         _playbackState = PlaybackState.Paused;
@@ -1073,12 +1087,14 @@ public class AudioPlayerService(IStreamUriService streamUriService, IDeviceStora
 
         if (_crossfadeTriggered)
         {
-            // Finish deferred UI handoff even if the audible blend never completed.
+            // Outgoing element ended before JS promoted the incoming one. Promote
+            // bumps the element generation and swallows this event, so reaching
+            // here means the blend is not the audible player. The index already
+            // points at the next track and the UI follows it. Start that track.
+            // A still-audible blend does not get here: JS ignores ended while the
+            // incoming element is actually playing.
             NotifyCrossfadeCompleted();
-            // OnCrossfadeNeeded already advanced CurrentIndex. If the handoff never
-            // reached a playable state (slow HLS resolve, failed promote), recover.
-            if (PlaybackState is not (PlaybackState.Playing or PlaybackState.Buffering or PlaybackState.Paused))
-                await LoadAndPlayCurrentAsync(cancellationToken);
+            await LoadAndPlayCurrentAsync(cancellationToken);
             return;
         }
 
@@ -1235,6 +1251,18 @@ public class AudioPlayerService(IStreamUriService streamUriService, IDeviceStora
         if (ShowFullscreenOnPlay && !IsFullScreenVisible)
             ToggleFullScreen();
 
+        if (SourceChanged is null && restored)
+        {
+            // No native player is attached yet (Android starts its media service after the
+            // first paint). Keep the restore armed and the state on Buffering: the player
+            // that attaches next resolves the source itself and starts it.
+            _awaitingRestoredPlay = true;
+            if (resumeAt is not null)
+                CurrentTime = resumeAt.Value;
+            NotifyRestoredPlaybackStarted();
+            return;
+        }
+
         PlayerSource source;
 
         if (preparedSource is not null)
@@ -1281,7 +1309,16 @@ public class AudioPlayerService(IStreamUriService streamUriService, IDeviceStora
 
         SourceChanged?.Invoke(source);
         if (restored)
-            RestoredPlaybackStarted?.Invoke();
+            NotifyRestoredPlaybackStarted();
+    }
+
+    private void NotifyRestoredPlaybackStarted()
+    {
+        if (!_restoredStartPending)
+            return;
+
+        _restoredStartPending = false;
+        RestoredPlaybackStarted?.Invoke();
     }
 
     private static PlayerSource CreateTrackSource(

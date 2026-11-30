@@ -18,7 +18,9 @@ using K7.Server.Application.Features.SharedProfiles.Queries.GetSharedProfileAudi
 using K7.Server.Application.Features.SharedProfiles.Queries.GetSharedProfileHomeLayout;
 using K7.Server.Application.Features.SharedProfiles.Queries.GetSharedProfileMemberCandidates;
 using K7.Server.Application.Features.SharedProfiles.Queries.GetSharedProfilePlaylistIds;
+using K7.Server.Application.Features.SharedProfiles.Queries.GetDeviceLinkSharedProfiles;
 using K7.Server.Application.Features.SharedProfiles.Queries.GetSharedProfiles;
+using K7.Server.Application.Features.SharedProfiles.Queries.SharedProfileExists;
 using K7.Server.Application.Features.SharedProfiles.Queries.GetSharedProfileVideoPlaybackPolicy;
 using K7.Server.Domain.Constants;
 using K7.Server.Web.Infrastructure;
@@ -40,6 +42,24 @@ public class GetSharedProfiles : IEndpoint
 
         endpointRouteBuilder.MapGet("/api/shared-profiles", async ([FromServices] ISender sender, CancellationToken cancellationToken) =>
             await sender.Send(new GetSharedProfilesQuery(), cancellationToken))
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class GetDeviceLinkSharedProfiles : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/shared-profiles/device-link", async (
+            Guid? userId,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            await sender.Send(new GetDeviceLinkSharedProfilesQuery(userId), cancellationToken))
         .RequireAuthorization(Policies.UserOrAbove)
         .WithName(type.Name)
         .WithTags(groupName);
@@ -205,6 +225,28 @@ public class VerifySharedProfilePinEndpoint : IEndpoint
 }
 
 public sealed record VerifySharedProfilePinRequest(string Pin);
+
+public class SharedProfileExistsEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/shared-profiles/{id:guid}/exists", async (
+            [FromServices] ISender sender,
+            Guid id,
+            CancellationToken cancellationToken) =>
+        {
+            var exists = await sender.Send(new SharedProfileExistsQuery(id), cancellationToken);
+            return exists ? Results.NoContent() : Results.NotFound();
+        })
+        .AllowAnonymous()
+        .RequireRateLimiting(RateLimitingExtensions.PinVerifyPolicy)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
 
 public sealed record AssignSharedProfileContentRestrictionRequest(Guid? ContentRestrictionProfileId);
 

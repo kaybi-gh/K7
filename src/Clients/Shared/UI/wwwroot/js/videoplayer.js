@@ -56,6 +56,17 @@ function installNativeXhrVtt503Retry() {
     const nativeSend = XMLHttpRequest.prototype.send;
     const nativeSetRequestHeader = XMLHttpRequest.prototype.setRequestHeader;
 
+    // Windows MAUI replaces K7._xhrSend so hls.js XHR hits the C# stream bridge.
+    // The VTT retry calls these delegates, not the originals captured here.
+    window.K7 = window.K7 || {};
+    K7._xhrOpen = nativeOpen;
+    K7._xhrSetRequestHeader = nativeSetRequestHeader;
+    if (!K7._xhrSend || !K7._xhrSend.__k7WindowsStreamBridge) {
+        K7._xhrSend = function (xhr, body) {
+            return nativeSend.call(xhr, body);
+        };
+    }
+
     XMLHttpRequest.prototype.open = function (method, url, async, user, password) {
         this.__k7Method = method;
         this.__k7Url = url == null ? '' : String(url);
@@ -64,20 +75,52 @@ function installNativeXhrVtt503Retry() {
         this.__k7Password = password;
         this.__k7Headers = [];
         this.__k7VttHooked = false;
-        return nativeOpen.apply(this, arguments);
+        return K7._xhrOpen.apply(this, arguments);
     };
 
     XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
         if (this.__k7Headers)
             this.__k7Headers.push([name, value]);
 
-        return nativeSetRequestHeader.apply(this, arguments);
+        return K7._xhrSetRequestHeader.apply(this, arguments);
     };
 
     XMLHttpRequest.prototype.send = function (body) {
         const xhr = this;
+        const segmentUrl = xhr.__k7Url || '';
+        if (/\/hls-stream\/video\/[^/]+\/segments\//i.test(segmentUrl)) {
+            const started = k7NowMs();
+            xhr.addEventListener('progress', function (ev) {
+                if (!ev.loaded)
+                    return;
+
+                if (!xhr.__k7FirstByteAt)
+                    xhr.__k7FirstByteAt = k7NowMs();
+
+                if (ev.loaded < 32768 || k7NowMs() - xhr.__k7FirstByteAt < 250)
+                    return;
+
+                if (xhr.__k7AbrProgressAt && k7NowMs() - xhr.__k7AbrProgressAt < 400)
+                    return;
+
+                xhr.__k7AbrProgressAt = k7NowMs();
+                noteHlsVideoSegment(segmentUrl, xhr.__k7FirstByteAt, null, {
+                    statusCode: 200,
+                    headers: '',
+                    body: { byteLength: ev.loaded }
+                }, true);
+            });
+            xhr.addEventListener('loadend', function () {
+                noteHlsVideoSegment(segmentUrl, started, null, {
+                    statusCode: xhr.status,
+                    headers: typeof xhr.getAllResponseHeaders === 'function' ? xhr.getAllResponseHeaders() : '',
+                    body: xhr.response
+                }, false);
+            });
+        }
+
         if (!isVttSubtitleUrl(xhr.__k7Url) || xhr.__k7VttHooked)
-            return nativeSend.apply(xhr, arguments);
+            return K7._xhrSend(xhr, body);
 
         xhr.__k7VttHooked = true;
         xhr.__k7VttAttempt = 0;
@@ -127,7 +170,7 @@ function installNativeXhrVtt503Retry() {
                     const delay = vtt503RetryDelayMs(xhr.__k7VttAttempt);
                     setTimeout(function () {
                         try {
-                            nativeOpen.call(
+                            K7._xhrOpen.call(
                                 xhr,
                                 xhr.__k7Method,
                                 xhr.__k7Url,
@@ -136,10 +179,10 @@ function installNativeXhrVtt503Retry() {
                                 xhr.__k7Password);
                             const headers = xhr.__k7Headers || [];
                             for (let i = 0; i < headers.length; i++)
-                                nativeSetRequestHeader.call(xhr, headers[i][0], headers[i][1]);
+                                K7._xhrSetRequestHeader.call(xhr, headers[i][0], headers[i][1]);
 
                             armHandlers();
-                            nativeSend.call(xhr, xhr.__k7VttBody);
+                            K7._xhrSend(xhr, xhr.__k7VttBody);
                         }
                         catch (e) {
                             finishWithUserHandlers();
@@ -153,7 +196,7 @@ function installNativeXhrVtt503Retry() {
         };
 
         armHandlers();
-        return nativeSend.apply(xhr, arguments);
+        return K7._xhrSend(xhr, body);
     };
 
     return true;
@@ -162,8 +205,16 @@ function installNativeXhrVtt503Retry() {
 function wrapXhrForVtt503Retry(originalXhr) {
     const wrappedXhr = function (options, callback) {
         const uri = options && (options.uri || options.url);
-        if (!isVttSubtitleUrl(uri) || typeof callback !== 'function')
-            return originalXhr(options, callback);
+        if (!isVttSubtitleUrl(uri) || typeof callback !== 'function') {
+            if (typeof callback !== 'function')
+                return originalXhr(options, callback);
+
+            const started = k7NowMs();
+            return originalXhr(options, function (err, response) {
+                noteHlsVideoSegment(uri, started, err, response);
+                callback(err, response);
+            });
+        }
 
         let attempt = 0;
         let aborted = false;
@@ -333,7 +384,422 @@ function applyLinuxGtkVideoJsQuirks() {
     videojs.browser = patched;
 }
 
-window.initVideoJs = function (id, videoPlayer, videoContainer, options, dotNetRef) {
+function k7IsHlsSource(type, src) {
+    if (type && String(type).toLowerCase().indexOf('mpegurl') !== -1)
+        return true;
+
+    if (!src)
+        return false;
+
+    return src.indexOf('.m3u8') !== -1 || src.indexOf('/hls-stream/') !== -1;
+}
+
+function k7WhenVideoJsDefined(name) {
+    if (typeof customElements !== 'undefined' && customElements.get(name))
+        return Promise.resolve();
+
+    return new Promise(function (resolve, reject) {
+        const timer = setTimeout(function () {
+            reject(new Error('Video.js 10 element not registered: ' + name));
+        }, 8000);
+        customElements.whenDefined(name).then(function () {
+            clearTimeout(timer);
+            resolve();
+        }, function (err) {
+            clearTimeout(timer);
+            reject(err);
+        });
+    });
+}
+
+function k7EnsureVideoJsElements() {
+    return Promise.all([
+        k7WhenVideoJsDefined('video-player'),
+        k7WhenVideoJsDefined('media-container'),
+        k7WhenVideoJsDefined('hlsjs-video')
+    ]);
+}
+
+// hlsjs-video defaults autoStartLoad to false and starts on play when preload is none.
+// Call startLoad as well so a play() that raced element attach still fetches the master.
+function k7HlsStartAt(player) {
+    const pos = player && player._k7StartAt;
+    return typeof pos === 'number' && pos > 0.5 ? pos : -1;
+}
+
+function k7NoteResumeReached(player) {
+    const target = k7HlsStartAt(player);
+    if (target < 0)
+        return;
+
+    if (Math.abs((player.currentTime() || 0) - target) < 2)
+        player._k7StartAt = null;
+}
+
+// hls.js only honours #EXT-X-START when startPosition is still -1. Its default is 0,
+// which ignores the resume tag and plays from the beginning. Pass the offset to startLoad
+// before the media playlist is parsed.
+function k7KickHlsLoad(media, player) {
+    if (!media || String(media.tagName).toLowerCase() !== 'hlsjs-video')
+        return;
+
+    const kick = function () {
+        const engine = media.engine;
+        if (!engine || typeof engine.startLoad !== 'function')
+            return;
+
+        const pos = k7HlsStartAt(player);
+        // A startLoad issued before levels exist drops the argument. The manifest
+        // autostart then reads config.startPosition. -1 lets #EXT-X-START apply.
+        if (engine.config)
+            engine.config.startPosition = pos;
+        engine.startLoad(pos);
+    };
+
+    if (media.engine)
+        kick();
+    else
+        media.addEventListener('loadstart', kick, { once: true });
+}
+
+function k7AssignMediaSource(media, src, type, player) {
+    if (!media)
+        return;
+
+    media.preload = 'none';
+    if (k7IsHlsSource(type, src)) {
+        media.source = {
+            src: src,
+            type: 'application/vnd.apple.mpegurl',
+            preferPlayback: 'mse'
+        };
+        k7TuneHls(media);
+        // After loadSource: it calls stopLoad, which would drop a start issued earlier.
+        k7KickHlsLoad(media, player);
+        return;
+    }
+
+    media.src = src;
+}
+
+function k7MountPlayerMedia(player, src, type) {
+    const hls = k7IsHlsSource(type, src);
+    const tag = hls ? 'hlsjs-video' : 'video';
+    const current = player.media;
+    if (current && String(current.tagName).toLowerCase() === tag) {
+        k7AssignMediaSource(current, src, type, player);
+        k7ApplyAspect(player);
+        return;
+    }
+
+    if (current && current.parentNode)
+        current.parentNode.removeChild(current);
+
+    const media = document.createElement(tag);
+    media.setAttribute('playsinline', '');
+    media.preload = 'none';
+    media.className = 'k7-media vjs-tech';
+    player._container.appendChild(media);
+    player.media = media;
+    player._bindListeners(media);
+    const cueVideo = k7VisibleVideo(media);
+    if (cueVideo && cueVideo !== media && !player._k7CueClock) {
+        player._k7CueClock = true;
+        cueVideo.addEventListener('timeupdate', function () {
+            k7RenderCueOverlay(player);
+        });
+    }
+    if (typeof player._volume === 'number')
+        media.volume = player._volume;
+    media.muted = !!player._muted;
+    if (typeof player._rate === 'number')
+        media.playbackRate = player._rate;
+    k7AssignMediaSource(media, src, type, player);
+    k7ApplyAspect(player);
+}
+
+function k7HostPaintsCuesOutsideVideoJs() {
+    // Windows MAUI draws the same VTT in an XAML popup. This overlay would stack a second copy.
+    // Linux keeps this overlay and skips the GTK label.
+    const root = document.documentElement;
+    return !!(root && root.classList.contains('platform-maui') && !window.K7_LINUX_GTK);
+}
+
+function k7RenderCueOverlay(player) {
+    const root = player && player._cues;
+    if (!root)
+        return;
+
+    if (k7HostPaintsCuesOutsideVideoJs()) {
+        if (root._k7Text) {
+            root._k7Text = '';
+            root.textContent = '';
+        }
+        return;
+    }
+
+    const tracks = player.textTracks && player.textTracks();
+    const lines = [];
+    if (tracks) {
+        for (let i = 0; i < tracks.length; i++) {
+            const track = tracks[i];
+            if (!track || track.mode === 'disabled' || !isSelectableTextTrack(track) || !track.activeCues)
+                continue;
+
+            for (let c = 0; c < track.activeCues.length; c++) {
+                const text = track.activeCues[c] && track.activeCues[c].text;
+                if (text)
+                    lines.push(text);
+            }
+        }
+    }
+
+    const next = lines.join('\n');
+    if (root._k7Text === next)
+        return;
+
+    root._k7Text = next;
+    root.textContent = '';
+    lines.forEach(function (line) {
+        const cue = document.createElement('div');
+        cue.className = 'vjs-text-track-cue';
+        const inner = document.createElement('span');
+        inner.textContent = line;
+        cue.appendChild(inner);
+        root.appendChild(cue);
+    });
+}
+
+function k7CreateVideoJsPlayer(anchorVideo) {
+    const host = document.createElement('video-player');
+    host.className = 'k7-video-player video-js';
+    const container = document.createElement('media-container');
+    container.className = 'k7-media-container';
+    const cues = document.createElement('div');
+    cues.className = 'k7-text-track-display vjs-text-track-display';
+    host.appendChild(container);
+    host.appendChild(cues);
+
+    if (anchorVideo && anchorVideo.parentNode)
+        anchorVideo.parentNode.insertBefore(host, anchorVideo);
+    if (anchorVideo && anchorVideo.style)
+        anchorVideo.style.display = 'none';
+
+    const player = {
+        media: null,
+        _host: host,
+        _container: container,
+        _cues: cues,
+        _anchor: anchorVideo,
+        _disposed: false,
+        _listeners: [],
+        _remote: [],
+        _volume: 1,
+        _muted: false,
+        _rate: 1,
+        _bindListeners: function (media) {
+            if (!media)
+                return;
+
+            this._listeners.forEach(function (item) {
+                if (item.done || item.media === media)
+                    return;
+
+                const target = item.event === 'texttrackchange' ? media.textTracks : media;
+                const type = item.event === 'texttrackchange' ? 'change' : item.event;
+                if (!target || typeof target.addEventListener !== 'function')
+                    return;
+
+                const wrapped = function (event) {
+                    if (item.once)
+                        item.done = true;
+                    item.fn(event);
+                };
+                target.addEventListener(type, wrapped, { once: item.once });
+                item.media = media;
+            });
+        },
+        on: function (event, fn) {
+            const item = { event: event, fn: fn, once: false, media: null, done: false };
+            this._listeners.push(item);
+            this._bindListeners(this.media);
+        },
+        one: function (event, fn) {
+            const item = { event: event, fn: fn, once: true, media: null, done: false };
+            this._listeners.push(item);
+            this._bindListeners(this.media);
+        },
+        ready: function (fn) {
+            if (this.media && this.media.isConnected)
+                queueMicrotask(fn);
+            else
+                this.one('loadstart', fn);
+        },
+        el: function () {
+            return this._disposed ? null : this._host;
+        },
+        isDisposed: function () {
+            return this._disposed;
+        },
+        tech: function () {
+            return this.media && this.media.isConnected ? this.media : null;
+        },
+        dispose: function () {
+            this._disposed = true;
+            try {
+                if (this.media)
+                    this.media.pause();
+            } catch (e) {
+            }
+            try {
+                if (this.media && typeof this.media.destroy === 'function')
+                    this.media.destroy();
+            } catch (e2) {
+            }
+            if (this._host && this._host.parentNode)
+                this._host.parentNode.removeChild(this._host);
+            this.media = null;
+            this._host = null;
+        },
+        play: function () {
+            if (!this.media)
+                return undefined;
+
+            k7KickHlsLoad(this.media, this);
+            return this.media.play();
+        },
+        pause: function () {
+            if (this.media)
+                this.media.pause();
+        },
+        paused: function () {
+            return !this.media || this.media.paused;
+        },
+        readyState: function () {
+            return this.media ? this.media.readyState : 0;
+        },
+        seeking: function () {
+            return !!(this.media && this.media.seeking);
+        },
+        buffered: function () {
+            return this.media ? this.media.buffered : null;
+        },
+        duration: function () {
+            return this.media ? this.media.duration : 0;
+        },
+        currentTime: function (value) {
+            if (!this.media)
+                return 0;
+            if (arguments.length > 0)
+                this.media.currentTime = value;
+            return this.media.currentTime;
+        },
+        volume: function (value) {
+            if (arguments.length > 0) {
+                this._volume = value;
+                if (this.media)
+                    this.media.volume = value;
+            }
+            return this.media ? this.media.volume : this._volume;
+        },
+        muted: function (value) {
+            if (arguments.length > 0) {
+                this._muted = !!value;
+                if (this.media)
+                    this.media.muted = this._muted;
+            }
+            return this.media ? this.media.muted : this._muted;
+        },
+        playbackRate: function (value) {
+            if (arguments.length > 0) {
+                this._rate = value;
+                if (this.media)
+                    this.media.playbackRate = value;
+            }
+            return this.media ? this.media.playbackRate : this._rate;
+        },
+        error: function (value) {
+            if (arguments.length > 0)
+                return null;
+
+            const err = this.media && this.media.error;
+            if (!err)
+                return null;
+
+            return { code: err.code || 0, message: err.message || '' };
+        },
+        src: function (source) {
+            if (!source)
+                return this.media ? (this.media.currentSrc || this.media.src || '') : '';
+
+            const url = typeof source === 'string' ? source : source.src;
+            const type = typeof source === 'string' ? '' : (source.type || '');
+            k7MountPlayerMedia(this, url, type);
+        },
+        fill: function () {
+        },
+        audioTracks: function () {
+            const video = k7VisibleVideo(this.media);
+            return (video && video.audioTracks) || { length: 0 };
+        },
+        textTracks: function () {
+            const video = k7VisibleVideo(this.media);
+            return video ? video.textTracks : null;
+        },
+        remoteTextTracks: function () {
+            return this._remote;
+        },
+        addRemoteTextTrack: function (opts) {
+            const video = k7VisibleVideo(this.media);
+            if (!video || typeof video.addTextTrack !== 'function')
+                return null;
+
+            const track = video.addTextTrack(
+                (opts && opts.kind) || 'subtitles',
+                (opts && opts.label) || '',
+                (opts && (opts.srclang || opts.language)) || '');
+            const id = opts && opts.id;
+            if (id) {
+                try {
+                    track.id = id;
+                } catch (e) {
+                }
+                if (!track.id) {
+                    try {
+                        Object.defineProperty(track, 'id', { value: id, configurable: true });
+                    } catch (e2) {
+                    }
+                }
+            }
+            track.mode = (opts && opts.mode) || 'showing';
+            this._remote.push(track);
+            return { track: track };
+        },
+        removeRemoteTextTrack: function (trackOrHandle) {
+            const track = trackOrHandle && (trackOrHandle.track || trackOrHandle);
+            if (!track)
+                return;
+
+            track.mode = 'disabled';
+            try {
+                while (track.cues && track.cues.length > 0)
+                    track.removeCue(track.cues[0]);
+            } catch (e) {
+            }
+        }
+    };
+
+    player.on('timeupdate', function () {
+        k7RenderCueOverlay(player);
+    });
+    player.on('cuechange', function () {
+        k7RenderCueOverlay(player);
+    });
+
+    return player;
+}
+
+window.initVideoJs = async function (id, videoPlayer, videoContainer, options, dotNetRef) {
     ensurePlatformStreamBridge();
     applyLinuxGtkVideoJsQuirks();
     // The Blazor element reference can be stale after a native-player session blanked the
@@ -357,35 +823,16 @@ window.initVideoJs = function (id, videoPlayer, videoContainer, options, dotNetR
         delete players[id];
     }
 
-    const playerOptions = {
-        ...options,
-        // Keep K7 CSS (absolute px from SubtitleStyleHelper) in control - native ::cue
-        // sizes as a fraction of the video height and ignores most of our stylesheet.
-        textTrackSettings: false,
-        // VHS (PlaylistController loadedmetadata) starts the main segment loader at t=0
-        // for VOD whenever preload is not 'none', BEFORE setupFirstPlay seeks to
-        // #EXT-X-START. On a resume that requested audio/video segment 0 (30s server
-        // wait on a segment the remux head at the landing never produces) before the
-        // real landing. With 'none' VHS loads the master on play(), then seeks, then loads.
-        preload: 'none',
-        html5: {
-            ...(options?.html5 ?? {}),
-            nativeTextTracks: false,
-            // WebKitGTK exposes native audioTracks / videoTracks on <video>. With them, VHS
-            // refuses overrideNative ("Overriding native VHS requires emulated tracks"), which
-            // the Video.js docs resolve with emulated tracks.
-            ...(window.K7_LINUX_GTK ? { nativeAudioTracks: false, nativeVideoTracks: false } : {}),
-            vhs: {
-                ...(options?.html5?.vhs ?? {}),
-                overrideNative: true
-            }
-        }
-    };
+    try {
+        await k7EnsureVideoJsElements();
+    } catch (e) {
+        console.warn('initVideoJs: Video.js 10 failed to load', e);
+        return;
+    }
 
-    const player = videojs(videoPlayer, playerOptions);
-    player.volume(options.volume);
-    // Make the player wrapper fill the .video-container so object-fit works on the <video>
-    player.fill(true);
+    const player = k7CreateVideoJsPlayer(videoPlayer);
+    if (options && typeof options.volume === 'number')
+        player.volume(options.volume);
 
     const otherEvents = [
         'beforepluginsetup', // Signals that a plugin is about to be set up on a player.
@@ -485,9 +932,15 @@ window.initVideoJs = function (id, videoPlayer, videoContainer, options, dotNetR
             .catch(error => console.error('Error invoking OnVolumeChanged', error));
     });
 
-    document.addEventListener('fullscreenchange', function () {
+    const onFullscreenChange = function () {
         dotNetRef.invokeMethodAsync('OnFullscreenChanged', document.fullscreenElement === videoContainer)
-            .catch(error => console.error('Error invoking OnVolumeChanged', error));
+            .catch(error => console.error('Error invoking OnFullscreenChanged', error));
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    // Every disposal path (disposeVideoJs, re-init, surface blanking) fires 'dispose': without
+    // this, each past playback kept a document listener calling a released DotNetObjectReference.
+    player.on('dispose', function () {
+        document.removeEventListener('fullscreenchange', onFullscreenChange);
     });
 
     players[id] = player;
@@ -606,6 +1059,7 @@ window.disposeVideoJs = function (id) {
     if (player) {
         // An in-flight sidecar VTT fetch must not land on a disposed player.
         k7InvalidateSidecar(player);
+        window.k7PgsStop(id);
         try {
             // Clear the default "media could not be loaded" poster before dispose.
             // A late error after close otherwise stays painted on the WebView.
@@ -658,6 +1112,7 @@ window.changeSource = function (id, src, type, subtitleSlug) {
         const normalizedType = normalizeHlsMimeType(type);
         const savedRate = player.playbackRate() || 1;
         window.showVideoJs(id);
+        player._k7StartAt = null;
         player.src({ src: src, type: normalizedType });
         player.ready(function () {
             if (savedRate && Math.abs(savedRate - 1) > 0.01)
@@ -691,6 +1146,11 @@ window.changeSourceAndSeek = function (id, src, type, seekTime, subtitleSlug) {
     // last one (seeking stuck with readyState HAVE_METADATA while data was buffered).
     // Own seek only when the playlist cannot anchor the position (no startSeconds).
     const playlistAnchorsStart = /[?&]startSeconds=/.test(src);
+    player._k7StartAt = seekTime > 0.5 ? seekTime : null;
+    if (!player._k7ResumeWatch) {
+        player._k7ResumeWatch = true;
+        player.on('timeupdate', function () { k7NoteResumeReached(player); });
+    }
     window.showVideoJs(id);
     const savedRate = player.playbackRate() || 1;
 
@@ -712,6 +1172,7 @@ window.changeSourceAndSeek = function (id, src, type, seekTime, subtitleSlug) {
         }
         if (subtitleSlug)
             window.switchSubtitleTrackWhenReady(id, subtitleSlug);
+        k7NoteResumeReached(player);
     };
 
     player.one('loadedmetadata', applySeekAndPlay);
@@ -720,26 +1181,27 @@ window.changeSourceAndSeek = function (id, src, type, seekTime, subtitleSlug) {
     player.one('loadeddata', function () {
         if (!seekApplied)
             applySeekAndPlay();
-
-        if (!player.seeking() && Math.abs(player.currentTime() - seekTime) > 1.5)
-            player.currentTime(seekTime);
     });
     player.src({ src: src, type: normalizedType });
 
-    // preload 'none': VHS loads the master only on play(). Kick it once so
-    // loadedmetadata (and setupFirstPlay's seek to #EXT-X-START) can happen. A
-    // rejected promise (autoplay policy) leaves the player paused: the overlay Play
-    // button then runs the same first-play path.
-    var kick = player.play();
-    if (kick !== undefined) {
-        kick.catch(function () {
-        });
-    }
+    // hlsjs-video applies the source on a microtask. play() before that fires
+    // while no engine is listening, so the load never starts and the picture
+    // stays black until a later Play click. ready() runs after that microtask.
+    player.ready(function () {
+        var kick = player.play();
+        if (kick !== undefined) {
+            kick.catch(function () {
+            });
+        }
+    });
 }
 
 window.switchAudioTrack = function (id, trackName) {
     const player = players[id];
     if (!player) return false;
+
+    if (k7SelectHlsAudio(player, trackName))
+        return true;
 
     const audioTracks = player.audioTracks();
     if (!audioTracks || !audioTracks.length) return false;
@@ -807,37 +1269,19 @@ window.switchSubtitleTrack = function (id, slug) {
     const player = players[id];
     if (!player) return false;
 
-    const textTracks = player.textTracks();
-    if (!textTracks) return false;
-
-    // Remember selection so seek / VHS track resets can re-apply.
+    // Remember selection so seek / track resets can re-apply.
     player._k7ActiveSubtitleSlug = slug || null;
 
-    // null/undefined/empty slug disables all subtitle tracks
+    k7ShowSubtitleTrack(player, slug || null);
     if (!slug) {
-        for (let i = 0; i < textTracks.length; i++) {
-            if (isSelectableTextTrack(textTracks[i])) {
-                textTracks[i].mode = 'disabled';
-            }
-        }
+        k7SelectHlsSubtitle(player, null);
+        k7RenderCueOverlay(player);
         return true;
     }
 
-    let found = false;
-    for (let i = 0; i < textTracks.length; i++) {
-        if (!isSelectableTextTrack(textTracks[i]))
-            continue;
-
-        if (textTrackMatchesSlug(textTracks[i], slug)) {
-            // hidden then showing forces VHS to fetch the subtitle playlist if needed.
-            textTracks[i].mode = 'hidden';
-            textTracks[i].mode = 'showing';
-            found = true;
-        } else {
-            textTracks[i].mode = 'disabled';
-        }
-    }
-    return found;
+    const selected = k7SelectHlsSubtitle(player, slug) || k7SubtitleTrackVisible(player, slug);
+    k7RenderCueOverlay(player);
+    return selected;
 }
 
 function isActiveSubtitleShowing(player, slug) {
@@ -852,7 +1296,8 @@ function isActiveSubtitleShowing(player, slug) {
         if (!isSelectableTextTrack(textTracks[i]))
             continue;
 
-        if (textTrackMatchesSlug(textTracks[i], slug) && textTracks[i].mode === 'showing')
+        if (textTrackMatchesSlug(textTracks[i], slug)
+            && (textTracks[i].mode === 'showing' || textTracks[i].mode === 'hidden'))
             return true;
     }
 
@@ -936,7 +1381,7 @@ function k7EnsureSidecarTrackShowing(player, slug) {
     for (let i = 0; i < textTracks.length; i++) {
         if (!isSelectableTextTrack(textTracks[i]))
             continue;
-        textTracks[i].mode = textTracks[i] === match ? 'showing' : 'disabled';
+        textTracks[i].mode = textTracks[i] === match ? 'hidden' : 'disabled';
     }
 
     return true;
@@ -1218,82 +1663,219 @@ window.loadSidecarSubtitleTrack = async function (id, vttUrl, slug) {
     return true;
 };
 
-async function k7FetchAndInjectSidecarVtt(player, id, vttUrl, intendedSlug, loadToken) {
-    const fetchVttText = async function () {
-        if (player._k7SidecarVttCache
-            && player._k7SidecarVttCache.url === vttUrl
-            && typeof player._k7SidecarVttCache.text === 'string') {
-            return player._k7SidecarVttCache.text;
+// Sidecar VTT polling, kept in step with SubtitleVttRetryPolicy (native clients): the
+// server answers 503 while it extracts the track.
+const K7_SIDECAR_FAST_ATTEMPTS = 15;
+const K7_SIDECAR_FAST_DELAY_MS = 1000;
+const K7_SIDECAR_SLOW_DELAY_MS = 3000;
+const K7_SIDECAR_MAX_WAIT_MS = 10 * 60 * 1000;
+
+// Same marker as SubtitleVttFormat.PartialNote: the body only holds the cues around the
+// position sent with the request, the full track is still being extracted.
+const K7_SIDECAR_PARTIAL_NOTE = 'NOTE k7-partial';
+const K7_SIDECAR_PARTIAL_REFRESH_MS = 5000;
+const K7_SIDECAR_MAX_REFRESH_FAILURES = 5;
+
+function k7IsPartialSidecarVtt(text) {
+    return typeof text === 'string' && text.slice(0, 64).indexOf(K7_SIDECAR_PARTIAL_NOTE) !== -1;
+}
+
+// The position lets the server answer with the cues around it before the whole track is
+// extracted. Cue times stay on the media timeline either way.
+function k7SidecarRequestUrl(player, vttUrl) {
+    let position = 0;
+    try {
+        position = Number(player.currentTime()) || 0;
+    } catch (e) {
+    }
+    if (!isFinite(position) || position < 0)
+        position = 0;
+    return vttUrl + (vttUrl.indexOf('?') === -1 ? '?' : '&') + 'position=' + position.toFixed(1);
+}
+
+function k7DecodeSidecarVttBody(body) {
+    if (typeof body === 'string') {
+        const normalized = k7NormalizeWebVttText(body);
+        if (normalized)
+            return normalized;
+        // Bridge may return base64 for byte[]; decode if it does not look like WEBVTT.
+        try {
+            const binary = atob(body);
+            return k7NormalizeWebVttText(new TextDecoder('utf-8').decode(
+                Uint8Array.from(binary, function (c) { return c.charCodeAt(0); })));
+        } catch (e) {
+            return k7NormalizeWebVttText(body);
+        }
+    }
+
+    if (body instanceof ArrayBuffer)
+        return k7NormalizeWebVttText(new TextDecoder('utf-8').decode(new Uint8Array(body)));
+
+    if (body instanceof Uint8Array)
+        return k7NormalizeWebVttText(new TextDecoder('utf-8').decode(body));
+
+    if (Array.isArray(body))
+        return k7NormalizeWebVttText(new TextDecoder('utf-8').decode(new Uint8Array(body)));
+
+    return null;
+}
+
+// Fetches the sidecar VTT, waiting through 503 (extraction in progress) for up to 10 minutes.
+// Returns the WEBVTT text, or null on failure or when isStale() turns true.
+async function k7FetchSidecarVttText(player, vttUrl, isStale) {
+    const startedAt = Date.now();
+    for (let attempt = 1; ; attempt++) {
+        const requestUrl = k7SidecarRequestUrl(player, vttUrl);
+        let status = 0;
+        let body = null;
+
+        if (window.K7 && K7._windowsStreamFetchRef) {
+            const result = await K7._windowsStreamFetchRef.invokeMethodAsync(
+                'FetchStreamAsync',
+                requestUrl,
+                null);
+            if (result) {
+                status = result.statusCode || 0;
+                body = result.body;
+            }
+        } else {
+            const response = await fetch(requestUrl, { credentials: 'include' });
+            status = response.status;
+            if (status >= 200 && status < 300)
+                body = await response.text();
         }
 
-        const maxAttempts = 12;
-        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-            let status = 0;
-            let body = null;
-
-            if (window.K7 && K7._windowsStreamFetchRef) {
-                const result = await K7._windowsStreamFetchRef.invokeMethodAsync(
-                    'FetchStreamAsync',
-                    vttUrl,
-                    null);
-                if (!result) {
-                    status = 0;
-                } else {
-                    status = result.statusCode || 0;
-                    body = result.body;
-                }
-            } else {
-                const response = await fetch(vttUrl, { credentials: 'include' });
-                status = response.status;
-                if (status >= 200 && status < 300)
-                    body = await response.text();
-            }
-
-            if (player._k7SidecarLoadToken !== loadToken)
-                return null;
-
-            if (status === 503 && attempt < maxAttempts) {
-                const exponent = Math.min(attempt - 1, 4);
-                const delay = Math.min(500 * (1 << exponent), 15_000);
-                await new Promise(function (resolve) { setTimeout(resolve, delay); });
-                continue;
-            }
-
-            if (status < 200 || status >= 300 || body == null)
-                return null;
-
-            if (typeof body === 'string') {
-                const normalized = k7NormalizeWebVttText(body);
-                if (normalized)
-                    return normalized;
-                // Bridge may return base64 for byte[]; decode if it does not look like WEBVTT.
-                try {
-                    const binary = atob(body);
-                    return k7NormalizeWebVttText(new TextDecoder('utf-8').decode(
-                        Uint8Array.from(binary, function (c) { return c.charCodeAt(0); })));
-                } catch (e) {
-                    return k7NormalizeWebVttText(body);
-                }
-            }
-
-            if (body instanceof ArrayBuffer)
-                return k7NormalizeWebVttText(new TextDecoder('utf-8').decode(new Uint8Array(body)));
-
-            if (body instanceof Uint8Array)
-                return k7NormalizeWebVttText(new TextDecoder('utf-8').decode(body));
-
-            if (Array.isArray(body))
-                return k7NormalizeWebVttText(new TextDecoder('utf-8').decode(new Uint8Array(body)));
-
+        if (isStale())
             return null;
+
+        if (status === 503) {
+            if (Date.now() - startedAt >= K7_SIDECAR_MAX_WAIT_MS)
+                return null;
+            const delay = attempt <= K7_SIDECAR_FAST_ATTEMPTS
+                ? K7_SIDECAR_FAST_DELAY_MS
+                : K7_SIDECAR_SLOW_DELAY_MS;
+            await new Promise(function (resolve) { setTimeout(resolve, delay); });
+            if (isStale())
+                return null;
+            continue;
         }
 
+        if (status < 200 || status >= 300 || body == null)
+            return null;
+
+        return k7DecodeSidecarVttBody(body);
+    }
+}
+
+// Adds the cues the track does not hold yet. seen remembers what was added, so a refreshed
+// partial VTT (which repeats the earlier cues) never stacks duplicates.
+function k7AddSidecarCues(track, cues, seen) {
+    const CueType = typeof VTTCue !== 'undefined'
+        ? VTTCue
+        : (typeof TextTrackCue !== 'undefined' ? TextTrackCue : null);
+    if (!CueType) {
+        console.warn('loadSidecarSubtitleTrack: VTTCue unavailable');
+        return false;
+    }
+
+    for (let i = 0; i < cues.length; i++) {
+        const key = cues[i].start + '|' + cues[i].end + '|' + cues[i].text;
+        if (seen.has(key))
+            continue;
+        seen.add(key);
+        try {
+            track.addCue(new CueType(cues[i].start, cues[i].end, cues[i].text));
+        } catch (cueErr) {
+        }
+    }
+
+    return true;
+}
+
+// Creates the showing k7-sidecar-* track and fills it. Returns the track, or null.
+async function k7InjectSidecarTrack(player, id, intendedSlug, loadToken, isStale, cues, seen) {
+    if (!await k7WaitForSidecarHost(player, id, loadToken) || isStale())
         return null;
+
+    // No src: avoid Video.js TextTrack XHR (blob fails with credentials, https can 503 once).
+    // manualCleanup true: quality/encode src swaps must not auto-drop the sidecar before
+    // loadedmetadata can re-apply (we remove k7-sidecar-* ourselves).
+    const handle = player.addRemoteTextTrack({
+        kind: 'subtitles',
+        srclang: 'und',
+        label: intendedSlug,
+        id: 'k7-sidecar-' + intendedSlug,
+            mode: 'hidden',
+            default: true
+    }, true);
+
+    if (isStale()) {
+        try {
+            if (handle)
+                player.removeRemoteTextTrack(handle.track || handle);
+        } catch (e) {
+        }
+        return null;
+    }
+
+    const track = handle && (handle.track || handle);
+    if (!track) {
+        console.warn('loadSidecarSubtitleTrack: no text track handle');
+        return null;
+    }
+
+    if (!track.id)
+        track.id = 'k7-sidecar-' + intendedSlug;
+
+    if (!k7AddSidecarCues(track, cues, seen))
+        return null;
+
+    track.mode = 'hidden';
+    k7AttachSubtitleStyleHooks(player);
+    k7RefreshSubtitleStylesForAllPlayers();
+    return track;
+}
+
+// Resolves after ms, or as soon as the user seeks: a seek usually lands outside the cues
+// of a partial VTT, so the next request must not wait for the timer.
+function k7WaitForSidecarRefresh(player, ms) {
+    return new Promise(function (resolve) {
+        let done = false;
+        let timer = 0;
+        const finish = function () {
+            if (done)
+                return;
+            done = true;
+            clearTimeout(timer);
+            try {
+                player.off('seeked', finish);
+            } catch (e) {
+            }
+            resolve();
+        };
+        timer = setTimeout(finish, ms);
+        try {
+            player.on('seeked', finish);
+        } catch (e) {
+        }
+    });
+}
+
+async function k7FetchAndInjectSidecarVtt(player, id, vttUrl, intendedSlug, loadToken) {
+    // One loader per player: a later call (re-apply after a seek or a source swap) takes
+    // over from the one still polling.
+    player._k7SidecarRunId = (player._k7SidecarRunId || 0) + 1;
+    const runId = player._k7SidecarRunId;
+    const isStale = function () {
+        return player._k7SidecarLoadToken !== loadToken || player._k7SidecarRunId !== runId;
     };
 
     try {
-        const text = await fetchVttText();
-        if (player._k7SidecarLoadToken !== loadToken)
+        const cached = player._k7SidecarVttCache;
+        let text = cached && cached.url === vttUrl && typeof cached.text === 'string'
+            ? cached.text
+            : await k7FetchSidecarVttText(player, vttUrl, isStale);
+        if (isStale())
             return false;
 
         if (!text) {
@@ -1301,65 +1883,67 @@ async function k7FetchAndInjectSidecarVtt(player, id, vttUrl, intendedSlug, load
             return false;
         }
 
-        player._k7SidecarVttCache = { url: vttUrl, text: text };
+        let partial = k7IsPartialSidecarVtt(text);
+        // Only the complete track is reusable as is after a seek or a source swap.
+        if (!partial)
+            player._k7SidecarVttCache = { url: vttUrl, text: text };
 
-        const cues = k7ParseWebVttCues(text);
-        if (cues.length === 0) {
+        let cues = k7ParseWebVttCues(text);
+        // A partial VTT may hold no cue yet (no dialogue around the position): the track is
+        // still created so the cues of the next answers have a place to go.
+        if (cues.length === 0 && !partial) {
             console.warn('loadSidecarSubtitleTrack: zero cues for', vttUrl);
             return false;
         }
 
-        if (!await k7WaitForSidecarHost(player, id, loadToken))
+        let seen = new Set();
+        let track = await k7InjectSidecarTrack(player, id, intendedSlug, loadToken, isStale, cues, seen);
+        if (!track)
             return false;
 
-        // No src: avoid Video.js TextTrack XHR (blob fails with credentials, https can 503 once).
-        // manualCleanup true: quality/encode src swaps must not auto-drop the sidecar before
-        // loadedmetadata can re-apply (we remove k7-sidecar-* ourselves).
-        const handle = player.addRemoteTextTrack({
-            kind: 'subtitles',
-            srclang: 'und',
-            label: intendedSlug,
-            id: 'k7-sidecar-' + intendedSlug,
-            mode: 'showing',
-            default: true
-        }, true);
+        // Partial answer: ask again with the current position until the server returns the
+        // complete track, adding the new cues as playback moves on.
+        let failures = 0;
+        while (partial) {
+            await k7WaitForSidecarRefresh(player, K7_SIDECAR_PARTIAL_REFRESH_MS);
+            if (isStale() || !k7SidecarPlayerIsLive(player, id))
+                return false;
 
-        if (player._k7SidecarLoadToken !== loadToken) {
-            try {
-                if (handle)
-                    player.removeRemoteTextTrack(handle.track || handle);
-            } catch (e) {
+            const next = await k7FetchSidecarVttText(player, vttUrl, isStale);
+            if (isStale())
+                return false;
+
+            if (!next) {
+                failures++;
+                if (failures >= K7_SIDECAR_MAX_REFRESH_FAILURES)
+                    return true;
+                continue;
             }
-            return false;
-        }
 
-        const track = handle && (handle.track || handle);
-        if (!track) {
-            console.warn('loadSidecarSubtitleTrack: no text track handle');
-            return false;
-        }
+            failures = 0;
+            if (next === text)
+                continue;
 
-        if (!track.id)
-            track.id = 'k7-sidecar-' + intendedSlug;
-
-        const CueType = typeof VTTCue !== 'undefined'
-            ? VTTCue
-            : (typeof TextTrackCue !== 'undefined' ? TextTrackCue : null);
-        if (!CueType) {
-            console.warn('loadSidecarSubtitleTrack: VTTCue unavailable');
-            return false;
-        }
-
-        for (let i = 0; i < cues.length; i++) {
-            try {
-                track.addCue(new CueType(cues[i].start, cues[i].end, cues[i].text));
-            } catch (cueErr) {
+            text = next;
+            cues = k7ParseWebVttCues(text);
+            partial = k7IsPartialSidecarVtt(text);
+            if (partial) {
+                k7AddSidecarCues(track, cues, seen);
+                continue;
             }
+
+            // Complete track: rebuild the text track from it, as a load without partial
+            // answers would have done.
+            player._k7SidecarVttCache = { url: vttUrl, text: text };
+            if (cues.length === 0)
+                return true;
+            k7RemoveSidecarRemoteTracks(player);
+            seen = new Set();
+            track = await k7InjectSidecarTrack(player, id, intendedSlug, loadToken, isStale, cues, seen);
+            if (!track)
+                return false;
         }
 
-        track.mode = 'showing';
-        k7AttachSubtitleStyleHooks(player);
-        k7RefreshSubtitleStylesForAllPlayers();
         return true;
     } catch (err) {
         console.warn('loadSidecarSubtitleTrack failed', err);
@@ -1436,12 +2020,13 @@ function k7ApplySubtitleStyleSheet(style) {
         'background:transparent !important;' +
         'background-color:transparent !important;' +
         'text-align:center !important;' +
+        'position:relative !important;' +
         'width:100% !important;' +
-        'left:0 !important;' +
-        'right:0 !important;' +
+        'left:auto !important;' +
+        'right:auto !important;' +
         'transform:none !important;' +
         'top:auto !important;' +
-        'bottom:8% !important;' +
+        'bottom:auto !important;' +
         'font-family:' + fontFamily + ' !important;' +
         'font-size:' + fontSize + ' !important;' +
         'color:' + color + ' !important;' +
@@ -1578,13 +2163,31 @@ window.exitFullscreen = function () {
     document?.exitFullscreen();
 }
 
+function k7AspectFit(mode) {
+    return mode === 'Fill' ? 'cover' : mode === 'Stretch' ? 'fill' : 'contain';
+}
+
+function k7ApplyAspect(player) {
+    if (!player)
+        return;
+
+    const fit = player._aspectFit || 'contain';
+    const media = player.media;
+    if (media && media.style)
+        media.style.setProperty('--media-object-fit', fit);
+
+    const video = k7VisibleVideo(media);
+    if (video && video.style)
+        video.style.setProperty('object-fit', fit, 'important');
+}
+
 window.setAspectRatioMode = function (id, mode) {
     const player = players[id];
-    if (!player) return;
-    const videoEl = player.el()?.querySelector('video');
-    if (!videoEl) return;
-    const fit = mode === 'Fill' ? 'cover' : mode === 'Stretch' ? 'fill' : 'contain';
-    videoEl.style.setProperty('object-fit', fit, 'important');
+    if (!player)
+        return;
+
+    player._aspectFit = k7AspectFit(mode);
+    k7ApplyAspect(player);
 }
 
 window.hideBodyScroll = (hide) => {
@@ -1606,7 +2209,10 @@ window.canPlayMediaSource = async function (source) {
         framerate
     } = source;
 
-    const tech = videojs.getTech('Html5');
+    const probe = document.createElement('video');
+    const tech = window.videojs && typeof videojs.getTech === 'function'
+        ? videojs.getTech('Html5')
+        : probe;
     const results = {
         video: '',
         audio: '',
@@ -1675,3 +2281,717 @@ window.canPlayMediaSource = async function (source) {
         details: results
     };
 };
+
+// ---- Client-drawn PGS (Blu-ray bitmap) subtitles ------------------------------------
+// The .sup sidecar is fetched and decoded in C# (PgsSubtitleLoader / PgsParser), which
+// pushes each screen here. This side keeps them ordered and paints, on a canvas over the
+// video, the screen active at the player clock. Mirror of PgsTimeline.cs.
+const k7PgsStates = {};
+const K7_PGS_KEEP_BEHIND_SECONDS = 120;
+
+function k7PgsEnsureCanvas(player) {
+    const root = player.el();
+    if (!root)
+        return null;
+
+    let canvas = root.querySelector('canvas.k7-pgs-layer');
+    if (canvas)
+        return canvas;
+
+    canvas = document.createElement('canvas');
+    canvas.className = 'k7-pgs-layer';
+    canvas.style.position = 'absolute';
+    canvas.style.left = '0';
+    canvas.style.top = '0';
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.pointerEvents = 'none';
+
+    // Above the picture and the text cues, below spinner / controls.
+    const textDisplay = root.querySelector('.vjs-text-track-display');
+    if (textDisplay && textDisplay.parentNode === root)
+        root.insertBefore(canvas, textDisplay.nextSibling);
+    else
+        root.appendChild(canvas);
+    return canvas;
+}
+
+function k7PgsFrameAt(state, seconds) {
+    // A screen stays up until the next one, but never past what has loaded: the clear
+    // that ends it may not have arrived yet.
+    if (seconds > state.loadedUntil)
+        return null;
+
+    const frames = state.frames;
+    let low = 0;
+    let high = frames.length - 1;
+    let found = null;
+    while (low <= high) {
+        const middle = (low + high) >> 1;
+        if (frames[middle].time <= seconds) {
+            found = frames[middle];
+            low = middle + 1;
+        } else {
+            high = middle - 1;
+        }
+    }
+
+    return found && found.objects.length > 0 ? found : null;
+}
+
+function k7PgsPrune(state, seconds) {
+    const threshold = seconds - K7_PGS_KEEP_BEHIND_SECONDS;
+    let remove = 0;
+    while (remove + 1 < state.frames.length && state.frames[remove + 1].time <= threshold)
+        remove++;
+    if (remove > 0)
+        state.frames.splice(0, remove);
+}
+
+function k7PgsObjectBitmap(object) {
+    if (!object.bitmap) {
+        const bitmap = document.createElement('canvas');
+        bitmap.width = object.width;
+        bitmap.height = object.height;
+        bitmap.getContext('2d').putImageData(
+            new ImageData(object.rgba, object.width, object.height), 0, 0);
+        object.bitmap = bitmap;
+    }
+
+    return object.bitmap;
+}
+
+function k7PlayerBox(player) {
+    const root = player && player.el();
+    if (root && root.clientWidth > 0 && root.clientHeight > 0)
+        return root;
+
+    // video-player is display:contents, so the host has no box. The picture
+    // and the canvas both fill the player container.
+    const video = k7VisibleVideo(player && player.media);
+    if (video && video.clientWidth > 0 && video.clientHeight > 0)
+        return video;
+
+    const parent = root && root.parentElement;
+    if (parent && parent.clientWidth > 0 && parent.clientHeight > 0)
+        return parent;
+
+    return root;
+}
+
+function k7PgsPaint(state, player, frame) {
+    const root = player.el();
+    const box = k7PlayerBox(player);
+    const canvas = state.canvas;
+    if (!root || !box || !canvas)
+        return;
+
+    const boxWidth = box.clientWidth;
+    const boxHeight = box.clientHeight;
+    const ratio = window.devicePixelRatio || 1;
+    const pixelWidth = Math.max(1, Math.round(boxWidth * ratio));
+    const pixelHeight = Math.max(1, Math.round(boxHeight * ratio));
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+    }
+
+    const context = canvas.getContext('2d');
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    if (!frame || boxWidth <= 0 || boxHeight <= 0)
+        return;
+
+    // Picture rectangle inside the player, for the current object-fit.
+    const video = k7VisibleVideo(player.media) || root.querySelector('video');
+    const videoWidth = (video && video.videoWidth) || frame.planeWidth;
+    const videoHeight = (video && video.videoHeight) || frame.planeHeight;
+    const fit = (video && getComputedStyle(video).objectFit) || 'contain';
+    let pictureWidth = boxWidth;
+    let pictureHeight = boxHeight;
+    if (fit !== 'fill') {
+        const scale = fit === 'cover'
+            ? Math.max(boxWidth / videoWidth, boxHeight / videoHeight)
+            : Math.min(boxWidth / videoWidth, boxHeight / videoHeight);
+        pictureWidth = videoWidth * scale;
+        pictureHeight = videoHeight * scale;
+    }
+
+    // The subtitle plane (often 16:9) matches the picture along its uncropped side, so
+    // lines authored in a letterbox stay under a cinema-scope picture.
+    let scaleX = pictureWidth / frame.planeWidth;
+    let scaleY = pictureHeight / frame.planeHeight;
+    if (fit !== 'fill')
+        scaleX = scaleY = Math.max(scaleX, scaleY);
+    const planeLeft = (boxWidth - frame.planeWidth * scaleX) / 2;
+    const planeTop = (boxHeight - frame.planeHeight * scaleY) / 2;
+
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
+    for (let i = 0; i < frame.objects.length; i++) {
+        const object = frame.objects[i];
+        let width = object.width * scaleX;
+        let height = object.height * scaleY;
+        // Keep the object inside the player (Fill crop, or a short player).
+        const shrink = Math.min(1, boxWidth / width, boxHeight / height);
+        width *= shrink;
+        height *= shrink;
+        let left = planeLeft + object.x * scaleX;
+        let top = planeTop + object.y * scaleY;
+        left = Math.min(Math.max(left, 0), boxWidth - width);
+        top = Math.min(Math.max(top, 0), boxHeight - height);
+        context.drawImage(
+            k7PgsObjectBitmap(object),
+            left * ratio, top * ratio, width * ratio, height * ratio);
+    }
+}
+
+function k7PgsTick(id) {
+    const state = k7PgsStates[id];
+    if (!state)
+        return;
+
+    state.raf = requestAnimationFrame(function () { k7PgsTick(id); });
+
+    const player = players[id];
+    if (!player || (typeof player.isDisposed === 'function' && player.isDisposed()))
+        return;
+
+    let seconds = 0;
+    try {
+        seconds = player.currentTime() || 0;
+    } catch (e) {
+        return;
+    }
+
+    const frame = k7PgsFrameAt(state, seconds);
+    const box = k7PlayerBox(player);
+    const video = k7VisibleVideo(player.media);
+    const layout = box
+        ? box.clientWidth + 'x' + box.clientHeight
+            + ':' + (video ? video.videoWidth + 'x' + video.videoHeight + ':' + (video.style.objectFit || '') : '')
+        : '';
+    if (frame === state.shown && layout === state.layout)
+        return;
+
+    if (state.shown && state.shown !== frame) {
+        for (let i = 0; i < state.shown.objects.length; i++)
+            state.shown.objects[i].bitmap = null;
+    }
+
+    state.shown = frame;
+    state.layout = layout;
+    k7PgsPaint(state, player, frame);
+    k7PgsPrune(state, seconds);
+}
+
+window.k7PgsStart = function (id) {
+    window.k7PgsStop(id);
+    const player = players[id];
+    if (!player)
+        return false;
+
+    const canvas = k7PgsEnsureCanvas(player);
+    if (!canvas)
+        return false;
+
+    k7PgsStates[id] = { canvas: canvas, frames: [], loadedUntil: 0, shown: null, layout: '', raf: 0 };
+    k7PgsTick(id);
+    return true;
+};
+
+window.k7PgsStop = function (id) {
+    const state = k7PgsStates[id];
+    if (!state)
+        return;
+
+    cancelAnimationFrame(state.raf);
+    delete k7PgsStates[id];
+    try {
+        if (state.canvas && state.canvas.parentNode)
+            state.canvas.parentNode.removeChild(state.canvas);
+    } catch (e) {
+    }
+};
+
+window.k7PgsReset = function (id) {
+    const state = k7PgsStates[id];
+    if (!state)
+        return;
+
+    state.frames = [];
+    state.loadedUntil = 0;
+};
+
+window.k7PgsSetLoadedUntil = function (id, seconds) {
+    const state = k7PgsStates[id];
+    if (state && seconds > state.loadedUntil)
+        state.loadedUntil = seconds;
+};
+
+// layout: x, y, width, height per object (a PGS composition holds at most two).
+window.k7PgsAddFrame = function (id, time, planeWidth, planeHeight, layout, rgba0, rgba1) {
+    const state = k7PgsStates[id];
+    if (!state || !planeWidth || !planeHeight)
+        return;
+
+    const pixels = [rgba0, rgba1];
+    const objects = [];
+    for (let i = 0; i * 4 + 3 < (layout ? layout.length : 0); i++) {
+        const width = layout[i * 4 + 2];
+        const height = layout[i * 4 + 3];
+        const rgba = pixels[i];
+        if (!rgba || width <= 0 || height <= 0 || rgba.length < width * height * 4)
+            continue;
+
+        objects.push({
+            x: layout[i * 4],
+            y: layout[i * 4 + 1],
+            width: width,
+            height: height,
+            // Copy: the interop buffer is not ours to keep.
+            rgba: new Uint8ClampedArray(rgba.subarray(0, width * height * 4)),
+            bitmap: null
+        });
+    }
+
+    const frame = { time: time, planeWidth: planeWidth, planeHeight: planeHeight, objects: objects };
+    let index = state.frames.length;
+    while (index > 0 && state.frames[index - 1].time > time)
+        index--;
+    state.frames.splice(index, 0, frame);
+    if (time > state.loadedUntil)
+        state.loadedUntil = time;
+};
+
+function k7NowMs() {
+    return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+}
+
+function k7Header(response, name) {
+    if (!response)
+        return '';
+
+    const headers = response.headers;
+    if (!headers)
+        return '';
+
+    if (typeof headers === 'string') {
+        const match = new RegExp('^' + name + ':\\s*(.*)$', 'im').exec(headers);
+        return match ? match[1].trim() : '';
+    }
+
+    if (typeof headers.get === 'function')
+        return headers.get(name) || headers.get(name.toLowerCase()) || '';
+
+    const value = headers[name] || headers[name.toLowerCase()];
+    return value == null ? '' : String(value);
+}
+
+function k7LevelName(level) {
+    const uri = (level && (
+        (level.playlist && (level.playlist.resolvedUri || level.playlist.uri))
+        || level.id
+        || '')) || '';
+    const match = /video\/([^/?#]+)\//i.exec(String(uri));
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
+function k7LadderPlayer() {
+    const ids = Object.keys(players);
+    for (let i = 0; i < ids.length; i++) {
+        const player = players[ids[i]];
+        if (player && player.__k7Ladder && player.__k7Ladder.mode === 'auto' && player.__k7Ladder.dotNet)
+            return player;
+    }
+
+    return null;
+}
+
+function k7AbandonSlowFetch(player) {
+    if (!player || player.__k7AbrRestart)
+        return;
+
+    const hls = k7HlsEngine(player);
+    if (!hls || typeof hls.stopLoad !== 'function' || typeof hls.startLoad !== 'function')
+        return;
+
+    player.__k7AbrRestart = true;
+    try {
+        hls.stopLoad();
+        hls.startLoad(k7HlsStartAt(player));
+    } catch (e) {
+    }
+
+    setTimeout(function () {
+        player.__k7AbrRestart = false;
+    }, 1500);
+}
+
+function noteHlsVideoSegment(uri, started, err, response, abandonSlowFetch) {
+    if (!uri || !/\/hls-stream\/video\/[^/]+\/segments\//i.test(String(uri)))
+        return;
+
+    const player = k7LadderPlayer();
+    if (!player || player.__k7Ladder.mode === 'auto')
+        return;
+
+    const elapsed = Math.max(0, Math.round(k7NowMs() - started));
+    const status = getXhrStatusCode(err, response);
+    if (!status)
+        return;
+    const wait = parseInt(k7Header(response, 'X-K7-Segment-Wait-Ms'), 10);
+    const active = parseInt(k7Header(response, 'X-K7-Transcode-Active'), 10);
+    const body = response && response.body;
+    const bytes = body && (body.byteLength || body.length) ? (body.byteLength || body.length) : 0;
+    let bufferAhead = 0;
+    try {
+        bufferAhead = Math.max(0, getPlayerBufferedEnd(player) - (player.currentTime() || 0));
+    } catch (e) {
+    }
+
+    const dotNet = player.__k7Ladder.dotNet;
+    if (!dotNet || typeof dotNet.invokeMethodAsync !== 'function')
+        return;
+
+    dotNet.invokeMethodAsync(
+        'OnHlsSegmentSample',
+        isNaN(wait) ? 0 : wait,
+        isNaN(active) ? 0 : active,
+        status,
+        elapsed,
+        bytes,
+        bufferAhead
+    ).then(function (index) {
+        if (typeof index !== 'number' || index < 0 || !player.__k7Ladder)
+            return;
+
+        const previous = player.__k7Ladder.autoIndex;
+        player.__k7Ladder.autoIndex = index;
+        k7EnableOnly(player, index);
+        if (!abandonSlowFetch)
+            return;
+
+        if (typeof previous === 'number' && index >= previous)
+            return;
+
+        k7AbandonSlowFetch(player);
+    }).catch(function () {
+    });
+}
+
+function k7VisibleVideo(media) {
+    if (!media)
+        return null;
+
+    if (media.target && String(media.target.tagName).toLowerCase() === 'video')
+        return media.target;
+
+    if (media.shadowRoot) {
+        const inner = media.shadowRoot.querySelector('video');
+        if (inner)
+            return inner;
+    }
+
+    if (String(media.tagName).toLowerCase() === 'video')
+        return media;
+
+    return (media.querySelector && media.querySelector('video')) || media;
+}
+
+function k7TrackUrl(track) {
+    if (!track)
+        return '';
+
+    let url = track.url || track.uri || '';
+    if (Array.isArray(url))
+        url = url[0] || '';
+
+    return String(url);
+}
+
+function k7EachTextTrack(player, visit) {
+    const lists = [];
+    const media = player && player.media;
+    const video = k7VisibleVideo(media);
+    if (media && media.textTracks)
+        lists.push(media.textTracks);
+    if (video && video.textTracks && (!media || video.textTracks !== media.textTracks))
+        lists.push(video.textTracks);
+
+    lists.forEach(function (textTracks) {
+        for (let i = 0; i < textTracks.length; i++)
+            visit(textTracks[i]);
+    });
+}
+
+function k7ShowSubtitleTrack(player, slug) {
+    k7EachTextTrack(player, function (track) {
+        if (!isSelectableTextTrack(track))
+            return;
+
+        const sidecar = track.id && String(track.id).indexOf('k7-sidecar-') === 0;
+        const match = slug && (textTrackMatchesSlug(track, slug) || (sidecar && String(track.id) === 'k7-sidecar-' + slug));
+        if (!slug)
+            track.mode = 'disabled';
+        else if (match)
+            track.mode = 'hidden';
+        else if (!sidecar)
+            track.mode = 'disabled';
+    });
+}
+
+function k7SubtitleTrackVisible(player, slug) {
+    let found = false;
+    k7EachTextTrack(player, function (track) {
+        if (found || !slug || !isSelectableTextTrack(track))
+            return;
+
+        if (textTrackMatchesSlug(track, slug) && track.mode !== 'disabled')
+            found = true;
+    });
+    return found;
+}
+
+function k7SelectHlsSubtitle(player, slug) {
+    const hls = k7HlsEngine(player);
+    if (!hls || !hls.subtitleTracks)
+        return false;
+
+    if (!slug) {
+        hls.subtitleTrack = -1;
+        return true;
+    }
+
+    const match = /^sub-(\d+)$/.exec(slug);
+    const index = match ? match[1] : null;
+    for (let i = 0; i < hls.subtitleTracks.length; i++) {
+        const track = hls.subtitleTracks[i];
+        const url = k7TrackUrl(track);
+        const name = track.name || '';
+        if ((index && new RegExp('(?:^|/)subtitles/' + index + '/').test(url)) || name === slug) {
+            hls.subtitleTrack = i;
+            k7ShowSubtitleTrack(player, slug);
+            if (!k7SubtitleTrackVisible(player, slug)) {
+                let seen = 0;
+                k7EachTextTrack(player, function (track) {
+                    if (!isSelectableTextTrack(track) || (track.id && String(track.id).indexOf('k7-sidecar-') === 0))
+                        return;
+
+                    track.mode = seen === i ? 'hidden' : 'disabled';
+                    seen++;
+                });
+            }
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function k7SelectHlsAudio(player, trackName) {
+    const hls = k7HlsEngine(player);
+    if (!hls || !hls.audioTracks || !hls.audioTracks.length)
+        return false;
+
+    const match = /^audio-(\d+)$/.exec(trackName || '');
+    const index = match ? match[1] : null;
+    for (let i = 0; i < hls.audioTracks.length; i++) {
+        const track = hls.audioTracks[i];
+        const url = k7TrackUrl(track);
+        const name = track.name || '';
+        if ((index && new RegExp('(?:^|/)audio/' + index + '/').test(url)) || (trackName && name === trackName)) {
+            if (hls.audioTrack !== i)
+                hls.audioTrack = i;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function k7PreferredAutoRow(rows) {
+    for (let i = rows.length - 1; i >= 0; i--) {
+        if ((rows[i].name || '').toLowerCase() === 'original')
+            return rows[i];
+    }
+
+    return rows.length ? rows[rows.length - 1] : null;
+}
+
+function k7HlsEngine(player) {
+    const media = player && player.media;
+    const engine = media && media.engine;
+    if (!engine || !engine.levels)
+        return null;
+
+    return engine;
+}
+
+function k7HlsLevelName(level) {
+    if (!level)
+        return '';
+
+    let url = level.url || level.uri || '';
+    if (Array.isArray(url))
+        url = url[0] || '';
+
+    const match = /video\/([^/?#]+)\//i.exec(String(url));
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
+function k7HlsRows(hls) {
+    const rows = [];
+    for (let i = 0; i < hls.levels.length; i++) {
+        const level = hls.levels[i];
+        rows.push({
+            index: i,
+            name: k7HlsLevelName(level),
+            bitrate: level.bitrate || 0,
+            height: level.height || 0
+        });
+    }
+
+    rows.sort(function (a, b) {
+        return a.bitrate - b.bitrate || a.height - b.height;
+    });
+    return rows;
+}
+
+function k7TuneHls(media) {
+    if (!media || String(media.tagName).toLowerCase() !== 'hlsjs-video')
+        return;
+
+    try {
+        media.capRenditionToPlayerSize = false;
+        media.minAutoResolution = '144p';
+    } catch (e) {
+    }
+
+    const hls = media.engine;
+    if (!hls)
+        return;
+
+    if (hls.config)
+        hls.config.capLevelToPlayerSize = false;
+}
+
+function k7SetNextLevel(player, levelIndex) {
+    const hls = k7HlsEngine(player);
+    if (!hls || levelIndex == null || levelIndex < 0)
+        return;
+
+    if (typeof hls.currentLevel === 'number' && hls.currentLevel < 0)
+        hls.startLevel = levelIndex;
+
+    // nextLevel switches at the next segment and does not reload the source.
+    hls.nextLevel = levelIndex;
+}
+
+function k7EnableOnly(player, sortedIndex) {
+    const hls = k7HlsEngine(player);
+    if (!hls)
+        return;
+
+    const rows = k7HlsRows(hls);
+    if (!rows.length)
+        return;
+
+    const row = rows[Math.max(0, Math.min(sortedIndex, rows.length - 1))];
+    k7SetNextLevel(player, row.index);
+}
+
+function k7ApplyLadder(player) {
+    const cfg = player.__k7Ladder;
+    const hls = k7HlsEngine(player);
+    if (!cfg || !hls || !hls.levels || !hls.levels.length)
+        return;
+
+    k7TuneHls(player.media);
+    const rows = k7HlsRows(hls);
+    const described = rows.map(function (row) {
+        return { name: row.name, bitrate: row.bitrate };
+    });
+
+    if (cfg.dotNet && typeof cfg.dotNet.invokeMethodAsync === 'function'
+        && cfg.reported !== rows.length) {
+        cfg.reported = rows.length;
+        cfg.dotNet.invokeMethodAsync('OnHlsLadderReady', JSON.stringify(described)).catch(function () {
+        });
+    }
+
+    if (cfg.mode === 'auto') {
+        // Leave the ladder to hls.js. A pinned nextLevel blocks the climb
+        // back to original and a restarted load asks every rung at once.
+        if (hls.nextLevel !== -1)
+            hls.nextLevel = -1;
+        return;
+    }
+
+    const want = (cfg.qualityName || 'original').toLowerCase();
+    let row = null;
+    for (let i = 0; i < rows.length; i++) {
+        if ((rows[i].name || '').toLowerCase() === want) {
+            row = rows[i];
+            break;
+        }
+    }
+
+    if (!row) {
+        const height = parseInt(want, 10);
+        if (!isNaN(height)) {
+            for (let i = 0; i < rows.length; i++) {
+                if (rows[i].height === height && (rows[i].name || '').toLowerCase() !== 'original')
+                    row = rows[i];
+            }
+        }
+    }
+
+    if (!row)
+        row = want === 'original' ? rows[rows.length - 1] : rows[0];
+
+    k7SetNextLevel(player, row.index);
+}
+
+window.k7ConfigureLadder = function (id, mode, qualityName, dotNetRef) {
+    const player = players[id];
+    if (!player)
+        return;
+
+    const previous = player.__k7Ladder || {};
+    player.__k7Ladder = {
+        mode: mode === 'auto' ? 'auto' : 'lock',
+        qualityName: qualityName || 'original',
+        dotNet: dotNetRef || previous.dotNet || null,
+        reported: previous.reported,
+        autoIndex: mode === 'auto' ? (typeof previous.autoIndex === 'number' ? previous.autoIndex : null) : null
+    };
+
+    k7TuneHls(player.media);
+    if (!player.__k7LadderHooked) {
+        player.__k7LadderHooked = true;
+        const arm = function () {
+            const hls = k7HlsEngine(player);
+            if (!hls || hls.__k7LadderHook)
+                return;
+
+            hls.__k7LadderHook = true;
+            if (typeof hls.on === 'function') {
+                hls.on('hlsManifestParsed', function () { k7ApplyLadder(player); });
+                hls.on('hlsCuesParsed', function () {
+                    if (player._k7ActiveSubtitleSlug)
+                        k7ShowSubtitleTrack(player, player._k7ActiveSubtitleSlug);
+                    k7RenderCueOverlay(player);
+                });
+            }
+
+            k7ApplyLadder(player);
+        };
+        player.on('loadedmetadata', arm);
+        player.on('loadstart', arm);
+        arm();
+    }
+
+    k7ApplyLadder(player);
+};
+
+;

@@ -37,13 +37,16 @@ public record GetMediasWithPaginationQuery : IRequest<PaginatedList<LiteMediaDto
     /// <summary>When true, only local-origin media (<c>PeerServerId == null</c>).</summary>
     public bool? LocalOriginOnly { get; init; }
     public string? SearchText { get; init; }
+
+    /// <summary>Adds the card details to each item. Off by default: it costs extra queries.</summary>
+    public bool? IncludeCardDetails { get; init; }
     public required int PageNumber { get; init; } = 1;
     public required int PageSize { get; init; } = PagingDefaults.CompactPageSize;
 }
 
 public record QueryMediasQuery(QueryMediasRequest Request) : IRequest<PaginatedList<LiteMediaDto>>;
 
-public class GetMediasQueryHandler(IApplicationDbContext context, IUser currentUser, IBoundedMemoryCache cache, IMediaQueryCacheInvalidator cacheInvalidator, MediaAccessFilter mediaAccessFilter, IPlaybackPolicySettingsProvider playbackPolicySettingsProvider, LiteMediaProjectionService liteMediaProjection, IDatabaseCapabilities databaseCapabilities)
+public class GetMediasQueryHandler(IApplicationDbContext context, IUser currentUser, IBoundedMemoryCache cache, IMediaQueryCacheInvalidator cacheInvalidator, MediaAccessFilter mediaAccessFilter, IPlaybackPolicySettingsProvider playbackPolicySettingsProvider, LiteMediaProjectionService liteMediaProjection, LiteMediaCardDetailsService liteMediaCardDetails, IDatabaseCapabilities databaseCapabilities)
     : IRequestHandler<GetMediasWithPaginationQuery, PaginatedList<LiteMediaDto>>,
       IRequestHandler<QueryMediasQuery, PaginatedList<LiteMediaDto>>
 {
@@ -61,9 +64,9 @@ public class GetMediasQueryHandler(IApplicationDbContext context, IUser currentU
         CancellationToken cancellationToken)
     {
         var cacheKey = await BuildCacheKeyAsync(request, currentUser.Id, filter, includePagination: true, cancellationToken);
-        var version = cacheInvalidator.Version;
+        var version = cacheInvalidator.GetVersion(currentUser.IdentityId);
 
-        if (cache.TryGetValue(cacheKey, out (long Version, PaginatedList<LiteMediaDto> Result) cached) && cached.Version == version)
+        if (cache.TryGetValue(cacheKey, out (MediaQueryCacheVersion Version, PaginatedList<LiteMediaDto> Result) cached) && cached.Version == version)
             return cached.Result;
 
         var result = await ExecuteQueryAsync(request, filter, cancellationToken);
@@ -74,14 +77,16 @@ public class GetMediasQueryHandler(IApplicationDbContext context, IUser currentU
         return result;
     }
 
-    private async Task<string> BuildCacheKeyAsync(
+    internal async Task<string> BuildCacheKeyAsync(
         GetMediasWithPaginationQuery request,
         Guid? userId,
         RuleGroupDto? filter,
         bool includePagination,
         CancellationToken cancellationToken)
     {
-        var parts = new List<string> { "medias", $"u:{userId}" };
+        // The shared profile changes the access filter (restriction profile, age gating).
+        var sharedProfileId = userId.HasValue ? await currentUser.GetSharedProfileIdAsync(cancellationToken) : null;
+        var parts = new List<string> { "medias", $"u:{userId}", $"sp:{sharedProfileId}" };
 
         if (request.LibraryIds is { Length: > 0 })
             parts.Add($"lib:{string.Join(',', request.LibraryIds.OrderBy(x => x))}");
@@ -118,6 +123,8 @@ public class GetMediasQueryHandler(IApplicationDbContext context, IUser currentU
             parts.Add($"st:{request.SearchText.Trim()}");
         if (filter is { Items.Count: > 0 })
             parts.Add($"f:{HashFilter(filter)}");
+        if (includePagination && request.IncludeCardDetails == true)
+            parts.Add("cd");
         if (includePagination)
         {
             parts.Add($"p:{request.PageNumber}");
@@ -161,9 +168,9 @@ public class GetMediasQueryHandler(IApplicationDbContext context, IUser currentU
         else
             filterQuery = mediaAccessFilter.ApplyUnavailablePeerExclusion(filterQuery);
 
-        var version = cacheInvalidator.Version;
+        var version = cacheInvalidator.GetVersion(currentUser.IdentityId);
         var countCacheKey = await BuildCacheKeyAsync(request, userId, filter, includePagination: false, cancellationToken);
-        var countCacheKeyWithVersion = $"count|v:{version}|{countCacheKey}";
+        var countCacheKeyWithVersion = $"count|v:{version.Catalog}-{version.User}|{countCacheKey}";
 
         int totalCount;
         if (cache.TryGetValue(countCacheKeyWithVersion, out int cachedCount))
@@ -194,6 +201,8 @@ public class GetMediasQueryHandler(IApplicationDbContext context, IUser currentU
             return new PaginatedList<LiteMediaDto>([], totalCount, request.PageNumber, request.PageSize);
 
         var ordered = await liteMediaProjection.GetLiteMediaDtosAsync(pageIds, userId, cancellationToken);
+        if (request.IncludeCardDetails == true)
+            ordered = await liteMediaCardDetails.ApplyAsync(ordered, cancellationToken);
 
         return new PaginatedList<LiteMediaDto>(ordered, totalCount, request.PageNumber, request.PageSize);
     }
@@ -330,6 +339,7 @@ public class GetMediasQueryHandler(IApplicationDbContext context, IUser currentU
         OriginPeerServerId = request.OriginPeerServerId,
         LocalOriginOnly = request.LocalOriginOnly,
         SearchText = request.SearchText,
+        IncludeCardDetails = request.IncludeCardDetails,
         PageNumber = request.PageNumber,
         PageSize = request.PageSize
     };
