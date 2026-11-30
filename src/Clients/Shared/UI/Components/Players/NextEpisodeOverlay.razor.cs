@@ -299,7 +299,6 @@ public partial class NextEpisodeOverlay : IDisposable
         Reset();
         PlayerService.Seek(0);
         PlayerService.Play();
-        StateHasChanged();
         return Task.CompletedTask;
     }
 

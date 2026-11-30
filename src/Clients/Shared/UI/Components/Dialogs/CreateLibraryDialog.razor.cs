@@ -211,7 +211,6 @@ public partial class CreateLibraryDialog
         };
 
         _isSubmitting = true;
-        StateHasChanged();
 
         try
         {
@@ -223,7 +222,6 @@ public partial class CreateLibraryDialog
         {
             Snackbar.Add(string.Format(L["Error"], ex.Message), K7Severity.Error);
             _isSubmitting = false;
-            StateHasChanged();
         }
     }
 

@@ -115,7 +115,6 @@ public partial class SettingsGeneralPage : IDisposable
     {
         // The panel has news: its state replaces the one a theme song switch left.
         ActiveSaveState = SettingsSaveState.Idle;
-        StateHasChanged();
     }
 
     private async Task OnCultureChanged(string culture)

@@ -67,7 +67,9 @@ public partial class AdminGeneralPanel : IDisposable
         }
     }
 
-    private void OnLookStateChanged() => StateHasChanged();
+    private void OnLookStateChanged()
+    {
+    }
 
     private void OnDefaultLanguageChanged(string language) => _defaultLanguage = language;
 

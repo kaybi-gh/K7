@@ -650,7 +650,6 @@ public partial class MediaCard : IDisposable
 
         _dragSuppressClick = true;
         // Refresh @onclick:preventDefault before the click event is dispatched.
-        StateHasChanged();
     }
 
     private async Task OnLinkClick(MouseEventArgs e)

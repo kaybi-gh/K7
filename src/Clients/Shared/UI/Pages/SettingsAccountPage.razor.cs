@@ -92,7 +92,9 @@ public partial class SettingsAccountPage
             _isGuest = me.IsGuest;
         }
 
+#pragma warning disable BL0013 // One-shot identity read while the page loads, not a live auth view.
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+#pragma warning restore BL0013
         _identityUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
                           ?? authState.User.FindFirst("sub")?.Value;
 

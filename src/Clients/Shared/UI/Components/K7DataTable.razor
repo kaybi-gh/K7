@@ -115,7 +115,7 @@
                 else if (ServerData is not null)
                 {
                     <Virtualize TItem="IndexedRow" ItemsProvider="ProvideItemsAsync" Context="row" ItemSize="RowHeight"
-                                OverscanCount="OverscanCount" SpacerElement="tr" @ref="_virtualizeRef">
+                                ItemComparer="RowComparer" OverscanCount="OverscanCount" SpacerElement="tr" @ref="_virtualizeRef">
                         <ItemContent>
                             <tr @key="GetRowKey(row)" id="@(RowId?.Invoke(row.Item))" class="k7-data-table-row focusable @GetRowClass(row)" style="@RowStyle" tabindex="0" role="row"
                                 @onclick="() => OnRowClicked(row.Item)"

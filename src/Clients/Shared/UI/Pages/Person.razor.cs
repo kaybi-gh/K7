@@ -388,7 +388,6 @@ public partial class Person : IAsyncDisposable
             _person = await k7ServerService.GetPersonAsync(Guid.Parse(Id));
             if (_person is not null)
                 ApplyPortraitUrl(_person, DateTimeOffset.UtcNow);
-            StateHasChanged();
         }
     }
 

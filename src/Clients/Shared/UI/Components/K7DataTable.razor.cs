@@ -48,6 +48,15 @@ public partial class K7DataTable<TItem> : IAsyncDisposable
 
     private readonly record struct IndexedRow(TItem Item, int Index);
 
+    private static readonly IndexComparer RowComparer = new();
+
+    private sealed class IndexComparer : IEqualityComparer<IndexedRow>
+    {
+        public bool Equals(IndexedRow x, IndexedRow y) => x.Index == y.Index;
+
+        public int GetHashCode(IndexedRow obj) => obj.Index;
+    }
+
     private readonly List<K7DataColumn<TItem>> _columns = [];
     private IReadOnlyList<K7DataColumn<TItem>> _visibleColumns = [];
     private IReadOnlyList<K7DataColumn<TItem>> _hideableColumns = [];

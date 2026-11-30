@@ -735,7 +735,6 @@ public partial class SerieSeason : IAsyncDisposable
             if (media is SerieSeasonDto season)
             {
                 _season = season;
-                StateHasChanged();
             }
         }
     }
@@ -797,7 +796,6 @@ public partial class SerieSeason : IAsyncDisposable
             }
         }
 
-        StateHasChanged();
     }
 
     private async Task ReloadSeasonAsync(bool bypassCache = false)

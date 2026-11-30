@@ -139,7 +139,6 @@ public partial class K7Select<TValue> : IAsyncDisposable
         catch (Exception ex) when (ex is JSException or InvalidOperationException)
         {
         }
-        StateHasChanged();
     }
 
     private void OnLayerClosed() => OnLayerClosedAsync().FireAndForget();

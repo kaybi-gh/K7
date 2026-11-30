@@ -350,7 +350,6 @@ public partial class VideoPlayer : IAsyncDisposable
     private void ToggleSyncPlaySidebar()
     {
         _syncPlaySidebarOpen = !_syncPlaySidebarOpen;
-        StateHasChanged();
     }
 
     private void OnContainerKeyDown(KeyboardEventArgs e)

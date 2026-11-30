@@ -656,7 +656,6 @@ public partial class SelectProfile : IAsyncDisposable
         }
 
         _loading = true;
-        StateHasChanged();
 
         try
         {
@@ -674,7 +673,6 @@ public partial class SelectProfile : IAsyncDisposable
                     ReloadLocalUsers();
                     ReloadPinnedGroups();
                     ShowCarousel();
-                    StateHasChanged();
                 }
                 else
                 {
@@ -692,14 +690,12 @@ public partial class SelectProfile : IAsyncDisposable
             {
                 ShowCarousel();
                 ReloadLocalUsers();
-                StateHasChanged();
             }
         }
         catch (Exception ex)
         {
             Snackbar.Add(ex.Message, K7Severity.Error);
             ShowCarousel();
-            StateHasChanged();
         }
     }
 

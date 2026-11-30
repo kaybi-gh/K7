@@ -341,7 +341,6 @@ public partial class AdminUsersPanel : IAsyncDisposable
 
         _selectionMode = false;
         _selectedIds.Clear();
-        StateHasChanged();
         _ = _selectionKeys?.SetEnabledAsync(false);
     }
 

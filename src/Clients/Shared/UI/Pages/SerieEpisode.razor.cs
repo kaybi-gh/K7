@@ -394,7 +394,6 @@ public partial class SerieEpisode : IAsyncDisposable
             var media = await k7ServerService.GetMediaAsync(_episode.Id, bypassCache: true);
             _episode = media as SerieEpisodeDto;
             UpdateStillFromEpisode(DateTimeOffset.UtcNow);
-            StateHasChanged();
         }
     }
 
@@ -621,7 +620,6 @@ public partial class SerieEpisode : IAsyncDisposable
             .Where(e => e.EpisodeNumber != EpisodeNumber)
             .Where(SeriePlaybackHelper.IsPlayable)
             .ToList();
-        StateHasChanged();
     }
 
     private async Task OpenReviewDialogAsync()

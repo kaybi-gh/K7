@@ -616,7 +616,6 @@ public partial class Movie : IAsyncDisposable
         if (result is { Canceled: false })
         {
             _movie = await k7ServerService.GetMovieAsync(Guid.Parse(Id));
-            StateHasChanged();
         }
     }
 
@@ -640,7 +639,6 @@ public partial class Movie : IAsyncDisposable
             return;
 
         _movie = await k7ServerService.GetMovieAsync(_movie.Id);
-        StateHasChanged();
     }
 
     private string FormatSeasonNumber(int seasonNumber) => string.Format(S["SeasonNumber"], seasonNumber);

@@ -483,7 +483,6 @@ public partial class Serie : IAsyncDisposable
             if (media is SerieDto serie)
             {
                 _serie = serie;
-                StateHasChanged();
             }
         }
     }
@@ -664,7 +663,6 @@ public partial class Serie : IAsyncDisposable
             .OrderBy(s => s.SeasonNumber == 0 ? int.MaxValue : s.SeasonNumber)
             .ToList();
         BuildStudioNetworkChips();
-        StateHasChanged();
     }
 
     private string FormatSeasonNumber(int seasonNumber) => string.Format(S["SeasonNumber"], seasonNumber);

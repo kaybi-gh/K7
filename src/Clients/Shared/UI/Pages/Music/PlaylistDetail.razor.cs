@@ -415,7 +415,6 @@ public partial class PlaylistDetail
         {
             _playlist = await K7ServerService.GetPlaylistAsync(Guid.Parse(Id));
             await LoadItemsAsync();
-            StateHasChanged();
         }
     }
 

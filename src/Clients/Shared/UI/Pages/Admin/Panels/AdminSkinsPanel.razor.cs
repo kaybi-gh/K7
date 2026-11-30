@@ -72,7 +72,9 @@ public partial class AdminSkinsPanel : IDisposable
     // The three sub-pages are the same page: render again when only the address changes.
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
 
-    private void OnPanelStateChanged() => StateHasChanged();
+    private void OnPanelStateChanged()
+    {
+    }
 
     private void OnPlayThemeSongsChanged(bool enabled) => _playThemeSongs = enabled;
 

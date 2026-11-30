@@ -224,7 +224,6 @@ public partial class SettingsScrobblingPage : IAsyncDisposable
 
         _selectionMode = false;
         _selectedIds.Clear();
-        StateHasChanged();
         _ = _selectionKeys?.SetEnabledAsync(false);
     }
 

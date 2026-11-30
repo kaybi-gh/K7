@@ -1029,7 +1029,6 @@ public partial class LibraryGroupView : IDisposable
 
         _totalCount = 0;
         _totalCountKnown = false;
-        StateHasChanged();
         _selectedContentSource = value;
         InvalidateBrowseCaches();
 
@@ -1062,7 +1061,6 @@ public partial class LibraryGroupView : IDisposable
         InvalidateBrowseCaches();
         _totalCount = 0;
         _totalCountKnown = false;
-        StateHasChanged();
 
         await PersistFiltersAsync();
         await RefreshAllAsync();
@@ -1231,7 +1229,6 @@ public partial class LibraryGroupView : IDisposable
     {
         if (value == default || value == _selectedMediaType) return;
 
-        StateHasChanged();
         _selectedMediaType = value;
         _filter = MediaBrowseFilterPresets.Empty;
         _intelligentSearch = null;
@@ -1248,7 +1245,6 @@ public partial class LibraryGroupView : IDisposable
     private async Task OnSortChanged(MediaOrderingOption value)
     {
         if (value == _selectedSort) return;
-        StateHasChanged();
         _selectedSort = value;
         InvalidateBrowseCaches();
 

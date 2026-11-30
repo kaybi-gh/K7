@@ -106,13 +106,11 @@ public partial class SettingsAudioPlayerPage : IDisposable
     {
         _settings = value;
         ApplySettingsToRuntime(_settings);
-        StateHasChanged();
     }
 
     private void OnAudioPolicyChanged(AudioPlaybackPolicySettingsDto value)
     {
         _audioPolicy = value;
-        StateHasChanged();
     }
 
     private void CaptureFormState()

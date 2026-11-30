@@ -174,7 +174,6 @@ public partial class SyncPlayDialog : IDisposable
             return;
 
         _isCreating = true;
-        StateHasChanged();
 
         Guid? mediaReferenceId = null;
         string? mediaTitle = null;

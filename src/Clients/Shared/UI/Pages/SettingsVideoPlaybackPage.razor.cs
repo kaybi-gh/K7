@@ -325,7 +325,6 @@ public partial class SettingsVideoPlaybackPage : IDisposable
     private void OnVideoPolicyChanged(VideoPlaybackPolicySettingsDto value)
     {
         _videoPolicy = value;
-        StateHasChanged();
     }
 
     private async Task ApplyLocalVideoPlayerSettingsAsync(VideoPlayerSettingsDto settings)

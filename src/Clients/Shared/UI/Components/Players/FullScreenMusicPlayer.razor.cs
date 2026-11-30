@@ -1043,7 +1043,6 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         }
 
         _visualizerEnabled = !_visualizerEnabled;
-        StateHasChanged();
 
         try
         {
@@ -1063,7 +1062,6 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
             _visualizerEnabled = false;
             _visualizerAvailable = false;
             Snackbar.Add(S["VisualizerUnavailable"], K7Severity.Normal);
-            StateHasChanged();
         }
     }
 
@@ -1118,7 +1116,6 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
             await LoadSimilarTracksAsync();
         else if (tab == QueueTab.Suggestions)
             await LoadSuggestionTracksAsync();
-        StateHasChanged();
     }
 
     private async Task LoadSimilarTracksAsync()

@@ -69,13 +69,11 @@ public partial class AdminAudioPlaybackPanel
     private void OnSettingsChanged(AudioPlayerSettingsDto value)
     {
         _settings = value;
-        StateHasChanged();
     }
 
     private void OnAudioPolicyChanged(AudioPlaybackPolicySettingsDto value)
     {
         _audioPolicy = value;
-        StateHasChanged();
     }
 
     private void CaptureFormState()

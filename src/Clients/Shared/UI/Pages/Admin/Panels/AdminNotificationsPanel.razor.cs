@@ -207,7 +207,6 @@ public partial class AdminNotificationsPanel : IAsyncDisposable
         {
             Snackbar.Add(L["RuleCreated"], K7Severity.Success);
             await LoadData();
-            StateHasChanged();
         }
     }
 
@@ -271,7 +270,6 @@ public partial class AdminNotificationsPanel : IAsyncDisposable
 
         _selectionMode = false;
         _selectedIds.Clear();
-        StateHasChanged();
         _ = _selectionKeys?.SetEnabledAsync(false);
     }
 

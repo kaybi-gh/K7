@@ -999,7 +999,6 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
             }
 
             _touchStartY = touch.ClientY;
-            StateHasChanged();
         }
     }
 
@@ -1009,7 +1008,6 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
         {
             _swipeGestureActive = false;
             _hudText = null;
-            StateHasChanged();
             return;
         }
 

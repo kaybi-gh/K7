@@ -420,7 +420,6 @@ public partial class MusicArtistDetail : IDisposable
             if (media is MusicArtistDto artist)
             {
                 _artist = artist;
-                StateHasChanged();
             }
         }
     }

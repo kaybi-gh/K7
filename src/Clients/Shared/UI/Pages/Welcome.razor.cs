@@ -1,4 +1,4 @@
-﻿using K7.Clients.Shared.Helpers;
+using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
@@ -92,7 +92,6 @@ public partial class Welcome : IDisposable
 
         _loading = true;
         _interactiveLogin = true;
-        StateHasChanged();
 
         try
         {
@@ -106,14 +105,12 @@ public partial class Welcome : IDisposable
         finally
         {
             _loading = false;
-            StateHasChanged();
         }
     }
 
     private async Task ContinueAsGuestAsync()
     {
         _loading = true;
-        StateHasChanged();
 
         try
         {
@@ -127,7 +124,6 @@ public partial class Welcome : IDisposable
         finally
         {
             _loading = false;
-            StateHasChanged();
         }
     }
 

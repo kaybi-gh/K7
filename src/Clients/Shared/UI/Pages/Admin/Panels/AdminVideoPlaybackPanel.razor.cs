@@ -115,7 +115,6 @@ public partial class AdminVideoPlaybackPanel
     private void OnVideoPolicyChanged(VideoPlaybackPolicySettingsDto value)
     {
         _videoPolicy = value;
-        StateHasChanged();
     }
 
     private async Task OnLibraryScopeChanged(Guid? libraryId)

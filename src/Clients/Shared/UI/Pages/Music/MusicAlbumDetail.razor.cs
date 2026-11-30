@@ -425,7 +425,6 @@ public partial class MusicAlbumDetail : IDisposable
             if (media is MusicAlbumDto album)
             {
                 _album = album;
-                StateHasChanged();
             }
         }
     }

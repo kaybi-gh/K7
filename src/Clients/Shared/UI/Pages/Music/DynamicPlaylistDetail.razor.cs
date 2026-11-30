@@ -240,7 +240,6 @@ public partial class DynamicPlaylistDetail
     private async Task EvaluateAsync()
     {
         _evaluating = true;
-        StateHasChanged();
         try
         {
             await K7ServerService.EvaluateDynamicPlaylistAsync(Guid.Parse(Id));
@@ -252,7 +251,6 @@ public partial class DynamicPlaylistDetail
         finally
         {
             _evaluating = false;
-            StateHasChanged();
         }
     }
 

@@ -186,7 +186,6 @@ public partial class K7SearchSelect : ComponentBase, IAsyncDisposable
             if (!_disposed && !token.IsCancellationRequested)
             {
                 _loading = false;
-                StateHasChanged();
             }
         }
     }
