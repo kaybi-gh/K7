@@ -105,7 +105,6 @@ public partial class DownloadButton : ComponentBase, IDisposable
 
         _isDownloading = true;
         Snackbar.Add(string.Format(L["DownloadQueued"], Title), K7Severity.Info);
-        StateHasChanged();
     }
 
     private async Task RemoveDownloadAsync()
@@ -113,7 +112,6 @@ public partial class DownloadButton : ComponentBase, IDisposable
         await OfflineStore.RemoveAsync(IndexedFileId);
         _isDownloaded = false;
         Snackbar.Add(string.Format(L["DownloadRemoved"], Title), K7Severity.Info);
-        StateHasChanged();
     }
 
     private void OnDownloadCompleted(DownloadCompletedInfo info)

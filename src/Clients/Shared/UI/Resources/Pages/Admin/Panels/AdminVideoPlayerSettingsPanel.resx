@@ -23,6 +23,14 @@
   <data name="PageTitle" xml:space="preserve"><value>Lecture vidéo</value></data>
   <data name="DefaultsInfo" xml:space="preserve"><value>Ces paramètres définissent les valeurs par défaut du serveur. Chaque utilisateur peut les surcharger dans ses paramètres.</value></data>
   <data name="SeekbarSection" xml:space="preserve"><value>Barre de progression</value></data>
+  <data name="QualitySection" xml:space="preserve"><value>Qualité</value></data>
+  <data name="NetworkQuality" xml:space="preserve"><value>Wi-Fi et Internet</value></data>
+  <data name="NetworkQualityHint" xml:space="preserve"><value>Qualité au démarrage sur Wi-Fi, Ethernet ou un accès distant non cellulaire. Le choix dans le lecteur ne change pas ce réglage.</value></data>
+  <data name="CellularQuality" xml:space="preserve"><value>Cellulaire</value></data>
+  <data name="CellularQualityHint" xml:space="preserve"><value>Qualité au démarrage sur un réseau cellulaire. Le navigateur ne distingue pas le cellulaire et utilise Wi-Fi et Internet.</value></data>
+  <data name="QualityAuto" xml:space="preserve"><value>Automatique</value></data>
+  <data name="QualityOriginal" xml:space="preserve"><value>Original</value></data>
+  <data name="QualityNoTranscodeHint" xml:space="preserve"><value>Sans le droit de transcoder, un palier fixe est ignoré et Automatique reste sur la copie.</value></data>
   <data name="IntroSkipSection" xml:space="preserve"><value>Intro et outro</value></data>
   <data name="SubtitleSection" xml:space="preserve"><value>Sous-titres</value></data>
   <data name="SubtitleFontFamily" xml:space="preserve"><value>Police des sous-titres</value></data>
@@ -58,4 +66,14 @@
   <data name="Reset" xml:space="preserve"><value>Réinitialiser</value></data>
   <data name="SaveSuccess" xml:space="preserve"><value>Préférences serveur enregistrées</value></data>
   <data name="ResetSuccess" xml:space="preserve"><value>Préférences serveur réinitialisées</value></data>
+  <data name="NextEpisodeSection" xml:space="preserve"><value>Épisode suivant</value></data>
+  <data name="NextEpisodeBehavior" xml:space="preserve"><value>À la fin d'un épisode</value></data>
+  <data name="NextEpisodeBehaviorHint" xml:space="preserve"><value>S'applique quand un épisode suivant existe. Après le dernier épisode ou un film, le lecteur se ferme.</value></data>
+  <data name="NextEpisodePlayAfterCountdown" xml:space="preserve"><value>Lancer le suivant après un décompte</value></data>
+  <data name="NextEpisodeWaitForChoice" xml:space="preserve"><value>Proposer le suivant sans décompte</value></data>
+  <data name="NextEpisodeClosePlayer" xml:space="preserve"><value>Fermer le lecteur</value></data>
+  <data name="InactivityPrompt" xml:space="preserve"><value>Demander si vous regardez toujours</value></data>
+  <data name="InactivityPromptHint" xml:space="preserve"><value>Après plusieurs épisodes enchaînés sans aucune interaction, le décompte est remplacé par une confirmation.</value></data>
+  <data name="InactivityPromptDisabled" xml:space="preserve"><value>Jamais</value></data>
+  <data name="InactivityPromptAfterEpisodes" xml:space="preserve"><value>Après {0} épisodes</value></data>
 </root>

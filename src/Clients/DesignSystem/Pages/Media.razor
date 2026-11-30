@@ -1,0 +1,439 @@
+@page "/media"
+@using K7.Shared.Dtos.Shares
+
+<PageTitle>Media - K7 Design System</PageTitle>
+
+<div class="ds-page ds-page--wide">
+    <header class="ds-page-header">
+        <h1>Media</h1>
+        <p class="ds-lead">Artwork, heroes, browse, and the chrome around a media page. This page is full width so carousels and heroes are not squeezed into a narrow column.</p>
+    </header>
+
+    <section id="k7-category-card" class="ds-section">
+        <h2>K7CategoryCard</h2>
+        <p class="ds-description">Full-width card with a gradient, title, and icon. <code>k7-category-card--sm</code> is the compact home shortcut.</p>
+        <div class="ds-preview ds-preview--block ds-preview--narrow">
+            <K7CategoryCard Title="Films"
+                            Description="Cinematic wonders"
+                            Icon="@Phosphor.FilmSlate"
+                            GradientStart="rgba(110,25,25,0.92)"
+                            IconColor="rgba(0,0,0,0.55)"
+                            ContextMenuTitle="Films">
+                <ContextMenu>
+                    <K7MenuItem Icon="rows">Suggestions</K7MenuItem>
+                    <K7MenuItem Icon="squares-four">Browse</K7MenuItem>
+                </ContextMenu>
+            </K7CategoryCard>
+            <K7CategoryCard Title="Series"
+                            Description="Binge-worthy stories"
+                            Icon="@Phosphor.MonitorPlay"
+                            GradientStart="rgba(10,70,75,0.92)"
+                            IconColor="rgba(0,0,0,0.55)" />
+            <div class="ds-category-sm">
+                <K7CategoryCard Title="Shortcuts"
+                                Icon="film-slate"
+                                GradientStart="rgba(110,25,25,0.92)"
+                                IconColor="rgba(0,0,0,0.55)"
+                                Class="k7-category-card--sm" />
+            </div>
+        </div>
+    </section>
+
+    <section id="media-card" class="ds-section">
+        <h2>MediaCard</h2>
+        <p class="ds-description">Poster, backdrop, and cover. Hover uses an offset accent outline. Artwork stays undimmed.</p>
+        <h3 class="ds-sub-heading">Poster</h3>
+        <div class="ds-preview">
+            @foreach (var card in _posterCards)
+            {
+                <div class="ds-card-slot"><MediaCard Model="card" Variant="MediaCardVariant.Poster" /></div>
+            }
+            <div class="ds-card-slot"><MediaCard Skeleton="true" Variant="MediaCardVariant.Poster" Model="_skeletonCard" /></div>
+        </div>
+        <h3 class="ds-sub-heading">Progress and watched</h3>
+        <div class="ds-preview">
+            <div class="ds-card-slot">
+                <MediaCard Model="_watchedCard" Variant="MediaCardVariant.Poster" OverlayEnabled="true" WatchedStatusEnabled="true" Href="/media#media-card" />
+            </div>
+            <div class="ds-card-slot">
+                <MediaCard Model="_inProgressCard" Variant="MediaCardVariant.Poster" OverlayEnabled="true" ProgressEnabled="true" Href="/media#media-card" />
+            </div>
+        </div>
+        <h3 class="ds-sub-heading">Backdrop and cover</h3>
+        <div class="ds-preview">
+            @foreach (var card in _backdropCards)
+            {
+                <div class="ds-card-slot ds-card-slot--wide"><MediaCard Model="card" Variant="MediaCardVariant.Backdrop" /></div>
+            }
+            @foreach (var card in _coverCards)
+            {
+                <div class="ds-card-slot"><MediaCard Model="card" Variant="MediaCardVariant.Cover" /></div>
+            }
+        </div>
+    </section>
+
+    <section id="card-style" class="ds-section">
+        <h2>Card style</h2>
+        <p class="ds-description"><code>MediaCardStylePanel</code> edits the preferences. The rows below show the same cards under each placement.</p>
+        <div class="ds-preview ds-preview--column">
+            <MediaCardStylePanel Cards="_cardPreferences" />
+        </div>
+        @foreach (var (name, context) in _cardStyleDemos)
+        {
+            <div class="ds-preview ds-preview--block">
+                <CascadingValue Value="context">
+                    <Carousel Title="@name">
+                        @foreach (var card in _heroCards)
+                        {
+                            <CarouselItem>
+                                <MediaCard Model="card" Variant="MediaCardVariant.Poster" FooterVisible="true" OverlayEnabled="true" ContextMenuEnabled="false" />
+                            </CarouselItem>
+                        }
+                    </Carousel>
+                </CascadingValue>
+            </div>
+        }
+    </section>
+
+    <section id="carousel" class="ds-section">
+        <h2>Carousel</h2>
+        <div class="ds-preview ds-preview--block">
+            <Carousel Title="Recently Added">
+                @foreach (var card in _posterCards)
+                {
+                    <CarouselItem>
+                        <MediaCard Model="card" Variant="MediaCardVariant.Poster" />
+                    </CarouselItem>
+                }
+            </Carousel>
+        </div>
+    </section>
+
+    <section id="home-rows" class="ds-section">
+        <h2>Home rows</h2>
+        <p class="ds-description">Landscape cards, contained hero, bleed hero, TV hero, the row editor, and a layout sketch.</p>
+        <h3 class="ds-sub-heading">Landscape</h3>
+        <div class="ds-preview ds-preview--block">
+            <Carousel Title="Landscape">
+                @foreach (var card in _landscapeCards)
+                {
+                    <CarouselItem>
+                        <MediaCard Model="card" Variant="HomeRowDisplay.Variant(HomeRowDisplayType.Landscape, card)" FooterVisible="true" />
+                    </CarouselItem>
+                }
+            </Carousel>
+        </div>
+        <h3 class="ds-sub-heading">HomeHero</h3>
+        <div class="ds-preview ds-preview--block">
+            <HomeHero Items="_heroCards" Label="New movies" AutoAdvanceSeconds="8" HrefFor="@(_ => "/media#home-rows")" />
+        </div>
+        <h3 class="ds-sub-heading">Bleed</h3>
+        <div class="ds-preview ds-preview--block ds-preview--bleed">
+            <div class="ds-bleed-stack">
+                <HomeHero Items="_heroCards" Label="New movies" Bleed="true" AutoAdvanceSeconds="5" HrefFor="@(_ => "/media#home-rows")" />
+            </div>
+            <div class="ds-bleed-stack">
+                <Carousel Title="Next row">
+                    @foreach (var card in _posterCards)
+                    {
+                        <CarouselItem>
+                            <MediaCard Model="card" Variant="MediaCardVariant.Poster" FooterVisible="true" />
+                        </CarouselItem>
+                    }
+                </Carousel>
+            </div>
+        </div>
+        <h3 class="ds-sub-heading">HomeTvHero</h3>
+        <div class="ds-preview ds-preview--block">
+            <HomeTvHero Model="_heroCards[0]" />
+        </div>
+        <h3 class="ds-sub-heading">HomeRowList</h3>
+        <div class="ds-preview ds-preview--block">
+            <HomeRowList Rows="_homeRows" OnChanged="StateHasChanged" />
+        </div>
+        <h3 class="ds-sub-heading">HomeLayoutPreview</h3>
+        <div class="ds-preview ds-preview--block">
+            <HomeLayoutPreview Rows="_homeRows" />
+        </div>
+    </section>
+
+    <section id="media-hero" class="ds-section">
+        <h2>Media hero</h2>
+        <p class="ds-description"><code>MediaHeroPoster</code> sits beside the title when the poster setting is on. <code>MediaHeroSkeleton</code> holds the page shape while data loads.</p>
+        <div class="media-pages--poster ds-hero-poster">
+            <div class="media-hero">
+                <MediaHeroPoster Show="true" Src="https://picsum.photos/seed/dune-poster/400/600" />
+                <div class="media-hero-body">
+                    <h3>Dune</h3>
+                    <p class="ds-description">2021. Science fiction. The poster is the first child of the hero.</p>
+                </div>
+            </div>
+        </div>
+        <div class="ds-preview ds-preview--column">
+            <MediaHeroSkeleton DetailLayout="true" />
+        </div>
+        <div class="ds-preview ds-preview--column">
+            <MediaHeroSkeleton SeasonLayout="true" ShowCast="false" />
+        </div>
+        <div class="ds-preview ds-preview--column">
+            <MediaHeroSkeleton PortraitLayout="true" ShowCast="false" />
+        </div>
+    </section>
+
+    <section id="media-sections" class="ds-section">
+        <h2>MediaSections</h2>
+        <p class="ds-description">Tells carousels under a hero to render as a limited grid. It adds no element of its own.</p>
+        <div class="ds-preview ds-preview--column">
+            <MediaSections Lists="true" Rows="2">
+                <Carousel Title="Grid of cards">
+                    @for (var i = 1; i <= 14; i++)
+                    {
+                        var n = i;
+                        <CarouselItem @key="n">
+                            <MediaCard Model="@(new MediaCardViewModel { Id = n.ToString(), Title = "Title " + n })" FooterVisible="true" />
+                        </CarouselItem>
+                    }
+                </Carousel>
+            </MediaSections>
+        </div>
+    </section>
+
+    <section id="people" class="ds-section">
+        <h2>People</h2>
+        <h3 class="ds-sub-heading">PersonRole</h3>
+        <div class="ds-preview">
+            @foreach (var role in _personRoles)
+            {
+                <PersonRole LitePersonRoleDto="role" />
+            }
+            <PersonRole Skeleton="true" LitePersonRoleDto="@_skeletonRole" />
+        </div>
+        <h3 class="ds-sub-heading">PersonCard</h3>
+        <div class="ds-preview">
+            <PersonCard Title="Denis Villeneuve" Subtitle="Director" ImageUrl="https://picsum.photos/seed/denis/200/200" Alt="Denis Villeneuve" Href="/media#people" />
+            <PersonCard Title="Hans Zimmer" Subtitle="Composer" Alt="Hans Zimmer" />
+        </div>
+    </section>
+
+    <section id="episode-list-item" class="ds-section">
+        <h2>EpisodeListItem</h2>
+        <div class="ds-preview ds-preview--block">
+            @foreach (var episode in _episodes)
+            {
+                <EpisodeListItem Episode="episode" StillUrl="@($"https://picsum.photos/seed/{episode.Id}/320/180")" />
+            }
+        </div>
+    </section>
+
+    <section id="rating-stars" class="ds-section">
+        <h2>RatingStars</h2>
+        <p class="ds-description">10-point scale shown as 0 to 5 stars. Drag to set. Drag left to clear.</p>
+        <div class="ds-preview ds-preview--column">
+            <RatingStars MediaId="@Guid.NewGuid()" Value="null" Size="md" />
+            <RatingStars MediaId="@Guid.NewGuid()" Value="4" Size="md" />
+            <RatingStars MediaId="@Guid.NewGuid()" Value="7" Size="md" />
+            <RatingStars MediaId="@Guid.NewGuid()" Value="10" Size="md" />
+        </div>
+    </section>
+
+    <section id="browse-view" class="ds-section">
+        <h2>BrowseView</h2>
+        <p class="ds-description">Grid, list, and table with virtual scrolling. <code>LibraryBrowseFilters</code> is the filter bar used above a library.</p>
+        <div class="ds-preview ds-preview--block">
+            <LibraryBrowseFilters MediaType="MediaType.Movie" Filter="_browseFilter" FilterChanged="OnBrowseFilter" ShowWatchFilters="true" />
+        </div>
+        <div class="ds-stage">
+            <BrowseView TItem="MediaCardViewModel" Items="_allCards" PersistenceKey="ds-browse" DefaultMode="BrowseViewMode.Grid" DefaultItemWidth="160" GridItemAspectRatio="1.5f">
+                <GridTemplate Context="item">
+                    <MediaCard Model="item" Variant="MediaCardVariant.Poster" />
+                </GridTemplate>
+                <ListTemplate Context="item">
+                    <div class="ds-virtual-row">
+                        <span>@item.Title</span>
+                    </div>
+                </ListTemplate>
+                <TableHeaderContent>
+                    <th>Title</th>
+                    <th>Type</th>
+                </TableHeaderContent>
+                <TableRowTemplate Context="row">
+                    <td>@row.Item.Title</td>
+                    <td>@row.Item.Kind</td>
+                </TableRowTemplate>
+            </BrowseView>
+        </div>
+    </section>
+
+    <section id="share-media-view" class="ds-section">
+        <h2>ShareMediaView</h2>
+        <p class="ds-description">A public share: what the title is, what is below it, play and download. Nothing personal.</p>
+        <div class="ds-preview ds-preview--block">
+            <ShareMediaView Media="_sharedAlbum" Session="_shareSession" />
+        </div>
+    </section>
+
+    <section id="custom-nav-preview" class="ds-section">
+        <h2>CustomNavPreview</h2>
+        <p class="ds-description">Sketch of custom navigation as a bar or as a row of tiles.</p>
+        <div class="ds-preview ds-preview--column">
+            <CustomNavPreview Enabled="true" Placement="CustomNavPlacement.Bar" ShowIcons="true" Items="@(new[] { "Movies", "Series", "Music", "My space" })" AriaLabel="Shortcuts in a bar, with icons" />
+            <CustomNavPreview Enabled="true" Placement="CustomNavPlacement.FeedRow" RowTitle="Shortcuts" Items="@(new[] { "Movies", "Series", "Music" })" AriaLabel="Shortcuts in a row" />
+            <CustomNavPreview Enabled="false" Placement="CustomNavPlacement.Bar" AriaLabel="Custom navigation off" />
+        </div>
+    </section>
+
+    <section id="skin-preview" class="ds-section">
+        <h2>SkinPreview</h2>
+        <p class="ds-description">Sketch of a media page or a player. Nothing is loaded and nothing plays.</p>
+        <div class="ds-preview ds-preview--column">
+            <SkinPreview Kind="SkinPreviewKind.MediaPage" Settings="@(new AppearanceSettingsDto())" SampleTitle="Movie title" AriaLabel="Default media page" />
+            <SkinPreview Kind="SkinPreviewKind.MediaPage" Settings="@(new AppearanceSettingsDto { MediaPageHeroSize = MediaHeroSize.Half, MediaPagePoster = true })" SampleTitle="Movie title" AriaLabel="Faded backdrop with the poster" />
+            <SkinPreview Kind="SkinPreviewKind.MediaPage" PageKind="MediaPageKind.Person" Settings="@(new AppearanceSettingsDto())" SampleTitle="Person name" AriaLabel="Person page" />
+            <SkinPreview Kind="SkinPreviewKind.MediaPage" Device="DeviceType.Phone" Settings="@(new AppearanceSettingsDto { MediaPageLists = MediaListStyle.Grid })" SampleTitle="Movie title" AriaLabel="Media page on a phone" />
+            <SkinPreview Kind="SkinPreviewKind.AudioPlayer" Settings="@(new AppearanceSettingsDto { AudioSeek = AudioSeekStyle.Ring, AudioLayout = AudioPlayerLayout.Centered })" SampleTitle="Track title" AriaLabel="Centered music player" />
+            <SkinPreview Kind="SkinPreviewKind.VideoPlayer" Settings="@(new AppearanceSettingsDto { VideoControls = VideoControlsLayout.Stacked, VideoCenterControls = true })" SampleTitle="Movie title" AriaLabel="Stacked video controls" />
+        </div>
+    </section>
+</div>
+
+@code {
+    private readonly MediaCardPreferencesDto _cardPreferences = new() { Default = new() };
+
+    private RuleGroupDto _browseFilter = MediaBrowseFilterPresets.Empty;
+
+    private void OnBrowseFilter(RuleGroupDto filter) => _browseFilter = filter;
+
+    private static readonly MediaCardViewModel _skeletonCard = new() { Id = "skeleton" };
+
+    private static readonly MediaCardViewModel _watchedCard = new()
+    {
+        Id = "watched",
+        Title = "Dune",
+        PictureUrl = "https://picsum.photos/seed/dune-watched/200/300",
+        Kind = MediaCardKind.Poster,
+        Watched = true
+    };
+
+    private static readonly MediaCardViewModel _inProgressCard = new()
+    {
+        Id = "progress",
+        Title = "Oppenheimer",
+        PictureUrl = "https://picsum.photos/seed/opp-progress/200/300",
+        Kind = MediaCardKind.Poster,
+        Progress = 42,
+        RuntimeMinutes = 180
+    };
+
+    private static readonly List<MediaCardViewModel> _posterCards =
+    [
+        new() { Id = "dune", Title = "Dune", PictureUrl = "https://picsum.photos/seed/dune/200/300", Kind = MediaCardKind.Poster },
+        new() { Id = "opp", Title = "Oppenheimer", PictureUrl = "https://picsum.photos/seed/opp/200/300", Kind = MediaCardKind.Poster },
+        new() { Id = "rev", Title = "The Revenant", PictureUrl = "https://picsum.photos/seed/rev/200/300", Kind = MediaCardKind.Poster },
+        new() { Id = "inter", Title = "Interstellar", PictureUrl = "https://picsum.photos/seed/inter/200/300", Kind = MediaCardKind.Poster }
+    ];
+
+    private static readonly List<MediaCardViewModel> _backdropCards =
+    [
+        new() { Id = "bb", Title = "Breaking Bad - S01E01", PictureUrl = "https://picsum.photos/seed/bb/320/180", Kind = MediaCardKind.Episode },
+        new() { Id = "tw", Title = "The Witcher - S01E01", PictureUrl = "https://picsum.photos/seed/tw/320/180", Kind = MediaCardKind.Episode }
+    ];
+
+    private static readonly List<MediaCardViewModel> _coverCards =
+    [
+        new() { Id = "ram", Title = "Random Access Memories", PictureUrl = "https://picsum.photos/seed/ram/200/200", Kind = MediaCardKind.Cover },
+        new() { Id = "ar", Title = "Abbey Road", PictureUrl = "https://picsum.photos/seed/ar/200/200", Kind = MediaCardKind.Cover }
+    ];
+
+    private static readonly List<MediaCardViewModel> _landscapeCards =
+    [
+        new() { Id = "landscape-1", Title = "Inception", AdditionalInformations = "2010", PictureUrl = "https://picsum.photos/seed/inception/200/300", LandscapeUrl = "https://picsum.photos/seed/inception-wide/640/360", Kind = MediaCardKind.Poster },
+        new() { Id = "landscape-2", Title = "Interstellar", AdditionalInformations = "2014", PictureUrl = "https://picsum.photos/seed/interstellar/200/300", LandscapeUrl = "https://picsum.photos/seed/interstellar-wide/640/360", Kind = MediaCardKind.Poster },
+        new() { Id = "landscape-3", Title = "No backdrop", AdditionalInformations = "Poster, cropped", PictureUrl = "https://picsum.photos/seed/matrix/200/300", Kind = MediaCardKind.Poster }
+    ];
+
+    private static readonly CardDetailField[] _cardDetailFields = [CardDetailField.Year, CardDetailField.Runtime, CardDetailField.Rating];
+
+    private static readonly (string Name, MediaCardStyleContext Context)[] _cardStyleDemos =
+    [
+        ("Details under the card", CardStyle(new() { Details = [.. _cardDetailFields] })),
+        ("Badges on the artwork", CardStyle(new() { Details = [.. _cardDetailFields], DetailsPlacement = CardDetailPlacement.Overlay, Hover = CardHoverStyle.Zoom })),
+        ("Artwork only", CardStyle(new() { ShowTitle = false, ShowSubtitle = false }))
+    ];
+
+    private static MediaCardStyleContext CardStyle(MediaCardStyleDto style) =>
+        new(new MediaCardPreferencesDto { Default = style });
+
+    private static readonly List<MediaCardViewModel> _heroCards =
+    [
+        new()
+        {
+            Id = "hero-1", Title = "Interstellar", AdditionalInformations = "Christopher Nolan", MediaType = MediaType.Movie,
+            PictureUrl = "https://picsum.photos/seed/interstellar/200/300",
+            BackdropUrl = "https://picsum.photos/seed/interstellar-wide/1280/720",
+            ReleaseYear = 2014, RuntimeMinutes = 169, Rating = 8.4, ContentRating = "PG-13",
+            Genres = ["Science Fiction", "Drama"],
+            Overview = "A team of explorers travels through a wormhole in space."
+        },
+        new()
+        {
+            Id = "hero-2", Title = "A longer title that wraps on a narrow hero", MediaType = MediaType.Serie,
+            PictureUrl = "https://picsum.photos/seed/longtitle/200/300",
+            BackdropUrl = "https://picsum.photos/seed/longtitle-wide/1280/720",
+            ReleaseYear = 2022, Rating = 7.1, Genres = ["Comedy"],
+            Overview = "Short overview."
+        }
+    ];
+
+    private readonly List<HomeRowEditModel> _homeRows =
+    [
+        new() { Id = Guid.NewGuid(), Title = "Spotlight", DisplayType = HomeRowDisplayType.FeaturedBleed, PageSize = 5, AutoAdvanceSeconds = 8, MediaTypes = [MediaType.Movie], Order = 0 },
+        new() { Id = Guid.NewGuid(), Title = "Continue watching", ContinueWatching = true, Order = 1 },
+        new() { Id = Guid.NewGuid(), Title = "New movies", DisplayType = HomeRowDisplayType.Landscape, MediaTypes = [MediaType.Movie, MediaType.Serie], IsVisible = false, Order = 2 }
+    ];
+
+    private static readonly List<MediaCardViewModel> _allCards =
+    [
+        new() { Id = "a1", Title = "Arrival", PictureUrl = "https://picsum.photos/seed/arr/200/300", Kind = MediaCardKind.Poster },
+        new() { Id = "a2", Title = "1917", PictureUrl = "https://picsum.photos/seed/1917/200/300", Kind = MediaCardKind.Poster },
+        new() { Id = "a3", Title = "Dune", PictureUrl = "https://picsum.photos/seed/dune2/200/300", Kind = MediaCardKind.Poster },
+        new() { Id = "a4", Title = "Oppenheimer", PictureUrl = "https://picsum.photos/seed/opp2/200/300", Kind = MediaCardKind.Poster },
+        new() { Id = "a5", Title = "Interstellar", PictureUrl = "https://picsum.photos/seed/inter2/200/300", Kind = MediaCardKind.Poster },
+        new() { Id = "a6", Title = "The Revenant", PictureUrl = "https://picsum.photos/seed/rev2/200/300", Kind = MediaCardKind.Poster }
+    ];
+
+    private static readonly OpenShareResultDto _shareSession = new()
+    {
+        Outcome = OpenShareOutcome.Opened,
+        ShareId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
+        AllowPlayback = true,
+        AllowDownload = true
+    };
+
+    private static readonly MusicAlbumDto _sharedAlbum = new()
+    {
+        Id = Guid.Parse("11111111-2222-3333-4444-555555555555"),
+        Title = "Random Access Memories",
+        ArtistName = "Daft Punk",
+        ReleaseDate = new DateOnly(2013, 5, 17),
+        Genres = ["Electronic", "Disco"],
+        Tracks =
+        [
+            new() { Id = Guid.NewGuid(), Title = "Give Life Back to Music", TrackNumber = 1, Duration = 274, IndexedFileId = Guid.NewGuid() },
+            new() { Id = Guid.NewGuid(), Title = "The Game of Love", TrackNumber = 2, Duration = 322, IndexedFileId = Guid.NewGuid() }
+        ]
+    };
+
+    private static readonly LiteActorDto _skeletonRole = new() { Id = Guid.Empty, MediaId = Guid.Empty };
+
+    private static readonly List<LiteActorDto> _personRoles =
+    [
+        new() { Id = Guid.NewGuid(), MediaId = Guid.NewGuid(), CharacterName = "Walter White", Person = new() { Id = Guid.NewGuid(), Name = "Bryan Cranston" } },
+        new() { Id = Guid.NewGuid(), MediaId = Guid.NewGuid(), CharacterName = "Jesse Pinkman", Person = new() { Id = Guid.NewGuid(), Name = "Aaron Paul" } }
+    ];
+
+    private static readonly List<LiteSerieEpisodeDto> _episodes =
+    [
+        new() { Id = Guid.NewGuid(), Title = "Pilot", EpisodeNumber = 1, SeasonNumber = 1, Duration = 47.5, SerieId = Guid.NewGuid(), SerieSeasonCount = 5 },
+        new() { Id = Guid.NewGuid(), Title = "Cat's in the Bag", EpisodeNumber = 2, SeasonNumber = 1, Duration = 48, SerieId = Guid.NewGuid(), SerieSeasonCount = 5 }
+    ];
+}

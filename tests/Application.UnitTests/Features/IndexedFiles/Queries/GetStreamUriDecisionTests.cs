@@ -54,6 +54,44 @@ public class GetStreamUriDecisionTests
     }
 
     [Test]
+    public void GetVideoFileStreamUri_ShouldTranscodeBothCodecs_WhenDeviceFormatsAreEmpty_AndDirectPlayOnceTheyArrive()
+    {
+        var (indexedFile, metadata) = CreateVideoFile("mp4", "h264", "aac");
+        var video = metadata.VideoTracks.First();
+        video.Profile = "High";
+        video.Level = 50;
+        video.BitDepth = 8;
+        video.PixelFormat = "yuv420p";
+        var audio = metadata.AudioTracks.First();
+        audio.Profile = "LC";
+        audio.Channels = 2;
+        var request = new GetStreamUriQuery
+        {
+            Id = indexedFile.Id,
+            StreamSessionId = Guid.NewGuid(),
+            AudioTrackIndex = 0
+        };
+
+        var (_, emptyDecision) = GetStreamUriQueryHandler.GetVideoFileStreamUri(
+            CreateDevice([]), indexedFile, metadata, request, hlsSegmentsAvailable: true, subtitleTrackIndex: null);
+
+        emptyDecision.Mode.Should().Be(PlaybackMode.Transcode);
+        emptyDecision.Reason.Should().HaveFlag(TranscodeReason.VideoCodecNotSupported);
+        emptyDecision.Reason.Should().HaveFlag(TranscodeReason.AudioCodecNotSupported);
+
+        var (_, readyDecision) = GetStreamUriQueryHandler.GetVideoFileStreamUri(
+            CreateDevice(["audio-mp4-aac", "video-mp4-aac-h264"]),
+            indexedFile,
+            metadata,
+            request,
+            hlsSegmentsAvailable: true,
+            subtitleTrackIndex: null);
+
+        readyDecision.Mode.Should().Be(PlaybackMode.Direct);
+        readyDecision.Reason.Should().Be(TranscodeReason.None);
+    }
+
+    [Test]
     public void GetVideoFileStreamUri_ShouldReturnDirect_WhenAudioAndVideoSupported()
     {
         var device = CreateDevice(["audio-mp4-aac", "video-mp4-aac-h264"]);
@@ -709,6 +747,60 @@ public class GetStreamUriDecisionTests
         decision.Mode.Should().Be(PlaybackMode.Transcode);
         decision.IsSubtitleBurnIn.Should().BeTrue();
         decision.Reason.Should().HaveFlag(TranscodeReason.SubtitlesBurnIn);
+    }
+
+    [Test]
+    public void GetVideoFileStreamUri_ShouldKeepVideoCopy_WhenDeviceRendersPgsItself()
+    {
+        var device = CreateDevice(["audio-mp4-aac", "video-mp4-aac-h264"]);
+        device.PlaybackCapabilities.SupportedSubtitlesCodecs = ["webvtt", BitmapSubtitleCodecs.Pgs];
+        var (indexedFile, metadata) = CreateVideoFile("matroska", "h264", "aac");
+        metadata.SubtitleTracks.Add(new SubtitleFileTrack
+        {
+            Index = 1,
+            Codec = "hdmv_pgs_subtitle",
+            IsTextBased = false
+        });
+        var request = new GetStreamUriQuery
+        {
+            Id = indexedFile.Id,
+            StreamSessionId = Guid.NewGuid(),
+            AudioTrackIndex = 0
+        };
+
+        var (uri, decision) = GetStreamUriQueryHandler.GetVideoFileStreamUri(
+            device, indexedFile, metadata, request, hlsSegmentsAvailable: true, subtitleTrackIndex: 1);
+
+        decision.Mode.Should().Be(PlaybackMode.Transmux);
+        decision.IsSubtitleBurnIn.Should().BeFalse();
+        decision.Reason.Should().NotHaveFlag(TranscodeReason.SubtitlesBurnIn);
+        decision.SelectedSubtitleTrackIndex.Should().Be(1);
+        uri.Uri.ToString().Should().NotContain("SubtitleBurnInStreamIndex");
+    }
+
+    [Test]
+    public void GetVideoFileStreamUri_ShouldStillBurnIn_WhenBitmapSubtitleIsNotPgs()
+    {
+        var device = CreateDevice(["audio-mp4-aac", "video-mp4-aac-h264"]);
+        device.PlaybackCapabilities.SupportedSubtitlesCodecs = ["webvtt", BitmapSubtitleCodecs.Pgs];
+        var (indexedFile, metadata) = CreateVideoFile("matroska", "h264", "aac");
+        metadata.SubtitleTracks.Add(new SubtitleFileTrack
+        {
+            Index = 1,
+            Codec = "dvd_subtitle",
+            IsTextBased = false
+        });
+        var request = new GetStreamUriQuery
+        {
+            Id = indexedFile.Id,
+            StreamSessionId = Guid.NewGuid(),
+            AudioTrackIndex = 0
+        };
+
+        var (_, decision) = GetStreamUriQueryHandler.GetVideoFileStreamUri(
+            device, indexedFile, metadata, request, hlsSegmentsAvailable: true, subtitleTrackIndex: 1);
+
+        decision.IsSubtitleBurnIn.Should().BeTrue();
     }
 
     [Test]

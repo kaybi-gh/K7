@@ -177,7 +177,93 @@ public class GetHlsStreamManifestQueryHandlerTests
         playlist.Should().Contain("CHANNELS=");
         playlist.Should().Contain("CLOSED-CAPTIONS=NONE");
         playlist.Should().Contain("video/original/index.m3u8");
+        CountStreamInf(playlist).Should().Be(1);
     }
+
+    [Test]
+    public async Task Handle_ShouldKeepASingleVariant_WhenLadderIsNotAll()
+    {
+        var result = await _handler.Handle(new GetHlsStreamManifestQuery
+        {
+            Id = _indexedFileId,
+            StreamSessionId = Guid.NewGuid(),
+            Quality = "720p",
+            LadderAll = false
+        }, CancellationToken.None);
+
+        var playlist = ((TextHttpContentResult)result).Content;
+        CountStreamInf(playlist).Should().Be(1);
+        playlist.Should().Contain("video/720p/index.m3u8");
+        playlist.Should().NotContain("video/1080p/index.m3u8");
+        playlist.Should().NotContain("video/480p/index.m3u8");
+    }
+
+    [Test]
+    public async Task Handle_ShouldListEveryEncodeRung_WhenLadderAllAndRemuxIsUnavailable()
+    {
+        var result = await _handler.Handle(new GetHlsStreamManifestQuery
+        {
+            Id = _indexedFileId,
+            StreamSessionId = Guid.NewGuid(),
+            Quality = "720p",
+            LadderAll = true,
+            VideoCodecsOnly = true
+        }, CancellationToken.None);
+
+        var playlist = ((TextHttpContentResult)result).Content;
+        CountStreamInf(playlist).Should().BeGreaterThan(1);
+        playlist.Should().Contain("video/1080p/index.m3u8");
+        playlist.Should().Contain("video/720p/index.m3u8");
+        playlist.Should().Contain("video/144p/index.m3u8");
+        playlist.Should().NotContain("video/2160p/index.m3u8");
+        playlist.Should().NotContain("video/original/index.m3u8");
+        CountAudioGroups(playlist).Should().Be(1);
+        IndexOfStream(playlist, "video/720p/index.m3u8")
+            .Should().BeLessThan(IndexOfStream(playlist, "video/1080p/index.m3u8"));
+    }
+
+    [Test]
+    public async Task Handle_ShouldIncludeRemuxAndSharedAudio_WhenLadderAllAndSegmentsExist()
+    {
+        var metadataId = await _context.IndexedFiles
+            .Where(file => file.Id == _indexedFileId)
+            .Select(file => file.FileMetadata!.Id)
+            .FirstAsync();
+        _context.HlsSegments.Add(new HlsSegment
+        {
+            IndexedFileId = _indexedFileId,
+            FileMetadataId = metadataId,
+            Number = 0,
+            StartTimestamp = 0,
+            Duration = 6000
+        });
+        await _context.SaveChangesAsync();
+
+        var result = await _handler.Handle(new GetHlsStreamManifestQuery
+        {
+            Id = _indexedFileId,
+            StreamSessionId = Guid.NewGuid(),
+            LadderAll = true
+        }, CancellationToken.None);
+
+        var playlist = ((TextHttpContentResult)result).Content;
+        playlist.Should().Contain("video/original/index.m3u8");
+        playlist.Should().Contain("Remux=1");
+        playlist.Should().Contain("video/720p/index.m3u8");
+        playlist.Should().Contain("TranscodingVideoCodec=h264");
+        CountAudioGroups(playlist).Should().Be(1);
+        IndexOfStream(playlist, "video/original/index.m3u8")
+            .Should().BeLessThan(IndexOfStream(playlist, "video/1080p/index.m3u8"));
+    }
+
+    private static int CountStreamInf(string playlist) =>
+        System.Text.RegularExpressions.Regex.Matches(playlist, "#EXT-X-STREAM-INF:").Count;
+
+    private static int CountAudioGroups(string playlist) =>
+        System.Text.RegularExpressions.Regex.Matches(playlist, "GROUP-ID=\"audio\"").Count;
+
+    private static int IndexOfStream(string playlist, string token) =>
+        playlist.IndexOf(token, StringComparison.Ordinal);
 
     [Test]
     public async Task Handle_ShouldApplyDisplayEncodeCap_WhenOriginalQualityAndDecisionIsCapped()
@@ -328,6 +414,40 @@ public class GetHlsStreamManifestQueryHandlerTests
         var playlist = ((TextHttpContentResult)result).Content;
         playlist.Should().NotContain("TranscodingAudioCodec=aac");
         playlist.Should().Contain("audio/1/index.m3u8");
+    }
+
+    [TestCase("ac3")]
+    [TestCase("eac3")]
+    public async Task Handle_ShouldForceAacAudioUris_WhenNativeMasterOmitsAudioTranscodings(string codec)
+    {
+        // Direct Play -> HLS quality promote on Android: the client builds the master URL
+        // itself, with no AudioTrackTranscodings and no VideoCodecsOnly.
+        var entity = await _context.IndexedFiles
+            .Include(x => x.FileMetadata)
+            .FirstAsync(x => x.Id == _indexedFileId);
+        var video = (VideoFileMetadata)entity.FileMetadata!;
+        await _context.Entry(video).Collection(v => v.AudioTracks).LoadAsync();
+        video.AudioTracks.Clear();
+        video.AudioTracks.Add(new AudioFileTrack
+        {
+            Index = 1,
+            Codec = codec,
+            Channels = 6,
+            IsDefault = true,
+            Language = "fra",
+            Name = "FR VFF"
+        });
+        await _context.SaveChangesAsync();
+
+        var result = await _handler.Handle(new GetHlsStreamManifestQuery
+        {
+            Id = _indexedFileId,
+            StreamSessionId = Guid.NewGuid(),
+            Quality = "720p"
+        }, CancellationToken.None);
+
+        var playlist = ((TextHttpContentResult)result).Content;
+        playlist.Should().Contain("TranscodingAudioCodec=aac");
     }
 
     [Test]

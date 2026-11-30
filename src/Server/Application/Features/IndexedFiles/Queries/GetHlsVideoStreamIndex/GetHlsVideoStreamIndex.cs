@@ -1,9 +1,12 @@
 using System.Globalization;
+using K7.Server.Application.Common;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Models;
 using K7.Server.Application.Features.IndexedFiles.Queries.GetHlsVideoStreamSegment;
 using K7.Server.Application.Helpers;
+using K7.Server.Application.Services;
 using K7.Server.Domain.Constants;
+using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Metadatas.Files;
 using Microsoft.Extensions.Logging;
 
@@ -32,26 +35,35 @@ public record GetHlsVideoStreamIndexQuery(
     Guid StreamSessionId,
     string? TranscodingVideoCodec = null,
     int? SubtitleBurnInStreamIndex = null,
-    double? StartSeconds = null) : IRequest<HttpContentResult>;
+    double? StartSeconds = null,
+    bool Remux = false) : IRequest<HttpContentResult>;
 
 public class GetHlsVideoStreamIndexQueryHandler : IRequestHandler<GetHlsVideoStreamIndexQuery, HttpContentResult>
 {
     private readonly IApplicationDbContext _context;
+    private readonly IMediaAccessGuard _accessGuard;
     private readonly ISender _sender;
+    private readonly IActiveStreamTracker _activeStreamTracker;
     private readonly ILogger<GetHlsVideoStreamIndexQueryHandler> _logger;
 
     public GetHlsVideoStreamIndexQueryHandler(
         IApplicationDbContext context,
+        IMediaAccessGuard accessGuard,
         ISender sender,
+        IActiveStreamTracker activeStreamTracker,
         ILogger<GetHlsVideoStreamIndexQueryHandler> logger)
     {
         _context = context;
+        _accessGuard = accessGuard;
         _sender = sender;
+        _activeStreamTracker = activeStreamTracker;
         _logger = logger;
     }
 
     public async Task<HttpContentResult> Handle(GetHlsVideoStreamIndexQuery query, CancellationToken cancellationToken)
     {
+        await _accessGuard.EnsureAccessByIndexedFileAsync(query.Id, cancellationToken);
+
         if (query.VideoResolutionIdentifier != "original")
         {
             var quality = Constants.VideoQualities.FirstOrDefault(kvp => kvp.Value.Name == query.VideoResolutionIdentifier);
@@ -101,10 +113,13 @@ public class GetHlsVideoStreamIndexQueryHandler : IRequestHandler<GetHlsVideoStr
         var streamingSegments = HlsSegmentHelper.ResolveVideoStreamingSegments(hlsSegments, totalDurationMs);
         var segmentDurations = HlsSegmentHelper.ToDurationSeconds(streamingSegments);
 
+        await NoteActiveVideoQualityAsync(entity, query, cancellationToken);
+
         var queryString = HlsMediaPlaylistBuilder.BuildQueryString(
             query.StreamSessionId,
             ("TranscodingVideoCodec", effectiveTranscodingVideoCodec),
-            ("SubtitleBurnInStreamIndex", query.SubtitleBurnInStreamIndex?.ToString(CultureInfo.InvariantCulture)));
+            ("SubtitleBurnInStreamIndex", query.SubtitleBurnInStreamIndex?.ToString(CultureInfo.InvariantCulture)),
+            (HlsMasterLadder.RemuxQueryParameter, query.Remux ? "1" : null));
 
         var indexPlaylist = HlsMediaPlaylistBuilder.Build(
             segmentDurations,
@@ -114,5 +129,59 @@ public class GetHlsVideoStreamIndexQueryHandler : IRequestHandler<GetHlsVideoStr
             independentSegments: !isTransmuxing);
 
         return new TextHttpContentResult(indexPlaylist, "application/vnd.apple.mpegurl");
+    }
+
+    private async Task NoteActiveVideoQualityAsync(
+        IndexedFile entity,
+        GetHlsVideoStreamIndexQuery query,
+        CancellationToken cancellationToken)
+    {
+        var copy = query.VideoResolutionIdentifier == "original"
+            && (query.Remux
+                || (string.IsNullOrEmpty(query.TranscodingVideoCodec) && !query.SubtitleBurnInStreamIndex.HasValue));
+
+        var existing = _activeStreamTracker.GetStreamInfo(query.StreamSessionId)?.StreamDecision;
+        if (copy)
+        {
+            if (existing is null)
+                return;
+
+            var released = StreamDecisionExtensions.ReleaseQualityDownscale(existing);
+            if (!ReferenceEquals(released, existing))
+                _activeStreamTracker.UpdateStreamDecision(query.StreamSessionId, released);
+            return;
+        }
+
+        if (query.VideoResolutionIdentifier == "original" || entity.FileMetadata is not VideoFileMetadata videoMetadata)
+            return;
+
+        var requested = Constants.VideoQualities.FirstOrDefault(kvp => kvp.Value.Name == query.VideoResolutionIdentifier);
+        if (requested.Value is null)
+            return;
+
+        var fileResolution = Constants.VideoQualities.Single(x => x.Key == videoMetadata.VideoResolution).Value;
+        if (requested.Value.Height > fileResolution.Height)
+            return;
+
+        var sourceResolution = existing?.SourceResolution;
+        if (sourceResolution is null)
+        {
+            await _context.Entry(videoMetadata).Collection(v => v.VideoTracks).LoadAsync(cancellationToken);
+            var videoTrack = videoMetadata.VideoTracks
+                .OrderByDescending(t => t.IsDefault)
+                .ThenBy(t => t.Index)
+                .FirstOrDefault();
+            sourceResolution = videoTrack is { Width: > 0, Height: > 0 }
+                ? $"{videoTrack.Width}x{videoTrack.Height}"
+                : $"{fileResolution.Width}x{fileResolution.Height}";
+        }
+
+        _activeStreamTracker.UpdateStreamDecision(
+            query.StreamSessionId,
+            StreamDecisionExtensions.ApplyQualityDownscale(
+                existing,
+                requested.Value,
+                query.TranscodingVideoCodec ?? "h264",
+                sourceResolution));
     }
 }

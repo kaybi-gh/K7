@@ -4,6 +4,7 @@ using System.Text.Json;
 using FFMpegCore;
 using FFMpegCore.Arguments;
 using FFMpegCore.Enums;
+using FFMpegCore.Pipes;
 using K7.Server.Application.Common;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Helpers;
@@ -191,11 +192,15 @@ public class MediaTranscoder : IMediaTranscoder
         // Remux (seek and sequential continue): past-IDR + -noaccurate_seek.
         // Accurate remux -ss snaps to the previous IDR (rewind + same GOP twice).
         // Encode: exact keyframe (re-encode, no prior-GOP snap).
+        var containerStartTime = ffmpegStartIndex == 0
+            ? await ProbeContainerStartTimeAsync(inputFilePath, cancellationToken)
+            : TimeSpan.Zero;
         var cutOrigin = FfmpegStreamingArgs.ResolveVideoCutOrigin(
             allSegments,
             ffmpegStartIndex,
             seekTime,
-            accurateSeek);
+            accurateSeek,
+            containerStartTime);
 
         _logger.LogDebug(
             "Starting video streaming transcode: input={Input}, output={Output}, deliverStart={DeliverStart}, deliverEnd={DeliverEnd}, ffmpegStart={FfmpegStart}, ffmpegEnd={FfmpegEnd}, videoCodec={VideoCodec}, burnInStreamIndex={BurnInStreamIndex}",
@@ -847,6 +852,32 @@ public class MediaTranscoder : IMediaTranscoder
         }
     }
 
+    /// <summary>
+    /// Container start time (ffprobe format start_time): what -copyts -start_at_zero
+    /// subtracts from a window that begins at the head of the file. Zero when unknown.
+    /// </summary>
+    private async Task<TimeSpan> ProbeContainerStartTimeAsync(
+        string inputFilePath,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var analysis = await FFProbe.AnalyseAsync(inputFilePath, cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+            var start = analysis.Format.StartTime;
+            return start > TimeSpan.Zero ? start : TimeSpan.Zero;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Container start time probe failed for {Input}", inputFilePath);
+            return TimeSpan.Zero;
+        }
+    }
+
     private static (TimeSpan StartTime, TimeSpan EndTime) ValidateAndComputeTimeRange(
         List<HlsSegment> allSegments, int startSegmentIndex, int endSegmentIndex)
     {
@@ -957,37 +988,136 @@ public class MediaTranscoder : IMediaTranscoder
         string outputVttPath,
         CancellationToken cancellationToken = default)
     {
-        var outputDir = Path.GetDirectoryName(outputVttPath)!;
-        Directory.CreateDirectory(outputDir);
-
         _logger.LogInformation(
             "Extracting subtitle stream {StreamIndex} from {Input} to {Output}",
             subtitleStreamIndex, inputFilePath, outputVttPath);
 
-        var stderrLines = new List<string>();
+        await RunSubtitleVttExtractionAsync(
+            inputFilePath,
+            [new KeyValuePair<int, string>(subtitleStreamIndex, outputVttPath)],
+            window: null,
+            cancellationToken);
 
+        _logger.LogInformation("Subtitle extraction completed: {Output}", outputVttPath);
+    }
+
+    public async Task ExtractSubtitlesAsVttAsync(
+        string inputFilePath,
+        IReadOnlyDictionary<int, string> outputVttPathsByStreamIndex,
+        CancellationToken cancellationToken = default)
+    {
+        if (outputVttPathsByStreamIndex.Count == 0)
+            return;
+
+        var streamIndexes = string.Join(",", outputVttPathsByStreamIndex.Keys);
+        _logger.LogInformation(
+            "Extracting subtitle streams {StreamIndexes} from {Input} in one pass",
+            streamIndexes, inputFilePath);
+
+        await RunSubtitleVttExtractionAsync(
+            inputFilePath,
+            [.. outputVttPathsByStreamIndex],
+            window: null,
+            cancellationToken);
+
+        _logger.LogInformation(
+            "Subtitle extraction completed for streams {StreamIndexes} of {Input}",
+            streamIndexes, inputFilePath);
+    }
+
+    public async Task ExtractSubtitleWindowAsVttAsync(
+        string inputFilePath,
+        int subtitleStreamIndex,
+        TimeSpan start,
+        TimeSpan end,
+        string outputVttPath,
+        CancellationToken cancellationToken = default)
+    {
+        _logger.LogDebug(
+            "Extracting subtitle stream {StreamIndex} from {Input} between {Start} and {End}",
+            subtitleStreamIndex, inputFilePath, start, end);
+
+        await RunSubtitleVttExtractionAsync(
+            inputFilePath,
+            [new KeyValuePair<int, string>(subtitleStreamIndex, outputVttPath)],
+            (start, end),
+            cancellationToken);
+    }
+
+    private async Task RunSubtitleVttExtractionAsync(
+        string inputFilePath,
+        IReadOnlyList<KeyValuePair<int, string>> outputs,
+        (TimeSpan Start, TimeSpan End)? window,
+        CancellationToken cancellationToken)
+    {
+        if (!File.Exists(inputFilePath))
+            throw new FileNotFoundException("Input file not found.", inputFilePath);
+
+        foreach (var output in outputs)
+            Directory.CreateDirectory(Path.GetDirectoryName(output.Value)!);
+
+        var stderrLines = new List<string>();
+        var exitCode = await SafeProcessRunner.RunAsync(
+            GlobalFFOptions.GetFFMpegBinaryPath(),
+            FfmpegSubtitleVttArgs.Build(inputFilePath, outputs, window),
+            onStderr: line => stderrLines.Add(line),
+            cancellationToken: cancellationToken);
+
+        if (exitCode != 0 || outputs.Any(output => !File.Exists(output.Value)))
+        {
+            var streamIndexes = string.Join(",", outputs.Select(output => output.Key));
+            var stderr = string.Join(Environment.NewLine, stderrLines);
+            _logger.LogError(
+                "Failed to extract subtitle streams {StreamIndexes} from {Input}. FFmpeg stderr: {Stderr}",
+                streamIndexes, inputFilePath, stderr);
+            throw new InvalidOperationException($"FFmpeg failed to extract subtitle stream {streamIndexes}");
+        }
+    }
+
+    public async Task ExtractPgsSubtitleWindowAsync(
+        string inputFilePath,
+        int subtitleStreamIndex,
+        TimeSpan position,
+        TimeSpan duration,
+        Stream output,
+        CancellationToken cancellationToken = default)
+    {
+        _logger.LogDebug(
+            "Extracting PGS stream {StreamIndex} from {Input} at {Position} for {Duration}",
+            subtitleStreamIndex, inputFilePath, position, duration);
+
+        var stderrLines = new List<string>();
+        var seconds = position.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
+        var length = duration.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
+
+        // Input seek: ffmpeg jumps through the container index instead of reading from 0.
+        // copyts + start_at_zero keep display sets on the media timeline whatever the
+        // container start time is, so the client compares them with the player clock.
         var result = await FFMpegArguments
-            .FromFileInput(inputFilePath, verifyExists: true)
-            .OutputToFile(outputVttPath, overwrite: true, options =>
+            .FromFileInput(inputFilePath, verifyExists: true, options =>
+            {
+                options.WithCustomArgument($"-ss {seconds}");
+                options.WithCustomArgument($"-t {length}");
+            })
+            .OutputToPipe(new StreamPipeSink(output), options =>
             {
                 options.WithCustomArgument($"-map 0:{subtitleStreamIndex}");
-                options.WithCustomArgument("-c:s webvtt");
+                options.WithCustomArgument("-c:s copy");
+                options.WithCustomArgument("-copyts -start_at_zero");
+                // One display set per write: the client draws while ffmpeg is still reading.
+                options.WithCustomArgument("-flush_packets 1");
+                options.ForceFormat("sup");
             })
-            .NotifyOnOutput((output) => _logger.LogDebug("FFmpeg subtitle stdout: {Output}", output))
             .NotifyOnError((error) => stderrLines.Add(error))
             .CancellableThrough(cancellationToken)
             .ProcessAsynchronously(throwOnError: false);
 
-        if (!result || !File.Exists(outputVttPath))
+        if (!result && !cancellationToken.IsCancellationRequested)
         {
-            var stderr = string.Join(Environment.NewLine, stderrLines);
-            _logger.LogError(
-                "Failed to extract subtitle stream {StreamIndex} from {Input}. FFmpeg stderr: {Stderr}",
-                subtitleStreamIndex, inputFilePath, stderr);
-            throw new InvalidOperationException($"FFmpeg failed to extract subtitle stream {subtitleStreamIndex}");
+            _logger.LogWarning(
+                "Failed to extract PGS stream {StreamIndex} from {Input}. FFmpeg stderr: {Stderr}",
+                subtitleStreamIndex, inputFilePath, string.Join(Environment.NewLine, stderrLines));
         }
-
-        _logger.LogInformation("Subtitle extraction completed: {Output}", outputVttPath);
     }
 
     public async Task RemuxWithAudioTranscodeAsync(

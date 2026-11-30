@@ -24,10 +24,15 @@ public partial class BlazorPage
     private Android.Views.ViewTreeObserver.IOnGlobalFocusChangeListener? _videoFocusBounceListener;
     private bool _videoFocusBounceAttached;
     private string? _directTrackOverrideUrl;
+    private string? _appliedTrackGroupSignature;
+    private int _androidSubtitleEnsureGeneration;
+    private int _androidSubtitleEnsureSeenGeneration;
+    private int _androidSubtitleEnsureAttempts;
     private int _androidHttpTimeoutRetryCount;
     private int _androidDirectPlayRuntimeRetryCount;
     private bool? _androidLastSourceWasHls;
     private int _androidPlaceholderSuppressGeneration;
+    private bool _androidRenditionPinned;
     /// <summary>
     /// Ignore Exo STATE_ENDED from Stop()/replace until the new source reaches READY.
     /// <see cref="_openingNativeSource"/> alone is cleared when OpenAndroidExoSource returns,
@@ -38,14 +43,58 @@ public partial class BlazorPage
     private Dictionary<string, string>? _exoHttpRequestHeaders;
     private ExoPlaybackBridge? _exoPlaybackBridge;
     private CancellationTokenSource? _androidSubtitleWarmCts;
+    private AndroidPgsSubtitleLayer? _androidPgsLayer;
     private static DateTime _lastTvBridgeRestartUtc;
     private bool _tvBridgeCheckPosted;
     private int _tvBridgeProbeGeneration;
-
     partial void InitializePlayerPlatform()
     {
         _playerService.SwitchAudioTrackRequested += OnSwitchAudioTrack;
         _playerService.SwitchSubtitleTrackRequested += OnSwitchSubtitleTrack;
+        _playerService.SubtitleTrackChanged += _ => SyncAndroidPgsSubtitles();
+        _playerService.SourceChanged += _ =>
+        {
+            K7HlsRenditionDirector.Use(_playerService.SelectedQuality);
+            SyncAndroidPgsSubtitles();
+        };
+        _playerService.RenditionLockRequested += quality =>
+            MainThread.BeginInvokeOnMainThread(() => ApplyAndroidRenditionLock(quality));
+    }
+
+    /// <summary>
+    /// Embedded PGS on an HLS stream is not in the playlist: the overlay draws it from the
+    /// .sup sidecar. Direct Play keeps the track in the file, where ExoPlayer renders it.
+    /// </summary>
+    private void SyncAndroidPgsSubtitles()
+    {
+        if (!MainThread.IsMainThread)
+        {
+            MainThread.BeginInvokeOnMainThread(SyncAndroidPgsSubtitles);
+            return;
+        }
+
+        var source = _playerService.Source;
+        var track = _playerService.SelectedSubtitleTrack;
+        if (!_playerService.IsVisible
+            || track is null
+            || source?.IndexedFileId is not Guid fileId
+            || !ClientBitmapSubtitles.ShouldDraw(track, source.MimeType, source.Url))
+        {
+            _androidPgsLayer?.Stop();
+            return;
+        }
+
+        _androidPgsLayer ??= new AndroidPgsSubtitleLayer(
+            () => NativePlayer.Handler?.PlatformView is Android.Views.View view ? FindPlayerView(view) : null,
+            GetExoPlaybackPositionSeconds);
+        _androidPgsLayer.Show(
+            fileId,
+            track.Index,
+            PgsSubtitleLoader.ForServer(
+                _k7ServerService.HttpClient,
+                relative => _k7ServerService.GetAbsoluteUri(relative),
+                fileId,
+                track.Index));
     }
 
     /// <summary>
@@ -171,11 +220,18 @@ public partial class BlazorPage
 
     private void OnNativeVideoFirstFrame()
     {
+        if (!_playerService.IsVisible)
+        {
+            SuppressAndroidPlayerViewPlaceholder();
+            return;
+        }
+
         EnsureVideoSurfaceNotFocusable();
 
         var platformView = NativePlayer.Handler?.PlatformView as Android.Views.View;
         var playerView = platformView is null ? null : FindPlayerView(platformView);
         AndroidExoHlsTuning.ReapplyHardwareOverlayFlatten(playerView);
+        ScheduleAndroidSubtitleEnsure();
         LogVideoSurfaceSnapshot("first-frame");
 
         var source = _playerService.Source;
@@ -361,7 +417,11 @@ public partial class BlazorPage
         TryEvaluateWebViewJs(
             "try{if(window.K7&&K7.recoverAfterHostResume)K7.recoverAfterHostResume();}catch(e){}");
 
-        if (AndroidTelevision.IsDeviceTelevision())
+        // AppReady fires at SelectProfile OnInitialized, before the first paint. Probing the
+        // dispatcher then times out on a page that is simply still booting, and the restart
+        // tears down a half-built WebView (select-profile painted over a page that keeps the
+        // remote). Only a page that has painted can be judged dead.
+        if (AndroidTelevision.IsDeviceTelevision() && FirstPaintSignal.IsSignaled)
             ScheduleTvBridgeHealthCheck();
     }
 
@@ -471,7 +531,7 @@ public partial class BlazorPage
     {
         MainThread.BeginInvokeOnMainThread(() =>
         {
-            if (!IsCurrentBlazorPage() || _playerService.IsVisible)
+            if (!IsCurrentBlazorPage() || _playerService.IsVisible || !FirstPaintSignal.IsSignaled)
                 return;
 
             if (DateTime.UtcNow - _lastTvBridgeRestartUtc < TimeSpan.FromSeconds(20))
@@ -484,14 +544,8 @@ public partial class BlazorPage
         });
     }
 
-    private bool IsCurrentBlazorPage()
-    {
-        var windows = Microsoft.Maui.Controls.Application.Current?.Windows;
-        if (windows is null || windows.Count == 0)
-            return false;
-
-        return ReferenceEquals(windows[0].Page, this);
-    }
+    private bool IsCurrentBlazorPage() =>
+        ReferenceEquals(AndroidBlazorHost.PageFor(Platform.CurrentActivity), this);
 
     private static bool IsJsBridgeAliveResult(string? result)
     {
@@ -561,6 +615,9 @@ public partial class BlazorPage
     partial void ConfigureNativeVideoPlayerAfterOpen()
     {
         _directTrackOverrideUrl = null;
+        _appliedTrackGroupSignature = null;
+        _androidSubtitleEnsureGeneration++;
+        _androidSubtitleEnsureAttempts = 0;
         var platformView = NativePlayer.Handler?.PlatformView as Android.Views.View;
         var playerView = platformView is null ? null : FindPlayerView(platformView);
         var invalidateSelections = CurrentExoInvalidateSelectionsOnCapabilitiesChange();
@@ -576,6 +633,7 @@ public partial class BlazorPage
             ApplyPendingAndroidSubtitleStyle();
         }
         SetVideoFocusOwnership(active: true);
+        SyncAndroidPgsSubtitles();
     }
 
     internal void ApplyPendingAndroidSubtitleStyle()
@@ -588,8 +646,10 @@ public partial class BlazorPage
     partial void DetachPlayerPlatform()
     {
         _directTrackOverrideUrl = null;
+        _appliedTrackGroupSignature = null;
         _androidSubtitleWarmCts?.Cancel();
         _androidSubtitleWarmCts = null;
+        _androidPgsLayer?.Stop();
         if (_exoPlaybackBridge is not null)
         {
             _exoPlaybackBridge.FirstFrameRendered = null;
@@ -621,7 +681,10 @@ public partial class BlazorPage
         {
             var player = UnwrapPlayer(GetPlayer(NativePlayer));
             if (player is not IExoPlayer exo)
+            {
+                NativeVideoDebug.Log("BindExo no player type=" + (player?.GetType().Name ?? "null"));
                 return;
+            }
 
             var httpFactory = GetOrCreateExoHttpDataSourceFactory(connectTimeoutMs, readTimeoutMs);
             ApplyExoPlayerHttpAuthHeaders();
@@ -629,10 +692,14 @@ public partial class BlazorPage
             var mediaItem = MediaItem.FromUri(url)!;
             var mediaSource = AndroidExoHlsTuning.CreateStreamingMediaSource(httpFactory, mediaItem, url);
             if (mediaSource is null)
+            {
+                NativeVideoDebug.Log("BindExo no media source");
                 return;
+            }
 
             exo.PlayWhenReady = true;
             exo.SetMediaSource(mediaSource);
+            K7HlsRenditionDirector.Use(_playerService.SelectedQuality);
             exo.Prepare();
             // Start with text off so an AUTOSELECT/forced HLS subtitle rendition cannot
             // auto-load and 503-stall before the sidecar VTT is extracted. The explicit
@@ -648,8 +715,9 @@ public partial class BlazorPage
             // startSeconds/segment boundaries (~1015s jumps), fights PendingSeek, and blinks.
             // Long timeouts are already on this bind; MediaFailed auth path rebinds explicitly.
         }
-        catch
+        catch (Exception ex)
         {
+            NativeVideoDebug.Log("BindExo failed " + ex.GetType().Name + " " + ex.Message);
         }
     }
 
@@ -984,6 +1052,7 @@ public partial class BlazorPage
 
             exo.PlayWhenReady = true;
             exo.SetMediaSource(mediaSource);
+            K7HlsRenditionDirector.Use(_playerService.SelectedQuality);
             exo.Prepare();
             // Start with text off so an AUTOSELECT/forced HLS subtitle rendition cannot
             // auto-load and 503-stall before the sidecar VTT is extracted. The explicit
@@ -1481,6 +1550,7 @@ public partial class BlazorPage
         _exoPlaybackBridge.TracksChanged = () => MainThread.BeginInvokeOnMainThread(() =>
         {
             ApplySelectedTrackOverrides();
+            ApplyAndroidHlsRendition();
             TryApplyHdmiAutoFrameRate();
         });
         _exoPlaybackBridge.PositionHeard = OnExoPositionHeard;
@@ -1589,7 +1659,12 @@ public partial class BlazorPage
     private void OnExoPlaybackStateHeard(int exoState, bool playWhenReady, bool isPlaying)
     {
         if (!_playerService.IsVisible)
+        {
+            // Stop posts a late idle event that paints exo_edit_mode_logo after the close hide.
+            if (exoState is ExoPlaybackStateMapping.StateIdle or ExoPlaybackStateMapping.StateEnded)
+                SuppressAndroidPlayerViewPlaceholder();
             return;
+        }
 
         if (exoState == ExoPlaybackStateMapping.StateEnded
             && (_openingNativeSource || _suppressExoEndedUntilReady))
@@ -1598,7 +1673,10 @@ public partial class BlazorPage
         }
 
         if (exoState == ExoPlaybackStateMapping.StateReady)
+        {
             _suppressExoEndedUntilReady = false;
+            ApplyAndroidHlsRendition();
+        }
 
         var mapped = ExoPlaybackStateMapping.Map(exoState, playWhenReady, isPlaying);
         mapped = NativeVideoPlaybackEnd.PromoteIfMediaEnded(
@@ -2105,6 +2183,183 @@ public partial class BlazorPage
         });
     }
 
+    private void ApplyAndroidRenditionLock(VideoQualityOption? quality)
+    {
+        K7HlsRenditionDirector.Use(quality);
+
+        try
+        {
+            var player = UnwrapPlayer(GetPlayer(NativePlayer));
+            if (player is not IExoPlayer exo)
+                return;
+
+            var auto = quality is null || quality.IsAuto;
+            if (auto
+                || !TryResolveAndroidVideoTarget(
+                    exo,
+                    quality!,
+                    out var trackGroup,
+                    out var trackIndex,
+                    out var insideAdaptive,
+                    out var alreadySelected))
+            {
+                if (_androidRenditionPinned)
+                {
+                    ClearAndroidVideoOverride(exo);
+                    _androidRenditionPinned = false;
+                }
+
+                return;
+            }
+
+            // Same group as the adaptive selection: the custom selection switches on the next segment.
+            if (insideAdaptive)
+            {
+                if (_androidRenditionPinned)
+                {
+                    ClearAndroidVideoOverride(exo);
+                    _androidRenditionPinned = false;
+                    NativeVideoDebug.Log("HlsRendition clear override");
+                }
+
+                return;
+            }
+
+            if (alreadySelected || trackGroup is null)
+                return;
+
+            var updated = exo.TrackSelectionParameters?
+                .BuildUpon()?
+                .SetOverrideForType(new TrackSelectionOverride(trackGroup, trackIndex))?
+                .Build();
+            if (updated is null)
+                return;
+
+            exo.TrackSelectionParameters = updated;
+            _androidRenditionPinned = true;
+            NativeVideoDebug.Log("HlsRendition override index=" + trackIndex);
+        }
+        catch
+        {
+        }
+    }
+
+    private static bool TryResolveAndroidVideoTarget(
+        IExoPlayer exo,
+        VideoQualityOption quality,
+        out TrackGroup? trackGroup,
+        out int trackIndex,
+        out bool insideAdaptive,
+        out bool alreadySelected)
+    {
+        trackGroup = null;
+        trackIndex = 0;
+        insideAdaptive = false;
+        alreadySelected = false;
+
+        var tracks = exo.CurrentTracks;
+        if (tracks?.Groups is null)
+            return false;
+
+        var entries = new List<(TrackGroup Group, int Index, HlsVideoTrackChoice Choice, bool Selected)>();
+        TrackGroup? adaptiveGroup = null;
+        var adaptiveCount = 0;
+        for (var i = 0; i < tracks.Groups.Size(); i++)
+        {
+            var group = (Tracks.Group)tracks.Groups.Get(i)!;
+            if (group.Type != C.TrackTypeVideo || group.MediaTrackGroup is null)
+                continue;
+
+            var count = 0;
+            for (var j = 0; j < group.Length; j++)
+            {
+                var format = group.GetTrackFormat(j);
+                if (format is null)
+                    continue;
+
+                entries.Add((
+                    group.MediaTrackGroup,
+                    j,
+                    new HlsVideoTrackChoice(format.Height, format.Bitrate),
+                    group.IsTrackSelected(j)));
+                count++;
+            }
+
+            if (count > adaptiveCount)
+            {
+                adaptiveCount = count;
+                adaptiveGroup = group.MediaTrackGroup;
+            }
+        }
+
+        if (entries.Count == 0 || adaptiveGroup is null)
+            return false;
+
+        var choices = new HlsVideoTrackChoice[entries.Count];
+        for (var i = 0; i < entries.Count; i++)
+            choices[i] = entries[i].Choice;
+
+        var pick = HlsRenditionPicker.PickIndex(choices, quality);
+        if ((uint)pick >= (uint)entries.Count)
+            return false;
+
+        var winner = entries[pick];
+        trackGroup = winner.Group;
+        trackIndex = winner.Index;
+        alreadySelected = winner.Selected;
+        insideAdaptive = adaptiveCount >= 2
+            && K7HlsRenditionDirector.VideoSelectionWrapped
+            && winner.Group.Handle == adaptiveGroup.Handle;
+        return true;
+    }
+
+    private static void ClearAndroidVideoOverride(IExoPlayer exo)
+    {
+        var updated = exo.TrackSelectionParameters?
+            .BuildUpon()?
+            .ClearOverridesOfType(C.TrackTypeVideo)?
+            .Build();
+        if (updated is not null)
+            exo.TrackSelectionParameters = updated;
+    }
+
+    private void ApplyAndroidHlsRendition()
+    {
+        try
+        {
+            var player = UnwrapPlayer(GetPlayer(NativePlayer));
+            if (player is not IExoPlayer exo)
+                return;
+
+            var tracks = exo.CurrentTracks;
+            if (tracks?.Groups is null)
+                return;
+
+            var videoTracks = 0;
+            for (var i = 0; i < tracks.Groups.Size(); i++)
+            {
+                var group = (Tracks.Group)tracks.Groups.Get(i)!;
+                if (group.Type != C.TrackTypeVideo)
+                    continue;
+
+                for (var j = 0; j < group.Length; j++)
+                {
+                    if (group.GetTrackFormat(j) is not null)
+                        videoTracks++;
+                }
+            }
+
+            if (videoTracks == 0)
+                return;
+
+            _playerService.NotifyHlsLadder(videoTracks);
+            K7HlsRenditionDirector.Use(_playerService.SelectedQuality);
+        }
+        catch
+        {
+        }
+    }
+
     private static void SelectAudioOverride(IPlayer player, Tracks.Group group, int trackIndex)
     {
         var newParams = player.TrackSelectionParameters!
@@ -2121,27 +2376,21 @@ public partial class BlazorPage
         MainThread.BeginInvokeOnMainThread(() => BeginAndroidSubtitleSelection(slug));
     }
 
-    private void BeginAndroidSubtitleSelection(string? slug)
+    private AndroidExoTrackOverridePolicy.SubtitleBind BeginAndroidSubtitleSelection(string? slug)
     {
         // Drop any warm still pending from a previous selection.
         _androidSubtitleWarmCts?.Cancel();
         _androidSubtitleWarmCts = null;
 
         if (slug is null)
-        {
-            TrySwitchSubtitleTrack(null, attempt: 0);
-            return;
-        }
+            return TrySwitchSubtitleTrack(null, attempt: 0);
 
         // Direct play exposes embedded text tracks - select immediately, no server VTT.
         var isHls = _playerService.Source?.MimeType?.Contains(
             "mpegurl", StringComparison.OrdinalIgnoreCase) == true;
         var fileId = _playerService.Source?.IndexedFileId;
         if (!isHls || fileId is null || !int.TryParse(slug.AsSpan(4), out var trackIndex))
-        {
-            TrySwitchSubtitleTrack(slug, attempt: 0);
-            return;
-        }
+            return TrySwitchSubtitleTrack(slug, attempt: 0);
 
         // HLS: keep text disabled so audio/video start now. Warm the sidecar VTT in the
         // background, then select the Exo text rendition only once the server can serve it.
@@ -2150,6 +2399,7 @@ public partial class BlazorPage
         var cts = new CancellationTokenSource();
         _androidSubtitleWarmCts = cts;
         _ = WarmAndroidHlsSubtitleThenSelectAsync(fileId.Value, trackIndex, slug, cts);
+        return AndroidExoTrackOverridePolicy.SubtitleBind.Deferred;
     }
 
     private async Task WarmAndroidHlsSubtitleThenSelectAsync(
@@ -2158,28 +2408,32 @@ public partial class BlazorPage
         string slug,
         CancellationTokenSource cts)
     {
-        var relative = GetIndexedFileSubtitleVttQueryUriBuilder.Build(fileId, trackIndex);
-        var uri = _k7ServerService.GetAbsoluteUri(relative);
-        if (uri is null)
-            return;
-
         // 503 means ffmpeg is still extracting the VTT from the whole file (minutes on a large
         // remux). Poll on the shared schedule, bounded by elapsed time, and retry transient
         // network errors the same way: a fixed 40 attempts used to give up silently and left
         // the selected track off until the user toggled it.
+        // The playback position goes with each poll: the server then answers 200 as soon as
+        // the cues around it are extracted, and serves the HLS subtitle segments of that
+        // range, well before the whole track is ready.
         var started = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             for (var attempt = 0; ; attempt++)
             {
                 cts.Token.ThrowIfCancellationRequested();
+                var uri = _k7ServerService.GetAbsoluteUri(
+                    GetIndexedFileSubtitleVttQueryUriBuilder.Build(fileId, trackIndex, _playerService.CurrentTime));
+                if (uri is null)
+                    return;
+
                 try
                 {
                     using var response = await _k7ServerService.HttpClient.GetAsync(uri, cts.Token);
                     var status = (int)response.StatusCode;
                     if (response.IsSuccessStatusCode)
                     {
-                        // VTT ready: enabling the rendition now loads 200 segments.
+                        // VTT ready (complete, or partial around the position): enabling the
+                        // rendition now loads 200 segments.
                         MainThread.BeginInvokeOnMainThread(() =>
                         {
                             if (!ReferenceEquals(_androidSubtitleWarmCts, cts))
@@ -2217,11 +2471,11 @@ public partial class BlazorPage
         }
     }
 
-    private void TrySwitchSubtitleTrack(string? slug, int attempt)
+    private AndroidExoTrackOverridePolicy.SubtitleBind TrySwitchSubtitleTrack(string? slug, int attempt)
     {
         var player = GetPlayer(NativePlayer);
         if (player is null)
-            return;
+            return AndroidExoTrackOverridePolicy.SubtitleBind.Pending;
 
         if (slug is null)
         {
@@ -2232,21 +2486,61 @@ public partial class BlazorPage
                 .Build();
             player.TrackSelectionParameters = disableParams;
             NativeVideoDebug.Log("SelectTextTrack off");
+            return AndroidExoTrackOverridePolicy.SubtitleBind.Cleared;
+        }
+
+        // setMediaSource updates the playlist before the new groups exist. Selecting now
+        // would stick an override on the previous episode and the next onTracksChanged
+        // would be ignored once the URL lock was taken.
+        if (!TracksBelongToCurrentSource(player))
+        {
+            ScheduleSubtitleRetry(slug, attempt, "wait media item");
+            return AndroidExoTrackOverridePolicy.SubtitleBind.Pending;
+        }
+
+        if (!TryFindTextTrack(player, slug, out var group, out var trackIndex) || group is null)
+        {
+            var tracks = player.CurrentTracks;
+            var waiting = tracks?.Groups is null || tracks.Groups.Size() == 0;
+            ScheduleSubtitleRetry(slug, attempt, waiting ? "wait tracks" : "no match");
+            return AndroidExoTrackOverridePolicy.SubtitleBind.Pending;
+        }
+
+        SelectTextTrack(player, group, trackIndex);
+        return AndroidExoTrackOverridePolicy.SubtitleBind.Applied;
+    }
+
+    private void ScheduleSubtitleRetry(string slug, int attempt, string reason)
+    {
+        if (attempt >= 5 || NativePlayer.Handler?.PlatformView is not Android.Views.View view)
+        {
+            NativeVideoDebug.Log("SelectTextTrack abort " + reason + " slug=" + slug);
             return;
         }
 
+        NativeVideoDebug.Log("SelectTextTrack retry " + reason + " attempt=" + attempt);
+        view.PostDelayed(() => TrySwitchSubtitleTrack(slug, attempt + 1), 250);
+    }
+
+    private bool TracksBelongToCurrentSource(IPlayer player)
+    {
+        var url = _playerService.Source?.Url;
+        if (string.IsNullOrEmpty(url))
+            return false;
+
+        if (!TryGetMediaItemUri(player.CurrentMediaItem, out var mediaUri))
+            return true;
+
+        return AndroidExoTrackOverridePolicy.MediaItemMatchesSource(mediaUri, url);
+    }
+
+    private bool TryFindTextTrack(IPlayer player, string slug, out Tracks.Group? group, out int trackIndex)
+    {
+        group = null;
+        trackIndex = 0;
         var tracks = player.CurrentTracks;
         if (tracks?.Groups is null || tracks.Groups.Size() == 0)
-        {
-            if (attempt < 5 && NativePlayer.Handler?.PlatformView is Android.Views.View platformView)
-            {
-                NativeVideoDebug.Log("SelectTextTrack retry wait tracks attempt=" + attempt);
-                platformView.PostDelayed(() => TrySwitchSubtitleTrack(slug, attempt + 1), 250);
-            }
-            else
-                NativeVideoDebug.Log("SelectTextTrack abort no tracks slug=" + slug);
-            return;
-        }
+            return false;
 
         // Each HLS #EXT-X-MEDIA:TYPE=SUBTITLES creates its own TrackGroup with 1 track.
         var textGroupIndex = 0;
@@ -2266,36 +2560,32 @@ public partial class BlazorPage
 
         for (var i = 0; i < tracks.Groups.Size(); i++)
         {
-            var group = (Tracks.Group)tracks.Groups.Get(i)!;
-            if (group.Type != C.TrackTypeText)
+            var candidate = (Tracks.Group)tracks.Groups.Get(i)!;
+            if (candidate.Type != C.TrackTypeText)
                 continue;
 
-            for (var j = 0; j < group.Length; j++)
+            for (var j = 0; j < candidate.Length; j++)
             {
-                var format = group.GetTrackFormat(j);
+                var format = candidate.GetTrackFormat(j);
                 if (format?.Label == slug || format?.Id == slug)
                 {
-                    SelectTextTrack(player, group, j);
-                    return;
+                    group = candidate;
+                    trackIndex = j;
+                    return true;
                 }
             }
 
             if (targetTextGroupOrder == textGroupIndex)
             {
-                SelectTextTrack(player, group, 0);
-                return;
+                group = candidate;
+                trackIndex = 0;
+                return true;
             }
 
             textGroupIndex++;
         }
 
-        if (attempt < 5 && NativePlayer.Handler?.PlatformView is Android.Views.View view)
-        {
-            NativeVideoDebug.Log("SelectTextTrack retry no match slug=" + slug + " attempt=" + attempt);
-            view.PostDelayed(() => TrySwitchSubtitleTrack(slug, attempt + 1), 250);
-        }
-        else
-            NativeVideoDebug.Log("SelectTextTrack miss slug=" + slug);
+        return false;
     }
 
     private static void TryDisableAndroidTextTrack(IPlayer player)
@@ -2415,28 +2705,181 @@ public partial class BlazorPage
     }
 
 
+    private void ScheduleAndroidSubtitleEnsure()
+    {
+        if (_androidSubtitleEnsureSeenGeneration == _androidSubtitleEnsureGeneration)
+            return;
+
+        _androidSubtitleEnsureSeenGeneration = _androidSubtitleEnsureGeneration;
+        EnsureAndroidTextTrackSelected("first-frame");
+
+        var generation = _androidSubtitleEnsureGeneration;
+        if (NativePlayer.Handler?.PlatformView is not Android.Views.View platformView)
+            return;
+
+        platformView.PostDelayed(
+            () =>
+            {
+                if (generation != _androidSubtitleEnsureGeneration)
+                    return;
+                EnsureAndroidTextTrackSelected("first-frame-delay");
+            },
+            500);
+    }
+
+    private void EnsureAndroidTextTrackSelected(string reason)
+    {
+        if (!_playerService.IsVisible || string.IsNullOrEmpty(_playerService.Source?.Url))
+            return;
+
+        if (_androidSubtitleWarmCts is not null)
+            return;
+
+        var url = _playerService.Source.Url;
+        var player = GetPlayer(NativePlayer);
+        if (player is null)
+            return;
+
+        if (TryGetMediaItemUri(player.CurrentMediaItem, out var mediaUri)
+            && !AndroidExoTrackOverridePolicy.MediaItemMatchesSource(mediaUri, url))
+            return;
+
+        if (IsDesiredTextTrackSelected(player))
+            return;
+
+        if (_androidSubtitleEnsureAttempts >= 2)
+            return;
+
+        _androidSubtitleEnsureAttempts++;
+        NativeVideoDebug.Log(
+            "TrackOverride ensure reason=" + reason + " attempt=" + _androidSubtitleEnsureAttempts);
+        _directTrackOverrideUrl = null;
+        _appliedTrackGroupSignature = null;
+        ApplySelectedTrackOverrides();
+    }
+
+    private bool IsDesiredTextTrackSelected(IPlayer player)
+    {
+        var selected = _playerService.SelectedSubtitleTrack;
+        if (selected is not { IsTextBased: true })
+        {
+            if (selected is not null)
+                return true;
+
+            return !AnyTextTrackSelected(player);
+        }
+
+        if (!TracksBelongToCurrentSource(player))
+            return false;
+
+        if (!TryFindTextTrack(player, "sub-" + selected.Index.ToString(System.Globalization.CultureInfo.InvariantCulture), out var group, out var trackIndex)
+            || group is null)
+            return false;
+
+        try
+        {
+            return group.IsTrackSelected(trackIndex);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool AnyTextTrackSelected(IPlayer player)
+    {
+        var tracks = player.CurrentTracks;
+        if (tracks?.Groups is null)
+            return false;
+
+        for (var i = 0; i < tracks.Groups.Size(); i++)
+        {
+            var group = (Tracks.Group)tracks.Groups.Get(i)!;
+            if (group.Type != C.TrackTypeText)
+                continue;
+
+            for (var j = 0; j < group.Length; j++)
+            {
+                if (group.IsTrackSelected(j))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string? BuildCurrentTrackGroupSignature(IPlayer? player)
+    {
+        var tracks = player?.CurrentTracks;
+        if (tracks?.Groups is null || tracks.Groups.Size() == 0)
+            return null;
+
+        var signature = "";
+        for (var i = 0; i < tracks.Groups.Size(); i++)
+        {
+            var group = (Tracks.Group)tracks.Groups.Get(i)!;
+            var hash = Java.Lang.JavaSystem.IdentityHashCode(group.MediaTrackGroup);
+            signature = string.Concat(
+                signature,
+                ((int)group.Type).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ":",
+                hash.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ";");
+        }
+
+        return signature;
+    }
+
     private void ApplySelectedTrackOverrides()
     {
         if (!_playerService.IsVisible || string.IsNullOrEmpty(_playerService.Source?.Url))
             return;
 
         var url = _playerService.Source.Url;
-        if (_directTrackOverrideUrl == url)
+        var player = GetPlayer(NativePlayer);
+        if (player is not null
+            && TryGetMediaItemUri(player.CurrentMediaItem, out var mediaUri)
+            && !AndroidExoTrackOverridePolicy.MediaItemMatchesSource(mediaUri, url))
+        {
+            _directTrackOverrideUrl = null;
+            _appliedTrackGroupSignature = null;
+            NativeVideoDebug.Log("TrackOverride wait media item");
             return;
+        }
+
+        var signature = BuildCurrentTrackGroupSignature(player);
+        if (!AndroidExoTrackOverridePolicy.ShouldApplyTrackOverrides(
+                _directTrackOverrideUrl,
+                _appliedTrackGroupSignature,
+                url,
+                signature))
+        {
+            if (string.IsNullOrEmpty(signature))
+            {
+                _directTrackOverrideUrl = null;
+                _appliedTrackGroupSignature = null;
+            }
+
+            return;
+        }
 
         if (_playerService.SelectedAudioTrack is { } audio)
             OnSwitchAudioTrack($"audio-{audio.Index}");
 
-        if (_playerService.SelectedSubtitleTrack is { IsTextBased: true } sub)
-            OnSwitchSubtitleTrack($"sub-{sub.Index}");
-        else if (_playerService.SelectedSubtitleTrack is null)
-            OnSwitchSubtitleTrack(null);
+        var subtitleBind = _playerService.SelectedSubtitleTrack switch
+        {
+            { IsTextBased: true } sub => BeginAndroidSubtitleSelection(
+                "sub-" + sub.Index.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            null => BeginAndroidSubtitleSelection(null),
+            _ => AndroidExoTrackOverridePolicy.SubtitleBind.Cleared
+        };
 
-        // Only lock after we actually had track groups to select against.
-        var player = GetPlayer(NativePlayer);
-        var tracks = player?.CurrentTracks;
-        if (tracks?.Groups is not null && tracks.Groups.Size() > 0)
-            _directTrackOverrideUrl = url;
+        if (!AndroidExoTrackOverridePolicy.ShouldRememberTrackOverride(subtitleBind))
+            return;
+
+        _directTrackOverrideUrl = url;
+        _appliedTrackGroupSignature = signature;
+        NativeVideoDebug.Log("TrackOverride bound " + subtitleBind);
     }
 
     private void ApplyDirectPlayTrackOverrides() => ApplySelectedTrackOverrides();

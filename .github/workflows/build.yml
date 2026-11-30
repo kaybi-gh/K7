@@ -131,8 +131,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nuget-
 
+      # Pin the workload set to the SDK in use. --skip-manifest-update falls back to the
+      # .NET 11 GA manifests on runner images without a VS-managed SDK, and those ask for
+      # the unpublished Microsoft.NETCore.App.Runtime.Mono.win-x64 pack (NU1102).
       - name: Install MAUI workload
-        run: dotnet workload install maui --skip-manifest-update
+        run: dotnet workload install maui --version $(dotnet --version)
 
       - name: Restore
         run: dotnet restore tests/Clients.MAUI.SmokeTests/Clients.MAUI.SmokeTests.csproj
@@ -147,13 +150,13 @@ jobs:
         run: >
           dotnet build tests/Clients.MAUI.SmokeTests/Clients.MAUI.SmokeTests.csproj
           --configuration Release
-          -f net10.0-windows10.0.19041.0
+          -f net11.0-windows10.0.19041.0
 
       - name: Test (maui smoke)
         run: >
           dotnet test tests/Clients.MAUI.SmokeTests/Clients.MAUI.SmokeTests.csproj
           --configuration Release
-          -f net10.0-windows10.0.19041.0
+          -f net11.0-windows10.0.19041.0
           --no-build
           --verbosity normal
 
@@ -164,7 +167,7 @@ jobs:
     if: |
       github.event_name != 'pull_request_target' ||
       contains(fromJson('["github-actions[bot]","dependabot[bot]"]'), github.event.pull_request.user.login)
-    runs-on: macos-15
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         name: Checkout code
@@ -176,32 +179,43 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Select matching Xcode
-        run: |
-          set -euo pipefail
-          echo "Installed Xcodes:"
-          ls -d /Applications/Xcode*.app
-          if ls -d /Applications/Xcode_26.0*.app >/dev/null 2>&1; then
-            target=$(ls -d /Applications/Xcode_26.0*.app | sort -V | tail -n 1)
-          else
-            echo "::warning::Xcode 26.0 not installed, using newest and updating workload"
-            target=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
-            echo "NEED_WORKLOAD_UPDATE=1" >> "$GITHUB_ENV"
-          fi
-          echo "Selecting ${target}"
-          sudo xcode-select -s "${target}/Contents/Developer"
-          xcodebuild -version
-
+      # Microsoft.Maui 11.0.10 only publishes net11.0-ios27.0 assemblies.
+      # The SDK still ships the preview.6 maui-ios manifest (iOS 26.5).
+      # --skip-manifest-update keeps that manifest, so the compile cannot see
+      # MauiUIApplicationDelegate or ConnectHandler(WKWebView).
+      # Install the workload set for this SDK, then select the Xcode it requires.
+      # The xcode-27 image defaults to 27.1 while the 27.2 workload requires 27.2.
       - name: Install MAUI iOS workload
         run: |
           set -euo pipefail
-          if [ "${NEED_WORKLOAD_UPDATE:-0}" = "1" ]; then
-            dotnet workload install maui-ios
-            dotnet workload update
-          else
-            dotnet workload install maui-ios --skip-manifest-update
-          fi
+          dotnet workload install maui-ios --version "$(dotnet --version)"
           dotnet workload list
+
+      - name: Select matching Xcode
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          sdk_ver=$(dotnet --version)
+          sdk_dir=$(dotnet --list-sdks | awk -v v="$sdk_ver" '$1 == v { gsub(/[\[\]]/, "", $2); print $2; exit }')
+          root=$(dirname "$sdk_dir")
+          props=$(find "$root/packs" -path '*/Microsoft.iOS.Sdk.net11.0_*/targets/Microsoft.iOS.Sdk.Versions.props' | sort | tail -n 1)
+          if [ -z "${props}" ]; then
+            echo "::error::iOS SDK props not found under ${root}/packs"
+            exit 1
+          fi
+          ver=$(sed -n 's/.*<RecommendedXcodeVersion>\([^<]*\)<\/RecommendedXcodeVersion>.*/\1/p' "$props" | head -n 1)
+          echo "Workload wants Xcode ${ver}"
+          echo "Installed Xcodes:"
+          ls -d /Applications/Xcode*.app
+          matches=(/Applications/Xcode_${ver}.app /Applications/Xcode_${ver}.*.app)
+          if [ ${#matches[@]} -eq 0 ]; then
+            echo "::error::Xcode ${ver} required by the iOS workload is not installed"
+            exit 1
+          fi
+          target=$(printf '%s\n' "${matches[@]}" | sort -V | tail -n 1)
+          echo "Selecting ${target}"
+          sudo xcode-select -s "${target}/Contents/Developer"
+          xcodebuild -version
 
       - name: Restore LibMan libraries
         working-directory: src/Clients/Shared/UI
@@ -215,11 +229,9 @@ jobs:
           set -euo pipefail
           dotnet build src/Clients/MAUI/K7.Clients.MAUI.csproj \
             -c Release \
-            -f net10.0-ios \
+            -f net11.0-ios \
             -p:K7PublishPlatform=ios \
             -p:RuntimeIdentifier=ios-arm64 \
-            -p:RunAOTCompilation=false \
-            -p:UseInterpreter=true \
             -p:MtouchLink=None \
             -p:MtouchExtraArgs='"-gcc_flags -Wl,-no_fixup_chains"' \
             -p:TreatWarningsAsErrors=false \
@@ -231,10 +243,10 @@ jobs:
       - name: Verify .app and classic fixups
         run: |
           set -euo pipefail
-          app=$(find src/Clients/MAUI/bin/Release/net10.0-ios -path '*/ios-arm64/*.app' -type d -print -quit)
+          app=$(find src/Clients/MAUI/bin/Release/net11.0-ios -path '*/ios-arm64/*.app' -type d -print -quit)
           if [ -z "${app}" ]; then
             echo "::error::No ios-arm64 .app bundle produced"
-            find src/Clients/MAUI/bin/Release/net10.0-ios -maxdepth 3 | head -n 100
+            find src/Clients/MAUI/bin/Release/net11.0-ios -maxdepth 3 | head -n 100
             exit 1
           fi
           echo "Found app bundle: ${app}"

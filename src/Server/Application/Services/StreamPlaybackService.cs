@@ -179,10 +179,17 @@ public sealed class StreamPlaybackService(
         GetHlsVideoStreamSegmentQuery query,
         CancellationToken cancellationToken = default)
     {
-        var quality = DisplayEncodeCap.ResolveJobQuality(
-            query.Quality,
-            activeStreamTracker.GetStreamInfo(query.StreamSessionId)?.StreamDecision);
-        query = query with { Quality = quality };
+        await accessGuard.EnsureAccessByIndexedFileAsync(query.Id, cancellationToken);
+
+        // Remux=1 is the ladder copy variant. A later encode rung must not rewrite it
+        // through the session display cap, or the original playlist would serve the transcode.
+        if (!query.Remux)
+        {
+            var quality = DisplayEncodeCap.ResolveJobQuality(
+                query.Quality,
+                activeStreamTracker.GetStreamInfo(query.StreamSessionId)?.StreamDecision);
+            query = query with { Quality = quality };
+        }
 
         if (query.Quality != "original")
         {
@@ -255,6 +262,8 @@ public sealed class StreamPlaybackService(
         GetHlsAudioStreamSegmentQuery query,
         CancellationToken cancellationToken = default)
     {
+        await accessGuard.EnsureAccessByIndexedFileAsync(query.Id, cancellationToken);
+
         var entity = await context.IndexedFiles.AsNoTracking().Include(x => x.FileMetadata)
             .FirstOrDefaultAsync(x => x.Id == query.Id, cancellationToken);
         Guard.Against.NotFound(query.Id, entity);
@@ -325,6 +334,16 @@ public sealed class StreamPlaybackService(
                 }
             }
         }
+        else if (IsVideoCopy(query))
+        {
+            var existing = activeStreamTracker.GetStreamInfo(query.StreamSessionId)?.StreamDecision;
+            if (existing is not null)
+            {
+                var released = StreamDecisionExtensions.ReleaseQualityDownscale(existing);
+                if (!ReferenceEquals(released, existing))
+                    activeStreamTracker.UpdateStreamDecision(query.StreamSessionId, released);
+            }
+        }
 
         if (query.SubtitleBurnInStreamIndex is not int burnInIndex || entity.FileMetadata is not VideoFileMetadata videoMetadata)
             return videoCodec;
@@ -345,6 +364,11 @@ public sealed class StreamPlaybackService(
             StreamDecisionExtensions.ApplySubtitleBurnIn(existingDecision, burnInTrack));
         return videoCodec;
     }
+
+    private static bool IsVideoCopy(GetHlsVideoStreamSegmentQuery query) =>
+        query.Quality == "original"
+        && (query.Remux
+            || (string.IsNullOrEmpty(query.TranscodingVideoCodec) && !query.SubtitleBurnInStreamIndex.HasValue));
 
     private async Task<HttpContentResult> GetSegmentResultAsync(
         string segmentPath,
@@ -369,6 +393,7 @@ public sealed class StreamPlaybackService(
         }
 
         var snapshot = new HlsSegmentSnapshot();
+        var wait = System.Diagnostics.Stopwatch.StartNew();
         var generationFailure = await HlsSegmentFileWaiter.WaitUntilAvailableAsync(
             segmentPath,
             job,
@@ -376,6 +401,7 @@ public sealed class StreamPlaybackService(
             cancellationToken,
             maxTotalSeconds: segmentNumber == -1 ? 90 : 180,
             snapshot: snapshot);
+        var waitMs = wait.ElapsedMilliseconds;
         if (generationFailure is not null)
         {
             logger.LogError(
@@ -385,10 +411,10 @@ public sealed class StreamPlaybackService(
                 job.JobId,
                 job.IsFfmpegRunning,
                 HlsSegmentFileWaiter.DescribeUnreadiness(segmentPath));
-            return new TextHttpContentResult(
+            return WithSegmentHints(new TextHttpContentResult(
                 $"Transcoding failed: {generationFailure.Message}",
                 "text/plain",
-                503);
+                503), waitMs);
         }
 
         // The wait above already read and validated the segment; re-read only if it did not.
@@ -404,10 +430,10 @@ public sealed class StreamPlaybackService(
                     job.JobId,
                     segmentPath,
                     HlsSegmentFileWaiter.DescribeUnreadiness(segmentPath));
-                return new TextHttpContentResult(
+                return WithSegmentHints(new TextHttpContentResult(
                     "Transcoding failed: segment file is incomplete or corrupt.",
                     "text/plain",
-                    503);
+                    503), waitMs);
             }
 
             segmentBytes = rereadBytes;
@@ -484,7 +510,20 @@ public sealed class StreamPlaybackService(
 
         // Serve a snapshot - never stream a live ffmpeg output file (partial init.m4s
         // parses as ISO BMFF garbage; ExoPlayer reports "Top bit not zero").
-        return new BytesHttpContentResult(segmentBytes, contentType);
+        return WithSegmentHints(new BytesHttpContentResult(segmentBytes, contentType), waitMs);
+    }
+
+    private HttpContentResult WithSegmentHints(HttpContentResult result, long waitMs)
+    {
+        var hints = HlsPlaybackHints.ForSegment(
+            waitMs > int.MaxValue ? int.MaxValue : (int)waitMs,
+            transcodeJobManager.CountRunningVideoEncodes());
+        return result switch
+        {
+            BytesHttpContentResult bytes => bytes with { Headers = hints },
+            TextHttpContentResult text => text with { Headers = hints },
+            _ => result
+        };
     }
 
     private async Task<bool> ShouldDemoteOpenGopCraOnServeAsync(

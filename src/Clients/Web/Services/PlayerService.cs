@@ -2,6 +2,7 @@ using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
+using K7.Clients.Shared.Services;
 using K7.Server.Domain.Enums;
 using K7.Shared;
 using K7.Shared.Dtos;
@@ -14,7 +15,9 @@ namespace K7.Clients.Web.Services;
 public class PlayerService(
     IStreamUriService streamUriService,
     IDeviceStorageService deviceStorageService,
-    IUserPreferencesService userPreferencesService) : IPlayerService
+    IUserPreferencesService userPreferencesService,
+    IConnectivityService connectivityService,
+    IFeatureAccessService featureAccessService) : IPlayerService
 {
     public event Func<Task>? PlayRequested;
     public event Func<Task>? PauseRequested;
@@ -48,6 +51,7 @@ public class PlayerService(
     public event Action<SubtitleFileTrackDto?>? SubtitleTrackChanged;
     public event Action? SubtitleTracksChanged;
     public event Action<VideoQualityOption?>? QualityChanged;
+    public event Action<VideoQualityOption?>? RenditionLockRequested;
     public event Action<AspectRatioMode>? AspectRatioModeChanged;
 
     public event Action? BackPressed;
@@ -182,6 +186,10 @@ public class PlayerService(
         PlayerUxSettingsChanged?.Invoke();
     }
 
+    private bool? _transcodeAllowed;
+
+    public void SetTranscodeAllowed(bool allowed) => _transcodeAllowed = allowed;
+
     public void SetSkipBackSeconds(int seconds)
     {
         _skipBackSeconds = Math.Max(1, seconds);
@@ -217,6 +225,11 @@ public class PlayerService(
     /// Base manifest URL (without Quality param) used to rebuild the source when switching quality.
     /// </summary>
     private string? _baseManifestUrl;
+    private bool _hlsLadderReady;
+
+    public bool HlsLadderReady => _hlsLadderReady;
+
+    public void NotifyHlsLadder(int variantCount) => _hlsLadderReady = variantCount > 1;
     private int _playGeneration;
     private CancellationTokenSource? _playCts;
     private int _playbackStartRecoveryAttempts;
@@ -228,6 +241,10 @@ public class PlayerService(
 
     private string? _originalLanguage;
 
+    // Embedded PGS is drawn in the browser from the .sup sidecar, share pages included.
+    // Federated files have no sidecar route: the server still burns those in.
+    private bool _clientRendersPgs;
+
     public async Task PlayIndexedFileAsync(Guid indexedFileId, IEnumerable<AudioFileTrackDto> audioTracks, IEnumerable<SubtitleFileTrackDto>? subtitleTracks = null, int? audioTrackIndex = null, int? subtitleTrackIndex = null, VideoResolutionIdentifier? videoResolution = null, string? thumbnailsUrl = null, Guid? mediaId = null, string? title = null, string? coverUrl = null, double? startPosition = null, IReadOnlyList<ChapterMarkerDto>? chapters = null, double? durationSeconds = null, Guid? libraryId = null, string? filePath = null, string? originalLanguage = null, CancellationToken cancellationToken = default)
     {
         var generation = Interlocked.Increment(ref _playGeneration);
@@ -238,6 +255,7 @@ public class PlayerService(
 
         _originalLanguage = originalLanguage;
         _currentIndexedFileId = indexedFileId;
+        _clientRendersPgs = true;
         _playbackStartRecoveryAttempts = 0;
         _remuxReloadsDone = 0;
         _lastRemuxRetryUtc = DateTime.MinValue;
@@ -253,8 +271,7 @@ public class PlayerService(
         _availableQualities = videoResolution is not null
             ? VideoQualityOption.BuildOptionsForResolution(videoResolution.Value).ToList()
             : [];
-        SelectedQuality = _availableQualities.FirstOrDefault(q => q.IsOriginal)
-            ?? _availableQualities.FirstOrDefault();
+        SelectedQuality = await SelectInitialQualityAsync(_availableQualities, playToken);
 
         Source = new PlayerSource();
 
@@ -296,7 +313,10 @@ public class PlayerService(
             SelectedAudioTrack = selectedAudio;
             SelectedSubtitleTrack = selectedSubtitle;
 
-            _baseManifestUrl = session.Source.Uri.OriginalString;
+            _hlsLadderReady = false;
+            _baseManifestUrl = HlsManifestUrl.WithLadderIfHls(
+                BuildManifestUrlWithQuality(session.Source.Uri.OriginalString, SelectedQuality),
+                session.Source.MimeType);
 
             var resolvedChapters = chapters ?? session.Chapters;
             Source = new PlayerSource
@@ -344,6 +364,7 @@ public class PlayerService(
 
         _originalLanguage = originalLanguage;
         _currentIndexedFileId = null;
+        _clientRendersPgs = false;
         _playbackStartRecoveryAttempts = 0;
         _remuxReloadsDone = 0;
         _lastRemuxRetryUtc = DateTime.MinValue;
@@ -361,8 +382,7 @@ public class PlayerService(
         _availableQualities = videoResolution is not null
             ? VideoQualityOption.BuildOptionsForResolution(videoResolution.Value).ToList()
             : [];
-        SelectedQuality = _availableQualities.FirstOrDefault(q => q.IsOriginal)
-            ?? _availableQualities.FirstOrDefault();
+        SelectedQuality = await SelectInitialQualityAsync(_availableQualities, playToken);
 
         Source = new PlayerSource();
 
@@ -403,7 +423,10 @@ public class PlayerService(
             SelectedAudioTrack = selectedAudio;
             SelectedSubtitleTrack = selectedSubtitle;
 
-            _baseManifestUrl = session.Source.Uri.OriginalString;
+            _hlsLadderReady = false;
+            _baseManifestUrl = HlsManifestUrl.WithLadderIfHls(
+                BuildManifestUrlWithQuality(session.Source.Uri.OriginalString, SelectedQuality),
+                session.Source.MimeType);
 
             Source = new PlayerSource
             {
@@ -466,35 +489,12 @@ public class PlayerService(
             return Task.CompletedTask;
         }
 
-        // Demuxed HLS: reload master with DefaultAudioTrackIndex. Do not also call
-        // switchAudioTrack (VHS label match is unreliable, especially over federation).
-        var seekTime = CaptureResumeTime();
-        var newUrl = BuildManifestUrlWithAudioTrack(_baseManifestUrl, matched.Index);
-        newUrl = BuildManifestUrlWithQuality(newUrl, SelectedQuality);
-        newUrl = BuildManifestUrlWithSubtitleSettings(newUrl, SelectedSubtitleTrack);
-        _baseManifestUrl = newUrl;
-
-        var current = Source;
-        if (current is null)
-            return Task.CompletedTask;
-
-        Source = new PlayerSource
-        {
-            MediaId = current.MediaId,
-            StreamSessionId = current.StreamSessionId,
-            IndexedFileId = current.IndexedFileId,
-            OriginalLanguage = current.OriginalLanguage ?? _originalLanguage,
-            Url = BuildManifestUrlWithStartPosition(newUrl, seekTime),
-            MimeType = current.MimeType ?? "application/vnd.apple.mpegurl",
-            ThumbnailsUrl = current.ThumbnailsUrl,
-            Chapters = current.Chapters,
-            Title = current.Title,
-            CoverUrl = current.CoverUrl,
-            PendingSeekTime = seekTime > 0 ? seekTime : null
-        };
-        Source.CopyVideoTimingFrom(current);
-        Source.ApplyStreamDecision(current.StreamDecision, SelectedQuality?.IsOriginal ?? true);
-
+        // Every AUDIO rendition is already in the master. hls.js switches with
+        // audioTrack and keeps the video buffer. Replacing the source blacks the picture.
+        _baseManifestUrl = BuildManifestUrlWithAudioTrack(_baseManifestUrl, matched.Index);
+        _baseManifestUrl = BuildManifestUrlWithQuality(_baseManifestUrl, SelectedQuality);
+        _baseManifestUrl = BuildManifestUrlWithSubtitleSettings(_baseManifestUrl, SelectedSubtitleTrack);
+        SwitchAudioTrackRequested?.Invoke($"audio-{matched.Index}");
         return Task.CompletedTask;
     }
 
@@ -567,16 +567,13 @@ public class PlayerService(
     }
 
     /// <summary>
-    /// Switches the video quality by rebuilding the manifest URL with the requested quality param.
-    /// The player source changes, causing Video.js to reload the stream at the new resolution.
+    /// Switches quality inside the current multi-variant master when the player
+    /// already has every rung. The source is rebuilt only when that lock is unavailable.
     /// </summary>
     public Task ChangeQualityAsync(VideoQualityOption? quality, CancellationToken cancellationToken = default)
     {
         if (_baseManifestUrl is null)
             return Task.CompletedTask;
-
-        SelectedQuality = quality;
-        QualityChanged?.Invoke(quality);
 
         if (quality is { IsOriginal: false }
             && !StreamingSourceKind.IsHls(Source?.MimeType, _baseManifestUrl)
@@ -585,11 +582,19 @@ public class PlayerService(
             return Task.CompletedTask;
         }
 
+        if (TryLockRendition(quality))
+            return Task.CompletedTask;
+
+        SelectedQuality = quality;
+        QualityChanged?.Invoke(quality);
+
         var seekTime = CaptureResumeTime();
         var current = Source;
         if (current is null)
             return Task.CompletedTask;
-        var newUrl = BuildManifestUrlWithQuality(_baseManifestUrl, quality);
+        var newUrl = HlsManifestUrl.WithLadderIfHls(
+            BuildManifestUrlWithQuality(_baseManifestUrl, quality),
+            "application/vnd.apple.mpegurl");
         newUrl = BuildManifestUrlWithSubtitleSettings(newUrl, SelectedSubtitleTrack);
         if (SelectedAudioTrack is not null)
             newUrl = BuildManifestUrlWithAudioTrack(newUrl, SelectedAudioTrack.Index);
@@ -671,6 +676,25 @@ public class PlayerService(
         AspectRatioModeChangeRequested?.Invoke(mode);
     }
 
+    private bool TryLockRendition(VideoQualityOption? quality)
+    {
+        if (!_hlsLadderReady
+            || _baseManifestUrl is null
+            || !HlsManifestUrl.HasLadderAll(_baseManifestUrl)
+            || !StreamingSourceKind.IsHls(Source?.MimeType, _baseManifestUrl))
+        {
+            return false;
+        }
+
+        SelectedQuality = quality;
+        _baseManifestUrl = HlsManifestUrl.WithLadderIfHls(
+            BuildManifestUrlWithQuality(_baseManifestUrl, quality),
+            Source?.MimeType);
+        QualityChanged?.Invoke(quality);
+        RenditionLockRequested?.Invoke(quality);
+        return true;
+    }
+
     private double CaptureResumeTime()
     {
         if (CurrentTime > 1)
@@ -693,7 +717,7 @@ public class PlayerService(
             return false;
         }
 
-        _baseManifestUrl = hlsUrl;
+        _baseManifestUrl = HlsManifestUrl.WithLadderIfHls(hlsUrl, "application/vnd.apple.mpegurl");
         if (Source is not null)
             Source.MimeType = "application/vnd.apple.mpegurl";
         return true;
@@ -706,8 +730,14 @@ public class PlayerService(
         if (IsSubtitleBurnInActive())
             return true;
 
+        if (RendersOnClient(track))
+            return false;
+
         return track is { IsTextBased: false };
     }
+
+    private bool RendersOnClient(SubtitleFileTrackDto? track) =>
+        _clientRendersPgs && ClientBitmapSubtitles.IsPgs(track);
 
     private bool IsSubtitleBurnInActive() =>
         Source?.Url?.Contains("SubtitleBurnInStreamIndex=", StringComparison.OrdinalIgnoreCase) == true
@@ -715,15 +745,16 @@ public class PlayerService(
 
     /// <summary>
     /// Appends or replaces subtitle query parameters on the manifest URL.
-    /// Text tracks use HLS sidecar subtitles; bitmap tracks (PGS) use server-side burn-in.
+    /// Text tracks use HLS sidecar subtitles; PGS is drawn by the player from the .sup
+    /// sidecar; other bitmap tracks use server-side burn-in.
     /// </summary>
-    private static string BuildManifestUrlWithSubtitleSettings(string baseUrl, SubtitleFileTrackDto? track)
+    private string BuildManifestUrlWithSubtitleSettings(string baseUrl, SubtitleFileTrackDto? track)
     {
         var url = baseUrl;
         url = System.Text.RegularExpressions.Regex.Replace(url, @"[&?]DefaultSubtitleTrackIndex=[^&]*", "");
         url = System.Text.RegularExpressions.Regex.Replace(url, @"[&?]SubtitleBurnInStreamIndex=[^&]*", "");
 
-        if (track is null)
+        if (track is null || RendersOnClient(track))
             return url;
 
         var separator = url.Contains('?') ? "&" : "?";
@@ -731,6 +762,51 @@ public class PlayerService(
             return $"{url}{separator}DefaultSubtitleTrackIndex={track.Index}";
 
         return $"{url}{separator}SubtitleBurnInStreamIndex={track.Index}";
+    }
+
+    private async Task<VideoPlayerSettingsDto?> SettingsForPlaybackAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var settings = await userPreferencesService.GetEffectiveVideoPlayerSettingsAsync(cancellationToken);
+            if (settings is not null)
+                _videoPlayerUxSettings = settings;
+        }
+        catch (Exception)
+        {
+        }
+
+        return _videoPlayerUxSettings;
+    }
+
+    private async Task<bool> CanTranscodeAsync()
+    {
+        // A value pushed by the signed-in circuit wins. Asking from a new scope on
+        // web sees an anonymous user and would ignore the saved quality.
+        if (_transcodeAllowed is bool known)
+            return known;
+
+        try
+        {
+            return await featureAccessService.HasCapabilityAsync(Capability.CanTranscode);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private async Task<VideoQualityOption?> SelectInitialQualityAsync(
+        IReadOnlyList<VideoQualityOption> options,
+        CancellationToken cancellationToken)
+    {
+        var settings = await SettingsForPlaybackAsync(cancellationToken);
+        var canTranscode = await CanTranscodeAsync();
+        var preference = PlaybackQualitySelector.Effective(
+            settings,
+            connectivityService.IsCellular,
+            canTranscode);
+        return PlaybackQualitySelector.Select(options, preference);
     }
 
     private static string BuildManifestUrlWithAudioTrack(string baseUrl, int audioTrackIndex)
@@ -747,7 +823,7 @@ public class PlayerService(
     private static string BuildManifestUrlWithQuality(string baseUrl, VideoQualityOption? quality)
     {
         var url = baseUrl;
-        var qualityValue = quality is null || quality.IsOriginal ? (string?)null : quality.Label;
+        var qualityValue = quality is null || quality.IsOriginal || quality.IsAuto ? (string?)null : quality.Label;
 
         // Strip existing Quality param
         url = System.Text.RegularExpressions.Regex.Replace(url, @"[&?]Quality=[^&]*", "");
@@ -892,7 +968,7 @@ public class PlayerService(
 
             if (SelectedQuality?.IsOriginal != false)
             {
-                var fallbackQuality = _availableQualities.FirstOrDefault(q => !q.IsOriginal)
+                var fallbackQuality = _availableQualities.FirstOrDefault(q => !q.IsOriginal && !q.IsAuto)
                     ?? EnsureFallbackTranscodedQuality();
                 await ChangeQualityAsync(fallbackQuality, cancellationToken);
                 return true;
@@ -925,7 +1001,7 @@ public class PlayerService(
         if (SelectedQuality is null || SelectedQuality.IsOriginal)
             return null;
 
-        var transcodedQualities = _availableQualities.Where(q => !q.IsOriginal).ToList();
+        var transcodedQualities = _availableQualities.Where(q => !q.IsOriginal && !q.IsAuto).ToList();
         var currentIndex = transcodedQualities.FindIndex(q => q.Height == SelectedQuality.Height);
         if (currentIndex < 0 || currentIndex >= transcodedQualities.Count - 1)
             return null;

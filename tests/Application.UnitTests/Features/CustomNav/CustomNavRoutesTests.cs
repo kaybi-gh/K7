@@ -61,6 +61,8 @@ public class CustomNavRoutesTests
     {
         CustomNavRoutes.TryNormalize("/settings/home", out var normalized).Should().BeTrue();
         normalized.Should().Be("/settings/home-layout");
+        CustomNavRoutes.TryNormalize("/settings/report", out var report).Should().BeTrue();
+        report.Should().Be("/settings/device");
     }
 
     [Test]

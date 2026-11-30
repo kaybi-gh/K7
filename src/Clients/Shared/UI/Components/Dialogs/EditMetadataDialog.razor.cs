@@ -464,7 +464,6 @@ public partial class EditMetadataDialog : IDisposable
             _lockedFields.RemoveWhere(field => field.StartsWith("Pictures:", StringComparison.Ordinal));
         }
 
-        StateHasChanged();
         await SaveLockedFieldsAsync();
     }
 
@@ -607,7 +606,6 @@ public partial class EditMetadataDialog : IDisposable
         _providerImages = null;
         ClearProviderImageDisplayData();
         _importingProviderImageUrl = null;
-        StateHasChanged();
 
         try
         {
@@ -632,7 +630,6 @@ public partial class EditMetadataDialog : IDisposable
         finally
         {
             _isLoadingProviderImages = false;
-            StateHasChanged();
         }
     }
 
@@ -759,7 +756,6 @@ public partial class EditMetadataDialog : IDisposable
             return;
 
         _isGeneratingStillFromSource = true;
-        StateHasChanged();
 
         try
         {
@@ -774,7 +770,6 @@ public partial class EditMetadataDialog : IDisposable
         finally
         {
             _isGeneratingStillFromSource = false;
-            StateHasChanged();
         }
     }
 
@@ -805,7 +800,6 @@ public partial class EditMetadataDialog : IDisposable
     private async Task Submit()
     {
         _isSubmitting = true;
-        StateHasChanged();
 
         try
         {
@@ -827,7 +821,6 @@ public partial class EditMetadataDialog : IDisposable
         finally
         {
             _isSubmitting = false;
-            StateHasChanged();
         }
     }
 

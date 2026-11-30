@@ -5,6 +5,7 @@ using AndroidX.Media3.ExoPlayer;
 using AndroidX.Media3.ExoPlayer.Hls;
 using AndroidX.Media3.ExoPlayer.MediaCodec;
 using AndroidX.Media3.ExoPlayer.Source;
+using AndroidX.Media3.ExoPlayer.TrackSelection;
 using AndroidX.Media3.ExoPlayer.Upstream;
 using AndroidX.Media3.UI;
 using CommunityToolkit.Maui.Views;
@@ -16,8 +17,9 @@ namespace K7.Clients.MAUI.Platforms.Android;
 
 /// <summary>
 /// HLS MediaSource tuning on the CommunityToolkit MediaElement ExoPlayer: text-track retries
-/// when the server returns 503 while VTT extract runs. On Android TV, also installs a tuned
-/// ExoPlayer (decoder fallback, extension renderers ON, audio offload).
+/// when the server returns 503 while VTT extract runs. Video playback installs an ExoPlayer
+/// whose selector switches an HLS rung on the next segment. On Android TV that player also
+/// uses decoder fallback, extension renderers ON, and audio offload.
 /// MediaManager is pointed at that player for Play/Pause but is not an IPlayerListener.
 /// HDMI tunneling stays off. Dolby Vision Profile 8 can use HEVC/HDR10 instead of
 /// <c>video/dolby-vision</c> (device setting, TV default).
@@ -27,9 +29,13 @@ internal static class AndroidExoHlsTuning
     private const int TextTrackMinRetries = 12;
     private const int Text503MaxBackoffMs = 15_000;
     // Bump tag when TV player policy changes so an old PlayerView is replaced.
-    private const string TunedPlayerTagPrefix = "k7-tv-hw-player-hostexo-buf";
+    private const string TunedPlayerTagPrefix = "k7-tv-hw-player-hostexo-buf-defer";
+    private const string PhoneRenditionPlayerTag = "k7-phone-rendition";
 
     private static readonly K7LoadErrorHandlingPolicy SharedLoadErrorPolicy = new();
+
+    private static bool _chromeParked;
+    private static PlayerView? _chromeGuardedView;
 
     /// <summary>
     /// Android TV (and Amlogic boxes that report a phone/tablet idiom): tuned
@@ -45,38 +51,37 @@ internal static class AndroidExoHlsTuning
 
         var manufacturer = global::Android.OS.Build.Manufacturer ?? "";
         var model = global::Android.OS.Build.Model ?? "";
-        if (!AndroidExoPlaybackPolicy.ShouldInstallTunedExoPlayer(
-                IsAndroidTelevision(),
-                manufacturer,
-                model))
-        {
-            return playerView.Player as IExoPlayer;
-        }
-
-        if (playerView.Tag?.ToString() == CurrentTunedPlayerTag(manufacturer, model)
-            && playerView.Player is IExoPlayer already)
-        {
+        var tuned = AndroidExoPlaybackPolicy.ShouldInstallTunedExoPlayer(
+            IsAndroidTelevision(),
+            manufacturer,
+            model);
+        var tunedTag = tuned ? CurrentTunedPlayerTag(manufacturer, model) : PhoneRenditionPlayerTag;
+        if (playerView.Tag?.ToString() == tunedTag && playerView.Player is IExoPlayer already)
             return already;
-        }
 
         try
         {
             var context = playerView.Context;
-            var bufferSize = ResolveBufferSize(manufacturer, model);
-            var dvMode = ResolveDolbyVisionDecodeMode(manufacturer, model);
-            var tunedTag = CurrentTunedPlayerTag(manufacturer, model);
-            var renderers = new DefaultRenderersFactory(context)!
-                .SetEnableDecoderFallback(true)!
-                .SetExtensionRendererMode(DefaultRenderersFactory.ExtensionRendererModeOn)!;
-            if (AndroidExoPlaybackPolicy.ShouldPreferHevcDecoderForDolbyVision(dvMode))
-                renderers = renderers.SetMediaCodecSelector(new PreferHevcForDolbyVisionSelector())!;
-
+            var selector = new DefaultTrackSelector(context, K7HlsRenditionDirector.Factory)!;
 #pragma warning disable CS0618
-            var exoBuilder = new ExoPlayerBuilder(context)!
-                .SetRenderersFactory(renderers)!
-                .SetWakeMode(C.WakeModeLocal)!
-                .SetHandleAudioBecomingNoisy(true)!;
-            TrySetLoadControl(exoBuilder, bufferSize);
+            var exoBuilder = new ExoPlayerBuilder(context)!.SetTrackSelector(selector)!;
+            if (tuned)
+            {
+                var bufferSize = ResolveBufferSize(manufacturer, model);
+                var dvMode = ResolveDolbyVisionDecodeMode(manufacturer, model);
+                var renderers = new DefaultRenderersFactory(context)!
+                    .SetEnableDecoderFallback(true)!
+                    .SetExtensionRendererMode(DefaultRenderersFactory.ExtensionRendererModeOn)!;
+                if (AndroidExoPlaybackPolicy.ShouldPreferHevcDecoderForDolbyVision(dvMode))
+                    renderers = renderers.SetMediaCodecSelector(new PreferHevcForDolbyVisionSelector())!;
+
+                exoBuilder = exoBuilder
+                    .SetRenderersFactory(renderers)!
+                    .SetWakeMode(C.WakeModeLocal)!
+                    .SetHandleAudioBecomingNoisy(true)!;
+                TrySetLoadControl(exoBuilder, bufferSize);
+            }
+
             var exo = exoBuilder.Build()!;
 #pragma warning restore CS0618
 
@@ -109,8 +114,11 @@ internal static class AndroidExoHlsTuning
             // thread and invalidate PlayerView; a TV Exo host must not do that.
             TryBindMediaManagerPlayerWithoutListener(mediaElement, old, exo);
 
+            // Set these before Player= so an idle player cannot paint the play placeholder.
+            HidePlayerViewIdleChrome(playerView);
             playerView.Player = exo;
             playerView.Tag = new Java.Lang.String(tunedTag);
+            HidePlayerViewIdleChrome(playerView);
 
             try
             {
@@ -410,6 +418,7 @@ internal static class AndroidExoHlsTuning
         if (playerView is null)
             return;
 
+        _chromeParked = false;
         HidePlayerViewIdleChrome(playerView);
         try
         {
@@ -435,6 +444,7 @@ internal static class AndroidExoHlsTuning
         if (playerView is null)
             return;
 
+        _chromeParked = false;
         try
         {
             playerView.Visibility = global::Android.Views.ViewStates.Visible;
@@ -490,6 +500,7 @@ internal static class AndroidExoHlsTuning
         if (playerView is null)
             return;
 
+        _chromeParked = true;
         SetKeepContentOnPlayerReset(playerView, keep: false);
 
         try
@@ -535,6 +546,7 @@ internal static class AndroidExoHlsTuning
         if (playerView is null)
             return;
 
+        _chromeParked = true;
         HidePlayerViewIdleChrome(playerView);
 
         try
@@ -554,26 +566,79 @@ internal static class AndroidExoHlsTuning
         try
         {
             playerView.UseController = false;
-        }
-        catch
-        {
-        }
-
-        try
-        {
+            playerView.ControllerAutoShow = false;
+            playerView.HideController();
+            // setUseArtwork(false) maps to artwork mode FIT and is what shows the placeholder.
+            playerView.ArtworkDisplayMode = 0;
             playerView.DefaultArtwork = null;
         }
         catch
         {
         }
 
-        TrySetBooleanProperty(playerView, "UseArtwork", false);
-        TrySetIntProperty(playerView, "ArtworkDisplayMode", 0);
         TryInvokeJavaInt(playerView, "setArtworkDisplayMode", 0);
         TryInvokeJavaInt(playerView, "setShowBuffering", 0);
         TryDisablePlayerViewErrorMessage(playerView);
         TryHidePlayerViewById(playerView, "exo_artwork");
+        TryHidePlayerViewById(playerView, "exo_image");
+        TryHidePlayerViewById(playerView, "exo_buffering");
         TryHidePlayerViewById(playerView, "exo_error_message");
+        try
+        {
+            EnsureParkedChromeGuard(playerView);
+        }
+        catch
+        {
+        }
+    }
+
+    private static void ForceParkedChrome(PlayerView playerView)
+    {
+        HidePlayerViewIdleChrome(playerView);
+        FlattenPlayerViewForHardwareOverlay(playerView);
+
+        if (playerView.Visibility != global::Android.Views.ViewStates.Gone)
+            playerView.Visibility = global::Android.Views.ViewStates.Gone;
+
+        if (playerView.VideoSurfaceView is global::Android.Views.View surface
+            && surface.Visibility != global::Android.Views.ViewStates.Gone)
+            surface.Visibility = global::Android.Views.ViewStates.Gone;
+    }
+
+    private static void EnsureParkedChromeGuard(PlayerView playerView)
+    {
+        if (ReferenceEquals(_chromeGuardedView, playerView))
+            return;
+
+        var observer = playerView.ViewTreeObserver;
+        if (observer is null || !observer.IsAlive)
+            return;
+
+        observer.AddOnPreDrawListener(new ParkedChromeGuard(playerView));
+        _chromeGuardedView = playerView;
+    }
+
+    private sealed class ParkedChromeGuard : Java.Lang.Object, global::Android.Views.ViewTreeObserver.IOnPreDrawListener
+    {
+        private readonly PlayerView _playerView;
+
+        public ParkedChromeGuard(PlayerView playerView) => _playerView = playerView;
+
+        public bool OnPreDraw()
+        {
+            if (!_chromeParked)
+                return true;
+
+            try
+            {
+                ForceParkedChrome(_playerView);
+            }
+            catch
+            {
+            }
+
+            return true;
+        }
     }
 
     /// <summary>
@@ -873,32 +938,6 @@ internal static class AndroidExoHlsTuning
         }
 
         return false;
-    }
-
-    private static void TrySetBooleanProperty(object target, string name, bool value)
-    {
-        try
-        {
-            var prop = target.GetType().GetProperty(name);
-            if (prop is not null && prop.CanWrite)
-                prop.SetValue(target, value);
-        }
-        catch
-        {
-        }
-    }
-
-    private static void TrySetIntProperty(object target, string name, int value)
-    {
-        try
-        {
-            var prop = target.GetType().GetProperty(name);
-            if (prop is not null && prop.CanWrite)
-                prop.SetValue(target, value);
-        }
-        catch
-        {
-        }
     }
 
     private static void TryInvokeJavaInt(Java.Lang.Object target, string methodName, int value)

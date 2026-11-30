@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 
 namespace K7.Clients.Shared.UI.Components;
@@ -56,9 +56,6 @@ public partial class K7Slider<TValue>
             return;
 
         _currentValue = val;
-        if (FormatValue is not null)
-            StateHasChanged();
-
         if (Immediate)
             await ValueChanged.InvokeAsync(val);
     }

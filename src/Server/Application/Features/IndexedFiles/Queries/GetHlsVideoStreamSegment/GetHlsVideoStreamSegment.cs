@@ -37,7 +37,8 @@ public record GetHlsVideoStreamSegmentQuery(
     int SegmentNumber,
     Guid StreamSessionId,
     string? TranscodingVideoCodec = null,
-    int? SubtitleBurnInStreamIndex = null) : IRequest<HttpContentResult>;
+    int? SubtitleBurnInStreamIndex = null,
+    bool Remux = false) : IRequest<HttpContentResult>;
 
 public class GetHlsVideoStreamSegmentQueryHandler(
     IStreamPlaybackService streamPlaybackService)

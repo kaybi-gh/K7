@@ -32,6 +32,7 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
     private readonly ISyncPlayService _syncPlay;
     private readonly ISharedProfileSessionService _sharedProfiles;
     private readonly IConnectivityService _connectivity;
+    private readonly IUserRatingSync _ratings;
     private readonly ILogger<MusicSessionPersistenceService> _logger;
 
     private string? _scopeKey;
@@ -57,6 +58,7 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
         ISyncPlayService syncPlay,
         ISharedProfileSessionService sharedProfiles,
         IConnectivityService connectivity,
+        IUserRatingSync ratings,
         ILogger<MusicSessionPersistenceService> logger)
     {
         _audio = audio;
@@ -71,7 +73,9 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
         _syncPlay = syncPlay;
         _sharedProfiles = sharedProfiles;
         _connectivity = connectivity;
+        _ratings = ratings;
         _logger = logger;
+        _sharedProfiles.ActiveGroupChanged += OnActiveGroupChanged;
         _audio.QueueChanged += OnQueueChanged;
         _audio.PlaybackStateChanged += OnPlaybackStateChanged;
         _audio.CurrentTimeChanged += OnTimeChanged;
@@ -82,37 +86,51 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
     public async Task BindAndRestoreAsync(string identityUserId, CancellationToken cancellationToken = default)
     {
         var version = ++_bindVersion;
-        if (_boundUser is not null && _boundUser != identityUserId)
+        var scopeKey = ScopeKey(identityUserId, _sharedProfiles.ActiveGroupId);
+        var userChanged = _boundUser is not null
+            && !string.Equals(_boundUser, identityUserId, StringComparison.Ordinal);
+        var profileChanged = _boundUser is not null
+            && !string.Equals(_scopeKey, scopeKey, StringComparison.Ordinal);
+        var switching = userChanged || profileChanged;
+
+        if (switching)
+        {
             await ResetForUserSwitchAsync();
+            if (version != _bindVersion)
+                return;
 
-        var profile = _sharedProfiles.ActiveGroupId;
-        _scopeKey = profile is Guid profileId
-            ? $"{identityUserId}.{profileId:D}"
-            : $"{identityUserId}.none";
+            // Notes are per account. Drop the previous overlay before the new queue is shown.
+            if (userChanged)
+                _ratings.Clear();
+        }
 
+        _scopeKey = scopeKey;
         _remember = await ReadRememberAsync(cancellationToken);
         if (version != _bindVersion)
             return;
 
-        if (_boundUser == identityUserId && _ready)
-        {
-            _scopeKey = profile is Guid existingProfile
-                ? $"{identityUserId}.{existingProfile:D}"
-                : $"{identityUserId}.none";
+        if (!switching && _boundUser == identityUserId && _ready)
             return;
-        }
 
         _boundUser = identityUserId;
-        if (!_remember || _syncPlay.IsInGroup || _audio.Queue.Count > 0)
+        // A queue already on screen belongs to this scope only. After a user or profile
+        // change it is the previous listener's session and must not be saved under the new key.
+        if (!_remember || _syncPlay.IsInGroup || (!switching && _audio.Queue.Count > 0))
         {
             _ready = true;
             return;
         }
 
-        var local = _store.Read(_scopeKey);
+        var local = _store.Read(scopeKey);
         var startup = await ResolveStartupSnapshotAsync(local, cancellationToken);
+        if (version != _bindVersion)
+            return;
+
         if (startup.Snapshot is { Items.Count: > 0 })
             Adopt(startup.Snapshot, replace: false);
+
+        if (version != _bindVersion)
+            return;
 
         _ready = true;
         if (startup.Upload)
@@ -120,10 +138,29 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
     }
 
     /// <summary>
-    /// Another identity signs in on this device: the previous user's queue must neither stay on
-    /// screen nor be saved under the new scope (the non-empty queue used to short-circuit the
-    /// restore, so a user switch kept the other user's session). Its local and server copies
-    /// were already written under the previous scope on each change.
+    /// Sign-out. The next account must not inherit this queue just because the player is still full.
+    /// </summary>
+    public async Task ReleaseAsync()
+    {
+        ++_bindVersion;
+        _ready = false;
+        _boundUser = null;
+        _scopeKey = null;
+        _saveCts?.Cancel();
+        _fingerprint = null;
+        _droppedFinishedQueue = false;
+        _ratings.Clear();
+        _radio.StopRefill();
+        _audio.Stop();
+        _audio.ClearQueue();
+        await _audio.HideAsync();
+    }
+
+    /// <summary>
+    /// Another identity or shared profile takes the device. The previous queue must neither stay
+    /// on screen nor be saved under the new scope. A non-empty queue used to skip restore, so a
+    /// switch kept the other listener's session and the notes stored on its tracks. Local and
+    /// server copies were already written under the previous scope on each change.
     /// </summary>
     private async Task ResetForUserSwitchAsync()
     {
@@ -139,13 +176,20 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
 
     public void Adopt(MusicSessionSnapshotDto snapshot, bool replace)
     {
-        if (snapshot.Radio is not null)
-            _radio.AttachWithoutPlaying(MusicSessionMapper.ToRadioRequest(snapshot.Radio));
+        var version = _bindVersion;
+        var scope = _scopeKey;
+        // Online restore asks the server for this account's notes. Until that returns,
+        // keep the other account's stars off the queue.
+        var shown = _connectivity.IsOnline ? WithoutRatings(snapshot) : snapshot;
+        if (shown.Radio is not null)
+            _radio.AttachWithoutPlaying(MusicSessionMapper.ToRadioRequest(shown.Radio));
 
-        _audio.RestorePaused(snapshot, replace);
+        _audio.RestorePaused(shown, replace);
         if (Capture() is { } captured)
             _fingerprint = Fingerprint(captured);
-        _ = RefillAsync(snapshot);
+        _ = RefillAsync(snapshot, version, scope);
+        if (_connectivity.IsOnline)
+            _ = RefreshRatingsAsync(version, scope, CancellationToken.None);
     }
 
     public async Task ApplyRememberSettingAsync(bool remember, CancellationToken cancellationToken = default)
@@ -170,20 +214,30 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
 
     public async Task FlushAsync()
     {
-        if (!_ready || !_remember || _scopeKey is null || _syncPlay.IsInGroup)
-            return;
+        try
+        {
+            if (!_ready || !_remember || _scopeKey is null || _syncPlay.IsInGroup)
+                return;
 
-        var snapshot = Capture();
-        if (snapshot is null)
-            return;
+            var version = _bindVersion;
+            var scope = _scopeKey;
+            var snapshot = Capture();
+            if (snapshot is null || version != _bindVersion || scope != _scopeKey)
+                return;
 
-        _store.Write(_scopeKey, snapshot);
-        MarkUnsynced();
-        await PushServerAsync(snapshot, positionOnly: false, CancellationToken.None).ConfigureAwait(false);
+            _store.Write(scope, snapshot);
+            MarkUnsynced(scope);
+            await PushServerAsync(snapshot, positionOnly: false, scope, version, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Music session flush failed");
+        }
     }
 
     public void Dispose()
     {
+        _sharedProfiles.ActiveGroupChanged -= OnActiveGroupChanged;
         _audio.QueueChanged -= OnQueueChanged;
         _audio.PlaybackStateChanged -= OnPlaybackStateChanged;
         _audio.CurrentTimeChanged -= OnTimeChanged;
@@ -255,44 +309,47 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
 
     private void ScheduleSave(bool positionOnly)
     {
-        WriteLocal();
+        var version = _bindVersion;
+        var scope = _scopeKey;
+        WriteLocal(scope, version);
         _saveCts?.Cancel();
         _saveCts?.Dispose();
         _saveCts = new CancellationTokenSource();
         var token = _saveCts.Token;
-        _ = SaveAfterDelayAsync(positionOnly, token);
+        _ = SaveAfterDelayAsync(positionOnly, scope, version, token);
     }
 
-    private void WriteLocal()
+    private void WriteLocal(string? scope, int version)
     {
-        if (_scopeKey is null)
+        if (scope is null || version != _bindVersion || scope != _scopeKey)
             return;
 
         var snapshot = Capture();
-        if (snapshot is null)
+        if (snapshot is null || version != _bindVersion || scope != _scopeKey)
             return;
 
-        _store.Write(_scopeKey, snapshot);
-        MarkUnsynced();
+        _store.Write(scope, snapshot);
+        MarkUnsynced(scope);
     }
 
-    private async Task SaveAfterDelayAsync(bool positionOnly, CancellationToken cancellationToken)
+    private async Task SaveAfterDelayAsync(bool positionOnly, string? scope, int version, CancellationToken cancellationToken)
     {
         try
         {
             await Task.Delay(positionOnly ? PositionDelay : StructureDelay, cancellationToken);
-            if (_audio.IsQueueExhausted)
-                return;
-            var snapshot = Capture();
-            if (snapshot is null || _scopeKey is null)
+            if (version != _bindVersion || scope is null || scope != _scopeKey || _audio.IsQueueExhausted)
                 return;
 
-            _store.Write(_scopeKey, snapshot);
-            MarkUnsynced();
+            var snapshot = Capture();
+            if (snapshot is null || version != _bindVersion || scope != _scopeKey)
+                return;
+
+            _store.Write(scope, snapshot);
+            MarkUnsynced(scope);
             var fingerprint = Fingerprint(snapshot);
             var sameShape = fingerprint == _fingerprint;
             _fingerprint = fingerprint;
-            await PushServerAsync(snapshot, positionOnly && sameShape, cancellationToken);
+            await PushServerAsync(snapshot, positionOnly && sameShape, scope, version, cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -303,9 +360,14 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
         }
     }
 
-    private async Task PushServerAsync(MusicSessionSnapshotDto snapshot, bool positionOnly, CancellationToken cancellationToken)
+    private async Task PushServerAsync(
+        MusicSessionSnapshotDto snapshot,
+        bool positionOnly,
+        string scope,
+        int version,
+        CancellationToken cancellationToken)
     {
-        if (!_connectivity.IsOnline || !TryGetDeviceId(out var deviceId))
+        if (version != _bindVersion || scope != _scopeKey || !_connectivity.IsOnline || !TryGetDeviceId(out var deviceId))
             return;
 
         var revision = _localRevision;
@@ -317,13 +379,16 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
                 PositionOnly = positionOnly,
                 Snapshot = snapshot
             }, cancellationToken).ConfigureAwait(false);
+            if (version != _bindVersion || scope != _scopeKey)
+                return;
+
             if (_audio.IsQueueExhausted)
             {
                 await DeleteCurrentAsync(CancellationToken.None).ConfigureAwait(false);
                 return;
             }
-            if (revision == _localRevision && _scopeKey is not null)
-                _store.SetSynced(_scopeKey, true);
+            if (revision == _localRevision)
+                _store.SetSynced(scope, true);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
@@ -333,12 +398,14 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
 
     private async Task DeleteCurrentAsync(CancellationToken cancellationToken)
     {
+        var version = _bindVersion;
+        var scope = _scopeKey;
         _saveCts?.Cancel();
         _fingerprint = null;
-        if (_scopeKey is not null)
-            _store.Delete(_scopeKey);
+        if (scope is not null && version == _bindVersion)
+            _store.Delete(scope);
 
-        if (!_connectivity.IsOnline || !TryGetDeviceId(out var deviceId))
+        if (version != _bindVersion || !_connectivity.IsOnline || !TryGetDeviceId(out var deviceId))
             return;
 
         try
@@ -353,9 +420,13 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
 
     private MusicSessionSnapshotDto? Capture()
     {
-        var queue = _audio.Queue;
+        // Queue is mutated on the player thread while flush runs elsewhere.
+        // CopyTo on the live list throws when the count changes mid-copy.
+        if (!TryCopyQueue(out var queue))
+            return null;
+
         var index = _audio.CurrentIndex;
-        if (queue.Count == 0 || index < 0 || index >= queue.Count)
+        if (index < 0 || index >= queue.Count)
             return null;
 
         var radio = _audio.ActiveRadioTitle is not null ? _radio.ActiveRequest : null;
@@ -381,7 +452,38 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
         };
     }
 
-    private async Task RefillAsync(MusicSessionSnapshotDto snapshot)
+    private bool TryCopyQueue(out List<AudioQueueItem> queue)
+    {
+        queue = [];
+        var live = _audio.Queue;
+        try
+        {
+            var count = live.Count;
+            if (count == 0)
+                return false;
+
+            var copy = new List<AudioQueueItem>(count);
+            for (var i = 0; i < count; i++)
+            {
+                if ((uint)i >= (uint)live.Count)
+                    break;
+
+                copy.Add(live[i]);
+            }
+
+            if (copy.Count == 0)
+                return false;
+
+            queue = copy;
+            return true;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    private async Task RefillAsync(MusicSessionSnapshotDto snapshot, int version, string? scope)
     {
         if (snapshot.CurrentMediaId is not Guid mediaId)
             return;
@@ -398,6 +500,9 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
                     await LoadArtistAsync(artistId),
                 _ => null
             };
+
+            if (version != _bindVersion || scope != _scopeKey)
+                return;
 
             if (tracks is not { Count: > 0 } || tracks.All(t => t.MediaId != mediaId))
                 return;
@@ -536,14 +641,95 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
         }
     }
 
-    private void MarkUnsynced()
+    private void MarkUnsynced(string scope)
     {
-        if (_scopeKey is null)
-            return;
-
-        _store.SetSynced(_scopeKey, false);
+        _store.SetSynced(scope, false);
         _localRevision++;
     }
+
+    private void OnActiveGroupChanged()
+    {
+        if (_boundUser is null)
+            return;
+
+        _ = RebindAfterProfileChangeAsync();
+    }
+
+    private async Task RebindAfterProfileChangeAsync()
+    {
+        try
+        {
+            if (_boundUser is not { } userId)
+                return;
+
+            await BindAndRestoreAsync(userId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Music session rebind after profile change failed");
+        }
+    }
+
+    private async Task RefreshRatingsAsync(int version, string? scope, CancellationToken cancellationToken)
+    {
+        if (scope is null || !_connectivity.IsOnline)
+            return;
+
+        try
+        {
+            if (!TryCopyQueue(out var queued))
+                return;
+
+            var ids = queued.Select(track => track.MediaId).Distinct().ToArray();
+            if (ids.Length == 0)
+                return;
+
+            var ratings = new Dictionary<Guid, int?>();
+            const int batchSize = 100;
+            for (var offset = 0; offset < ids.Length; offset += batchSize)
+            {
+                var batch = ids.Skip(offset).Take(batchSize).ToArray();
+                var page = await _media.GetLiteMediasAsync(new GetMediasWithPaginationQuery
+                {
+                    Ids = batch,
+                    MediaTypes = [MediaType.MusicTrack],
+                    PageNumber = 1,
+                    PageSize = batch.Length
+                }, cancellationToken);
+
+                if (version != _bindVersion || scope != _scopeKey)
+                    return;
+
+                foreach (var item in page?.Items ?? [])
+                    ratings[item.Id] = item.UserRating is > 0 ? item.UserRating : null;
+            }
+
+            if (version != _bindVersion || scope != _scopeKey || !TryCopyQueue(out var current))
+                return;
+
+            foreach (var track in current)
+            {
+                var rating = ratings.TryGetValue(track.MediaId, out var value) ? value : null;
+                track.UserRating = rating;
+                _ratings.Set(track.MediaId, rating);
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _logger.LogDebug(ex, "Music session rating refresh failed");
+        }
+    }
+
+    private static MusicSessionSnapshotDto WithoutRatings(MusicSessionSnapshotDto snapshot) =>
+        snapshot with
+        {
+            Items = snapshot.Items.Select(item => item with { UserRating = null }).ToList()
+        };
+
+    private static string ScopeKey(string identityUserId, Guid? profileId) =>
+        profileId is Guid profile
+            ? $"{identityUserId}.{profile:D}"
+            : $"{identityUserId}.none";
 
     private async Task<bool> ReadRememberAsync(CancellationToken cancellationToken)
     {

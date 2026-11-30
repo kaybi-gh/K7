@@ -1,0 +1,82 @@
+@page "/admin/reports"
+@layout AdminLayout
+@using K7.Shared.Dtos.Diagnostics
+@inject IStringLocalizer<AdminReportsPanel> L
+
+<div class="full-bleed-page reports-page">
+    <div class="admin-page-intro">
+        <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
+            <Actions>
+                <SettingsMirrorLink />
+                <K7Button Size="sm" Variant="outlined" OnClick="DownloadServerAsync" Disabled="_busy">
+                    @L["DownloadServer"]
+                </K7Button>
+                @if (_reports.Count > 0)
+                {
+                    <K7Button Size="sm" Variant="text" Color="error" OnClick="DeleteAllAsync" Disabled="_busy">
+                        @L["DeleteAll"]
+                    </K7Button>
+                }
+            </Actions>
+        </AdminPageHeader>
+    </div>
+
+    <div class="data-page-body" aria-live="polite">
+        @if (_loading)
+        {
+            <K7ProgressBar Indeterminate="true" />
+        }
+        else if (_reports.Count == 0)
+        {
+            <K7EmptyState Icon="@Phosphor.FileZip" Title="@L["Empty"]" Subtitle="@L["EmptyHint"]" />
+        }
+        else
+        {
+            <K7DataTable TItem="ClientDiagnosticReportListItemDto" Items="_reports" RowHeight="48"
+                         ShowToolbar="false" Surface="false" Height="100%"
+                         RowId="@(report => report.Id.ToString())">
+                <K7DataColumn TItem="ClientDiagnosticReportListItemDto" Title="@L["User"]" Hideable="false">
+                    <CellTemplate>
+                        <span>@context.UserName</span>
+                    </CellTemplate>
+                </K7DataColumn>
+                <K7DataColumn TItem="ClientDiagnosticReportListItemDto" Title="@L["Device"]">
+                    <CellTemplate>
+                        <span class="text-caption">@context.DeviceName</span>
+                    </CellTemplate>
+                </K7DataColumn>
+                <K7DataColumn TItem="ClientDiagnosticReportListItemDto" Title="@L["When"]" Width="180px">
+                    <CellTemplate>
+                        <span class="text-caption">@context.CreatedAt.ToLocalTime().ToString("g")</span>
+                    </CellTemplate>
+                </K7DataColumn>
+                <K7DataColumn TItem="ClientDiagnosticReportListItemDto" Title="@L["Version"]" Width="120px">
+                    <CellTemplate>
+                        <span class="text-caption">@context.ClientVersion</span>
+                    </CellTemplate>
+                </K7DataColumn>
+                <K7DataColumn TItem="ClientDiagnosticReportListItemDto" Title="@L["Platform"]" Width="120px">
+                    <CellTemplate>
+                        <span class="text-caption">@context.Platform</span>
+                    </CellTemplate>
+                </K7DataColumn>
+                <K7DataColumn TItem="ClientDiagnosticReportListItemDto" Title="@L["Size"]" Width="100px">
+                    <CellTemplate>
+                        <span class="text-caption">@FormatSize(context.SizeBytes)</span>
+                    </CellTemplate>
+                </K7DataColumn>
+                <K7DataColumn TItem="ClientDiagnosticReportListItemDto" Title="@L["Playback"]" Width="100px">
+                    <CellTemplate>
+                        <span class="text-caption">@(context.IncludesPlayback ? L["Yes"] : L["No"])</span>
+                    </CellTemplate>
+                </K7DataColumn>
+                <K7DataColumn TItem="ClientDiagnosticReportListItemDto" Title="@L["Actions"]" Width="120px" Hideable="false">
+                    <CellTemplate>
+                        <K7IconButton Icon="@Phosphor.DownloadSimple" OnClick="@(() => DownloadAsync(context))" AriaLabel="@L["Download"]" />
+                        <K7IconButton Icon="@Phosphor.Trash" Color="error" OnClick="@(() => DeleteAsync(context))" AriaLabel="@L["Delete"]" />
+                    </CellTemplate>
+                </K7DataColumn>
+            </K7DataTable>
+        }
+    </div>
+</div>

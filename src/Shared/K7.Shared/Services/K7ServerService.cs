@@ -30,7 +30,7 @@ using K7.Shared.QueryBuilders;
 
 namespace K7.Shared.Services;
 
-public partial class K7ServerService : IK7ServerService, IMediaService, ILibraryService, IPlaylistService, ICollectionService, ISearchService, IStreamingService, IDeviceApiService, IUserAdminService, IRatingService, IReviewService, ISocialUserService, IServerInfoService, IBackgroundTaskService, IDiagnosticsService, IUserPreferencesService, IServerPreferencesService, IDownloadService, INotificationAdminService, IFederationService, IApiKeyAdminService, IClientAppPasswordUserService, IMusicIntelligenceAdminService, IMusicIntelligenceClientService, ISharedProfileApi, ITranscodeAdminService, IScrobblingAdminService, IScrobblingUserService, IMusicSessionApi
+public partial class K7ServerService : IK7ServerService, IMediaService, ILibraryService, IPlaylistService, ICollectionService, ISearchService, IStreamingService, IDeviceApiService, IUserAdminService, IRatingService, IReviewService, ISocialUserService, IServerInfoService, IBackgroundTaskService, IDiagnosticsService, IUserPreferencesService, IServerPreferencesService, IDownloadService, INotificationAdminService, IFederationService, IApiKeyAdminService, IClientAppPasswordUserService, IMusicIntelligenceAdminService, IMusicIntelligenceClientService, ISharedProfileApi, ITranscodeAdminService, IScrobblingAdminService, IScrobblingUserService, IMusicSessionApi, IMediaShareService
 {
     public HttpClient HttpClient { get; }
     private readonly JsonSerializerOptions _serializerOptions;
@@ -84,15 +84,10 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<List<MediaFormatDto>> GetMediaFormatsAsync(CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var formats = await HttpClient.GetFromJsonAsync<List<MediaFormatDto>>("api/media-formats", _serializerOptions, cancellationToken);
-            return formats ?? [];
-        }
-        catch
-        {
-            return [];
-        }
+        // A 401 before the Bearer is on the client must fail the probe. Swallowing it
+        // as an empty catalog made every local codec look unsupported.
+        var formats = await HttpClient.GetFromJsonAsync<List<MediaFormatDto>>("api/media-formats", _serializerOptions, cancellationToken);
+        return formats ?? [];
     }
 
     public async Task<MovieDto?> GetMovieAsync(Guid id, CancellationToken cancellationToken = default, bool bypassCache = false)
@@ -536,6 +531,13 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task<int> QueueSubtitlePreExtractionAsync(Guid libraryId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsync($"api/libraries/{libraryId}/subtitle-pre-extraction", null, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<int>(_serializerOptions, cancellationToken);
+    }
+
     public async Task RematchLibraryMediaAsync(Guid libraryId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsync($"api/libraries/{libraryId}/rematch-media", null, cancellationToken);
@@ -589,6 +591,15 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         return groups ?? [];
     }
 
+    public async Task<IReadOnlyList<DeviceLinkSharedProfileDto>> GetDeviceLinkSharedProfilesAsync(Guid? userId, CancellationToken cancellationToken = default)
+    {
+        var url = userId is null
+            ? "api/shared-profiles/device-link"
+            : $"api/shared-profiles/device-link?userId={userId:D}";
+        var groups = await HttpClient.GetFromJsonAsync<List<DeviceLinkSharedProfileDto>>(url, _serializerOptions, cancellationToken);
+        return groups ?? [];
+    }
+
     public async Task<IReadOnlyList<SharedProfileMemberCandidateDto>> GetSharedProfileMemberCandidatesAsync(CancellationToken cancellationToken = default)
     {
         var candidates = await HttpClient.GetFromJsonAsync<List<SharedProfileMemberCandidateDto>>("api/shared-profiles/member-candidates", _serializerOptions, cancellationToken);
@@ -624,6 +635,29 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         var response = await HttpClient.PostAsJsonAsync($"api/shared-profiles/{id}/verify-pin", new { Pin = pin }, _serializerOptions, cancellationToken);
         return response.IsSuccessStatusCode;
+    }
+
+    public async Task<bool?> SharedProfileExistsAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var response = await HttpClient.GetAsync($"api/shared-profiles/{id}/exists", cancellationToken);
+            if (response.StatusCode == System.Net.HttpStatusCode.NoContent)
+                return true;
+
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+                return false;
+
+            return null;
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+        catch (TaskCanceledException)
+        {
+            return null;
+        }
     }
 
     public async Task LeaveSharedProfileAsync(Guid id, LeaveSharedProfileRequest request, CancellationToken cancellationToken = default)
@@ -1010,6 +1044,28 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task UpdateServerThemesAsync(IReadOnlyList<Theming.CustomThemeDto> themes, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PutAsJsonAsync("api/admin/settings/themes", new { Themes = themes }, _serializerOptions, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task UpdateDefaultCardStyleAsync(Theming.MediaCardPreferencesDto cards, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PutAsJsonAsync("api/admin/settings/cards", new { Cards = cards }, _serializerOptions, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task UpdateDefaultSkinsAsync(Theming.ServerSkinsDto skins, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PutAsJsonAsync(
+            "api/admin/settings/skins",
+            new { Skins = skins.Default, DeviceSkins = skins.DeviceOverrides },
+            _serializerOptions,
+            cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task<List<ActiveStreamDto>?> GetActiveStreamsAsync(CancellationToken cancellationToken = default)
     {
         return await HttpClient.GetFromJsonAsync<List<ActiveStreamDto>>("api/admin/streams", _serializerOptions, cancellationToken);
@@ -1060,9 +1116,13 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
-    public async Task<List<UserDto>> GetUsersAsync(CancellationToken cancellationToken = default)
+    public Task<List<UserDto>> GetUsersAsync(CancellationToken cancellationToken = default) =>
+        GetUsersAsync(includeSystemUsers: false, cancellationToken);
+
+    public async Task<List<UserDto>> GetUsersAsync(bool includeSystemUsers, CancellationToken cancellationToken = default)
     {
-        var users = await HttpClient.GetFromJsonAsync<List<UserDto>>("api/users", _serializerOptions, cancellationToken);
+        var url = includeSystemUsers ? "api/users?includeSystem=true" : "api/users";
+        var users = await HttpClient.GetFromJsonAsync<List<UserDto>>(url, _serializerOptions, cancellationToken);
         return users ?? [];
     }
 
@@ -1114,6 +1174,18 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         var response = await HttpClient.PostAsJsonAsync($"api/users/{userId}/reset-password", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
+    }
+
+    public async Task UpdateUserGuardiansAsync(Guid userId, UpdateUserGuardiansRequest request, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PutAsJsonAsync($"api/users/{userId}/guardians", request, _serializerOptions, cancellationToken);
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+    }
+
+    public async Task<List<ManagedAccountDto>> GetManagedAccountsAsync(CancellationToken cancellationToken = default)
+    {
+        var accounts = await HttpClient.GetFromJsonAsync<List<ManagedAccountDto>>("api/users/me/managed-accounts", _serializerOptions, cancellationToken);
+        return accounts ?? [];
     }
 
     public async Task UpdateProfileAsync(UpdateProfileRequest request, CancellationToken cancellationToken = default)
@@ -1800,6 +1872,24 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     public async Task ResetUserGeneralPreferencesAsync(CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.DeleteAsync("api/users/me/preferences/general", cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<K7.Shared.Theming.AppearancePreferencesDto> GetAppearancePreferencesAsync(CancellationToken cancellationToken = default)
+    {
+        var result = await HttpClient.GetFromJsonAsync<K7.Shared.Theming.AppearancePreferencesDto>("api/users/me/preferences/appearance", _serializerOptions, cancellationToken);
+        return result ?? new K7.Shared.Theming.AppearancePreferencesDto();
+    }
+
+    public async Task UpdateAppearancePreferencesAsync(K7.Shared.Theming.AppearancePreferencesDto preferences, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PutAsJsonAsync("api/users/me/preferences/appearance", preferences, _serializerOptions, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task ResetAppearancePreferencesAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.DeleteAsync("api/users/me/preferences/appearance", cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 

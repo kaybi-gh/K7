@@ -1,0 +1,233 @@
+@page "/forms"
+
+<PageTitle>Forms - K7 Design System</PageTitle>
+
+<div class="ds-page ds-page--wide">
+    <header class="ds-page-header">
+        <h1>Forms</h1>
+        <p class="ds-lead">Fields and pickers. Settings rows that host these controls are on the Settings page.</p>
+    </header>
+
+    <section id="k7-textfield" class="ds-section">
+        <h2>K7TextField</h2>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <K7TextField TValue="string" Label="Default" @bind-Value="_text1" />
+            <K7TextField TValue="string" Label="With placeholder" Placeholder="Enter value..." @bind-Value="_text2" />
+            <K7TextField TValue="string" Label="Disabled" Value="@("Disabled value")" Disabled="true" />
+            <K7TextField TValue="string" Label="Password" Type="password" @bind-Value="_text4" />
+            <K7TextField TValue="string" Label="With adornment" Placeholder="Search..." @bind-Value="_textAdornment" AdornmentIcon="@Phosphor.MagnifyingGlass" />
+            <K7TextField TValue="string" Label="Clearable" Placeholder="Type something..." @bind-Value="_textClearable" Clearable="true" />
+        </div>
+    </section>
+
+    <section id="k7-select" class="ds-section">
+        <h2>K7Select</h2>
+        <p class="ds-description">Options are <code>K7SelectItem</code> children. Clearable selects can return to an empty value.</p>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <K7Select TValue="string" Label="Genre" @bind-Value="_genre">
+                <K7SelectItem Value="@("action")" Text="Action">Action</K7SelectItem>
+                <K7SelectItem Value="@("drama")" Text="Drama">Drama</K7SelectItem>
+                <K7SelectItem Value="@("comedy")" Text="Comedy">Comedy</K7SelectItem>
+                <K7SelectItem Value="@("thriller")" Text="Thriller">Thriller</K7SelectItem>
+            </K7Select>
+            <K7Select TValue="string" Label="Clearable" Clearable="true" @bind-Value="_genre2">
+                <K7SelectItem Value="@("a")" Text="Option A">Option A</K7SelectItem>
+                <K7SelectItem Value="@("b")" Text="Option B">Option B</K7SelectItem>
+            </K7Select>
+            <K7Select TValue="string" Label="Disabled" Disabled="true">
+                <K7SelectItem Value="@("x")" Text="Disabled option">Disabled option</K7SelectItem>
+            </K7Select>
+        </div>
+    </section>
+
+    <section id="k7-search-select" class="ds-section">
+        <h2>K7SearchSelect</h2>
+        <p class="ds-description">Typeahead. Suggestions come from <code>SearchAsync</code>.</p>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <K7SearchSelect @bind-Value="_search" Placeholder="Search a genre" MinSearchLength="1" SearchAsync="SearchGenres" />
+            <p class="ds-meta">Value: @(_search ?? "none")</p>
+        </div>
+    </section>
+
+    <section id="k7-date-range-picker" class="ds-section">
+        <h2>K7DateRangePicker</h2>
+        <p class="ds-description">Calendar range. Click a start date, then an end date.</p>
+        <div class="ds-preview">
+            <K7DateRangePicker @bind-From="_dateFrom" @bind-To="_dateTo" Label="Pick a date range" HintSelectEnd="Select end date" />
+        </div>
+        <p class="ds-meta">From: @(_dateFrom?.ToString("yyyy-MM-dd") ?? "none") | To: @(_dateTo?.ToString("yyyy-MM-dd") ?? "none")</p>
+    </section>
+
+    <section id="k7-slider" class="ds-section">
+        <h2>K7Slider</h2>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <div>
+                <p class="ds-field-label">Volume: @_volume%</p>
+                <K7Slider TValue="double" @bind-Value="_volume" Min="@((double)0)" Max="@((double)100)" />
+            </div>
+            <div>
+                <p class="ds-field-label">Brightness: @_brightness%</p>
+                <K7Slider TValue="double" @bind-Value="_brightness" Min="@((double)0)" Max="@((double)100)" />
+            </div>
+            <div>
+                <p class="ds-field-label">Disabled</p>
+                <K7Slider TValue="double" Value="@((double)40)" Min="@((double)0)" Max="@((double)100)" Disabled="true" />
+            </div>
+        </div>
+    </section>
+
+    <section id="k7-switch" class="ds-section">
+        <h2>K7Switch</h2>
+        <div class="ds-preview ds-preview--column">
+            <K7Switch @bind-Value="_switch1" Label="Enable notifications" />
+            <K7Switch @bind-Value="_switch2" Label="Auto-play" />
+            <K7Switch Value="true" Label="Always on" Disabled="true" />
+            <K7Switch Value="false" Label="Always off" Disabled="true" />
+        </div>
+    </section>
+
+    <section id="k7-language-select" class="ds-section">
+        <h2>K7LanguageSelect</h2>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <K7LanguageSelect @bind-Value="_language" Label="Audio language" IncludeOriginalLanguage="true" />
+            <K7LanguageSelect Value="@("en")" Label="Disabled" Disabled="true" />
+        </div>
+    </section>
+
+    <section id="k7-color-picker" class="ds-section">
+        <h2>K7ColorPicker</h2>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <K7ColorPicker @bind-Value="_color" Label="Accent" />
+            <p class="ds-meta">@_color</p>
+        </div>
+    </section>
+
+    <section id="k7-emoji-picker" class="ds-section">
+        <h2>K7EmojiPicker</h2>
+        <div class="ds-preview">
+            <K7EmojiPicker @bind-SelectedEmoji="_emoji" ShowToggle="false" />
+            <p class="ds-meta">Selected: @(_emoji ?? "none")</p>
+        </div>
+    </section>
+
+    <section id="k7-icon-picker" class="ds-section">
+        <h2>K7IconPicker</h2>
+        <p class="ds-description">Searchable Phosphor grid used by navigation shortcuts. The dialog wrapper is on the Dialogs page.</p>
+        <div class="ds-stage">
+            <div class="ds-stage-scroll ds-stage-scroll--plain">
+                <K7IconPicker @bind-Value="_icon" />
+            </div>
+        </div>
+        <p class="ds-meta">Selected: @(_icon ?? "none")</p>
+    </section>
+
+    <section id="k7-byte-size-select" class="ds-section">
+        <h2>K7ByteSizeSelect</h2>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <K7ByteSizeSelect @bind-Value="_bytes" Label="Cache size" Presets="_bytePresets" DeviceTotalBytes="@(256L * 1024 * 1024 * 1024)" />
+        </div>
+    </section>
+
+    <section id="k7-preset-int-select" class="ds-section">
+        <h2>K7PresetIntSelect</h2>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <K7PresetIntSelect @bind-Value="_pageSize" Label="Page size" Presets="_pagePresets" Min="1" Max="200" />
+            <K7PresetIntSelect Value="0" Label="Disabled choice" Presets="_pagePresets" DisabledLabel="Off" />
+        </div>
+    </section>
+
+    <section id="k7-visibility-scope" class="ds-section">
+        <h2>K7VisibilityScopeSelect</h2>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <K7VisibilityScopeSelect @bind-Value="_scope" Label="Who can see this" />
+        </div>
+    </section>
+
+    <section id="k7-image-upload" class="ds-section">
+        <h2>K7ImageUploadButton</h2>
+        <div class="ds-preview">
+            <K7ImageUploadButton Label="Upload cover" OnFileSelected="OnCoverSelected" />
+            <p class="ds-meta">@(_uploadName ?? "No file yet")</p>
+        </div>
+    </section>
+
+    <section id="k7-rule-editor" class="ds-section">
+        <h2>K7RuleEditor</h2>
+        <p class="ds-description">Nested match rules for dynamic playlists, browse filters, and notification rules.</p>
+        <div class="ds-preview ds-preview--column">
+            <K7RuleEditor @bind-Value="_rules" FieldDescriptors="_ruleFields" />
+        </div>
+    </section>
+</div>
+
+@code {
+    private string? _text1;
+    private string? _text2;
+    private string? _text4;
+    private string? _textAdornment;
+    private string? _textClearable;
+    private string? _genre;
+    private string? _genre2;
+    private string? _search;
+    private DateOnly? _dateFrom;
+    private DateOnly? _dateTo;
+    private double _volume = 70;
+    private double _brightness = 100;
+    private bool _switch1 = true;
+    private bool _switch2;
+    private string? _language = "fr";
+    private string _color = "#C4A574";
+    private string? _emoji;
+    private string? _icon;
+    private long _bytes = 5L * 1024 * 1024 * 1024;
+    private int _pageSize = 40;
+    private VisibilityScope _scope = VisibilityScope.LocalServer;
+    private string? _uploadName;
+
+    private static readonly long[] _bytePresets = [1024L * 1024 * 1024, 5L * 1024 * 1024 * 1024, 20L * 1024 * 1024 * 1024];
+    private static readonly int[] _pagePresets = [20, 40, 60, 100];
+
+    private RuleGroupDto _rules = new()
+    {
+        MatchCondition = RuleMatchCondition.All,
+        Items =
+        [
+            new ConditionRuleItemDto { Field = "year", Operator = RuleOperator.GreaterThanOrEqual, Value = "2000" }
+        ]
+    };
+
+    private static readonly RuleFieldDescriptorDto[] _ruleFields =
+    [
+        new()
+        {
+            FieldName = "year",
+            DisplayName = "Year",
+            ValueType = RuleFieldValueType.Number,
+            Operators = [RuleOperator.Equals, RuleOperator.GreaterThanOrEqual, RuleOperator.LessThanOrEqual]
+        },
+        new()
+        {
+            FieldName = "genre",
+            DisplayName = "Genre",
+            ValueType = RuleFieldValueType.Select,
+            Operators = [RuleOperator.Equals, RuleOperator.NotEquals],
+            Options =
+            [
+                new() { Value = "drama", Label = "Drama" },
+                new() { Value = "comedy", Label = "Comedy" }
+            ]
+        }
+    ];
+
+    private static readonly string[] _genres = ["Action", "Comedy", "Drama", "Science Fiction", "Thriller"];
+
+    private Task<IReadOnlyList<string>> SearchGenres(string query, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<string> hits = _genres
+            .Where(genre => genre.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        return Task.FromResult(hits);
+    }
+
+    private void OnCoverSelected(InputFileChangeEventArgs args) => _uploadName = args.File.Name;
+}

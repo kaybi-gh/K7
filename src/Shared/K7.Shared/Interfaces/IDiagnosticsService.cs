@@ -10,4 +10,10 @@ public interface IDiagnosticsService
     Task<PaginatedListDto<DiagnosticItemDto>> GetDiagnosticItemsAsync(Guid? libraryId = null, DiagnosticEntityType? entityType = null, DiagnosticIssue? issue = null, IReadOnlyCollection<DiagnosticIssue>? issues = null, int pageNumber = 1, int pageSize = 20, DiagnosticSeverity? severity = null, CancellationToken cancellationToken = default);
     Task<int> FixDiagnosticItemsAsync(IReadOnlyList<Guid> entityIds, DiagnosticFixAction action, CancellationToken cancellationToken = default);
     Task<int> QueueDiagnosticFixesAsync(DiagnosticIssue issue, Guid? libraryId = null, CancellationToken cancellationToken = default);
+    Task<string?> GetDiagnosticRedactionKeyAsync(CancellationToken cancellationToken = default);
+    Task<byte[]> SubmitDiagnosticReportAsync(ClientDiagnosticReportPayload payload, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ClientDiagnosticReportListItemDto>> ListDiagnosticReportsAsync(CancellationToken cancellationToken = default);
+    Task<byte[]> DownloadDiagnosticReportAsync(Guid id, CancellationToken cancellationToken = default);
+    Task DeleteDiagnosticReportAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<byte[]> DownloadServerDiagnosticReportAsync(CancellationToken cancellationToken = default);
 }

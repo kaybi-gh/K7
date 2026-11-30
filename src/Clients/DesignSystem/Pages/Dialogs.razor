@@ -1,4 +1,4 @@
-@page "/dialogs"
+﻿@page "/dialogs"
 @using K7.Clients.Shared.UI.Extensions
 @using K7.Clients.Shared.UI.Helpers
 @using K7.Server.Domain.Enums
@@ -15,131 +15,118 @@
     <header class="ds-page-header">
         <h1>Dialogs</h1>
         <p class="ds-lead">
-            All dialogs are opened via <code>IK7DialogService.ShowAsync&lt;TDialog&gt;</code>.
-            They render inside <code>K7DialogHost</code> in the layout.
+            Opened with <code>IK7DialogService.ShowAsync</code> and rendered by <code>K7DialogHost</code> in the shell.
         </p>
     </header>
 
-    <section id="message-box" class="ds-section">
-        <h2>K7MessageBoxDialog</h2>
+    <section id="prompts" class="ds-section">
+        <h2>Prompts</h2>
+        <h3 id="message-box">K7MessageBoxDialog</h3>
         <p class="ds-description">General-purpose message box. Supports optional Cancel and No buttons.</p>
         <div class="ds-preview ds-preview--bare">
             <K7Button OnClick="ShowMessageBox">OK only</K7Button>
             <K7Button OnClick="ShowConfirmBox">Yes / No / Cancel</K7Button>
         </div>
-    </section>
-
-    <section id="overview" class="ds-section">
-        <h2>OverviewDialog</h2>
-        <p class="ds-description">Simple text overview dialog with a single close button.</p>
+        <h3 id="overview">OverviewDialog</h3>
         <div class="ds-preview ds-preview--bare">
             <K7Button OnClick="ShowOverviewDialog">Show overview</K7Button>
         </div>
-    </section>
-
-    <section id="pin" class="ds-section">
-        <h2>PinDialog</h2>
-        <p class="ds-description">Numeric PIN entry dialog for per-user authentication.</p>
+        <h3 id="pin">PinDialog</h3>
         <div class="ds-preview ds-preview--bare">
-            <K7Button OnClick="ShowPinDialog">Enter PIN for user</K7Button>
+            <K7Button OnClick="ShowPinDialog">Enter PIN</K7Button>
+        </div>
+        <h3>PasswordConfirmDialog</h3>
+        <div class="ds-preview ds-preview--bare">
+            <K7Button OnClick="ShowPasswordConfirm">Confirm password</K7Button>
         </div>
     </section>
 
-    <section id="create-playlist" class="ds-section">
-        <h2>CreatePlaylistDialog</h2>
-        <p class="ds-description">Creates a new playlist with a title and optional description.</p>
+    <section id="account" class="ds-section">
+        <h2>Account</h2>
         <div class="ds-preview ds-preview--bare">
-            <K7Button OnClick="ShowCreatePlaylistDialog">Create playlist</K7Button>
+            <K7Button OnClick="ShowChangePassword">Change password</K7Button>
+            <K7Button OnClick="ShowSelectLocalUser">Choose a local user</K7Button>
+            <K7Button OnClick="ShowCreateSharedProfile">Create a shared profile</K7Button>
+            <K7Button OnClick="ShowLeaveSharedProfile">Leave a shared profile</K7Button>
+            <K7Button OnClick="ShowSharedProfileHost">Host settings</K7Button>
+            <K7Button OnClick="ShowReassignHistory">Reassign playback history</K7Button>
         </div>
     </section>
 
-    <section id="edit-playlist" class="ds-section">
-        <h2>EditPlaylistDialog</h2>
-        <p class="ds-description">Edits an existing playlist's title and description.</p>
-        <div class="ds-preview ds-preview--bare">
-            <K7Button OnClick="ShowEditPlaylistDialog">Edit playlist</K7Button>
-        </div>
-    </section>
-
-    <section id="create-library" class="ds-section">
-        <h2>CreateLibraryDialog</h2>
-        <p class="ds-description">Configures a new media library with a name, root folder, type, and metadata provider.</p>
+    <section id="libraries" class="ds-section">
+        <h2>Libraries</h2>
         <div class="ds-preview ds-preview--bare">
             <K7Button OnClick="ShowCreateLibraryDialog">Create library</K7Button>
-        </div>
-    </section>
-
-    <section id="edit-library" class="ds-section">
-        <h2>EditLibraryDialog</h2>
-        <p class="ds-description">Edits an existing library's metadata provider settings.</p>
-        <div class="ds-preview ds-preview--bare">
             <K7Button OnClick="ShowEditLibraryDialog">Edit library</K7Button>
-        </div>
-    </section>
-
-    <section id="smart-playlist" class="ds-section">
-        <h2>DynamicPlaylistDialog</h2>
-        <p class="ds-description">Creates or edits a dynamic playlist with filter rules (genre, year, rating, etc.).</p>
-        <div class="ds-preview ds-preview--bare">
-            <K7Button OnClick="ShowDynamicPlaylistDialog">Create dynamic playlist</K7Button>
-        </div>
-    </section>
-
-    <section id="add-to-playlist" class="ds-section">
-        <h2>AddToPlaylistDialog</h2>
-        <p class="ds-description">Adds a media item to one of the user's existing playlists, or creates a new one.</p>
-        <div class="ds-preview ds-preview--bare">
-            <K7Button OnClick="ShowAddToPlaylistDialog">Add to playlist</K7Button>
-        </div>
-    </section>
-
-    <section id="folder-browser" class="ds-section">
-        <h2>FolderBrowserDialog</h2>
-        <p class="ds-description">Server-side filesystem browser for selecting a library root folder.</p>
-        <div class="ds-preview ds-preview--bare">
             <K7Button OnClick="ShowFolderBrowserDialog">Browse folders</K7Button>
+            <K7Button OnClick="ShowSonicPath">Sonic path</K7Button>
         </div>
     </section>
 
-    <section id="exclude-users" class="ds-section">
-        <h2>ExcludeMediaForUsersDialog</h2>
-        <p class="ds-description">Selects which users should be excluded from accessing a given media item.</p>
+    <section id="collections" class="ds-section">
+        <h2>Playlists and collections</h2>
         <div class="ds-preview ds-preview--bare">
-            <K7Button OnClick="ShowExcludeDialog">Exclude for users</K7Button>
+            <K7Button OnClick="ShowCreatePlaylistDialog">Create playlist</K7Button>
+            <K7Button OnClick="ShowEditPlaylistDialog">Edit playlist</K7Button>
+            <K7Button OnClick="ShowDynamicPlaylistDialog">Dynamic playlist</K7Button>
+            <K7Button OnClick="ShowSmartPlaylist">Smart playlist</K7Button>
+            <K7Button OnClick="ShowAddToPlaylistDialog">Add to playlist</K7Button>
+            <K7Button OnClick="ShowCreateCollection">Create collection</K7Button>
+            <K7Button OnClick="ShowEditCollection">Edit collection</K7Button>
+            <K7Button OnClick="ShowAddToCollection">Add to collection</K7Button>
         </div>
     </section>
 
-    <section id="re-identify" class="ds-section">
-        <h2>ReIdentifyDialog</h2>
-        <p class="ds-description">Searches external metadata providers to re-identify a media item.</p>
-        <div class="ds-preview ds-preview--bare">
-            <K7Button OnClick="ShowReIdentifyDialog">Re-identify media</K7Button>
-        </div>
-    </section>
-
-    <section id="playback-options" class="ds-section">
-        <h2>PlaybackOptionsDialog</h2>
-        <p class="ds-description">Selects the release (resolution, audio, local vs federated) and audio/subtitle tracks for a movie.</p>
+    <section id="playback" class="ds-section">
+        <h2>Playback</h2>
         <div class="ds-preview ds-preview--bare">
             <K7Button OnClick="ShowPlaybackOptionsDialog">Playback options</K7Button>
-        </div>
-    </section>
-
-    <section id="indexed-files" class="ds-section">
-        <h2>IndexedFilesDialog</h2>
-        <p class="ds-description">Lists all indexed files for a media item with re-identify and removal actions.</p>
-        <div class="ds-preview ds-preview--bare">
             <K7Button OnClick="ShowIndexedFilesDialog">Indexed files</K7Button>
+            <K7Button OnClick="ShowDownloadOptions">Download options</K7Button>
+            <K7Button OnClick="ShowReIdentifyDialog">Re-identify</K7Button>
+            <K7Button OnClick="ShowTrailerDialog">Trailer</K7Button>
+            <K7Button OnClick="ShowExcludeDialog">Exclude for users</K7Button>
+            <K7Button OnClick="ShowMediaReview">Write a review</K7Button>
+            <K7Button OnClick="ShowMediaReviewDetail">Review detail</K7Button>
+            <K7Button OnClick="ShowIntelligentSearch">Intelligent search</K7Button>
+            <K7Button OnClick="ShowGenreRadio">Genre radio</K7Button>
+            <K7Button OnClick="ShowAdvancedFilters">Advanced filters</K7Button>
+            <K7Button OnClick="ShowEditMetadata">Edit metadata</K7Button>
         </div>
     </section>
 
-    <section id="trailer" class="ds-section">
-        <h2>TrailerDialog</h2>
-        <p class="ds-description">Fullscreen YouTube overlay used on movie and series pages. Opaque black backdrop with no blur or transform so the iframe can use hardware video decode.</p>
+    <section id="sharing" class="ds-section">
+        <h2>Sharing</h2>
         <div class="ds-preview ds-preview--bare">
-            <K7Button OnClick="ShowTrailerDialog">Play trailer overlay</K7Button>
+            <K7Button OnClick="ShowShareMediaDialog">Share a movie</K7Button>
+            <K7Button OnClick="ShowShareLinkDialog">New share link</K7Button>
         </div>
     </section>
+
+    <section id="sync-play" class="ds-section">
+        <h2>Sync play</h2>
+        <div class="ds-preview ds-preview--bare">
+            <K7Button OnClick="ShowSyncPlay">Sync play</K7Button>
+            <K7Button OnClick="ShowSyncPlayChat">Chat</K7Button>
+            <K7Button OnClick="ShowSyncPlayInvite">Invite users</K7Button>
+            <K7Button OnClick="ShowSyncPlayInvitation">Incoming invitation</K7Button>
+            <K7Button OnClick="ShowJoinSyncPlay">Join with a code</K7Button>
+            <K7Button OnClick="ShowCreateSyncPlay">Create a group</K7Button>
+        </div>
+    </section>
+
+    <section id="pickers" class="ds-section">
+        <h2>Pickers</h2>
+        <div class="ds-preview ds-preview--bare">
+            <K7Button OnClick="ShowIconPicker">Icon</K7Button>
+            <K7Button OnClick="ShowEmojiPicker">Emoji</K7Button>
+            <K7Button OnClick="ShowCoverPicker">Cover</K7Button>
+            <K7Button OnClick="ShowHomeRow">Home row</K7Button>
+            <K7Button OnClick="ShowThemeEditor">Theme editor</K7Button>
+            <K7Button OnClick="ShowThemeFile">Theme file</K7Button>
+        </div>
+    </section>
+
 </div>
 
 @code {
@@ -222,6 +209,23 @@
         {
             Snackbar.Add(confirmed ? "Confirmed: Yes" : "Confirmed: No", K7Severity.Info);
         }
+    }
+
+    private async Task ShowShareMediaDialog()
+    {
+        var p = new K7DialogParameters<ShareMediaDialog>();
+        p.Add(x => x.MediaId, _demoMovie.Id);
+        p.Add(x => x.MediaType, MediaType.Movie);
+        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Medium, FullWidth = true };
+        await DialogService.ShowAsync<ShareMediaDialog>("Share \"Dune\"", p, options);
+    }
+
+    private async Task ShowShareLinkDialog()
+    {
+        var p = new K7DialogParameters<ShareLinkDialog>();
+        p.Add(x => x.Link, "https://k7.example.org/share#demo-share-token");
+        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Medium, FullWidth = true };
+        await DialogService.ShowAsync<ShareLinkDialog>("Dune", p, options);
     }
 
     private async Task ShowOverviewDialog()
@@ -332,5 +336,240 @@
                 CloseButton = true,
                 BackdropClass = TrailerDialogHelper.VideoOverlayBackdropClass
             });
+    }
+
+    private static readonly K7DialogOptions _wide = new() { MaxWidth = K7DialogMaxWidth.Large, FullWidth = true };
+
+    private static readonly SharedProfileDto _sharedProfile = new()
+    {
+        Id = Guid.Parse("aaaaaaaa-1111-1111-1111-111111111111"),
+        Name = "Kids",
+        HostUserId = Guid.Parse("bbbbbbbb-2222-2222-2222-222222222222"),
+        HasPin = true,
+        Members =
+        [
+            new() { UserId = Guid.Parse("bbbbbbbb-2222-2222-2222-222222222222"), DisplayName = "Alice" },
+            new() { UserId = Guid.Parse("cccccccc-3333-3333-3333-333333333333"), DisplayName = "Bob" }
+        ]
+    };
+
+    private Task ShowPasswordConfirm() => DialogService.ShowAsync<PasswordConfirmDialog>("Confirm password");
+
+    private Task ShowChangePassword()
+    {
+        var p = new K7DialogParameters<ChangePasswordDialog>();
+        p.Add(x => x.HasPassword, true);
+        p.Add(x => x.CanRemovePassword, true);
+        return DialogService.ShowAsync<ChangePasswordDialog>("Password", p);
+    }
+
+    private Task ShowSelectLocalUser()
+    {
+        var p = new K7DialogParameters<SelectLocalUserDialog>();
+        p.Add(x => x.Users,
+        [
+            new LocalUser { IdentityUserId = "alice", UserName = "alice", DisplayName = "Alice", RefreshToken = "demo" },
+            new LocalUser { IdentityUserId = "bob", UserName = "bob", DisplayName = "Bob", RefreshToken = "demo", HasPin = true }
+        ]);
+        return DialogService.ShowAsync<SelectLocalUserDialog>("Who is watching?", p);
+    }
+
+    private Task ShowCreateSharedProfile() => DialogService.ShowAsync<CreateSharedProfileDialog>("Shared profile");
+
+    private Task ShowLeaveSharedProfile()
+    {
+        var p = new K7DialogParameters<LeaveSharedProfileDialog>();
+        p.Add(x => x.OtherMembers, _sharedProfile.Members);
+        return DialogService.ShowAsync<LeaveSharedProfileDialog>("Leave shared profile", p);
+    }
+
+    private Task ShowSharedProfileHost()
+    {
+        var p = new K7DialogParameters<SharedProfileHostSettingsDialog>();
+        p.Add(x => x.Group, _sharedProfile);
+        return DialogService.ShowAsync<SharedProfileHostSettingsDialog>("Host settings", p, _wide);
+    }
+
+    private Task ShowReassignHistory()
+    {
+        var p = new K7DialogParameters<ReassignPlaybackHistoryDialog>();
+        p.Add(x => x.ReferenceId, _demoMovie.Id);
+        p.Add(x => x.MediaTitle, _demoMovie.Title);
+        return DialogService.ShowAsync<ReassignPlaybackHistoryDialog>("Playback history", p);
+    }
+
+    private Task ShowSonicPath() => DialogService.ShowAsync<SonicPathDialog>("Sonic path");
+
+    private Task ShowSmartPlaylist() => DialogService.ShowAsync<SmartPlaylistDialog>("Smart playlist", options: _wide);
+
+    private Task ShowCreateCollection()
+    {
+        var p = new K7DialogParameters<CreateCollectionDialog>();
+        p.Add(x => x.DefaultMediaType, MediaType.Movie);
+        return DialogService.ShowAsync<CreateCollectionDialog>("New collection", p);
+    }
+
+    private Task ShowEditCollection()
+    {
+        var p = new K7DialogParameters<EditCollectionDialog>();
+        p.Add(x => x.CollectionId, Guid.NewGuid());
+        p.Add(x => x.Title, "Favorites");
+        p.Add(x => x.Description, "Movies to rewatch");
+        return DialogService.ShowAsync<EditCollectionDialog>("Edit collection", p);
+    }
+
+    private Task ShowAddToCollection()
+    {
+        var p = new K7DialogParameters<AddToCollectionDialog>();
+        p.Add(x => x.MediaId, _demoMovie.Id);
+        p.Add(x => x.MediaType, MediaType.Movie);
+        return DialogService.ShowAsync<AddToCollectionDialog>("Add to collection", p);
+    }
+
+    private Task ShowDownloadOptions()
+    {
+        var metadata = new VideoFileMetadataDto
+        {
+            Container = "mkv",
+            VideoBitrate = 5_000_000,
+            VideoResolution = VideoResolutionIdentifier._1080p,
+            AudioTracks = [],
+            VideoTracks = []
+        };
+        var p = new K7DialogParameters<DownloadOptionsDialog>();
+        p.Add(x => x.VideoMetadata, metadata);
+        return DialogService.ShowAsync<DownloadOptionsDialog>("Download", p);
+    }
+
+    private Task ShowMediaReview()
+    {
+        var p = new K7DialogParameters<MediaReviewDialog>();
+        p.Add(x => x.MediaId, _demoMovie.Id);
+        p.Add(x => x.MediaTitle, _demoMovie.Title);
+        return DialogService.ShowAsync<MediaReviewDialog>("Review", p);
+    }
+
+    private Task ShowMediaReviewDetail()
+    {
+        var p = new K7DialogParameters<MediaReviewDetailDialog>();
+        p.Add(x => x.Review, new MediaReviewCardModel
+        {
+            Id = Guid.NewGuid(),
+            Created = DateTimeOffset.UtcNow,
+            DisplayName = "Alice",
+            Rating = 8,
+            Text = "A long, dusty epic."
+        });
+        return DialogService.ShowAsync<MediaReviewDetailDialog>("Review", p);
+    }
+
+    private Task ShowIntelligentSearch() => DialogService.ShowAsync<IntelligentSearchDialog>("Intelligent search", options: _wide);
+
+    private Task ShowGenreRadio() => DialogService.ShowAsync<GenreRadioDialog>("Genre radio");
+
+    private Task ShowAdvancedFilters()
+    {
+        var p = new K7DialogParameters<LibraryBrowseAdvancedFiltersDialog>();
+        p.Add(x => x.InitialFilter, MediaBrowseFilterPresets.Empty);
+        p.Add(x => x.MediaType, MediaType.Movie);
+        return DialogService.ShowAsync<LibraryBrowseAdvancedFiltersDialog>("Filters", p, _wide);
+    }
+
+    private Task ShowEditMetadata()
+    {
+        var p = new K7DialogParameters<EditMetadataDialog>();
+        p.Add(x => x.Media, _demoMovie);
+        return DialogService.ShowAsync<EditMetadataDialog>("Metadata", p, _wide);
+    }
+
+    private Task ShowSyncPlay() => DialogService.ShowAsync<SyncPlayDialog>("Sync play");
+
+    private Task ShowSyncPlayChat() => DialogService.ShowAsync<SyncPlayChatDialog>("Chat");
+
+    private Task ShowSyncPlayInvite() => DialogService.ShowAsync<SyncPlayInviteUsersDialog>("Invite");
+
+    private Task ShowSyncPlayInvitation()
+    {
+        var p = new K7DialogParameters<SyncPlayInvitationDialog>();
+        p.Add(x => x.Invitation, new SyncPlayInvitationDto
+        {
+            GroupId = Guid.NewGuid(),
+            GroupName = "Friday movie",
+            InviterDisplayName = "Alice",
+            CurrentMediaTitle = "Dune",
+            ParticipantCount = 2
+        });
+        return DialogService.ShowAsync<SyncPlayInvitationDialog>("Invitation", p);
+    }
+
+    private Task ShowJoinSyncPlay() => DialogService.ShowAsync<JoinSyncPlayGroupDialog>("Join");
+
+    private Task ShowCreateSyncPlay()
+    {
+        var p = new K7DialogParameters<CreateSyncPlayGroupDialog>();
+        p.Add(x => x.MediaReferenceId, _demoMovie.Id);
+        p.Add(x => x.MediaTitle, _demoMovie.Title);
+        p.Add(x => x.MediaDuration, 9000);
+        return DialogService.ShowAsync<CreateSyncPlayGroupDialog>("New group", p);
+    }
+
+    private Task ShowIconPicker()
+    {
+        var p = new K7DialogParameters<K7IconPickerDialog>();
+        p.Add(x => x.InitialValue, Phosphor.FilmStrip);
+        return DialogService.ShowAsync<K7IconPickerDialog>("Icon", p, _wide);
+    }
+
+    private Task ShowEmojiPicker() => DialogService.ShowAsync<K7EmojiPickerDialog>("Emoji");
+
+    private Task ShowCoverPicker()
+    {
+        var p = new K7DialogParameters<K7CoverPickerDialog>();
+        p.Add(x => x.Pictures,
+        [
+            new LibraryPictureDto { Id = Guid.NewGuid(), Type = MetadataPictureType.Cover, MediaTitle = "Abbey Road" },
+            new LibraryPictureDto { Id = Guid.NewGuid(), Type = MetadataPictureType.Cover, MediaTitle = "Random Access Memories" }
+        ]);
+        return DialogService.ShowAsync<K7CoverPickerDialog>("Cover", p, _wide);
+    }
+
+    private Task ShowHomeRow()
+    {
+        var p = new K7DialogParameters<HomeRowDialog>();
+        p.Add(x => x.InitialModel, new HomeRowEditModel { Title = "New movies", DisplayType = HomeRowDisplayType.Landscape, MediaTypes = [MediaType.Movie] });
+        return DialogService.ShowAsync<HomeRowDialog>("Home row", p, _wide);
+    }
+
+    private Task ShowThemeEditor()
+    {
+        var p = new K7DialogParameters<ThemeEditorDialog>();
+        p.Add(x => x.Theme, new CustomThemeDto
+        {
+            Id = CustomThemeDto.NewId(),
+            Name = "Copper night",
+            Palette = new ThemePaletteDto
+            {
+                IsDark = true,
+                Background = "#1A1410",
+                Surface = "#2A211C",
+                SurfaceAlt = "#3A2E28",
+                Text = "#F4EDE6",
+                TextSecondary = "#D9C7B8",
+                TextMuted = "#A89484",
+                Accent = "#C4A574",
+                OnAccent = "#1A1410",
+                AccentText = "#E2C49A"
+            }
+        });
+        return DialogService.ShowAsync<ThemeEditorDialog>("Theme", p, _wide);
+    }
+
+    private Task ShowThemeFile()
+    {
+        var p = new K7DialogParameters<ThemeFileDialog>();
+        p.Add(x => x.Import, true);
+        p.Add(x => x.Json, """{ "name": "Copper night" }""");
+        p.Add(x => x.FileName, "copper-night.json");
+        return DialogService.ShowAsync<ThemeFileDialog>("Import theme", p);
     }
 }

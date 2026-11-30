@@ -1,16 +1,19 @@
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
+using Android.Content.Res;
 using Android.OS;
+using Android.Runtime;
 using Android.Views;
 using AndroidX.Core.View;
 using K7.Clients.MAUI.Platforms.Android;
 using K7.Clients.MAUI.Platforms.Android.Services;
 using K7.Clients.Shared.Helpers;
+using Microsoft.Maui.Platform;
 
 namespace K7.Clients.MAUI;
 
-[Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, ResizeableActivity = true, LaunchMode = LaunchMode.SingleTask, ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
+[Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, ResizeableActivity = true, SupportsPictureInPicture = true, LaunchMode = LaunchMode.SingleTask, ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
 [IntentFilter([Android.Content.Intent.ActionMain], Categories = [Android.Content.Intent.CategoryLeanbackLauncher])]
 public class MainActivity : MauiAppCompatActivity
 {
@@ -19,17 +22,40 @@ public class MainActivity : MauiAppCompatActivity
     private long _selectDownTime;
     private bool _selectLongPressFired;
     private bool _mediaLibraryStarted;
+    private bool _mediaLibraryWarm;
     private CancellationTokenSource? _mediaLibraryStartCts;
+    private BroadcastReceiver? _pipReceiver;
+    private static int _onCreateDepth;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
-        MauiStartupTrace.Mark("MainActivity.OnCreate-start");
-        // Ignore restored view state. After TV/process death MAUI Blazor paints the
-        // last page (often select-profile) with a dead JS circuit: remote and taps
-        // do nothing until a force-stop. A clean start matches Restart().
-        MauiStartupTrace.Mark("base.OnCreate-start");
-        base.OnCreate(null);
-        MauiStartupTrace.Mark("base.OnCreate-end");
+        // Only a nested Java onCreate, while this method is still running, returns
+        // without super.onCreate. A later relaunch must call through.
+        var profiling = IsMibcProfilingLaunch();
+        if (profiling && Interlocked.Increment(ref _onCreateDepth) > 1)
+        {
+            MauiStartupTrace.MarkRepeat("onCreate-reentry");
+            Interlocked.Decrement(ref _onCreateDepth);
+            return;
+        }
+
+        try
+        {
+        MauiStartupTrace.MarkRepeat("MainActivity.OnCreate-start");
+        if (IsMibcProfilingLaunch())
+            CreateProfilingMauiActivity();
+        else
+        {
+            // Ignore restored view state. After TV/process death MAUI Blazor paints the
+            // last page (often select-profile) with a dead JS circuit: remote and taps
+            // do nothing until a force-stop. A clean start matches Restart().
+            MauiStartupTrace.MarkRepeat("base.OnCreate-start");
+            base.OnCreate(null);
+            MauiStartupTrace.MarkRepeat("base.OnCreate-end");
+        }
+        // Process survived (media service). Drop a window whose destroy threw so it
+        // cannot keep receiving the remote under the new select-profile page.
+        AndroidBlazorHost.CloseStaleWindows(this);
 
         // Logo overlay ASAP - before permission prompts / window chrome - so cold
         // start is not a long blank brand color.
@@ -54,11 +80,114 @@ public class MainActivity : MauiAppCompatActivity
             RequestPermissions([Android.Manifest.Permission.PostNotifications], requestCode: 0);
         }
 
+        RegisterPipReceiver();
+
         // Media3/ExoPlayer init and the service's DI graph are heavy. Start the service only
         // after the first Blazor paint plus an idle delay: at StartPageSet it landed on the
         // main thread in the middle of first render (24 s stall and an ANR on TV).
         _mediaLibraryStartCts = new CancellationTokenSource();
         _ = StartMediaLibraryAfterFirstPaintAsync(_mediaLibraryStartCts.Token);
+        }
+        finally
+        {
+            if (profiling)
+                Interlocked.Decrement(ref _onCreateDepth);
+        }
+    }
+
+    private static bool IsMibcProfilingLaunch()
+    {
+        return EnvIsTrue("MAUI_PROFILING_HELPER") || EnvIsTrue("K7_MIBC");
+    }
+
+    private static bool EnvIsTrue(string name)
+    {
+        var value = System.Environment.GetEnvironmentVariable(name);
+        return string.Equals(value, "1", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void CreateProfilingMauiActivity()
+    {
+        // Activity.OnCreate's binding dispatches to this override and returns before
+        // Android has seen super.onCreate. The MAUI platform helper does the same on a
+        // profiling launch. Call the AndroidX method itself so invokespecial walks
+        // ComponentActivity and Activity without reentering here.
+        MauiStartupTrace.MarkRepeat("super.onCreate-direct");
+        CallDeclaringSuperOnCreate();
+        MauiStartupTrace.MarkRepeat("super.onCreate-direct-end");
+        if (Window is not null)
+            WindowCompat.SetDecorFitsSystemWindows(Window, false);
+
+        var application = Microsoft.Maui.IPlatformApplication.Current?.Application;
+        if (application is not null)
+            this.CreatePlatformWindow(application, null);
+        else
+            MauiStartupTrace.MarkRepeat("platform-app-missing");
+        MauiStartupTrace.MarkRepeat("profiling-onCreate-ready");
+    }
+
+    private void CallDeclaringSuperOnCreate()
+    {
+        var candidates = new[]
+        {
+            "androidx.appcompat.app.AppCompatActivity",
+            "androidx.fragment.app.FragmentActivity",
+            "androidx.activity.ComponentActivity",
+            "android.app.Activity"
+        };
+
+        foreach (var name in candidates)
+        {
+            var klass = Java.Lang.Class.ForName(name);
+            IntPtr methodId = IntPtr.Zero;
+            var methods = klass.GetDeclaredMethods();
+            if (methods is null)
+                continue;
+
+            var declared = false;
+            foreach (var method in methods)
+            {
+                if (!string.Equals(method.Name, "onCreate", StringComparison.Ordinal))
+                    continue;
+                var parameters = method.GetParameterTypes();
+                if (parameters is null || parameters.Length != 1)
+                    continue;
+
+                declared = true;
+                GC.KeepAlive(method);
+                break;
+            }
+
+            if (!declared)
+                continue;
+
+            try
+            {
+                methodId = JNIEnv.GetMethodID(klass.Handle, "onCreate", "(Landroid/os/Bundle;)V");
+            }
+            catch (Java.Lang.Throwable)
+            {
+                methodId = IntPtr.Zero;
+            }
+
+            if (methodId == IntPtr.Zero)
+                continue;
+
+            MauiStartupTrace.MarkRepeat("super.onCreate-" + name);
+            JNIEnv.CallNonvirtualVoidMethod(Handle, klass.Handle, methodId, new JValue(IntPtr.Zero));
+            GC.KeepAlive(klass);
+            return;
+        }
+
+        MauiStartupTrace.MarkRepeat("super.onCreate-missing");
+    }
+
+    public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Permission[] grantResults)
+    {
+        Microsoft.Maui.ApplicationModel.Platform.OnRequestPermissionsResult(requestCode, permissions, grantResults);
+        base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
+        AndroidLocalNetworkPermission.Complete(requestCode, grantResults);
     }
 
     private async Task StartMediaLibraryAfterFirstPaintAsync(CancellationToken cancellationToken)
@@ -86,12 +215,11 @@ public class MainActivity : MauiAppCompatActivity
             // only pays for the Media3 objects, which must be created on the main looper.
             await Task.Run(() => K7MediaLibraryService.WarmUpDependencies(), cancellationToken);
 
-            if (cancellationToken.IsCancellationRequested || IsFinishing || IsDestroyed || _mediaLibraryStarted)
+            if (cancellationToken.IsCancellationRequested)
                 return;
 
-            _mediaLibraryStarted = true;
-            MauiStartupTrace.Mark("MediaLibrary-StartService");
-            StartService(new Intent(this, typeof(K7MediaLibraryService)));
+            _mediaLibraryWarm = true;
+            TryStartMediaLibrary();
         }
         catch (System.OperationCanceledException)
         {
@@ -100,6 +228,31 @@ public class MainActivity : MauiAppCompatActivity
         catch (Exception ex)
         {
             global::Android.Util.Log.Warn("K7-Startup", "MediaLibrary deferred start failed: " + ex);
+        }
+    }
+
+    /// <summary>
+    /// Starts the media service, or restarts it when Android stopped it. A start from the
+    /// background is refused (the app left the foreground during the deferred start): the
+    /// flag stays clear so OnResume tries again, otherwise the music UI has no player.
+    /// </summary>
+    private void TryStartMediaLibrary()
+    {
+        if (!_mediaLibraryWarm || IsFinishing || IsDestroyed)
+            return;
+        if (_mediaLibraryStarted && K7MediaLibraryService.IsRunning)
+            return;
+
+        try
+        {
+            MauiStartupTrace.Mark("MediaLibrary-StartService");
+            StartService(new Intent(this, typeof(K7MediaLibraryService)));
+            _mediaLibraryStarted = true;
+        }
+        catch (Exception ex)
+        {
+            _mediaLibraryStarted = false;
+            global::Android.Util.Log.Warn("K7-Startup", "MediaLibrary start refused: " + ex.Message);
         }
     }
 
@@ -225,14 +378,28 @@ public class MainActivity : MauiAppCompatActivity
     private static bool IsSelectKeyCode(Keycode keyCode) =>
         keyCode is Keycode.DpadCenter or Keycode.Enter or Keycode.NumpadEnter or Keycode.ButtonA;
 
-    private static BlazorPage? GetBlazorPage()
+    private BlazorPage? GetBlazorPage() => AndroidBlazorHost.PageFor(this);
+
+    protected override void OnUserLeaveHint()
     {
-        if (Microsoft.Maui.Controls.Application.Current?.Windows.Count > 0)
-        {
-            var window = Microsoft.Maui.Controls.Application.Current.Windows[0];
-            return window.Page as BlazorPage;
-        }
-        return null;
+        AndroidPictureInPicture.Current?.OnUserLeaveHint();
+        base.OnUserLeaveHint();
+    }
+
+    public override void OnPictureInPictureModeChanged(bool isInPictureInPictureMode, Configuration? newConfig)
+    {
+        base.OnPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+        AndroidPictureInPicture.Current?.OnModeChanged(isInPictureInPictureMode);
+    }
+
+    private void RegisterPipReceiver()
+    {
+        _pipReceiver = new PipPlayPauseReceiver();
+        var filter = new IntentFilter(AndroidPictureInPicture.PlayPauseAction);
+        if (OperatingSystem.IsAndroidVersionAtLeast(33))
+            RegisterReceiver(_pipReceiver, filter, ReceiverFlags.NotExported);
+        else
+            RegisterReceiver(_pipReceiver, filter);
     }
 
     protected override void OnPause()
@@ -245,6 +412,8 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnResume()
     {
         base.OnResume();
+        TryStartMediaLibrary();
+        AndroidBlazorHost.CloseStaleWindows(this);
         GetBlazorPage()?.RecoverAfterHostResume();
     }
 
@@ -259,9 +428,24 @@ public class MainActivity : MauiAppCompatActivity
 
     protected override void OnDestroy()
     {
+        if (_pipReceiver is not null)
+        {
+            UnregisterReceiver(_pipReceiver);
+            _pipReceiver = null;
+        }
+
         _mediaLibraryStartCts?.Cancel();
         _mediaLibraryStartCts = null;
         AndroidStartupLottieOverlay.Dismiss();
         base.OnDestroy();
+    }
+}
+
+internal sealed class PipPlayPauseReceiver : BroadcastReceiver
+{
+    public override void OnReceive(Context? context, Intent? intent)
+    {
+        if (intent?.Action == AndroidPictureInPicture.PlayPauseAction)
+            AndroidPictureInPicture.TogglePlayback();
     }
 }

@@ -13,6 +13,7 @@ internal sealed class WebCastService : ICastService, IAsyncDisposable
     private readonly List<CastDeviceInfo> _devices = [];
 
     public bool IsAvailable { get; private set; }
+    public bool IsLocalNetworkDenied => false;
     public bool IsCasting { get; private set; }
     public IReadOnlyList<CastDeviceInfo> DiscoveredDevices => _devices;
 
