@@ -107,7 +107,19 @@ public static class DependencyInjection
                 UseShellExecute = false,
                 CreateNoWindow = true,
             });
-            if (process is null || !process.WaitForExit(10_000) || process.ExitCode != 0)
+            if (process is null)
+                throw new InvalidOperationException($"ffmpeg was not found on your system (tried \"{binaryPath}\")");
+
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+            if (!process.WaitForExit(10_000))
+            {
+                process.Kill(entireProcessTree: true);
+                throw new InvalidOperationException($"ffmpeg was not found on your system (tried \"{binaryPath}\")");
+            }
+
+            process.WaitForExit();
+            if (process.ExitCode != 0)
                 throw new InvalidOperationException($"ffmpeg was not found on your system (tried \"{binaryPath}\")");
         }
         catch (Exception ex) when (ex is not InvalidOperationException)
