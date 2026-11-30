@@ -13,10 +13,6 @@
     text-shadow: none;
 }
 
-::deep .season-detail-wash {
-    height: 100%;
-}
-
 .season-detail-page ::deep .media-logo-title {
     color: var(--color-text);
     text-shadow: none;
@@ -107,6 +103,14 @@
     display: flex;
     flex-direction: column;
     text-shadow: none;
+}
+
+/* The episodes as a grid of cards: same side margins as the list. */
+.season-episodes-grid {
+    position: relative;
+    flex-shrink: 0;
+    --carousel-margin-start: var(--space-6);
+    padding-bottom: var(--space-4);
 }
 
 .season-episodes ::deep .episode-card,

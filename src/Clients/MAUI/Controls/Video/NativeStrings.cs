@@ -28,6 +28,12 @@ internal static class NativeStrings
     public static string AutoPlayIn(int seconds) =>
         IsFrench ? $"Lecture automatique dans {seconds}s" : $"Playing next in {seconds}s";
 
+    public static string StillWatching => IsFrench ? "Toujours là ?" : "Still watching?";
+    public static string StillWatchingHint =>
+        IsFrench
+            ? "La lecture automatique est en pause. Sans réponse, le lecteur se fermera dans 2 minutes."
+            : "Auto-play is paused. Without an answer, the player closes in 2 minutes.";
+
     public static string WatchTogether => IsFrench ? "Regarder ensemble" : "Watch together";
     public static string LeaveGroup => IsFrench ? "Quitter le groupe" : "Leave group";
     public static string WaitingForOthers => IsFrench ? "En attente des autres..." : "Waiting for others...";
@@ -37,6 +43,14 @@ internal static class NativeStrings
     public static string Chromecast => "Chromecast";
     public static string RemoteDevices => IsFrench ? "Appareils distants" : "Remote devices";
     public static string SearchingForDevices => IsFrench ? "Recherche d'appareils..." : "Searching for devices...";
+    public static string LocalNetworkDenied =>
+        IsFrench
+            ? "Accès au réseau local refusé. Autorisez-le dans les réglages pour trouver les appareils Cast."
+            : "Local network access was denied. Allow it in settings to find Cast devices.";
+
+    public static string Play => IsFrench ? "Lecture" : "Play";
+    public static string Pause => IsFrench ? "Pause" : "Pause";
+    public static string PictureInPicture => IsFrench ? "Image dans l'image" : "Picture in picture";
 
     public static string Back => IsFrench ? "Retour" : "Back";
     public static string Close => IsFrench ? "Fermer" : "Close";
@@ -49,6 +63,7 @@ internal static class NativeStrings
     public static string SubtitleTypeForced => IsFrench ? "Forcé" : "Forced";
     public static string SubtitleTypeHearingImpaired => "SDH";
     public static string Quality => IsFrench ? "Qualité" : "Quality";
+    public static string QualityAuto => IsFrench ? "Automatique" : "Auto";
     public static string Speed => IsFrench ? "Vitesse" : "Speed";
     public static string AspectRatio => IsFrench ? "Format d'image" : "Aspect ratio";
     public static string PlaybackStats => IsFrench ? "Statistiques" : "Playback stats";

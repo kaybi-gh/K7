@@ -14,6 +14,7 @@ using K7.Server.Domain.Entities.Restrictions;
 using K7.Server.Domain.Entities.Reviews;
 using K7.Server.Domain.Entities.Settings;
 using K7.Server.Domain.Entities.SharedProfiles;
+using K7.Server.Domain.Entities.Shares;
 using K7.Server.Domain.Entities.Users;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -61,6 +62,7 @@ public interface IApplicationDbContext // How to put this into domain?
     DbSet<ServerSetting> ServerSettings { get; }
     DbSet<UserSetting> UserSettings { get; }
     DbSet<UserCapabilityOverride> UserCapabilityOverrides { get; }
+    DbSet<UserGuardian> UserGuardians { get; }
     DbSet<UserLibraryExclusion> UserLibraryExclusions { get; }
     DbSet<UserMediaExclusion> UserMediaExclusions { get; }
     DbSet<ContentRestrictionProfile> ContentRestrictionProfiles { get; }
@@ -83,6 +85,9 @@ public interface IApplicationDbContext // How to put this into domain?
     DbSet<ClientAppPassword> ClientAppPasswords { get; }
     DbSet<MediaLibraryAvailability> MediaLibraryAvailabilities { get; }
     DbSet<SyncPlayInvite> SyncPlayInvites { get; }
+    DbSet<MediaShare> MediaShares { get; }
+    DbSet<MediaShareSession> MediaShareSessions { get; }
+    DbSet<ClientDiagnosticArchive> ClientDiagnosticArchives { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
     Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);

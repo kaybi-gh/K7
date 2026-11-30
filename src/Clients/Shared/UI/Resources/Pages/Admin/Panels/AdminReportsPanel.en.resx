@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Reports</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Reports sent from devices, with the server excerpt from the same moment.</value></data>
+  <data name="DownloadServer" xml:space="preserve"><value>Server report</value></data>
+  <data name="DeleteAll" xml:space="preserve"><value>Delete all</value></data>
+  <data name="Empty" xml:space="preserve"><value>No reports</value></data>
+  <data name="EmptyHint" xml:space="preserve"><value>Reports sent from Settings, My device show up here.</value></data>
+  <data name="User" xml:space="preserve"><value>User</value></data>
+  <data name="Device" xml:space="preserve"><value>Device</value></data>
+  <data name="When" xml:space="preserve"><value>Date</value></data>
+  <data name="Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Platform" xml:space="preserve"><value>Platform</value></data>
+  <data name="Size" xml:space="preserve"><value>Size</value></data>
+  <data name="Playback" xml:space="preserve"><value>Playback</value></data>
+  <data name="Yes" xml:space="preserve"><value>Yes</value></data>
+  <data name="No" xml:space="preserve"><value>No</value></data>
+  <data name="Actions" xml:space="preserve"><value>Actions</value></data>
+  <data name="Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>Reports could not be loaded.</value></data>
+  <data name="DownloadFailed" xml:space="preserve"><value>Download failed.</value></data>
+  <data name="DeleteFailed" xml:space="preserve"><value>Delete failed.</value></data>
+</root>

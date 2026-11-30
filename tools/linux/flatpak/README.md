@@ -22,7 +22,7 @@ On Linux (Ubuntu 24.04, same as release CI):
 ```bash
 bash tools/linux/bundle-libvlc.sh                      # libvlc 4 bundle, once per machine
 dotnet publish src/Clients/MAUI/K7.Clients.MAUI.csproj \
-  -f net10.0 -c Release -r linux-x64 --self-contained true \
+  -f net11.0 -c Release -r linux-x64 --self-contained true \
   -p:K7PublishPlatform=linux -o /tmp/k7-linux
 bash tools/linux/build-flatpak.sh /tmp/k7-linux 1.16.0 /tmp/K7-1.16.0-linux-x64.flatpak
 flatpak install --user /tmp/K7-1.16.0-linux-x64.flatpak

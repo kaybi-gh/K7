@@ -1,0 +1,7 @@
+@page "/settings/report"
+@inject NavigationManager Navigation
+
+@code {
+    protected override void OnInitialized() =>
+        Navigation.NavigateTo("/settings/device/troubleshooting", replace: true);
+}

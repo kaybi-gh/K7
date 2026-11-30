@@ -1,10 +1,12 @@
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
-using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.Services;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared;
+using K7.Shared.Enums;
 using K7.Shared.Interfaces;
+using K7.Shared.Theming;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Routing;
@@ -42,8 +44,18 @@ public partial class MainLayout : IDisposable
     private ElementReference _reconnectAnimationContainer;
 
     private string? _sessionUserId;
+    private int _sessionBindVersion;
     private bool _showCustomNavBar;
     private bool _chromeReady;
+    private MediaCardStyleContext? _cardStyles;
+
+    // The layout re-renders on every appearance change, so this follows the setting.
+    private bool PlayerAtBottom => ThemeService.Settings.MiniPlayer == MiniPlayerPlacement.Bottom;
+
+    // The account whose appearance preferences came from the server in this session. From then
+    // on every change is copied to the device, and the copy on the device is no longer applied.
+    private string? _appearanceUserId;
+    private bool _deviceCatalogPublished;
 
     private static readonly TimeSpan OverlayDelay = TimeSpan.FromSeconds(3);
 
@@ -67,11 +79,17 @@ public partial class MainLayout : IDisposable
     protected override async Task OnInitializedAsync()
     {
         ThemeService.ThemeOnChange += OnThemeChanged;
+        K7HubClient.AppearancePreferencesUpdated += OnRemoteAppearance;
+        _cardStyles = MediaCardStyleContext.Next(
+            null,
+            ThemeService.EffectiveCards);
 
         if (DeviceService.GetClientType() == ClientType.Native && System.OperatingSystem.IsWindows())
             WebViewJsBridge.SetRuntime(JS);
 
         AuthenticationStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
+
+        RestoreCachedAppearanceAsync().FireAndForget(Logger, "Cached appearance restore failed");
 
         ThemeBootstrap.InitializeAsync(ThemeService, JS, ServerInfoService)
             .FireAndForget(Logger, "Theme bootstrap failed");
@@ -133,19 +151,28 @@ public partial class MainLayout : IDisposable
 
     private async Task EnsureUserSessionAsync()
     {
+        var version = ++_sessionBindVersion;
         try
         {
             var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            if (version != _sessionBindVersion)
+                return;
+
             var isAuth = authState.User.Identity?.IsAuthenticated == true;
-            var userId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-                         ?? authState.User.FindFirst("sub")?.Value;
+            var userId = AuthIdentity.GetUserId(authState.User);
 
             if (!isAuth || string.IsNullOrEmpty(userId))
             {
-                if (_sessionUserId is not null)
+                var hadUser = _sessionUserId is not null;
+                if (hadUser)
                     CustomNavStore.BindUser(null);
 
                 _sessionUserId = null;
+                _appearanceUserId = null;
+                _deviceCatalogPublished = false;
+                PlayerService.SetTranscodeAllowed(false);
+                if (hadUser && version == _sessionBindVersion)
+                    await MusicSessions.ReleaseAsync();
                 return;
             }
 
@@ -160,10 +187,17 @@ public partial class MainLayout : IDisposable
             }
 
             if (userChanged && Connectivity.IsOnline)
+                LoadAppearanceAsync(userId).FireAndForget(Logger, "Appearance preferences load failed");
+
+            // Offline continue is authenticated but has no Bearer. The catalog call would 401.
+            // Retry on the next auth change until a probe actually publishes formats.
+            if (Connectivity.IsOnline
+                && AuthIdentity.IsOnlineAuthenticated(authState.User)
+                && (userChanged || !_deviceCatalogPublished))
             {
                 try
                 {
-                    await DeviceInitializer.InitializeDeviceAsync(Services, userId);
+                    _deviceCatalogPublished = await DeviceInitializer.InitializeDeviceAsync(Services, userId);
                 }
                 catch (Exception ex)
                 {
@@ -173,6 +207,8 @@ public partial class MainLayout : IDisposable
 
             var canReport = await FeatureAccess.HasCapabilityAsync(Capability.CanReportPlaybackProgress);
             AudioProgressTracker.SetCanReport(canReport);
+            PlayerService.SetTranscodeAllowed(
+                await FeatureAccess.HasCapabilityAsync(Capability.CanTranscode));
 
             var deviceStorageService = Services.GetRequiredService<IDeviceStorageService>();
             var deviceId = deviceStorageService.Get(PreferenceKeys.DEVICE_ID);
@@ -205,7 +241,31 @@ public partial class MainLayout : IDisposable
                     .FireAndForget(Logger, "Hub startup failed");
             }
 
-            await MusicSessions.BindAndRestoreAsync(userId);
+            if (version != _sessionBindVersion)
+                return;
+
+            var latest = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            if (version != _sessionBindVersion)
+                return;
+
+            var latestUserId = latest.User.Identity?.IsAuthenticated == true
+                ? AuthIdentity.GetUserId(latest.User)
+                : null;
+            if (string.IsNullOrEmpty(latestUserId))
+            {
+                var hadUser = _sessionUserId is not null;
+                if (hadUser)
+                    CustomNavStore.BindUser(null);
+
+                _sessionUserId = null;
+                _appearanceUserId = null;
+                _deviceCatalogPublished = false;
+                if (hadUser && version == _sessionBindVersion)
+                    await MusicSessions.ReleaseAsync();
+                return;
+            }
+
+            await MusicSessions.BindAndRestoreAsync(latestUserId);
         }
         catch (Exception ex)
         {
@@ -240,7 +300,8 @@ public partial class MainLayout : IDisposable
             if (PerfTrace.IsEnabled)
                 await PerfTrace.SyncJsAsync(JS);
             AotProfileTour.Start(Services, NavigationManager, JS, InvokeAsync);
-            await JS.InvokeVoidAsync("K7.applyTheme", ThemeService.Theme.CssDataAttribute);
+            if (ThemeService.IsResolved)
+                await ThemeBootstrap.ApplyToDocumentAsync(JS, ThemeService.Css);
             await JS.InvokeVoidAsync("K7.dismissPreload");
             _selfRef = DotNetObjectReference.Create(this);
             try
@@ -313,19 +374,79 @@ public partial class MainLayout : IDisposable
             AppExitService.Exit();
     }
 
+    // Only on a media page: these classes restyle its hero and backdrop, nothing else must match them.
+    private string? MediaPageClasses => MediaPageRoutes.KindOf(NavigationManager) is { } kind
+        ? SkinClasses.Shell(ThemeService.Settings, ThemeService.DeviceType, kind)
+        : null;
+
     private void OnThemeChanged() => OnThemeChangedAsync().FireAndForget(Logger);
+
+    // Another device of the user changed the appearance: this one follows at once. Not before
+    // the preferences of the session were loaded, they would be replaced anyway.
+    private void OnRemoteAppearance(AppearancePreferencesDto preferences) =>
+        InvokeAsync(() =>
+        {
+            if (_appearanceUserId is not null && _appearanceUserId == _sessionUserId)
+                ThemeService.ApplyRemote(preferences);
+        }).FireAndForget(Logger);
 
     private async Task OnThemeChangedAsync()
     {
         try
         {
-            await JS.InvokeVoidAsync("K7.applyTheme", ThemeService.Theme.CssDataAttribute);
+            await ThemeBootstrap.ApplyToDocumentAsync(JS, ThemeService.Css);
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
         {
         }
 
+        _cardStyles = MediaCardStyleContext.Next(
+            _cardStyles,
+            ThemeService.EffectiveCards);
+
+        // Changes made in the settings reach the device copy too, for the next start of the app.
+        if (_appearanceUserId is not null && _appearanceUserId == _sessionUserId)
+            AppearanceCache.Save(
+                Services.GetRequiredService<IDeviceStorageService>(),
+                _appearanceUserId,
+                ThemeService.Preferences,
+                ThemeService.ServerDefaultCards);
+
         await InvokeAsync(StateHasChanged);
+    }
+
+    // The last user of this device is almost always the one opening the app: show their look (card
+    // style included) before the session is even checked. The server answer replaces it.
+    private async Task RestoreCachedAppearanceAsync()
+    {
+        var storage = Services.GetRequiredService<IDeviceStorageService>();
+        var cached = AppearanceCache.TryLoad(storage, storage.Get(PreferenceKeys.LAST_ACTIVE_USER_ID));
+        if (cached is null)
+            return;
+
+        var deviceType = await DeviceService.GetDeviceTypeAsync();
+        if (_appearanceUserId is not null)
+            return;
+
+        ThemeService.SetServerDefaultCards(cached.ServerDefaultCards);
+        ThemeService.Apply(cached.Preferences, deviceType);
+    }
+
+    private async Task LoadAppearanceAsync(string userId)
+    {
+        await ThemeBootstrap.LoadUserAsync(
+            ThemeService,
+            JS,
+            ServerInfoService,
+            Services.GetRequiredService<IUserPreferencesService>(),
+            DeviceService);
+
+        _appearanceUserId = userId;
+        AppearanceCache.Save(
+            Services.GetRequiredService<IDeviceStorageService>(),
+            userId,
+            ThemeService.Preferences,
+            ThemeService.ServerDefaultCards);
     }
 
     private void OnConnectionStateChanged(HubConnectionState state)
@@ -354,6 +475,7 @@ public partial class MainLayout : IDisposable
     public void Dispose()
     {
         ThemeService.ThemeOnChange -= OnThemeChanged;
+        K7HubClient.AppearancePreferencesUpdated -= OnRemoteAppearance;
         AuthenticationStateProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
         K7HubClient.ConnectionStateChanged -= OnConnectionStateChanged;
         FeedHub.Changed -= OnFeedHubChanged;

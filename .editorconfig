@@ -381,6 +381,13 @@ tab_width = 4
 indent_size = 4
 
 #### Roslyn Diagnostics ####
+[*.{cs,razor}]
+
+# .NET 11 Blazor analyzers. BL0016 does not see guards that wrap the call in a lambda.
+# BL0013 also flags one-shot reads and non-component services.
+dotnet_diagnostic.BL0016.severity = none
+dotnet_diagnostic.BL0013.severity = none
+
 [*.cs]
 
 # Warning (build error with TreatWarningsAsErrors)

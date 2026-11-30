@@ -61,7 +61,6 @@ public partial class MySpaceDownloadQueuePage : ComponentBase, IDisposable
     {
         await DownloadManager.CancelAllAsync();
         RefreshItems();
-        StateHasChanged();
     }
 
     private void GoBack()

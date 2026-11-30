@@ -102,6 +102,13 @@ public record GetHlsStreamManifestQuery : IRequest<HttpContentResult>
     /// Native LibVLC needs video+audio in CODECS.
     /// </summary>
     public bool VideoCodecsOnly { get; set; }
+
+    /// <summary>
+    /// When true, the master lists every ladder rung. Absent or any other value
+    /// keeps the historical single variant so old clients stay on the quality
+    /// they asked for.
+    /// </summary>
+    public bool LadderAll { get; set; }
 };
 
 public class GetHlsStreamManifestQueryHandler : IRequestHandler<GetHlsStreamManifestQuery, HttpContentResult>
@@ -173,7 +180,7 @@ public class GetHlsStreamManifestQueryHandler : IRequestHandler<GetHlsStreamMani
             }
         }
 
-        if (indexedFile.FileMetadata is VideoFileMetadata videoMetadataForQuality)
+        if (indexedFile.FileMetadata is VideoFileMetadata videoMetadataForQuality && !query.LadderAll)
         {
             query.Quality = DisplayEncodeCap.ResolveJobQuality(
                 query.Quality,
@@ -193,7 +200,11 @@ public class GetHlsStreamManifestQueryHandler : IRequestHandler<GetHlsStreamMani
         var masterPlaylist = indexedFile.FileMetadata switch
         {
             AudioFileMetadata x => GenerateAudioFileMasterPlaylist(x, query),
-            VideoFileMetadata x => GenerateVideoFileMasterPlaylist(x, query, hlsSegmentsAvailable),
+            VideoFileMetadata x => GenerateVideoFileMasterPlaylist(
+                x,
+                query,
+                hlsSegmentsAvailable,
+                ResolveLadderEncodeCap(query.StreamSessionId)),
             _ => throw new InvalidOperationException(
                 $"Indexed file has unsupported metadata type '{indexedFile.FileMetadata?.GetType().Name ?? "null"}'.")
         };
@@ -309,7 +320,8 @@ public class GetHlsStreamManifestQueryHandler : IRequestHandler<GetHlsStreamMani
     private static string GenerateVideoFileMasterPlaylist(
         VideoFileMetadata videoFileMetadata,
         GetHlsStreamManifestQuery query,
-        bool hlsSegmentsAvailable)
+        bool hlsSegmentsAvailable,
+        int? maxEncodeHeight)
     {
         var playlist = new StringBuilder();
         playlist.AppendLine("#EXTM3U");
@@ -332,13 +344,20 @@ public class GetHlsStreamManifestQueryHandler : IRequestHandler<GetHlsStreamMani
         // GetStreamUri decides AC3/EAC3 remux vs AAC. Only force AAC here for codecs
         // whose fMP4 remux still hangs on an empty init.m4s (DTS/TrueHD), including
         // when AudioTrackTranscodings was omitted from the URL.
+        // Native HLS (no VideoCodecsOnly) never remuxes AC3/EAC3: GetStreamUri always asks
+        // AAC there. A Direct Play -> HLS quality promote builds this URL on the client
+        // without GetStreamUri, so the same rule is applied here. Otherwise the audio job
+        // copies AC3 into fMP4 and ffmpeg fails on the init header in a retry loop.
         foreach (var track in videoFileMetadata.AudioTracks)
         {
             if (audioTrackTranscodings.ContainsKey(track.Index))
                 continue;
 
-            if (IsAlwaysUnsafeHlsFmp4AudioRemux(track.Codec))
+            if (IsAlwaysUnsafeHlsFmp4AudioRemux(track.Codec)
+                || (!query.VideoCodecsOnly && IsNativeHlsUnsafeFmp4AudioRemux(track.Codec)))
+            {
                 audioTrackTranscodings[track.Index] = "aac";
+            }
         }
 
         var hasVideoTranscoding = !string.IsNullOrWhiteSpace(query.TranscodingVideoCodec);
@@ -449,8 +468,23 @@ public class GetHlsStreamManifestQueryHandler : IRequestHandler<GetHlsStreamMani
                 $"URI=\"{subtitleUri}\"");
         }
 
-        // Generate #EXT-X-STREAM-INF for the video variant
+        // Generate #EXT-X-STREAM-INF for the video variant (one, or the full ladder).
         var subtitlesAttribute = hasSubtitles ? ",SUBTITLES=\"subs\"" : "";
+
+        if (query.LadderAll)
+        {
+            AppendLadderVariants(
+                playlist,
+                videoFileMetadata,
+                query,
+                hlsSegmentsAvailable,
+                fileResolution,
+                videoCodecString,
+                audioCodecString,
+                subtitlesAttribute,
+                maxEncodeHeight);
+            return playlist.ToString();
+        }
 
         // Determine the target resolution (requested quality or source quality)
         var targetResolution = fileResolution;
@@ -539,6 +573,100 @@ public class GetHlsStreamManifestQueryHandler : IRequestHandler<GetHlsStreamMani
         return playlist.ToString();
     }
 
+    private static void AppendLadderVariants(
+        StringBuilder playlist,
+        VideoFileMetadata videoFileMetadata,
+        GetHlsStreamManifestQuery query,
+        bool hlsSegmentsAvailable,
+        VideoResolution fileResolution,
+        string videoCodecString,
+        string audioCodecString,
+        string subtitlesAttribute,
+        int? maxEncodeHeight)
+    {
+        var allowRemux = hlsSegmentsAvailable
+            && !query.SubtitleBurnInStreamIndex.HasValue
+            && string.IsNullOrWhiteSpace(query.TranscodingVideoCodec);
+        var encodeCodec = string.IsNullOrWhiteSpace(query.TranscodingVideoCodec)
+            ? HlsSegmentHelper.FallbackTranscodingVideoCodec
+            : query.TranscodingVideoCodec;
+        var rungs = HlsMasterLadder.WithPreferredFirst(
+            HlsMasterLadder.Build(
+                fileResolution,
+                videoFileMetadata.VideoBitrate,
+                allowRemux,
+                maxEncodeHeight),
+            query.Quality);
+
+        foreach (var rung in rungs)
+        {
+            var videoCodec = rung.IsRemux ? null : encodeCodec;
+            if (!rung.IsRemux && query.SubtitleBurnInStreamIndex.HasValue)
+                videoCodec ??= encodeCodec;
+
+            var rungVideoCodecString = !string.IsNullOrEmpty(videoCodec)
+                ? HlsCodecStringHelpers.GetHlsCodecs(videoCodec, audioCodec: null)
+                : videoCodecString;
+
+            string codecs;
+            if (query.VideoCodecsOnly)
+            {
+                codecs = !string.IsNullOrEmpty(rungVideoCodecString)
+                    ? rungVideoCodecString
+                    : audioCodecString;
+            }
+            else if (!string.IsNullOrEmpty(rungVideoCodecString) && !string.IsNullOrEmpty(audioCodecString))
+            {
+                codecs = $"{rungVideoCodecString},{audioCodecString}";
+            }
+            else
+            {
+                codecs = !string.IsNullOrEmpty(rungVideoCodecString)
+                    ? rungVideoCodecString
+                    : audioCodecString;
+            }
+
+            playlist.AppendLine(
+                "#EXT-X-STREAM-INF:"
+                + $"BANDWIDTH={rung.Bandwidth},"
+                + $"AVERAGE-BANDWIDTH={rung.AverageBandwidth},"
+                + $"RESOLUTION={rung.Width}x{rung.Height},"
+                + $"CODECS=\"{codecs}\""
+                + ",AUDIO=\"audio\""
+                + ",CLOSED-CAPTIONS=NONE"
+                + subtitlesAttribute);
+
+            var videoParams = new List<string>
+            {
+                $"streamSessionId={query.StreamSessionId}"
+            };
+            if (!string.IsNullOrEmpty(videoCodec))
+                videoParams.Add($"TranscodingVideoCodec={videoCodec}");
+            if (rung.IsRemux)
+                videoParams.Add($"{HlsMasterLadder.RemuxQueryParameter}=1");
+            if (query.SubtitleBurnInStreamIndex.HasValue)
+                videoParams.Add($"SubtitleBurnInStreamIndex={query.SubtitleBurnInStreamIndex.Value}");
+            AppendStartSeconds(videoParams, query.StartSeconds);
+
+            var variantUrl = GetHlsVideoStreamIndexQueryUriBuilder.BuildManifestRelativePath(rung.QualityName)
+                + "?" + string.Join("&", videoParams);
+            playlist.AppendLine(variantUrl);
+        }
+
+        playlist.AppendLine();
+    }
+
+    private int? ResolveLadderEncodeCap(Guid streamSessionId)
+    {
+        var name = DisplayEncodeCap.TryGetQualityName(
+            _activeStreamTracker.GetStreamInfo(streamSessionId)?.StreamDecision);
+        if (name is null)
+            return null;
+
+        var match = Constants.VideoQualities.Values.FirstOrDefault(quality => quality.Name == name);
+        return match?.Height;
+    }
+
     private static List<AudioFileTrack> OrderHlsAudioTracks(
         IEnumerable<AudioFileTrack> tracks,
         int? selectedIndex) =>
@@ -557,6 +685,16 @@ public class GetHlsStreamManifestQueryHandler : IRequestHandler<GetHlsStreamMani
     {
         var canonical = MediaCodecNames.Canonical(codec);
         return canonical is "dts" or "truehd" or "dtshd" or "mlp";
+    }
+
+    /// <summary>
+    /// AC3/EAC3 are remuxed only for Video.js when GetStreamUri left them so. A native HLS
+    /// master (Android Exo, iOS) always gets AAC for them, as in GetStreamUri.
+    /// </summary>
+    private static bool IsNativeHlsUnsafeFmp4AudioRemux(string? codec)
+    {
+        var canonical = MediaCodecNames.Canonical(codec);
+        return canonical is "ac3" or "eac3";
     }
 
     private static string BoolToYesNo(bool value) => value ? "YES" : "NO";

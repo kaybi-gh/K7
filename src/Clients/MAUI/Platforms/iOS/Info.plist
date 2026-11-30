@@ -41,6 +41,8 @@
 			<string>Editor</string>
 		</dict>
 	</array>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>K7 connects to your server on the local network and looks for Cast devices.</string>
     <key>UIBackgroundModes</key>
     <array>
         <string>audio</string>

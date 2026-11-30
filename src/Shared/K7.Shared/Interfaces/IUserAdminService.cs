@@ -8,6 +8,12 @@ namespace K7.Shared.Interfaces;
 public interface IUserAdminService
 {
     Task<List<UserDto>> GetUsersAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Users, plus technical accounts (the public share visitor) when asked. For filters on
+    /// recorded activity, never for user management.
+    /// </summary>
+    Task<List<UserDto>> GetUsersAsync(bool includeSystemUsers, CancellationToken cancellationToken = default);
     Task<UserDto?> GetCurrentUserAsync(CancellationToken cancellationToken = default);
     Task UpdateUserRoleAsync(Guid userId, UpdateUserRoleRequest request, CancellationToken cancellationToken = default);
     Task UpdateUserCapabilitiesAsync(Guid userId, UpdateUserCapabilitiesRequest request, CancellationToken cancellationToken = default);
@@ -31,6 +37,12 @@ public interface IUserAdminService
     Task<UserDto> CreateUserAsync(CreateUserRequest request, CancellationToken cancellationToken = default);
     Task MergeUsersAsync(Guid sourceUserId, Guid targetUserId, MergeStrategy? strategy = null, CancellationToken cancellationToken = default);
     Task ResetUserPasswordAsync(Guid userId, ResetUserPasswordRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Replaces the guardians of an account. An empty list makes it unmanaged again.</summary>
+    Task UpdateUserGuardiansAsync(Guid userId, UpdateUserGuardiansRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Accounts the current user is a guardian of and can open a device session for.</summary>
+    Task<List<ManagedAccountDto>> GetManagedAccountsAsync(CancellationToken cancellationToken = default);
 
     // Profile & Account
     Task UpdateProfileAsync(UpdateProfileRequest request, CancellationToken cancellationToken = default);

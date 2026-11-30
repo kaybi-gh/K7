@@ -50,37 +50,31 @@ public partial class AdminAuthenticationPanel
     private void OnRequiredLengthChanged(int value)
     {
         _policy = _policy with { RequiredLength = value };
-        StateHasChanged();
     }
 
     private void OnRequiredUniqueCharsChanged(int value)
     {
         _policy = _policy with { RequiredUniqueChars = value };
-        StateHasChanged();
     }
 
     private void OnRequireDigitChanged(bool value)
     {
         _policy = _policy with { RequireDigit = value };
-        StateHasChanged();
     }
 
     private void OnRequireLowercaseChanged(bool value)
     {
         _policy = _policy with { RequireLowercase = value };
-        StateHasChanged();
     }
 
     private void OnRequireUppercaseChanged(bool value)
     {
         _policy = _policy with { RequireUppercase = value };
-        StateHasChanged();
     }
 
     private void OnRequireNonAlphanumericChanged(bool value)
     {
         _policy = _policy with { RequireNonAlphanumeric = value };
-        StateHasChanged();
     }
 
     private async Task SaveAsync()

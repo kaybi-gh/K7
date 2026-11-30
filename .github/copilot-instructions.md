@@ -1,6 +1,6 @@
 # K7 - Copilot Instructions
 
-K7 is a self-hosted media server (music, movies, TV shows). .NET 10, C# 14, `TreatWarningsAsErrors`, nullable enabled, implicit usings, file-scoped namespaces.
+K7 is a self-hosted media server (music, movies, TV shows). .NET 11, C# 15, `TreatWarningsAsErrors`, nullable enabled, implicit usings, file-scoped namespaces.
 
 ## Architecture
 
@@ -65,6 +65,10 @@ No `Result<T>` wrapper pattern.
 - Scope is optional but recommended (e.g., `feat(signalr):`, `perf(images):`).
 - Description in lowercase, no period at the end.
 - Never amend a pushed commit.
+
+## Linux Flatpak
+
+On Windows, do not run `flatpak-builder` locally and do not call `bash` from PowerShell. Cross-publish with `-p:K7PublishPlatform=linux`, then pack in a privileged Ubuntu container. Checklist: [AGENTS.md](../AGENTS.md#linux-flatpak-from-this-windows-machine) and [docs/dev/releasing.md](../docs/dev/releasing.md#linux-flatpak).
 
 ## References
 

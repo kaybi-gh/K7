@@ -1,4 +1,5 @@
 using K7.Clients.MAUI.Controls.Video;
+using K7.Clients.MAUI.Services;
 #if ANDROID
 using K7.Clients.MAUI.Platforms.Android;
 #endif
@@ -56,7 +57,10 @@ public partial class BlazorPage
             services.GetService<IDeviceStorageService>(),
             services.GetService<K7HubClient>(),
             _remoteControlForChrome,
-            services.GetService<RemotePlaybackLauncher>());
+            services.GetService<RemotePlaybackLauncher>(),
+            services.GetService<InactivityPromptTracker>(),
+            services.GetService<ThemeService>(),
+            services.GetService<IPictureInPictureService>());
 
         _nativeOverlay.ZIndex = 5;
         _nativeOverlay.HorizontalOptions = LayoutOptions.Fill;

@@ -42,7 +42,9 @@ public class VideoPlayerUxSettingsSyncTests
         _player = new PlayerService(
             _streamUri,
             _storage,
-            Substitute.For<IUserPreferencesService>());
+            Substitute.For<IUserPreferencesService>(),
+            Substitute.For<IConnectivityService>(),
+            Substitute.For<IFeatureAccessService>());
         _device = Substitute.For<IDeviceService>();
         _device.CachedDeviceType.Returns(DeviceType.Desktop);
         _js = Substitute.For<IJSRuntime>();

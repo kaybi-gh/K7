@@ -1,0 +1,19 @@
+@using K7.Clients.Shared.Services.Diagnostics
+@using K7.Shared.Interfaces
+@inject IDiagnosticsService Diagnostics
+@inject IClientDiagnosticLog Log
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var key = await Diagnostics.GetDiagnosticRedactionKeyAsync();
+            Log.SetRedactionKey(key);
+        }
+        catch
+        {
+            // The report can still be sent. Labels stay generic until a key is available.
+        }
+    }
+}

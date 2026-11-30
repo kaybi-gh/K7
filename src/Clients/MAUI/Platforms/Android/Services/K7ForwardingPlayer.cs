@@ -104,7 +104,7 @@ public class K7ForwardingPlayer : ForwardingSimpleBasePlayer
 
     protected override IListenableFuture HandleSeek(int mediaItemIndex, long positionMs, int seekCommand)
     {
-        // Tempus / Jellyfin / Media3 demo: when ExoPlayer already has a real
+        // When ExoPlayer already has a real
         // playlist, skip must seek that playlist. Intercepting next/prev and
         // routing through IAudioPlayerService used to patch now-playing metadata
         // (artwork/title change, URI stays) which is the AA / Bluetooth skip bug.
