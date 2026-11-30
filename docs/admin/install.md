@@ -214,4 +214,4 @@ Pod Security: the bundled Postgres ships `restricted`-compliant defaults. The K7
 
 **Supported production path: Docker (or another container runtime) using the published image.**
 
-Running published binaries on bare metal is possible (.NET 10 runtime, ffmpeg, Postgres or Sqlite) but is not a documented or supported install mode.
+Running published binaries on bare metal is possible (.NET 11 runtime, ffmpeg, Postgres or Sqlite) but is not a documented or supported install mode.

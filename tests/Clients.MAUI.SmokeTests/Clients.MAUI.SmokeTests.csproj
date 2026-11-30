@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+        <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
         <RootNamespace>K7.Clients.MAUI.SmokeTests</RootNamespace>
         <AssemblyName>K7.Clients.MAUI.SmokeTests</AssemblyName>
         <ImplicitUsings>enable</ImplicitUsings>

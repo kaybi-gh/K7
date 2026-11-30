@@ -63,11 +63,29 @@ body:
     validations:
       required: true
 
+  - type: markdown
+    attributes:
+      value: |
+        ### Report archive
+
+        Please attach a report. It contains no personal data. Addresses, secrets, and your folder paths are removed. Your name, titles, and file names are not in the device file.
+
+        **If you are an administrator**
+
+        1. On the device that shows the problem, open **Settings -> My device -> Troubleshooting** and **Send to the server**. Leave **Include the last 5 playbacks** on when the problem is a video or a track.
+        2. Open **Admin -> Reports**, download that report, and attach that zip. It adds the server excerpt from the same moment.
+
+        **If you are a user**
+
+        1. Open **Settings -> My device -> Troubleshooting**.
+        2. Leave **Include the last 5 playbacks** on when the problem is a video or a track.
+        3. **Download**, then attach that file. It is only this device.
+
   - type: textarea
     id: logs
     attributes:
       label: Logs or screenshots
-      description: Server logs, browser console, or screenshots. Redact tokens and personal paths.
+      description: Optional if you attached a report. Otherwise paste server logs or the browser console, and redact tokens and personal paths.
       render: shell
 
   - type: checkboxes
@@ -77,5 +95,7 @@ body:
       options:
         - label: I searched existing issues and did not find a duplicate.
           required: true
-        - label: I am running a supported setup (Docker, .NET 10, or a current MAUI build).
+        - label: I attached a report (Admin -> Reports if I am an administrator, otherwise the device download). Recommended.
+          required: false
+        - label: I am running a supported setup (Docker, .NET 11, or a current MAUI build).
           required: false

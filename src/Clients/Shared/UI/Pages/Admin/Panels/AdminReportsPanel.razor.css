@@ -1,0 +1,27 @@
+.reports-page .data-page-body ::deep .k7-data-table-scroll {
+    overflow-x: auto;
+    overflow-y: auto;
+    scrollbar-gutter: auto;
+    padding: 0;
+}
+
+.reports-page .data-page-body ::deep .k7-empty-state {
+    flex: 1;
+    width: 100%;
+}
+
+.reports-page .data-page-body ::deep .k7-data-table-el {
+    table-layout: auto;
+    min-width: 100%;
+}
+
+@media (max-width: 599.98px) {
+    .reports-page .data-page-body ::deep .k7-data-table-el {
+        min-width: max-content;
+    }
+
+    .reports-page .data-page-body ::deep .k7-data-table-el th,
+    .reports-page .data-page-body ::deep .k7-data-table-el td {
+        white-space: nowrap;
+    }
+}

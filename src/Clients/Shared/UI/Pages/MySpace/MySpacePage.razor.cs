@@ -11,11 +11,13 @@ public partial class MySpacePage
     [Inject] private ICollectionService CollectionService { get; set; } = default!;
     [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
     [Inject] private ILibraryService LibraryService { get; set; } = default!;
+    [Inject] private IMediaSharingAccess SharingAccess { get; set; } = default!;
 
     private int _playlistCount;
     private int _collectionCount;
     private bool _canRate;
     private bool _hasMusicLibrary;
+    private bool _canShare;
 
     private string PlaylistDescription =>
         _playlistCount > 0 ? string.Format(L["PlaylistsCount"], _playlistCount) : L["PlaylistsDesc"];
@@ -31,8 +33,14 @@ public partial class MySpacePage
         await Task.WhenAll(
             LoadPlaylistsCountAsync(),
             LoadCollectionsCountAsync(),
-            LoadHasMusicLibraryAsync());
+            LoadHasMusicLibraryAsync(),
+            LoadCanShareAsync());
     }
+
+    // No entry while the server switch is off: no link opens and none can be created.
+    // The page itself stays reachable by its address.
+    private async Task LoadCanShareAsync() =>
+        _canShare = await SharingAccess.GetAsync() is { Enabled: true, CanShare: true };
 
     private async Task LoadHasMusicLibraryAsync()
     {

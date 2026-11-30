@@ -17,8 +17,12 @@ public static class HttpContentResultMapper
             stream.OpenStream(),
             contentType: stream.ContentType,
             fileDownloadName: stream.FileDownloadName),
-        BytesHttpContentResult bytes => Results.Bytes(bytes.Content, contentType: bytes.ContentType),
-        TextHttpContentResult text => Results.Text(text.Content, text.ContentType, statusCode: text.StatusCode),
+        BytesHttpContentResult bytes => WithHeaders(
+            Results.Bytes(bytes.Content, contentType: bytes.ContentType),
+            bytes.Headers),
+        TextHttpContentResult text => WithHeaders(
+            Results.Text(text.Content, text.ContentType, statusCode: text.StatusCode),
+            text.Headers),
         EmptyHttpContentResult empty => Results.StatusCode(empty.StatusCode),
         JsonHttpContentResult json => Results.Json(json.Body, statusCode: json.StatusCode),
         CreatedHttpContentResult created => Results.Created(created.Location, created.Body),
@@ -28,4 +32,18 @@ public static class HttpContentResultMapper
             : Results.Redirect(redirect.Location),
         _ => throw new ArgumentOutOfRangeException(nameof(result), result, "Unsupported HTTP content result type.")
     };
+
+    private static IResult WithHeaders(IResult inner, IReadOnlyDictionary<string, string>? headers) =>
+        headers is { Count: > 0 } ? new HeaderedHttpResult(inner, headers) : inner;
+
+    private sealed class HeaderedHttpResult(IResult inner, IReadOnlyDictionary<string, string> headers) : IResult
+    {
+        public async Task ExecuteAsync(HttpContext httpContext)
+        {
+            foreach (var pair in headers)
+                httpContext.Response.Headers[pair.Key] = pair.Value;
+
+            await inner.ExecuteAsync(httpContext);
+        }
+    }
 }

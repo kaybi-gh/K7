@@ -3,6 +3,7 @@ using Android.Hardware.Display;
 using Android.Media;
 using Android.Views;
 using K7.Clients.MAUI.Interfaces;
+using K7.Clients.Shared.Helpers;
 
 namespace K7.Clients.MAUI.Platforms.Android.Services;
 
@@ -106,8 +107,9 @@ public class CodecService : ICodecService
     {
         try
         {
-            var codecs = GetSupportedDecoderCodecs(AudioMimeToCodec);
-            return Task.FromResult(codecs);
+            var decoded = GetSupportedDecoderCodecs(AudioMimeToCodec);
+            var bitstream = AndroidHdmiBitstreamProbe.SupportedCodecs();
+            return Task.FromResult(HdmiBitstreamCodecs.Union(decoded, bitstream));
         }
         catch (Exception ex)
         {

@@ -1,5 +1,6 @@
 using System.Timers;
 using K7.Clients.MAUI.Playback;
+using K7.Clients.MAUI.Services;
 using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
@@ -44,6 +45,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     private readonly K7HubClient? _hubClient;
     private readonly IRemoteControlService? _remoteControl;
     private readonly RemotePlaybackLauncher? _remotePlayback;
+    private readonly IPictureInPictureService? _pip;
 
     private readonly Grid _chrome = new();
     private readonly BoxView _chromeGradient = new() { InputTransparent = true };
@@ -70,6 +72,13 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     private readonly Label _startFailureLabel = new();
     private readonly Grid _topBar = new();
     private readonly Grid _bottomBar = new();
+    private readonly ThemeService? _theme;
+
+    // Skin "controls in the middle": play and skips in the picture, between the two bars.
+    private readonly HorizontalStackLayout _centerBar = new();
+    private readonly Button _centerPlayButton = new();
+    private HorizontalStackLayout? _bottomLeft;
+    private HorizontalStackLayout? _bottomRight;
     private readonly Label _titleLabel = new();
     private readonly Label _timeLabel = new();
     private int _tvChromeFocusIndex;
@@ -109,6 +118,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     private readonly Button _settingsButton = new();
     private readonly Button _castButton = new();
     private readonly Button _syncPlayButton = new();
+    private readonly Button _pipButton = new();
     private readonly Button _fullscreenButton = new();
     private readonly Button _skipSegmentButton = new();
     private readonly Border _skipSegmentFocusRing = new()
@@ -165,7 +175,9 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     private static readonly TimeSpan DpadHoldInterval = TimeSpan.FromMilliseconds(110);
     private IReadOnlyList<MediaSegmentDto>? _segments;
     private SkipSegmentPresenter.State _skipState;
+    private double _acceptedSkipTime;
     private VideoPlayerSettingsDto? _videoSettings;
+    private readonly InactivityPromptTracker _inactivityTracker;
     private bool _showChapterTicks = true;
     private Guid? _segmentsMediaId;
     private bool _handlingPlaybackEnded;
@@ -194,9 +206,14 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         IDeviceStorageService? deviceStorage = null,
         K7HubClient? hubClient = null,
         IRemoteControlService? remoteControl = null,
-        RemotePlaybackLauncher? remotePlayback = null)
+        RemotePlaybackLauncher? remotePlayback = null,
+        InactivityPromptTracker? inactivityTracker = null,
+        ThemeService? theme = null,
+        IPictureInPictureService? pictureInPicture = null)
     {
         _player = player;
+        _theme = theme;
+        _inactivityTracker = inactivityTracker ?? new InactivityPromptTracker();
         _deviceService = deviceService;
         _mediaService = mediaService;
         _prefs = prefs;
@@ -212,6 +229,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         _hubClient = hubClient;
         _remoteControl = remoteControl;
         _remotePlayback = remotePlayback;
+        _pip = pictureInPicture;
         _seekBar = new NativeSeekBar { Player = player, HorizontalOptions = LayoutOptions.Fill };
         _settings = new NativePlaybackSettingsPanel(player)
         {
@@ -228,6 +246,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         SafeAreaEdges = SafeAreaEdges.None;
 
         BuildLayout();
+        if (_pip is not null)
+            _pip.IsActiveChanged += OnPictureInPictureActiveChanged;
         WireEvents();
         InitializePlaybackStats();
 #if ANDROID
@@ -245,7 +265,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     }
 
     public bool IsChromeVisible =>
-        !_inputModalActive
+        _pip?.IsActive != true
+        && !_inputModalActive
         && (_showChrome || _settings.IsOpen || _volumeOpen || _seekScrubbing || _castPanelOpen || _syncPlayPanelOpen);
 
     private bool IsSkipSegmentOffered =>
@@ -374,6 +395,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     private bool _seekSpinnerActive;
 #if WINDOWS || LINUX
     private bool _seekSawBuffering;
+    private double _seekSpinnerClockBaseline = double.NaN;
+    private double _seekSpinnerTarget = -1;
 #endif
     private bool _userPaused;
     private DateTime _firstFrameUtc;
@@ -421,7 +444,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     /// <summary>
     /// Cover the decode surface again (VLC audio reopen) until
     /// <see cref="NotifyFirstFrameReady"/> runs. Seek buffering uses
-    /// <see cref="ShowSeekSpinner"/> instead (last frame stays visible).
+    /// ShowSeekSpinner instead (last frame stays visible).
     /// </summary>
     public void ShowTransientVeil(bool dimBackground = true)
     {
@@ -444,24 +467,28 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         });
     }
 
-#if LINUX
-    private double _seekSpinnerClockBaseline = double.NaN;
-#endif
-
     /// <summary>Spinner only while a seek rebuffers. Keeps the last decoded frame.</summary>
-    public void ShowSeekSpinner()
+    public void ShowSeekSpinner() => ShowSeekSpinner(-1);
+
+    private void ShowSeekSpinner(double seekTarget)
     {
         MainThread.BeginInvokeOnMainThread(() =>
         {
             if (!IsVisible || _startFailureVisible)
                 return;
 
-            _seekSpinnerActive = true;
-#if LINUX
-            _seekSpinnerClockBaseline = double.NaN;
-#endif
 #if WINDOWS || LINUX
+            var alreadyActive = _seekSpinnerActive;
+#endif
+            _seekSpinnerActive = true;
+#if WINDOWS || LINUX
+            if (seekTarget >= 0 || !alreadyActive)
+                _seekSpinnerTarget = seekTarget;
+            if (!alreadyActive)
+                _seekSpinnerClockBaseline = double.NaN;
             _seekSawBuffering = false;
+#else
+            _ = seekTarget;
 #endif
             _loadingVeil.IsVisible = false;
             _loadingSpinner.IsVisible = true;
@@ -569,6 +596,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     /// <summary>TV / keyboard Back. Returns true when consumed.</summary>
     public bool HandleBack()
     {
+        _inactivityTracker.RegisterUserActivity();
         if (_castPanelOpen)
         {
             SetCastPanelOpen(false);
@@ -646,6 +674,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     public bool HandleKey(string key, bool isKeyUp = false)
     {
         key = key.ToLowerInvariant();
+        _inactivityTracker.RegisterUserActivity();
         if (!isKeyUp)
             NativeVideoDebug.Log(
                 "HandleKey key=" + key
@@ -1082,12 +1111,19 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
 
         BuildTopBar();
         BuildBottomBar();
+        BuildCenterBar();
         Grid.SetRow(_topBar, 0);
+        Grid.SetRow(_centerBar, 1);
         Grid.SetRow(_bottomBar, 2);
         _chrome.Children.Add(_topBar);
+        _chrome.Children.Add(_centerBar);
         _chrome.Children.Add(_bottomBar);
         _topBar.InputTransparent = false;
+        _centerBar.InputTransparent = false;
         _bottomBar.InputTransparent = false;
+        ApplySkin();
+        if (_theme is not null)
+            _theme.ThemeOnChange += OnSkinChanged;
         Children.Add(_chrome);
 
         _hudIconLabel.TextColor = Colors.White;
@@ -1312,6 +1348,13 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         _syncPlayButton.Clicked += (_, _) => ToggleSyncPlayPanel();
         right.Children.Add(_syncPlayButton);
 
+        _pipButton.Text = NativePlayerGlyphs.PictureInPicture;
+        StyleTransportButton(_pipButton);
+        _pipButton.IsVisible = false;
+        SemanticProperties.SetDescription(_pipButton, NativeStrings.PictureInPicture);
+        _pipButton.Clicked += (_, _) => TogglePictureInPicture();
+        right.Children.Add(_pipButton);
+
         _fullscreenButton.Text = NativePlayerGlyphs.FullscreenEnter;
         StyleTransportButton(_fullscreenButton);
         _fullscreenButton.Clicked += (_, _) => ToggleFullscreen();
@@ -1321,7 +1364,70 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         _bottomBar.Children.Add(left);
         _bottomBar.Children.Add(_seekBarFocusRing);
         _bottomBar.Children.Add(right);
+        _bottomLeft = left;
+        _bottomRight = right;
+        _bottomBar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        _bottomBar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
     }
+
+    private void BuildCenterBar()
+    {
+        _centerBar.Spacing = 40;
+        _centerBar.HorizontalOptions = LayoutOptions.Center;
+        _centerBar.VerticalOptions = LayoutOptions.Center;
+        _centerBar.IsVisible = false;
+
+        var back = new Button { Text = NativePlayerGlyphs.Rewind };
+        var forward = new Button { Text = NativePlayerGlyphs.Forward };
+        _centerPlayButton.Text = NativePlayerGlyphs.Play;
+        foreach (var button in (Button[])[back, _centerPlayButton, forward])
+        {
+            StyleTransportButton(button);
+            button.FontSize = button == _centerPlayButton ? 44 : 32;
+            button.Padding = new Thickness(18, 12);
+            _centerBar.Children.Add(button);
+        }
+
+        back.Clicked += (_, _) =>
+        {
+            SkipByPreference(backward: true);
+            ResetHideTimer();
+        };
+        forward.Clicked += (_, _) =>
+        {
+            SkipByPreference(backward: false);
+            ResetHideTimer();
+        };
+        _centerPlayButton.Clicked += (_, _) => TogglePlayPause();
+    }
+
+    /// <summary>
+    /// Applies the player skin of the appearance settings: color of the progress, bottom
+    /// controls on one or two lines, play and skips in the middle. Runs when the player
+    /// opens and when the settings change. Poster and logo are web player only.
+    /// </summary>
+    private void ApplySkin()
+    {
+        var skin = _theme?.Settings;
+
+        Color? accent = null;
+        if (skin?.VideoAccent == K7.Shared.Enums.PlayerAccent.Theme && _theme is not null)
+            Color.TryParse(skin.AccentColor ?? _theme.Theme.Palette.Accent, out accent);
+        NativeSeekBar.ProgressColor = accent ?? NativeSeekBar.DefaultProgressColor;
+        _seekBar.Invalidate();
+
+        // Two lines: the buttons on the first one, the progress bar across the second.
+        var stacked = skin?.VideoControls == K7.Shared.Enums.VideoControlsLayout.Stacked;
+        Grid.SetRow(_seekBarFocusRing, stacked ? 1 : 0);
+        Grid.SetColumn(_seekBarFocusRing, stacked ? 0 : 1);
+        Grid.SetColumnSpan(_seekBarFocusRing, stacked ? 3 : 1);
+        _bottomBar.RowSpacing = stacked ? 4 : 0;
+
+        // A TV drives the player with its remote: no buttons in the picture there.
+        _centerBar.IsVisible = skin?.VideoCenterControls == true && _deviceType != DeviceType.TV;
+    }
+
+    private void OnSkinChanged() => MainThread.BeginInvokeOnMainThread(ApplySkin);
 
     private void StyleTransportButton(Button button)
     {
@@ -1538,9 +1644,9 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
 
     private void OnBackPressed() => MainThread.BeginInvokeOnMainThread(() => HandleBack());
 
-    private Task OnSeekRequestedShowSpinner(double _)
+    private Task OnSeekRequestedShowSpinner(double time)
     {
-        ShowSeekSpinner();
+        ShowSeekSpinner(time);
         return Task.CompletedTask;
     }
 
@@ -1629,18 +1735,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             }
 
             TryHideRemuxSeekSpinnerFromBuffer();
-#if LINUX
-            // WebKitGTK Video.js seeks go seeking -> seeked -> playing without a Buffering
-            // state, so the Windows "saw buffering" rule never fires: the clock advancing
-            // past the landing point is the proof playback resumed. LibVLC holds the
-            // published clock on the pin until frames flow, so this does not fire early.
-            if (_seekSpinnerActive && !_awaitingFirstFrame && time > 0)
-            {
-                if (double.IsNaN(_seekSpinnerClockBaseline))
-                    _seekSpinnerClockBaseline = time;
-                else if (time - _seekSpinnerClockBaseline >= 0.75)
-                    HideSeekSpinner();
-            }
+#if WINDOWS || LINUX
+            TryHideSeekSpinnerFromClock(time);
 #endif
             UpdateSkipSegment(time);
             // Sidecar VTT follows the held resume clock; do not paint cues over the veil.
@@ -1667,6 +1763,30 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         });
     }
 
+#if WINDOWS || LINUX
+    private void TryHideSeekSpinnerFromClock(double time)
+    {
+        if (HoldsRemuxSeekSpinner()
+            && !NativeSeekSpinnerPolicy.ShouldAcceptSeekFirstFrame(time, _seekSpinnerTarget))
+        {
+            _seekSpinnerClockBaseline = double.NaN;
+            return;
+        }
+
+        if (double.IsNaN(_seekSpinnerClockBaseline))
+            _seekSpinnerClockBaseline = time;
+
+        if (NativeSeekSpinnerPolicy.ShouldHideSeekSpinnerOnClock(
+                _seekSpinnerActive,
+                _awaitingFirstFrame,
+                HoldsRemuxSeekSpinner(),
+                _seekSpinnerTarget,
+                _seekSpinnerClockBaseline,
+                time))
+            HideSeekSpinner();
+    }
+#endif
+
     private void TryHideRemuxSeekSpinnerFromBuffer()
     {
         if (!_seekSpinnerActive || !HoldsRemuxSeekSpinner())
@@ -1678,7 +1798,18 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             HideSeekSpinner();
     }
 
-    private void OnSourceChanged(PlayerSource source) =>
+    private void OnSourceChanged(PlayerSource source)
+    {
+        // Arm before the queued refresh. A click in that gap must not apply the
+        // previous outro to the successor (duration is already the new file).
+        if (source.MediaId != _segmentsMediaId)
+        {
+            if (MainThread.IsMainThread)
+                ArmSkipHoldForMediaChange();
+            else
+                MainThread.BeginInvokeOnMainThread(ArmSkipHoldForMediaChange);
+        }
+
         MainThread.BeginInvokeOnMainThread(() =>
         {
             // PlayIndexedFileAsync clears Source then binds the real one. Only drop the
@@ -1699,6 +1830,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             RefreshSidecarSubtitles();
             WarmSeekThumbnails();
         });
+    }
 
     private void OnSeekDragChanged(object? sender, bool dragging)
     {
@@ -1764,7 +1896,11 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
 
     private void OnBackgroundTapped(object? sender, TappedEventArgs e)
     {
+        _inactivityTracker.RegisterUserActivity();
         if (_inputModalActive || IsNextEpisodeVisible)
+            return;
+
+        if (_pip?.IsActive == true)
             return;
 
         if (_settings.IsOpen)
@@ -1789,6 +1925,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     {
         // System volume on TV / phone / tablet - hide in-app volume control.
         _volumeButton.IsVisible = IsDesktopLike();
+        _pipButton.IsVisible = _pip?.IsSupported == true;
         _fullscreenButton.IsVisible = IsDesktopLike();
         _castButton.IsVisible = HasAnyCastOrRemoteDevice();
         _syncPlayButton.IsVisible = _syncPlay?.IsInGroup == true;
@@ -1807,6 +1944,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             _userPaused,
             _player.PlaybackState);
         _playPauseButton.Text = playing ? NativePlayerGlyphs.Pause : NativePlayerGlyphs.Play;
+        _centerPlayButton.Text = _playPauseButton.Text;
         var volume = DisplayedVolume;
         _volumeButton.Text = _player.IsMuted || volume <= 0.001
             ? NativePlayerGlyphs.SpeakerMuted
@@ -1849,6 +1987,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         _chrome.IsVisible = visible;
         _chromeGradient.IsVisible = visible;
         _topBar.Opacity = visible ? 1 : 0;
+        _centerBar.Opacity = visible ? 1 : 0;
         _bottomBar.Opacity = visible ? 1 : 0;
         if (!visible)
             ClearTvChromeFocus();
@@ -2160,6 +2299,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         _volumeButton.BackgroundColor = Colors.Transparent;
         _settingsButton.BackgroundColor = Colors.Transparent;
         _fullscreenButton.BackgroundColor = Colors.Transparent;
+        _pipButton.BackgroundColor = Colors.Transparent;
         _castButton.BackgroundColor = Colors.Transparent;
         _syncPlayButton.BackgroundColor = Colors.Transparent;
         _seekBarFocusRing.Stroke = Colors.Transparent;
@@ -2183,6 +2323,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             return;
         }
 
+        _inactivityTracker.RegisterUserActivity();
         if (ReferenceEquals(button, _playPauseButton))
             TogglePlayPause();
         else if (ReferenceEquals(button, _volumeButton))
@@ -2263,6 +2404,36 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         else
             _player.Mute();
         UpdateTransport();
+        ResetHideTimer();
+    }
+
+    private void OnPictureInPictureActiveChanged(bool active) =>
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            if (active)
+            {
+                if (_settings.IsOpen)
+                    _settings.Close();
+                SetVolumeOpen(false);
+                SetCastPanelOpen(false);
+                SetSyncPlayPanelOpen(false);
+            }
+
+            UpdateChromeVisibility();
+            if (!active && IsVisible)
+                ShowChrome();
+        });
+
+    private void TogglePictureInPicture()
+    {
+        if (_pip is null || !_pip.IsSupported)
+            return;
+
+        if (_pip.IsActive)
+            _pip.TryExit();
+        else
+            _pip.TryEnter();
+
         ResetHideTimer();
     }
 
@@ -2502,6 +2673,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         if (!IsVisible || !IsDesktopLike() || _inputModalActive || IsNextEpisodeVisible)
             return;
 
+        _inactivityTracker.RegisterUserActivity();
 #if WINDOWS
         Platforms.Windows.WindowsIdleCursor.Show();
 #endif
@@ -2625,18 +2797,6 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         }
 
         ApplySkipSegmentOnMainThread();
-
-        if (_deviceStorage is not null)
-        {
-            try
-            {
-                _nepBehavior = _deviceStorage.Get(PreferenceKeys.NEXT_EPISODE_BEHAVIOR, "AutoPlay") ?? "AutoPlay";
-            }
-            catch
-            {
-                _nepBehavior = "AutoPlay";
-            }
-        }
     }
 
 #if ANDROID || WINDOWS || LINUX
@@ -2685,9 +2845,9 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         var mediaChanged = mediaId != _segmentsMediaId;
         if (mediaChanged)
         {
-            ResetSkipSession();
             // Drop the previous episode's windows immediately so AutoSkip cannot seek
             // to a stale intro/outro end while the new list is in flight.
+            ArmSkipHoldForMediaChange();
             _segments = null;
             _segmentsMediaId = null;
         }
@@ -2712,6 +2872,18 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     private void ResetSkipSession()
     {
         _skipState = default;
+        SetSkipSegmentVisible(false);
+    }
+
+    /// <summary>
+    /// Keep the last playhead that belonged to the previous item and hide skip until
+    /// the engine clock actually leaves it. Does not clear <see cref="_acceptedSkipTime"/>.
+    /// </summary>
+    private void ArmSkipHoldForMediaChange()
+    {
+        if (!_skipState.ClockHeld)
+            _skipState = SkipSegmentPresenter.HoldForMediaChange(_acceptedSkipTime);
+
         SetSkipSegmentVisible(false);
     }
 
@@ -2740,6 +2912,23 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     /// <summary>Mirrors SkipSegmentOverlay via <see cref="SkipSegmentPresenter"/>.</summary>
     private void UpdateSkipSegment(double time)
     {
+        var mediaId = _player.Source?.MediaId;
+        // PlayIndexedFileAsync publishes an empty source and a synthetic 0 before the
+        // real item. Accepting that 0 would forget the previous outro position.
+        if (mediaId is null)
+        {
+            SetSkipSegmentVisible(false);
+            return;
+        }
+
+        if (_segmentsMediaId is not null && mediaId != _segmentsMediaId)
+        {
+            ArmSkipHoldForMediaChange();
+            _segments = null;
+            _segmentsMediaId = null;
+            return;
+        }
+
         var result = SkipSegmentPresenter.Tick(
             _skipState,
             _segments,
@@ -2748,6 +2937,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             IsChromeVisible,
             DateTime.UtcNow);
         _skipState = result.State;
+        if (!_skipState.ClockHeld)
+            _acceptedSkipTime = time;
 
         if (result.Action == SkipSegmentPresenter.ActionKind.AutoSkip
             && result.State.ActiveSegment is { } autoSegment)
@@ -2798,8 +2989,16 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
 
     private void SkipActiveSegment(MediaSegmentDto? segment = null)
     {
+        if (_skipState.ClockHeld || _player.Source?.MediaId != _segmentsMediaId)
+            return;
+
         segment ??= _skipState.ActiveSegment;
-        if (segment is null)
+        if (segment is null || _segments is null)
+            return;
+
+        // The visible label can still be the previous episode's outro. Only act when
+        // this playhead is inside a segment loaded for the current media.
+        if (SkipSegmentPresenter.FindActive(_segments, _player.CurrentTime) != segment)
             return;
 
         var segmentType = segment.Type;

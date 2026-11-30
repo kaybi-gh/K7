@@ -29,6 +29,7 @@ public partial class Serie : IAsyncDisposable
 
     private SerieDto? _serie;
     private string? _backdropUrl;
+    private string? _posterUrl;
     private string? _backdropHighResUrl;
     private string? _dominantColor;
     private string? _logoUrl;
@@ -209,6 +210,11 @@ public partial class Serie : IAsyncDisposable
                 serie.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Logo)?
                     .GetUri(MetadataPictureSize.Medium)?.OriginalString)?.AbsoluteUri;
             _logoUrl = MediaPictureUrlHelper.WithCacheBuster(logoUri, cacheVersion);
+
+            var posterUri = apiClient.GetAbsoluteUri(
+                serie.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Poster)?
+                    .GetUri(MetadataPictureSize.Medium)?.OriginalString)?.AbsoluteUri;
+            _posterUrl = MediaPictureUrlHelper.WithCacheBuster(posterUri, cacheVersion);
 
             _seasons = (serie.Seasons ?? [])
                 .Where(s => s.EpisodeCount > 0)
@@ -467,7 +473,7 @@ public partial class Serie : IAsyncDisposable
             { x => x.Media, _serie }
         };
 
-        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Medium, FullWidth = true };
+        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Large, FullWidth = true };
         var dialog = await DialogService.ShowAsync<EditMetadataDialog>(L["EditMetadata"], parameters, options);
         var result = await dialog.Result;
 
@@ -477,7 +483,6 @@ public partial class Serie : IAsyncDisposable
             if (media is SerieDto serie)
             {
                 _serie = serie;
-                StateHasChanged();
             }
         }
     }
@@ -658,7 +663,6 @@ public partial class Serie : IAsyncDisposable
             .OrderBy(s => s.SeasonNumber == 0 ? int.MaxValue : s.SeasonNumber)
             .ToList();
         BuildStudioNetworkChips();
-        StateHasChanged();
     }
 
     private string FormatSeasonNumber(int seasonNumber) => string.Format(S["SeasonNumber"], seasonNumber);

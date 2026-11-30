@@ -12,7 +12,16 @@ How first-party clients play video, and why the MAUI hosts differ by platform.
 | Linux (GTK4, experimental) | Direct Play + offline: **LibVLC 4** (vmem frames into a `Gtk.Picture`). HLS transcode: **Video.js** (WebKitGTK) | Native XAML chrome for both, like Windows: the WebKitGTK view paints Video.js under the overlay and loses pointer targeting (`SetCanTarget(false)`). Music: audioplayer.js through a loopback auth proxy |
 | Web (WASM) | Video.js | Blazor `VideoPlayerControlsOverlay` |
 
-Browse / library UI stays Blazor Hybrid. On Android/iOS, when `IPlayerService.IsVisible` is true, MAUI hides the BlazorWebView and shows the native decode surface + XAML chrome. **Windows and Linux** hide the WebView for LibVLC Direct Play / local files. HLS transcode keeps the WebView visible under the same native chrome (Video.js video element only, no Blazor HUD). Web WASM keeps Video.js + Blazor controls. Control plane remains [`IPlayerService`](../../src/Clients/Shared/Interfaces/IPlayerService.cs).
+Browse / library UI stays Blazor Hybrid. On Android/iOS, when `IPlayerService.IsVisible` is true, MAUI hides the BlazorWebView and shows the native decode surface + XAML chrome. Android, iOS, and Mac do not mount a Video.js `<video>` for HLS. That element is only for Windows, Linux, and the browser. Leaving it in the Android WebView paints its play artwork once the native surface closes. **Windows and Linux** hide the WebView for LibVLC Direct Play / local files. HLS transcode keeps the WebView visible under the same native chrome (Video.js video element only, no Blazor HUD). Web WASM keeps Video.js + Blazor controls. Control plane remains [`IPlayerService`](../../src/Clients/Shared/Interfaces/IPlayerService.cs).
+
+## Picture in picture
+
+The native chrome shows a picture-in-picture button while a video session is open on Android, iOS, and Mac Catalyst. Android TV hides it. Windows and Linux have no button: a compact app window is not system picture-in-picture, and GTK4 cannot pin a window above others. The web player keeps the browser's own picture-in-picture control.
+
+| Host | Behavior |
+|---|---|
+| Android phone and tablet | System picture-in-picture (`supportsPictureInPicture`, API 26+). Home while video is playing enters it on Android 12+ via `SetAutoEnterEnabled`. Older releases use `OnUserLeaveHint`. The small window keeps ExoPlayer, including its subtitle view, and offers play/pause. Chrome hides until the window expands. Closing the player brings the activity back. |
+| iOS and Mac Catalyst | `AVPictureInPictureController` on the MediaElement `AVPlayerViewController`. Leaving the app can start it automatically. Text cues drawn by the XAML sidecar stay in the app window, so they do not follow the system picture. |
 
 [`WindowsVideoPlayback`](../../src/Clients/Shared/Helpers/WindowsVideoPlayback.cs) routes by URL: `ShouldUseLibVlc` for muxed `/direct-stream` and `file://`. `ShouldUseWebVideoPlayer` for HLS (`manifest.m3u8`). Windows **audio** still uses WebView2 (`WindowsAudioPlayback.UsesWebAudioPlayer`).
 
@@ -37,8 +46,12 @@ set, so a surface destroyed on close is never given back unless the player is nu
 set again. Do that only before Prepare. Doing it after Prepare (or calling
 `clearVideoSurface` on stop) leaves audio with no video output and the startup veil waits
 forever. Delayed placeholder `GONE` posts after close are ignored once video is visible
-again, so a quick HLS reopen cannot hide the new surface. `exo_error_message` and
-`exo_artwork` are forced `GONE`. HDMI tunneling stays **off** on every device, including Amlogic TV boxes
+again, so a quick HLS reopen cannot hide the new surface. `exo_error_message`, `exo_artwork`, and `exo_image` are forced `GONE` and their
+drawables cleared. `setUseArtwork(false)` is never called: Media3 maps it to artwork
+mode FIT, which is what stretches the idle placeholder. Artwork mode stays OFF.
+Flatten hides every non-surface child, including the controller. A late idle event
+repeats that hide. The surface stays in the tree and is only set `GONE` with the
+`PlayerView`. HDMI tunneling stays **off** on every device, including Amlogic TV boxes
 (Nokia Streaming Box 8000). Tunneling plus EAC3 Direct Play can throw ExoPlayer
 `ERROR_CODE_FAILED_RUNTIME_CHECK` (1004) at t=0 depending on HDMI sink and firmware, so two
 identical boxes can disagree. NVIDIA Shield already needed tunneling off (Media3 hitch on Tegra).
@@ -49,13 +62,12 @@ That player uses Media3
 LoadControl). Extra-large is 100s min / 120s max. Phone/tablet stay on Exo defaults unless the
 user picks a size. The choice is device-local (`VideoExoBuffer`: auto / default /
 large / extralarge) under Settings -> Video playback. HDMI auto frame rate is a
-device-local setting (`VideoHdmiAfr`: disabled / device / tv). **Disabled** leaves the TV at its current Hz (often 59.94).
-**Scale on device** keeps the current panel size and switches rate only.
-**Scale on TV** picks the 1x/2x/2.5x HDMI size closest to the file (1080p film
-goes to `1080p @ 23.98` instead of 4K). Amlogic (Nokia Streaming Box) defaults
-to **disabled**: 24 Hz HDMI on that HAL can hitch more than 23.976 on 59.94
-(Direct Play with AFR off was smoother). Other Android TV defaults to
-scale on device. When AFR is on, `preferredDisplayModeId` matches content fps from
+device-local setting (`VideoHdmiAfr`: disabled / device / tv). **Disabled** is the
+default on every device, including Shield and Amlogic, and leaves the TV at its
+current Hz (often 59.94). **Scale on device** keeps the current panel size and
+switches rate only. **Scale on TV** picks the 1x/2x/2.5x HDMI size closest to the
+file (1080p film goes to `1080p @ 23.98` instead of 4K). An empty preference stays
+disabled. A value already stored on the device is kept. When AFR is on, `preferredDisplayModeId` matches content fps from
 the file (ffprobe `avg_frame_rate` on the stream session) before ExoPlayer starts, then waits until the HDMI
 mode is current. After the
 switch, Amlogic HAL AFR is set to policy=0 so the
@@ -144,7 +156,13 @@ edge, and nav system gestures are not stolen. Dedicated
 TV remote Rewind / Fast-forward keys are intercepted in `MainActivity.DispatchKeyEvent` (they are
 not D-pad events) and skip by the configured SkipBack / SkipForward durations even when chrome is
 visible. Hold scrubs. When playback reaches the end, a series episode with a successor shows
-the next-episode offer. A movie
+the next-episode offer. `VideoPlayerSettingsDto.NextEpisodeBehavior` picks the outcome:
+`PlayAfterCountdown` (default), `WaitForChoice` (offer without countdown) or `ClosePlayer` (no
+offer). In countdown mode `InactivityPromptAfterEpisodes` (0 = off) swaps the countdown for a
+"still watching?" prompt: `InactivityPromptTracker` (shared by `NextEpisodeOverlay` and the
+native overlay) counts the episodes started by the countdown and resets on any player input or
+on an episode the user started themself. An unanswered prompt closes the player after 2 minutes
+(`StillWatchingTimeoutSeconds` in both overlays). A movie
 or last episode closes the player. Closing native chrome on Android/iOS restores the hero:
 Play when present (movie, serie, episode pages), otherwise the season episode card that
 had focus, and Embla carousels keep the snap from before the WebView was hidden (otherwise
@@ -157,6 +175,18 @@ names. Labels not covered by `IStringLocalizer<SharedResource>` use hard-coded F
 Player quality options: **Original (Np)** is remux / bitstream copy when the client cannot
 Direct Play the file. The ladder also offers the same height as a bitrate-capped encode
 (e.g. `1080p` next to `Original (1080p)`), then lower rungs (`720p`, `480p`, ...).
+**Auto** is the first entry. Clients that can switch rungs add `Ladder=all` on the master.
+A current server then lists every rung (remux when copy is possible, plus encodes at or below
+the source and any display cap) with one shared audio group and one shared subtitle group.
+Segments stay on the same keyframe timeline, so the player changes rung without reloading.
+The web player is Video.js 10 with hls.js. A manual rung sets `nextLevel` on that master. Auto leaves `nextLevel` at -1. Playback starts from the video settings quality for the link (Wi-Fi and Internet, or cellular on a phone). A phone that keeps mobile data on while Wi-Fi or Ethernet is connected uses the Wi-Fi value. Both default to Original. A browser cannot tell cellular apart. Without the transcode right, Auto and a fixed rung stay on the copy. The master lists `original` next to the encodes. hls.js orders same-height rungs by `AVERAGE-BANDWIDTH` and tries the last one first, so the remux average stays above the same-height encode. It then picks one rung from the estimate and can climb back to the remux when the link allows it. Audio and subtitle changes use the renditions already in the master. A cold encode can still wait for the next segment. The picture stays on the buffer already playing.
+Android ExoPlayer keeps the ladder in one adaptive selection and changes the selected index for the next segment, then drops prefetched segments of the previous rung past the one on screen. A rung in another track group (different codec) is a track override. Auto leaves the choice to that adaptive selection.
+`Quality` is still a real rung name. Auto is never sent as that value, so an older server
+ignores `Ladder` and keeps returning one variant. Playback starts either way.
+Manual quality locks one rung inside the master. Auto uses buffer health and client throughput.
+Segment responses may include `X-K7-Segment-Wait-Ms`, `X-K7-Transcode-Active` and
+`X-K7-Congestion`. A long encode wait or several running transcodes holds the rung, or steps
+down once if the buffer is almost empty. Only a weak client link keeps walking down.
 Web does not transcode just because the source is taller than the screen. The browser
 decodes and scales. Devices report both logical screen size (`DisplayScreenHeight`,
 CSS pixels or DIP) and physical pixels (`DisplayResolutionHeight`, CSS * DPR or DIP *
@@ -175,6 +205,12 @@ playback on a native device can turn **audio passthrough** off. That stays on th
 (`VideoAudioPassthrough`) and is sent on the stream session (`AudioPassthrough=false`).
 GetStreamUri then treats AC3/EAC3/DTS/TrueHD as not Direct Playable for that play
 (remux/transcode to AAC) without rewriting the device capability list.
+Android also adds `truehd` and `dts` when the platform reports HDMI bitstream for
+TrueHD or DTS-HD (48 kHz, stereo, 5.1, or 7.1). API 33+ uses
+`AudioManager.getDirectPlaybackSupport` and keeps the codec only when the bitstream
+bit is set. API 29-32 uses `AudioTrack.isDirectPlaybackSupported`.
+MediaCodec often omits those encodings, so a Shield used to transcode them.
+The probe only adds those two names. It does not drop a codec MediaCodec already listed.
 
 HLS AAC encode channel count: the Web client stores `achannels:N`
 (`AudioContext.destination.maxChannelCount`) next to its format ids
@@ -190,7 +226,7 @@ next to `-ac 2`. libswresample's default mix buries dialogue and drops LFE. Unkn
 or a failed probe keep plain `-ac 2`. Windows MAUI uses LibVLC
 for the same formats. Android text cues use
 ExoPlayer `SubtitleView` (`CaptionStyleCompat`). Windows Direct text cues use a sibling XAML
-WebVTT layer on `RootGrid`. A non-Original quality step still promotes the session to HLS.
+WebVTT layer on `RootGrid`. A non-Original quality step still promotes the session to HLS. The client builds that master URL itself, without `GetStreamUri` and so without `AudioTrackTranscodings`: the master then asks AAC for AC3/EAC3 on its own unless `VideoCodecsOnly` is set (Video.js), since copying them into `-f segment` fMP4 fails on the init header.
 iOS/Mac do not advertise `matroska` (AVPlayer). Do not promote Direct Play to HLS burn-in just
 to show PGS.
 
@@ -262,7 +298,7 @@ Pipeline swaps are exclusive. Direct to HLS fully disposes LibVLC (`StopWindowsV
 next Direct). HLS to Direct disposes Video.js (`DisposeWebPlayerAsync`). Text subtitles on
 Windows HLS use a full sidecar VTT (`/subtitles/{index}.vtt` via the stream-fetch bridge,
 parsed into in-memory `VTTCue`s - no `track.src` / blob XHR), not VHS `EXT-X-MEDIA` segments
-(unreliable in WebView2).
+(unreliable in WebView2). The XAML popup is the only cue painter on Windows. The Video.js overlay stays empty there so the same line is not drawn twice. Linux still paints in Video.js and skips the GTK label.
 Volume is shared via `IPlayerService.Volume`. On Windows Direct, LibVLC maps UI 0-1 to software
 volume 0-200 so perceived loudness matches Video.js/WebView2 (HTML5 0-1). The WASAPI "K7"
 session is left alone (mmdevice owns it). Do not also drive it from `VolumeService` or Direct
@@ -403,9 +439,11 @@ Same split as Windows, driven by the shared desktop glue
   bridge failure looks like "no request ever reaches the server"; the bridge traces its first
   fetches and every failure as `stream fetch ...` lines. HLS on Linux renders the
   Blazor `<video>` element under the native overlay (same split as Windows HLS, not the Web HUD).
-  Music: WebKitGTK's GStreamer backend fails on `blob:` audio, so `windowsStreamFetch.js` asks
-  the bridge (`GetLocalStreamUrlAsync`) for a loopback `VlcAuthProxy` URL when the page carries
-  `window.K7_LINUX_GTK` (user script injected by `BlazorPage.Linux`). Admin charts: the labs
+  Music: WebKitGTK's GStreamer backend fails on `blob:` audio and treats a progressive upstream
+  body with no finite length as live, so `currentTime` seeks are ignored. `windowsStreamFetch.js`
+  asks the bridge (`GetLocalStreamUrlAsync`) to download the track and serve those bytes from a
+  loopback range server when the page carries `window.K7_LINUX_GTK` (user script injected by
+  `BlazorPage.Linux`). Admin charts: the labs
   WebView handler does not strip query strings, so `ApexChartAssets.Prepare` points the charts
   at the unversioned Blazor-ApexCharts module on the GTK host, and the GTK host marker script
   strips the query of `app://` URLs in `URL.prototype.toString` (the path Blazor's `import`
@@ -582,6 +620,14 @@ not past mid-GOP. Do not micro-rebase **audio copy** onto `#EXTINF`.
 - remux continue after a ready `N-1.m4s` must not rewrite `N-1` as a seek pad (that forced
   1-2 segment windows and video micro-freezes). It must still past-IDR seek: accurate remux
   `-ss` replays the previous GOP (rewind). Seek windows still pad
+- a video window that starts at segment 0 takes the **container start time** (ffprobe format
+  `start_time`) as the `-segment_times` origin (`ResolveVideoCutOrigin`). Playlist segment 0
+  starts at 0 and the next ones at raw source keyframe times, while `-copyts -start_at_zero`
+  subtracts the container start from every packet. With origin 0 and a start above
+  `-segment_time_delta` (62ms against 50ms), ffmpeg missed the first cut: `0.m4s` packed two
+  GOPs and every later file held the GOP after its playlist index. Serve rebase then stamped
+  playlist starts on them (picture jumps and rollbacks, video one GOP ahead of the audio).
+  Mid-file windows keep the landed keyframe as origin
 - federated master burn-in follows `SubtitleBurnInStreamIndex` on the manifest query.
   PGS is not a sidecar VTT. A playback URL that omits the index turns burn-in off.
   The video playlist then carries the index so the encode overlays that stream
@@ -673,6 +719,11 @@ not past mid-GOP. Do not micro-rebase **audio copy** onto `#EXTINF`.
   early 503. Sidecar WebVTT extract must not block `.vtt` HTTP. A cache miss returns 503
   immediately and ffmpeg fills the cache in the background. Do not return empty WEBVTT 200:
   ExoPlayer caches that and never shows cues. Waiting on extract (~10s) stalled A/V prefetch.
+  A request that includes `position` (seconds) gets a partial WebVTT (`NOTE k7-partial`) of
+  the cues already extracted around that time, while the full track is still being read.
+  Clients show that partial track at once and poll until the complete file replaces it.
+  Libraries with subtitle pre-extraction skip this wait: the VTT is written to
+  `Metadatas/indexed-files/{id}/subtitles/` at scan time and is not deleted with the transcoding cache.
 - Web Video.js remembers the selected subtitle slug and re-applies it on `seeked` (and after
   plain `seek()`). VHS often disables EXT-X-MEDIA text tracks after a seek discontinuity
   even when A/V remux continues on the same master.
@@ -712,6 +763,61 @@ native `XMLHttpRequest` layer (so VHS cannot bypass module wrappers) and also wr
 `videojs.xhr` while keeping `Vhs.xhr.original = true`. Windows Direct uses the
 XAML sidecar loader. Windows HLS uses Video.js remote text tracks via the stream-fetch bridge.
 
+## Client-drawn PGS subtitles
+
+The Web player and the Android app draw embedded PGS (Blu-ray bitmap) subtitles themselves
+instead of asking the server to burn them into a video transcode. A 4K remux whose only
+obstacle is a PGS track (plus, say, a DTS audio encode) stays an HLS **transmux**: video
+copied, audio encoded.
+
+Contract:
+
+- A client declares `pgs` in `PlaybackCapabilities.SupportedSubtitlesCodecs`
+  (`BitmapSubtitleCodecs.Pgs`). Web always does, MAUI only on Android.
+- `GetStreamUri` then leaves `SubtitleBurnInStreamIndex` off the manifest for a PGS track
+  (`BitmapSubtitleCodecs.CanRenderOnClient`), so the decision keeps its mode and
+  `IsSubtitleBurnIn` stays false. The selected track still shows on the decision.
+- The track is served as a lossless, windowed `.sup` sidecar:
+  `GET /api/indexed-files/{id}/subtitles/{index}.sup?position=&duration=`
+  (`GetSubtitleSup`, `StreamAccess` policy). ffmpeg input-seeks to `position`, copies the
+  stream for `duration` (capped at 600 s) with `-copyts -start_at_zero`, and the response
+  forwards display sets as they are read, so a seek far into a file never reads it from
+  the start and timestamps stay on the media timeline.
+- Only embedded PGS qualifies. VobSub and DVB bitmaps are still burned in. So are
+  federated files (the origin strips `pgs` from the forwarded capabilities, the sidecar is
+  not proxied) and the Windows / Linux / Apple apps.
+- Public shares draw PGS too: the visitor device declares `pgs`
+  (`EnsureShareVisitorDevice`), and the `.sup` route is a stream route, so
+  `ShareStreamScopeRequirement` limits a visitor to the files of its shares. The visitor
+  HTTP handler lets `/api/indexed-files/` through.
+- Direct Play is unchanged: the track stays in the file and the native player renders it.
+
+Client side (`Clients/Shared/Helpers`):
+
+- `PgsParser` parses the `.sup` stream incrementally: palettes (YCbCr to RGBA, BT.709 for
+  HD planes and BT.601 for SD), run-length objects, fragments, cropping, composition
+  states. Palettes and objects persist through an epoch. A display set whose object or
+  palette was never seen is dropped, never treated as a clear.
+- `PgsSubtitleLoader` asks for 120 s windows starting 10 s behind the playhead and extends
+  45 s before the end. An extending window keeps the parser (epoch state); a seek outside
+  the loaded range starts a new parser, so a screen whose epoch began before the window
+  shows from the next epoch start. A 4xx stops the loader; other failures retry three times.
+- `PgsTimeline` keeps the screens ordered. A screen stays up until the next display set,
+  but never past what has loaded.
+- `ClientBitmapSubtitles.ShouldDraw` is the single switch: PGS track, HLS source, no
+  `SubtitleBurnInStreamIndex` on the URL. Both player services build that URL, so a mid-play
+  track change does not reload the manifest unless a burn-in was active.
+
+Rendering:
+
+- Web: `VideoPlayer.Pgs.cs` pushes each decoded screen to a canvas over the Video.js player
+  (`k7Pgs*` in `videoplayer.js`), painted on `requestAnimationFrame` against the player clock.
+- Android: `AndroidPgsSubtitleLayer` adds a bitmap view to the Media3 `PlayerView` overlay
+  frame and ticks every 100 ms on the ExoPlayer position. The view is `GONE` while the plane
+  is empty so it does not blend over the video surface.
+- Both scale the PGS plane onto the picture along its uncropped side, so lines authored in
+  a letterbox stay under a cinema-scope picture, and keep objects inside the player.
+
 ## Subtitle appearance
 
 `VideoPlayerSettingsDto` font / size / color / background opacity / shadow settings are mapped
@@ -724,8 +830,8 @@ physical pixels. Web and Windows HLS Video.js apply them via
 and `textTrackSettings: false` so cues stay on those sizes instead of Video.js
 `1.4em` / `fontPercent` (or native `::cue` height-relative sizing). Android text subs use ExoPlayer
 `SubtitleView` + `CaptionStyleCompat` (`AndroidExoSubtitleStyle`, `SetFixedTextSize` in SP).
-Windows Direct text subs use the XAML sidecar label (same helper). Image-based burn-in (PGS)
-cannot be restyled client-side.
+Windows Direct text subs use the XAML sidecar label (same helper). Image subtitles (PGS),
+burned in or drawn by the client, are bitmaps and cannot be restyled.
 
 After save or reset, the server pushes `ReceiveVideoPlayerSettingsUpdated` on the K7 hub
 (user identity group). `VideoPlayerUxSettingsSync` applies the payload to `IPlayerService`

@@ -17,6 +17,7 @@ public static class CustomNavRoutes
         new("/my-space/reviews", "chat-circle-text", "RouteReviews", CardColor: "#503C14"),
         new("/my-space/downloads", "download-simple", "RouteDownloads", CardColor: "#141450", NativeOnly: true),
         new("/settings", "gear", "RouteSettings"),
+        new("/settings/device", "devices", "RouteSettingsDevice"),
         new("/sessions", "queue", "RouteSessions"),
         new("/settings/libraries", "books", "RouteLibraries"),
         new("/settings/home-layout", "house", "RouteHomeSettings"),
@@ -38,6 +39,7 @@ public static class CustomNavRoutes
         new("/admin/stats", "chart-bar", "RouteAdminStats", true),
         new("/admin/background-tasks", "queue", "RouteAdminBackgroundTasks", true),
         new("/admin/diagnostics", "stethoscope", "RouteAdminDiagnostics", true),
+        new("/admin/reports", "file-zip", "RouteAdminReports", true),
         new("/admin/federation", "globe", "RouteAdminFederation", true),
         new("/admin/notifications", "bell", "RouteAdminNotifications", true),
         new("/admin/scrobbling", "broadcast", "RouteAdminScrobbling", true),
@@ -88,6 +90,8 @@ public static class CustomNavRoutes
             path = "/";
         if (string.Equals(path, "/settings/home", StringComparison.OrdinalIgnoreCase))
             path = "/settings/home-layout";
+        if (string.Equals(path, "/settings/report", StringComparison.OrdinalIgnoreCase))
+            path = "/settings/device";
         if (string.Equals(path, "/admin", StringComparison.OrdinalIgnoreCase))
             path = "/admin/dashboard";
 

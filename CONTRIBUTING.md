@@ -1,4 +1,4 @@
-﻿# Contributing guide
+# Contributing guide
 
 Thank you for contributing to K7. Opening a pull request does **not** guarantee a merge - see the README community section.
 
@@ -42,7 +42,7 @@ Postgres via `host.docker.internal:5432` (credentials from Aspire parameters; de
 sudo apt-get update && sudo apt-get install -y ffmpeg
 ```
 
-Install .NET 10 SDK: https://learn.microsoft.com/dotnet/core/install/linux-ubuntu
+Install .NET 11 SDK: https://learn.microsoft.com/dotnet/core/install/linux-ubuntu
 
 ### Windows native (no WSL/Docker)
 

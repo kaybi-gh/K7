@@ -51,6 +51,18 @@ For password accounts, under **Settings -> Account**: enable 2FA, scan the QR co
 2. Browse from Home, or open **My Space** for playlists, history, and more.
 3. Tune playback and privacy under **Settings**.
 
+### Signing in someone else's account on a device (guardians)
+
+An administrator can make you the guardian of an account, for example a child who has no phone to scan the TV code. You then link a device for that account from your own phone:
+
+1. On the device (TV), open the device-link QR as usual.
+2. Scan it with your phone, signed in with **your own** account.
+3. Under **Who is this session for?**, pick the account instead of **Me**. The choice only appears when you are a guardian of at least one account.
+4. If that account has a PIN, enter it. A wrong PIN keeps the code and the chosen account so you can try again.
+5. Tap **Authorize Device**. The device is signed in as that account, exactly as if its owner had scanned the code.
+
+You never need the password of the account, and your own session on the phone does not change. Only an administrator can add or remove guardians.
+
 ## Clients
 
 Same interface in the browser and in native apps.
@@ -75,8 +87,8 @@ Change server later: **Settings -> My device** -> disconnect (trash), then enter
 
 ### In the player
 
-- **Quality** for this session (**Original** = remux / bitstream copy when the codec is playable, or a display-capped encode when it is not) or a ladder encode at the same or lower resolution - not saved as a lasting preference
-- **Audio** and **subtitle** tracks. Same-language tracks stay distinct: the menu shows the normalized language, then the original track name in parentheses (VFF, VFQ, France, Canadien, ...)
+- **Quality** for this session. **Auto** follows the link and holds the rung when the server is busy. **Original** is remux / bitstream copy when the codec is playable, or a display-capped encode when it is not. The other entries are ladder encodes at the same or lower resolution. The choice in the player is not saved. Playback starts from **Settings -> Video playback -> Quality**, with one value for Wi-Fi and Internet and one for cellular. Wi-Fi wins when mobile data is also on. Both default to Original. Without the transcode right, a fixed rung is ignored and Auto stays on the copy. An older app or server still plays: Auto is optional, and a master with one quality remains valid
+- **Audio** and **subtitle** tracks. Blu-ray image subtitles (PGS) are drawn by the web player and the Android app, without lowering the video quality; their look cannot be customized. Same-language tracks stay distinct: the menu shows the normalized language, then the original track name in parentheses (VFF, VFQ, France, Canadien, ...)
 - **Release** when a movie has several files: the picker shows resolution, audio languages, codec, size, and Local vs Federated instead of repeating the title. Play uses your track-selection settings. The sliders dialog preselects those same preferences; confirming it uses the tracks you picked for that launch only
 - **Intro / outro skip** when markers exist and your settings allow it
 - **Play on device** for remote control or Chromecast - see [Watching together and casting](#watching-together-and-casting)
@@ -108,10 +120,28 @@ The administrator can set **server-wide defaults**; yours override them (reset a
 
 | Page | Highlights |
 |---|---|
-| Settings -> Video playback | Intro/outro skip, short skip back/forward duration, subtitle appearance, resume / continue-watching, completion threshold (marks watched; also drives home recommendations and watch stats), seekbar thumbnails, chapter markers, open trailers in YouTube (native apps and TV). On the Android/iOS/Windows apps: per-device audio passthrough (Dolby/DTS over HDMI) and, on Android TV, playback buffer size, HDMI auto frame rate (disabled / scale on TV / scale on device), and Dolby Vision (native / play as HDR10). On the Windows app: optional **MPC-HC / MPC-BE** external player (see below) |
+| Settings -> Video playback | Default quality for Wi-Fi and Internet and for cellular (Auto, Original, or a rung), intro/outro skip, next-episode auto-play and the "still watching?" prompt, short skip back/forward duration, subtitle appearance, resume / continue-watching, completion threshold (marks watched; also drives home recommendations and watch stats), seekbar thumbnails, chapter markers, open trailers in YouTube (native apps and TV). On the Android/iOS/Windows apps: per-device audio passthrough (Dolby/DTS over HDMI, including TrueHD and DTS-HD when the HDMI output reports bitstream) and, on Android TV, playback buffer size, HDMI auto frame rate (off by default, or scale on TV / scale on device), and Dolby Vision (native / play as HDR10). On the Windows app: optional **MPC-HC / MPC-BE** external player (see below) |
 | Track selection | Preferred audio languages (including Original language), when to show subtitles (Off, Forced only, Full, Hearing impaired), and **Remember audio and subtitle tracks** (on by default): keeps your last choice per movie or per series and reapplies it on the next play (scoped to the active shared profile when one is on, otherwise personal) |
 | Settings -> Audio playback | Music preferences: loudness normalization, equalizer, crossfade, autoplay, streaming quality, player behavior, resume / completion threshold. **Remember music session** (on by default) restores this device paused. The Sessions page lists live playback and saved music queues |
 | Settings -> Scrobbling | Connect Last.fm, ListenBrainz, Trakt, or a webhook (Yamtrack, Floppy, Ryot, BetaSeries, custom). ListenBrainz tokens: listenbrainz.org/settings/. Self-hosted webhooks use URLs like `https://yamtrack.yourdomain.tld/webhook/jellyfin/{token}`. Yamtrack / Floppy / Ryot / BetaSeries are movies and episodes only. BetaSeries marks watched on completion only (needs IMDb for movies, TVDB for episodes) and does not show in-progress - API token from betaseries.com/compte/plex. Needs the CanScrobble capability (on for User and Admin). The administrator can turn scrobbling off for the whole server under Admin -> Scrobbling. Shared profile watches scrobble to every member's own accounts. Offline music keeps the profile that was active and scrobbles it when the device is back online. OpenSubsonic plays scrobble only the user who owns the app password |
+
+**Settings -> Video playback** and **Settings -> Audio playback** are split into sections (for
+video: default tracks, seek bar, intro and outro, next episode, trailers, subtitles, resume, and
+device-only advanced options). On a wide screen the section opens beside the list; on a phone
+or TV it opens as its own screen with a back link. Changes are saved as you make them; **Reset
+to defaults** and the save indicator sit under the list. The admin pages use the same layout
+but keep an explicit Save.
+
+All personal settings work this way: Interface (appearance, home layout, navigation and theme
+songs, grouped under one entry with the same list and sub-page layout), Libraries and Social
+also save
+each change on its own, with the same indicator at the bottom of the page instead of Save and
+Cancel buttons. Leaving the page right after a change still sends it.
+
+Interface, Audio playback and Video playback exist on both sides with the same sub-pages:
+your own values under Settings, the server defaults under Admin -> Experience. Administrators
+get a link in the page header to jump from one to the other on the same sub-page (**Server
+defaults** / **My settings**).
 
 Seekbar thumbnails only appear if the server generated them. Chapter markers appear when **Settings -> Video playback -> chapter markers** is on (server default under Admin -> Video playback) and either the file has embedded chapters (for example MKV, when library chapter extraction is enabled) or the episode has intro/outro segments in the library. When both exist in the same time range, the seekbar shows the file chapter and skips a duplicate intro/outro tick. The first play can extract missing chapters automatically.
 
@@ -143,8 +173,25 @@ keeps skip available and focusable until the intro/outro chapter ends. Hiding th
 fresh floating window so skip does not disappear with the transport bar. Auto-skip jumps to the end
 of the chapter with no button. Disabled does nothing.
 
-Skip outro that runs to the end of the file ends the episode (next-episode offer / autoplay) instead
-of parking on the last frame of the credits. Seeking the playhead to the end of the file does the
+When an episode ends and a next one exists, K7 shows the next-episode offer (replay, play now,
+dismiss). By default the next episode starts after a 15 s countdown. Any key, tap, or pointer
+move on the offer stops the countdown. **Settings -> Video playback -> When an episode ends**
+picks what happens:
+
+- **Play the next one after a countdown** (default).
+- **Offer the next one without a countdown**: the offer stays on screen until you choose.
+- **Close the player**: no offer, same as after a movie or the last episode.
+
+**Ask if you are still watching** (off by default, countdown mode only) replaces the countdown
+with a "Still watching?" confirmation after 2 to 5 episodes played in a row without any
+interaction with the player. Starting an episode yourself, or touching the player while it plays,
+restarts the count. Without an answer within 2 minutes the player closes, so the device can go
+to sleep. Both settings follow your account across devices (server default under
+Admin -> Video playback).
+
+Skip outro that runs to the end of the file, or leaves 5 seconds or less after it, ends the episode
+(next-episode offer / autoplay) instead of playing out a tail of logos or parking on the last frame
+of the credits. Seeking the playhead to the end of the file does the
 same.
 
 When controls are visible, arrows / D-pad also reach the skip intro/outro button (it is focused
@@ -159,34 +206,52 @@ Almost everything personal can be tuned under **Settings**. The administrator ma
 | Area | Where | What you can change |
 |---|---|---|
 | Profile | Settings -> Account | Avatar, display name (also password, email, PIN, 2FA for password accounts) |
-| Look and language | Settings -> General | Theme (light / dark), interface language, theme songs |
-| This device | Settings -> My device | Form factor, HDR, the K7 server URL (read-only on the web app, disconnect on native apps), and codecs this device can play (containers, video profiles such as HEVC Main / Main 10, audio including AC3/EAC3 when the browser reports them, and subtitles). Clear settings stored only on this device (player, sidebar, downloads, filters). The server URL and sign-in stay |
-| Home layout | Settings -> Home layout | Which rows appear on Home and in which order (drag the handle, with preview). Server defaults scope "newly added" rows by library group so new folders in that group show up automatically. Administrators can instead pin specific libraries when editing the server home layout |
-| Custom navigation | Settings -> Navigation | Opt-in shortcuts (library groups, collections, playlists, app pages). Administrators can also pin admin pages (dashboard, libraries, diagnostics, and the rest of the admin sidebar). Those pins are hidden for accounts without admin access. The Downloads page shortcut is native apps only. Desktop can show them as a Home row of small cards, or as a thin bar under the top menu. Shortcuts that do not fit the bar width stay in a More menu. Bar pages are Home, Explore, My Space, Settings (including admin), and/or media pages (movies, series, music, catalog, search). Never auth or the player. Optional Home row title (empty hides it). Row pages are Home and/or Explore group feeds (`/explore?library-group=`). The Explore group grid never shows it. Each layout chooses desktop, phone, and/or TV. On phones, only the Home row (never Explore feeds). On TV the bar stays under the top menu, and the Home row sits under the top menu above the hero (Home and Explore feeds) |
+| Look and language | Settings -> Interface -> Appearance | Theme (ten built-in, dark and light), accent color, text size, corner style, your own themes, and interface language. Follows your account on every device |
+| This device | Settings -> My device | Form factor, HDR, and codecs this device can play (containers, video profiles such as HEVC Main / Main 10, audio including AC3/EAC3 when the browser reports them, and subtitles). The K7 server URL (read-only on the web app, change server on native apps) sits with the settings stored only on this device (player, sidebar, downloads, filters). Clearing those leaves the server URL and sign-in in place |
+| Home layout | Settings -> Interface -> Home | Which rows appear on Home and in which order (drag the handle). Each row of the list sums up its settings (carousel or banner, format or style, number of items, catalog scope, media types, sort), and a reduced live preview under the list follows every change. **Add row** opens a menu with the ready-made rows (the ones already on your home are greyed out: Continue watching, Recommended for you, Newly added in each library group) and a custom row. You can edit a row (title, libraries, media types, sort, number of items) or delete it. Continue watching is only added from that list, and **Recommended for you** is also a sort you can pick for a row of your own, banner included. Each row has a display. A **Carousel** shows cards side by side, in **Posters** format (the default) or **Landscape** (wide cards with the backdrop of each title; titles without a backdrop show their poster or cover, cropped). A **Banner** features one title at a time, with its artwork, details and overview, and dots to switch between the first titles of the row (3 to 15, 5 by default); the logo of a title replaces its name when it has one; its style is **Contained** (inside the page margins, rounded corners) or **Full bleed** (edge to edge, the artwork fades into the page; ). A home has no banner or one banner, and the banner is always the first row: the list pins it there. A banner stays still by default; **Auto-advance** makes it move to the next title every 5 to 20 seconds. The current dot fills up to show when the next title comes. It pauses while the pointer is on it or while you move through it with the keyboard, has a pause button, and does not run when your system is set to reduce motion. On TV a banner row shows as a carousel. **Reset to defaults** brings back the home chosen by the administrator. Server defaults scope "newly added" rows by library group so new folders in that group show up automatically. Administrators can instead pin specific libraries when editing the server home layout |
+| Media cards | Settings -> Interface -> Media cards | How cards look, with sample cards from your library that follow your choices: title and subtitle under the card (or hidden, down to the artwork alone), extra details (year, runtime, rating, content rating, genre), where the details go (a line under the card, badges on the artwork, or badges shown on hover) and the hover and focus effect (outline, zoom or lift, with the mouse and the keyboard). **Applies to** sets it for every card or gives movies, series or music their own style. Only what is known about a title is shown: runtime, rating, content rating and genre appear on Home, the Explore rows and library grids. Until you change something, cards follow the default style set by an administrator (Admin -> Experience -> Interface -> Media cards); **Reset to defaults** goes back to it. On TV the style applies too; the library grid there only adds the year |
+| Media pages | Settings -> Interface -> Media pages | A sketch at the top follows your choices and takes the shape of the device you are setting up. Each part of movie, series, episode and person pages is set on its own, on every device. **Header style**: **Faded** (the artwork fades into the color of the page, the default), **Clean cut** (it stops on a clean edge and the lists start right under it) or **Banner** (a rounded banner like the one of the home page, with the title and details inside it and the page color around). **Header height**: **Full page** (immersive: the artwork and the title take the whole screen, cast, seasons and suggestions come as you scroll, the default), **Half page** or **Third of the page** (the lists come up under the title and show without scrolling). **Show the poster** adds the poster next to the title on movie and series pages. **Lists** shows seasons, cast and similar titles as **Carousels** (one line that scrolls, the default) or as **Grids** (every card at once); **Limit grids to two lines** then folds what is left behind a **Show more** button, handy for a long cast. All of these combine freely. **Pages**, at the top, tells which pages you are setting up: **All** (the shared settings), or **Movies**, **Series**, **Episodes** or **People**, and the sketch draws the kind you picked; **Seasons** stands apart, next to them, because the page of a season takes none of the shared settings and has its own; a kind of page gets settings of its own on its first change (series that show their seasons at once, movies on a full page), and **Use the shared settings** takes them away again. A phone keeps its stacked page (artwork on top, title under it): the header height is then the height of the artwork, and it shows no poster. A TV follows all of them, grids included: the remote goes through a grid with left and right, and from one line to the next with up and down. **Seasons** has a setting of its own, **Presentation**: **List** (the episodes in a list under the title of the season) or **Grid** (a grid of episode cards under the title). On a TV the page of a season always is a carousel (the selected episode on the whole screen, the episodes in a carousel), so a TV has no **Seasons** to set up. The settings only offer what the device you are setting up can show: no poster for a phone, no **Seasons** and no **Episodes** for a TV, where picking an episode plays it. **Theme songs** (background music on movie and series pages, and the switch that mutes them on this device) have their own panel on this page. These settings can differ per device type, like the theme. Until you set up your media pages or a player, they follow the defaults of the server (an administrator sets them under Admin -> Interface -> Media pages / Music player / Video player; **Reset** goes back to them). Every appearance change shows at once on your other open devices: set up the TV from your phone and watch it follow |
+| Music player look | Settings -> Interface -> Music player | Look of the full screen music player, with a sketch that follows your choices: background (blurred cover, gradient of the cover color, plain dark), layout (cover next to the controls, or a large centered cover), progress (waveform, plain bar, or a **ring** around a round cover, drawn with the waveform or plain, which you can click or drag to seek), cover shape (square or round) and color of the controls (cover or theme accent). **Mini music player**, on the same page, moves it from the navigation bar to a playback bar across the bottom of the screen on desktop, tablet and TV, with shuffle, previous and repeat next to play and next (on a phone it always sits above the bottom bar). Until you change something on this page, it follows what the administrator chose. Can differ per device type |
+| Video player look | Settings -> Interface -> Video player | Look of the video player, with a sketch that follows your choices: bottom controls on one line or on two (the buttons, then the progress bar under them), play and skip buttons in the middle of the picture (not on TV), poster next to the controls, logo instead of the title, and progress in red or in the theme accent. The player of installed apps follows the two lines, the middle buttons and the progress color; poster and logo are for the browser player. Can differ per device type |
+| Custom navigation | Settings -> Interface -> Navigation | Opt-in shortcuts (library groups, collections, playlists, app pages). Administrators can also pin admin pages (dashboard, libraries, diagnostics, and the rest of the admin sidebar). Those pins are hidden for accounts without admin access. The Downloads page shortcut is native apps only. Desktop can show them as a Home row of small cards, or as a thin bar under the top menu. Shortcuts that do not fit the bar width stay in a More menu. Bar pages are Home, Explore, My Space, Settings (including admin), and/or media pages (movies, series, music, catalog, search). Never auth or the player. Optional Home row title (empty hides it). Row pages are Home and/or Explore group feeds (`/explore?library-group=`). The Explore group grid never shows it. Each layout chooses desktop, phone, and/or TV. On phones, only the Home row (never Explore feeds). On TV the bar stays under the top menu, and the Home row sits under the top menu above the hero (Home and Explore feeds) |
 | Libraries | Settings -> Libraries | Hide libraries you do not want to browse (among those the admin already allows); per-group tap action on Explore (suggestions vs browse) |
 | Hidden media | Settings -> Hidden | Review and unhide titles you hid yourself. Titles hidden by an administrator stay out of this list unless you are an administrator |
 | Video and subtitles | Settings -> Video playback / track selection | Intro skip, short skip durations, subtitle look, resume rules, preferred audio / subtitle languages, open trailers in YouTube - see [Playback](#playback). Native apps also keep per-device audio passthrough, and Android TV adds playback buffer size, HDMI auto frame rate, and Dolby Vision decode. Windows can launch MPC-HC / MPC-BE |
 | Music player | Settings -> Audio playback | Music preferences: loudness normalization, equalizer, crossfade, autoplay, streaming quality, player behavior, resume, remember music session |
 | Offline | Settings -> Offline | Storage and network rules on native apps - see [Offline downloads](#offline-downloads) |
+| Report | Settings -> My device -> Troubleshooting | From Settings -> My device -> Troubleshooting, download a client-only copy without storing it, or send the report. A send stays on this K7 server and is not sent anywhere else. A copy is downloaded only when that switch is on. Leave the recent-playbacks switch on when the problem is a video or a track. The zip then adds the last 5 plays on this device (codecs, resolution, transcode reason, and the file tracks: profile, channels, subtitles, no title and no file name or path) and the live player if one is still open. The zip holds versions, device settings, logs, and those playback details. Secrets, addresses, and personal paths are removed. Send that file to whoever is helping you. An administrator downloads the matching server excerpt from Admin -> Reports |
 | About | Settings -> About | Server and client versions link to the matching GitHub release notes. GitHub opens the repository. Documentation opens the user guide, or the docs index for administrators |
 
 Session **quality** stays in the player menu only (not a saved preference).
+
+### Themes
+
+Under **Settings -> Interface -> Appearance**, the interface language comes first, then the theme, picked from its preview. Everything else is optional:
+
+- **Accent color** replaces the theme's accent on buttons, links and selection. K7 adjusts it so text stays readable.
+- **Text size** and **Corners** apply to the whole app.
+- **Applies to** picks which devices you are setting up: **All**, or only computers, phones, tablets or TVs. A type of device uses the shared settings until you change one for it. **Use the shared settings** removes its separate look. While a type is picked, the app previews its look, even on another device.
+- **My themes**: create a theme from the colors on screen (nine colors, previewed live across the app), or import one somebody shared. A theme that is too hard to read cannot be saved or imported. Export shows the theme as a small JSON text to copy or download. A theme file only holds a name and colors.
+
+**Reset to defaults** goes back to the look chosen by the administrator and keeps your own themes.
+
+Your own themes stay on your account. An administrator can add **server themes** (Admin -> Experience -> Interface -> Appearance): they show in everybody's theme list and one of them can be the default theme of the server. To share a theme with everyone, export it and ask an administrator to import it there.
 
 ## My Space and libraries
 
 Libraries are on Home (and library browse). What you see depends on admin library / profile access, plus your own library exclusions above.
 
-Paste a movie, series, season, episode, album, or artist URL into Discord, Telegram, Slack, or iMessage. The preview shows that title, overview, and poster (unless the admin turned media previews off under Admin -> Experience -> General). Opening the link still requires signing in.
+Paste a movie, series, season, episode, album, or artist URL into Discord, Telegram, Slack, or iMessage. The preview shows that title, overview, and poster (unless the admin turned media previews off under Admin -> Experience -> Advanced -> Link previews). Opening the link still requires signing in.
 
 **Explore** lists your library groups as category cards. Tapping a card opens that group's feed by default, or the library browse page when **Settings -> Libraries -> tap / click action** is set to Browse (admin default: Admin -> Library groups). Long-press or right-click on a card still offers both destinations.
 
-Optional **custom navigation** (Settings -> Navigation) can pin those groups, a collection or playlist, or pages such as My Space and Sessions, so they are one click from Home (or from a bar under the top menu on desktop and TV). Administrators can pin admin pages too. The Downloads page shortcut is native apps only. Overflow on that bar opens a More menu. The bar can show on Home, Explore, My Space, Settings (including admin and Sessions), and/or media pages. Choose desktop, phone, and/or TV. On phones, only the Home row. The row can show on Home and/or Explore group feeds (not on phones). On TV the Home row sits under the top menu, above the hero. The Explore group grid never shows it. Home-row cards can match the target (icon, cover, color) or use a custom look. Saving or resetting navigation updates every signed-in device in real time (phone, TV, browser).
+Optional **custom navigation** (Settings -> Interface -> Navigation) can pin those groups, a collection or playlist, or pages such as My Space and Sessions, so they are one click from Home (or from a bar under the top menu on desktop and TV). Administrators can pin admin pages too. The Downloads page shortcut is native apps only. Overflow on that bar opens a More menu. The bar can show on Home, Explore, My Space, Settings (including admin and Sessions), and/or media pages. Choose desktop, phone, and/or TV. On phones, only the Home row. The row can show on Home and/or Explore group feeds (not on phones). On TV the Home row sits under the top menu, above the hero. The Explore group grid never shows it. Home-row cards can match the target (icon, cover, color) or use a custom look. Saving or resetting navigation updates every signed-in device in real time (phone, TV, browser).
 
 **My Space** is your personal corner:
 
 | Area | Notes |
 |---|---|
-| Playlists | Manual lists and **dynamic playlists** (rules that refresh as the library grows). With AudioMuse, you can also build a **smart playlist** from a text prompt - see [Music discovery](#music-discovery-audiomuse). On phones the header puts title and meta beside the cover. Grid / list / table controls share the management row. On scroll the header pins under the top menu as a small bar (cover, title, Play icon) when the list can still scroll after shrinking. Shuffle, re-evaluate, Browse in library, edit, and delete hide until you scroll back up. On a phone in landscape the minibar is on from the start so the list can scroll. |
+| Playlists | Manual lists and **dynamic playlists** (rules that refresh as the library grows). With AudioMuse, you can also build a **smart playlist** from a text prompt - see [Music discovery](#music-discovery-audiomuse). On phones the header puts title and meta beside the cover. A playlist opens as a single table (title, artist, album, duration, rating), with no view switch. On scroll the header pins under the top menu as a small bar (cover, title, Play icon) when the list can still scroll after shrinking. Shuffle, re-evaluate, Browse in library, edit, and delete hide until you scroll back up. On a phone in landscape the minibar is on from the start so the list can scroll. |
 | Collections | Manual shelves and **dynamic collections** (same rules engine as dynamic playlists, shown as a browse grid). Create either from My Space -> Collections (New menu) or from a library catalog Sparkle menu. Collections created from a catalog are scoped to that library group (evaluation + Browse in library). Collections created from My Space stay global for that media type and have no Browse in library action. Dynamic collection items are read-only until you change the rules or re-evaluate. Phone header and compact chrome match playlists (management actions hide when the header shrinks). |
 | Hit parade | Shown when you can access at least one music library. Your top music tracks from libraries you can see. Switch Total, Years, Seasons, Months, or a custom date range. Prev/next steps through any year, season, or month. **Me** is your listening (or the active shared profile). **Server** ranks completed listens on this K7 instance for titles you can access. Only plays that met your completion threshold count. |
 | Stats / History / Reviews | Your activity and ratings. Watch stats (and home "Recommended for you") only count plays that met your completion threshold; brief opens do not. History still lists incomplete sessions. |
@@ -212,6 +277,27 @@ Configure this under **Settings -> Social**. K7 separates **what you share** fro
 | Specific people | People you pick |
 
 Per-item visibility on playlists or collections can tighten or target sharing further when the UI offers it.
+
+## Public share links
+
+A share link gives someone **without an account** access to one media: they can browse it, play it and, if you allow it, download it. Sharing a series, a season, an album or an artist shares everything below it. Sharing a single episode or track shares only that item.
+
+Sharing is available when the administrator turned public shares on and gave you the right to share (administrators have it by default). Open the menu of a media (card menu, track menu, or the page menu) and choose **Share**.
+
+| Option | Effect |
+|---|---|
+| Label | A name for your own list of shares |
+| Password | Asked before the link opens. At least 6 characters. After 5 wrong passwords in a row the link accepts none for 15 minutes |
+| Expiration | The link stops working at that time |
+| Maximum number of accesses | One access is counted for each visitor who opens the link. Visitors already in keep their access when the limit is reached |
+| Allow playback / Allow download | What visitors can do. Download gives the original file. Turning download off removes the button: it is not copy protection |
+| Close once consumed | Movie, episode or track only: the share closes once it was played to the end or downloaded |
+
+The link is shown **once**. If you lose it, generate a new one: the previous link stops working.
+
+Manage your links under **My Space -> My shares**: edit the options, see who opened a link and when, generate a new link, revoke, or delete. **Revoke** closes the share for everyone at once, including people currently watching.
+
+Visitors get the regular player (audio tracks, subtitles, quality, speed) and, for music, a queue limited to the shared tracks. They only see the shared media. They cannot browse the rest of the library, and they never see your ratings, history or playlists. Anyone who has the link (and the password, if you set one) can open it, so share it like you would share a file.
 
 ## Offline downloads
 
@@ -244,7 +330,7 @@ Shared profiles let a couple or group watch together with a **shared continue-wa
 1. Create a profile (name, at least two members, a host, optional PIN).
 2. Others cannot add you until you allow shared-profile invitations.
 3. The host can set a custom avatar for the profile; otherwise member avatars are stacked.
-4. On native apps, pin with **Show on this device**, then pick it on profile selection. Pinned shared profiles stay on that screen for every local user on the device, not only the members. The optional PIN is the only code asked for that card (the host account PIN is not required).
+4. On native apps, pin with **Show on this device**, then pick it on profile selection. Pinned shared profiles stay on that screen for every local user on the device, not only the members. The optional PIN is the only code asked for that card (the host account PIN is not required). Linking a device can pin several shared profiles of that account in the same step. Signing in from the desktop or phone app uses the browser and offers the same account and shared-profile choice when that account has one. The card opens with a member account already on the device. When that link leaves more than one card, the device stops on profile selection. A single new user still opens Home. The eye in edit mode hides a user card on this device until Apply. The account stays, so a shared profile can still open. The pencil card after **Add user** edits that screen. Changes stay on screen until **Apply**. **Cancel** or Back drops them. Apply can remove a user or a pinned shared profile from this device and keep a new order. The account and the shared profile stay on the server. Removing a user who has a PIN on this device asks for that PIN. A shared profile that still exists asks for its PIN too. If that shared profile was deleted and the PIN is forgotten, the card can still be removed while the device is online. A shared profile deleted on the server stays on this screen until someone removes the card there. Last resort, when a PIN is forgotten and no profile on the device can be opened: clear the app data in the system settings, or reinstall. That drops every local card. Accounts and shared profiles on the server stay. Changing the server under Settings -> My device does the same once a profile can still be opened.
 5. The host can open **Preferences** for avatar, content restrictions, and playlists shared with members. Playback continue-watching thresholds are configured in **Settings** while the shared profile is active (host only).
 
 While a shared profile is active:
@@ -261,7 +347,7 @@ While a shared profile is active:
 
 Optional. The admin connects a self-hosted [AudioMuse AI](https://github.com/NeptuneHub/AudioMuse-AI) under Admin -> Music intelligence (**disabled by default**). When off, AI features are hidden.
 
-When on: similar radios and sonic paths under **Music -> Radio**, intelligent search in the library, similar tracks in the music player, and smart playlists from a text prompt. **Similar discovery** starts from your favorites (and most-played tracks if you have no favorites) and queues neighbors you have not rated yet (track, album, or artist). **Random discovery** hides tracks you already rated, including tracks whose album or artist you rated. Basic radios (random, time capsule, recently added) work without AudioMuse.
+When on: similar radios and sonic paths in the **Radios** row of a music library (Explore), intelligent search in the library, similar tracks in the music player, and smart playlists from a text prompt. **Similar discovery** starts from your favorites (and most-played tracks if you have no favorites) and queues neighbors you have not rated yet (track, album, or artist). **Random discovery** hides tracks you already rated, including tracks whose album or artist you rated. Basic radios (random, time capsule, recently added) work without AudioMuse.
 
 ### Music session
 
@@ -292,4 +378,4 @@ Stars in those clients use the same ratings as in K7. Listening history updates 
 | Progress missing / Keep Watching empty | Guests have no personal continue watching or history (admins still see Guest sessions). Offline sync needs a later connection. Keep Watching lists titles with a saved resume position past your threshold (Settings -> Video playback, default 5%), or the next playable episode after you finish one (even at 0% progress). Dismissing an item removes it from Keep Watching without changing your watched state. When a new episode is scanned after you were caught up, it appears once the file is available. Entries age out based on when that next episode became available, not only when you last watched |
 | 2FA code rejected | Check the phone's clock; use a recovery code |
 
-Anything else: tell your admin roughly when it happened and which client you used.
+Anything else: open Settings -> My device -> Troubleshooting and send the report. The file offered on the device is the client side. An administrator can download the same report with the server excerpt from that moment. Secrets, addresses, and personal paths are already removed. Tell your admin roughly when it happened if you cannot send the file.

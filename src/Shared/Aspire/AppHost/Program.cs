@@ -1,4 +1,5 @@
-using Projects;
+using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
@@ -18,7 +19,7 @@ var postgres = builder.AddPostgres("postgres", password: pgPassword)
 
 var database = postgres.AddDatabase("K7");
 
-var server = builder.AddProject<K7_Server_Web>("k7-server")
+var server = builder.AddDotnetProject("k7-server", "../../../Server/Web/K7.Server.Web.csproj")
     .WithReference(database)
     .WaitFor(database)
     .WithEnvironment(context =>
@@ -32,6 +33,6 @@ var server = builder.AddProject<K7_Server_Web>("k7-server")
         context.EnvironmentVariables["ASPNETCORE_ENVIRONMENT"] = builder.Environment.EnvironmentName;
     });
 
-builder.AddProject<K7_Clients_DesignSystem>("k7-design-system");
-    
+builder.AddDotnetProject("k7-design-system", "../../../Clients/DesignSystem/K7.Clients.DesignSystem.csproj");
+
 builder.Build().Run();
