@@ -461,8 +461,10 @@ public class GetMediasQueryHandler(IApplicationDbContext context, IUser currentU
                         .Where(s => !userId.HasValue || s.UserId == userId.Value)
                         .Select(s => s.PlayCount)
                         .FirstOrDefault()),
-                MediaOrderingOption.PopularityAsc => throw new NotImplementedException(),
-                MediaOrderingOption.PopularityDesc => throw new NotImplementedException(),
+                MediaOrderingOption.PopularityAsc => MediaOrderingHelper.ApplyPopularityOrder(
+                    queryable, orderedQueryable, descending: false, applicableProviders, providerRatings),
+                MediaOrderingOption.PopularityDesc => MediaOrderingHelper.ApplyPopularityOrder(
+                    queryable, orderedQueryable, descending: true, applicableProviders, providerRatings),
                 MediaOrderingOption.TrendingDesc => MediaOrderingHelper.ApplyTrendingOrder(
                     queryable, orderedQueryable, descending: true, applicableProviders, recentCutoff, providerRatings),
                 MediaOrderingOption.TrendingAsc => MediaOrderingHelper.ApplyTrendingOrder(

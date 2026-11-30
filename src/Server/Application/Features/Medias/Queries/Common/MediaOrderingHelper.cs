@@ -101,6 +101,31 @@ public static class MediaOrderingHelper
             : providerRating.ThenBy(x => x.Id);
     }
 
+    public static IOrderedQueryable<BaseMedia> ApplyPopularityOrder(
+        IQueryable<BaseMedia> queryable,
+        IOrderedQueryable<BaseMedia>? existing,
+        bool descending,
+        HashSet<MetadataProvider> providers,
+        IQueryable<MetadataProviderRating> providerRatings)
+    {
+        var ordered = ApplyPopularityPrimary(queryable, existing, descending, providers, providerRatings);
+        return descending
+            ? ordered.ThenByDescending(m => providerRatings
+                .Where(r => r.MediaId == m.Id && providers.Contains(r.MetadataProvider))
+                .Select(r => r.MaximumValue > r.MinimumValue
+                    ? (r.Value - r.MinimumValue) / (r.MaximumValue - r.MinimumValue)
+                    : 0.0)
+                .Max())
+                .ThenByDescending(x => x.Id)
+            : ordered.ThenBy(m => providerRatings
+                .Where(r => r.MediaId == m.Id && providers.Contains(r.MetadataProvider))
+                .Select(r => r.MaximumValue > r.MinimumValue
+                    ? (r.Value - r.MinimumValue) / (r.MaximumValue - r.MinimumValue)
+                    : 0.0)
+                .Max())
+                .ThenBy(x => x.Id);
+    }
+
     public static IOrderedQueryable<BaseMedia> ApplyProviderRatingOrder(
         IQueryable<BaseMedia> queryable,
         IOrderedQueryable<BaseMedia>? existing,
@@ -120,6 +145,37 @@ public static class MediaOrderingHelper
                 .Select(r => r.RatingCount ?? 0)
                 .Max())
                 .ThenBy(x => x.Id);
+    }
+
+    private static IOrderedQueryable<BaseMedia> ApplyPopularityPrimary(
+        IQueryable<BaseMedia> queryable,
+        IOrderedQueryable<BaseMedia>? existing,
+        bool descending,
+        HashSet<MetadataProvider> providers,
+        IQueryable<MetadataProviderRating> providerRatings)
+    {
+        if (existing is null)
+        {
+            return descending
+                ? queryable.OrderByDescending(m => providerRatings
+                    .Where(r => r.MediaId == m.Id && providers.Contains(r.MetadataProvider))
+                    .Select(r => (int?)r.RatingCount)
+                    .Max() ?? 0)
+                : queryable.OrderBy(m => providerRatings
+                    .Where(r => r.MediaId == m.Id && providers.Contains(r.MetadataProvider))
+                    .Select(r => (int?)r.RatingCount)
+                    .Max() ?? 0);
+        }
+
+        return descending
+            ? existing.ThenByDescending(m => providerRatings
+                .Where(r => r.MediaId == m.Id && providers.Contains(r.MetadataProvider))
+                .Select(r => (int?)r.RatingCount)
+                .Max() ?? 0)
+            : existing.ThenBy(m => providerRatings
+                .Where(r => r.MediaId == m.Id && providers.Contains(r.MetadataProvider))
+                .Select(r => (int?)r.RatingCount)
+                .Max() ?? 0);
     }
 
     private static IOrderedQueryable<BaseMedia> ApplyProviderRatingPrimary(
