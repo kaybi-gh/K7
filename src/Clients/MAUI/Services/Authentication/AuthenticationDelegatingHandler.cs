@@ -95,16 +95,15 @@ public class AuthenticationDelegatingHandler : DelegatingHandler
                     response.Dispose();
                     var retry = await CloneAndRetryAsync(request, newToken, cancellationToken);
 
-                    // Refresh worked: return the retry outcome (success or business error).
-                    // Only treat a second 401 as a hard auth failure.
-                    if (retry.StatusCode is not HttpStatusCode.Unauthorized)
-                        return retry;
-
-                    response = retry;
+                    // Refresh worked, so the session is alive: return the retry outcome as is.
+                    // A second 401 is this endpoint refusing a valid token (wrong policy,
+                    // business 401). Ending the session here logged every native client out
+                    // in a loop when one endpoint only accepted the cookie.
+                    return retry;
                 }
             }
 
-            // Refresh failed, or retry still unauthorized after a real token rotation.
+            // Refresh failed. An invalid grant already ended the session in TryRefreshAsync.
             var authStateProvider = _serviceProvider.GetRequiredService<AuthenticationStateProvider>();
             var authState = await authStateProvider.GetAuthenticationStateAsync();
             var isOfflineSession = authState.User.Identity?.AuthenticationType == AuthIdentity.OfflineAuthenticationType;
