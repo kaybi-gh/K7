@@ -43,7 +43,7 @@ public class MediaAnalysisService : IMediaAnalysisService
                 primaryAudio.Tags?.FirstOrDefault(t => t.Key == "title").Value,
                 primaryAudio.Language),
             Codec = primaryAudio.CodecName ?? string.Empty,
-            Channels = primaryAudio.Channels,
+            Channels = primaryAudio.Channels ?? 0,
             ChannelLayout = primaryAudio.ChannelLayout,
             Profile = primaryAudio.Profile,
             SampleRateHz = primaryAudio.SampleRateHz
@@ -72,10 +72,10 @@ public class MediaAnalysisService : IMediaAnalysisService
         {
             Id = Guid.NewGuid(),
             Duration = mediaAnalysis.Duration,
-            VideoBitrate = mediaAnalysis.PrimaryVideoStream.BitRate,
+            VideoBitrate = mediaAnalysis.PrimaryVideoStream.BitRate ?? 0,
             VideoResolution = Constants.VideoQualities
-                .OrderBy(x => Math.Abs(x.Value.Width - mediaAnalysis.PrimaryVideoStream.Width) +
-                              Math.Abs(x.Value.Height - mediaAnalysis.PrimaryVideoStream.Height))
+                .OrderBy(x => Math.Abs(x.Value.Width - (mediaAnalysis.PrimaryVideoStream.Width ?? 0)) +
+                              Math.Abs(x.Value.Height - (mediaAnalysis.PrimaryVideoStream.Height ?? 0)))
                 .First().Key,
             Container = GetMediaContainer(filePath, mediaAnalysis.Format.FormatName),
             AudioTracks = ExtractAudioTracksFromMediaAnalysis(mediaAnalysis),
@@ -252,9 +252,9 @@ public class MediaAnalysisService : IMediaAnalysisService
                 .WithCustomArgument("-skip_frame nokey"))
             .OutputToFile(outputPath, overwrite: true, options => options
                 .WithCustomArgument($"-vf \"fps=1/{delayBetweenTilesInSeconds},scale=320:180:force_original_aspect_ratio=increase,crop=320:180,tile={columns}x{rows}\"")
-                .WithFrameOutputCount(1)
+                .WithFrameCount(1)
                 .WithCustomArgument("-q:v 5"))
-            .CancellableThrough(cancellationToken, timeout: (int)TimeSpan.FromSeconds(300).TotalMilliseconds)
+            .CancellableThrough(cancellationToken, TimeSpan.FromSeconds(300))
             .ProcessAsynchronously(throwOnError: true)
             .ConfigureAwait(false);
 
@@ -285,7 +285,7 @@ public class MediaAnalysisService : IMediaAnalysisService
                 TagValue(x.Tags, "title"),
                 FirstNonEmpty(x.Language, TagValue(x.Tags, "language"))),
             Codec = x.CodecName ?? string.Empty,
-            Channels = x.Channels,
+            Channels = x.Channels ?? 0,
             ChannelLayout = x.ChannelLayout,
             Profile = x.Profile,
             SampleRateHz = x.SampleRateHz
@@ -303,19 +303,19 @@ public class MediaAnalysisService : IMediaAnalysisService
         return [.. realVideoStreams.Select(x => new VideoFileTrack
         {
             Codec = x.CodecName ?? string.Empty,
-            Width = x.Width,
-            Height = x.Height,
+            Width = x.Width ?? 0,
+            Height = x.Height ?? 0,
             Profile = x.Profile ?? string.Empty,
             Index = x.Index,
             BitDepth = x.BitDepth,
             Level = x.Level,
             IsDefault = IsDefaultTrack(hasDefaultVideo, x.Disposition, x.Index),
             PixelFormat = x.PixelFormat,
-            FrameRate = VideoFrameRate.FromProbe(x.AvgFrameRate, x.FrameRate)
+            FrameRate = VideoFrameRate.FromProbe(x.AverageFrameRate, x.RealFrameRate)
         })];
     }
 
-    private static bool IsDefaultTrack(bool hasDefaultTrack, IDictionary<string, bool>? disposition, int index)
+    private static bool IsDefaultTrack(bool hasDefaultTrack, IReadOnlyDictionary<string, bool>? disposition, int index)
     {
         return hasDefaultTrack ?
             disposition?.Any(x => x.Key == "default" && x.Value) ?? false
@@ -351,7 +351,7 @@ public class MediaAnalysisService : IMediaAnalysisService
     /// <summary>
     /// Prefer container disposition; many rips only put Forced/Force/Forcé in the track title.
     /// </summary>
-    internal static bool IsForcedSubtitle(IDictionary<string, bool>? disposition, string? title)
+    internal static bool IsForcedSubtitle(IReadOnlyDictionary<string, bool>? disposition, string? title)
     {
         if (disposition?.Any(d => d.Key == "forced" && d.Value) == true)
             return true;
@@ -370,7 +370,7 @@ public class MediaAnalysisService : IMediaAnalysisService
             || ContainsToken(title, "forcé");
     }
 
-    internal static bool IsHearingImpairedSubtitle(IDictionary<string, bool>? disposition, string? title)
+    internal static bool IsHearingImpairedSubtitle(IReadOnlyDictionary<string, bool>? disposition, string? title)
     {
         if (disposition?.Any(d => d.Key == "hearing_impaired" && d.Value) == true)
             return true;

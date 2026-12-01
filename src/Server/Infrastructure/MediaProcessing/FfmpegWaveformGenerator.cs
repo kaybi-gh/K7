@@ -44,7 +44,7 @@ public class FfmpegWaveformGenerator(
             .CancellableThrough(cancellationToken)
             .ProcessAsynchronously(throwOnError: false);
 
-        if (!success)
+        if (!success.Success)
             return null;
 
         var buffer = ms.ToArray();

@@ -67,11 +67,11 @@ public class EpisodeStillGenerator(
 
         await FFMpegArguments
             .FromFileInput(videoFilePath, verifyExists: false, options => options
-                .Seek(TimeSpan.FromSeconds(timestamp)))
+                .WithStartTime(TimeSpan.FromSeconds(timestamp)))
             .OutputToFile(outputFilePath, overwrite: true, options => options
-                .WithFrameOutputCount(1)
+                .WithFrameCount(1)
                 .WithCustomArgument("-q:v 2"))
-            .CancellableThrough(cancellationToken, timeout: (int)TimeSpan.FromMinutes(2).TotalMilliseconds)
+            .CancellableThrough(cancellationToken, TimeSpan.FromMinutes(2))
             .ProcessAsynchronously(throwOnError: true)
             .ConfigureAwait(false);
 
