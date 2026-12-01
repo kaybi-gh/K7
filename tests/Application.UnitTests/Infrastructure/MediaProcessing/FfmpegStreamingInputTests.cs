@@ -21,7 +21,7 @@ public class FfmpegStreamingInputTests
                 options.WithCustomArgument("-ss 12.5");
             });
 
-            var text = args.Text;
+            var text = args.OutputToNull().Arguments;
             var seekIndex = text.IndexOf("-ss 12.5", StringComparison.Ordinal);
             var inputIndex = text.IndexOf(tempFile, StringComparison.Ordinal);
 

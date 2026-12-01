@@ -64,9 +64,9 @@ public class MediaTranscoder : IMediaTranscoder
                 .WithHardwareAcceleration(HardwareAccelerationDevice.Auto)
                 .ConfigureSeekOptions(firstSegment, lastSegment))
             .OutputToFile(outputFilePath, overwrite: true, options => options
-                .SelectStream(0, channel: Channel.Video)
-                .SelectStream(0, channel: Channel.Audio)
-                .CopyChannel(Channel.All)
+                .WithMap(0, StreamType.Video, 0)
+                .WithMap(0, StreamType.Audio, 0)
+                .CopyStreams(StreamType.All)
                 .WithCustomArgument("-f hls")
                 .WithCustomArgument("-hls_segment_type fmp4")
                 .WithCustomArgument($"-hls_segment_options movflags=+{HlsFmp4MovFlags}")
@@ -75,7 +75,7 @@ public class MediaTranscoder : IMediaTranscoder
                 .WithCustomArgument("-hls_segment_filename segment_%05d.m4s"))
             .Configure(options => options.WorkingDirectory = outputDirectory)
             .Configure(options => options.TemporaryFilesFolder = tempDirectory)
-            .CancellableThrough(cancellationToken, timeout: (int)TimeSpan.FromMinutes(30).TotalMilliseconds)
+            .CancellableThrough(cancellationToken, TimeSpan.FromMinutes(30))
             .ProcessAsynchronously(throwOnError: true)
             .ConfigureAwait(false);
 
@@ -106,9 +106,9 @@ public class MediaTranscoder : IMediaTranscoder
                 .WithHardwareAcceleration(HardwareAccelerationDevice.Auto)
                 .ConfigureSeekOptions(firstSegment, lastSegment))
             .OutputToFile(outputFilePath, overwrite: true, options => options
-                .SelectStream(0, channel: Channel.Video)
+                .WithMap(0, StreamType.Video, 0)
                 .WithVideoCodec(VideoCodec.LibX264)
-                .SelectStream(0, channel: Channel.Audio)
+                .WithMap(0, StreamType.Audio, 0)
                 .WithAudioCodec(AudioCodec.Aac)
                 .ConfigureVideoScalingHlsOptions(quality?.Height)
                 .WithCustomArgument("-an")
@@ -121,7 +121,7 @@ public class MediaTranscoder : IMediaTranscoder
                 .WithCustomArgument("-hls_segment_filename segment_%05d.m4s"))
             .Configure(options => options.WorkingDirectory = outputDirectory)
             .Configure(options => options.TemporaryFilesFolder = tempDirectory)
-            .CancellableThrough(cancellationToken, timeout: (int)TimeSpan.FromMinutes(30).TotalMilliseconds)
+            .CancellableThrough(cancellationToken, TimeSpan.FromMinutes(30))
             .ProcessAsynchronously(throwOnError: true)
             .ConfigureAwait(false);
 
@@ -429,7 +429,7 @@ public class MediaTranscoder : IMediaTranscoder
             })
             .Configure(options => options.WorkingDirectory = outputDirectory)
             .Configure(options => options.TemporaryFilesFolder = outputDirectory)
-            .NotifyOnError(stderrLines.Add)
+            .NotifyOnStandardError(stderrLines.Add)
             .CancellableThrough(cancellationToken);
 
         var result = await RunStreamingFfmpegWithTfdtFinalizeAsync(
@@ -474,7 +474,7 @@ public class MediaTranscoder : IMediaTranscoder
             if (stream is null)
                 return null;
 
-            var filter = FfmpegStereoDownmix.TryBuildPanFilter(stream.ChannelLayout, stream.Channels, outputChannels: 2);
+            var filter = FfmpegStereoDownmix.TryBuildPanFilter(stream.ChannelLayout, stream.Channels ?? 0, outputChannels: 2);
             if (filter is null)
             {
                 _logger.LogDebug(
@@ -733,7 +733,7 @@ public class MediaTranscoder : IMediaTranscoder
             })
             .Configure(options => options.WorkingDirectory = outputDirectory)
             .Configure(options => options.TemporaryFilesFolder = outputDirectory)
-            .NotifyOnError(stderrLines.Add)
+            .NotifyOnStandardError(stderrLines.Add)
             .CancellableThrough(cancellationToken);
 
         var result = await RunStreamingFfmpegWithTfdtFinalizeAsync(
@@ -780,7 +780,7 @@ public class MediaTranscoder : IMediaTranscoder
         var result = false;
         try
         {
-            result = await ffmpegTask.ProcessAsynchronously(throwOnError: false);
+            result = (await ffmpegTask.ProcessAsynchronously(throwOnError: false)).Success;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -900,7 +900,7 @@ public class MediaTranscoder : IMediaTranscoder
     /// Used for video transmux and transcode so ABR variants share the same boundaries.
     /// </summary>
     private static void ConfigureKeyframeAlignedSegmentOutput(
-        FFMpegArgumentOptions options,
+        FFMpegOutputOptions options,
         List<HlsSegment> allSegments,
         int startSegmentIndex,
         int endSegmentIndex,
@@ -936,7 +936,7 @@ public class MediaTranscoder : IMediaTranscoder
     /// Force IDR frames at relative cut times (same as -segment_times).
     /// </summary>
     private static void ApplyKeyframeAlignedEncodeFlags(
-        FFMpegArgumentOptions options,
+        FFMpegOutputOptions options,
         List<HlsSegment> allSegments,
         int startSegmentIndex,
         int endSegmentIndex,
@@ -958,7 +958,7 @@ public class MediaTranscoder : IMediaTranscoder
         }
     }
 
-    private static void ConfigureHlsOutput(FFMpegArgumentOptions options, int startSegmentIndex, TimeSpan endTime)
+    private static void ConfigureHlsOutput(FFMpegOutputOptions options, int startSegmentIndex, TimeSpan endTime)
     {
         // Duration limit (using -to because of -copyts)
         options.WithCustomArgument($"-to {endTime.TotalSeconds.ToString("F3", CultureInfo.InvariantCulture)}");
@@ -1108,11 +1108,11 @@ public class MediaTranscoder : IMediaTranscoder
                 options.WithCustomArgument("-flush_packets 1");
                 options.ForceFormat("sup");
             })
-            .NotifyOnError((error) => stderrLines.Add(error))
+            .NotifyOnStandardError((error) => stderrLines.Add(error))
             .CancellableThrough(cancellationToken)
             .ProcessAsynchronously(throwOnError: false);
 
-        if (!result && !cancellationToken.IsCancellationRequested)
+        if (!result.Success && !cancellationToken.IsCancellationRequested)
         {
             _logger.LogWarning(
                 "Failed to extract PGS stream {StreamIndex} from {Input}. FFmpeg stderr: {Stderr}",
@@ -1159,12 +1159,12 @@ public class MediaTranscoder : IMediaTranscoder
                     options.WithCustomArgument(arg);
                 options.WithCustomArgument("-movflags +faststart");
             })
-            .NotifyOnOutput((output) => _logger.LogDebug("FFmpeg remux stdout: {Output}", output))
-            .NotifyOnError((error) => _logger.LogDebug("FFmpeg remux stderr: {Error}", error))
-            .CancellableThrough(cancellationToken, timeout: (int)TimeSpan.FromHours(2).TotalMilliseconds)
+            .NotifyOnStandardOutput((output) => _logger.LogDebug("FFmpeg remux stdout: {Output}", output))
+            .NotifyOnStandardError((error) => _logger.LogDebug("FFmpeg remux stderr: {Error}", error))
+            .CancellableThrough(cancellationToken, TimeSpan.FromHours(2))
             .ProcessAsynchronously(throwOnError: false);
 
-        if (!result || !File.Exists(outputFilePath))
+        if (!result.Success || !File.Exists(outputFilePath))
         {
             _logger.LogError("Failed to remux {Input} with audio transcode", inputFilePath);
             throw new InvalidOperationException("FFmpeg failed to remux video with audio transcode to AAC");
@@ -1185,7 +1185,7 @@ public class MediaTranscoder : IMediaTranscoder
         return Constants.VideoQualities.FirstOrDefault(kvp => kvp.Value.Name == videoResolutionIdentifier).Value;
     }
 
-    private static void ApplyQualityBitrate(FFMpegArgumentOptions options, string? videoResolutionIdentifier)
+    private static void ApplyQualityBitrate(FFMpegOutputOptions options, string? videoResolutionIdentifier)
     {
         var quality = ResolveQuality(videoResolutionIdentifier);
         if (quality is null)
@@ -1200,7 +1200,7 @@ public class MediaTranscoder : IMediaTranscoder
     }
 
     private static void ApplyVideoFilterOrScale(
-        FFMpegArgumentOptions options,
+        FFMpegOutputOptions options,
         VideoEncoderSelection? encoder,
         int? scaleHeight,
         int? scaleWidth,
@@ -1248,28 +1248,28 @@ internal static class FfmpegStreamingInput
     /// </summary>
     public static FFMpegArguments Create(
         FfmpegMediaInput input,
-        Action<FFMpegArgumentOptions> configure) =>
+        Action<FFMpegInputOptions> configure) =>
         FFMpegArguments.FromFileInput(input.PathOrUrl, verifyExists: true, configure);
 }
 
 internal static class FFMpegArgumentsExtensions
 {
-    public static FFMpegArgumentOptions ConfigureSeekOptions(this FFMpegArgumentOptions options, HlsSegment firstSegment, HlsSegment lastSegment)
+    public static FFMpegInputOptions ConfigureSeekOptions(this FFMpegInputOptions options, HlsSegment firstSegment, HlsSegment lastSegment)
     {
         var startTimeStamp = TimeSpan.FromMilliseconds(firstSegment.StartTimestamp);
 
         return firstSegment != lastSegment
             ? options
-                .Seek(startTimeStamp)
-                .EndSeek(TimeSpan.FromMilliseconds(lastSegment.StartTimestamp + 10))
+                .WithStartTime(startTimeStamp)
+                .WithStopTime(TimeSpan.FromMilliseconds(lastSegment.StartTimestamp + 10))
             : options
-                .Seek(startTimeStamp);
+                .WithStartTime(startTimeStamp);
     }
 
-    public static FFMpegArgumentOptions ConfigureVideoScalingHlsOptions(this FFMpegArgumentOptions options, int? height)
+    public static FFMpegOutputOptions ConfigureVideoScalingHlsOptions(this FFMpegOutputOptions options, int? height)
     {
         return height is int targetHeight ?
-            options.WithVideoFilters(filterOptions => filterOptions.Arguments.Add(new AutoScaleArgument(targetHeight)))
+            options.WithVideoFilters(filterOptions => filterOptions.WithFilter(new AutoScaleArgument(targetHeight)))
             : options;
     }
 }

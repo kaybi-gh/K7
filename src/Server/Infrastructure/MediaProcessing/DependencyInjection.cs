@@ -1,15 +1,14 @@
-﻿using FFMpegCore.Helpers;
 using FFMpegCore;
-using K7.Server.Domain.Interfaces;
 using K7.Server.Application.Common.Configuration;
+using K7.Server.Application.Common.Interfaces;
+using K7.Server.Domain.Entities.Metadatas.External;
+using K7.Server.Domain.Interfaces;
+using K7.Server.Infrastructure.MediaProcessing.MetadataProvider;
+using K7.Server.Infrastructure.MediaProcessing.MetadataProvider.Tvdb;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using K7.Server.Domain.Entities.Metadatas.External;
-using K7.Server.Infrastructure.MediaProcessing.MetadataProvider;
-using K7.Server.Infrastructure.MediaProcessing.MetadataProvider.Tvdb;
-using K7.Server.Application.Common.Interfaces;
 using TMDbLib.Client;
 
 namespace K7.Server.Infrastructure.MediaProcessing;
@@ -91,6 +90,29 @@ public static class DependencyInjection
         {
             BinaryFolder = pathConfiguration.FFMpegBinaryFolder ?? ""
         });
-        FFMpegHelper.VerifyFFMpegExists(GlobalFFOptions.Current);
+        VerifyFfmpegExists();
+    }
+
+    private static void VerifyFfmpegExists()
+    {
+        var binaryPath = GlobalFFOptions.GetFFMpegBinaryPath(GlobalFFOptions.Current);
+        try
+        {
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = binaryPath,
+                Arguments = "-version",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            });
+            if (process is null || !process.WaitForExit(10_000) || process.ExitCode != 0)
+                throw new InvalidOperationException($"ffmpeg was not found on your system (tried \"{binaryPath}\")");
+        }
+        catch (Exception ex) when (ex is not InvalidOperationException)
+        {
+            throw new InvalidOperationException($"ffmpeg was not found on your system (tried \"{binaryPath}\")", ex);
+        }
     }
 }
