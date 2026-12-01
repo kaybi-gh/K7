@@ -117,7 +117,7 @@
     <PackageVersion Include="System.CommandLine" Version="2.0.15" />
     <PackageVersion Include="System.Text.Json" Version="11.0.0" />
     <PackageVersion Include="TagLibSharp" Version="2.3.0" />
-    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.16.0" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="SSH.NET" Version="2026.0.1" />
     <PackageVersion Include="TMDbLib" Version="3.0.0" />
     <PackageVersion Include="VideoLAN.LibVLC.Windows" Version="4.0.0-alpha-20260905" />
