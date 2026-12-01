@@ -29,7 +29,7 @@ public class ClientDiagnosticReports : IEndpoint
             var key = await sender.Send(new GetDiagnosticRedactionKeyQuery(), cancellationToken);
             return Results.Ok(new { key });
         })
-        .RequireAuthorization()
+        .RequireAuthorization(Policies.GuestOrAbove)
         .WithName("GetDiagnosticRedactionKey")
         .WithTags(groupName);
 
@@ -41,7 +41,7 @@ public class ClientDiagnosticReports : IEndpoint
             var file = await sender.Send(new SubmitClientDiagnosticReportCommand(payload), cancellationToken);
             return Results.File(file.Bytes, MediaTypeNames.Application.Zip, file.FileName);
         })
-        .RequireAuthorization()
+        .RequireAuthorization(Policies.GuestOrAbove)
         .RequireRateLimiting(RateLimitingExtensions.DiagnosticReportPolicy)
         .AddEndpointFilter(LimitBody)
         .WithName(type.Name)
@@ -65,7 +65,7 @@ public class ClientDiagnosticReports : IEndpoint
             var file = await sender.Send(new DownloadClientDiagnosticReportQuery(id), cancellationToken);
             return Results.File(file.Bytes, MediaTypeNames.Application.Zip, file.FileName);
         })
-        .RequireAuthorization()
+        .RequireAuthorization(Policies.GuestOrAbove)
         .WithName("DownloadClientDiagnosticReport")
         .WithTags(groupName);
 
@@ -77,7 +77,7 @@ public class ClientDiagnosticReports : IEndpoint
             await sender.Send(new DeleteClientDiagnosticReportCommand(id), cancellationToken);
             return Results.NoContent();
         })
-        .RequireAuthorization()
+        .RequireAuthorization(Policies.GuestOrAbove)
         .WithName("DeleteClientDiagnosticReport")
         .WithTags(groupName);
 
