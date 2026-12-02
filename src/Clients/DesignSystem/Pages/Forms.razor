@@ -153,7 +153,7 @@
 
     <section id="k7-rule-editor" class="ds-section">
         <h2>K7RuleEditor</h2>
-        <p class="ds-description">Nested match rules for dynamic playlists, browse filters, and notification rules.</p>
+        <p class="ds-description">Nested match rules for dynamic playlists, browse filters, and notification rules. In the field list, a chip names each media family a field applies to (movies, series, music). A field with no chip applies to every media.</p>
         <div class="ds-preview ds-preview--column">
             <K7RuleEditor @bind-Value="_rules" FieldDescriptors="_ruleFields" />
         </div>
@@ -216,6 +216,30 @@
                 new() { Value = "drama", Label = "Drama" },
                 new() { Value = "comedy", Label = "Comedy" }
             ]
+        },
+        new()
+        {
+            FieldName = "studio",
+            DisplayName = "Studio",
+            ValueType = RuleFieldValueType.Text,
+            Operators = [RuleOperator.Equals, RuleOperator.NotEquals, RuleOperator.IsEmpty],
+            MediaFamilies = [RuleFieldMediaFamily.Movies, RuleFieldMediaFamily.Series]
+        },
+        new()
+        {
+            FieldName = "network",
+            DisplayName = "Network",
+            ValueType = RuleFieldValueType.Text,
+            Operators = [RuleOperator.Equals, RuleOperator.NotEquals, RuleOperator.IsEmpty],
+            MediaFamilies = [RuleFieldMediaFamily.Series]
+        },
+        new()
+        {
+            FieldName = "artist",
+            DisplayName = "Artist",
+            ValueType = RuleFieldValueType.Text,
+            Operators = [RuleOperator.Equals, RuleOperator.NotEquals, RuleOperator.Contains],
+            MediaFamilies = [RuleFieldMediaFamily.Music]
         }
     ];
 

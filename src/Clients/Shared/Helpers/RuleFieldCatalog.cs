@@ -73,6 +73,13 @@ public static class RuleFieldCatalog
         return result;
     }
 
+    private static readonly IReadOnlyList<RuleFieldMediaFamily> MovieAndSerieFamilies =
+        [RuleFieldMediaFamily.Movies, RuleFieldMediaFamily.Series];
+
+    private static readonly IReadOnlyList<RuleFieldMediaFamily> SerieFamilies = [RuleFieldMediaFamily.Series];
+
+    private static readonly IReadOnlyList<RuleFieldMediaFamily> MusicFamilies = [RuleFieldMediaFamily.Music];
+
     private static readonly IReadOnlyList<RuleFieldDescriptorDto> CommonFields =
     [
         SearchField(nameof(DynamicPlaylistField.Title)),
@@ -134,10 +141,29 @@ public static class RuleFieldCatalog
         DateField(nameof(DynamicPlaylistField.DateAdded))
     ];
 
+    // Mirrors the server rule evaluator: a scoped field never matches a media of another family,
+    // whatever the operator. A field left out applies to every media.
+    private static IReadOnlyList<RuleFieldMediaFamily> GetMediaFamilies(string fieldName) =>
+        fieldName switch
+        {
+            nameof(DynamicPlaylistField.OriginalLanguage)
+                or nameof(DynamicPlaylistField.ActorName)
+                or nameof(RestrictionField.ContentRating)
+                or "Studio" => MovieAndSerieFamilies,
+            "Network" => SerieFamilies,
+            nameof(DynamicPlaylistField.ArtistName)
+                or nameof(DynamicPlaylistField.AlbumTitle)
+                or nameof(DynamicPlaylistField.TrackNumber)
+                or nameof(DynamicPlaylistField.DiscNumber)
+                or nameof(DynamicPlaylistField.Duration) => MusicFamilies,
+            _ => []
+        };
+
     private static RuleFieldDescriptorDto NumberField(string fieldName) => new()
     {
         FieldName = fieldName,
         DisplayName = fieldName,
+        MediaFamilies = GetMediaFamilies(fieldName),
         ValueType = RuleFieldValueType.Number,
         Operators =
         [
@@ -156,6 +182,7 @@ public static class RuleFieldCatalog
     {
         FieldName = fieldName,
         DisplayName = fieldName,
+        MediaFamilies = GetMediaFamilies(fieldName),
         ValueType = RuleFieldValueType.Number,
         Operators = [RuleOperator.InLast, RuleOperator.IsEmpty, RuleOperator.IsNotEmpty]
     };
@@ -164,6 +191,7 @@ public static class RuleFieldCatalog
     {
         FieldName = fieldName,
         DisplayName = fieldName,
+        MediaFamilies = GetMediaFamilies(fieldName),
         ValueType = RuleFieldValueType.Boolean,
         Operators = [RuleOperator.Equals],
         Options =
@@ -177,6 +205,7 @@ public static class RuleFieldCatalog
     {
         FieldName = fieldName,
         DisplayName = fieldName,
+        MediaFamilies = GetMediaFamilies(fieldName),
         ValueType = RuleFieldValueType.Language,
         Operators =
         [
@@ -191,6 +220,7 @@ public static class RuleFieldCatalog
     {
         FieldName = fieldName,
         DisplayName = fieldName,
+        MediaFamilies = GetMediaFamilies(fieldName),
         ValueType = RuleFieldValueType.Search,
         Operators =
         [

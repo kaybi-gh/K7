@@ -93,7 +93,18 @@
                                                Variant="outlined" Style="min-width: 160px;">
                                         @foreach (var field in FieldDescriptors)
                                         {
-                                            <K7SelectItem Value="@field.FieldName" Text="@field.DisplayName">@field.DisplayName</K7SelectItem>
+                                            @* Text drives the closed select, so the scope chips only show in the options. *@
+                                            <K7SelectItem Value="@field.FieldName" Text="@field.DisplayName">
+                                                <span class="k7-rule-field-option">
+                                                    <span class="k7-rule-field-option__label">@field.DisplayName</span>
+                                                    @foreach (var family in GetScopeFamilies(field))
+                                                    {
+                                                        <K7Chip Size="xs" Variant="outlined"
+                                                                Class="@GetScopeChipClass(family)"
+                                                                Text="@GetScopeLabel(family)" />
+                                                    }
+                                                </span>
+                                            </K7SelectItem>
                                         }
                                     </K7Select>
                                 }

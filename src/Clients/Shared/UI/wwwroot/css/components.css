@@ -464,6 +464,17 @@ button.k7-chip:hover { filter: brightness(1.1); cursor: pointer; }
 .k7-select-option i, .k7-select-option .ph { color: var(--color-text-muted); font-size: var(--text-base); }
 .k7-select-option--selected i, .k7-select-option--selected .ph { color: var(--color-accent-text); }
 
+/* rule editor field options: media scope chips. Global because the dropdown can be teleported out of the editor. */
+.k7-rule-field-option {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.k7-rule-scope-chip--movies { border-color: var(--color-warning); color: var(--color-warning); }
+.k7-rule-scope-chip--series { border-color: var(--color-info); color: var(--color-info); }
+.k7-rule-scope-chip--music { border-color: var(--color-success); color: var(--color-success); }
+
 /* switch */
 .k7-switch-wrap {
   display: inline-flex;

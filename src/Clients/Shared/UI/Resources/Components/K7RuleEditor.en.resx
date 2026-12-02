@@ -45,4 +45,7 @@
   <data name="SelectField" xml:space="preserve"><value>Choose a field</value></data>
   <data name="SearchFields" xml:space="preserve"><value>Search fields</value></data>
   <data name="GroupOther" xml:space="preserve"><value>Other</value></data>
+  <data name="ScopeMovies" xml:space="preserve"><value>Movies</value></data>
+  <data name="ScopeSeries" xml:space="preserve"><value>Series</value></data>
+  <data name="ScopeMusic" xml:space="preserve"><value>Music</value></data>
 </root>

@@ -54,6 +54,57 @@ public class RuleFieldCatalogTests
         descriptor.ValueType.Should().Be(RuleFieldValueType.Language);
     }
 
+    [TestCase(nameof(RestrictionField.ContentRating))]
+    [TestCase("Studio")]
+    [TestCase(nameof(DynamicPlaylistField.ActorName))]
+    [TestCase(nameof(DynamicPlaylistField.OriginalLanguage))]
+    public void GetAllDescriptors_ShouldScopeFieldToMoviesAndSeries(string fieldName)
+    {
+        GetFamilies(fieldName).Should().Equal(RuleFieldMediaFamily.Movies, RuleFieldMediaFamily.Series);
+    }
+
+    [Test]
+    public void GetAllDescriptors_ShouldScopeNetworkToSeries()
+    {
+        GetFamilies("Network").Should().Equal(RuleFieldMediaFamily.Series);
+    }
+
+    [TestCase(nameof(DynamicPlaylistField.ArtistName))]
+    [TestCase(nameof(DynamicPlaylistField.AlbumTitle))]
+    [TestCase(nameof(DynamicPlaylistField.TrackNumber))]
+    [TestCase(nameof(DynamicPlaylistField.DiscNumber))]
+    [TestCase(nameof(DynamicPlaylistField.Duration))]
+    public void GetAllDescriptors_ShouldScopeFieldToMusic(string fieldName)
+    {
+        GetFamilies(fieldName).Should().Equal(RuleFieldMediaFamily.Music);
+    }
+
+    [TestCase(nameof(DynamicPlaylistField.Title))]
+    [TestCase(nameof(DynamicPlaylistField.Genre))]
+    [TestCase(nameof(DynamicPlaylistField.Year))]
+    [TestCase(nameof(RestrictionField.ReleaseYear))]
+    [TestCase(nameof(DynamicPlaylistField.Rating))]
+    [TestCase(nameof(DynamicPlaylistField.PlayCount))]
+    [TestCase(nameof(DynamicPlaylistField.DateAdded))]
+    [TestCase(nameof(DynamicPlaylistField.LastPlayed))]
+    [TestCase(nameof(DynamicPlaylistField.IsCompleted))]
+    public void GetAllDescriptors_ShouldLeaveCommonFieldUnscoped(string fieldName)
+    {
+        GetFamilies(fieldName).Should().BeEmpty();
+    }
+
+    [Test]
+    public void GetDescriptors_ShouldGiveFieldTheSameScope_WhateverTheMediaType()
+    {
+        var all = RuleFieldCatalog.GetAllDescriptors().ToDictionary(d => d.FieldName, d => d.MediaFamilies);
+
+        foreach (var mediaType in Enum.GetValues<MediaType>())
+        {
+            foreach (var descriptor in RuleFieldCatalog.GetDescriptors(mediaType))
+                descriptor.MediaFamilies.Should().Equal(all[descriptor.FieldName]);
+        }
+    }
+
     [Test]
     public void GetDescriptors_Movie_OriginalLanguage_ShouldNotAllowContains()
     {
@@ -81,6 +132,9 @@ public class RuleFieldCatalogTests
             .Should()
             .Contain(nameof(RestrictionField.ReleaseYear));
     }
+
+    private static IReadOnlyList<RuleFieldMediaFamily> GetFamilies(string fieldName) =>
+        RuleFieldCatalog.GetAllDescriptors().Single(d => d.FieldName == fieldName).MediaFamilies;
 
     [Test]
     public void Sanitize_ShouldRemoveInvalidFields()

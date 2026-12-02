@@ -11,6 +11,20 @@ public sealed record RuleFieldDescriptorDto
     public IReadOnlyList<RuleFieldOptionDto>? Options { get; init; }
     public string? ValuePlaceholder { get; init; }
     public string? Group { get; init; }
+
+    /// <summary>
+    /// Media families the field applies to. Empty means every media.
+    /// A season or an episode counts as <see cref="RuleFieldMediaFamily.Series"/>;
+    /// an artist, an album, or a track as <see cref="RuleFieldMediaFamily.Music"/>.
+    /// </summary>
+    public IReadOnlyList<RuleFieldMediaFamily> MediaFamilies { get; init; } = [];
+}
+
+public enum RuleFieldMediaFamily
+{
+    Movies,
+    Series,
+    Music,
 }
 
 public sealed record RuleFieldOptionDto

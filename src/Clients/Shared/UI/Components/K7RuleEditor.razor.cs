@@ -50,6 +50,26 @@ public partial class K7RuleEditor : ComponentBase
         _ => op.ToString()
     };
 
+    // Fixed order (movies, series, music), whatever order the descriptor lists them in.
+    private static IEnumerable<RuleFieldMediaFamily> GetScopeFamilies(RuleFieldDescriptorDto field) =>
+        field.MediaFamilies.Distinct().Order();
+
+    private string GetScopeLabel(RuleFieldMediaFamily family) => family switch
+    {
+        RuleFieldMediaFamily.Movies => L["ScopeMovies"],
+        RuleFieldMediaFamily.Series => L["ScopeSeries"],
+        RuleFieldMediaFamily.Music => L["ScopeMusic"],
+        _ => family.ToString()
+    };
+
+    private static string GetScopeChipClass(RuleFieldMediaFamily family) => family switch
+    {
+        RuleFieldMediaFamily.Movies => "k7-rule-scope-chip k7-rule-scope-chip--movies",
+        RuleFieldMediaFamily.Series => "k7-rule-scope-chip k7-rule-scope-chip--series",
+        RuleFieldMediaFamily.Music => "k7-rule-scope-chip k7-rule-scope-chip--music",
+        _ => "k7-rule-scope-chip"
+    };
+
     private string GetConditionTitle(int number) => string.Format(L["ConditionTitle"], number);
 
     private string GetGroupTitle(int number) => string.Format(L["GroupTitle"], number);
