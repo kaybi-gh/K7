@@ -1398,6 +1398,46 @@
         }
       }
     },
+    "/api/users/{userId}/sessions/revoke": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "RevokeUserSessions",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RevokeUserSessionsRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/users/social/directory": {
       "get": {
         "tags": [
@@ -23169,6 +23209,18 @@
         "properties": {
           "blurReviewsForUnwatchedMedia": {
             "type": "boolean"
+          }
+        }
+      },
+      "RevokeUserSessionsRequest": {
+        "type": "object",
+        "properties": {
+          "keepDeviceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

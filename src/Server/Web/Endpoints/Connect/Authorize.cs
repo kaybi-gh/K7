@@ -116,13 +116,6 @@ public class Authorize : IEndpoint
             var application = await applicationManager.FindByClientIdAsync(request.ClientId!) ??
                 throw new InvalidOperationException("Application not found.");
 
-            var authorizations = await authorizationManager.FindAsync(
-                subject: await userManager.GetUserIdAsync(user),
-                client: await applicationManager.GetIdAsync(application),
-                status: Statuses.Valid,
-                type: AuthorizationTypes.Permanent,
-                scopes: request.GetScopes()).ToListAsync();
-
             var identity = new ClaimsIdentity(TokenValidationParameters.DefaultAuthenticationType, Claims.Name, Claims.Role);
             identity.SetClaim(Claims.Subject, await userManager.GetUserIdAsync(user))
                     .SetClaim(Claims.Email, await userManager.GetEmailAsync(user))
@@ -137,6 +130,14 @@ public class Authorize : IEndpoint
             if (pinnedProfiles.Count > 0)
                 identity.SetClaim(DeviceLinkClaims.SharedProfileIds, string.Join(',', pinnedProfiles));
 
+            await DeviceSessionAuthorization.CreateAsync(
+                authorizationManager,
+                identity,
+                await userManager.GetUserIdAsync(user),
+                await applicationManager.GetIdAsync(application, httpContext.RequestAborted),
+                AuthorizationTypes.Permanent,
+                httpContext.RequestAborted);
+
             identity.SetDestinations(claim => claim.Type switch
             {
                 Claims.Name or Claims.PreferredUsername or Claims.Email
@@ -149,18 +150,6 @@ public class Authorize : IEndpoint
 
                 _ => [Destinations.AccessToken]
             });
-
-            // Automatically create a permanent authorization to avoid requiring explicit consent
-            // for future authorization or token requests containing the same scopes.
-            var authorization = authorizations.LastOrDefault();
-            authorization ??= await authorizationManager.CreateAsync(
-                identity: identity,
-                subject: await userManager.GetUserIdAsync(user),
-                client: (await applicationManager.GetIdAsync(application))!,
-                type: AuthorizationTypes.Permanent,
-                scopes: identity.GetScopes());
-
-            identity.SetAuthorizationId(await authorizationManager.GetIdAsync(authorization));
 
             return Results.SignIn(new ClaimsPrincipal(identity), authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         })

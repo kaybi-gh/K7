@@ -102,4 +102,32 @@
   <data name="DisableTwoFactorConfirm" xml:space="preserve"><value>Are you sure you want to disable two-factor authentication?</value></data>
   <data name="SectionProfile" xml:space="preserve"><value>Profile</value></data>
   <data name="SectionSecurity" xml:space="preserve"><value>Security</value></data>
+  <data name="SectionSessions" xml:space="preserve"><value>Sessions</value></data>
+  <data name="SessionsHint" xml:space="preserve"><value>A removed device has to sign in again. App passwords are left as they are.</value></data>
+  <data name="NoSessions" xml:space="preserve"><value>No registered device.</value></data>
+  <data name="ThisDevice" xml:space="preserve"><value>This device</value></data>
+  <data name="SignOutDevice" xml:space="preserve"><value>Sign out</value></data>
+  <data name="SignOutDeviceTitle" xml:space="preserve"><value>Sign out device</value></data>
+  <data name="SignOutDeviceConfirm" xml:space="preserve"><value>Sign out {0}? It will have to sign in again.</value></data>
+  <data name="SignOutOthers" xml:space="preserve"><value>Sign out other sessions</value></data>
+  <data name="SignOutOthersHint" xml:space="preserve"><value>Keeps this device signed in and closes the others.</value></data>
+  <data name="SignOutOthersTitle" xml:space="preserve"><value>Sign out other sessions</value></data>
+  <data name="SignOutOthersConfirm" xml:space="preserve"><value>Other devices will have to sign in again. This one stays signed in.</value></data>
+  <data name="SessionsSignedOut" xml:space="preserve"><value>Other sessions were signed out.</value></data>
+  <data name="ProfileDescription" xml:space="preserve"><value>Avatar and display name</value></data>
+  <data name="ProfileDescriptionWithEmail" xml:space="preserve"><value>Avatar, display name and email</value></data>
+  <data name="SectionAuthentication" xml:space="preserve"><value>Authentication</value></data>
+  <data name="AuthenticationDescription" xml:space="preserve"><value>Password, two-factor authentication, PIN and external providers</value></data>
+  <data name="SessionsDescription" xml:space="preserve"><value>Devices signed in to this account</value></data>
+  <data name="DangerDescription" xml:space="preserve"><value>Delete this account for good</value></data>
+  <data name="Select" xml:space="preserve"><value>Select</value></data>
+  <data name="SelectAll" xml:space="preserve"><value>Select all</value></data>
+  <data name="DeselectAll" xml:space="preserve"><value>Deselect all</value></data>
+  <data name="SelectedCount" xml:space="preserve"><value>{0} selected</value></data>
+  <data name="SignOutSelected" xml:space="preserve"><value>Sign out</value></data>
+  <data name="SignOutSelectedTitle" xml:space="preserve"><value>Sign out devices</value></data>
+  <data name="SignOutSelectedConfirm" xml:space="preserve"><value>Sign out {0} device(s)? They will have to sign in again.</value></data>
+  <data name="SignOutSelectedSuccess" xml:space="preserve"><value>{0} device(s) signed out</value></data>
+  <data name="SignOutSelectedError" xml:space="preserve"><value>Could not sign out the selected devices</value></data>
+  <data name="SignOutSelectedPartial" xml:space="preserve"><value>{0} signed out, {1} failed</value></data>
 </root>

@@ -8,6 +8,7 @@ using K7.Server.Infrastructure.Configuration;
 using K7.Server.Infrastructure.Database.Context.Data;
 using K7.Server.Infrastructure.Database.Context.Data.Interceptors;
 using K7.Server.Infrastructure.Database.Context.Identity;
+using K7.Server.Infrastructure.Database.Context.Oidc;
 using K7.Server.Infrastructure.Database.Context.Notifications;
 using K7.Server.Infrastructure.Database.Context.Services;
 using K7.Shared.Security;
@@ -20,6 +21,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using OpenIddict.Abstractions;
+using OpenIddict.Validation;
 using OpenIddict.Client;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 using static OpenIddict.Server.OpenIddictServerEvents;
@@ -68,6 +70,11 @@ public static class DependencyInjection
         .AddRoles<IdentityRole>()
         .AddEntityFrameworkStores<ApplicationDbContext>()
         .AddDefaultTokenProviders();
+
+        services.Configure<SecurityStampValidatorOptions>(options =>
+        {
+            options.ValidationInterval = TimeSpan.FromMinutes(1);
+        });
 
         services.AddScoped<IUserValidator<ApplicationUser>, OptionalUniqueEmailUserValidator>();
 
@@ -199,6 +206,10 @@ public static class DependencyInjection
             {
                 options.UseLocalServer();
                 options.UseAspNetCore();
+                options.AddEventHandler<OpenIddictValidationEvents.ProcessAuthenticationContext>(builder =>
+                {
+                    builder.UseScopedHandler<RejectRevokedAuthorizationHandler>();
+                });
             });
 
         services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>());
@@ -208,6 +219,8 @@ public static class DependencyInjection
 
         services.AddSingleton(TimeProvider.System);
         services.AddTransient<IIdentityService, IdentityService>();
+        services.AddScoped<IUserSessionService, UserSessionService>();
+        services.AddScoped<IDeviceSessionBinder, DeviceSessionBinder>();
         services.AddScoped<IServerSettingsService, ServerSettingsService>();
         services.AddScoped<IPasswordPolicyService, PasswordPolicyService>();
         services.AddScoped<IUserSettingsService, UserSettingsService>();

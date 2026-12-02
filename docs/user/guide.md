@@ -45,6 +45,8 @@ Guest mode is limited: many Settings sections and personal features (My Space, o
 
 For password accounts, under **Settings -> Account**: enable 2FA, scan the QR code (or enter the shared key), confirm with a code, and store the recovery codes. You can regenerate codes or disable 2FA on the same page. At sign-in you enter an authenticator code (optional "remember this machine").
 
+**Settings -> Account -> Sessions** lists the devices signed in on your account. Sign out one device, or sign out every other session and keep this one. An administrator can close every session of an account from Admin -> Users. A device that signed in before per-device sessions is fully closed only by signing out every session. App passwords under Settings -> External clients stay valid.
+
 ### After sign-in
 
 1. Choose a profile on the **profile selection** screen if prompted (your user and any shared profiles pinned on this device). On native apps, **I am the only user on this device** opens that profile on the next launch after you have unlocked it once (PIN still applies until then). An expired session shows a dimmed card with an X. Pick another profile, tap **Add user**, or tap the expired card again to open the device-link QR (TV) or browser sign-in. The QR refreshes when its timer ends. From the QR screen, **Choose a user** returns to the picker when profiles are already on the device.

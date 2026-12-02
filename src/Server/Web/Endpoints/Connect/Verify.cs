@@ -35,6 +35,8 @@ public class Verify : IEndpoint
             [FromServices] UserManager<ApplicationUser> userManager,
             [FromServices] SignInManager<ApplicationUser> signInManager,
             [FromServices] IOpenIddictScopeManager scopeManager,
+            [FromServices] IOpenIddictApplicationManager applicationManager,
+            [FromServices] IOpenIddictAuthorizationManager authorizationManager,
             [FromServices] ISender sender,
             [FromServices] ILogger<Verify> logger) =>
         {
@@ -125,6 +127,18 @@ public class Verify : IEndpoint
             var pinnedProfiles = await DeviceLinkSessionChoice.FilterPinnedProfilesAsync(context, sender, user.Id);
             if (pinnedProfiles.Count > 0)
                 identity.SetClaim(DeviceLinkClaims.SharedProfileIds, string.Join(',', pinnedProfiles));
+
+            var clientId = oidcResult.Principal.GetClaim(Claims.ClientId);
+            var application = string.IsNullOrEmpty(clientId)
+                ? null
+                : await applicationManager.FindByClientIdAsync(clientId, context.RequestAborted);
+            await DeviceSessionAuthorization.CreateAsync(
+                authorizationManager,
+                identity,
+                await userManager.GetUserIdAsync(user),
+                application is null ? null : await applicationManager.GetIdAsync(application, context.RequestAborted),
+                AuthorizationTypes.Permanent,
+                context.RequestAborted);
 
             identity.SetDestinations(GetDestinations);
 

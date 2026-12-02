@@ -11,12 +11,18 @@ public class DeleteDeviceCommandHandler : IRequestHandler<DeleteDeviceCommand>
     private readonly IApplicationDbContext _context;
     private readonly IUser _user;
     private readonly IIdentityService _identityService;
+    private readonly IUserSessionService _sessions;
 
-    public DeleteDeviceCommandHandler(IApplicationDbContext context, IUser user, IIdentityService identityService)
+    public DeleteDeviceCommandHandler(
+        IApplicationDbContext context,
+        IUser user,
+        IIdentityService identityService,
+        IUserSessionService sessions)
     {
         _context = context;
         _user = user;
         _identityService = identityService;
+        _sessions = sessions;
     }
 
     public async Task Handle(DeleteDeviceCommand request, CancellationToken cancellationToken)
@@ -28,6 +34,7 @@ public class DeleteDeviceCommandHandler : IRequestHandler<DeleteDeviceCommand>
             .FindAsync([request.Id], cancellationToken);
 
         Guard.Against.NotFound(request.Id, entity);
+        await _sessions.RevokeAuthorizationAsync(entity.AuthorizationId, cancellationToken);
         _context.Devices.Remove(entity);
         entity.AddDomainEvent(new DeviceDeletedEvent(entity));
 

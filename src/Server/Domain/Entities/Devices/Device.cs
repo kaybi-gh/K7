@@ -23,4 +23,10 @@ public class Device : BaseAuditableEntity
     public DevicePlaybackCapabilities PlaybackCapabilities { get; set; } = new();
     public IList<User> Users { get; set; } = [];
     public DateTimeOffset LastSeen { get; set; }
+
+    /// <summary>
+    /// OpenIddict authorization of the sign-in that registered this device.
+    /// Empty when the session predates per-device revocation.
+    /// </summary>
+    public string? AuthorizationId { get; set; }
 }

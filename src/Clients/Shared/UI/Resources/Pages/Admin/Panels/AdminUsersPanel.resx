@@ -83,5 +83,9 @@
   <data name="GuardiansTitle" xml:space="preserve"><value>Tutorat</value></data>
   <data name="GuardiansUpdated" xml:space="preserve"><value>Tuteurs mis à jour.</value></data>
   <data name="RoleManagedHint" xml:space="preserve"><value>Un compte sous tutorat ne peut pas être administrateur. Retirez d'abord ses tuteurs.</value></data>
+  <data name="ActionSignOutSessions" xml:space="preserve"><value>Fermer toutes les sessions</value></data>
+  <data name="SignOutSessionsTitle" xml:space="preserve"><value>Fermer les sessions</value></data>
+  <data name="SignOutSessionsConfirm" xml:space="preserve"><value>Tous les appareils de {0} devront se reconnecter. Les mots de passe d'application restent valides.</value></data>
+  <data name="SignOutSessionsDone" xml:space="preserve"><value>Sessions de {0} fermées.</value></data>
 </root>
 

@@ -102,4 +102,32 @@
   <data name="DisableTwoFactorConfirm" xml:space="preserve"><value>Êtes-vous sûr de vouloir désactiver l'authentification à deux facteurs ?</value></data>
   <data name="SectionProfile" xml:space="preserve"><value>Profil</value></data>
   <data name="SectionSecurity" xml:space="preserve"><value>Sécurité</value></data>
+  <data name="SectionSessions" xml:space="preserve"><value>Sessions</value></data>
+  <data name="SessionsHint" xml:space="preserve"><value>Un appareil retiré doit se reconnecter. Les mots de passe d'application ne sont pas touchés.</value></data>
+  <data name="NoSessions" xml:space="preserve"><value>Aucun appareil enregistré.</value></data>
+  <data name="ThisDevice" xml:space="preserve"><value>Cet appareil</value></data>
+  <data name="SignOutDevice" xml:space="preserve"><value>Déconnecter</value></data>
+  <data name="SignOutDeviceTitle" xml:space="preserve"><value>Déconnecter l'appareil</value></data>
+  <data name="SignOutDeviceConfirm" xml:space="preserve"><value>Déconnecter {0} ? Il devra se reconnecter.</value></data>
+  <data name="SignOutOthers" xml:space="preserve"><value>Fermer les autres sessions</value></data>
+  <data name="SignOutOthersHint" xml:space="preserve"><value>Cet appareil reste connecté. Les autres sessions sont fermées.</value></data>
+  <data name="SignOutOthersTitle" xml:space="preserve"><value>Fermer les autres sessions</value></data>
+  <data name="SignOutOthersConfirm" xml:space="preserve"><value>Les autres appareils devront se reconnecter. Celui-ci reste connecté.</value></data>
+  <data name="SessionsSignedOut" xml:space="preserve"><value>Les autres sessions sont fermées.</value></data>
+  <data name="ProfileDescription" xml:space="preserve"><value>Avatar et nom affiché</value></data>
+  <data name="ProfileDescriptionWithEmail" xml:space="preserve"><value>Avatar, nom affiché et e-mail</value></data>
+  <data name="SectionAuthentication" xml:space="preserve"><value>Authentification</value></data>
+  <data name="AuthenticationDescription" xml:space="preserve"><value>Mot de passe, double authentification, code PIN et fournisseurs externes</value></data>
+  <data name="SessionsDescription" xml:space="preserve"><value>Appareils connectés à ce compte</value></data>
+  <data name="DangerDescription" xml:space="preserve"><value>Supprimer définitivement ce compte</value></data>
+  <data name="Select" xml:space="preserve"><value>Sélectionner</value></data>
+  <data name="SelectAll" xml:space="preserve"><value>Tout sélectionner</value></data>
+  <data name="DeselectAll" xml:space="preserve"><value>Tout désélectionner</value></data>
+  <data name="SelectedCount" xml:space="preserve"><value>{0} sélectionné(s)</value></data>
+  <data name="SignOutSelected" xml:space="preserve"><value>Déconnecter</value></data>
+  <data name="SignOutSelectedTitle" xml:space="preserve"><value>Déconnecter les appareils</value></data>
+  <data name="SignOutSelectedConfirm" xml:space="preserve"><value>Déconnecter {0} appareil(s) ? Ils devront se reconnecter.</value></data>
+  <data name="SignOutSelectedSuccess" xml:space="preserve"><value>{0} appareil(s) déconnecté(s)</value></data>
+  <data name="SignOutSelectedError" xml:space="preserve"><value>Impossible de déconnecter les appareils sélectionnés</value></data>
+  <data name="SignOutSelectedPartial" xml:space="preserve"><value>{0} déconnecté(s), {1} en échec</value></data>
 </root>

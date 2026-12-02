@@ -28,7 +28,7 @@
   <data name="ThisDevice" xml:space="preserve"><value>Cet appareil</value></data>
   <data name="DeleteDevice" xml:space="preserve"><value>Supprimer l'appareil</value></data>
   <data name="DeleteDeviceTitle" xml:space="preserve"><value>Supprimer l'appareil</value></data>
-  <data name="DeleteDeviceConfirmation" xml:space="preserve"><value>Voulez-vous vraiment supprimer cet appareil ?</value></data>
+  <data name="DeleteDeviceConfirmation" xml:space="preserve"><value>Cet appareil est déconnecté et retiré de la liste. Il devra se reconnecter.</value></data>
   <data name="Delete" xml:space="preserve"><value>Supprimer</value></data>
   <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
   <data name="DeviceTypeDesktop" xml:space="preserve"><value>Ordinateur</value></data>

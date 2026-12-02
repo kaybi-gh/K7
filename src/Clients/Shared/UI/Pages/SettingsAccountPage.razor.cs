@@ -5,7 +5,9 @@ using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Extensions;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Devices;
 using K7.Shared.Dtos.Requests;
 using K7.Shared.Dtos.Users;
 using Microsoft.AspNetCore.Components;
@@ -17,6 +19,10 @@ namespace K7.Clients.Shared.UI.Pages;
 public partial class SettingsAccountPage
 {
     private const long MaxAvatarSize = 2 * 1024 * 1024;
+    private const string BasePath = "/settings/account";
+    private const string AuthenticationPath = BasePath + "/" + AccountSections.Authentication;
+
+    private string? _renderedSection;
 
     private Guid? _currentUserId;
     private string? _identityUserId;
@@ -71,13 +77,77 @@ public partial class SettingsAccountPage
     // Delete
     private string? _deleteError;
 
+    // Sessions
+    private List<DeviceDto> _sessions = [];
+    private string? _sessionsError;
+    private bool _sessionsBusy;
+    private bool _sessionSelectionMode;
+    private readonly HashSet<Guid> _selectedSessionIds = [];
+    private SelectionModeKeyboardBinder? _sessionSelectionKeys;
+    private Guid? _currentDeviceId;
+
     private bool _isGuest;
+
+    [Parameter] public string? Section { get; set; }
 
     [SupplyParameterFromQuery(Name = "oidcLink")]
     private string? OidcLinkResult { get; set; }
 
+    private bool HasLoginMethods =>
+        _loginMethods is not null && (_loginMethods.ExternalLogins.Count > 0 || _canShowLinkOidc);
+
+    private IReadOnlyList<SettingsSection> Sections =>
+    [
+        new(AccountSections.Profile, Phosphor.User, L["SectionProfile"],
+            _hasPassword ? L["ProfileDescriptionWithEmail"] : L["ProfileDescription"]),
+        new(AccountSections.Authentication, Phosphor.ShieldCheck, L["SectionAuthentication"], L["AuthenticationDescription"]),
+        new(AccountSections.Sessions, Phosphor.Devices, L["SectionSessions"], L["SessionsDescription"]),
+        new(AccountSections.Danger, Phosphor.Warning, L["DangerZone"], L["DangerDescription"])
+    ];
+
+    private bool IsSectionOpen => Sections.Any(section => section.Key == Section);
+
+    private string ActiveSection => IsSectionOpen ? Section! : AccountSections.Profile;
+
+    // Authentication holds two panels: Security here, login methods as the extra one.
+    private string ActiveSectionTitle
+    {
+        get
+        {
+            if (ActiveSection == AccountSections.Authentication)
+                return L["SectionSecurity"];
+
+            if (ActiveSection == AccountSections.Sessions && _sessionSelectionMode)
+                return string.Format(L["SelectedCount"], _selectedSessionIds.Count);
+
+            return Sections.First(section => section.Key == ActiveSection).Title;
+        }
+    }
+
+    // Every session except the one in use: this device stays signed in.
+    private List<DeviceDto> SelectableSessions => _sessions.Where(device => !IsCurrentDevice(device)).ToList();
+
+    private bool AllSessionsSelected =>
+        _selectedSessionIds.Count > 0 && _selectedSessionIds.Count == SelectableSessions.Count;
+
+    protected override void OnParametersSet()
+    {
+        // The QR node is rebuilt empty when the security section is shown again.
+        if (_renderedSection != ActiveSection)
+        {
+            _renderedSection = ActiveSection;
+            _qrRenderedUri = null;
+            ExitSessionSelection();
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
+        _sessionSelectionKeys = new SelectionModeKeyboardBinder(
+            SpatialNav,
+            onEscape: () => _ = InvokeAsync(OnSessionSelectionEscape),
+            onSelectAll: () => _ = InvokeAsync(OnSessionSelectionSelectAll));
+
         var me = await UserService.GetCurrentUserAsync();
         if (me is not null)
         {
@@ -104,8 +174,218 @@ public partial class SettingsAccountPage
             return;
         }
 
+        if (Guid.TryParse(DeviceService.GetDeviceId(), out var currentDeviceId))
+            _currentDeviceId = currentDeviceId;
+
         await LoadLoginMethodsAsync();
+        await LoadSessionsAsync();
         await HandleOidcLinkResultAsync();
+    }
+
+    private static class AccountSections
+    {
+        public const string Profile = "profile";
+        public const string Authentication = "authentication";
+        public const string Sessions = "sessions";
+        public const string Danger = "danger";
+    }
+
+    private bool IsCurrentDevice(DeviceDto device) =>
+        _currentDeviceId is not null && device.Id == _currentDeviceId;
+
+    private async Task LoadSessionsAsync()
+    {
+        if (_currentUserId is null)
+            return;
+
+        try
+        {
+            var page = await DeviceApi.GetDevicesAsync(new GetDevicesQuery
+            {
+                UserIds = [_currentUserId.Value],
+                OrderBy = [DevicesOrderingOption.LastSeenDesc],
+                PageNumber = 1,
+                PageSize = 50
+            });
+            _sessions = page?.Items?.ToList() ?? [];
+            _sessionsError = null;
+        }
+        catch (Exception ex)
+        {
+            _sessionsError = ex.Message;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_sessionSelectionKeys is not null)
+            await _sessionSelectionKeys.DisposeAsync();
+    }
+
+    private static string GetSessionName(DeviceDto device) => device.DeviceName ?? device.ClientType.ToString();
+
+    private bool IsSessionSelected(Guid id) => _selectedSessionIds.Contains(id);
+
+    private void EnterSessionSelection()
+    {
+        _sessionSelectionMode = true;
+        _selectedSessionIds.Clear();
+        _ = _sessionSelectionKeys?.SetEnabledAsync(true);
+    }
+
+    private void ExitSessionSelection()
+    {
+        if (!_sessionSelectionMode)
+            return;
+
+        _sessionSelectionMode = false;
+        _selectedSessionIds.Clear();
+        _ = _sessionSelectionKeys?.SetEnabledAsync(false);
+    }
+
+    private void ToggleSessionSelection(Guid id)
+    {
+        if (!_selectedSessionIds.Remove(id))
+            _selectedSessionIds.Add(id);
+    }
+
+    private void ToggleSelectAllSessions()
+    {
+        if (AllSessionsSelected)
+        {
+            _selectedSessionIds.Clear();
+            return;
+        }
+
+        SelectAllSessions();
+    }
+
+    private void SelectAllSessions()
+    {
+        _selectedSessionIds.Clear();
+        foreach (var device in SelectableSessions)
+            _selectedSessionIds.Add(device.Id);
+    }
+
+    private void OnSessionSelectionEscape()
+    {
+        if (_sessionsBusy)
+            return;
+
+        ExitSessionSelection();
+        StateHasChanged();
+    }
+
+    private void OnSessionSelectionSelectAll()
+    {
+        if (!_sessionSelectionMode || _sessionsBusy)
+            return;
+
+        SelectAllSessions();
+        StateHasChanged();
+    }
+
+    private async Task SignOutSelectedAsync()
+    {
+        if (_selectedSessionIds.Count == 0 || _sessionsBusy)
+            return;
+
+        var count = _selectedSessionIds.Count;
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["SignOutSelectedTitle"],
+            string.Format(L["SignOutSelectedConfirm"], count),
+            yesText: L["SignOutSelected"],
+            cancelText: S["Cancel"]);
+        if (confirmed != true)
+            return;
+
+        _sessionsBusy = true;
+        var failed = 0;
+        try
+        {
+            foreach (var id in _selectedSessionIds.ToList())
+            {
+                try
+                {
+                    await DeviceApi.DeleteDeviceAsync(id);
+                }
+                catch (HttpRequestException)
+                {
+                    failed++;
+                }
+            }
+        }
+        finally
+        {
+            _sessionsBusy = false;
+        }
+
+        ExitSessionSelection();
+        await LoadSessionsAsync();
+
+        if (failed == 0)
+            Snackbar.Add(string.Format(L["SignOutSelectedSuccess"], count), K7Severity.Success);
+        else if (failed == count)
+            Snackbar.Add(L["SignOutSelectedError"], K7Severity.Error);
+        else
+            Snackbar.Add(string.Format(L["SignOutSelectedPartial"], count - failed, failed), K7Severity.Warning);
+    }
+
+    private async Task SignOutDeviceAsync(DeviceDto device)
+    {
+        var name = GetSessionName(device);
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["SignOutDeviceTitle"],
+            string.Format(L["SignOutDeviceConfirm"], name),
+            yesText: L["SignOutDevice"],
+            cancelText: S["Cancel"]);
+        if (confirmed != true)
+            return;
+
+        _sessionsBusy = true;
+        try
+        {
+            await DeviceApi.DeleteDeviceAsync(device.Id);
+            await LoadSessionsAsync();
+        }
+        catch (Exception ex)
+        {
+            _sessionsError = ex.Message;
+        }
+        finally
+        {
+            _sessionsBusy = false;
+        }
+    }
+
+    private async Task SignOutOthersAsync()
+    {
+        if (_currentUserId is null)
+            return;
+
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["SignOutOthersTitle"],
+            L["SignOutOthersConfirm"],
+            yesText: L["SignOutOthers"],
+            cancelText: S["Cancel"]);
+        if (confirmed != true)
+            return;
+
+        _sessionsBusy = true;
+        try
+        {
+            await UserService.RevokeUserSessionsAsync(_currentUserId.Value, _currentDeviceId);
+            Snackbar.Add(L["SessionsSignedOut"], K7Severity.Success);
+            await LoadSessionsAsync();
+        }
+        catch (Exception ex)
+        {
+            _sessionsError = ex.Message;
+        }
+        finally
+        {
+            _sessionsBusy = false;
+        }
     }
 
     private async Task LoadLoginMethodsAsync()
@@ -154,12 +434,12 @@ public partial class SettingsAccountPage
                 break;
         }
 
-        NavigationManager.NavigateTo("/settings/account", replace: true);
+        NavigationManager.NavigateTo(AuthenticationPath, replace: true);
     }
 
     private void LinkOidcAsync()
     {
-        var returnUrl = Uri.EscapeDataString("/settings/account");
+        var returnUrl = Uri.EscapeDataString(AuthenticationPath);
         NavigationManager.NavigateTo(
             $"/api/authentication/link?returnUrl={returnUrl}",
             forceLoad: true);

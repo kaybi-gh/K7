@@ -1,4 +1,5 @@
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Features.Devices;
 using K7.Server.Application.Common.Models;
 using K7.Server.Domain.Entities.Devices;
 using K7.Server.Domain.Enums;
@@ -17,11 +18,13 @@ public class CreateDeviceCommandHandler : IRequestHandler<CreateDeviceCommand, H
 {
     private readonly IApplicationDbContext _context;
     private readonly IUser _user;
+    private readonly IDeviceSessionBinder _sessionBinder;
 
-    public CreateDeviceCommandHandler(IApplicationDbContext context, IUser user)
+    public CreateDeviceCommandHandler(IApplicationDbContext context, IUser user, IDeviceSessionBinder sessionBinder)
     {
         _context = context;
         _user = user;
+        _sessionBinder = sessionBinder;
     }
 
     public async Task<HttpContentResult> Handle(CreateDeviceCommand request, CancellationToken cancellationToken)
@@ -32,6 +35,14 @@ public class CreateDeviceCommandHandler : IRequestHandler<CreateDeviceCommand, H
                 .FirstOrDefaultAsync(x => x.DeviceUniqueId == request.CreateDeviceRequest.DeviceUniqueId, cancellationToken: cancellationToken);
             if (existingDevice != null)
             {
+                var bound = await DeviceSessionStamp.TryBindAsync(
+                    _context,
+                    existingDevice,
+                    await _sessionBinder.GetBindableAuthorizationIdAsync(cancellationToken),
+                    cancellationToken);
+                if (bound)
+                    await _context.SaveChangesAsync(cancellationToken);
+
                 var existingDeviceQuery = new GetDeviceQuery()
                 {
                     Id = existingDevice.Id
@@ -104,6 +115,12 @@ public class CreateDeviceCommandHandler : IRequestHandler<CreateDeviceCommand, H
                 RawEngineVersion = request.CreateDeviceRequest.WebDeviceDetails.RawEngineVersion
             };
         }
+
+        await DeviceSessionStamp.TryBindAsync(
+            _context,
+            entity,
+            await _sessionBinder.GetBindableAuthorizationIdAsync(cancellationToken),
+            cancellationToken);
 
         entity.AddDomainEvent(new DeviceCreatedEvent(entity));
         _context.Devices.Add(entity);

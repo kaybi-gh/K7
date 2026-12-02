@@ -1,4 +1,5 @@
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Features.Devices;
 using K7.Server.Application.Common.Models;
 
 namespace K7.Server.Application.Features.Devices.Commands.AttachDeviceToCurrentUser;
@@ -12,11 +13,16 @@ public class AttachDeviceToCurrentUserCommandHandler : IRequestHandler<AttachDev
 {
     private readonly IApplicationDbContext _context;
     private readonly IUser _user;
+    private readonly IDeviceSessionBinder _sessionBinder;
 
-    public AttachDeviceToCurrentUserCommandHandler(IApplicationDbContext context, IUser user)
+    public AttachDeviceToCurrentUserCommandHandler(
+        IApplicationDbContext context,
+        IUser user,
+        IDeviceSessionBinder sessionBinder)
     {
         _context = context;
         _user = user;
+        _sessionBinder = sessionBinder;
     }
 
     public async Task<HttpContentResult> Handle(AttachDeviceToCurrentUserCommand request, CancellationToken cancellationToken)
@@ -42,8 +48,17 @@ public class AttachDeviceToCurrentUserCommandHandler : IRequestHandler<AttachDev
             return new EmptyHttpContentResult(404);
         }
 
+        var bound = await DeviceSessionStamp.TryBindAsync(
+            _context,
+            device,
+            await _sessionBinder.GetBindableAuthorizationIdAsync(cancellationToken),
+            cancellationToken);
+
         if (device.Users.Any(u => u.Id == domainUser.Id))
         {
+            if (bound)
+                await _context.SaveChangesAsync(cancellationToken);
+
             return new EmptyHttpContentResult(204);
         }
 

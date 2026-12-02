@@ -204,6 +204,7 @@
                     {
                         <h6 class="user-sheet__heading">@L["SectionAccount"]</h6>
                         <div class="user-sheet__actions">
+                            <K7SheetAction Icon="@Phosphor.SignOut" Label="@L["ActionSignOutSessions"]" OnClick="@(() => SignOutSessionsAsync(user))" />
                             <K7SheetAction Icon="@Phosphor.Key" Label="@L["ActionResetPassword"]" OnClick="@(() => OpenResetPasswordDialog(user))" />
                             <K7SheetAction Icon="@Phosphor.GitMerge" Label="@L["ActionMerge"]" OnClick="@(() => OpenMergeUserDialog(user))" />
                             <K7SheetAction Icon="@Phosphor.Trash" Label="@L["ActionDelete"]" Danger="true" OnClick="@(() => ConfirmDelete(user))" />

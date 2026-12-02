@@ -92,6 +92,30 @@ public class DeviceCallerAccessTests
         page.TotalCount.Should().Be(2);
     }
 
+    [Test]
+    public async Task GetDevices_ShouldReturnOnlyDevicesOfTheUsers_WhenUserIdsIsSet()
+    {
+        var handler = new GetDevicesQueryHandler(_context, Caller(null, isAdmin: true), Identity(isAdmin: false));
+
+        var page = await handler.Handle(
+            new GetDevicesQuery { UserIds = [_owner.Id], PageNumber = 1, PageSize = 20 },
+            CancellationToken.None);
+
+        page.Items.Select(d => d.Id).Should().Equal(_ownDevice.Id);
+    }
+
+    [Test]
+    public async Task GetDevices_ShouldReturnOnlyTheDevices_WhenIdsIsSet()
+    {
+        var handler = new GetDevicesQueryHandler(_context, Caller(null, isAdmin: true), Identity(isAdmin: false));
+
+        var page = await handler.Handle(
+            new GetDevicesQuery { Ids = [_otherDevice.Id], PageNumber = 1, PageSize = 20 },
+            CancellationToken.None);
+
+        page.Items.Select(d => d.Id).Should().Equal(_otherDevice.Id);
+    }
+
     private static Device NewDevice(string name) => new()
     {
         Id = Guid.NewGuid(),

@@ -65,7 +65,10 @@ public class GetDevicesQueryHandler : IRequestHandler<GetDevicesQuery, Paginated
 
         if (request.UserIds?.Length > 0)
         {
-            query = query.Where(x => request.UserIds.Overlaps(x.Users.Select(x => x.Id).ToArray()));
+            // A list, not the array: on an array C# 14 binds Overlaps and Contains to the span
+            // extensions, which EF cannot evaluate.
+            var userIds = request.UserIds.ToList();
+            query = query.Where(x => x.Users.Any(user => userIds.Contains(user.Id)));
         }
 
         if (request.ClientTypes?.Count > 0)

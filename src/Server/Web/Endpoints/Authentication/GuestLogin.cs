@@ -9,6 +9,7 @@ using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 using System.Security.Claims;
 using Microsoft.AspNetCore.RateLimiting;
+using K7.Server.Web.Endpoints.Connect;
 using K7.Server.Web.Infrastructure;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
@@ -52,17 +53,13 @@ public class GuestLogin : IEndpoint
             identity.SetResources(await scopeManager.ListResourcesAsync(identity.GetScopes()).ToListAsync());
 
             var application = await applicationManager.FindByClientIdAsync("k7-native");
-            if (application is not null)
-            {
-                var authorization = await authorizationManager.CreateAsync(
-                    identity: identity,
-                    subject: await userManager.GetUserIdAsync(guestUser),
-                    client: (await applicationManager.GetIdAsync(application))!,
-                    type: AuthorizationTypes.AdHoc,
-                    scopes: identity.GetScopes());
-
-                identity.SetAuthorizationId(await authorizationManager.GetIdAsync(authorization));
-            }
+            await DeviceSessionAuthorization.CreateAsync(
+                authorizationManager,
+                identity,
+                await userManager.GetUserIdAsync(guestUser),
+                application is null ? null : await applicationManager.GetIdAsync(application),
+                AuthorizationTypes.AdHoc,
+                httpContext.RequestAborted);
 
             identity.SetDestinations(claim => claim.Type switch
             {

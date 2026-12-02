@@ -244,6 +244,29 @@ public partial class AdminUsersPanel : IAsyncDisposable
         }
     }
 
+    private async Task SignOutSessionsAsync(UserDto user)
+    {
+        var label = user.UserName ?? user.Email ?? L["DeleteFallbackName"];
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["SignOutSessionsTitle"],
+            string.Format(L["SignOutSessionsConfirm"], label),
+            yesText: L["ActionSignOutSessions"],
+            cancelText: S["Cancel"]);
+        if (confirmed != true)
+            return;
+
+        try
+        {
+            await K7ServerService.RevokeUserSessionsAsync(user.Id);
+            Snackbar.Add(string.Format(L["SignOutSessionsDone"], label), K7Severity.Success);
+            await LoadData();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Error);
+        }
+    }
+
     private async Task OnToggleActive(UserDto user, bool isActive)
     {
         try
