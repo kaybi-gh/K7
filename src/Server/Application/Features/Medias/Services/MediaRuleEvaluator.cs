@@ -84,7 +84,7 @@ public static class MediaRuleEvaluator
             nameof(DynamicPlaylistField.TrackNumber) => OnlyFor(IsMusicTrack, BuildNullableIntPredicate(m => ((MusicTrack)m).TrackNumber, rule)),
             nameof(DynamicPlaylistField.DiscNumber) => OnlyFor(IsMusicTrack, BuildNullableIntPredicate(m => ((MusicTrack)m).DiscNumber, rule)),
             nameof(DynamicPlaylistField.Duration) => OnlyFor(IsMusicTrack, BuildDurationPredicate(rule)),
-            nameof(DynamicPlaylistField.OriginalLanguage) => BuildStringPredicate(m => ((Movie)m).OriginalLanguage!, rule),
+            nameof(DynamicPlaylistField.OriginalLanguage) => BuildOriginalLanguagePredicate(rule),
             nameof(DynamicPlaylistField.ActorName) => OnlyFor(IsMovieOrSerie, BuildActorNamePredicate(rule)),
             nameof(RestrictionField.ContentRating) => BuildContentRatingPredicate(rule),
             "Network" => BuildNetworkPredicate(rule),
@@ -234,6 +234,25 @@ public static class MediaRuleEvaluator
 
     private static Expression<Func<BaseMedia, bool>> BuildStudioPredicate(ConditionRuleItem rule) =>
         OnlyFor(IsMovieOrSerie, BuildSerieOwnedTagPredicate(MetadataTagKind.Studio, rule));
+
+    // Seasons and episodes have no original language of their own. Compare the parent serie.
+    private static Expression<Func<BaseMedia, bool>> BuildOriginalLanguagePredicate(ConditionRuleItem rule)
+    {
+        var movie = BuildStringPredicate(m => ((Movie)m).OriginalLanguage!, rule);
+        if (IsAlwaysTrue(movie))
+            return movie;
+
+        return new[]
+        {
+            CombineAnd(m => m.Type == MediaType.Movie, movie),
+            CombineAnd(m => m.Type == MediaType.Serie,
+                BuildStringPredicate(m => ((Serie)m).OriginalLanguage!, rule)),
+            CombineAnd(m => m.Type == MediaType.SerieSeason,
+                BuildStringPredicate(m => ((SerieSeason)m).Serie.OriginalLanguage!, rule)),
+            CombineAnd(m => m.Type == MediaType.SerieEpisode,
+                BuildStringPredicate(m => ((SerieEpisode)m).Serie.OriginalLanguage!, rule))
+        }.Aggregate(CombineOr);
+    }
 
     // A field only matches the media that can carry it. Without this, "is empty" and the negative
     // operators match every media of another family: a content rating rule would hide all the music,

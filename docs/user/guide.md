@@ -259,6 +259,8 @@ Optional **custom navigation** (Settings -> Interface -> Navigation) can pin tho
 | Stats / History / Reviews | Your activity and ratings. Watch stats (and home "Recommended for you") only count plays that met your completion threshold; brief opens do not. History still lists incomplete sessions. |
 | Downloads | Native apps only - see [Offline](#offline-downloads) |
 
+In the rule editor (dynamic playlists, dynamic collections, advanced browse filters), the Original language field also works on series; seasons and episodes use the language of their series.
+
 **Shared with me** on playlists and collections keeps the same grid / list / table and adds items others have shared with you. The owner name is shown on those cards (and as a table column). What others see of your playlists, collections, reviews, and history is controlled under [Privacy](#privacy-and-visibility) (and per-item visibility where offered).
 
 Artist pages list albums and tracks that have a file in the library. A title imported without a matching file stays off that page.

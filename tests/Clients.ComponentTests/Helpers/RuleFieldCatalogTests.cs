@@ -45,6 +45,16 @@ public class RuleFieldCatalogTests
     }
 
     [Test]
+    public void GetDescriptors_Serie_ShouldIncludeOriginalLanguage()
+    {
+        var descriptor = RuleFieldCatalog
+            .GetDescriptors(MediaType.Serie)
+            .Single(d => d.FieldName == nameof(DynamicPlaylistField.OriginalLanguage));
+
+        descriptor.ValueType.Should().Be(RuleFieldValueType.Language);
+    }
+
+    [Test]
     public void GetDescriptors_Movie_OriginalLanguage_ShouldNotAllowContains()
     {
         var descriptor = RuleFieldCatalog

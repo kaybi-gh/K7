@@ -97,6 +97,7 @@ public static class RuleFieldCatalog
     private static readonly IReadOnlyList<RuleFieldDescriptorDto> SerieFields =
     [
         .. CommonFields,
+        LanguageField(nameof(DynamicPlaylistField.OriginalLanguage)),
         SearchField(nameof(DynamicPlaylistField.ActorName)),
         SearchField(nameof(RestrictionField.ContentRating)),
         SearchField("Network"),

@@ -191,6 +191,33 @@ public class MediaRuleEvaluatorTests
         ids.Should().BeEquivalentTo([_inception.Id, _forrestGump.Id, _titanic.Id]);
     }
 
+    [Test]
+    public async Task ApplyFilter_OriginalLanguageEquals_ShouldMatchSerieSeasonAndEpisode_WhenParentSerieHasLanguage()
+    {
+        var (serie, season, episodes) = AddSerieWithEpisodes("Dark", 1);
+        serie.OriginalLanguage = "de";
+        await _context.SaveChangesAsync();
+        var filter = Rule(nameof(DynamicPlaylistField.OriginalLanguage), RuleOperator.Equals, "de");
+
+        var ids = await ApplyAndGetIdsAsync(filter, userId: _userA);
+
+        ids.Should().BeEquivalentTo([serie.Id, season.Id, episodes[0].Id]);
+    }
+
+    [TestCase(RuleOperator.NotEquals, "en")]
+    [TestCase(RuleOperator.IsEmpty, null)]
+    public async Task ApplyFilter_OriginalLanguageNegativeOperator_ShouldNeverMatchMusic(RuleOperator op, string? value)
+    {
+        var (serie, season, episodes) = AddSerieWithEpisodes("Dark", 1);
+        var music = await AddMusicAsync();
+        var filter = Rule(nameof(DynamicPlaylistField.OriginalLanguage), op, value);
+
+        var ids = await ApplyAndGetIdsAsync(filter, userId: _userA);
+
+        ids.Should().Contain([serie.Id, season.Id, episodes[0].Id]);
+        ids.Should().NotContain([_inception.Id, music.Artist.Id, music.Album.Id, music.Track.Id]);
+    }
+
     [TestCase(RuleOperator.IsEmpty, null)]
     [TestCase(RuleOperator.NotEquals, "HBO")]
     public async Task ApplyFilter_NetworkNegativeOperator_ShouldOnlyMatchSeries(RuleOperator op, string? value)
