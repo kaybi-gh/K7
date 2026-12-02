@@ -12,6 +12,25 @@ namespace K7.Server.Application.Features.Medias.Services;
 
 public static class MediaRuleEvaluator
 {
+    private static readonly Expression<Func<BaseMedia, bool>> IsMovieOrSerie = m =>
+        m.Type == MediaType.Movie
+        || m.Type == MediaType.Serie
+        || m.Type == MediaType.SerieSeason
+        || m.Type == MediaType.SerieEpisode;
+
+    private static readonly Expression<Func<BaseMedia, bool>> IsSerie = m =>
+        m.Type == MediaType.Serie
+        || m.Type == MediaType.SerieSeason
+        || m.Type == MediaType.SerieEpisode;
+
+    private static readonly Expression<Func<BaseMedia, bool>> IsMusic = m =>
+        m.Type == MediaType.MusicArtist
+        || m.Type == MediaType.MusicAlbum
+        || m.Type == MediaType.MusicTrack;
+
+    private static readonly Expression<Func<BaseMedia, bool>> IsMusicTrack = m =>
+        m.Type == MediaType.MusicTrack;
+
     public static IQueryable<BaseMedia> ApplyFilter(
         IQueryable<BaseMedia> query,
         RuleGroup filter,
@@ -60,13 +79,13 @@ public static class MediaRuleEvaluator
             nameof(DynamicPlaylistField.DateAdded) => BuildDatePredicate(m => m.Created, rule),
             nameof(DynamicPlaylistField.LastPlayed) => BuildLastPlayedPredicate(rule, userId),
             nameof(DynamicPlaylistField.IsCompleted) => BuildIsCompletedPredicate(rule, userId),
-            nameof(DynamicPlaylistField.ArtistName) => BuildArtistNamePredicate(rule),
-            nameof(DynamicPlaylistField.AlbumTitle) => BuildAlbumTitlePredicate(rule),
-            nameof(DynamicPlaylistField.TrackNumber) => BuildNullableIntPredicate(m => ((MusicTrack)m).TrackNumber, rule),
-            nameof(DynamicPlaylistField.DiscNumber) => BuildNullableIntPredicate(m => ((MusicTrack)m).DiscNumber, rule),
-            nameof(DynamicPlaylistField.Duration) => BuildDurationPredicate(rule),
+            nameof(DynamicPlaylistField.ArtistName) => OnlyFor(IsMusic, BuildArtistNamePredicate(rule)),
+            nameof(DynamicPlaylistField.AlbumTitle) => OnlyFor(IsMusicTrack, BuildAlbumTitlePredicate(rule)),
+            nameof(DynamicPlaylistField.TrackNumber) => OnlyFor(IsMusicTrack, BuildNullableIntPredicate(m => ((MusicTrack)m).TrackNumber, rule)),
+            nameof(DynamicPlaylistField.DiscNumber) => OnlyFor(IsMusicTrack, BuildNullableIntPredicate(m => ((MusicTrack)m).DiscNumber, rule)),
+            nameof(DynamicPlaylistField.Duration) => OnlyFor(IsMusicTrack, BuildDurationPredicate(rule)),
             nameof(DynamicPlaylistField.OriginalLanguage) => BuildStringPredicate(m => ((Movie)m).OriginalLanguage!, rule),
-            nameof(DynamicPlaylistField.ActorName) => BuildActorNamePredicate(rule),
+            nameof(DynamicPlaylistField.ActorName) => OnlyFor(IsMovieOrSerie, BuildActorNamePredicate(rule)),
             nameof(RestrictionField.ContentRating) => BuildContentRatingPredicate(rule),
             "Network" => BuildNetworkPredicate(rule),
             "Studio" => BuildStudioPredicate(rule),
@@ -204,16 +223,28 @@ public static class MediaRuleEvaluator
     }
 
     private static Expression<Func<BaseMedia, bool>> BuildContentRatingPredicate(ConditionRuleItem rule) =>
-        BuildSerieOwnedTagPredicate(MetadataTagKind.ContentRating, rule);
+        OnlyFor(IsMovieOrSerie, BuildSerieOwnedTagPredicate(MetadataTagKind.ContentRating, rule));
 
+    // Only series carry a network tag, so a network rule never matches a movie.
     private static Expression<Func<BaseMedia, bool>> BuildNetworkPredicate(ConditionRuleItem rule) =>
         rule.Operator is RuleOperator.Equals or RuleOperator.NotEquals or RuleOperator.Contains
             or RuleOperator.IsEmpty or RuleOperator.IsNotEmpty
-            ? BuildSerieOwnedTagPredicate(MetadataTagKind.Network, rule)
+            ? OnlyFor(IsSerie, BuildSerieOwnedTagPredicate(MetadataTagKind.Network, rule))
             : _ => true;
 
     private static Expression<Func<BaseMedia, bool>> BuildStudioPredicate(ConditionRuleItem rule) =>
-        BuildSerieOwnedTagPredicate(MetadataTagKind.Studio, rule);
+        OnlyFor(IsMovieOrSerie, BuildSerieOwnedTagPredicate(MetadataTagKind.Studio, rule));
+
+    // A field only matches the media that can carry it. Without this, "is empty" and the negative
+    // operators match every media of another family: a content rating rule would hide all the music,
+    // an artist rule all the movies. A rule that resolves to "no filter" stays one.
+    private static Expression<Func<BaseMedia, bool>> OnlyFor(
+        Expression<Func<BaseMedia, bool>> scope,
+        Expression<Func<BaseMedia, bool>> predicate) =>
+        IsAlwaysTrue(predicate) ? predicate : CombineAnd(scope, predicate);
+
+    private static bool IsAlwaysTrue(Expression<Func<BaseMedia, bool>> predicate) =>
+        predicate.Body is ConstantExpression { Value: true };
 
     // Seasons and episodes have no content rating, network, or studio of their own. Compare the parent serie.
     private static Expression<Func<BaseMedia, bool>> BuildSerieOwnedTagPredicate(MetadataTagKind kind, ConditionRuleItem rule)

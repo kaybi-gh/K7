@@ -191,6 +191,50 @@ public class MediaRuleEvaluatorTests
         ids.Should().BeEquivalentTo([_inception.Id, _forrestGump.Id, _titanic.Id]);
     }
 
+    [TestCase(RuleOperator.IsEmpty, null)]
+    [TestCase(RuleOperator.NotEquals, "HBO")]
+    public async Task ApplyFilter_NetworkNegativeOperator_ShouldOnlyMatchSeries(RuleOperator op, string? value)
+    {
+        var music = await AddMusicAsync();
+        var filter = Rule("Network", op, value);
+
+        var ids = await ApplyAndGetIdsAsync(filter, userId: _userA);
+
+        ids.Should().Contain(_breakingBadPilot.Id);
+        ids.Should().NotContain([_inception.Id, _forrestGump.Id, _titanic.Id, music.Artist.Id, music.Album.Id, music.Track.Id]);
+    }
+
+    [TestCase(nameof(DynamicPlaylistField.ActorName), RuleOperator.IsEmpty, null)]
+    [TestCase(nameof(DynamicPlaylistField.ActorName), RuleOperator.NotEquals, "Tom Hanks")]
+    [TestCase(nameof(DynamicPlaylistField.ActorName), RuleOperator.NotContains, "Hanks")]
+    public async Task ApplyFilter_MovieAndSerieFieldNegativeOperator_ShouldNeverMatchMusic(
+        string field, RuleOperator op, string? value)
+    {
+        var music = await AddMusicAsync();
+        var filter = Rule(field, op, value);
+
+        var ids = await ApplyAndGetIdsAsync(filter, userId: _userA);
+
+        ids.Should().NotContain([music.Artist.Id, music.Album.Id, music.Track.Id]);
+    }
+
+    [TestCase(nameof(DynamicPlaylistField.ArtistName), RuleOperator.NotEquals, "Nobody")]
+    [TestCase(nameof(DynamicPlaylistField.ArtistName), RuleOperator.NotContains, "Nobody")]
+    [TestCase(nameof(DynamicPlaylistField.AlbumTitle), RuleOperator.NotEquals, "Nothing")]
+    [TestCase(nameof(DynamicPlaylistField.TrackNumber), RuleOperator.NotEquals, "99")]
+    [TestCase(nameof(DynamicPlaylistField.DiscNumber), RuleOperator.NotEquals, "99")]
+    public async Task ApplyFilter_MusicFieldNegativeOperator_ShouldNeverMatchMoviesOrSeries(
+        string field, RuleOperator op, string value)
+    {
+        var music = await AddMusicAsync();
+        var filter = Rule(field, op, value);
+
+        var ids = await ApplyAndGetIdsAsync(filter, userId: _userA);
+
+        ids.Should().Contain(music.Track.Id);
+        ids.Should().NotContain([_inception.Id, _forrestGump.Id, _titanic.Id, _breakingBadPilot.Id]);
+    }
+
     [Test]
     public async Task ApplyFilter_RatingGreaterThanOrEqual_ShouldScopeToCurrentUser()
     {
@@ -664,6 +708,36 @@ public class MediaRuleEvaluatorTests
         _context.Persons.AddRange(diCaprio, hanks, cranston);
         _context.Medias.AddRange(_inception, _forrestGump, _titanic, serie, season, _breakingBadPilot);
         _context.SaveChanges();
+    }
+
+    private async Task<(MusicArtist Artist, MusicAlbum Album, MusicTrack Track)> AddMusicAsync()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var artist = new MusicArtist { Id = Guid.NewGuid(), Title = "Daft Punk", Created = now, LastModified = now };
+        var album = new MusicAlbum
+        {
+            Id = Guid.NewGuid(),
+            Title = "Discovery",
+            ArtistId = artist.Id,
+            Artist = artist,
+            Created = now,
+            LastModified = now
+        };
+        var track = new MusicTrack
+        {
+            Id = Guid.NewGuid(),
+            Title = "One More Time",
+            AlbumId = album.Id,
+            Album = album,
+            Created = now,
+            LastModified = now
+        };
+        artist.Albums.Add(album);
+        album.Tracks.Add(track);
+
+        _context.Medias.AddRange(artist, album, track);
+        await _context.SaveChangesAsync();
+        return (artist, album, track);
     }
 
     private static Movie CreateMovie(string title, string language)

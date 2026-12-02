@@ -144,6 +144,49 @@ public class ContentRestrictionEvaluatorTests
         result.Select(m => m.Title).Should().BeEquivalentTo("Bare Show", "Tagged Season");
     }
 
+    [TestCase("ContentRating", RuleOperator.IsEmpty, null)]
+    [TestCase("ContentRating", RuleOperator.NotEquals, "10")]
+    [TestCase("ContentRating", RuleOperator.NotContains, "10")]
+    [TestCase("Studio", RuleOperator.IsEmpty, null)]
+    [TestCase("Studio", RuleOperator.NotEquals, "HBO")]
+    [TestCase("Studio", RuleOperator.NotContains, "HBO")]
+    public void ApplyRestriction_ShouldKeepMusic_WhenMovieAndSerieOnlyRuleMatchesUntaggedMedia(
+        string field, RuleOperator op, string? value)
+    {
+        var artist = new MusicArtist { Id = Guid.NewGuid(), Title = "Artist" };
+        var album = new MusicAlbum { Id = Guid.NewGuid(), Title = "Album" };
+        var track = new MusicTrack { Id = Guid.NewGuid(), Title = "Track" };
+        var unratedMovie = new Movie { Id = Guid.NewGuid(), Title = "Unrated Movie" };
+        var medias = new List<BaseMedia> { artist, album, track, unratedMovie };
+        var profile = ContentRatingProfile(RuleMatchCondition.Any, [new ConditionRuleItem
+        {
+            Field = field,
+            Operator = op,
+            Value = value
+        }]);
+
+        var result = ContentRestrictionEvaluator.ApplyRestriction(medias.AsQueryable(), profile).ToList();
+
+        result.Select(m => m.Title).Should().BeEquivalentTo("Artist", "Album", "Track");
+    }
+
+    [TestCase(RuleOperator.IsEmpty, null)]
+    [TestCase(RuleOperator.NotEquals, "HBO")]
+    public void ApplyRestriction_ShouldOnlyHideSeries_WhenNetworkRuleMatchesUntaggedMedia(RuleOperator op, string? value)
+    {
+        var serie = new Serie { Id = Guid.NewGuid(), Title = "Show" };
+        var season = new SerieSeason { Id = Guid.NewGuid(), Title = "Season", Serie = serie, SerieId = serie.Id };
+        var episode = new SerieEpisode { Id = Guid.NewGuid(), Title = "Episode", Serie = serie, SerieId = serie.Id };
+        var movie = new Movie { Id = Guid.NewGuid(), Title = "Movie" };
+        var track = new MusicTrack { Id = Guid.NewGuid(), Title = "Track" };
+        var medias = new List<BaseMedia> { serie, season, episode, movie, track };
+        var profile = TagProfile("Network", op, value);
+
+        var result = ContentRestrictionEvaluator.ApplyRestriction(medias.AsQueryable(), profile).ToList();
+
+        result.Select(m => m.Title).Should().BeEquivalentTo("Movie", "Track");
+    }
+
     [TestCase("Network", MetadataTagKind.Network)]
     [TestCase("Studio", MetadataTagKind.Studio)]
     public void ApplyRestriction_ShouldInheritSerieOwnedTag_WhenMediaIsSeasonOrEpisode(string field, MetadataTagKind kind)
@@ -226,7 +269,7 @@ public class ContentRestrictionEvaluatorTests
         Value = value
     };
 
-    private static ContentRestrictionProfile TagProfile(string field, RuleOperator op, string value) =>
+    private static ContentRestrictionProfile TagProfile(string field, RuleOperator op, string? value) =>
         new()
         {
             Name = field,
