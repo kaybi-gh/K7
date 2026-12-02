@@ -9,6 +9,7 @@ using K7.Server.Infrastructure.Database.Context.Data;
 using K7.Shared.Dtos;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using NSubstitute;
 
 namespace K7.Server.Application.UnitTests.Features.MusicSessions;
@@ -76,5 +77,83 @@ public class UpsertDeviceMusicSessionTests
 
         await act.Should().ThrowAsync<ForbiddenAccessException>();
         _context.DeviceMusicSessions.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Handle_ShouldUpdateExistingSession_WhenConcurrentUpsertInsertedFirst()
+    {
+        var userId = Guid.NewGuid();
+        var deviceId = Guid.NewGuid();
+        var winnerId = Guid.NewGuid();
+
+        var user = new User { Id = userId, IdentityUserId = "user", DisplayName = "User" };
+        _context.Users.Add(user);
+        _context.Devices.Add(new Device
+        {
+            Id = deviceId,
+            ClientType = ClientType.Web,
+            DeviceName = "Phone",
+            Users = [user]
+        });
+        await _context.SaveChangesAsync();
+
+        _currentUser.Id.Returns(userId);
+
+        // The competing request inserts its row after the handler looked for one and before the
+        // handler saves, which is the window two simultaneous snapshots fall into.
+        var interceptor = new CompetingInsertInterceptor(_connection, winnerId, userId, deviceId);
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlite(_connection)
+            .AddInterceptors(interceptor)
+            .Options;
+        await using var racingContext = new ApplicationDbContext(options);
+        var handler = new UpsertDeviceMusicSessionCommandHandler(racingContext, _currentUser);
+
+        await handler.Handle(
+            new UpsertDeviceMusicSessionCommand(new UpsertMusicSessionRequest
+            {
+                DeviceId = deviceId,
+                Snapshot = new MusicSessionSnapshotDto { PositionSeconds = 42 }
+            }),
+            CancellationToken.None);
+
+        var sessions = await _context.DeviceMusicSessions.AsNoTracking().ToListAsync();
+        sessions.Should().ContainSingle();
+        sessions[0].Id.Should().Be(winnerId);
+        sessions[0].PositionSeconds.Should().Be(42);
+    }
+
+    private sealed class CompetingInsertInterceptor(
+        SqliteConnection connection,
+        Guid sessionId,
+        Guid userId,
+        Guid deviceId) : SaveChangesInterceptor
+    {
+        private bool _inserted;
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (_inserted)
+                return result;
+
+            _inserted = true;
+
+            var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+                .UseSqlite(connection)
+                .Options;
+            await using var competitor = new ApplicationDbContext(options);
+            competitor.DeviceMusicSessions.Add(new DeviceMusicSession
+            {
+                Id = sessionId,
+                UserId = userId,
+                DeviceId = deviceId
+            });
+            await competitor.SaveChangesAsync(cancellationToken);
+
+            return result;
+        }
     }
 }

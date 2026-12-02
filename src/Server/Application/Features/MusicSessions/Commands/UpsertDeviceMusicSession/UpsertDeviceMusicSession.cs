@@ -41,20 +41,42 @@ public class UpsertDeviceMusicSessionCommandHandler(
             return;
         }
 
-        if (session is null)
+        if (session is not null)
         {
-            session = new DeviceMusicSession
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                DeviceId = deviceId,
-                SharedProfileId = sharedProfileId
-            };
-            context.DeviceMusicSessions.Add(session);
+            DeviceMusicSessionMapper.Apply(session, request.Request.Snapshot, now);
+            await context.SaveChangesAsync(cancellationToken);
+            return;
         }
 
+        session = new DeviceMusicSession
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            DeviceId = deviceId,
+            SharedProfileId = sharedProfileId
+        };
+        context.DeviceMusicSessions.Add(session);
         DeviceMusicSessionMapper.Apply(session, request.Request.Snapshot, now);
-        await context.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // A client that starts a new queue sends several snapshots at once. When no row exists
+            // yet, they all miss the lookup and all insert, and the unique index on
+            // (UserId, DeviceId, SharedProfileId) rejects every one but the first. Losing that
+            // race is normal: drop the pending insert and write onto the winner's row.
+            context.DeviceMusicSessions.Remove(session);
+
+            var winner = await FindAsync(userId, deviceId, sharedProfileId, cancellationToken);
+            if (winner is null)
+                throw;
+
+            DeviceMusicSessionMapper.Apply(winner, request.Request.Snapshot, now);
+            await context.SaveChangesAsync(cancellationToken);
+        }
     }
 
     private Task<DeviceMusicSession?> FindAsync(
