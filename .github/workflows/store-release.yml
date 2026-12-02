@@ -1,0 +1,523 @@
+name: Store release
+
+on:
+  # Stores are fed only once the release is published: drafts get re-tagged and their
+  # assets rebuilt (client-release), a published release is immutable.
+  release:
+    types: [published]
+  # Replay a failed submission, for one store or both.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Published release tag to send to the stores (e.g. v1.2.3 or 1.2.3)'
+        required: true
+        type: string
+      store:
+        description: 'Store to submit to'
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - google-play
+          - amazon
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  MAUI_PROJECT: src/Clients/MAUI/K7.Clients.MAUI.csproj
+  ANDROID_PACKAGE: com.k7.maui
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      version: ${{ steps.resolve.outputs.version }}
+      release_url: ${{ steps.resolve.outputs.release_url }}
+      google: ${{ steps.resolve.outputs.google }}
+      amazon: ${{ steps.resolve.outputs.amazon }}
+    steps:
+      - name: Resolve release and target stores
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          RAW_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          STORE: ${{ inputs.store || 'all' }}
+          HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          HAS_GOOGLE: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON != '' }}
+          HAS_AMAZON: ${{ secrets.AMAZON_APPSTORE_CLIENT_ID != '' && secrets.AMAZON_APPSTORE_CLIENT_SECRET != '' && secrets.AMAZON_APPSTORE_APP_ID != '' }}
+          # Repository variables: set one to "false" to stop the automatic submission to
+          # that store on publish. Unset means enabled. A manual run ignores them.
+          AUTO_GOOGLE: ${{ vars.STORE_RELEASE_GOOGLE_PLAY }}
+          AUTO_AMAZON: ${{ vars.STORE_RELEASE_AMAZON }}
+        run: |
+          set -euo pipefail
+          TAG="${RAW_TAG#refs/tags/}"
+          if [[ "${TAG}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-].*)?$ ]]; then
+            TAG="v${TAG}"
+          fi
+          if [ -z "${TAG}" ]; then
+            echo "::error::No release tag given."
+            exit 1
+          fi
+
+          if ! release="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json isDraft,isPrerelease,url)"; then
+            echo "::error::No GitHub release found for tag ${TAG}."
+            exit 1
+          fi
+          if [ "$(jq -r .isDraft <<< "${release}")" = "true" ]; then
+            echo "::error::Release ${TAG} is still a draft. Stores only receive published releases."
+            exit 1
+          fi
+
+          google=false
+          amazon=false
+          # A prerelease shares its versionCode with the final release (the -rc label is
+          # dropped), so sending it would burn the versionCode of the real one.
+          if [ "$(jq -r .isPrerelease <<< "${release}")" = "true" ]; then
+            if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+              echo "::error::Release ${TAG} is a prerelease. Prereleases are not sent to the stores."
+              exit 1
+            fi
+            echo "::notice::Release ${TAG} is a prerelease: nothing is sent to the stores."
+          else
+            # Explicitly asking for a store that is not configured is an error. On the
+            # release event (or "all") an unconfigured store is skipped, so the workflow
+            # stays green until the store accounts exist.
+            decide() {
+              local name="$1" configured="$2" auto="$3"
+              if [ "${STORE}" != "all" ] && [ "${STORE}" != "${name}" ]; then
+                echo false
+                return
+              fi
+              if [ "${EVENT_NAME}" = "release" ] && [ "${auto,,}" = "false" ]; then
+                echo "::notice::${name} skipped: automatic submission is turned off by its repository variable." >&2
+                echo false
+                return
+              fi
+              if [ "${configured}" = "true" ] && [ "${HAS_KEYSTORE}" = "true" ]; then
+                echo true
+                return
+              fi
+              if [ "${STORE}" = "${name}" ]; then
+                echo "::error::${name} was requested but its secrets (or ANDROID_KEYSTORE_*) are missing. See docs/dev/releasing.md." >&2
+                exit 1
+              fi
+              echo "::notice::${name} skipped: its secrets (or ANDROID_KEYSTORE_*) are not configured." >&2
+              echo false
+            }
+            google="$(decide google-play "${HAS_GOOGLE}" "${AUTO_GOOGLE}")"
+            amazon="$(decide amazon "${HAS_AMAZON}" "${AUTO_AMAZON}")"
+          fi
+
+          {
+            echo "tag=${TAG}"
+            echo "version=${TAG#v}"
+            echo "release_url=$(jq -r .url <<< "${release}")"
+            echo "google=${google}"
+            echo "amazon=${amazon}"
+          } >> "${GITHUB_OUTPUT}"
+          echo "Resolved ${TAG} (google-play=${google}, amazon=${amazon})"
+
+  # Google Play only takes app bundles. The AAB is built here from the published tag and is
+  # never attached to the GitHub release: it only lives as a short-lived workflow artifact,
+  # kept as a fallback for a manual upload in the Play Console.
+  # Windows runner for the same reason as client-release (NU1102 on Linux).
+  build-aab:
+    needs: resolve
+    if: needs.resolve.outputs.google == 'true'
+    runs-on: windows-latest
+    outputs:
+      version_code: ${{ steps.code.outputs.version_code }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          global-json-file: global.json
+
+      - name: Setup Java
+        uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Same pin as client-release: --skip-manifest-update asks for an unpublished Mono pack.
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android --version $(dotnet --version)
+
+      # wwwroot/dist is gitignored; restore before publish so static web assets include Embla/video.js/etc.
+      - name: Restore LibMan libraries
+        working-directory: src/Clients/Shared/UI
+        run: |
+          dotnet tool restore
+          dotnet tool run libman -- restore
+
+      # No ephemeral fallback here: a store upload must carry the long-lived key.
+      - name: Prepare Android signing keystore
+        id: keystore
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is missing; refusing to build a store bundle with a throwaway key."
+            exit 1
+          fi
+          store="${{ runner.temp }}/k7-release.keystore"
+          echo "${ANDROID_KEYSTORE_BASE64}" | base64 -d > "${store}"
+          echo "path=${store}" >> "${GITHUB_OUTPUT}"
+
+      # Single source of truth for the versionCode: the csproj formula, evaluated for the
+      # tag version. The upload job checks the store against this value.
+      - name: Read versionCode
+        id: code
+        shell: bash
+        env:
+          VERSION: ${{ needs.resolve.outputs.version }}
+        run: |
+          set -euo pipefail
+          code="$(dotnet msbuild "${MAUI_PROJECT}" \
+            -getProperty:ApplicationVersion \
+            -p:TargetFramework=net11.0-android \
+            -p:Configuration=Release \
+            -p:K7PublishPlatform=android \
+            -p:Version="${VERSION}" | tr -d '[:space:]')"
+          if ! [[ "${code}" =~ ^[0-9]+$ ]]; then
+            echo "::error::Could not read ApplicationVersion from the project (got '${code}')."
+            exit 1
+          fi
+          echo "version_code=${code}" >> "${GITHUB_OUTPUT}"
+          echo "versionCode ${code} for ${VERSION}"
+
+      - name: Publish Android App Bundle
+        shell: bash
+        env:
+          VERSION: ${{ needs.resolve.outputs.version }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Same switches as the release APK (client-release), plus the bundle format.
+          dotnet publish "${MAUI_PROJECT}" \
+            -f net11.0-android \
+            -c Release \
+            -p:K7PublishPlatform=android \
+            -p:Version="${VERSION}" \
+            -p:AndroidPackageFormat=aab \
+            -p:AndroidKeyStore=true \
+            -p:AndroidSigningKeyStore="${{ steps.keystore.outputs.path }}" \
+            -p:AndroidSigningStorePass="${STORE_PASS}" \
+            -p:AndroidSigningKeyAlias="${KEY_ALIAS}" \
+            -p:AndroidSigningKeyPass="${KEY_PASS}" \
+            -o "${{ runner.temp }}/android-publish"
+
+      - name: Stage AAB
+        id: aab
+        shell: bash
+        env:
+          VERSION: ${{ needs.resolve.outputs.version }}
+        run: |
+          set -euo pipefail
+          aab=$(find "${{ runner.temp }}/android-publish" -type f -name '*-Signed.aab' | head -n 1)
+          if [ -z "${aab}" ]; then
+            echo "::error::No signed AAB produced under android-publish"
+            find "${{ runner.temp }}/android-publish" -type f | head -n 50
+            exit 1
+          fi
+          out="${{ runner.temp }}/K7-${VERSION}-android.aab"
+          cp "${aab}" "${out}"
+          echo "path=${out}" >> "${GITHUB_OUTPUT}"
+          echo "Staged $(basename "${out}") from ${aab}"
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android-aab
+          path: ${{ steps.aab.outputs.path }}
+          if-no-files-found: error
+          retention-days: 14
+
+  # Google Play Developer API (edits). Straight to the production track at 100%.
+  # Safe to replay: a versionCode Google already holds is not uploaded again, it is only
+  # put on the track; a version that is already live on production is left alone.
+  google-play:
+    needs: [resolve, build-aab]
+    if: needs.resolve.outputs.google == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download AAB artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: android-aab
+          path: ${{ runner.temp }}/aab
+
+      - name: Submit to Google Play
+        env:
+          SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          VERSION_CODE: ${{ needs.build-aab.outputs.version_code }}
+          RELEASE_URL: ${{ needs.resolve.outputs.release_url }}
+        run: |
+          set -euo pipefail
+          aab="${RUNNER_TEMP}/aab/K7-${VERSION}-android.aab"
+          test -f "${aab}"
+          api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${ANDROID_PACKAGE}"
+          upload_api="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/${ANDROID_PACKAGE}"
+          resp="${RUNNER_TEMP}/play-response.json"
+          status=000
+
+          # OAuth 2 service-account flow: self-signed RS256 JWT exchanged for an access token.
+          key="${RUNNER_TEMP}/play-key.pem"
+          trap 'rm -f "${key}"' EXIT
+          jq -r .private_key <<< "${SERVICE_ACCOUNT_JSON}" > "${key}"
+          email="$(jq -r .client_email <<< "${SERVICE_ACCOUNT_JSON}")"
+          b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+          now="$(date +%s)"
+          header="$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)"
+          claims="$(jq -cn --arg iss "${email}" --argjson iat "${now}" --argjson exp "$((now + 3000))" \
+            '{iss: $iss, scope: "https://www.googleapis.com/auth/androidpublisher", aud: "https://oauth2.googleapis.com/token", iat: $iat, exp: $exp}' | b64url)"
+          signature="$(printf '%s.%s' "${header}" "${claims}" | openssl dgst -sha256 -sign "${key}" -binary | b64url)"
+          token="$(curl -fsS -X POST https://oauth2.googleapis.com/token \
+            --data-urlencode 'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer' \
+            --data-urlencode "assertion=${header}.${claims}.${signature}" | jq -r .access_token)"
+          if [ -z "${token}" ] || [ "${token}" = "null" ]; then
+            echo "::error::Google did not return an access token for the service account."
+            exit 1
+          fi
+          echo "::add-mask::${token}"
+
+          # call METHOD URL [curl args...]: body lands in ${resp}, HTTP code in ${status}.
+          call() {
+            local method="$1" url="$2"
+            shift 2
+            status="$(curl -sS -o "${resp}" -w '%{http_code}' -X "${method}" \
+              -H "Authorization: Bearer ${token}" "$@" "${url}")"
+          }
+          ok() { [[ "${status}" =~ ^2 ]]; }
+          fail() {
+            echo "::error::$1 (HTTP ${status})"
+            cat "${resp}" || true
+            exit 1
+          }
+
+          call POST "${api}/edits" -d ''
+          ok || fail "Could not open a Google Play edit"
+          edit="$(jq -r .id "${resp}")"
+
+          call GET "${api}/edits/${edit}/tracks/production"
+          if ok && jq -e --arg code "${VERSION_CODE}" \
+            'any(.releases[]?; .status == "completed" and ((.versionCodes // []) | index($code) != null))' "${resp}" > /dev/null; then
+            echo "::notice::versionCode ${VERSION_CODE} is already live on the production track. Nothing to do."
+            call DELETE "${api}/edits/${edit}"
+            exit 0
+          fi
+
+          call GET "${api}/edits/${edit}/bundles"
+          ok || fail "Could not list the bundles known to Google Play"
+          if jq -e --argjson code "${VERSION_CODE}" 'any(.bundles[]?; .versionCode == $code)' "${resp}" > /dev/null; then
+            echo "::notice::versionCode ${VERSION_CODE} was already uploaded; skipping the upload."
+          else
+            call POST "${upload_api}/edits/${edit}/bundles?uploadType=media" \
+              -H 'Content-Type: application/octet-stream' \
+              --data-binary "@${aab}" --max-time 1800
+            if ok; then
+              uploaded="$(jq -r .versionCode "${resp}")"
+              if [ "${uploaded}" != "${VERSION_CODE}" ]; then
+                fail "Google Play read versionCode ${uploaded} from the bundle, expected ${VERSION_CODE}"
+              fi
+              echo "Uploaded $(basename "${aab}") (versionCode ${uploaded})"
+            elif grep -qi 'already been used' "${resp}"; then
+              echo "::warning::Google Play reports versionCode ${VERSION_CODE} as already used; continuing with the existing bundle."
+            else
+              fail "Bundle upload failed"
+            fi
+          fi
+
+          # Release notes are the GitHub release URL only, in every language of the listing.
+          call GET "${api}/edits/${edit}/listings"
+          ok || fail "Could not read the store listings"
+          notes="$(jq -c --arg url "${RELEASE_URL}" '[.listings[]?.language | {language: ., text: $url}]' "${resp}")"
+          if [ "${notes}" = "[]" ]; then
+            notes="$(jq -cn --arg url "${RELEASE_URL}" '[{language: "en-US", text: $url}]')"
+          fi
+
+          body="$(jq -cn --arg name "${VERSION}" --arg code "${VERSION_CODE}" --argjson notes "${notes}" \
+            '{track: "production", releases: [{name: $name, versionCodes: [$code], status: "completed", releaseNotes: $notes}]}')"
+          call PUT "${api}/edits/${edit}/tracks/production" -H 'Content-Type: application/json' -d "${body}"
+          ok || fail "Could not put versionCode ${VERSION_CODE} on the production track"
+
+          call POST "${api}/edits/${edit}:commit" -d ''
+          if ! ok && grep -q 'changesNotSentForReview' "${resp}"; then
+            # Google refuses to send some changes for review on its own (app with a rejected
+            # or pending change): commit anyway, the maintainer sends it from the console.
+            call POST "${api}/edits/${edit}:commit?changesNotSentForReview=true" -d ''
+            ok && echo "::warning::Committed, but Google Play did not send the change for review. Open the Play Console (Publishing overview) and send it."
+          fi
+          ok || fail "Could not commit the Google Play edit"
+          echo "::notice::K7 ${VERSION} (versionCode ${VERSION_CODE}) submitted to the Google Play production track."
+
+  # Amazon Appstore App Submission API (v1). Sends the APK of the published GitHub release,
+  # byte for byte, then submits the edit for review.
+  # Safe to replay: an edit left open by a failed run is reused (Amazon allows one open
+  # edit per app), and a version that is already live is left alone.
+  amazon:
+    needs: resolve
+    if: needs.resolve.outputs.amazon == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh release download "${TAG}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --pattern "K7-${VERSION}-android.apk" \
+            --dir "${RUNNER_TEMP}/apk"
+
+      - name: Submit to Amazon Appstore
+        env:
+          CLIENT_ID: ${{ secrets.AMAZON_APPSTORE_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.AMAZON_APPSTORE_CLIENT_SECRET }}
+          APP_ID: ${{ secrets.AMAZON_APPSTORE_APP_ID }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          RELEASE_URL: ${{ needs.resolve.outputs.release_url }}
+        run: |
+          set -euo pipefail
+          apk="${RUNNER_TEMP}/apk/K7-${VERSION}-android.apk"
+          test -f "${apk}"
+          api="https://developer.amazon.com/api/appstore/v1/applications/${APP_ID}"
+          resp="${RUNNER_TEMP}/amazon-response.json"
+          headers="${RUNNER_TEMP}/amazon-headers.txt"
+          status=000
+
+          # The plain upload endpoints stop at 300 MB (larger files need the large-APK flow).
+          if [ "$(stat -c %s "${apk}")" -gt $((300 * 1024 * 1024)) ]; then
+            echo "::error::APK is larger than 300 MB; the Amazon large-APK upload flow is not implemented."
+            exit 1
+          fi
+
+          # versionCode and package of the release APK, read from the APK itself.
+          aapt2="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name aapt2 -type f 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "${aapt2}" ]; then
+            echo "::error::aapt2 not found on the runner; cannot read the APK versionCode."
+            exit 1
+          fi
+          badging="$("${aapt2}" dump badging "${apk}" | head -n 1)"
+          package="$(sed -n "s/.*name='\([^']*\)'.*/\1/p" <<< "${badging}")"
+          version_code="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "${badging}")"
+          if [ "${package}" != "${ANDROID_PACKAGE}" ] || [ -z "${version_code}" ]; then
+            echo "::error::Unexpected APK identity: package '${package}', versionCode '${version_code}'."
+            exit 1
+          fi
+          echo "Release APK: ${package} versionCode ${version_code}"
+
+          token="$(curl -fsS -X POST https://api.amazon.com/auth/o2/token \
+            --data-urlencode 'grant_type=client_credentials' \
+            --data-urlencode "client_id=${CLIENT_ID}" \
+            --data-urlencode "client_secret=${CLIENT_SECRET}" \
+            --data-urlencode 'scope=appstore::apps:readwrite' | jq -r .access_token)"
+          if [ -z "${token}" ] || [ "${token}" = "null" ]; then
+            echo "::error::Amazon did not return an access token for the security profile."
+            exit 1
+          fi
+          echo "::add-mask::${token}"
+
+          # call METHOD PATH [curl args...]: body in ${resp}, headers in ${headers}, code in ${status}.
+          call() {
+            local method="$1" path="$2"
+            shift 2
+            : > "${resp}"
+            status="$(curl -sS -D "${headers}" -o "${resp}" -w '%{http_code}' -X "${method}" \
+              -H "Authorization: Bearer ${token}" "$@" "${api}${path}")"
+          }
+          ok() { [[ "${status}" =~ ^2 ]]; }
+          fail() {
+            echo "::error::$1 (HTTP ${status})"
+            cat "${resp}" || true
+            exit 1
+          }
+          # Every write needs the ETag of the resource it changes (If-Match).
+          etag() { tr -d '\r' < "${headers}" | awk 'tolower($1) == "etag:" { print $2 }' | tail -n 1; }
+
+          # One open edit per app: reuse the one a failed run (or the console) left behind.
+          reused=false
+          call GET "/edits"
+          ok || fail "Could not query the open edit"
+          edit="$(jq -r '.id // empty' "${resp}" 2>/dev/null || true)"
+          if [ -n "${edit}" ]; then
+            reused=true
+            echo "::warning::Reusing open edit ${edit} (status $(jq -r '.status // "unknown"' "${resp}")). Changes made to it in the console are submitted with this run."
+          else
+            call POST "/edits" -d ''
+            ok || fail "Could not create an edit (HTTP 412 usually means a version is still in review)"
+            edit="$(jq -r .id "${resp}")"
+          fi
+
+          call GET "/edits/${edit}/apks"
+          ok || fail "Could not list the APKs of the edit"
+          count="$(jq 'length' "${resp}")"
+          if jq -e --argjson code "${version_code}" 'any(.[]; .versionCode == $code)' "${resp}" > /dev/null; then
+            if [ "${reused}" = "false" ]; then
+              # A new edit is a copy of the live app: this version is already published.
+              echo "::notice::versionCode ${version_code} is already live on the Amazon Appstore. Nothing to do."
+              call GET "/edits/${edit}"
+              call DELETE "/edits/${edit}" -H "If-Match: $(etag)"
+              exit 0
+            fi
+            echo "::notice::versionCode ${version_code} is already in the open edit; skipping the upload."
+          elif [ "${count}" = "0" ]; then
+            call POST "/edits/${edit}/apks/upload" \
+              -H 'Content-Type: application/octet-stream' \
+              -H "fileName: $(basename "${apk}")" \
+              --data-binary "@${apk}" --max-time 1800
+            ok || fail "APK upload failed"
+          elif [ "${count}" = "1" ]; then
+            # Replace keeps the device targeting of the previous APK.
+            apk_id="$(jq -r '.[0].id' "${resp}")"
+            call GET "/edits/${edit}/apks/${apk_id}"
+            ok || fail "Could not read APK ${apk_id}"
+            call PUT "/edits/${edit}/apks/${apk_id}/replace" \
+              -H 'Content-Type: application/octet-stream' \
+              -H "If-Match: $(etag)" \
+              -H "fileName: $(basename "${apk}")" \
+              --data-binary "@${apk}" --max-time 1800
+            ok || fail "APK replace failed"
+          else
+            fail "The edit holds ${count} APKs; this workflow only handles a single-APK app"
+          fi
+
+          # Release notes are the GitHub release URL only, in every language of the listing.
+          call GET "/edits/${edit}/listings"
+          ok || fail "Could not read the store listings"
+          for language in $(jq -r '.listings // {} | keys[]' "${resp}"); do
+            call GET "/edits/${edit}/listings/${language}"
+            ok || fail "Could not read the ${language} listing"
+            listing="$(jq -c --arg url "${RELEASE_URL}" '.recentChanges = $url' "${resp}")"
+            call PUT "/edits/${edit}/listings/${language}" \
+              -H 'Content-Type: application/json' \
+              -H "If-Match: $(etag)" \
+              -d "${listing}"
+            ok || fail "Could not update the ${language} listing"
+          done
+
+          call GET "/edits/${edit}"
+          ok || fail "Could not read the edit before commit"
+          call POST "/edits/${edit}/commit" -H "If-Match: $(etag)" -d ''
+          ok || fail "Could not commit the edit (HTTP 403 lists the validation errors)"
+          echo "::notice::K7 ${VERSION} (versionCode ${version_code}) submitted to the Amazon Appstore for review."

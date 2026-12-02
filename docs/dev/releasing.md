@@ -10,7 +10,7 @@
    - `K7-{version}-win-x64.zip` - self-contained unpackaged Windows. Extract the whole folder and run `K7.exe` (needs matching `K7.pri` sidecars, not a single-file exe). Requires WebView2 Runtime and a recent Windows App Runtime on the machine.
    - `K7-{version}-ios-sideload.ipa` - ad-hoc-signed iOS client for AltStore / SideStore / Sideloadly, plus AltStore source `apps.json`
    - `K7-{version}-linux-x64.flatpak` - Flatpak bundle (`flatpak install --user ./K7-...-linux-x64.flatpak`), the only Linux package. GNOME Platform 49 provides GTK4 / WebKitGTK / GStreamer, libvlc 4 is inside the app (see [Linux libvlc bundle](#linux-libvlc-bundle)). Installs the desktop entry and the `k7://` scheme handler. See [Linux Flatpak](#linux-flatpak).
-5. Maintainers **publish the draft** (human / non-`GITHUB_TOKEN`). That triggers **sync-version** and **docker-release**.
+5. Maintainers **publish the draft** (human / non-`GITHUB_TOKEN`). That triggers **sync-version**, **docker-release** and **store-release** (see [Store submission](#store-submission)).
 6. **sync-version** rewrites `<Version>` in `Directory.Build.props` to match the tag and commits `chore: sync version to ...`.
 7. **docker-release** builds and pushes `ghcr.io/kaybi-gh/k7` and `ghcr.io/kaybi-gh/k7-import` with semver tags and `latest`, passing `APP_VERSION` as a Docker build-arg.
 
@@ -124,6 +124,58 @@ Prefer repository secrets so APK updates keep a stable signature:
 | `RENOVATE_TOKEN` | Dependency update bot (see [Developing - Dependency updates](developing.md#dependency-updates)) |
 
 If secrets are missing, CI generates an ephemeral keystore (sideload only; signature changes each run).
+
+### Store submission
+
+**store-release** (`.github/workflows/store-release.yml`) sends the Android client to Google Play and the Amazon Appstore. It runs when a release is **published**, never on a draft: a draft can still be re-tagged and its assets rebuilt, a published release is immutable. Prereleases are skipped, because `1.18.0-rc1` and `1.18.0` share one `versionCode`.
+
+| Store | What is sent | Result |
+|---|---|---|
+| Google Play | An AAB built from the published tag (Play does not take APKs). It is not attached to the GitHub release; it is kept 14 days as the `android-aab` workflow artifact. | Production track, 100% rollout |
+| Amazon Appstore | The `K7-{version}-android.apk` asset of the published release, unchanged | Edit committed, submitted for review |
+
+Release notes on both stores are the GitHub release URL, in every language of the store listing.
+
+Secrets, on top of the `ANDROID_KEYSTORE_*` ones (required here, there is no ephemeral keystore fallback):
+
+| Secret | Purpose |
+|---|---|
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | JSON key of a Google Cloud service account invited in the Play Console with the release permission on the app |
+| `AMAZON_APPSTORE_CLIENT_ID` | Client ID of the security profile attached to the App Submission API |
+| `AMAZON_APPSTORE_CLIENT_SECRET` | Client secret of that security profile |
+| `AMAZON_APPSTORE_APP_ID` | App ID shown in the Amazon Developer Console |
+
+On a published release, a store whose secrets are missing is skipped with a notice, so the workflow stays green until the store accounts exist.
+
+To stop the automatic submission to one store, set its repository variable to `false` (Settings -> Secrets and variables -> Actions -> Variables). Unset or any other value means enabled. A manual run ignores the variables, so a disabled store can still be fed on demand.
+
+| Variable | Store |
+|---|---|
+| `STORE_RELEASE_GOOGLE_PLAY` | Google Play |
+| `STORE_RELEASE_AMAZON` | Amazon Appstore |
+
+```bash
+gh variable set STORE_RELEASE_AMAZON --body false   # off
+gh variable delete STORE_RELEASE_AMAZON             # back on
+```
+
+One-time setup, by hand:
+
+- Create the app in each console (listing, screenshots, content declarations) and upload a first binary there. The APIs only update an existing app.
+- Google Play: when enrolling in Play App Signing, provide the existing keystore as the app signing key. With a Google-generated key the Play build and the GitHub APK carry different signatures and cannot update each other.
+- The package name `com.k7.maui` is permanent once the app exists on a store.
+
+Replay a failed submission with the published tag, for one store or both:
+
+```bash
+gh workflow run store-release.yml -f tag=vX.Y.Z -f store=google-play   # or amazon, or all
+```
+
+Replays are safe:
+
+- Google Play: a `versionCode` Google already received is not uploaded again, it is only put on the production track. A version already live is left alone. If the upload itself keeps failing, download the `android-aab` artifact and upload it in the Play Console.
+- Amazon: only one edit can be open per app, so an edit left by a failed run is reused. Changes made to that edit in the console are submitted with it. A version already live is left alone. HTTP 412 on edit creation means a version is still in review.
+- A version rejected by store review cannot be replayed: a `versionCode` is consumed once a store has it, so cut a new patch release.
 
 ## Labels
 
