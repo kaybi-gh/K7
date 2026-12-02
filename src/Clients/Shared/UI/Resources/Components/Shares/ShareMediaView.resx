@@ -36,4 +36,9 @@
   <data name="TrackCount" xml:space="preserve"><value>{0} pistes</value></data>
   <data name="PlayAll" xml:space="preserve"><value>Tout lire</value></data>
   <data name="BackToShare" xml:space="preserve"><value>Retour au partage</value></data>
+  <data name="AlbumType" xml:space="preserve"><value>Album</value></data>
+  <data name="TrackType" xml:space="preserve"><value>Titre</value></data>
+  <data name="ArtistType" xml:space="preserve"><value>Artiste</value></data>
+  <data name="DiscHeader" xml:space="preserve"><value>Disque {0}</value></data>
+  <data name="About" xml:space="preserve"><value>À propos</value></data>
 </root>

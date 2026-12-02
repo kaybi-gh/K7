@@ -65,7 +65,7 @@ public partial class SharePage : IDisposable
     /// <summary>Back to the root of the share, when the visitor is deeper in it.</summary>
     private string? BackHref =>
         _session is { ShareId: { } shareId, RootMediaId: { } rootMediaId } && _media is not null && rootMediaId != _media.Id
-            ? SharePaths.Media(shareId, rootMediaId)
+            ? SharePaths.Media(shareId, rootMediaId, _token)
             : null;
 
     private string StateIcon => _state switch
@@ -118,15 +118,17 @@ public partial class SharePage : IDisposable
         _loaded = (ShareId, MediaId);
         _media = null;
         _state = ShareViewState.Loading;
+        _token = ReadTokenFromFragment();
 
         if (ShareId is { } shareId && MediaId is { } mediaId)
-            await LoadInsideShareAsync(shareId, mediaId);
+            await LoadInsideShareAsync(shareId, mediaId, reopenWithLink: true);
         else
             await OpenFromLinkAsync(password: null);
     }
 
     /// <summary>
-    /// The token sits in the URL fragment, which browsers never send to the server.
+    /// The token sits in the URL fragment, which browsers never send to the server. Pages
+    /// inside the share keep it, so their address is still a working link.
     /// </summary>
     private string ReadTokenFromFragment()
     {
@@ -136,7 +138,6 @@ public partial class SharePage : IDisposable
 
     private async Task OpenFromLinkAsync(string? password)
     {
-        _token = ReadTokenFromFragment();
         if (string.IsNullOrWhiteSpace(_token))
         {
             _state = ShareViewState.NotFound;
@@ -155,9 +156,20 @@ public partial class SharePage : IDisposable
             switch (result.Outcome)
             {
                 case OpenShareOutcome.Opened when result.ShareId is { } shareId && result.RootMediaId is { } rootMediaId:
-                    // Continue on the in-share address and replace this one: the link token
-                    // leaves the address bar and the browser history.
-                    NavigationManager.NavigateTo(SharePaths.Media(shareId, rootMediaId), replace: true);
+                    if (ShareId == shareId && MediaId is { } mediaId)
+                    {
+                        // Reopened from a page of the share: stay on it.
+                        _state = ShareViewState.Loading;
+                        await LoadInsideShareAsync(shareId, mediaId, reopenWithLink: false);
+                    }
+                    else
+                    {
+                        // Continue on the root of the share. The token stays in the fragment:
+                        // the address must still open the share from another browser, or
+                        // once this visitor session has ended.
+                        NavigationManager.NavigateTo(SharePaths.Media(shareId, rootMediaId, _token), replace: true);
+                    }
+
                     break;
                 case OpenShareOutcome.PasswordLocked:
                     _state = ShareViewState.TooManyAttempts;
@@ -186,14 +198,24 @@ public partial class SharePage : IDisposable
         }
     }
 
-    private async Task LoadInsideShareAsync(Guid shareId, Guid mediaId)
+    /// <summary>
+    /// A page inside the share only needs the visitor session. Without one (address opened in
+    /// another browser, session over, cookie gone) the token of the address opens the share
+    /// again. <paramref name="reopenWithLink"/> is false right after such an opening: a
+    /// browser that refuses the session cookie must not loop.
+    /// </summary>
+    private async Task LoadInsideShareAsync(Guid shareId, Guid mediaId, bool reopenWithLink)
     {
         try
         {
             _session = await PublicShare.GetSessionAsync(shareId);
             if (_session is null)
             {
-                _state = ShareViewState.SessionEnded;
+                if (reopenWithLink && !string.IsNullOrWhiteSpace(_token))
+                    await OpenFromLinkAsync(password: null);
+                else
+                    _state = ShareViewState.SessionEnded;
+
                 return;
             }
 

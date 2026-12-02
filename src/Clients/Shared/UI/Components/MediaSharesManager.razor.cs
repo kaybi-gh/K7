@@ -173,7 +173,7 @@ public partial class MediaSharesManager
             var link = await ShareService.RegenerateMediaShareLinkAsync(share.Id);
             var parameters = new K7DialogParameters
             {
-                [nameof(ShareLinkDialog.Link)] = ShareLinkBuilder.Build(ServerService, link.Token)
+                [nameof(ShareLinkDialog.Link)] = ShareLinkBuilder.Build(ServerService, share.Id, link.Token)
             };
             var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Medium, FullWidth = true, CloseOnEscapeKey = true };
             var dialog = await DialogService.ShowAsync<ShareLinkDialog>(share.MediaTitle, parameters, options);

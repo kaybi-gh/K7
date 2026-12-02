@@ -174,7 +174,7 @@ public partial class ShareMediaDialog
                 CloseWhenConsumed = CanCloseWhenConsumed && _closeWhenConsumed
             });
 
-            _createdLink = ShareLinkBuilder.Build(ServerService, link.Token);
+            _createdLink = ShareLinkBuilder.Build(ServerService, link.Id, link.Token);
         }
         catch (Exception)
         {

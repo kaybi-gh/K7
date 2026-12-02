@@ -79,6 +79,12 @@ public class GetMediaQueryHandler(
             .Include(x => (x as MusicAlbum)!.Artist)
             .Include(x => (x as MusicTrack)!.AudioAnalysis)
             .Include(x => (x as MusicTrack)!.Artist)
+            // MusicTrack: its cover, album title and fallback artist come from the album
+            .Include(x => (x as MusicTrack)!.Album)
+                .ThenInclude(a => a.Pictures)
+                    .ThenInclude(p => p.Variants)
+            .Include(x => (x as MusicTrack)!.Album)
+                .ThenInclude(a => a.Artist)
             // Serie: include seasons with their pictures and episode counts
             .Include(x => (x as Serie)!.Seasons)
                 .ThenInclude(s => s.Pictures)

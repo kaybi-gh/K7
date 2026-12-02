@@ -92,10 +92,12 @@ public class ShareMediaViewTests
         MediaDto media,
         OpenShareResultDto session,
         Action<ShareVideoPlayRequest>? onPlayVideo = null,
-        Action<ShareAudioPlayRequest>? onPlayAudio = null) =>
+        Action<ShareAudioPlayRequest>? onPlayAudio = null,
+        string? linkToken = null) =>
         ctx.Render<ShareMediaView>(parameters => parameters
             .Add(p => p.Media, media)
             .Add(p => p.Session, session)
+            .Add(p => p.LinkToken, linkToken)
             .Add(p => p.OnPlayVideo, EventCallback.Factory.Create<ShareVideoPlayRequest>(new object(), request => onPlayVideo?.Invoke(request)))
             .Add(p => p.OnPlayAudio, EventCallback.Factory.Create<ShareAudioPlayRequest>(new object(), request => onPlayAudio?.Invoke(request))));
 
@@ -215,5 +217,71 @@ public class ShareMediaViewTests
         // The series is context only: a share never links up to its parents.
         cut.Markup.Should().Contain("Dark");
         cut.Markup.Should().NotContain(serieId.ToString());
+    }
+
+    [Test]
+    public void Render_ShouldKeepTheLinkTokenInLinks_WhenShareWasOpenedFromALink()
+    {
+        using var ctx = CreateContext();
+        var episodeId = Guid.NewGuid();
+        var serieId = Guid.NewGuid();
+        var season = new SerieSeasonDto
+        {
+            Id = Guid.NewGuid(),
+            SerieId = serieId,
+            SeasonNumber = 1,
+            Episodes =
+            [
+                new LiteSerieEpisodeDto { Id = episodeId, Title = "Secrets", EpisodeNumber = 1, SeasonNumber = 1, SerieId = serieId }
+            ]
+        };
+
+        var cut = Render(ctx, season, Session(allowPlayback: true, allowDownload: false), linkToken: "link-token");
+
+        // The address of a page inside the share must still open it from another browser.
+        cut.Markup.Should().Contain($"/share/{ShareId}/m/{episodeId}#link-token");
+    }
+
+    [Test]
+    public void Render_ShouldUseTheMusicLayout_WhenMediaIsAnAlbum()
+    {
+        using var ctx = CreateContext();
+        var trackIds = new[] { Guid.NewGuid(), Guid.NewGuid() };
+
+        var cut = Render(ctx, Album(trackIds), Session(allowPlayback: true, allowDownload: true));
+
+        cut.FindAll(".share-music").Should().ContainSingle();
+        cut.FindAll(".media-hero").Should().BeEmpty();
+        cut.FindAll(".share-music__track").Should().HaveCount(2);
+        cut.Find(".share-music__title").TextContent.Should().Be("Discovery");
+        cut.Find(".share-music__artist").TextContent.Should().Be("Daft Punk");
+        // No cover: a placeholder, never a broken image.
+        cut.FindAll(".share-music__cover-placeholder").Should().ContainSingle();
+    }
+
+    [Test]
+    public void Render_ShouldUseTheMediaHero_WhenMediaIsAMovie()
+    {
+        using var ctx = CreateContext();
+
+        var cut = Render(ctx, Movie(Guid.NewGuid()), Session(allowPlayback: true, allowDownload: false));
+
+        cut.FindAll(".media-hero").Should().ContainSingle();
+        cut.FindAll(".share-music").Should().BeEmpty();
+    }
+
+    [Test]
+    public void Play_ShouldStartAtTheChosenTrack_WhenATrackRowIsPlayed()
+    {
+        using var ctx = CreateContext();
+        var trackIds = new[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
+        ShareAudioPlayRequest? asked = null;
+
+        var cut = Render(ctx, Album(trackIds), Session(allowPlayback: true, allowDownload: false), onPlayAudio: request => asked = request);
+        cut.FindAll(".share-music__track button")[1].Click();
+
+        asked.Should().NotBeNull();
+        asked!.StartIndex.Should().Be(1);
+        asked.Queue.Select(item => item.MediaId).Should().Equal(trackIds);
     }
 }

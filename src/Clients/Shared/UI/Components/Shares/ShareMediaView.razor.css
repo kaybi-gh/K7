@@ -56,14 +56,6 @@
     object-position: left center;
 }
 
-.share-view__cover {
-    width: min(240px, 60vw);
-    aspect-ratio: 1;
-    border-radius: var(--radius-lg);
-    object-fit: cover;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-}
-
 .share-view__copy {
     display: flex;
     flex-direction: column;
@@ -248,5 +240,252 @@
 
     .share-view__actions ::deep .share-view__play {
         flex: 1;
+    }
+}
+
+/* ---- Music: same layout as the album page (see MusicAlbumDetail.razor.css) ---- */
+
+.share-music {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.share-music__header {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-8);
+    row-gap: var(--space-4);
+    padding: calc(var(--space-3) + 40px) var(--space-10) var(--space-6);
+    flex-shrink: 0;
+}
+
+.share-music__cover {
+    width: 220px;
+    height: 220px;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    box-shadow: var(--media-artwork-shadow, 0 8px 24px rgba(0, 0, 0, 0.5));
+}
+
+.share-music__cover--round {
+    border-radius: 50%;
+}
+
+.share-music__cover ::deep .share-music__cover-img,
+.share-music__cover ::deep .k7-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.share-music__cover-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+}
+
+.share-music__info {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.share-music__type {
+    margin: 0;
+    opacity: 0.7;
+    letter-spacing: 2px;
+    white-space: nowrap;
+}
+
+.share-music__title {
+    margin: 0;
+    font-size: var(--text-3xl);
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.share-music__artist {
+    margin: 0;
+    font-size: var(--text-base);
+    font-weight: 600;
+    opacity: 0.9;
+}
+
+.share-music__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+    font-size: var(--text-sm);
+    opacity: 0.7;
+}
+
+.share-music__genres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-top: var(--space-2);
+}
+
+.share-music__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.share-music__body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding: 0 var(--space-10) var(--space-8);
+}
+
+.share-music__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-width: 960px;
+}
+
+.share-music__tracks,
+.share-music__albums {
+    display: flex;
+    flex-direction: column;
+}
+
+.share-music__disc {
+    margin: var(--space-4) 0 var(--space-2);
+    font-weight: 600;
+}
+
+.share-music__track {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: var(--space-3);
+    min-height: 48px;
+    padding: var(--space-1) var(--space-3);
+    border-bottom: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+}
+
+.share-music__track:hover {
+    background: var(--color-surface-hover);
+}
+
+.share-music__track-number {
+    font-size: var(--text-sm);
+    opacity: 0.5;
+}
+
+.share-music__track-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.share-music__track-title {
+    overflow-wrap: anywhere;
+}
+
+.share-music__track-artist {
+    opacity: 0.5;
+}
+
+.share-music__track-duration {
+    font-size: var(--text-sm);
+    opacity: 0.5;
+    text-align: right;
+}
+
+.share-music__track-actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: var(--space-1);
+    grid-column: 4;
+}
+
+.share-music__albums ::deep .share-music__album-thumb {
+    display: block;
+    width: 48px;
+    height: 48px;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+}
+
+.share-music__about {
+    max-width: 800px;
+}
+
+.share-music__about-text {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: 1.6;
+    opacity: 0.7;
+    white-space: pre-line;
+}
+
+@media (max-width: 767.98px) {
+    .share-music__header {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-3);
+        padding: calc(var(--space-3) + 40px) var(--space-4) var(--space-3);
+    }
+
+    .share-music__cover {
+        align-self: center;
+        width: 160px;
+        height: 160px;
+    }
+
+    .share-music__info {
+        align-items: center;
+        text-align: center;
+    }
+
+    .share-music__type {
+        display: none;
+    }
+
+    .share-music__title {
+        font-size: var(--text-2xl);
+    }
+
+    .share-music__meta,
+    .share-music__genres,
+    .share-music__actions {
+        justify-content: center;
+    }
+
+    .share-music__body {
+        padding: 0 var(--space-4) var(--space-6);
+    }
+
+    .share-music__track {
+        padding: var(--space-1) 0;
     }
 }

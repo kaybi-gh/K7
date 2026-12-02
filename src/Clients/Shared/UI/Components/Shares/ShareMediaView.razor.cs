@@ -26,6 +26,12 @@ public partial class ShareMediaView
     /// <summary>Link back to the root of the share. Null on the root itself.</summary>
     [Parameter] public string? BackHref { get; set; }
 
+    /// <summary>
+    /// Link token of the share, kept in the fragment of every address inside it: a page that
+    /// is copied or reloaded without a visitor session opens the share again.
+    /// </summary>
+    [Parameter] public string? LinkToken { get; set; }
+
     /// <summary>Raised when the visitor starts a movie or an episode.</summary>
     [Parameter] public EventCallback<ShareVideoPlayRequest> OnPlayVideo { get; set; }
 
@@ -37,6 +43,23 @@ public partial class ShareMediaView
     private Guid ShareId => Session.ShareId ?? Guid.Empty;
 
     private bool IsAudio => Media is MusicTrackDto or MusicAlbumDto or MusicArtistDto;
+
+    /// <summary>Tracks of an album in playing order, one group per disc.</summary>
+    private IReadOnlyList<IGrouping<int, LiteMusicTrackDto>> TracksByDisc { get; set; } = [];
+
+    private string MusicTypeLabel => Media switch
+    {
+        MusicArtistDto => L["ArtistType"],
+        MusicTrackDto => L["TrackType"],
+        _ => L["AlbumType"]
+    };
+
+    private string MusicIcon => Media switch
+    {
+        MusicArtistDto => Phosphor.User,
+        MusicTrackDto => Phosphor.MusicNote,
+        _ => Phosphor.VinylRecord
+    };
 
     /// <summary>A movie, an episode or a track: it plays on its own page.</summary>
     private bool IsSingleItem => Media is MovieDto or SerieEpisodeDto or MusicTrackDto;
@@ -60,9 +83,7 @@ public partial class ShareMediaView
         OtherFiles.Count > 0
         || Cast.Count > 0
         || Media is SerieDto { Seasons.Count: > 0 }
-            or SerieSeasonDto { Episodes.Count: > 0 }
-            or MusicArtistDto { Albums.Count: > 0 }
-            or MusicAlbumDto { Tracks.Count: > 0 };
+            or SerieSeasonDto { Episodes.Count: > 0 };
 
     private string DisplayTitle => Media switch
     {
@@ -123,7 +144,13 @@ public partial class ShareMediaView
                 facts.Add(FormatDuration(duration.TotalSeconds));
 
             if (Media is MusicAlbumDto { Tracks: { Count: > 0 } tracks })
+            {
                 facts.Add(string.Format(L["TrackCount"], tracks.Count));
+
+                var totalSeconds = tracks.Sum(track => track.Duration ?? 0);
+                if (totalSeconds > 0)
+                    facts.Add(FormatDuration(totalSeconds));
+            }
 
             return facts;
         }
@@ -150,7 +177,10 @@ public partial class ShareMediaView
         Media.Pictures?.FirstOrDefault(picture => picture.Type == MetadataPictureType.Logo),
         MetadataPictureSize.Medium);
 
-    /// <summary>Music shows its cover in the hero. Video shows a logo or its title.</summary>
+    /// <summary>
+    /// Music shows its cover (a track carries the pictures of its album). Video shows a logo
+    /// or its title.
+    /// </summary>
     private MetadataPictureDto? CoverPicture => IsAudio
         ? Media.Pictures?.FirstOrDefault(picture => picture.Type == MetadataPictureType.Cover)
             ?? Media.Pictures?.FirstOrDefault(picture => picture.Type is MetadataPictureType.Poster or MetadataPictureType.Portrait)
@@ -163,7 +193,30 @@ public partial class ShareMediaView
             ? null
             : ServerService.GetAbsoluteUri(picture.GetUri(size)?.OriginalString)?.AbsoluteUri;
 
-    private string GetMediaHref(Guid mediaId) => SharePaths.Media(ShareId, mediaId);
+    private string GetMediaHref(Guid mediaId) => SharePaths.Media(ShareId, mediaId, LinkToken);
+
+    private string? GetAlbumCoverUrl(MusicAlbumDto album) => GetPictureUrl(
+        album.Pictures?.FirstOrDefault(picture => picture.Type == MetadataPictureType.Cover)
+            ?? album.Pictures?.FirstOrDefault(picture => picture.Type == MetadataPictureType.Poster),
+        MetadataPictureSize.Small);
+
+    /// <summary>Only shown when it tells more than the header: a guest, a compilation.</summary>
+    private string? GetTrackArtist(LiteMusicTrackDto track) =>
+        !string.IsNullOrWhiteSpace(track.ArtistName)
+        && !string.Equals(track.ArtistName, (Media as MusicAlbumDto)?.ArtistName, StringComparison.OrdinalIgnoreCase)
+            ? track.ArtistName
+            : null;
+
+    protected override void OnParametersSet()
+    {
+        TracksByDisc = Media is MusicAlbumDto { Tracks: { Count: > 0 } tracks }
+            ? tracks
+                .OrderBy(track => track.DiscNumber ?? 1)
+                .ThenBy(track => track.TrackNumber ?? 0)
+                .GroupBy(track => track.DiscNumber ?? 1)
+                .ToList()
+            : [];
+    }
 
     private string GetDownloadUrl(Guid indexedFileId) => PublicShare.GetDownloadUrl(ShareId, indexedFileId);
 
@@ -212,11 +265,7 @@ public partial class ShareMediaView
         MusicAlbumDto album => ToQueue(album, CoverUrl),
         MusicArtistDto artist => (artist.Albums ?? [])
             .OrderByDescending(album => album.ReleaseDate)
-            .SelectMany(album => ToQueue(
-                album,
-                GetPictureUrl(
-                    album.Pictures?.FirstOrDefault(picture => picture.Type == MetadataPictureType.Cover),
-                    MetadataPictureSize.Medium)))
+            .SelectMany(album => ToQueue(album, GetAlbumCoverUrl(album)))
             .ToList(),
         _ => []
     };

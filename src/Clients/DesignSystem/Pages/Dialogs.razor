@@ -223,7 +223,7 @@
     private async Task ShowShareLinkDialog()
     {
         var p = new K7DialogParameters<ShareLinkDialog>();
-        p.Add(x => x.Link, "https://k7.example.org/share#demo-share-token");
+        p.Add(x => x.Link, "https://k7.example.org/share/3f2b8c1e-6a4d-4e0b-9c57-1d2e3f4a5b6c#demo-share-token");
         var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Medium, FullWidth = true };
         await DialogService.ShowAsync<ShareLinkDialog>("Dune", p, options);
     }

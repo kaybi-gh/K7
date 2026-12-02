@@ -3,8 +3,224 @@
 @using K7.Shared.Dtos.Entities.Medias
 @inject IStringLocalizer<ShareMediaView> L
 
-@* A media as a public share visitor sees it. Same hero as the regular media pages, without
-   anything personal (rating, progress, menus) and with no way up to its parents. *@
+@* A media as a public share visitor sees it, without anything personal (rating, progress,
+   menus) and with no way up to its parents. Music gets the layout of the album page (cover,
+   header, track list). Video gets the hero of the regular media pages. *@
+@if (IsAudio)
+{
+    <MediaPageContent Class="share-music-wash"
+                      FullWash="true"
+                      DominantColor="@DominantColor"
+                      Tinted="@(DominantColor is not null)">
+        <div class="share-music">
+            @if (BackHref is not null)
+            {
+                <K7IconButton Icon="@Phosphor.ArrowLeft" Size="sm" Class="k7-back-btn" AriaLabel="@L["BackToShare"]" Href="@BackHref" />
+            }
+
+            <div class="share-music__header">
+                <div class="share-music__cover @(Media is MusicArtistDto ? "share-music__cover--round" : "")">
+                    @if (CoverUrl is { } coverUrl)
+                    {
+                        <K7Image @key="coverUrl"
+                                 Src="@coverUrl"
+                                 Alt="@DisplayTitle"
+                                 Class="share-music__cover-img"
+                                 ObjectFit="cover"
+                                 Fluid="true" />
+                    }
+                    else
+                    {
+                        <div class="share-music__cover-placeholder">
+                            <K7Icon Icon="@MusicIcon" IconSize="@K7IconSize.Xl" />
+                        </div>
+                    }
+                </div>
+
+                <div class="share-music__info">
+                    <p class="text-overline share-music__type">@MusicTypeLabel</p>
+                    <h1 class="share-music__title">@DisplayTitle</h1>
+                    @if (Context is { } context)
+                    {
+                        <p class="share-music__artist">@context</p>
+                    }
+                    @if (Facts.Count > 0)
+                    {
+                        <div class="share-music__meta">
+                            @for (var i = 0; i < Facts.Count; i++)
+                            {
+                                if (i > 0)
+                                {
+                                    <span>&bull;</span>
+                                }
+                                <span>@Facts[i]</span>
+                            }
+                        </div>
+                    }
+                    @if (Media.Genres is { Count: > 0 } genres)
+                    {
+                        <div class="share-music__genres">
+                            @foreach (var genre in genres.Take(2))
+                            {
+                                <K7Chip Variant="text" Size="sm">@genre</K7Chip>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="share-music__actions">
+                    @if (CanPlayHero)
+                    {
+                        <K7Button Variant="filled"
+                                  StartIcon="@Phosphor.Play"
+                                  Color="primary"
+                                  Size="lg"
+                                  Class="share-view__play"
+                                  OnClick="PlayHeroAsync"
+                                  data-initial-focus>
+                            @(IsContainer ? L["PlayAll"] : L["Play"])
+                        </K7Button>
+                    }
+                    @if (Session.AllowDownload && PrimaryFile is { } downloadFile)
+                    {
+                        <K7Button Variant="outlined" Size="lg" StartIcon="@Phosphor.DownloadSimple" Href="@GetDownloadUrl(downloadFile.Id)" download="">
+                            @string.Format(L["DownloadWithSize"], FormatSize(downloadFile.Size))
+                        </K7Button>
+                    }
+                    @if (IsSingleItem && PrimaryFile is null)
+                    {
+                        <p class="share-view__muted">@L["NoFile"]</p>
+                    }
+                </div>
+            </div>
+
+            <div class="share-music__body">
+                @switch (Media)
+                {
+                    case MusicAlbumDto { Tracks: { Count: > 0 } }:
+                        <div class="share-music__tracks">
+                            @foreach (var disc in TracksByDisc)
+                            {
+                                @if (TracksByDisc.Count > 1)
+                                {
+                                    <p class="text-subtitle1 share-music__disc">@string.Format(L["DiscHeader"], disc.Key)</p>
+                                }
+                                @foreach (var track in disc)
+                                {
+                                    <div class="share-music__track" @key="track.Id">
+                                        <span class="share-music__track-number">@track.TrackNumber</span>
+                                        <div class="share-music__track-text">
+                                            <span class="share-music__track-title">@(track.Title ?? "")</span>
+                                            @if (GetTrackArtist(track) is { } trackArtist)
+                                            {
+                                                <span class="text-caption share-music__track-artist">@trackArtist</span>
+                                            }
+                                        </div>
+                                        @if (track.Duration is { } duration)
+                                        {
+                                            <span class="share-music__track-duration">@FormatDuration(duration)</span>
+                                        }
+                                        @if (track.IndexedFileId is { } trackFileId)
+                                        {
+                                            <div class="share-music__track-actions">
+                                                @if (Session.AllowPlayback)
+                                                {
+                                                    <K7IconButton Icon="@Phosphor.Play" AriaLabel="@L["Play"]" OnClick="@(() => PlayTrackAsync(track.Id))" />
+                                                }
+                                                @if (Session.AllowDownload)
+                                                {
+                                                    <K7IconButton Icon="@Phosphor.DownloadSimple" AriaLabel="@L["Download"]" Href="@GetDownloadUrl(trackFileId)" download="" />
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                            }
+                        </div>
+                        break;
+
+                    case MusicArtistDto { Albums: { Count: > 0 } albums }:
+                        <section class="share-music__section">
+                            <h2 class="share-view__heading">@L["Albums"]</h2>
+                            <div class="share-music__albums">
+                                @foreach (var album in albums.OrderByDescending(a => a.ReleaseDate))
+                                {
+                                    <K7EntityRow @key="album.Id"
+                                                 Title="@(album.Title ?? "")"
+                                                 Subtitle="@GetAlbumSubtitle(album)"
+                                                 Href="@GetMediaHref(album.Id)">
+                                        <Leading>
+                                            @if (GetAlbumCoverUrl(album) is { } albumCoverUrl)
+                                            {
+                                                <K7Image Src="@albumCoverUrl"
+                                                         Alt=""
+                                                         Class="share-music__album-thumb"
+                                                         ObjectFit="cover"
+                                                         Fluid="true"
+                                                         ShowLoadingState="false" />
+                                            }
+                                            else
+                                            {
+                                                <K7Icon Icon="@Phosphor.VinylRecord" IconSize="@K7IconSize.Md" />
+                                            }
+                                        </Leading>
+                                    </K7EntityRow>
+                                }
+                            </div>
+                        </section>
+                        break;
+                }
+
+                @if (OtherFiles.Count > 0)
+                {
+                    <section class="share-music__section">
+                        <h2 class="share-view__heading">@L["OtherVersions"]</h2>
+                        <div class="share-view__list">
+                            @foreach (var other in OtherFiles)
+                            {
+                                <div class="share-view__row" @key="other.Id">
+                                    <div class="share-view__row-text">
+                                        <span class="share-view__row-title">@other.Name@other.Extension</span>
+                                        <span class="share-view__muted">@FormatSize(other.Size)</span>
+                                    </div>
+                                    @if (Session.AllowDownload)
+                                    {
+                                        <div class="share-view__row-actions">
+                                            <K7IconButton Icon="@Phosphor.DownloadSimple" AriaLabel="@L["Download"]" Href="@GetDownloadUrl(other.Id)" download="" />
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </section>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(Overview))
+                {
+                    <section class="share-music__section share-music__about">
+                        <h2 class="share-view__heading">@L["About"]</h2>
+                        <p class="share-music__about-text">@Overview</p>
+                    </section>
+                }
+
+                @if (Cast.Count > 0)
+                {
+                    @* Person pages are not part of a share: no links. *@
+                    <Carousel Title="@L["Members"]">
+                        @foreach (var cast in Cast)
+                        {
+                            <CarouselItem @key="cast.Key">
+                                <PersonRole LitePersonRoleDto="@cast.PrimaryRole" SubtitleOverride="@cast.MergedSubtitle" Linked="false" />
+                            </CarouselItem>
+                        }
+                    </Carousel>
+                }
+            </div>
+        </div>
+    </MediaPageContent>
+}
+else
+{
 <div class="movie-page share-view"
      style="@DominantColorCss.ToVariableStyle("--media-dominant-color", DominantColor)">
     <MediaPageBackdrop ImageUrl="@BackdropUrl"
@@ -19,27 +235,20 @@
             }
             <div class="media-hero share-view__hero">
                 <div class="media-hero-backdrop-zone">
-                    @if (CoverUrl is { } coverUrl)
-                    {
-                        <img class="share-view__cover" src="@coverUrl" alt="" />
-                    }
-                    else
-                    {
-                        <K7Image Class="share-view__logo media-hero-logo"
-                                 @key="LogoUrl"
-                                 ObjectFit="scale-down"
-                                 Src="@(LogoUrl ?? "")"
-                                 Alt=""
-                                 ShowLoadingState="false">
-                            <FallbackContent>
-                                <h2 class="media-logo-title media-hero-title">@DisplayTitle.ToUpper()</h2>
-                            </FallbackContent>
-                        </K7Image>
-                    }
+                    <K7Image Class="share-view__logo media-hero-logo"
+                             @key="LogoUrl"
+                             ObjectFit="scale-down"
+                             Src="@(LogoUrl ?? "")"
+                             Alt=""
+                             ShowLoadingState="false">
+                        <FallbackContent>
+                            <h2 class="media-logo-title media-hero-title">@DisplayTitle.ToUpper()</h2>
+                        </FallbackContent>
+                    </K7Image>
                 </div>
                 <div class="media-hero-body">
                     <div class="share-view__copy">
-                        @if (CoverUrl is not null || ShowTitleUnderLogo)
+                        @if (ShowTitleUnderLogo)
                         {
                             <h1 class="share-view__title">@DisplayTitle</h1>
                         }
@@ -135,7 +344,7 @@
                                             <span class="share-view__muted">@FormatSize(other.Size)</span>
                                         </div>
                                         <div class="share-view__row-actions">
-                                            @if (Session.AllowPlayback && !IsAudio)
+                                            @if (Session.AllowPlayback)
                                             {
                                                 <K7IconButton Icon="@Phosphor.Play" AriaLabel="@L["Play"]" OnClick="@(() => PlayVideoAsync(Media.Id, other.Id))" />
                                             }
@@ -203,64 +412,12 @@
                                 </div>
                             </section>
                             break;
-
-                        case MusicArtistDto { Albums: { Count: > 0 } albums }:
-                            <section class="share-view__section">
-                                <h2 class="share-view__heading">@L["Albums"]</h2>
-                                <div class="share-view__list">
-                                    @foreach (var album in albums.OrderByDescending(a => a.ReleaseDate))
-                                    {
-                                        <K7EntityRow @key="album.Id"
-                                                     Title="@(album.Title ?? "")"
-                                                     Subtitle="@GetAlbumSubtitle(album)"
-                                                     Href="@GetMediaHref(album.Id)">
-                                            <Leading>
-                                                <K7Icon Icon="@Phosphor.VinylRecord" IconSize="@K7IconSize.Md" />
-                                            </Leading>
-                                        </K7EntityRow>
-                                    }
-                                </div>
-                            </section>
-                            break;
-
-                        case MusicAlbumDto { Tracks: { Count: > 0 } tracks }:
-                            <section class="share-view__section">
-                                <h2 class="share-view__heading">@L["Tracks"]</h2>
-                                <div class="share-view__list">
-                                    @foreach (var track in tracks.OrderBy(t => t.DiscNumber ?? 1).ThenBy(t => t.TrackNumber ?? 0))
-                                    {
-                                        <div class="share-view__row" @key="track.Id">
-                                            <div class="share-view__row-text">
-                                                <span class="share-view__row-title">@(track.TrackNumber is { } number ? $"{number}. " : "")@(track.Title ?? "")</span>
-                                                @if (track.Duration is { } duration)
-                                                {
-                                                    <span class="share-view__muted">@FormatDuration(duration)</span>
-                                                }
-                                            </div>
-                                            @if (track.IndexedFileId is { } trackFileId)
-                                            {
-                                                <div class="share-view__row-actions">
-                                                    @if (Session.AllowPlayback)
-                                                    {
-                                                        <K7IconButton Icon="@Phosphor.Play" AriaLabel="@L["Play"]" OnClick="@(() => PlayTrackAsync(track.Id))" />
-                                                    }
-                                                    @if (Session.AllowDownload)
-                                                    {
-                                                        <K7IconButton Icon="@Phosphor.DownloadSimple" AriaLabel="@L["Download"]" Href="@GetDownloadUrl(trackFileId)" download="" />
-                                                    }
-                                                </div>
-                                            }
-                                        </div>
-                                    }
-                                </div>
-                            </section>
-                            break;
                     }
 
                     @if (Cast.Count > 0)
                     {
                         @* Same carousel as the media pages. Person pages are not part of a share: no links. *@
-                        <Carousel Title="@(IsAudio ? L["Members"] : L["Cast"])">
+                        <Carousel Title="@L["Cast"]">
                             @foreach (var cast in Cast)
                             {
                                 <CarouselItem @key="cast.Key">
@@ -274,3 +431,4 @@
         }
     </div>
 </div>
+}

@@ -1,4 +1,5 @@
 @page "/share"
+@page "/share/{ShareId:guid}"
 @page "/share/{ShareId:guid}/m/{MediaId:guid}"
 @layout ShareLayout
 @attribute [AllowAnonymous]
@@ -7,8 +8,10 @@
 @using Microsoft.AspNetCore.Authorization
 @inject IStringLocalizer<SharePage> L
 
-@* Public share link. The landing page ("/share#token") opens the share, asking for its
-   password when it has one. Pages inside the share only need the visitor session. *@
+@* Public share link. The landing page ("/share/{id}#token", or "/share#token" for links made
+   before the id was part of them) opens the share, asking for its password when it has one.
+   Pages inside the share use the visitor session, and open the share again from the token
+   of their address when there is none. *@
 @switch (_state)
 {
     case ShareViewState.Loading:
@@ -51,6 +54,7 @@
                         Media="_media"
                         Session="_session"
                         BackHref="@BackHref"
+                        LinkToken="@_token"
                         OnPlayVideo="OnPlayVideoAsync"
                         OnPlayAudio="OnPlayAudioAsync" />
         break;
