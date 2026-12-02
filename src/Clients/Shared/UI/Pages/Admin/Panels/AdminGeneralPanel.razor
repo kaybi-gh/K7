@@ -11,8 +11,8 @@
 
 @* Server defaults shown as the Appearance sub-page of Interface (theme and corners per type of
    device, the themes of the server, and the language in a panel of its own: one Save for the
-   defaults, they reach every account) and as the Link previews sub-page of Advanced (one
-   switch, saved on change). *@
+   defaults, they reach every account) and as the Link previews sub-page of Advanced
+   (switches saved on change, with an example of what a share link shows). *@
 <PageTitle>@(IsLinkPreviewsPage ? La["Title"] : Li["Title"])</PageTitle>
 
 <div class="settings-form-page settings-form-page--section-actions">
@@ -26,11 +26,58 @@
                 }
                 else
                 {
-                    <K7SettingRow Label="@L["MediaLinkPreviews"]" Hint="@L["MediaLinkPreviewsHint"]">
-                        <K7Switch AriaLabel="@L["MediaLinkPreviews"]"
-                                  Value="_mediaLinkPreviewsEnabled"
-                                  ValueChanged="OnMediaLinkPreviewsChangedAsync"
+                    @* One set of switches for every pasted link, media page or share link: each
+                       withholds one part of the preview. No divider or heading between the
+                       rows: a setting row already draws the line under it. *@
+                    <p class="settings-field-hint mb-4">@L["LinkPreviewsIntro"]</p>
+                    @* A messaging service fetches the preview once, when the link is pasted, and
+                       keeps it: nothing on this page reaches a link that was already sent. *@
+                    <K7Alert Severity="K7Severity.Info" Variant="outlined">
+                        <span data-testid="link-preview-not-retroactive">@L["LinkPreviewsNotRetroactive"]</span>
+                    </K7Alert>
+                    <K7SettingRow Label="@L["LinkPreviewArtwork"]" Hint="@L["LinkPreviewArtworkHint"]">
+                        <K7Switch AriaLabel="@L["LinkPreviewArtwork"]"
+                                  Value="_linkPreviewFlags.LinkPreviewShowsArtwork"
+                                  ValueChanged="OnLinkPreviewArtworkChangedAsync"
                                   Disabled="_linkPreviewsSaving" />
+                    </K7SettingRow>
+                    <K7SettingRow Label="@L["LinkPreviewTitle"]" Hint="@L["LinkPreviewTitleHint"]">
+                        <K7Switch AriaLabel="@L["LinkPreviewTitle"]"
+                                  Value="_linkPreviewFlags.LinkPreviewShowsTitle"
+                                  ValueChanged="OnLinkPreviewTitleChangedAsync"
+                                  Disabled="_linkPreviewsSaving" />
+                    </K7SettingRow>
+                    <K7SettingRow Label="@L["LinkPreviewDescription"]" Hint="@L["LinkPreviewDescriptionHint"]">
+                        <K7Switch AriaLabel="@L["LinkPreviewDescription"]"
+                                  Value="_linkPreviewFlags.LinkPreviewShowsDescription"
+                                  ValueChanged="OnLinkPreviewDescriptionChangedAsync"
+                                  Disabled="_linkPreviewsSaving" />
+                    </K7SettingRow>
+                    <K7SettingRow Label="@L["ShareLinkPreviews"]" Hint="@L["ShareLinkPreviewsHint"]">
+                        <K7Switch AriaLabel="@L["ShareLinkPreviews"]"
+                                  Value="_linkPreviewFlags.ShareLinkPreviewsEnabled"
+                                  ValueChanged="OnShareLinkPreviewsChangedAsync"
+                                  Disabled="_linkPreviewsSaving" />
+                    </K7SettingRow>
+                    <K7SettingRow Label="@L["LinkPreviewExample"]" Hint="@L["LinkPreviewExampleHint"]" Stacked="true">
+                        <div class="link-preview-example" data-testid="link-preview-example">
+                            <span class="link-preview-example__site">K7</span>
+                            <span class="link-preview-example__title">@ExampleTitle</span>
+                            <span class="link-preview-example__description">@ExampleDescription</span>
+                            @if (_linkPreviewFlags.LinkPreviewShowsArtwork)
+                            {
+                                <div class="link-preview-example__artwork" role="img" aria-label="@L["ExampleArtwork"]">
+                                    <K7Icon Icon="@Phosphor.FilmStrip" IconSize="@K7IconSize.Xl" />
+                                    <span>@L["ExampleArtwork"]</span>
+                                </div>
+                            }
+                            else
+                            {
+                                <img class="link-preview-example__card"
+                                     src="_content/K7.Clients.Shared.UI/assets/og-image.png"
+                                     alt="@L["ExampleServerCard"]" />
+                            }
+                        </div>
                     </K7SettingRow>
                 }
             </AdvancedSettingsSplit>

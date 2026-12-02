@@ -243,7 +243,7 @@ Your own themes stay on your account. An administrator can add **server themes**
 
 Libraries are on Home (and library browse). What you see depends on admin library / profile access, plus your own library exclusions above.
 
-Paste a movie, series, season, episode, album, or artist URL into Discord, Telegram, Slack, or iMessage. The preview shows that title, overview, and poster (unless the admin turned media previews off under Admin -> Experience -> Advanced -> Link previews). Opening the link still requires signing in.
+Paste a movie, series, season, episode, album, or artist URL into Discord, Telegram, Slack, or iMessage. The preview shows that title, overview, and poster (the administrator chooses which of them under Admin -> Experience -> Advanced -> Link previews). Opening the link still requires signing in. A public share link gets the same preview, unless it has a password or the administrator turned previews off for share links.
 
 **Explore** lists your library groups as category cards. Tapping a card opens that group's feed by default, or the library browse page when **Settings -> Libraries -> tap / click action** is set to Browse (admin default: Admin -> Library groups). Long-press or right-click on a card still offers both destinations.
 
@@ -291,7 +291,7 @@ Sharing is available when the administrator turned public shares on and gave you
 | Label | A name for your own list of shares |
 | Password | Asked before the link opens. At least 6 characters. After 5 wrong passwords in a row the link accepts none for 15 minutes |
 | Expiration | The link stops working at that time |
-| Maximum number of accesses | One access is counted for each visitor who opens the link. Visitors already in keep their access when the limit is reached |
+| Maximum number of accesses | One access is counted for each visitor who opens the link. Visitors already in keep their access when the limit is reached. A visitor who comes back more than 24 hours later, or from another browser, counts again |
 | Allow playback / Allow download | What visitors can do. Download gives the original file. Turning download off removes the button: it is not copy protection |
 | Close once consumed | Movie, episode or track only: the share closes once it was played to the end or downloaded |
 
@@ -299,7 +299,7 @@ The link is shown **once**. If you lose it, generate a new one: the previous lin
 
 Manage your links under **My Space -> My shares**: edit the options, see who opened a link and when, generate a new link, revoke, or delete. **Revoke** closes the share for everyone at once, including people currently watching.
 
-Visitors get the regular player (audio tracks, subtitles, quality, speed) and, for music, a queue limited to the shared tracks. They only see the shared media. They cannot browse the rest of the library, and they never see your ratings, history or playlists. Anyone who has the link (and the password, if you set one) can open it, so share it like you would share a file.
+Visitors get the regular player (audio tracks, subtitles, quality, speed) and, for music, a queue limited to the shared tracks. The address shown in their browser stays a working link: they can reload it, reopen it later or open it in another browser. They only see the shared media. They cannot browse the rest of the library, and they never see your ratings, history or playlists. Anyone who has the link (and the password, if you set one) can open it, so share it like you would share a file.
 
 ## Offline downloads
 

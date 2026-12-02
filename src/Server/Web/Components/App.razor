@@ -153,7 +153,11 @@
 
     private string Description => L["Description"];
 
-    private string PageTitle => LinkPreviewDocument.ResolveTitle(ServerName, Description, _preview);
+    private string PageTitle => LinkPreviewDocument.ResolveTitle(
+        ServerName,
+        Description,
+        _preview,
+        _preview?.GenericType is { } type ? L[$"MediaType_{type}"].Value : null);
 
     private string PageDescription =>
         !string.IsNullOrWhiteSpace(_preview?.Description) ? _preview.Description : Description;
@@ -190,6 +194,8 @@
         if (!LinkPreviewRoute.TryParse(path, out _))
             return;
 
+        // Only off on servers that turned link previews off before their content could be
+        // chosen. What a preview shows is decided by the query.
         var flags = await serverSettings.GetFeatureFlagsAsync(HttpContext.RequestAborted);
         if (!flags.MediaLinkPreviewsEnabled)
             return;

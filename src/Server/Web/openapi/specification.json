@@ -23517,6 +23517,18 @@
           },
           "publicSharesEnabled": {
             "type": "boolean"
+          },
+          "linkPreviewShowsArtwork": {
+            "type": "boolean"
+          },
+          "linkPreviewShowsTitle": {
+            "type": "boolean"
+          },
+          "linkPreviewShowsDescription": {
+            "type": "boolean"
+          },
+          "shareLinkPreviewsEnabled": {
+            "type": "boolean"
           }
         }
       },

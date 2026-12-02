@@ -46,15 +46,25 @@ Rules enforced by the handlers (`Features/MediaShares`):
 
 ## How a visitor is authenticated
 
-1. The link is `/share#<token>`. The token sits in the URL fragment, which browsers never send to a server, so it stays out of request logs.
+1. The link is `/share/{shareId}#<token>`. The token sits in the URL fragment, which browsers never send to a server, so it stays out of request logs. The share id in the path is all the server sees: it is enough for a link preview (below), not to open the share. Links made before the id was part of them (`/share#<token>`) still open.
 2. The page posts the token in the body of `POST /api/public/shares/open` (anonymous, rate limited by IP). The handler checks status and password, increments the access counter atomically, and creates a `MediaShareSession`.
 3. The response sets the `K7.Shares` cookie (HttpOnly, path `/api`, Secure unless `Security:ForceHttps` is off). It holds one session token per open share, so several shares can be open in one browser.
-4. The page then replaces its address with `/share/{shareId}/m/{rootMediaId}`: the token leaves the address bar and the browser history.
+4. The page then replaces its address with `/share/{shareId}/m/{rootMediaId}#<token>`. Every address inside the share keeps the token in its fragment (`SharePaths.Media`), so it stays a working link: copied to someone else, opened in another browser (the in-app browser of a messaging app handing over to the system one), or reloaded once the visitor session is over. A page inside the share that finds no session opens the share again with that token, asking for the password when there is one, and stays on the same media. Only an address without a token ends on the "session ended" state.
 5. `ShareSessionAuthenticationHandler` (scheme `ShareSession`) turns the cookie into a principal acting as the technical account `SystemUsers.ShareVisitorUserName`, with role `ShareVisitor` and one grant claim per share.
 
 Validated cookies and stream scope decisions are cached for a few seconds. Their cache keys carry `IShareAccessInvalidator.Version`, bumped on revoke, edit, delete, new link and when the server switch changes, so those take effect at once. Only a natural expiration waits for the cache (15 seconds at most). Refusals are never cached.
 
-A returning visitor with a valid session reopens the share without a password and without a new access.
+A returning visitor with a valid session reopens the share without a password and without a new access. A visitor session lasts `MediaShareSession.MaxLifetime` (24 hours) at most: after that, or from another browser, the same link opens a new session, which counts as one more access.
+
+## Link previews
+
+Apps that preview a pasted link (Discord, Telegram, Slack, iMessage) only see the path. `LinkPreviewRoute` reads `/share/{shareId}` and `/share/{shareId}/m/{mediaId}` as `LinkPreviewKind.Share`, and `GetLinkPreviewQuery` describes the root media of the share: title, overview (artist and album for a track) and artwork. `App.razor` writes the tags in the app shell it serves on those paths. `LinkPreviewDocumentMiddleware` leaves share paths alone: its document redirects to the sign-in page, and a visitor has no account.
+
+No preview (the generic K7 card) when the admin turned share link previews off (`ShareLinkPreviewsEnabled`), when public shares are off, when the share has a password, or when it no longer opens (expired, exhausted, consumed, revoked, suspended). A preview gives the title and artwork of the shared media to whoever has the share id, which only travels inside the link.
+
+What a preview shows is the same for media pages and share links: `LinkPreviewShowsArtwork`, `LinkPreviewShowsTitle` and `LinkPreviewShowsDescription` in `ServerFeatureFlagsDto` each withhold one part, applied by the query. A withheld title leaves `LinkPreview.Title` empty and sets `LinkPreview.GenericType`: `App.razor` and `LinkPreviewDocumentMiddleware` then name the type of the media (`MediaType_*` in `App.resx`). A withheld description or artwork falls back to the description and the card of the server. `ShareLinkPreviewsEnabled` only says whether share links are previewed at all: a share link is pasted in conversations outside the server, and the messaging service keeps what it fetched after the share ends.
+
+`MediaLinkPreviewsEnabled` is the former single switch. It has no control any more and is only off on servers that turned it off before: no page is described then. The settings page (`AdminGeneralPanel`) shows such a server with the three parts withheld and saves it that way, switch back on, at the first change (`ServerFeatureFlagsDto.WithLinkPreviewContentSettings`). The example on that page mirrors the rules of the server on the client: keep both in step.
 
 ## Containment
 
@@ -98,9 +108,9 @@ The public pages use the regular players (video player with audio tracks, subtit
 
 | Piece | Path |
 |---|---|
-| Landing and in-share page | `Pages/Shares/SharePage.razor` (`/share`, `/share/{ShareId}/m/{MediaId}`) |
+| Landing and in-share page | `Pages/Shares/SharePage.razor` (`/share/{ShareId}`, `/share`, `/share/{ShareId}/m/{MediaId}`) |
 | Layout (top bar reduced to the K7 symbol, regular players) | `Layout/ShareLayout.razor` |
-| Media view (same hero as the media pages) | `Components/Shares/ShareMediaView` |
+| Media view (movies and series: same hero as the media pages; tracks, albums and artists: same layout as the album page, with the cover) | `Components/Shares/ShareMediaView` |
 | Create / edit dialog, link dialog | `Components/Dialogs/ShareMediaDialog`, `ShareLinkDialog` |
 | Menu entry | `Components/ShareMenuSection` (card menu, track menu, detail pages) |
 | Management | `Components/MediaSharesManager`, used by `/admin/shares` and `/my-space/shares` (the My space card is hidden while the server switch is off) |
@@ -114,9 +124,9 @@ The share pages are marked `noindex` and `no-referrer` in the app shell.
 ## Tests
 
 - `Domain.UnitTests/Entities/MediaShareTests`: status and session rules.
-- `Application.UnitTests`: scope resolver, access guard for visitors, opening a share (password lock included), editing a share, session validation, media description, transcode output path checks.
+- `Application.UnitTests`: scope resolver, access guard for visitors, opening a share (password lock included), editing a share, session validation, media description, transcode output path checks, link preview of a share (`GetShareLinkPreviewTests`).
 - `Web.SmokeTests/PublicShareEndpointsTests`: end to end over HTTP. A visitor reads the share, gets 404 outside of it, is refused by the regular API and by streams outside the share. Its playback shows up for administrators and cannot touch someone else's playback session. It also lists every `StreamAccess` route without a file id: a new one must be reviewed there. `CurrentUserTests` covers a real account combined with a share cookie.
-- `Clients.ComponentTests`: `ShareMenuSection`, `ShareMediaView`.
+- `Clients.ComponentTests`: `ShareMenuSection`, `ShareMediaView` (video hero, music layout, token kept in links), `SharePaths`.
 
 ## Cleanup
 

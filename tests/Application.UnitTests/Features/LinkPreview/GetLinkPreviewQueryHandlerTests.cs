@@ -1,10 +1,15 @@
+using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Common.Settings;
 using K7.Server.Application.Features.LinkPreview.Queries.GetLinkPreview;
+using K7.Server.Application.Features.MediaShares.Services;
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Enums;
 using K7.Server.Infrastructure.Database.Context.Data;
+using K7.Shared.Dtos;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using LinkPreviewResult = K7.Server.Application.Features.LinkPreview.Queries.GetLinkPreview.LinkPreview;
 
 namespace K7.Server.Application.UnitTests.Features.LinkPreview;
 
@@ -13,6 +18,7 @@ public class GetLinkPreviewQueryHandlerTests
 {
     private SqliteConnection _connection = null!;
     private ApplicationDbContext _context = null!;
+    private IServerSettingsService _serverSettings = null!;
     private GetLinkPreviewQueryHandler _handler = null!;
 
     [SetUp]
@@ -27,7 +33,11 @@ public class GetLinkPreviewQueryHandlerTests
 
         _context = new ApplicationDbContext(options);
         _context.Database.EnsureCreated();
-        _handler = new GetLinkPreviewQueryHandler(_context);
+        _serverSettings = Substitute.For<IServerSettingsService>();
+        _handler = new GetLinkPreviewQueryHandler(
+            _context,
+            Substitute.For<IMediaShareManager>(),
+            _serverSettings);
     }
 
     [TearDown]
@@ -71,6 +81,47 @@ public class GetLinkPreviewQueryHandlerTests
         result!.Title.Should().Be("Sintel");
         result.Description.Should().Be("A girl and a dragon.");
         result.PictureId.Should().Be(posterId);
+    }
+
+    [Test]
+    public async Task Handle_ShouldGiveOnlyTheType_WhenEverythingIsWithheldOnAMediaPage()
+    {
+        var movieId = Guid.NewGuid();
+        var movie = new Movie { Id = movieId, Title = "Sintel", Overview = "A girl and a dragon." };
+        movie.Pictures.Add(new MetadataPicture
+        {
+            Id = Guid.NewGuid(),
+            Type = MetadataPictureType.Poster,
+            LocalPath = "/tmp/sintel.jpg"
+        });
+        _context.Medias.Add(movie);
+        await _context.SaveChangesAsync();
+        _serverSettings.GetAsync(ApplicationSettingKeys.FeatureFlags, Arg.Any<CancellationToken>())
+            .Returns(new ServerFeatureFlagsDto
+            {
+                LinkPreviewShowsTitle = false,
+                LinkPreviewShowsDescription = false,
+                LinkPreviewShowsArtwork = false
+            });
+
+        var result = await _handler.Handle(new GetLinkPreviewQuery($"/movies/{movieId}"), CancellationToken.None);
+
+        result.Should().Be(new LinkPreviewResult(string.Empty, null, null, MediaType.Movie));
+    }
+
+    [Test]
+    public async Task Handle_ShouldStillPreviewAMediaPage_WhenOnlySharePreviewsAreOff()
+    {
+        var movieId = Guid.NewGuid();
+        _context.Medias.Add(new Movie { Id = movieId, Title = "Sintel" });
+        await _context.SaveChangesAsync();
+        _serverSettings.GetAsync(ApplicationSettingKeys.FeatureFlags, Arg.Any<CancellationToken>())
+            .Returns(new ServerFeatureFlagsDto { ShareLinkPreviewsEnabled = false });
+
+        var result = await _handler.Handle(new GetLinkPreviewQuery($"/movies/{movieId}"), CancellationToken.None);
+
+        result.Should().NotBeNull();
+        result!.Title.Should().Be("Sintel");
     }
 
     [Test]

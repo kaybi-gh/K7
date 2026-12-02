@@ -52,7 +52,8 @@ public sealed class LinkPreviewDocumentMiddleware(
             serverName,
             localizer["Description"],
             LinkPreviewUrls.ImageAsset,
-            preview);
+            preview,
+            preview?.GenericType is { } type ? localizer[$"MediaType_{type}"].Value : null);
 
         context.Response.StatusCode = StatusCodes.Status200OK;
         context.Response.ContentType = "text/html; charset=utf-8";
@@ -77,7 +78,9 @@ public sealed class LinkPreviewDocumentMiddleware(
         if (value == "/" || value.Length == 0)
             return true;
 
-        return LinkPreviewRoute.TryParse(value, out _);
+        // A share page is public: its visitor gets the app itself, which carries the preview
+        // tags (see App.razor). This document would send it to the sign-in page.
+        return LinkPreviewRoute.TryParse(value, out var target) && target.Kind != LinkPreviewKind.Share;
     }
 
     private static async Task<bool> GetMediaLinkPreviewsEnabledAsync(

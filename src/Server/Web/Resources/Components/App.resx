@@ -20,4 +20,11 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Description" xml:space="preserve"><value>Serveur multimédia auto-hébergé pour films, séries et musique.</value></data>
+  <data name="MediaType_Movie" xml:space="preserve"><value>Film</value></data>
+  <data name="MediaType_Serie" xml:space="preserve"><value>Série</value></data>
+  <data name="MediaType_SerieSeason" xml:space="preserve"><value>Saison</value></data>
+  <data name="MediaType_SerieEpisode" xml:space="preserve"><value>Épisode</value></data>
+  <data name="MediaType_MusicAlbum" xml:space="preserve"><value>Album</value></data>
+  <data name="MediaType_MusicTrack" xml:space="preserve"><value>Titre</value></data>
+  <data name="MediaType_MusicArtist" xml:space="preserve"><value>Artiste</value></data>
 </root>

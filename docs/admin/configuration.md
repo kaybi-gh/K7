@@ -17,7 +17,13 @@ Install first: [install.md](install.md). Day-to-day features: [operating.md](ope
 
 Discord, Telegram, Slack, and iMessage fetch the media URL **without** a session cookie. K7 answers those GETs **before** login redirection, with a small public HTML document. Recipients still sign in to open the app. The document is sent with `Cache-Control: no-store`: the same URL serves the app once the browser holds a session cookie, so neither the browser nor a caching reverse proxy may keep a copy. A cached copy redirected signed-in browsers to the welcome page in a loop. The `og:image` host must be reachable from the internet (reverse proxy TLS plus forwarded `Host` / `X-Forwarded-Proto`, or `BaseUrl` when Host is missing).
 
-Media title, overview, and poster are **on by default**. Turn them off under **Admin -> Experience -> Advanced -> Link previews** (`MediaLinkPreviewsEnabled`) to keep crawlers on the 1200x630 K7 card only. The public HTML (and no login redirect) stays either way.
+Media title, overview, and poster are **on by default**. Under **Admin -> Experience -> Advanced -> Link previews**, three switches choose what a preview shows: the image of the media (off: the 1200x630 K7 card), its title (off: only its type, such as Movie or Album) and its description (off: the description of the server). An example on the page follows the switches. The public HTML (and no login redirect) stays either way.
+
+**Also preview share links** (`ShareLinkPreviewsEnabled`, on by default) applies the same settings to public share links. A share with a password never has a preview.
+
+These settings are not retroactive: a messaging app fetches the preview when the link is pasted and keeps it. A link that was already sent keeps the preview it had, whatever changes afterwards (the page says so).
+
+A server that had turned link previews off before these switches existed (`MediaLinkPreviewsEnabled`) keeps showing the K7 card only. The page shows its three switches off.
 
 ## Database
 

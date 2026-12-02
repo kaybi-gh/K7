@@ -7,7 +7,10 @@ public enum LinkPreviewKind
     Season,
     Episode,
     Album,
-    Artist
+    Artist,
+
+    /// <summary>A public share page. <see cref="LinkPreviewTarget.Id"/> is the share id.</summary>
+    Share
 }
 
 public readonly record struct LinkPreviewTarget(
@@ -42,6 +45,24 @@ public static class LinkPreviewRoute
 
         if (segments[0].Equals("persons", StringComparison.OrdinalIgnoreCase))
             return false;
+
+        // "/share/{shareId}" (the link) and "/share/{shareId}/m/{mediaId}" (a page inside it).
+        // Both preview the root of the share: the link token is never part of the path.
+        if (segments[0].Equals("share", StringComparison.OrdinalIgnoreCase))
+        {
+            var isSharePage = segments.Length == 2
+                || (segments.Length == 4
+                    && segments[2].Equals("m", StringComparison.OrdinalIgnoreCase)
+                    && Guid.TryParse(segments[3], out _));
+
+            if (isSharePage && Guid.TryParse(segments[1], out var shareId))
+            {
+                target = new(LinkPreviewKind.Share, shareId);
+                return true;
+            }
+
+            return false;
+        }
 
         if (segments[0].Equals("series", StringComparison.OrdinalIgnoreCase)
             && Guid.TryParse(segments[1], out var serieId))

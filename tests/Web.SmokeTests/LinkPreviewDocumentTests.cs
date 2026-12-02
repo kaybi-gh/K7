@@ -64,6 +64,41 @@ public class LinkPreviewDocumentTests
     }
 
     [Test]
+    public void ResolveTitle_ShouldNameTheType_WhenThePreviewWithholdsItsTitle()
+    {
+        var preview = new LinkPreview(string.Empty, null, null, K7.Server.Domain.Enums.MediaType.Movie);
+
+        LinkPreviewDocument.ResolveTitle("K7", "Fallback description", preview, "Movie")
+            .Should().Be("Movie");
+    }
+
+    [Test]
+    public void Render_ShouldNameTheType_WhenThePreviewWithholdsItsTitle()
+    {
+        var html = LinkPreviewDocument.Render(
+            "https://k7.example.com",
+            "/movies/" + Guid.NewGuid(),
+            "K7",
+            "Fallback description",
+            LinkPreviewUrls.ImageAsset,
+            new LinkPreview(string.Empty, null, null, K7.Server.Domain.Enums.MediaType.Movie),
+            "Movie");
+
+        html.Should().Contain("property=\"og:title\" content=\"Movie\"");
+        html.Should().Contain("property=\"og:description\" content=\"Fallback description\"");
+        html.Should().Contain($"property=\"og:image\" content=\"https://k7.example.com/{LinkPreviewUrls.ImageAsset}\"");
+    }
+
+    [Test]
+    public void ResolveTitle_ShouldFallBackToTheServer_WhenTheTypeHasNoName()
+    {
+        var preview = new LinkPreview(string.Empty, null, null, K7.Server.Domain.Enums.MediaType.Movie);
+
+        LinkPreviewDocument.ResolveTitle("K7", "Fallback description", preview)
+            .Should().Be("K7 - Fallback description");
+    }
+
+    [Test]
     public void Render_ShouldHtmlEncodeTitle()
     {
         var html = LinkPreviewDocument.Render(
@@ -132,6 +167,22 @@ public class LinkPreviewDocumentTests
         context.User = new ClaimsPrincipal(new ClaimsIdentity());
 
         LinkPreviewDocumentMiddleware.ShouldHandle(context).Should().BeFalse();
+    }
+
+    [Test]
+    public void ShouldHandle_ShouldBeFalse_WhenPathIsAPublicShare()
+    {
+        // A share visitor is anonymous and must get the app, not the sign-in redirect.
+        var shareId = Guid.NewGuid();
+        foreach (var path in new[] { "/share", $"/share/{shareId}", $"/share/{shareId}/m/{Guid.NewGuid()}" })
+        {
+            var context = new DefaultHttpContext();
+            context.Request.Method = HttpMethods.Get;
+            context.Request.Path = path;
+            context.User = new ClaimsPrincipal(new ClaimsIdentity());
+
+            LinkPreviewDocumentMiddleware.ShouldHandle(context).Should().BeFalse();
+        }
     }
 
     [Test]

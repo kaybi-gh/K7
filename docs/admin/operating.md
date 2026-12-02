@@ -115,7 +115,7 @@ Movie and series trailers play in K7 by default. **Open trailers in YouTube** (S
 
 ### Shared URL previews
 
-Discord, Telegram, Slack, and iMessage can show a media title, overview, and poster when someone pastes a movie, series, or album URL. Recipients still sign in to open the app. This is **on by default**. Turn it off under **Admin -> Experience -> Advanced -> Link previews** to keep crawlers on the K7 card only. See [configuration.md](configuration.md#shared-url-previews).
+Discord, Telegram, Slack, and iMessage can show a media title, overview, and poster when someone pastes a movie, series, or album URL. Recipients still sign in to open the app. This is **on by default**. Under **Admin -> Experience -> Advanced -> Link previews**, three switches leave out the image, the title (only the type is named) or the description. A [public share link](#public-share-links) is previewed too, with the same settings, unless it has a password or no longer opens. **Also preview share links** on that page turns that off. Messaging apps keep the preview they fetched: it stays in the conversation after the share is revoked or expires, so leave out what should not stay there. See [configuration.md](configuration.md#shared-url-previews).
 
 ### Folder and naming conventions
 
@@ -412,7 +412,7 @@ A share link gives anyone holding it access to one media and everything below it
 - **Download off is not copy protection:** a visitor who can play a media can still save what the player receives. The option removes the download button and the original-file download.
 - Behind a reverse proxy, the visitor IP shown on a share is the proxy address unless the proxy address is forwarded to K7.
 
-The link token is in the URL fragment (`/share#...`), which browsers do not send to servers, so it does not appear in access logs or reverse proxy logs. Treat a link like a password: anyone who has it can open the share until it expires, is exhausted or is revoked.
+The link token is in the URL fragment (`/share/<share id>#...`), which browsers do not send to servers, so it does not appear in access logs or reverse proxy logs. The share id in the path does appear there: it identifies the share (and lets messaging apps preview the link) but does not open it. Treat a link like a password: anyone who has it can open the share until it expires, is exhausted or is revoked.
 
 ### Server defaults vs user overrides
 

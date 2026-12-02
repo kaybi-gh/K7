@@ -67,6 +67,42 @@ public class ServerFeatureFlagsDtoSerializationTests
     }
 
     [Test]
+    public void Deserialize_ShouldShowEverythingInLinkPreviews_WhenStoredBeforeTheSettingsExisted()
+    {
+        var flags = JsonSerializer.Deserialize<ServerFeatureFlagsDto>(
+            """{"FederationEnabled":false,"MediaLinkPreviewsEnabled":true,"PublicSharesEnabled":true}""");
+
+        flags.Should().NotBeNull();
+        flags!.ShareLinkPreviewsEnabled.Should().BeTrue();
+        flags.LinkPreviewShowsArtwork.Should().BeTrue();
+        flags.LinkPreviewShowsTitle.Should().BeTrue();
+        flags.LinkPreviewShowsDescription.Should().BeTrue();
+    }
+
+    [Test]
+    public void WithLinkPreviewContentSettings_ShouldWithholdEverything_WhenLinkPreviewsWereOff()
+    {
+        var flags = new ServerFeatureFlagsDto { MediaLinkPreviewsEnabled = false, PublicSharesEnabled = true }
+            .WithLinkPreviewContentSettings();
+
+        flags.Should().Be(new ServerFeatureFlagsDto
+        {
+            PublicSharesEnabled = true,
+            LinkPreviewShowsArtwork = false,
+            LinkPreviewShowsTitle = false,
+            LinkPreviewShowsDescription = false
+        });
+    }
+
+    [Test]
+    public void WithLinkPreviewContentSettings_ShouldChangeNothing_WhenLinkPreviewsAreOn()
+    {
+        var flags = new ServerFeatureFlagsDto { LinkPreviewShowsTitle = false };
+
+        flags.WithLinkPreviewContentSettings().Should().Be(flags);
+    }
+
+    [Test]
     public void NewDto_ShouldEnableMediaLinkPreviews_ByDefault()
     {
         new ServerFeatureFlagsDto().MediaLinkPreviewsEnabled.Should().BeTrue();

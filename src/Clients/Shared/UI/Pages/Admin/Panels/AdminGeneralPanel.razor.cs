@@ -23,7 +23,7 @@ public partial class AdminGeneralPanel : IDisposable
     private AppearanceSettingsPanel? _lookPanel;
     private List<CustomThemeDto> _serverThemes = [];
     private bool _savingThemes;
-    private bool _mediaLinkPreviewsEnabled = true;
+    private ServerFeatureFlagsDto _linkPreviewFlags = new();
     private bool _linkPreviewsSaving;
     private SettingsSaveState _linkPreviewsSaveState;
     private bool _isLoading = true;
@@ -38,6 +38,15 @@ public partial class AdminGeneralPanel : IDisposable
                 || path.EndsWith("/general", StringComparison.OrdinalIgnoreCase);
         }
     }
+
+    // The example mirrors what the server writes for a movie (GetLinkPreviewQuery and
+    // LinkPreviewDocument.ResolveTitle): the type when the title is withheld, the description
+    // and the card of the server when the overview or the artwork are.
+    private string ExampleTitle =>
+        _linkPreviewFlags.LinkPreviewShowsTitle ? L["ExampleTitle"] : L["ExampleType"];
+
+    private string ExampleDescription =>
+        _linkPreviewFlags.LinkPreviewShowsDescription ? L["ExampleDescription"] : L["ExampleServerDescription"];
 
     /// <summary>The look and the language wait for Save: they reach every account.</summary>
     private bool IsDirty => (_lookPanel?.IsDirty ?? false) || _defaultLanguage != _savedDefaultLanguage;
@@ -58,8 +67,8 @@ public partial class AdminGeneralPanel : IDisposable
                 _serverThemes = serverInfo.ServerThemes;
             }
 
-            var flags = await ServerPreferencesService.GetServerFeatureFlagsAsync();
-            _mediaLinkPreviewsEnabled = flags.MediaLinkPreviewsEnabled;
+            _linkPreviewFlags = (await ServerPreferencesService.GetServerFeatureFlagsAsync())
+                .WithLinkPreviewContentSettings();
         }
         finally
         {
@@ -160,25 +169,45 @@ public partial class AdminGeneralPanel : IDisposable
     // address changes.
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
 
-    /// <summary>A single switch: saved as soon as it is flipped, without the Save bar.</summary>
-    private async Task OnMediaLinkPreviewsChangedAsync(bool enabled)
+    private Task OnLinkPreviewArtworkChangedAsync(bool shown) =>
+        SaveLinkPreviewFlagsAsync(flags => flags with { LinkPreviewShowsArtwork = shown });
+
+    private Task OnLinkPreviewTitleChangedAsync(bool shown) =>
+        SaveLinkPreviewFlagsAsync(flags => flags with { LinkPreviewShowsTitle = shown });
+
+    private Task OnLinkPreviewDescriptionChangedAsync(bool shown) =>
+        SaveLinkPreviewFlagsAsync(flags => flags with { LinkPreviewShowsDescription = shown });
+
+    private Task OnShareLinkPreviewsChangedAsync(bool enabled) =>
+        SaveLinkPreviewFlagsAsync(flags => flags with { ShareLinkPreviewsEnabled = enabled });
+
+    /// <summary>
+    /// Switches: saved as soon as one is flipped, without the Save bar. The change is applied
+    /// to the flags as the server has them now, so another setting saved meanwhile is kept.
+    /// </summary>
+    private async Task SaveLinkPreviewFlagsAsync(Func<ServerFeatureFlagsDto, ServerFeatureFlagsDto> change)
     {
-        if (_linkPreviewsSaving || enabled == _mediaLinkPreviewsEnabled)
+        if (_linkPreviewsSaving || change(_linkPreviewFlags) == _linkPreviewFlags)
             return;
 
+        var previous = _linkPreviewFlags;
         _linkPreviewsSaving = true;
-        _mediaLinkPreviewsEnabled = enabled;
+        // Shown right away: the example below follows the switch, not the round trip.
+        _linkPreviewFlags = change(previous);
         _linkPreviewsSaveState = SettingsSaveState.Saving;
         try
         {
+            // A server that had link previews off is saved with the switches that say the
+            // same thing, then the change.
             var current = await ServerPreferencesService.GetServerFeatureFlagsAsync();
-            await ServerPreferencesService.UpdateServerFeatureFlagsAsync(
-                current with { MediaLinkPreviewsEnabled = enabled });
+            var saved = change(current.WithLinkPreviewContentSettings());
+            await ServerPreferencesService.UpdateServerFeatureFlagsAsync(saved);
+            _linkPreviewFlags = saved;
             _linkPreviewsSaveState = SettingsSaveState.Saved;
         }
         catch (Exception ex)
         {
-            _mediaLinkPreviewsEnabled = !enabled;
+            _linkPreviewFlags = previous;
             _linkPreviewsSaveState = SettingsSaveState.Failed;
             Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Error);
         }

@@ -122,6 +122,48 @@ public class PublicShareEndpointsTests
     }
 
     [Test]
+    public async Task SharePage_ShouldServeTheAppWithAPreviewOfTheSharedMedia_WhenLinkIsFetchedAnonymously()
+    {
+        // What a messaging app fetches to preview a pasted link: the path, without the token.
+        var client = CreateVisitor();
+
+        var response = await client.GetAsync($"/share/{_shareId}");
+        var html = await response.Content.ReadAsStringAsync();
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        html.Should().Contain("property=\"og:title\" content=\"Serie S1\"");
+        // The app itself, not the document that sends anonymous visitors to the sign-in page.
+        html.Should().Contain("_framework/blazor.web");
+        html.Should().NotContain("/welcome?returnUrl=");
+    }
+
+    [Test]
+    public async Task SharePage_ShouldNameOnlyTheTypeOfTheSharedMedia_WhenTheAdminWithholdsTheTitle()
+    {
+        var shared = new ServerFeatureFlagsDto { PublicSharesEnabled = true };
+        try
+        {
+            await SetFeatureFlagsAsync(shared with { LinkPreviewShowsTitle = false });
+
+            var html = await CreateVisitor().GetStringAsync($"/share/{_shareId}");
+
+            html.Should().MatchRegex("property=\"og:title\" content=\"(Saison|Season)\"");
+            html.Should().NotContain("Serie S1");
+        }
+        finally
+        {
+            await SetFeatureFlagsAsync(shared);
+        }
+    }
+
+    private async Task SetFeatureFlagsAsync(ServerFeatureFlagsDto flags)
+    {
+        using var scope = _app.Services.CreateScope();
+        var settings = scope.ServiceProvider.GetRequiredService<IServerSettingsService>();
+        await settings.SetAsync(ApplicationSettingKeys.FeatureFlags, flags);
+    }
+
+    [Test]
     public async Task Visitor_ShouldNotLearnDiskPaths_WhenReadingASharedMedia()
     {
         var client = CreateVisitor();

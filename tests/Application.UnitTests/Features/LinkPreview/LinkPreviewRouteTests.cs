@@ -51,6 +51,29 @@ public class LinkPreviewRouteTests
     }
 
     [Test]
+    public void TryParse_ShouldReadSharePages()
+    {
+        var shareId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
+
+        LinkPreviewRoute.TryParse($"/share/{shareId}", out var link).Should().BeTrue();
+        link.Kind.Should().Be(LinkPreviewKind.Share);
+        link.Id.Should().Be(shareId);
+
+        LinkPreviewRoute.TryParse($"/share/{shareId}/m/{Guid.NewGuid()}", out var page).Should().BeTrue();
+        page.Kind.Should().Be(LinkPreviewKind.Share);
+        page.Id.Should().Be(shareId);
+    }
+
+    [Test]
+    public void TryParse_ShouldRejectSharePathsWithoutAShareId()
+    {
+        LinkPreviewRoute.TryParse("/share", out _).Should().BeFalse();
+        LinkPreviewRoute.TryParse("/share/not-a-guid", out _).Should().BeFalse();
+        LinkPreviewRoute.TryParse($"/share/{Guid.NewGuid()}/m/not-a-guid", out _).Should().BeFalse();
+        LinkPreviewRoute.TryParse($"/share/{Guid.NewGuid()}/other/{Guid.NewGuid()}", out _).Should().BeFalse();
+    }
+
+    [Test]
     public void TryParse_ShouldRejectUnknownPaths()
     {
         LinkPreviewRoute.TryParse("/", out _).Should().BeFalse();

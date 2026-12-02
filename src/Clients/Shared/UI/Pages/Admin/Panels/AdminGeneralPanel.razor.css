@@ -1,0 +1,52 @@
+/* Example of a share link pasted in a messaging app: site, title, text, then the image. */
+.link-preview-example {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    width: 100%;
+    max-width: 26rem;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border-subtle);
+    border-inline-start: 3px solid var(--color-primary);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+.link-preview-example__site {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.link-preview-example__title {
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+
+.link-preview-example__description {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+}
+
+.link-preview-example__artwork,
+.link-preview-example__card {
+    width: 100%;
+    margin-top: var(--space-2);
+    border-radius: var(--radius-sm);
+    aspect-ratio: 1200 / 630;
+}
+
+.link-preview-example__card {
+    object-fit: cover;
+}
+
+.link-preview-example__artwork {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    background: var(--color-surface-hover);
+}

@@ -25,8 +25,24 @@
   <data name="PlayThemeSongs" xml:space="preserve"><value>Activer le thème musical</value></data>
   <data name="PlayThemeSongsHint" xml:space="preserve"><value>Joue le thème en fond sur la page série ou film lorsqu'un fichier thème est disponible.</value></data>
   <data name="SaveSuccess" xml:space="preserve"><value>Paramètres enregistrés</value></data>
-  <data name="MediaLinkPreviews" xml:space="preserve"><value>Inclure titre et poster</value></data>
-  <data name="MediaLinkPreviewsHint" xml:space="preserve"><value>Quand une URL de film, série ou album est collée dans Discord, Telegram ou iMessage, l'aperçu montre le titre, le synopsis et le poster sans compte. L'application reste derrière le login. Désactivez pour n'afficher que la carte K7.</value></data>
+  <data name="LinkPreviewsIntro" xml:space="preserve"><value>Quand l'adresse d'un film, d'une série, d'un album ou d'un artiste est collée dans Discord, Telegram ou iMessage, l'aperçu décrit le média sans compte. L'application reste derrière la connexion. Choisissez ce que l'aperçu montre.</value></data>
+  <data name="LinkPreviewsNotRetroactive" xml:space="preserve"><value>Ces réglages ne sont pas rétroactifs. Une messagerie récupère l'aperçu au moment où le lien est collé, puis le conserve : un lien déjà envoyé garde l'aperçu qu'il avait, même après un changement ici, une révocation ou l'expiration du partage.</value></data>
+  <data name="LinkPreviewArtwork" xml:space="preserve"><value>Image du média</value></data>
+  <data name="LinkPreviewArtworkHint" xml:space="preserve"><value>Affiche ou pochette. Désactivé : la carte K7 la remplace.</value></data>
+  <data name="LinkPreviewTitle" xml:space="preserve"><value>Titre du média</value></data>
+  <data name="LinkPreviewTitleHint" xml:space="preserve"><value>Désactivé : seul le type est affiché (Film, Album, Épisode).</value></data>
+  <data name="LinkPreviewDescription" xml:space="preserve"><value>Description du média</value></data>
+  <data name="LinkPreviewDescriptionHint" xml:space="preserve"><value>Synopsis, ou artiste et album pour un titre. Désactivé : la description du serveur la remplace.</value></data>
+  <data name="ShareLinkPreviews" xml:space="preserve"><value>Afficher aussi un aperçu pour les liens de partage</value></data>
+  <data name="ShareLinkPreviewsHint" xml:space="preserve"><value>Avec les mêmes réglages. Un partage protégé par mot de passe n'a jamais d'aperçu.</value></data>
+  <data name="LinkPreviewExample" xml:space="preserve"><value>Exemple</value></data>
+  <data name="LinkPreviewExampleHint" xml:space="preserve"><value>Ce qu'une messagerie affiche pour un film, avec les réglages ci-dessus.</value></data>
+  <data name="ExampleTitle" xml:space="preserve"><value>Titre du film</value></data>
+  <data name="ExampleType" xml:space="preserve"><value>Film</value></data>
+  <data name="ExampleDescription" xml:space="preserve"><value>Le synopsis du film apparaît ici, coupé après 300 caractères.</value></data>
+  <data name="ExampleServerDescription" xml:space="preserve"><value>Serveur multimédia auto-hébergé pour films, séries et musique.</value></data>
+  <data name="ExampleArtwork" xml:space="preserve"><value>Affiche du film</value></data>
+  <data name="ExampleServerCard" xml:space="preserve"><value>Carte K7</value></data>
   <data name="ServerThemes" xml:space="preserve"><value>Thèmes du serveur</value></data>
   <data name="ServerThemesHint" xml:space="preserve"><value>Proposés à tous les comptes, à côté des thèmes intégrés. Un thème du serveur peut servir de thème par défaut. Les changements sont enregistrés tout de suite.</value></data>
   <data name="ServerThemesSaved" xml:space="preserve"><value>Thèmes du serveur enregistrés</value></data>

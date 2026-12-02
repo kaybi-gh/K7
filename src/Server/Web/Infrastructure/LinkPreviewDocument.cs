@@ -6,10 +6,21 @@ namespace K7.Server.Web.Infrastructure;
 
 public static class LinkPreviewDocument
 {
-    public static string ResolveTitle(string serverName, string? fallbackDescription, LinkPreview? preview)
+    /// <param name="typeLabel">
+    /// Name of the type of the media ("Movie", "Album"), used when the preview withholds its
+    /// title (<see cref="LinkPreview.GenericType"/>).
+    /// </param>
+    public static string ResolveTitle(
+        string serverName,
+        string? fallbackDescription,
+        LinkPreview? preview,
+        string? typeLabel = null)
     {
         if (!string.IsNullOrWhiteSpace(preview?.Title))
             return preview.Title;
+
+        if (preview?.GenericType is not null && !string.IsNullOrWhiteSpace(typeLabel))
+            return typeLabel;
 
         if (!string.IsNullOrWhiteSpace(fallbackDescription))
             return $"{serverName} - {fallbackDescription}";
@@ -23,9 +34,10 @@ public static class LinkPreviewDocument
         string serverName,
         string fallbackDescription,
         string fallbackImagePath,
-        LinkPreview? preview)
+        LinkPreview? preview,
+        string? typeLabel = null)
     {
-        var title = ResolveTitle(serverName, fallbackDescription, preview);
+        var title = ResolveTitle(serverName, fallbackDescription, preview, typeLabel);
         var description = !string.IsNullOrWhiteSpace(preview?.Description)
             ? preview.Description
             : fallbackDescription;
