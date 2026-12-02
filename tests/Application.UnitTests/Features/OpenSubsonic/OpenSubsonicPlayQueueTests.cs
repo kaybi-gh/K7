@@ -15,6 +15,7 @@ using K7.Server.Infrastructure.Database.Context.Data;
 using MediatR;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -197,6 +198,46 @@ public class OpenSubsonicPlayQueueTests
     }
 
     [Test]
+    public async Task Save_ShouldUpdateExistingQueue_WhenConcurrentSaveInsertedFirst()
+    {
+        var song = await AddTrackAsync("Raced");
+        var winnerId = Guid.NewGuid();
+
+        // The competing save inserts its row after this one looked for a queue and before it
+        // saves, which is the window two simultaneous saves fall into.
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlite(_connection)
+            .AddInterceptors(new CompetingInsertInterceptor(_connection, winnerId, _userId, _deviceA))
+            .Options;
+        await using var racingContext = new ApplicationDbContext(options);
+        var service = new OpenSubsonicService(
+            racingContext,
+            _currentUser,
+            Substitute.For<IMediaAccessGuard>(),
+            new MediaAccessFilter(racingContext),
+            _sender,
+            Substitute.For<IActiveStreamTracker>(),
+            Substitute.For<IOpenSubsonicAudioTranscoder>(),
+            NullLogger<OpenSubsonicService>.Instance);
+
+        var save = await service.ExecuteAsync(
+            "savePlayQueue",
+            new Dictionary<string, string[]>
+            {
+                ["id"] = [song.ToString("D")],
+                ["c"] = ["Tempus"]
+            },
+            "listener",
+            canWrite: true);
+
+        save.IsFailed.Should().BeFalse();
+        var sessions = await _context.DeviceMusicSessions.AsNoTracking().ToListAsync();
+        sessions.Should().ContainSingle();
+        sessions[0].Id.Should().Be(winnerId);
+        SongsOf(QueueOf(await GetAsync("Tempus"))).Select(s => s.Id).Should().Equal(song.ToString("D"));
+    }
+
+    [Test]
     public async Task Save_ShouldCapAnAdHocQueueAtOneHundred()
     {
         var ids = new List<Guid>();
@@ -373,4 +414,41 @@ public class OpenSubsonicPlayQueueTests
 
     private static List<OpenSubsonicSong> SongsOf(Dictionary<string, object?> queue) =>
         (List<OpenSubsonicSong>)queue["entry"]!;
+
+    private sealed class CompetingInsertInterceptor(
+        SqliteConnection connection,
+        Guid sessionId,
+        Guid userId,
+        Guid deviceId) : SaveChangesInterceptor
+    {
+        private bool _inserted;
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            var insertsSession = eventData.Context!.ChangeTracker
+                .Entries<DeviceMusicSession>()
+                .Any(e => e.State == EntityState.Added);
+            if (_inserted || !insertsSession)
+                return result;
+
+            _inserted = true;
+
+            var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+                .UseSqlite(connection)
+                .Options;
+            await using var competitor = new ApplicationDbContext(options);
+            competitor.DeviceMusicSessions.Add(new DeviceMusicSession
+            {
+                Id = sessionId,
+                UserId = userId,
+                DeviceId = deviceId
+            });
+            await competitor.SaveChangesAsync(cancellationToken);
+
+            return result;
+        }
+    }
 }

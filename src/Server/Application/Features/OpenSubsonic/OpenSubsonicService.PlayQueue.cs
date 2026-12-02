@@ -173,17 +173,44 @@ public sealed partial class OpenSubsonicService
             Items = items
         };
 
-        var row = existing ?? new DeviceMusicSession
+        var now = DateTimeOffset.UtcNow;
+        if (existing is not null)
+        {
+            DeviceMusicSessionMapper.Apply(existing, snapshot, now);
+            await context.SaveChangesAsync(cancellationToken);
+            return OpenSubsonicActionResult.OkEmpty();
+        }
+
+        var row = new DeviceMusicSession
         {
             Id = Guid.NewGuid(),
             UserId = userId.Value,
             DeviceId = deviceId
         };
-        if (existing is null)
-            context.DeviceMusicSessions.Add(row);
+        context.DeviceMusicSessions.Add(row);
+        DeviceMusicSessionMapper.Apply(row, snapshot, now);
 
-        DeviceMusicSessionMapper.Apply(row, snapshot, DateTimeOffset.UtcNow);
-        await context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Same race as UpsertDeviceMusicSession: two saves that both found no row both insert,
+            // and the unique index on (UserId, DeviceId) rejects the second. Drop the pending
+            // insert and write onto the row the other save created.
+            context.DeviceMusicSessions.Remove(row);
+
+            var winner = await context.DeviceMusicSessions.FirstOrDefaultAsync(
+                s => s.UserId == userId && s.DeviceId == deviceId && s.SharedProfileId == null,
+                cancellationToken);
+            if (winner is null)
+                throw;
+
+            DeviceMusicSessionMapper.Apply(winner, snapshot, now);
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
         return OpenSubsonicActionResult.OkEmpty();
     }
 
