@@ -244,6 +244,21 @@ public partial class AdminUsersPanel : IAsyncDisposable
         }
     }
 
+    private async Task UnlockAsync(UserDto user)
+    {
+        try
+        {
+            await K7ServerService.UnlockUserAsync(user.Id);
+            var label = user.UserName ?? user.Email;
+            Snackbar.Add(string.Format(L["UserUnlocked"], label), K7Severity.Success);
+            await LoadData();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Error);
+        }
+    }
+
     private async Task SignOutSessionsAsync(UserDto user)
     {
         var label = user.UserName ?? user.Email ?? L["DeleteFallbackName"];

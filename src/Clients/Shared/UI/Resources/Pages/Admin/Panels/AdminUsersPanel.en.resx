@@ -83,6 +83,9 @@
   <data name="GuardiansTitle" xml:space="preserve"><value>Guardianship</value></data>
   <data name="GuardiansUpdated" xml:space="preserve"><value>Guardians updated.</value></data>
   <data name="RoleManagedHint" xml:space="preserve"><value>An account under guardianship cannot be an administrator. Remove its guardians first.</value></data>
+  <data name="LockedOut" xml:space="preserve"><value>Locked</value></data>
+  <data name="ActionUnlock" xml:space="preserve"><value>Unlock</value></data>
+  <data name="UserUnlocked" xml:space="preserve"><value>{0} can sign in again.</value></data>
   <data name="ActionSignOutSessions" xml:space="preserve"><value>Sign out every session</value></data>
   <data name="SignOutSessionsTitle" xml:space="preserve"><value>Sign out sessions</value></data>
   <data name="SignOutSessionsConfirm" xml:space="preserve"><value>Every device signed in as {0} will have to sign in again. App passwords stay valid.</value></data>

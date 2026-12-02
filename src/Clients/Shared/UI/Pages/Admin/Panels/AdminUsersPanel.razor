@@ -128,6 +128,10 @@
                             {
                                 <K7Chip Size="sm" Color="default">@L["Inactive"]</K7Chip>
                             }
+                            @if (user.IsLockedOut)
+                            {
+                                <K7Chip Size="sm" Color="error">@L["LockedOut"]</K7Chip>
+                            }
                         </Trailing>
                     </K7EntityRow>
                 }
@@ -198,6 +202,10 @@
                             <K7SheetAction Icon="@Phosphor.UserSwitch" Label="@L["ActionGuardians"]" Badges="GetGuardianBadges(user)" OnClick="@(() => OpenGuardiansDialog(user))" />
                         }
                         <K7SheetAction Icon="@Phosphor.ClockCounterClockwise" Label="@L["ActionPlaybackHistory"]" OnClick="@(() => NavigateToPlaybackHistory(user))" />
+                        @if (user.IsLockedOut)
+                        {
+                            <K7SheetAction Icon="@Phosphor.LockOpen" Label="@L["ActionUnlock"]" OnClick="@(() => UnlockAsync(user))" />
+                        }
                     </div>
 
                     @if (!user.IsGuest && user.Id != _currentUserId)

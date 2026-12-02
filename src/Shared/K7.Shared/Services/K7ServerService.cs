@@ -1176,6 +1176,12 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task UnlockUserAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsync($"api/users/{userId}/unlock", null, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task RevokeUserSessionsAsync(Guid userId, Guid? keepDeviceId = null, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsJsonAsync(

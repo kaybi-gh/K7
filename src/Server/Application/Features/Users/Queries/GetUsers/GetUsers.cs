@@ -59,6 +59,8 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, GetUsersResul
         var userNames = await _identityService.GetUserNamesAsync(identityUserIds);
         var emails = await _identityService.GetEmailsAsync(identityUserIds);
         var rolesByIdentityUserId = await _identityService.GetRolesAsync(identityUserIds);
+        var lockoutEnds = await _identityService.GetLockoutEndsAsync(identityUserIds, cancellationToken);
+        var now = DateTimeOffset.UtcNow;
         var result = domainUsers
             .Select(user =>
             {
@@ -76,7 +78,14 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, GetUsersResul
                         ? userNames.GetValueOrDefault(userNameIdentityUserId)
                         : user.UserName,
                     Role = role,
-                    IsGuest = role == Roles.Guest
+                    IsGuest = role == Roles.Guest,
+                    LockoutEnd = user.IdentityUserId is { } lockoutIdentityUserId
+                        ? lockoutEnds.GetValueOrDefault(lockoutIdentityUserId)
+                        : null,
+                    IsLockedOut = user.IdentityUserId is { } lockedIdentityUserId
+                        && lockoutEnds.TryGetValue(lockedIdentityUserId, out var lockoutEnd)
+                        && lockoutEnd is not null
+                        && lockoutEnd > now
                 };
             })
             // The share visitor account is technical: it never shows up in user management.

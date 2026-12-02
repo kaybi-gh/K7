@@ -354,6 +354,43 @@ public class IdentityService : IIdentityService
         return (await _userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, count))?.ToList() ?? [];
     }
 
+    public async Task<IReadOnlyDictionary<string, DateTimeOffset?>> GetLockoutEndsAsync(
+        IEnumerable<string> userIds,
+        CancellationToken cancellationToken = default)
+    {
+        var idList = userIds.Distinct().ToList();
+        if (idList.Count == 0)
+            return new Dictionary<string, DateTimeOffset?>();
+
+        var users = await _userManager.Users
+            .Where(user => idList.Contains(user.Id))
+            .Select(user => new { user.Id, user.LockoutEnd })
+            .ToListAsync(cancellationToken);
+
+        var lookup = users.ToDictionary(user => user.Id, user => user.LockoutEnd);
+        return idList.ToDictionary(id => id, id => lookup.GetValueOrDefault(id));
+    }
+
+    public async Task UnlockAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId)
+            ?? throw new NotFoundException(userId, "Identity user");
+
+        var reset = await _userManager.ResetAccessFailedCountAsync(user);
+        if (!reset.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"Failed to reset the failed sign-in count: {string.Join(", ", reset.Errors.Select(error => error.Description))}");
+        }
+
+        var unlock = await _userManager.SetLockoutEndDateAsync(user, null);
+        if (!unlock.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"Failed to clear the lockout: {string.Join(", ", unlock.Errors.Select(error => error.Description))}");
+        }
+    }
+
     public async Task DisableTwoFactorAsync(string userId)
     {
         var user = await _userManager.FindByIdAsync(userId)

@@ -55,6 +55,12 @@ public interface IIdentityService
     Task<IReadOnlyList<string>> GenerateRecoveryCodesAsync(string userId, int count = 10);
 
     Task DisableTwoFactorAsync(string userId);
+
+    Task<IReadOnlyDictionary<string, DateTimeOffset?>> GetLockoutEndsAsync(
+        IEnumerable<string> userIds,
+        CancellationToken cancellationToken = default);
+
+    Task UnlockAsync(string userId, CancellationToken cancellationToken = default);
 }
 
 public record ExternalLoginInfo(string LoginProvider, string ProviderKey, string? ProviderDisplayName);

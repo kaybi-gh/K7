@@ -13,6 +13,8 @@ public sealed record UserDto
     public required string Role { get; init; }
     public required DateTimeOffset Created { get; init; }
     public required bool IsActive { get; init; }
+    public bool IsLockedOut { get; init; }
+    public DateTimeOffset? LockoutEnd { get; init; }
     public required bool IsGuest { get; init; }
     public required bool HasPin { get; init; }
     public string? PinHash { get; init; }

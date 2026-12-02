@@ -377,6 +377,7 @@ Admin Dashboard still shows a short health overview and active streams (encoder 
 ### Users and authentication
 
 - Activate Guest, roles, profile restrictions, and per-user capability overrides under Admin -> Users.
+- Five wrong passwords lock password sign-in for 15 minutes. Admin -> Users shows a **Locked** chip. **Unlock** clears the lock and the failed-attempt count. An already open session keeps working until it is signed out.
 - **Sign out every session** on another account revokes its app tokens and browser cookies. Cookies drop within about a minute. Removing one device signs that device out when its sign-in is tied to it. A device that signed in before that link exists is closed by signing out every session. App passwords are unchanged. People do the same for their own devices under Settings -> Account, which can keep the current device.
 - `CanShareMedia` (create [public share links](#public-share-links)) is on by default for Administrator only.
 - Restriction profiles hide matching library titles from browse, search, Home, and person filmography. Person **Known for** (external posters not in the library) is hidden entirely while a restriction profile is active, including on a shared profile. A content rating, network, or studio rule on a season or an episode uses the parent series value. Those media have none of their own.

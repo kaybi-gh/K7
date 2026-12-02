@@ -45,7 +45,7 @@ Guest mode is limited: many Settings sections and personal features (My Space, o
 
 For password accounts, under **Settings -> Account**: enable 2FA, scan the QR code (or enter the shared key), confirm with a code, and store the recovery codes. You can regenerate codes or disable 2FA on the same page. At sign-in you enter an authenticator code (optional "remember this machine").
 
-**Settings -> Account -> Sessions** lists the devices signed in on your account. Sign out one device, or sign out every other session and keep this one. An administrator can close every session of an account from Admin -> Users. A device that signed in before per-device sessions is fully closed only by signing out every session. App passwords under Settings -> External clients stay valid.
+**Settings -> Account -> Sessions** lists the devices signed in on your account. Sign out one device, or sign out every other session and keep this one. An administrator can close every session of an account from Admin -> Users. A device that signed in before per-device sessions is fully closed only by signing out every session. App passwords under Settings -> External clients stay valid. Five wrong passwords lock sign-in for 15 minutes. An administrator unlocks the account from Admin -> Users. An open session is not dropped by the lock itself.
 
 ### After sign-in
 
