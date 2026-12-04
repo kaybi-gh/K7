@@ -2,6 +2,7 @@ using K7.Server.Application.Helpers;
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Collections;
 using K7.Server.Domain.Entities.Medias;
+using K7.Server.Domain.Entities.Ratings;
 using K7.Server.Domain.Entities.Users;
 using K7.Server.Domain.Enums;
 using K7.Server.Infrastructure.Database.Context.Data;
@@ -112,6 +113,21 @@ public class MusicOrphanCleanupHelperTests
     public async Task TryDeleteTrackIfOrphanAsync_ShouldKeepTrack_WhenIndexedFileRemains()
     {
         var (_, trackId, _) = await SeedOrphanTrackAsync(withFile: true);
+
+        var deleted = await MusicOrphanCleanupHelper.TryDeleteTrackIfOrphanAsync(_context, trackId, _logger);
+
+        deleted.Should().BeFalse();
+        (await _context.Medias.OfType<MusicTrack>().AnyAsync(t => t.Id == trackId)).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task TryDeleteTrackIfOrphanAsync_ShouldKeepTrack_WhenAUserRatedIt()
+    {
+        var (_, trackId, _) = await SeedOrphanTrackAsync();
+        var userId = Guid.NewGuid();
+        _context.Users.Add(new User { Id = userId, IdentityUserId = "u1", DisplayName = "u1" });
+        _context.Ratings.Add(new UserRating { UserId = userId, MediaId = trackId, Value = 4, MinimumValue = 0, MaximumValue = 5 });
+        await _context.SaveChangesAsync();
 
         var deleted = await MusicOrphanCleanupHelper.TryDeleteTrackIfOrphanAsync(_context, trackId, _logger);
 
