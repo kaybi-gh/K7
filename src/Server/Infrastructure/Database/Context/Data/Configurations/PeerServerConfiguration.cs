@@ -39,7 +39,8 @@ public class PeerServerConfiguration : IEntityTypeConfiguration<PeerServer>
         builder.Property(p => p.FederatedPlaybackExecution)
             .HasConversion<string>()
             .HasMaxLength(50)
-            .HasDefaultValue(FederatedPlaybackExecution.Peer);
+            .HasDefaultValue(FederatedPlaybackExecution.Peer)
+            .HasSentinel(FederatedPlaybackExecution.Peer);
 
         builder.HasMany(p => p.ShareAgreements)
             .WithOne(a => a.PeerServer)

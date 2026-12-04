@@ -1,4 +1,4 @@
-﻿using K7.Server.Domain.Entities;
+using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -31,7 +31,7 @@ public class MediaConfiguration : IEntityTypeConfiguration<BaseMedia>
             .HasForeignKey(r => r.MediaId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.OwnsMany(m => m.Trailers, trailers =>
+        builder.ComplexCollection(m => m.Trailers, trailers =>
         {
             trailers.ToJson();
         });

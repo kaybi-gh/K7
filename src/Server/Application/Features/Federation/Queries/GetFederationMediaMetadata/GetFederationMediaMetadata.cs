@@ -29,7 +29,6 @@ public class GetFederationMediaMetadataQueryHandler(
             .Include(m => m.ExternalIds)
             .Include(m => m.Pictures)
             .Include(m => m.MetadataTags).ThenInclude(mt => mt.MetadataTag)
-            .Include(m => m.Trailers)
             .Include(m => m.Ratings)
             .Include(m => m.PersonRoles)
                 .ThenInclude(r => r.Person)

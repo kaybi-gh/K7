@@ -1,8 +1,9 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using K7.Server.Domain.Entities.Metadatas.Files;
 using K7.Server.Domain.Entities.Metadatas.Files.Tracks;
 using K7.Server.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -65,8 +66,25 @@ public class FileMetadataConfiguration : IEntityTypeConfiguration<BaseFileMetada
             v => v == null ? null : JsonSerializer.Serialize(v),
             v => v == null ? null : JsonSerializer.Deserialize<List<ChapterMarker>>(v) ?? new List<ChapterMarker>());
 
+        // Without a comparer EF compares the list by reference and misses in-place edits.
+        var chaptersComparer = new ValueComparer<List<ChapterMarker>?>(
+            (left, right) => SerializeChapters(left) == SerializeChapters(right),
+            v => SerializeChapters(v).GetHashCode(),
+            v => CloneChapters(v));
+
         builder.Property(x => x.Chapters)
-            .HasConversion(chaptersConverter)
+            .HasConversion(chaptersConverter, chaptersComparer)
             .HasColumnType("text");
     }
+
+    private static string SerializeChapters(List<ChapterMarker>? chapters) =>
+        chapters is null ? string.Empty : JsonSerializer.Serialize(chapters);
+
+    private static List<ChapterMarker>? CloneChapters(List<ChapterMarker>? chapters) =>
+        chapters?.Select(c => new ChapterMarker
+        {
+            StartSeconds = c.StartSeconds,
+            EndSeconds = c.EndSeconds,
+            Title = c.Title
+        }).ToList();
 }

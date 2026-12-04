@@ -49,7 +49,11 @@ public static class DependencyInjection
                 options.AddInterceptors(new SqliteFoldDiacriticsInterceptor());
             }
             options.UseOpenIddict();
-            options.ConfigureWarnings(w => w.Ignore(RelationalEventId.OptionalDependentWithoutIdentifyingPropertyWarning));
+            // Splitting is chosen per query with AsSplitQuery() where the cartesian product hurts;
+            // the remaining single queries are intentional, so the generic reminder is noise.
+            options.ConfigureWarnings(w => w.Ignore(
+                RelationalEventId.OptionalDependentWithoutIdentifyingPropertyWarning,
+                RelationalEventId.MultipleCollectionIncludeWarning));
         });
 
         services.AddIdentityCore<ApplicationUser>(options =>
