@@ -604,6 +604,56 @@ public class GetMusicRadioQueryHandlerTests
     }
 
     [Test]
+    public async Task Handle_Sonic_ShouldContinueFromQueuedTracks_WhenSeedNeighborsAreAllQueued()
+    {
+        var (_, catalog) = AddArtistCatalog("Next", 2);
+        await _context.SaveChangesAsync();
+
+        _musicIntelligence.IsAvailableAsync(Arg.Any<CancellationToken>()).Returns(true);
+        GivenSimilarTracks(_favoriteTrackId, _similarTrackId);
+        GivenSimilarTracks(_similarTrackId, _favoriteTrackId, catalog[0], catalog[1]);
+
+        var result = await _handler.Handle(new GetMusicRadioQuery
+        {
+            RadioType = MusicRadioType.Sonic,
+            SeedTrackId = _favoriteTrackId,
+            ExcludeIds = [_similarTrackId],
+            Limit = 10
+        }, CancellationToken.None);
+
+        result.Select(t => t.Id).Should().BeEquivalentTo(catalog);
+    }
+
+    [Test]
+    public async Task Handle_Sonic_ShouldFillTheBatch_WhenFirstNeighborsAreHidden()
+    {
+        var hiddenTrackId = AddHiddenLibraryTrack();
+        await _context.SaveChangesAsync();
+
+        _musicIntelligence.IsAvailableAsync(Arg.Any<CancellationToken>()).Returns(true);
+        GivenSimilarTracks(_favoriteTrackId, hiddenTrackId, _similarTrackId);
+
+        var result = await _handler.Handle(new GetMusicRadioQuery
+        {
+            RadioType = MusicRadioType.Sonic,
+            SeedTrackId = _favoriteTrackId,
+            Limit = 1
+        }, CancellationToken.None);
+
+        result.Select(t => t.Id).Should().BeEquivalentTo([_similarTrackId]);
+    }
+
+    private void GivenSimilarTracks(Guid seedId, params Guid[] similarIds) =>
+        _musicIntelligence
+            .GetSimilarTracksAsync(
+                seedId,
+                Arg.Any<int>(),
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>())
+            .Returns(similarIds.Select(id => new MusicIntelligenceTrackMatchDto { ItemId = id }).ToList());
+
+    [Test]
     public async Task Handle_DiscoveryAi_ShouldReturnEmpty_WhenIntelligenceDisabled()
     {
         _musicIntelligence.IsEnabledAsync(Arg.Any<CancellationToken>()).Returns(false);

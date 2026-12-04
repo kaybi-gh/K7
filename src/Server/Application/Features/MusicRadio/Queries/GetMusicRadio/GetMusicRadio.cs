@@ -34,6 +34,7 @@ public class GetMusicRadioQueryHandler(
     private const int DiscoveryAiMinSimilarPerSeed = 40;
     private const int DiscoveryAiFingerprintMinCount = 80;
     private const int ArtistRadioSimilarArtistCount = 8;
+    private const int SonicRadioMaxReseeds = 3;
     private const double FavoriteRatingThreshold = 5;
 
     public async Task<List<BaseMedia>> Handle(GetMusicRadioQuery request, CancellationToken cancellationToken)
@@ -69,11 +70,38 @@ public class GetMusicRadioQueryHandler(
         if (seedId is null)
             return [];
 
-        var fetchLimit = request.Limit + (request.ExcludeIds?.Length ?? 0);
-        var matches = await musicIntelligenceService.GetSimilarTracksAsync(seedId.Value, fetchLimit, cancellationToken: ct);
-        var trackIds = matches.Select(m => m.ItemId).ToList();
-        var filteredIds = FilterExcluded(trackIds, request.ExcludeIds, request.Limit);
-        return await LoadTracksByIdsAsync(filteredIds, userId, libraryIds, ct);
+        var seen = new HashSet<Guid>(request.ExcludeIds ?? []) { seedId.Value };
+        var fetchLimit = request.Limit + seen.Count;
+        var selectedIds = new List<Guid>();
+        await AppendSimilarAsync(seedId.Value);
+
+        // The provider keeps only a few tracks per artist, so the neighbors of one seed run
+        // out after a few refills. Carry on from the tracks the radio queued last.
+        if (request.ExcludeIds is { Length: > 0 } queuedIds)
+        {
+            var reseedIds = Enumerable.Reverse(queuedIds)
+                .Where(id => id != seedId.Value)
+                .Distinct()
+                .Take(SonicRadioMaxReseeds);
+            foreach (var reseedId in reseedIds)
+            {
+                if (selectedIds.Count >= request.Limit)
+                    break;
+
+                await AppendSimilarAsync(reseedId);
+            }
+        }
+
+        return await LoadTracksByIdsAsync(selectedIds, userId, libraryIds, ct);
+
+        async Task AppendSimilarAsync(Guid similarToId)
+        {
+            var matches = await musicIntelligenceService.GetSimilarTracksAsync(similarToId, fetchLimit, cancellationToken: ct);
+            var candidateIds = matches.Select(m => m.ItemId).Where(seen.Add).ToList();
+            // Access filter before the cut: hidden or stale neighbors must not use up the batch.
+            var accessibleIds = await FilterToAccessibleIdsAsync(candidateIds, userId, libraryIds, ct);
+            selectedIds.AddRange(accessibleIds.Take(request.Limit - selectedIds.Count));
+        }
     }
 
     private async Task<List<BaseMedia>> GetArtistRadio(
