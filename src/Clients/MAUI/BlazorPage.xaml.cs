@@ -799,6 +799,7 @@ public partial class BlazorPage : ContentPage
 #endif
         _playerService.SourceChanged += OnSourceChanged;
         _playerService.IsVisibleChanged += OnIsVisibleChanged;
+        _playerService.ScreenSleepAllowedChanged += OnScreenSleepAllowedChanged;
         _playerService.PlayRequested += HandleVideoPlayRequested;
         _playerService.PauseRequested += HandleVideoPauseRequested;
         _playerService.MuteRequested += HandleVideoMuteRequested;
@@ -1506,6 +1507,32 @@ public partial class BlazorPage : ContentPage
 #endif
             }
 #endif
+        });
+    }
+
+    /// <summary>
+    /// The next-episode offer waits with no countdown: let the device sleep instead of holding
+    /// the ended episode on screen. Hide and re-show go through <see cref="OnIsVisibleChanged"/>.
+    /// </summary>
+    private void OnScreenSleepAllowedChanged()
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            if (!_playerService.IsVisible)
+                return;
+
+            var musicWantsScreen = _audioPlayerService.KeepScreenOn
+                && _audioPlayerService.PlaybackState is Server.Domain.Enums.PlaybackState.Playing
+                    or Server.Domain.Enums.PlaybackState.Buffering;
+            try
+            {
+                DeviceDisplay.Current.KeepScreenOn = musicWantsScreen || !_playerService.ScreenSleepAllowed;
+            }
+            catch (Exception ex)
+            {
+                // Linux labs DeviceDisplay may not implement the screen-saver inhibit.
+                NativeVideoDebug.Log("KeepScreenOn failed: " + ex.Message);
+            }
         });
     }
 
@@ -2320,6 +2347,7 @@ public partial class BlazorPage : ContentPage
 
         _playerService.SourceChanged -= OnSourceChanged;
         _playerService.IsVisibleChanged -= OnIsVisibleChanged;
+        _playerService.ScreenSleepAllowedChanged -= OnScreenSleepAllowedChanged;
         if (_remoteControlChromeSubscribed && _remoteControlForChrome is not null)
         {
             _remoteControlForChrome.SessionChanged -= OnRemoteControlChromeSessionChanged;

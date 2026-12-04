@@ -211,6 +211,19 @@ internal class PlayerService(
         PlayerUxSettingsChanged?.Invoke();
     }
 
+    public bool ScreenSleepAllowed { get; private set; }
+
+    public event Action? ScreenSleepAllowedChanged;
+
+    public void SetScreenSleepAllowed(bool allowed)
+    {
+        if (ScreenSleepAllowed == allowed)
+            return;
+
+        ScreenSleepAllowed = allowed;
+        ScreenSleepAllowedChanged?.Invoke();
+    }
+
     private bool? _transcodeAllowed;
 
     public void SetTranscodeAllowed(bool allowed) => _transcodeAllowed = allowed;
@@ -1057,6 +1070,7 @@ internal class PlayerService(
             PlaybackState = PlaybackState.Idle;
         }
 
+        ScreenSleepAllowed = false;
         IsVisible = false;
         IsVisibleChanged?.Invoke();
         return Task.CompletedTask;

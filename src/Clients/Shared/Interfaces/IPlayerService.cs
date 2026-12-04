@@ -151,6 +151,17 @@ public interface IPlayerService
     void ApplyVideoPlayerUxSettings(VideoPlayerSettingsDto settings);
 
     /// <summary>
+    /// True while the visible player has nothing left to play on its own: the next-episode offer
+    /// waits for the viewer with no autoplay countdown running. Hosts stop holding the screen
+    /// awake so a device left on the offer can sleep. Cleared by <see cref="HideAsync"/>.
+    /// </summary>
+    bool ScreenSleepAllowed { get; }
+
+    event Action? ScreenSleepAllowedChanged;
+
+    void SetScreenSleepAllowed(bool allowed);
+
+    /// <summary>
     /// Whether this signed-in user may start an encode. The player is a singleton and
     /// must not open its own scope to ask: a fresh web scope has no user, so the
     /// quality setting would always fall back to Original.

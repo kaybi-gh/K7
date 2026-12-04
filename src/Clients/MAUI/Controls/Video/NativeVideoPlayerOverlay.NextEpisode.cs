@@ -192,6 +192,8 @@ public sealed partial class NativeVideoPlayerOverlay
             return true;
 
         PauseNextEpisodeCountdown();
+        // Countdown cancelled, the offer now waits for the viewer: the device may sleep.
+        _player.SetScreenSleepAllowed(true);
 
         NativeVideoDebug.Log("NextEpisode key=" + key + " focus=" + _nepFocusIndex);
 
@@ -426,6 +428,10 @@ public sealed partial class NativeVideoPlayerOverlay
                 _nepAutoplayFooter.IsVisible = false;
             }
 
+            // Only a running autoplay countdown keeps the screen awake. An offer that waits for
+            // the viewer (no autoplay, or "still watching?") lets the device sleep.
+            _player.SetScreenSleepAllowed(!autoPlay || stillWatchingPrompt);
+
             NativeVideoDebug.Log("NextEpisode modal open focus=Play");
             _ = LoadNepStillsAsync(currentStillUrl, nextStillUrl);
         }
@@ -654,6 +660,7 @@ public sealed partial class NativeVideoPlayerOverlay
     private void ResetNextEpisodeState()
     {
         _nextEpisodeOverlay.IsVisible = false;
+        _player.SetScreenSleepAllowed(false);
         _nextEpisode = null;
         _nepCurrentEpisode = null;
         _endedEpisodeIdForOffer = null;

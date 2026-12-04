@@ -175,6 +175,19 @@ public sealed class DemoPlayerService : IPlayerService
     {
     }
 
+    public bool ScreenSleepAllowed { get; private set; }
+
+    public event Action? ScreenSleepAllowedChanged;
+
+    public void SetScreenSleepAllowed(bool allowed)
+    {
+        if (ScreenSleepAllowed == allowed)
+            return;
+
+        ScreenSleepAllowed = allowed;
+        ScreenSleepAllowedChanged?.Invoke();
+    }
+
     public void ApplyVideoPlayerUxSettings(VideoPlayerSettingsDto settings)
     {
         VideoPlayerUxSettings = settings;

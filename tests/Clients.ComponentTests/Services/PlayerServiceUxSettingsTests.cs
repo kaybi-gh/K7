@@ -66,6 +66,29 @@ public class PlayerServiceUxSettingsTests
     }
 
     [Test]
+    public void SetScreenSleepAllowed_ShouldRaiseEventOnce_WhenValueChanges()
+    {
+        var raised = 0;
+        _sut.ScreenSleepAllowedChanged += () => raised++;
+
+        _sut.SetScreenSleepAllowed(true);
+        _sut.SetScreenSleepAllowed(true);
+
+        _sut.ScreenSleepAllowed.Should().BeTrue();
+        raised.Should().Be(1);
+    }
+
+    [Test]
+    public async Task HideAsync_ShouldClearScreenSleepAllowed_WhenOfferWasWaiting()
+    {
+        _sut.SetScreenSleepAllowed(true);
+
+        await _sut.HideAsync();
+
+        _sut.ScreenSleepAllowed.Should().BeFalse();
+    }
+
+    [Test]
     public void ApplyVideoPlayerUxSettings_ShouldClampSkipSecondsToAtLeastOne()
     {
         var settings = new VideoPlayerSettingsDto

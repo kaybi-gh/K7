@@ -166,6 +166,19 @@ public class PlayerService(
     private int _skipForwardSeconds = deviceStorageService.Get(PreferenceKeys.VIDEO_SKIP_FORWARD_SECONDS, 10);
     public int SkipForwardSeconds => _skipForwardSeconds;
 
+    public bool ScreenSleepAllowed { get; private set; }
+
+    public event Action? ScreenSleepAllowedChanged;
+
+    public void SetScreenSleepAllowed(bool allowed)
+    {
+        if (ScreenSleepAllowed == allowed)
+            return;
+
+        ScreenSleepAllowed = allowed;
+        ScreenSleepAllowedChanged?.Invoke();
+    }
+
     public void ApplyExternalClock(double positionSeconds, double? durationSeconds, PlaybackState state)
     {
         if (durationSeconds is > 1)
@@ -634,6 +647,7 @@ public class PlayerService(
             PlaybackState = PlaybackState.Idle;
         }
 
+        ScreenSleepAllowed = false;
         IsVisible = false;
         IsVisibleChanged?.Invoke();
         return Task.CompletedTask;

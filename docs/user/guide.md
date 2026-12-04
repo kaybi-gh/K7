@@ -188,7 +188,8 @@ picks what happens:
 with a "Still watching?" confirmation after 2 to 5 episodes played in a row without any
 interaction with the player. Starting an episode yourself, or touching the player while it plays,
 restarts the count. Without an answer within 2 minutes the player closes, so the device can go
-to sleep. Both settings follow your account across devices (server default under
+to sleep. In the apps, an offer with no countdown running no longer keeps the screen awake: the
+device follows its own sleep delay. Both settings follow your account across devices (server default under
 Admin -> Video playback).
 
 Skip outro that runs to the end of the file, or leaves 5 seconds or less after it, ends the episode

@@ -187,6 +187,7 @@ public partial class NextEpisodeOverlay : IDisposable
             StartAutoplayCountdown(AutoPlayCountdownSeconds);
         }
 
+        UpdateScreenSleepAllowed();
         await InvokeAsync(StateHasChanged);
     }
 
@@ -268,8 +269,16 @@ public partial class NextEpisodeOverlay : IDisposable
         _countdownPaused = true;
         _countdownTimer?.Dispose();
         _countdownTimer = null;
+        UpdateScreenSleepAllowed();
         InvokeAsync(StateHasChanged);
     }
+
+    /// <summary>
+    /// Only a running autoplay countdown keeps the screen awake. An offer that waits for the
+    /// viewer (no autoplay, paused countdown, or "still watching?") lets the device sleep.
+    /// </summary>
+    private void UpdateScreenSleepAllowed() =>
+        PlayerService.SetScreenSleepAllowed(_visible && (!_countdownActive || _countdownPaused));
 
     private void OnCountdownTick(object? state) => OnCountdownTickAsync().FireAndForget();
 
@@ -384,6 +393,7 @@ public partial class NextEpisodeOverlay : IDisposable
         _countdownPaused = false;
         _stillWatchingPrompt = false;
         StopStillWatchingTimeout();
+        UpdateScreenSleepAllowed();
     }
 
     private async Task PopLayerAsync()
@@ -410,6 +420,8 @@ public partial class NextEpisodeOverlay : IDisposable
         _disposed = true;
 
         PlayerService.PlaybackStateChanged -= OnPlaybackStateChanged;
+        if (_visible)
+            PlayerService.SetScreenSleepAllowed(false);
         _countdownTimer?.Dispose();
         _stillWatchingTimer?.Dispose();
         _closeCallbackRef?.Dispose();

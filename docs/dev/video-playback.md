@@ -162,7 +162,11 @@ offer). In countdown mode `InactivityPromptAfterEpisodes` (0 = off) swaps the co
 "still watching?" prompt: `InactivityPromptTracker` (shared by `NextEpisodeOverlay` and the
 native overlay) counts the episodes started by the countdown and resets on any player input or
 on an episode the user started themself. An unanswered prompt closes the player after 2 minutes
-(`StillWatchingTimeoutSeconds` in both overlays). A movie
+(`StillWatchingTimeoutSeconds` in both overlays). Both overlays report
+`IPlayerService.ScreenSleepAllowed` while the offer waits for the viewer (no countdown, a
+countdown stopped by a key press or a move, or the "still watching?" prompt): `BlazorPage` then
+drops `DeviceDisplay.KeepScreenOn` so the device can sleep. Only a running countdown keeps the
+screen awake. A movie
 or last episode closes the player. Closing native chrome on Android/iOS restores the hero:
 Play when present (movie, serie, episode pages), otherwise the season episode card that
 had focus, and Embla carousels keep the snap from before the WebView was hidden (otherwise
