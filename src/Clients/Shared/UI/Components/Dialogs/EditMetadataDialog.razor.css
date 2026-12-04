@@ -32,6 +32,17 @@
     min-width: 0;
 }
 
+/* A full-width row (genres, overview) would wrap: its field takes the whole line and pushes
+   the lock button under it. Here the field takes what the button leaves. */
+.edit-metadata-dialog ::deep .k7-setting-row--stacked .k7-setting-row__control {
+    flex-wrap: nowrap;
+}
+
+.edit-metadata-dialog ::deep .k7-setting-row--stacked .k7-setting-row__control .k7-field {
+    flex: 1 1 0;
+    width: auto;
+}
+
 .edit-metadata-dialog ::deep .k7-setting-row__control .lock-btn {
     width: 40px;
     height: 40px;
