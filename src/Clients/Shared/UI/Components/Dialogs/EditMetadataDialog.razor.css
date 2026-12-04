@@ -319,6 +319,36 @@
     background: var(--color-surface);
 }
 
+.identification-section {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-border);
+}
+
+.identification-label {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--color-text-secondary);
+}
+
+.identification-state {
+    margin: 8px 0 0;
+    color: var(--color-text-primary);
+}
+
+.identification-hint {
+    margin: 4px 0 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+}
+
+.identification-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
 .external-ids-section {
     margin-top: 12px;
     padding-top: 12px;

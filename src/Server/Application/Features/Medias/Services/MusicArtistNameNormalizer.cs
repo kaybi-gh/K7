@@ -72,6 +72,22 @@ public static partial class MusicArtistNameNormalizer
         return string.IsNullOrWhiteSpace(trimmed) ? name.Trim() : trimmed;
     }
 
+    /// <summary>
+    /// Main artist of a credit string: "Daft Punk feat. Pharrell Williams" gives "Daft Punk".
+    /// Returns the trimmed input when it carries no featured artist.
+    /// </summary>
+    public static string? PrimaryArtist(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return null;
+
+        var primary = FeaturingRegex().Split(name.Trim(), 2)[0].Trim(' ', '(', '[', ',', '-');
+        return primary.Length > 0 ? primary : name.Trim();
+    }
+
     [GeneratedRegex(@"\s+/\s+|;\s*", RegexOptions.CultureInvariant)]
     private static partial Regex ArtistSeparatorRegex();
+
+    [GeneratedRegex(@"\s*[\(\[]?\s*\b(?:feat\.?|ft\.?|featuring)\s+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex FeaturingRegex();
 }

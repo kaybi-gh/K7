@@ -6,6 +6,7 @@ using K7.Server.Application.Features.Medias.Commands.EnrichMusicArtistWikidata;
 using K7.Server.Application.Features.Medias.Commands.EnrichSerieTmdbSupplemental;
 using K7.Server.Application.Features.Medias.Commands.GenerateEpisodeStillFromSource;
 using K7.Server.Application.Features.Medias.Services;
+using K7.Server.Application.Features.Medias.Services.MusicIdentification;
 using K7.Server.Application.Features.MetadataPictures.Services;
 using K7.Server.Application.Features.Persons.Commands.RefreshPersonMetadata;
 using K7.Server.Application.Helpers;
@@ -262,6 +263,20 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
             ? await releaseAware.FetchMetadata(request.MetadataProviderExternalId, request.Language, releaseHints, cancellationToken)
             : await provider.FetchMetadata(request.MetadataProviderExternalId, request.Language, cancellationToken);
 
+        // Unconfirmed match: enrich without rewriting. Provider ids, cover and genres are added,
+        // while title, artist and tracklist stay as the local files describe them, so a wrong
+        // candidate leaves nothing to undo but those additions.
+        if (metadata != null && album.AllowsOnlyLightEnrichment)
+        {
+            album.ApplyLightMetadata(metadata);
+            UpsertAlbumReleaseExternalId(album, metadata);
+            await _metadataTagSyncService.ApplyTagsAsync(
+                album,
+                MetadataTagBuilder.FromMusicAlbumMetadata(metadata, album),
+                cancellationToken);
+            return;
+        }
+
         if (metadata != null)
         {
             album.ApplyMetadata(metadata);
@@ -274,6 +289,8 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
             // Create missing disc+track shells from the chosen release (deluxe 10+12, etc.).
             // Local libraries previously only stamped ids onto existing file-backed rows.
             EnsureAlbumTracklistShells(album, metadata);
+            if (request.MetadataProviderName != "federation")
+                await RemoveShellsOutsideReleaseAsync(album, metadata, cancellationToken);
 
             // Federation: re-parent remote files and fill artist when the peer album has no local scan.
             if (request.MetadataProviderName == "federation")
@@ -327,24 +344,7 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
         if (metadata.Tracks is not { Count: > 0 })
             return;
 
-        foreach (var existing in album.Tracks)
-        {
-            if (!string.IsNullOrWhiteSpace(existing.Title)
-                || existing.IsFieldLocked(nameof(MusicTrack.Title)))
-                continue;
-
-            var meta = MusicAlbumTrackMatchHelper.FindMetadataTrackBySlot(
-                metadata.Tracks,
-                existing.DiscNumber,
-                existing.TrackNumber,
-                mt => mt.DiscNumber,
-                mt => mt.TrackNumber);
-            if (meta?.Title is null)
-                continue;
-
-            existing.Title = meta.Title;
-            existing.SortTitle = meta.SortTitle ?? MediaSortTitleHelper.Compute(meta.Title);
-        }
+        NameUntitledTracks(album.Tracks, metadata.Tracks);
 
         var shells = MusicAlbumTrackMatchHelper.CreateMissingTrackShells(
             album.Id,
@@ -359,6 +359,73 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
         {
             _context.Medias.Add(track);
             album.Tracks.Add(track);
+        }
+    }
+
+    /// <summary>
+    /// Deletes the file-less tracks left by another edition of the album (the bonus disc of a
+    /// deluxe edition once the standard one is chosen). A track with a file, a remote file or
+    /// user data is kept.
+    /// </summary>
+    private async Task RemoveShellsOutsideReleaseAsync(
+        MusicAlbum album,
+        ExternalMusicAlbumMetadata metadata,
+        CancellationToken cancellationToken)
+    {
+        if (metadata.Tracks is not { Count: > 0 })
+            return;
+
+        var strayShells = FindShellsOutsideRelease(album.Tracks, metadata.Tracks);
+        foreach (var shell in strayShells)
+        {
+            if (await MusicOrphanCleanupHelper.TryDeleteTrackIfOrphanAsync(_context, shell.Id, _logger, cancellationToken))
+                album.Tracks.Remove(shell);
+        }
+    }
+
+    internal static List<MusicTrack> FindShellsOutsideRelease(
+        IEnumerable<MusicTrack> tracks,
+        IEnumerable<ExternalMusicTrackMetadata> metadataTracks)
+    {
+        var releaseTracks = metadataTracks.ToList();
+        return tracks
+            .Where(t => t.IndexedFiles.Count == 0
+                && t.TrackNumber is not null
+                && MusicAlbumTrackMatchHelper.FindMetadataTrackBySlot(
+                    releaseTracks,
+                    t.DiscNumber,
+                    t.TrackNumber,
+                    mt => mt.DiscNumber,
+                    mt => mt.TrackNumber) is null)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Gives the release title to tracks that have none: a blank title, or a ripper placeholder
+    /// ("Track 04"). Matched by disc+track slot. A real or locked title is never replaced.
+    /// </summary>
+    internal static void NameUntitledTracks(
+        IEnumerable<MusicTrack> tracks,
+        IEnumerable<ExternalMusicTrackMetadata> metadataTracks)
+    {
+        var releaseTracks = metadataTracks.ToList();
+        foreach (var existing in tracks)
+        {
+            if (!MusicTagSanitizer.IsJunk(existing.Title)
+                || existing.IsFieldLocked(nameof(MusicTrack.Title)))
+                continue;
+
+            var meta = MusicAlbumTrackMatchHelper.FindMetadataTrackBySlot(
+                releaseTracks,
+                existing.DiscNumber,
+                existing.TrackNumber,
+                mt => mt.DiscNumber,
+                mt => mt.TrackNumber);
+            if (meta?.Title is null)
+                continue;
+
+            existing.Title = meta.Title;
+            existing.SortTitle = meta.SortTitle ?? MediaSortTitleHelper.Compute(meta.Title);
         }
     }
 

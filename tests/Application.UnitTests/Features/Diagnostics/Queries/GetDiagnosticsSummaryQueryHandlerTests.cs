@@ -342,6 +342,102 @@ public class GetDiagnosticsSummaryQueryHandlerTests
     }
 
     [Test]
+    public async Task Handle_ShouldCountMusicIdentificationReviews_WhenAlbumHasFilesInLocalLibrary()
+    {
+        var libraryId = SeedMusicLibrary();
+        var toReviewId = Guid.NewGuid();
+        var settledId = Guid.NewGuid();
+        var shellId = Guid.NewGuid();
+
+        _context.Medias.AddRange(
+            new MusicAlbum
+            {
+                Id = toReviewId,
+                Title = "To Review",
+                IdentificationReviewReason = MusicIdentificationReviewReason.AmbiguousMatch
+            },
+            new MusicAlbum
+            {
+                Id = settledId,
+                Title = "Settled",
+                IdentificationSource = MusicIdentificationSource.Manual,
+                IdentificationConfidence = MusicIdentificationConfidence.High
+            },
+            // No file: a stale availability row on an import shell must not be counted.
+            new MusicAlbum
+            {
+                Id = shellId,
+                Title = "Shell",
+                IdentificationReviewReason = MusicIdentificationReviewReason.NoMatch
+            });
+        _context.MediaLibraryAvailabilities.AddRange(
+            new MediaLibraryAvailability { LibraryId = libraryId, MediaId = toReviewId },
+            new MediaLibraryAvailability { LibraryId = libraryId, MediaId = settledId },
+            new MediaLibraryAvailability { LibraryId = libraryId, MediaId = shellId });
+        AddMusicFile(libraryId, toReviewId, "/music/review/track.flac", 1);
+        AddMusicFile(libraryId, settledId, "/music/settled/track.flac", 2);
+        await _context.SaveChangesAsync();
+
+        var summaries = await _handler.Handle(new GetDiagnosticsSummaryQuery(), CancellationToken.None);
+        var summary = summaries.Should().ContainSingle().Subject;
+
+        summary.MusicIdentificationReviewCount.Should().Be(1);
+    }
+
+    [Test]
+    public async Task Handle_ShouldNotCountMusicIdentificationReviews_WhenLibraryIsFederated()
+    {
+        var peerId = Guid.NewGuid();
+        _context.PeerServers.Add(new PeerServer
+        {
+            Id = peerId,
+            Name = "Peer",
+            BaseUrl = "https://peer.test"
+        });
+        var libraryId = SeedMovieLibrary(peerId);
+        var albumId = Guid.NewGuid();
+        _context.Medias.Add(new MusicAlbum
+        {
+            Id = albumId,
+            Title = "Remote To Review",
+            IdentificationReviewReason = MusicIdentificationReviewReason.NoMatch
+        });
+        _context.MediaLibraryAvailabilities.Add(new MediaLibraryAvailability { LibraryId = libraryId, MediaId = albumId });
+        AddMusicFile(libraryId, albumId, "/media/remote/track.flac", 1);
+        await _context.SaveChangesAsync();
+
+        var summaries = await _handler.Handle(new GetDiagnosticsSummaryQuery(), CancellationToken.None);
+
+        summaries.Should().ContainSingle().Subject.MusicIdentificationReviewCount.Should().Be(0);
+    }
+
+    [Test]
+    public async Task Handle_ShouldNotCountMissingExternalId_WhenAlbumIsKeptLocal()
+    {
+        var libraryId = SeedMusicLibrary();
+        var keptLocalId = Guid.NewGuid();
+        var unidentifiedId = Guid.NewGuid();
+        _context.Medias.AddRange(
+            new MusicAlbum
+            {
+                Id = keptLocalId,
+                Title = "Home Demo",
+                IdentificationSource = MusicIdentificationSource.Local
+            },
+            new MusicAlbum { Id = unidentifiedId, Title = "Never Identified" });
+        _context.MediaLibraryAvailabilities.AddRange(
+            new MediaLibraryAvailability { LibraryId = libraryId, MediaId = keptLocalId },
+            new MediaLibraryAvailability { LibraryId = libraryId, MediaId = unidentifiedId });
+        AddMusicFile(libraryId, keptLocalId, "/music/demo/track.flac", 1);
+        AddMusicFile(libraryId, unidentifiedId, "/music/unknown/track.flac", 2);
+        await _context.SaveChangesAsync();
+
+        var summaries = await _handler.Handle(new GetDiagnosticsSummaryQuery(), CancellationToken.None);
+
+        summaries.Should().ContainSingle().Subject.MediaMissingExternalIdCount.Should().Be(1);
+    }
+
+    [Test]
     public async Task Handle_ShouldCountMissingHlsSegments_ForLocalTransmuxLibraries()
     {
         var libraryId = SeedMovieLibrary();

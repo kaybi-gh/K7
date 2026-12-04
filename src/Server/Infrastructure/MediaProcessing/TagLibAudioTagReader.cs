@@ -67,7 +67,9 @@ public class TagLibAudioTagReader : IAudioTagReader
                 MusicBrainzArtistId = NullIfEmpty(tag.MusicBrainzArtistId),
                 MusicBrainzAlbumArtistId = NullIfEmpty(tag.MusicBrainzReleaseArtistId),
                 MusicBrainzRecordingId = NullIfEmpty(tag.MusicBrainzTrackId),
-                Isrc = NullIfEmpty(ReadIsrc(tag, id3v2))
+                Isrc = NullIfEmpty(ReadIsrc(tag, id3v2)),
+                IsCompilation = ReadIsCompilation(file, id3v2),
+                Duration = file.Properties?.Duration is { Ticks: > 0 } duration ? duration : null
             };
         }
         catch (Exception ex)
@@ -105,6 +107,17 @@ public class TagLibAudioTagReader : IAudioTagReader
         }
 
         return null;
+    }
+
+    private static bool ReadIsCompilation(TagLib.File file, TagLib.Id3v2.Tag? id3v2)
+    {
+        if (id3v2?.IsCompilation == true)
+            return true;
+
+        if (file.GetTag(TagLib.TagTypes.Apple) is TagLib.Mpeg4.AppleTag { IsCompilation: true })
+            return true;
+
+        return file.GetTag(TagLib.TagTypes.Xiph) is TagLib.Ogg.XiphComment { IsCompilation: true };
     }
 
     private static string? NullIfEmpty(string? value)

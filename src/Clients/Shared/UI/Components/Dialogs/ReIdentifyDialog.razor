@@ -94,6 +94,10 @@
                                                     }
                                                 }
                                             </div>
+                                            @if (GetMatchSummary(result) is { } matchSummary)
+                                            {
+                                                <span class="text-caption reidentify-result-match" title="@L["ResultMatchScoreHint"]">@matchSummary</span>
+                                            }
                                             <p class="text-sm" Style="overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;">@result.Overview</p>
                                         </div>
                                     </div>

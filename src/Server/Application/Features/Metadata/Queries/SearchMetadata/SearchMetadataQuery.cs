@@ -1,6 +1,7 @@
 using K7.Server.Application.Common;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Medias.Services;
+using K7.Server.Application.Features.Medias.Services.MusicIdentification;
 using K7.Server.Application.Helpers;
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Enums;
@@ -18,14 +19,30 @@ public class SearchMetadataQuery : IRequest<IEnumerable<MetadataSearchResult>>
     public MediaType? MediaType { get; init; }
     public string? Language { get; init; }
     public Guid? LibraryId { get; init; }
+
+    /// <summary>
+    /// Music album being re-identified. When set, the results are scored against its files
+    /// and the best match comes first.
+    /// </summary>
+    public Guid? MediaId { get; init; }
 }
 
 public class SearchMetadataQueryHandler(
     IEnumerable<ISearchableMetadataProvider> metadataProviders,
-    IApplicationDbContext context)
+    IApplicationDbContext context,
+    MusicAlbumSearchResultScorer albumSearchResultScorer)
     : IRequestHandler<SearchMetadataQuery, IEnumerable<MetadataSearchResult>>
 {
     public async Task<IEnumerable<MetadataSearchResult>> Handle(SearchMetadataQuery request, CancellationToken cancellationToken)
+    {
+        var results = await SearchAsync(request, cancellationToken);
+        if (request.MediaId is not { } albumId)
+            return results;
+
+        return await albumSearchResultScorer.ScoreAsync(albumId, results.ToList(), cancellationToken);
+    }
+
+    private async Task<IEnumerable<MetadataSearchResult>> SearchAsync(SearchMetadataQuery request, CancellationToken cancellationToken)
     {
         Library? library = null;
         if (request.LibraryId.HasValue)

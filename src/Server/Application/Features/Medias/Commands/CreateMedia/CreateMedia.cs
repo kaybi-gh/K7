@@ -1,10 +1,12 @@
 using K7.Server.Application.Common;
 using K7.Server.Application.Common.Configuration;
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Extensions;
 using K7.Server.Application.Features.BackgroundTasks.Commands.CreateBackgroundTask;
 using K7.Server.Application.Features.Medias.Commands.AnalyzeMusicTrackAudio;
 using K7.Server.Application.Features.Medias.Commands.RefreshMediaMetadatas;
 using K7.Server.Application.Features.Medias.Services;
+using K7.Server.Application.Features.Medias.Services.MusicIdentification;
 using K7.Server.Application.Features.MetadataPictures.Commands.GenerateMetadataPictureVariants;
 using K7.Server.Application.Helpers;
 using K7.Server.Application.Services;
@@ -276,9 +278,18 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
         var firstIdentification = firstFile.Identification;
         Guard.Against.Null(firstIdentification);
 
-        var albumName = firstTags?.Album ?? firstIdentification.AlbumName;
-        var releaseYear = firstTags?.Year != null ? new DateOnly(firstTags.Year.Value, 1, 1) : firstIdentification.ReleaseYear;
-        var albumArtistName = firstTags?.AlbumArtists.FirstOrDefault() ?? firstTags?.Artists.FirstOrDefault() ?? firstIdentification.ArtistName;
+        // Album name, artist and year are voted across every file of the group. The first file
+        // alone used to decide, so one odd tag ("X feat. Y", a missing album artist) renamed the album.
+        var evidence = BuildMusicAlbumEvidence(indexedFiles, library, firstFile, firstTags);
+        // Order: tags read now, then the identification stored at scan time (itself a consensus,
+        // still valid if a tag read fails here), then the folder names.
+        var albumName = evidence.TagAlbum ?? firstIdentification.AlbumName ?? evidence.FolderAlbum;
+        var releaseYear = evidence.TagYear is int tagYear and > 0 and < 10000
+            ? new DateOnly(tagYear, 1, 1)
+            : firstIdentification.ReleaseYear
+              ?? (evidence.Year is int folderYear and > 0 and < 10000 ? new DateOnly(folderYear, 1, 1) : null);
+        var albumArtistName = evidence.TagDerivedAlbumArtist ?? firstIdentification.ArtistName ?? evidence.FolderArtist;
+        evidence = evidence with { AlbumName = albumName, AlbumArtist = albumArtistName };
 
         var albumIdentification = BuildMusicAlbumIdentification(
             albumName,
@@ -289,20 +300,8 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
         // Prefer a release MBID from any file in the batch (first file may lack tags).
         albumIdentification.MusicBrainzReleaseId ??= FindReleaseIdInBatch(indexedFiles);
         albumIdentification.MusicBrainzReleaseGroupId ??= FindReleaseGroupIdInBatch(indexedFiles);
+        albumIdentification.MusicBrainzAlbumArtistId ??= evidence.MusicBrainzAlbumArtistId;
         ApplyOnDiskLayoutHints(albumIdentification, indexedFiles);
-
-        var identityMatch = await _musicIdentityService.ResolveAlbumAsync(
-            albumIdentification,
-            library.MetadataProviderName,
-            library.MetadataLanguage,
-            library.MetadataFallbackLanguage,
-            cancellationToken);
-
-        var metadataProviderExternalId = identityMatch?.ExternalId;
-        var albumProviderName = identityMatch?.ProviderName ?? library.MetadataProviderName;
-        var albumArtistMbid = identityMatch?.ArtistMusicBrainzId
-            ?? albumIdentification.MusicBrainzAlbumArtistId
-            ?? albumIdentification.MusicBrainzArtistId;
 
         var formerTrackIds = indexedFiles
             .Select(f => ResolveFormerMediaId(f, formerMediaIdsByIndexedFileId))
@@ -318,10 +317,33 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
                 .Include(t => t.Album)
                     .ThenInclude(a => a.ExternalIds)
                 .Include(t => t.IndexedFiles)
+                .Include(t => t.Artist)
+                .Include(t => t.ArtistCredits)
+                    .ThenInclude(c => c.MusicArtist)
                 .Where(t => formerTrackIds.Contains(t.Id))
                 .ToListAsync(cancellationToken);
 
         var formerAlbumIdByTrackId = formerTracks.ToDictionary(t => t.Id, t => t.AlbumId);
+        var preferredFormerAlbum = PickPreferredFormerAlbum(formerTracks);
+
+        // An identity settled by an administrator (picked candidate or "keep local") is the one
+        // thing that exists nowhere but in the database: no automatic pass may search over it.
+        var resolution = preferredFormerAlbum is { HasSettledIdentification: true }
+            ? BuildSettledResolution(preferredFormerAlbum, library)
+            : await _musicIdentityService.ResolveAlbumAsync(
+                evidence,
+                albumIdentification,
+                library.MetadataProviderName,
+                library.MetadataLanguage,
+                library.MetadataFallbackLanguage,
+                cancellationToken);
+
+        var identityMatch = resolution.Match;
+        var metadataProviderExternalId = identityMatch?.ExternalId;
+        var albumProviderName = identityMatch?.ProviderName ?? library.MetadataProviderName;
+        var albumArtistMbid = identityMatch?.ArtistMusicBrainzId
+            ?? albumIdentification.MusicBrainzAlbumArtistId
+            ?? albumIdentification.MusicBrainzArtistId;
 
         // Try to find existing album by provider ExternalId first (most reliable)
         MusicAlbum? existingAlbumByExternalId = null;
@@ -336,7 +358,6 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
             existingAlbumByExternalId = existingExternalId?.Media as MusicAlbum;
         }
 
-        var preferredFormerAlbum = PickPreferredFormerAlbum(formerTracks);
         var canReuseFormerAlbum = preferredFormerAlbum is not null
             && (existingAlbumByExternalId is null
                 || existingAlbumByExternalId.Id == preferredFormerAlbum.Id);
@@ -366,6 +387,53 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
                 firstFile, albumName, albumArtistName, releaseYear, cancellationToken);
             if (!isNewAlbum && !string.IsNullOrEmpty(metadataProviderExternalId))
                 shouldRefreshPreservedAlbum |= UpsertExternalId(album, albumProviderName, metadataProviderExternalId);
+        }
+
+        // Stamped before the refresh is queued: the confidence zone decides what it may overwrite.
+        // A rematch that ran into a provider failure proves nothing: the album keeps what it had.
+        var droppedProviderIdentity = false;
+        var keepsPreviousOutcome = !isNewAlbum
+            && resolution.ProviderFailed
+            && resolution.Confidence is not MusicIdentificationConfidence.High;
+        if ((isNewAlbum || isRematch) && !keepsPreviousOutcome)
+        {
+            // An earlier automatic guess that no longer holds takes its provider ids with it,
+            // otherwise the next metadata refresh would rewrite the album from that guess.
+            if (isRematch
+                && !album.HasSettledIdentification
+                && album.IdentificationConfidence is not null
+                && resolution.Match is null
+                && resolution.Confidence is not null)
+            {
+                foreach (var staleId in MusicAlbumProviderIdentity.Remove(album))
+                    _context.ExternalIds.Remove(staleId);
+                droppedProviderIdentity = true;
+            }
+
+            // The cascade found the album but left the edition open: an edition id kept from an
+            // earlier pass would pin the refresh to it.
+            if (isRematch
+                && !album.HasSettledIdentification
+                && resolution.Confidence is not null
+                && identityMatch is not null
+                && string.IsNullOrWhiteSpace(identityMatch.PreferredReleaseId)
+                && album.ExternalIds.FirstOrDefault(e => e.ProviderName == "musicbrainz-release") is { } staleRelease)
+            {
+                album.ExternalIds.Remove(staleRelease);
+                _context.ExternalIds.Remove(staleRelease);
+            }
+
+            ApplyIdentificationOutcome(album, resolution);
+        }
+
+        // A reused album created before its artist could be read (rematch after a fix, a retag).
+        if (!isNewAlbum
+            && album.ArtistId is null
+            && !album.HasSettledIdentification
+            && !string.IsNullOrEmpty(albumArtistName))
+        {
+            var reusedAlbumArtist = await FindOrCreateMusicArtistAsync(albumArtistName, albumArtistMbid, cancellationToken);
+            album.ArtistId = reusedAlbumArtist.Id;
         }
 
         if (isNewAlbum)
@@ -433,7 +501,8 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
             if (identification is null) continue;
 
             var tags = _audioTagReader.ReadTags(indexedFile.Path);
-            var trackTitle = tags?.Title ?? identification.Title;
+            // A placeholder tag ("Track 01") loses to the file name.
+            var trackTitle = MusicTagSanitizer.CleanTitle(tags?.Title) ?? identification.Title;
             // Complete tags win. Path fills gaps. Identification last resort.
             var (discNumber, trackNumber) = MusicDiscTrackParser.Resolve(
                 tags?.DiscNumber,
@@ -487,6 +556,8 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
 
                 if (discNumber is not null)
                     target.DiscNumber = discNumber;
+
+                RemovePlaceholderArtists(target, album);
 
                 continue;
             }
@@ -557,7 +628,10 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
             if (!string.IsNullOrWhiteSpace(tags?.MusicBrainzRecordingId))
                 UpsertExternalId(track, "musicbrainz", tags.MusicBrainzRecordingId);
 
-            var trackArtists = tags?.Artists ?? [];
+            // A placeholder artist tag ("Unknown Artist") must not become a credited guest.
+            var trackArtists = (tags?.Artists ?? [])
+                .Where(static a => !MusicTagSanitizer.IsJunk(a))
+                .ToList();
             var artistName = trackArtists.FirstOrDefault() ?? identification.ArtistName;
             var trackArtistMbid = string.IsNullOrEmpty(artistName)
                 || string.Equals(artistName, albumArtistName, StringComparison.OrdinalIgnoreCase)
@@ -594,6 +668,21 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
             cleanupSerieEpisodes: false,
             cleanupMusicTracks: true,
             cancellationToken);
+
+        // The album lost the provider identity that listed them: its file-less tracks (slots of
+        // that release with no file) describe nothing any more. The files are attached by now.
+        if (droppedProviderIdentity)
+        {
+            var shellIds = await _context.Medias
+                .OfType<MusicTrack>()
+                .Where(t => t.AlbumId == album.Id && !t.IndexedFiles.Any() && !t.RemoteIndexedFiles.Any())
+                .Select(t => t.Id)
+                .ToListAsync(cancellationToken);
+            foreach (var shellId in shellIds)
+                deletedMusic |= await MusicOrphanCleanupHelper.TryDeleteTrackIfOrphanAsync(_context, shellId, _logger, cancellationToken);
+
+            await _context.SaveChangesAsync(cancellationToken);
+        }
 
         foreach (var vacatedAlbumId in vacatedAlbumIds)
         {
@@ -1111,6 +1200,12 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
     {
         var resolvedAlbumName = albumName ?? "Unknown Album";
 
+        if (albumName is not null
+            && await FindAlbumInSameFolderAsync(indexedFile, albumName, cancellationToken) is { } folderAlbum)
+        {
+            return (folderAlbum, false);
+        }
+
         // Compare by calendar-year date range, not ReleaseDate.Year: Npgsql translates .Year to
         // date_part(...)::int and throws 22003 (dtoi4) on out-of-range / infinity dates.
         DateOnly? yearStart = releaseYear is { } year ? new DateOnly(year.Year, 1, 1) : null;
@@ -1294,6 +1389,174 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
             .ToListAsync(cancellationToken);
 
         return candidates.FirstOrDefault(a => MusicArtistNameNormalizer.NamesMatch(a.Title, name));
+    }
+
+    /// <summary>
+    /// Consensus of the album files: tags and path of every file, read side by side.
+    /// </summary>
+    private MusicAlbumLocalEvidence BuildMusicAlbumEvidence(
+        List<IndexedFile> indexedFiles,
+        Library library,
+        IndexedFile firstFile,
+        AudioTagData? firstTags)
+    {
+        var files = new List<MusicFileEvidence>(indexedFiles.Count);
+        foreach (var indexedFile in indexedFiles)
+        {
+            var tags = ReferenceEquals(indexedFile, firstFile)
+                ? firstTags
+                : _audioTagReader.ReadTags(indexedFile.Path, includeCoverArt: false);
+
+            files.Add(MusicFileEvidence.Create(
+                indexedFile.Id,
+                indexedFile.Path,
+                indexedFile.Name,
+                indexedFile.ParentDirectory,
+                library.RootPath,
+                TryParseMusicTrackPath(indexedFile, library),
+                tags));
+        }
+
+        return MusicAlbumGrouper.BuildEvidence(files);
+    }
+
+    private static MediaIdentification? TryParseMusicTrackPath(IndexedFile indexedFile, Library library)
+    {
+        if (string.IsNullOrWhiteSpace(library.RootPath) || string.IsNullOrWhiteSpace(indexedFile.Path))
+            return null;
+
+        try
+        {
+            return indexedFile.ParseMusicTrackPath(library);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Replays the identity an administrator settled on the former album instead of searching.
+    /// </summary>
+    private static MusicAlbumIdentityResolution BuildSettledResolution(MusicAlbum album, Library library)
+    {
+        var providerName = MetadataProviderHostMapper.NormalizeProviderName(library.MetadataProviderName);
+        if (string.IsNullOrWhiteSpace(providerName)
+            || string.Equals(providerName, MetadataProviderNames.Auto, StringComparison.OrdinalIgnoreCase))
+            providerName = MetadataProviderNames.MusicBrainz;
+
+        var externalId = album.IdentificationSource is MusicIdentificationSource.Local
+            ? null
+            : album.ExternalIds.FirstOrDefault(e =>
+                string.Equals(e.ProviderName, providerName, StringComparison.OrdinalIgnoreCase))?.Value;
+        var releaseId = album.ExternalIds.FirstOrDefault(e => e.ProviderName == "musicbrainz-release")?.Value;
+
+        return new MusicAlbumIdentityResolution
+        {
+            Match = string.IsNullOrWhiteSpace(externalId)
+                ? null
+                : new MusicAlbumIdentityMatch(providerName, externalId, null, releaseId),
+            Confidence = album.IdentificationConfidence,
+            Source = album.IdentificationSource ?? MusicIdentificationSource.None
+        };
+    }
+
+    /// <summary>
+    /// Drops what a placeholder artist tag ("Unknown Artist") left on a track kept across a
+    /// rematch: the guest credit, and the track artist, which falls back to the album artist.
+    /// </summary>
+    private void RemovePlaceholderArtists(MusicTrack track, MusicAlbum album)
+    {
+        var placeholderCredits = track.ArtistCredits
+            .Where(c => c.MusicArtist is not null && MusicTagSanitizer.IsJunk(c.MusicArtist.Title))
+            .ToList();
+        foreach (var credit in placeholderCredits)
+        {
+            track.ArtistCredits.Remove(credit);
+            _context.MusicArtistCredits.Remove(credit);
+        }
+
+        if (track.Artist is not null && MusicTagSanitizer.IsJunk(track.Artist.Title))
+        {
+            track.Artist = null;
+            track.ArtistId = album.ArtistId;
+        }
+    }
+
+    /// <summary>
+    /// Stamps how the album identity was obtained. Skipped for the legacy single-hit search
+    /// (no confidence) and for an identity settled by an administrator.
+    /// </summary>
+    private static void ApplyIdentificationOutcome(MusicAlbum album, MusicAlbumIdentityResolution resolution)
+    {
+        if (album.HasSettledIdentification || resolution.Confidence is null)
+            return;
+
+        album.IdentificationSource = resolution.Source;
+        album.IdentificationConfidence = resolution.Confidence;
+        album.IdentificationScore = resolution.Score;
+        album.IdentificationReviewReason = resolution.ReviewReason;
+        album.IdentificationCandidates = resolution.ReviewReason is null
+            ? null
+            : MusicAlbumCandidateSummarySerializer.Serialize(resolution.Candidates);
+    }
+
+    /// <summary>
+    /// Album that already holds files of the same folder under the same name (editions and disc
+    /// markers ignored). Keeps a file added later in its album even when its own tags name another
+    /// artist, which a title+artist lookup would miss.
+    /// </summary>
+    private async Task<MusicAlbum?> FindAlbumInSameFolderAsync(
+        IndexedFile indexedFile,
+        string albumName,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(indexedFile.Path))
+            return null;
+
+        var albumDirectory = MusicFileEvidence.ResolveAlbumDirectory(indexedFile.Path, indexedFile.ParentDirectory);
+        if (albumDirectory.Length == 0)
+            return null;
+
+        var forwardPrefix = albumDirectory + "/";
+        var backPrefix = albumDirectory.Replace('/', '\\') + "\\";
+
+        var neighbours = await _context.IndexedFiles
+            .AsNoTracking()
+            .Where(f => f.LibraryId == indexedFile.LibraryId
+                && f.MediaId != null
+                && f.Id != indexedFile.Id
+                && (f.Path.StartsWith(forwardPrefix) || f.Path.StartsWith(backPrefix)))
+            .Select(f => new { f.Path, f.ParentDirectory, MediaId = f.MediaId!.Value })
+            .ToListAsync(cancellationToken);
+
+        var trackIds = neighbours
+            .Where(f => string.Equals(
+                MusicFileEvidence.ResolveAlbumDirectory(f.Path, f.ParentDirectory),
+                albumDirectory,
+                StringComparison.OrdinalIgnoreCase))
+            .Select(f => f.MediaId)
+            .Distinct()
+            .ToList();
+        if (trackIds.Count == 0)
+            return null;
+
+        var albums = await _context.Medias
+            .OfType<MusicTrack>()
+            .Where(t => trackIds.Contains(t.Id))
+            .Select(t => t.Album)
+            .ToListAsync(cancellationToken);
+
+        var key = MusicTextSimilarity.NormalizeStripped(albumName);
+        return albums
+            .Where(a => a is not null
+                && (MusicTextSimilarity.NormalizeStripped(a.Title) == key
+                    || MusicTextSimilarity.NormalizeStripped(a.OriginalTitle) == key))
+            .GroupBy(a => a.Id)
+            .OrderByDescending(g => g.Count())
+            .ThenBy(g => g.Key)
+            .Select(g => g.First())
+            .FirstOrDefault();
     }
 
     private static MediaIdentification BuildMusicAlbumIdentification(

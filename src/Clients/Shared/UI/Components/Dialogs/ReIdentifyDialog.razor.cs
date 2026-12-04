@@ -66,6 +66,21 @@ public partial class ReIdentifyDialog
 
     private bool IsMusicSearch => MediaType == K7.Server.Domain.Enums.MediaType.MusicAlbum;
 
+    /// <summary>
+    /// Music album: track count of the result and how well it matches the files of the album.
+    /// Null when the result carries neither.
+    /// </summary>
+    private string? GetMatchSummary(MetadataSearchResult result)
+    {
+        var parts = new List<string>();
+        if (result.TrackCount is { } trackCount)
+            parts.Add(string.Format(L["ResultTrackCount"], trackCount));
+        if (result.MatchScore is { } score)
+            parts.Add(string.Format(L["ResultMatchScore"], Math.Round(score * 100)));
+
+        return parts.Count == 0 ? null : string.Join(" - ", parts);
+    }
+
     private string ResultArtClass =>
         IsMusicSearch ? "reidentify-result-art reidentify-result-art--cover" : "reidentify-result-art reidentify-result-art--poster";
 
@@ -120,7 +135,8 @@ public partial class ReIdentifyDialog
                 _searchYear,
                 providerId,
                 MediaType,
-                LibraryId);
+                LibraryId,
+                mediaId: IsMusicSearch ? MediaId : null);
             _results = results.ToList();
             await EnsureCurrentMatchIncludedAsync();
         }

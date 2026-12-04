@@ -40,6 +40,7 @@
   <data name="Def_DuplicateExternalId" xml:space="preserve"><value>Two local medias, or two persons, with the same peer share the same provider id. The same recording on different albums is not counted.</value></data>
   <data name="Def_SuspectedDuplicateMedia" xml:space="preserve"><value>Movies and series share a normalized title and year in one library. Albums that have a file also share the artist name. Music artists and persons share a normalized name when they are not already distinct provider identities. Namesakes that each have their own provider id stay out. A copy with no provider id joins one identified namesake, or other copies that also have none. A file-less album, including "Album (imported)", is listed while one of its titles is already on the playable album of the same artist, or while the shell has no tracks left.</value></data>
   <data name="Def_MissingExternalId" xml:space="preserve"><value>The media has no provider id (TMDb, TVDB, MusicBrainz...). Identification likely failed.</value></data>
+  <data name="Def_MusicIdentificationReview" xml:space="preserve"><value>A music album whose identification waits for a review: no album found at the provider, several possible albums, a plausible match to confirm, or tags and a folder that describe different albums.</value></data>
   <data name="Def_MissingMetadata" xml:space="preserve"><value>Genres are missing on a movie, series, album, or track. An artist with no formation date is included too. Episodes and seasons are not.</value></data>
   <data name="Def_MissingPictures" xml:space="preserve"><value>Expected posters, covers, or artwork are missing for this media.</value></data>
   <data name="Def_StaleMetadata" xml:space="preserve"><value>Metadata has not been refreshed longer than the configured threshold.</value></data>
@@ -68,4 +69,5 @@
   <data name="Manual_InaccessiblePath" xml:space="preserve"><value>Manual action: grant K7 read access to the library folder (OS permissions, mount, reconnect the volume).</value></data>
   <data name="Manual_DuplicateExternalId" xml:space="preserve"><value>Use Fix all to merge medias that share a provider id. The same recording on different albums stays separate.</value></data>
   <data name="Manual_SuspectedDuplicateMedia" xml:space="preserve"><value>Use Fix all to merge artists, persons, and titles already on the playable album. Movies, series, and albums that have files stay listed for review.</value></data>
+  <data name="Manual_MusicIdentificationReview" xml:space="preserve"><value>Manual action: open the review on the album row, then pick the matching suggested album or leave it unmatched (it stays described by the tags and folders of its files, no file is written). No bulk fix.</value></data>
 </root>

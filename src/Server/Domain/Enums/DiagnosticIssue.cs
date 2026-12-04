@@ -18,5 +18,6 @@ public enum DiagnosticIssue
     MissingThemeSong,
     MissingIntroOutro,
     DuplicateExternalId,
-    SuspectedDuplicateMedia
+    SuspectedDuplicateMedia,
+    MusicIdentificationReview
 }

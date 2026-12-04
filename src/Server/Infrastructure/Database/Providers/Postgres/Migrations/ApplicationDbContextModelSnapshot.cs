@@ -3641,6 +3641,21 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("ArtistId")
                     .HasColumnType("uuid");
 
+                b.Property<string>("IdentificationCandidates")
+                    .HasColumnType("text");
+
+                b.Property<int?>("IdentificationConfidence")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("IdentificationReviewReason")
+                    .HasColumnType("integer");
+
+                b.Property<double?>("IdentificationScore")
+                    .HasColumnType("double precision");
+
+                b.Property<int?>("IdentificationSource")
+                    .HasColumnType("integer");
+
                 b.Property<string>("Overview")
                     .HasColumnType("text");
 

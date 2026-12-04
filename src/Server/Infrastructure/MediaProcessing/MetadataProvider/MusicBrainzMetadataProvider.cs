@@ -1,9 +1,9 @@
-using System.Reflection;
 using System.Net.Http.Json;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using K7.Server.Application.Features.Medias.Services;
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Features.Medias.Services;
 using K7.Server.Application.Helpers;
 using K7.Server.Application.Services;
 using K7.Server.Domain.Entities;
@@ -17,8 +17,10 @@ using Microsoft.Extensions.Logging;
 
 namespace K7.Server.Infrastructure.MediaProcessing.MetadataProvider;
 
-public class MusicBrainzMetadataProvider : IMetadataProvider<ExternalMusicAlbumMetadata>, IMusicAlbumReleaseAwareMetadataProvider, IMusicArtistMetadataProvider, IMetadataProviderInfo, IMetadataImageProvider, ISearchableMetadataProvider
+public class MusicBrainzMetadataProvider : IMetadataProvider<ExternalMusicAlbumMetadata>, IMusicAlbumReleaseAwareMetadataProvider, IMusicArtistMetadataProvider, IMetadataProviderInfo, IMetadataImageProvider, ISearchableMetadataProvider, IMusicAlbumCandidateProvider
 {
+    private const int CandidateSearchLimit = 15;
+    private const int RecordingSearchLimit = 10;
     private const string BaseUrl = "https://musicbrainz.org/ws/2";
     private const string CoverArtBaseUrl = "https://coverartarchive.org";
     private const string Host = "musicbrainz.org";
@@ -103,6 +105,131 @@ public class MusicBrainzMetadataProvider : IMetadataProvider<ExternalMusicAlbumM
             return null;
         }
     }
+
+    public async Task<IReadOnlyList<MusicAlbumCandidate>> SearchAlbumCandidatesAsync(
+        MusicAlbumSearchQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        var lucene = BuildCandidateQuery(query);
+        if (string.IsNullOrWhiteSpace(lucene))
+            return [];
+
+        var url = $"{BaseUrl}/release/?query={Uri.EscapeDataString(lucene)}&limit={CandidateSearchLimit}&fmt=json";
+        await _rateLimiter.WaitAsync(Host, cancellationToken);
+        var response = await _httpClient.GetFromJsonAsync<MbReleaseSearchResult>(url, JsonOptions, cancellationToken);
+
+        return (response?.Releases ?? [])
+            .Where(r => !string.IsNullOrWhiteSpace(r.ReleaseGroup?.Id))
+            .Select(r => new MusicAlbumCandidate
+            {
+                ExternalId = r.ReleaseGroup!.Id,
+                ReleaseId = r.Id,
+                Title = r.Title,
+                ArtistName = FormatArtistCredit(r.ArtistCredit),
+                ArtistExternalId = r.ArtistCredit?.FirstOrDefault()?.Artist?.Id,
+                Year = ParseYear(r.Date),
+                TrackCount = r.Media?.Sum(m => m.TrackCount) ?? r.TrackCount,
+                DiscCount = r.Media?.Count
+            })
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<MusicAlbumCandidate>> SearchAlbumCandidatesByTrackAsync(
+        string trackTitle,
+        string? artist,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(trackTitle))
+            return [];
+
+        var lucene = $"recording:\"{EscapeLucene(trackTitle.Trim())}\"";
+        if (!string.IsNullOrWhiteSpace(artist))
+            lucene += $" AND artist:\"{EscapeLucene(artist.Trim())}\"";
+
+        var url = $"{BaseUrl}/recording/?query={Uri.EscapeDataString(lucene)}&limit={RecordingSearchLimit}&fmt=json";
+        await _rateLimiter.WaitAsync(Host, cancellationToken);
+        var response = await _httpClient.GetFromJsonAsync<MbRecordingSearchResult>(url, JsonOptions, cancellationToken);
+
+        return (response?.Recordings ?? [])
+            .SelectMany(recording => MapRecordingReleases(recording))
+            .DistinctBy(c => c.ReleaseId, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<MusicAlbumCandidateTrack>> GetCandidateTracksAsync(
+        string releaseId,
+        CancellationToken cancellationToken = default)
+    {
+        var release = await GetReleaseAsync(releaseId, cancellationToken);
+        if (release?.Media is null)
+            return [];
+
+        return release.Media
+            .OrderBy(m => m.Position)
+            .SelectMany(medium => (medium.Tracks ?? [])
+                .OrderBy(t => t.Position)
+                .Select(track => new MusicAlbumCandidateTrack
+                {
+                    Title = track.Title ?? track.Recording?.Title,
+                    DiscNumber = medium.Position,
+                    TrackNumber = track.Position,
+                    Duration = track.Length.HasValue ? TimeSpan.FromMilliseconds(track.Length.Value) : null
+                }))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Lucene query of a candidate search. Exact: quoted phrases. Otherwise: unquoted terms, so a
+    /// missing word, an edition suffix or a typo still returns the album.
+    /// </summary>
+    internal static string BuildCandidateQuery(MusicAlbumSearchQuery query)
+    {
+        var parts = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(query.Album))
+        {
+            parts.Add(query.Exact
+                ? $"release:\"{EscapeLucene(query.Album.Trim())}\""
+                : $"release:({EscapeLuceneTerms(query.Album)})");
+        }
+
+        if (parts.Count == 0)
+            return string.Empty;
+
+        if (!string.IsNullOrWhiteSpace(query.ArtistExternalId))
+        {
+            parts.Add($"arid:{query.ArtistExternalId.Trim()}");
+        }
+        else if (!string.IsNullOrWhiteSpace(query.Artist))
+        {
+            parts.Add(query.Exact
+                ? $"artist:\"{EscapeLucene(query.Artist.Trim())}\""
+                : $"artist:({EscapeLuceneTerms(query.Artist)})");
+        }
+
+        return string.Join(" AND ", parts);
+    }
+
+    private static string EscapeLuceneTerms(string value) =>
+        string.Join(
+            ' ',
+            value.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(EscapeLucene));
+
+    private static IEnumerable<MusicAlbumCandidate> MapRecordingReleases(MbRecordingWithReleases recording) =>
+        (recording.Releases ?? [])
+            .Where(r => !string.IsNullOrWhiteSpace(r.ReleaseGroup?.Id))
+            .Select(r => new MusicAlbumCandidate
+            {
+                ExternalId = r.ReleaseGroup!.Id,
+                ReleaseId = r.Id,
+                Title = r.Title,
+                ArtistName = FormatArtistCredit(r.ArtistCredit ?? recording.ArtistCredit),
+                ArtistExternalId = (r.ArtistCredit ?? recording.ArtistCredit)?.FirstOrDefault()?.Artist?.Id,
+                Year = ParseYear(r.Date),
+                TrackCount = r.Media?.Sum(m => m.TrackCount) ?? r.TrackCount,
+                DiscCount = r.Media?.Count
+            });
 
     public Task<ExternalMusicAlbumMetadata> FetchMetadata(string releaseGroupId, string language, CancellationToken cancellationToken = default) =>
         FetchMetadata(releaseGroupId, language, hints: null, cancellationToken);
@@ -241,7 +368,11 @@ public class MusicBrainzMetadataProvider : IMetadataProvider<ExternalMusicAlbumM
                     ExternalId = externalId,
                     Title = FormatSearchResultTitle(release.Title, release.ArtistCredit),
                     Year = ParseYear(release.Date),
-                    PosterUrl = posterUrl
+                    PosterUrl = posterUrl,
+                    ReleaseId = release.Id,
+                    ReleaseTitle = release.Title?.Trim(),
+                    ArtistName = FormatArtistCredit(release.ArtistCredit) is { Length: > 0 } artist ? artist : null,
+                    TrackCount = release.Media?.Sum(m => m.TrackCount) ?? release.TrackCount
                 });
             }
         }
@@ -1143,6 +1274,20 @@ public class MusicBrainzMetadataProvider : IMetadataProvider<ExternalMusicAlbumM
         public List<MbArtistCredit>? ArtistCredit { get; init; }
         [JsonPropertyName("release-group")]
         public MbReleaseGroupRef? ReleaseGroup { get; init; }
+    }
+
+    private record MbRecordingSearchResult
+    {
+        public List<MbRecordingWithReleases>? Recordings { get; init; }
+    }
+
+    private record MbRecordingWithReleases
+    {
+        public string Id { get; init; } = "";
+        public string? Title { get; init; }
+        [JsonPropertyName("artist-credit")]
+        public List<MbArtistCredit>? ArtistCredit { get; init; }
+        public List<MbReleaseSearchEntry>? Releases { get; init; }
     }
 
     private record MbReleaseGroupRef

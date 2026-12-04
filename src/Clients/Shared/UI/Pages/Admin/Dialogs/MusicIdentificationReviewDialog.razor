@@ -1,0 +1,45 @@
+@using K7.Shared.Dtos.Diagnostics
+@inject IStringLocalizer<MusicIdentificationReviewDialog> L
+@inject IStringLocalizer<SharedResource> S
+
+<div class="k7-dialog-content">
+    <div class="music-identification-review">
+        <p class="music-identification-review__reason">@GetReasonLabel()</p>
+        <p class="music-identification-review__text">@L["Intro"]</p>
+        @if (GetConfidenceSummary() is { } confidenceSummary)
+        {
+            <p class="music-identification-review__text">@confidenceSummary</p>
+        }
+
+        @if (Review.Candidates.Count == 0)
+        {
+            <p class="music-identification-review__text">@L["NoCandidates"]</p>
+        }
+        else
+        {
+            <h6 class="music-identification-review__heading">@L["CandidatesTitle"]</h6>
+            <ul class="music-identification-review__candidates">
+                @foreach (var candidate in Review.Candidates)
+                {
+                    var current = candidate;
+                    <li class="music-identification-review__candidate">
+                        <div class="music-identification-review__candidate-text">
+                            <span class="music-identification-review__candidate-title">@GetCandidateTitle(current)</span>
+                            <span class="music-identification-review__candidate-meta">@GetCandidateMeta(current)</span>
+                        </div>
+                        <K7Button Size="sm" Variant="outlined" Color="primary"
+                                  OnClick="@(() => UseCandidateAsync(current))"
+                                  Disabled="_isSubmitting"
+                                  AriaLabel="@string.Format(L["UseThisAlbumAria"], GetCandidateTitle(current))">
+                            @L["UseThisAlbum"]
+                        </K7Button>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</div>
+<div class="k7-dialog-actions">
+    <K7Button OnClick="Cancel" Disabled="_isSubmitting">@S["Cancel"]</K7Button>
+    <K7Button Variant="outlined" OnClick="KeepLocalAsync" Disabled="_isSubmitting">@L["KeepLocal"]</K7Button>
+</div>

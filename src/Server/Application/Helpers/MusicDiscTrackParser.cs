@@ -106,6 +106,13 @@ public static partial class MusicDiscTrackParser
                 return new Parsed(split.Value.Disc, split.Value.Track, NullIfEmpty(ddtt.Groups["rest"].Value));
         }
 
+        // "Track 04", "Piste 3": the name is only a position, there is no title in it.
+        if (TryPlaceholderTrack().Match(stem) is { Success: true } placeholder
+            && ParsePositive(placeholder.Groups["track"].Value) is int placeholderTrack)
+        {
+            return new Parsed(null, placeholderTrack, null);
+        }
+
         if (TryTrackOnly().Match(stem) is { Success: true } trackOnly)
         {
             var track = ParsePositive(trackOnly.Groups["track"].Value);
@@ -182,6 +189,12 @@ public static partial class MusicDiscTrackParser
         @"^\s*(?<track>\d{1,3})\s*[\-_.\s]+(?<rest>.+)$",
         RegexOptions.CultureInvariant)]
     private static partial Regex TryTrackOnly();
+
+    // Ripper placeholders: "Track 04", "Audio Track 12", "Piste 3", "Titre 4", "Track04"
+    [GeneratedRegex(
+        @"^\s*(?:audio\s*)?(?:track|piste|titre|title|pista)\s*(?<track>\d{1,3})\s*$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex TryPlaceholderTrack();
 
     // Parent folder: "Disc 2", "CD2", "Disk 02", "DVD 1"
     [GeneratedRegex(

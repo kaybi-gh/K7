@@ -62,6 +62,39 @@ public class DiagnosticIssueTaxonomyTests
     }
 
     [Test]
+    public void MusicIdentificationReview_ShouldBeSurfacedEnrichmentWarningOnMedia_WhenClassified()
+    {
+        var issue = DiagnosticIssue.MusicIdentificationReview;
+
+        DiagnosticIssueTaxonomy.IsSurfaced(issue).Should().BeTrue();
+        DiagnosticIssueTaxonomy.SurfacedIssues.Should().Contain(issue);
+        DiagnosticIssueTaxonomy.Canonicalize(issue).Should().Be(issue);
+        DiagnosticIssueTaxonomy.GetSeverity(issue).Should().Be(DiagnosticSeverity.Warning);
+        DiagnosticIssueTaxonomy.WarningIssues.Should().Contain(issue);
+        DiagnosticIssueTaxonomy.ErrorIssues.Should().NotContain(issue);
+        DiagnosticIssueTaxonomy.InfoIssues.Should().NotContain(issue);
+        DiagnosticIssueTaxonomy.GetWorkClass(issue).Should().Be(DiagnosticWorkClass.Enrichment);
+        DiagnosticIssueTaxonomy.IssuesForWorkClass(DiagnosticWorkClass.Enrichment).Should().Contain(issue);
+        DiagnosticIssueTaxonomy.GetEntityType(issue).Should().Be(DiagnosticEntityType.Media);
+    }
+
+    [Test]
+    public void SupportsBulkFix_ShouldBeFalse_WhenIssueIsMusicIdentificationReview()
+    {
+        DiagnosticIssueTaxonomy.SupportsBulkFix(DiagnosticIssue.MusicIdentificationReview).Should().BeFalse();
+        DiagnosticFixMappings.GetFixAction(DiagnosticIssue.MusicIdentificationReview).Should().BeNull();
+        DiagnosticFixMappings.SupportsBulkFix(DiagnosticIssue.MusicIdentificationReview).Should().BeFalse();
+    }
+
+    [Test]
+    public void DiagnosticIssue_ShouldKeepMusicIdentificationReviewLast_WhenValuesAreAppended()
+    {
+        // Existing values keep their number: new issues are appended, never inserted.
+        ((int)DiagnosticIssue.SuspectedDuplicateMedia).Should().Be(16);
+        ((int)DiagnosticIssue.MusicIdentificationReview).Should().Be(17);
+    }
+
+    [Test]
     public void SupportsBulkFix_ShouldMapDuplicateExternalIdToMerge()
     {
         DiagnosticIssueTaxonomy.SupportsBulkFix(DiagnosticIssue.DuplicateExternalId).Should().BeTrue();
@@ -117,6 +150,24 @@ public class LibraryHealthSummaryCountsTests
             missingPictures: 50);
 
         LibraryHealthSummaryCounts.SumWarnings([summary]).Should().Be(2);
+    }
+
+    [Test]
+    public void SumWarnings_ShouldIncludeMusicIdentificationReview_WhenAlbumsWaitForReview()
+    {
+        var summary = CreateSummary(duplicateExternalId: 2, musicIdentificationReview: 3);
+
+        LibraryHealthSummaryCounts.SumWarnings([summary]).Should().Be(5);
+        LibraryHealthSummaryCounts.SumIssue([summary], DiagnosticIssue.MusicIdentificationReview).Should().Be(3);
+        LibraryHealthSummaryCounts.SumEntityType([summary], DiagnosticEntityType.Media).Should().Be(5);
+        LibraryHealthSummaryCounts.SumWorkClass([summary], DiagnosticWorkClass.Enrichment).Should().Be(3);
+        LibraryHealthSummaryCounts.SumLibraryIssues(summary).Should().Be(5);
+        LibraryHealthSummaryCounts.SumSeverity(
+                [summary],
+                LibraryHealthSummaryCounts.WarningIssues,
+                new DiagnosticsFilterContext(),
+                DiagnosticsFilterExclusions.Severity)
+            .Should().Be(5);
     }
 
     [Test]
@@ -223,32 +274,34 @@ public class LibraryHealthSummaryCountsTests
         int missingMembers = 0,
         int inaccessiblePath = 0,
         int duplicateExternalId = 0,
-        int suspectedDuplicate = 0) => new()
-    {
-        LibraryId = Guid.NewGuid(),
-        LibraryTitle = "Test",
-        MediaType = LibraryMediaType.Movie,
-        TotalMediaCount = 0,
-        MediaMissingPicturesCount = missingPictures,
-        MediaMissingExternalIdCount = missingExternalId,
-        MediaMissingMetadataCount = missingMetadata,
-        MediaWithoutFilesCount = mediaWithoutFiles,
-        StaleMetadataCount = stale,
-        MissingMembersCount = missingMembers,
-        TotalIndexedFileCount = 0,
-        OrphanIndexedFileCount = orphan,
-        IdentifiedOrphanIndexedFileCount = identifiedOrphan,
-        UnidentifiedIndexedFileCount = unidentified,
-        MissingFileMetadataCount = missingFileMetadata,
-        MissingHlsSegmentsCount = missingHls,
-        MissingChaptersCount = missingChapters,
-        MissingThemeSongCount = missingTheme,
-        MissingIntroOutroCount = missingIntro,
-        MissingAudioAnalysisCount = missingAudio,
-        DuplicateExternalIdCount = duplicateExternalId,
-        SuspectedDuplicateMediaCount = suspectedDuplicate,
-        InaccessiblePathCount = inaccessiblePath,
-        PendingBackgroundTaskCount = 0,
-        FailedBackgroundTaskCount = 0
-    };
+        int suspectedDuplicate = 0,
+        int musicIdentificationReview = 0) => new()
+        {
+            LibraryId = Guid.NewGuid(),
+            LibraryTitle = "Test",
+            MediaType = LibraryMediaType.Movie,
+            TotalMediaCount = 0,
+            MediaMissingPicturesCount = missingPictures,
+            MediaMissingExternalIdCount = missingExternalId,
+            MediaMissingMetadataCount = missingMetadata,
+            MediaWithoutFilesCount = mediaWithoutFiles,
+            StaleMetadataCount = stale,
+            MissingMembersCount = missingMembers,
+            TotalIndexedFileCount = 0,
+            OrphanIndexedFileCount = orphan,
+            IdentifiedOrphanIndexedFileCount = identifiedOrphan,
+            UnidentifiedIndexedFileCount = unidentified,
+            MissingFileMetadataCount = missingFileMetadata,
+            MissingHlsSegmentsCount = missingHls,
+            MissingChaptersCount = missingChapters,
+            MissingThemeSongCount = missingTheme,
+            MissingIntroOutroCount = missingIntro,
+            MissingAudioAnalysisCount = missingAudio,
+            DuplicateExternalIdCount = duplicateExternalId,
+            SuspectedDuplicateMediaCount = suspectedDuplicate,
+            MusicIdentificationReviewCount = musicIdentificationReview,
+            InaccessiblePathCount = inaccessiblePath,
+            PendingBackgroundTaskCount = 0,
+            FailedBackgroundTaskCount = 0
+        };
 }

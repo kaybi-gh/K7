@@ -32,7 +32,8 @@ public static class LibraryHealthSummaryCounts
             + l.InaccessiblePathCount);
 
     public static int SumWarnings(IEnumerable<LibraryHealthSummaryDto> summaries) =>
-        summaries.Sum(l => l.DuplicateExternalIdCount);
+        summaries.Sum(l => l.DuplicateExternalIdCount
+            + l.MusicIdentificationReviewCount);
 
     public static int SumInfo(IEnumerable<LibraryHealthSummaryDto> summaries) =>
         summaries.Sum(l => l.MissingHlsSegmentsCount
@@ -165,6 +166,7 @@ public static class LibraryHealthSummaryCounts
         DiagnosticIssue.MissingMembers => summary.MissingMembersCount,
         DiagnosticIssue.DuplicateExternalId => summary.DuplicateExternalIdCount,
         DiagnosticIssue.SuspectedDuplicateMedia => summary.SuspectedDuplicateMediaCount,
+        DiagnosticIssue.MusicIdentificationReview => summary.MusicIdentificationReviewCount,
         DiagnosticIssue.InaccessiblePath => summary.InaccessiblePathCount,
         _ => 0
     };
@@ -184,6 +186,7 @@ public static class LibraryHealthSummaryCounts
             + summary.MissingIntroOutroCount
             + summary.DuplicateExternalIdCount
             + summary.SuspectedDuplicateMediaCount
+            + summary.MusicIdentificationReviewCount
             + summary.MissingMembersCount,
         DiagnosticEntityType.Library => summary.InaccessiblePathCount,
         _ => 0

@@ -31,6 +31,20 @@ public class MusicDiscTrackParserTests
         parsed.TitleRemainder.Should().Be(title);
     }
 
+    [TestCase("Track 04.flac", 4)]
+    [TestCase("track12", 12)]
+    [TestCase("Piste 3.mp3", 3)]
+    [TestCase("Audio Track 07.flac", 7)]
+    public void TryParseFileName_ShouldReadPositionOnly_WhenNameIsARipperPlaceholder(string fileName, int track)
+    {
+        var parsed = MusicDiscTrackParser.TryParseFileName(fileName);
+
+        parsed.Should().NotBeNull();
+        parsed!.DiscNumber.Should().BeNull();
+        parsed.TrackNumber.Should().Be(track);
+        parsed.TitleRemainder.Should().BeNull();
+    }
+
     [TestCase("Disc 2 - 03 - Title.flac", 2, 3, "Title")]
     [TestCase("CD2 Track 01 Song.flac", 2, 1, "Song")]
     [TestCase("Disk 1 - Only Title.flac", 1, null, "Only Title")]

@@ -118,6 +118,7 @@ public class GetDiagnosticsSummaryQueryHandler : IRequestHandler<GetDiagnosticsS
                 MissingAudioAnalysisCount = missingAudioAnalysisCount,
                 DuplicateExternalIdCount = duplicateExternalIdCount,
                 SuspectedDuplicateMediaCount = suspectedDuplicateMediaCount,
+                MusicIdentificationReviewCount = linkedMediaStats.MusicIdentificationReviewCount,
                 InaccessiblePathCount = inaccessiblePathCount,
                 PendingBackgroundTaskCount = backgroundTaskStats.PendingCount,
                 FailedBackgroundTaskCount = backgroundTaskStats.FailedCount
@@ -298,6 +299,7 @@ public class GetDiagnosticsSummaryQueryHandler : IRequestHandler<GetDiagnosticsS
         var missingExternalIds = await CountMissingExternalIdsByLibraryAsync(pairs, cancellationToken);
         var missingMetadata = await CountMissingMetadataByLibraryAsync(pairs, cancellationToken);
         var staleMetadata = await CountStaleMetadataByLibraryAsync(pairs, libraries, utcNow, cancellationToken);
+        var musicIdentificationReviews = await CountMusicIdentificationReviewsByLibraryAsync(pairs, cancellationToken);
 
         return libraries.ToDictionary(
             l => l.Id,
@@ -306,7 +308,8 @@ public class GetDiagnosticsSummaryQueryHandler : IRequestHandler<GetDiagnosticsS
                 missingPictures.GetValueOrDefault(l.Id),
                 missingExternalIds.GetValueOrDefault(l.Id),
                 missingMetadata.GetValueOrDefault(l.Id),
-                staleMetadata.GetValueOrDefault(l.Id)));
+                staleMetadata.GetValueOrDefault(l.Id),
+                musicIdentificationReviews.GetValueOrDefault(l.Id)));
     }
 
     private async Task<Dictionary<Guid, int>> CountDistinctPairsByLibraryAsync(
@@ -358,6 +361,29 @@ public class GetDiagnosticsSummaryQueryHandler : IRequestHandler<GetDiagnosticsS
             join m in _context.Medias.AsNoTracking() on p.MediaId equals m.Id
             where (m.Type == MediaType.Movie || m.Type == MediaType.Serie || m.Type == MediaType.MusicAlbum)
                 && !m.ExternalIds.Any()
+                // Mirror GetDiagnosticItems: an album kept local has no provider id by decision.
+                && !_context.Medias.OfType<MusicAlbum>().Any(a =>
+                    a.Id == m.Id && a.IdentificationSource == MusicIdentificationSource.Local)
+            select new { p.LibraryId, p.MediaId }
+        )
+            .Distinct()
+            .GroupBy(p => p.LibraryId)
+            .Select(g => new { LibraryId = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        return counts.ToDictionary(x => x.LibraryId, x => x.Count);
+    }
+
+    private async Task<Dictionary<Guid, int>> CountMusicIdentificationReviewsByLibraryAsync(
+        IQueryable<MediaLibraryPairProjection> pairs,
+        CancellationToken cancellationToken)
+    {
+        // Mirror GetDiagnosticItems: albums with files in a local library whose identification
+        // waits for an administrator review.
+        var counts = await (
+            from p in pairs
+            join album in _context.Medias.OfType<MusicAlbum>().AsNoTracking() on p.MediaId equals album.Id
+            where album.IdentificationReviewReason != null
             select new { p.LibraryId, p.MediaId }
         )
             .Distinct()
@@ -522,7 +548,8 @@ public class GetDiagnosticsSummaryQueryHandler : IRequestHandler<GetDiagnosticsS
         int MediaMissingPicturesCount,
         int MediaMissingExternalIdCount,
         int MediaMissingMetadataCount,
-        int StaleMetadataCount);
+        int StaleMetadataCount,
+        int MusicIdentificationReviewCount);
 
     private sealed record BackgroundTaskLibraryStats(int PendingCount, int FailedCount);
 }

@@ -1,0 +1,62 @@
+.music-identification-review {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.music-identification-review__reason,
+.music-identification-review__text,
+.music-identification-review__heading {
+    margin: 0;
+}
+
+.music-identification-review__reason {
+    font-weight: 600;
+    color: var(--color-warning);
+}
+
+.music-identification-review__text {
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    color: var(--color-text-secondary);
+}
+
+.music-identification-review__candidates {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-height: min(50vh, 28rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.music-identification-review__candidate {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.music-identification-review__candidate-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.music-identification-review__candidate-title {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+}
+
+.music-identification-review__candidate-meta {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+}

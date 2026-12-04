@@ -818,6 +818,8 @@ public partial class AdminDiagnosticsDetailsPanel : IDisposable
                 item.MetadataRefreshIntervalDays),
         DiagnosticIssue.StaleMetadata => L["DetailNeverRefreshed"],
         DiagnosticIssue.InaccessiblePath when item.DetailText is not null => item.DetailText,
+        DiagnosticIssue.MusicIdentificationReview when item.MusicIdentificationReview is { } review
+            => Dialogs.MusicIdentificationReviewDialog.GetReasonLabel(L, review.Reason),
         _ => GetIssueLabel(issue)
     };
 
@@ -849,6 +851,7 @@ public partial class AdminDiagnosticsDetailsPanel : IDisposable
         DiagnosticIssue.MissingMembers => L["MissingMembers"],
         DiagnosticIssue.DuplicateExternalId => L["DuplicateExternalId"],
         DiagnosticIssue.SuspectedDuplicateMedia => L["SuspectedDuplicateMedia"],
+        DiagnosticIssue.MusicIdentificationReview => L["MusicIdentificationReview"],
         _ => issue.ToString()
     };
 
@@ -938,6 +941,44 @@ public partial class AdminDiagnosticsDetailsPanel : IDisposable
         if (result is { Canceled: false })
         {
             Snackbar.Add(L["ReIdentifyIndexedFileSent"], K7Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    private static bool SupportsMusicIdentificationReview(DiagnosticItemDto item, DiagnosticIssue issue) =>
+        issue == DiagnosticIssue.MusicIdentificationReview
+        && item.EntityType == DiagnosticEntityType.Media
+        && item.MusicIdentificationReview is not null;
+
+    private async Task OpenMusicIdentificationReviewDialogAsync(DiagnosticItemDto item)
+    {
+        if (item.MusicIdentificationReview is not { } review)
+            return;
+
+        var parameters = new K7DialogParameters<Dialogs.MusicIdentificationReviewDialog>
+        {
+            { x => x.AlbumId, item.EntityId },
+            { x => x.Review, review }
+        };
+        var options = new K7DialogOptions
+        {
+            CloseOnEscapeKey = true,
+            MaxWidth = K7DialogMaxWidth.Medium,
+            FullWidth = true
+        };
+
+        var dialog = await DialogService.ShowAsync<Dialogs.MusicIdentificationReviewDialog>(
+            string.Format(L["MusicIdentificationReviewDialogTitle"], item.EntityName),
+            parameters,
+            options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+        {
+            var messageKey = result.Data is Dialogs.MusicIdentificationReviewOutcome.KeptLocal
+                ? "MusicIdentificationKeptLocal"
+                : "MusicIdentificationCandidateApplied";
+            Snackbar.Add(L[messageKey], K7Severity.Success);
             await LoadAsync();
         }
     }

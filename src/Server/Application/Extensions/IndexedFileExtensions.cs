@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
+using K7.Server.Application.Features.Medias.Services.MusicIdentification;
 using K7.Server.Application.Helpers;
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Models;
@@ -54,6 +55,20 @@ public static class IndexedFileExtensions
 
     public static bool TryIdentifyMusicTrack(this IndexedFile indexedFile, Library library, IEnumerable<IndexedFile> similarIndexedFiles)
     {
+        var identification = indexedFile.ParseMusicTrackPath(library);
+        if (identification is null)
+            return false;
+
+        indexedFile.Identification = identification;
+        return true;
+    }
+
+    /// <summary>
+    /// What the path alone says about a track (title, numbers, album and artist folders, year),
+    /// without touching <see cref="IndexedFile.Identification"/>. Null when no title can be read.
+    /// </summary>
+    public static MediaIdentification? ParseMusicTrackPath(this IndexedFile indexedFile, Library library)
+    {
         string? trackTitle = indexedFile.Name;
         int? trackNumber = null;
         int? discNumber = null;
@@ -78,7 +93,7 @@ public static class IndexedFileExtensions
 
         if (string.IsNullOrWhiteSpace(trackTitle))
         {
-            return false;
+            return null;
         }
 
         // Album name = parent directory, Artist name = grandparent directory
@@ -94,9 +109,27 @@ public static class IndexedFileExtensions
             // When ParentDirectory is "Disc 2", album is the folder above and artist is above that.
         }
 
+        var artistName = albumName is not null
+            ? (MusicDiscTrackParser.TryParseDiscFromDirectory(indexedFile.ParentDirectory) is not null
+                ? GetGreatGrandparentDirectory(indexedFile, library)
+                : GetGrandparentDirectory(indexedFile, library))
+            : null;
+
         // Extract year from album directory name if present
         DateOnly? releaseYear = null;
-        if (!string.IsNullOrEmpty(albumName) &&
+
+        // No artist folder above: "Artist - Album" and "Artist - 1998 - Album" carry both names.
+        if (artistName is null
+            && albumName is not null
+            && MusicAlbumSearchPlanner.SplitArtistAlbumAndYear(albumName) is { } split)
+        {
+            artistName = split.Artist;
+            albumName = split.Album;
+            if (split.Year is int folderYear)
+                releaseYear = new DateOnly(folderYear, 1, 1);
+        }
+
+        if (releaseYear is null && !string.IsNullOrEmpty(albumName) &&
             StringParsingHelper.TryApplyRegexes(albumName, Regexes.YearExtractionRegexes, false, out var albumYearResult))
         {
             if (int.TryParse(albumYearResult?.Output, out int year))
@@ -106,13 +139,7 @@ public static class IndexedFileExtensions
             albumName = albumYearResult?.TrimmedInput ?? albumName;
         }
 
-        var artistName = albumName is not null
-            ? (MusicDiscTrackParser.TryParseDiscFromDirectory(indexedFile.ParentDirectory) is not null
-                ? GetGreatGrandparentDirectory(indexedFile, library)
-                : GetGrandparentDirectory(indexedFile, library))
-            : null;
-
-        indexedFile.Identification = new MediaIdentification(trackTitle)
+        return new MediaIdentification(trackTitle)
         {
             ReleaseYear = releaseYear,
             TrackNumber = trackNumber,
@@ -120,8 +147,6 @@ public static class IndexedFileExtensions
             AlbumName = albumName,
             ArtistName = artistName
         };
-
-        return true;
     }
 
     private static string? GetAlbumDirectory(IndexedFile indexedFile, Library library)

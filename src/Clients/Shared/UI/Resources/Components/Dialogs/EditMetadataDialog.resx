@@ -77,4 +77,21 @@
   <data name="AddImage" xml:space="preserve"><value>Ajouter une image</value></data>
   <data name="ReplaceImage" xml:space="preserve"><value>Remplacer</value></data>
   <data name="NoImage" xml:space="preserve"><value>Aucune image</value></data>
+  <data name="Identification" xml:space="preserve"><value>Identification</value></data>
+  <data name="Identification_State_MatchedAutomatically" xml:space="preserve"><value>Associé automatiquement à un album du fournisseur de métadonnées</value></data>
+  <data name="Identification_State_MatchedByAdmin" xml:space="preserve"><value>Associé à un album du fournisseur par un administrateur</value></data>
+  <data name="Identification_State_LeftUnmatched" xml:space="preserve"><value>Non associé, sur décision d'un administrateur</value></data>
+  <data name="Identification_State_AwaitingReview" xml:space="preserve"><value>En attente de revue</value></data>
+  <data name="Identification_State_NoMatch" xml:space="preserve"><value>Aucune correspondance trouvée</value></data>
+  <data name="Identification_Hint_Matched" xml:space="preserve"><value>Titre, artiste, pistes et pochette viennent du fournisseur de métadonnées.</value></data>
+  <data name="Identification_Hint_LeftUnmatched" xml:space="preserve"><value>K7 décrit cet album d'après les tags et les noms de dossiers de ses fichiers, et ne lui cherche plus de correspondance en ligne. Aucun fichier n'est écrit ni modifié.</value></data>
+  <data name="Identification_Hint_AwaitingReview" xml:space="preserve"><value>K7 hésite entre plusieurs albums ou n'a pas pu confirmer celui qu'il a trouvé. La revue se fait dans Administration &gt; Diagnostics.</value></data>
+  <data name="Identification_Hint_NoMatch" xml:space="preserve"><value>K7 décrit cet album d'après les tags et les noms de dossiers de ses fichiers. Il le cherchera encore au prochain rematch de la bibliothèque.</value></data>
+  <data name="Identification_LeaveUnmatched" xml:space="preserve"><value>Ne pas associer</value></data>
+  <data name="Identification_LeaveUnmatchedHint" xml:space="preserve"><value>Retire l'association en ligne et arrête la recherche. L'album reste décrit par les tags et les dossiers de ses fichiers. Rien n'est écrit sur le disque.</value></data>
+  <data name="Identification_Restart" xml:space="preserve"><value>Relancer l'identification automatique</value></data>
+  <data name="Identification_RestartHint" xml:space="preserve"><value>Abandonne la décision prise à la main et laisse K7 chercher à nouveau l'album en ligne.</value></data>
+  <data name="Identification_LeftUnmatchedDone" xml:space="preserve"><value>Album non associé : K7 ne le cherche plus en ligne.</value></data>
+  <data name="Identification_RestartDone" xml:space="preserve"><value>Identification relancée. L'album se met à jour dans quelques instants.</value></data>
+  <data name="Identification_ActionError" xml:space="preserve"><value>Erreur : {0}</value></data>
 </root>

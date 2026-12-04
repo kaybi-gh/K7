@@ -11,6 +11,25 @@ namespace K7.Server.Application.UnitTests.Common.Mappings;
 public class MediaMappingsTests
 {
     [Test]
+    public void ToMediaDto_ShouldMapMusicAlbumIdentificationState()
+    {
+        var album = new MusicAlbum
+        {
+            Id = Guid.NewGuid(),
+            Title = "Fire Within",
+            IdentificationSource = MusicIdentificationSource.TagSearch,
+            IdentificationConfidence = MusicIdentificationConfidence.Medium,
+            IdentificationReviewReason = MusicIdentificationReviewReason.UnconfirmedMatch
+        };
+
+        var dto = (MusicAlbumDto)album.ToMediaDto();
+
+        dto.IdentificationSource.Should().Be(MusicIdentificationSource.TagSearch);
+        dto.IdentificationConfidence.Should().Be(MusicIdentificationConfidence.Medium);
+        dto.IdentificationReviewReason.Should().Be(MusicIdentificationReviewReason.UnconfirmedMatch);
+    }
+
+    [Test]
     public void ToMediaDto_ShouldMapMovieFields()
     {
         var movie = new Movie

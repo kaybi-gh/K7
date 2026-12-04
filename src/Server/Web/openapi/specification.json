@@ -5648,6 +5648,14 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "mediaId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -6481,6 +6489,30 @@
         }
       }
     },
+    "/api/medias/{id}/identification/keep-local": {
+      "post": {
+        "tags": [
+          "Medias"
+        ],
+        "operationId": "KeepLocalMusicAlbumIdentification",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/medias/by-file-names": {
       "post": {
         "tags": [
@@ -6658,6 +6690,30 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/medias/{id}/identification/restart": {
+      "post": {
+        "tags": [
+          "Medias"
+        ],
+        "operationId": "RestartMusicAlbumIdentification",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -15557,6 +15613,16 @@
               "string"
             ],
             "format": "int32"
+          },
+          "musicIdentificationReview": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MusicIdentificationReviewDto"
+              }
+            ]
           }
         }
       },
@@ -16695,6 +16761,7 @@
           "missingAudioAnalysisCount",
           "duplicateExternalIdCount",
           "suspectedDuplicateMediaCount",
+          "musicIdentificationReviewCount",
           "inaccessiblePathCount",
           "pendingBackgroundTaskCount",
           "failedBackgroundTaskCount"
@@ -16856,6 +16923,14 @@
             "format": "int32"
           },
           "suspectedDuplicateMediaCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "musicIdentificationReviewCount": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -19363,6 +19438,36 @@
               "$ref": "#/components/schemas/LiteMusicTrackDto"
             }
           },
+          "identificationSource": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MusicIdentificationSource"
+              }
+            ]
+          },
+          "identificationConfidence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MusicIdentificationConfidence"
+              }
+            ]
+          },
+          "identificationReviewReason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MusicIdentificationReviewReason"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -20915,6 +21020,36 @@
               "$ref": "#/components/schemas/LiteMusicTrackDto"
             }
           },
+          "identificationSource": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MusicIdentificationSource"
+              }
+            ]
+          },
+          "identificationConfidence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MusicIdentificationConfidence"
+              }
+            ]
+          },
+          "identificationReviewReason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MusicIdentificationReviewReason"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -21069,6 +21204,119 @@
         }
       },
       "MusicArtistType": {
+        "type": "integer"
+      },
+      "MusicIdentificationCandidateDto": {
+        "required": [
+          "externalId"
+        ],
+        "type": "object",
+        "properties": {
+          "externalId": {
+            "type": "string"
+          },
+          "releaseId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "artistName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "year": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "trackCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "score": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "source": {
+            "$ref": "#/components/schemas/MusicIdentificationSource"
+          }
+        }
+      },
+      "MusicIdentificationConfidence": {
+        "type": "integer"
+      },
+      "MusicIdentificationReviewDto": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/MusicIdentificationReviewReason"
+          },
+          "confidence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MusicIdentificationConfidence"
+              }
+            ]
+          },
+          "score": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MusicIdentificationSource"
+              }
+            ]
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MusicIdentificationCandidateDto"
+            }
+          }
+        }
+      },
+      "MusicIdentificationReviewReason": {
+        "type": "integer"
+      },
+      "MusicIdentificationSource": {
         "type": "integer"
       },
       "MusicIntelligenceSearchRequest": {

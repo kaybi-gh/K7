@@ -167,4 +167,13 @@ Résultat attendu : le doublon disparaît une fois ces titres retirés de la coq
   <data name="PerLibraryTitle" xml:space="preserve"><value>Par bibliothèque</value></data>
   <data name="DetailsTitle" xml:space="preserve"><value>Remontées</value></data>
   <data name="DetailsSubtitle" xml:space="preserve"><value>Toutes les remontées, avec filtres.</value></data>
+  <data name="MusicIdentificationReview" xml:space="preserve"><value>Identification d'album à vérifier</value></data>
+  <data name="ActionReviewMusicIdentification" xml:space="preserve"><value>Vérifier l'identification</value></data>
+  <data name="MusicIdentificationReviewDialogTitle" xml:space="preserve"><value>Identification de l'album : {0}</value></data>
+  <data name="MusicIdentificationCandidateApplied" xml:space="preserve"><value>Album sélectionné. L'identification est mise à jour.</value></data>
+  <data name="MusicIdentificationKeptLocal" xml:space="preserve"><value>Album non associé : K7 ne le cherche plus en ligne.</value></data>
+  <data name="ReviewReason_NoMatch" xml:space="preserve"><value>Aucun album correspondant trouvé</value></data>
+  <data name="ReviewReason_AmbiguousMatch" xml:space="preserve"><value>Plusieurs albums possibles, aucun assez proche</value></data>
+  <data name="ReviewReason_UnconfirmedMatch" xml:space="preserve"><value>Correspondance plausible à confirmer</value></data>
+  <data name="ReviewReason_TagsAndFolderDisagree" xml:space="preserve"><value>Les tags et le dossier décrivent des albums différents</value></data>
 </root>

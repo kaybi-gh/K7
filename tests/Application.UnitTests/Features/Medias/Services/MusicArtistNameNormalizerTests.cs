@@ -60,4 +60,23 @@ public class MusicArtistNameNormalizerTests
         MusicArtistNameNormalizer.NamesMatch("Justin Timberlake", "Justin Timberlake ").Should().BeTrue();
         MusicArtistNameNormalizer.NamesMatch("*NSYNC", "Backstreet Boys").Should().BeFalse();
     }
+
+    [TestCase("Daft Punk feat. Pharrell Williams", "Daft Punk")]
+    [TestCase("Daft Punk ft. Pharrell Williams", "Daft Punk")]
+    [TestCase("Daft Punk Featuring Pharrell Williams", "Daft Punk")]
+    [TestCase("Daft Punk (feat. Pharrell Williams)", "Daft Punk")]
+    [TestCase("  Birdy  ", "Birdy")]
+    [TestCase("Simon & Garfunkel", "Simon & Garfunkel")]
+    [TestCase("Daft Punk", "Daft Punk")]
+    public void PrimaryArtist_ShouldDropFeaturedArtists_WhenCreditHasSome(string credit, string expected)
+    {
+        MusicArtistNameNormalizer.PrimaryArtist(credit).Should().Be(expected);
+    }
+
+    [TestCase(null)]
+    [TestCase("  ")]
+    public void PrimaryArtist_ShouldReturnNull_WhenCreditIsBlank(string? credit)
+    {
+        MusicArtistNameNormalizer.PrimaryArtist(credit).Should().BeNull();
+    }
 }

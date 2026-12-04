@@ -167,4 +167,13 @@ What to expect: the duplicate disappears once those titles are removed from the 
   <data name="PerLibraryTitle" xml:space="preserve"><value>Per library</value></data>
   <data name="DetailsTitle" xml:space="preserve"><value>Issues</value></data>
   <data name="DetailsSubtitle" xml:space="preserve"><value>Every reported issue, with filters.</value></data>
+  <data name="MusicIdentificationReview" xml:space="preserve"><value>Album identification to review</value></data>
+  <data name="ActionReviewMusicIdentification" xml:space="preserve"><value>Review identification</value></data>
+  <data name="MusicIdentificationReviewDialogTitle" xml:space="preserve"><value>Album identification: {0}</value></data>
+  <data name="MusicIdentificationCandidateApplied" xml:space="preserve"><value>Album selected. The identification is being updated.</value></data>
+  <data name="MusicIdentificationKeptLocal" xml:space="preserve"><value>Album left unmatched: K7 no longer searches for it online.</value></data>
+  <data name="ReviewReason_NoMatch" xml:space="preserve"><value>No matching album found</value></data>
+  <data name="ReviewReason_AmbiguousMatch" xml:space="preserve"><value>Several possible albums, none close enough</value></data>
+  <data name="ReviewReason_UnconfirmedMatch" xml:space="preserve"><value>Plausible match to confirm</value></data>
+  <data name="ReviewReason_TagsAndFolderDisagree" xml:space="preserve"><value>Tags and folder describe different albums</value></data>
 </root>

@@ -1,5 +1,6 @@
 @inject IStringLocalizer<EditMetadataDialog> L
 @using K7.Server.Domain.Enums
+@using K7.Shared.Dtos.Entities.Medias
 
 <div @ref="_dialogContentRef" class="k7-dialog-content edit-metadata-dialog">
     @if (_showImagesTab)
@@ -202,6 +203,31 @@
                 </K7SettingRow>
             }
         </div>
+
+        @if (Media is MusicAlbumDto identifiedAlbum)
+        {
+            <div class="identification-section">
+                <span class="identification-label">@L["Identification"]</span>
+                <p class="identification-state">@GetIdentificationStateLabel(identifiedAlbum)</p>
+                <p class="identification-hint">@GetIdentificationStateHint(identifiedAlbum)</p>
+                <div class="identification-actions">
+                    @if (CanLeaveUnmatched(identifiedAlbum))
+                    {
+                        <K7Button Size="sm" Variant="outlined" OnClick="LeaveAlbumUnmatchedAsync"
+                                  Disabled="_isChangingIdentification" title="@L["Identification_LeaveUnmatchedHint"]">
+                            @L["Identification_LeaveUnmatched"]
+                        </K7Button>
+                    }
+                    @if (CanRestartIdentification(identifiedAlbum))
+                    {
+                        <K7Button Size="sm" Variant="outlined" OnClick="RestartAlbumIdentificationAsync"
+                                  Disabled="_isChangingIdentification" title="@L["Identification_RestartHint"]">
+                            @L["Identification_Restart"]
+                        </K7Button>
+                    }
+                </div>
+            </div>
+        }
 
         @if (_externalIds.Count > 0 || _isPersonMode || Media is not null)
         {

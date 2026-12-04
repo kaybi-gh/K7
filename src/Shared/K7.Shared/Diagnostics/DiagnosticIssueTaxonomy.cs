@@ -15,6 +15,7 @@ public static class DiagnosticIssueTaxonomy
         DiagnosticIssue.DuplicateExternalId,
         DiagnosticIssue.SuspectedDuplicateMedia,
         DiagnosticIssue.MissingExternalId,
+        DiagnosticIssue.MusicIdentificationReview,
         DiagnosticIssue.MissingMetadata,
         DiagnosticIssue.MissingPictures,
         DiagnosticIssue.StaleMetadata,
@@ -36,7 +37,8 @@ public static class DiagnosticIssueTaxonomy
 
     public static readonly DiagnosticIssue[] WarningIssues =
     [
-        DiagnosticIssue.DuplicateExternalId
+        DiagnosticIssue.DuplicateExternalId,
+        DiagnosticIssue.MusicIdentificationReview
     ];
 
     public static readonly DiagnosticIssue[] InfoIssues =
@@ -79,6 +81,7 @@ public static class DiagnosticIssueTaxonomy
             => DiagnosticWorkClass.Catalog,
 
         DiagnosticIssue.MissingExternalId
+            or DiagnosticIssue.MusicIdentificationReview
             or DiagnosticIssue.MissingMetadata
             or DiagnosticIssue.MissingPictures
             or DiagnosticIssue.StaleMetadata
@@ -110,6 +113,7 @@ public static class DiagnosticIssueTaxonomy
         DiagnosticIssue.InaccessiblePath => DiagnosticSeverity.Error,
 
         DiagnosticIssue.DuplicateExternalId => DiagnosticSeverity.Warning,
+        DiagnosticIssue.MusicIdentificationReview => DiagnosticSeverity.Warning,
 
         DiagnosticIssue.MissingHlsSegments
             or DiagnosticIssue.MissingChapters

@@ -321,7 +321,10 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
                     return item with
                     {
                         Issues = issues,
-                        Severity = severity
+                        Severity = severity,
+                        MusicIdentificationReview = issues.Contains(DiagnosticIssue.MusicIdentificationReview)
+                            ? item.MusicIdentificationReview
+                            : null
                     };
                 })
                 .Where(item => item is not null)
@@ -351,7 +354,10 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
                     return item with
                     {
                         Issues = issues,
-                        Severity = severity
+                        Severity = severity,
+                        MusicIdentificationReview = issues.Contains(DiagnosticIssue.MusicIdentificationReview)
+                            ? item.MusicIdentificationReview
+                            : null
                     };
                 })
                 .Where(item => item is not null)
@@ -485,6 +491,9 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
                 m.Type,
                 m.LastMetadataRefreshedAt,
                 HasExternalIds = m.ExternalIds.Any(),
+                // "Keep local" is the administrator saying no provider id exists for this album.
+                IsKeptLocal = m is MusicAlbum
+                    && ((MusicAlbum)m).IdentificationSource == MusicIdentificationSource.Local,
                 HasUsableExternalId = m.ExternalIds.Any(e => e.ProviderName.ToLower() != "spotify"),
                 GenreCount = m.MetadataTags.Count(mt => mt.MetadataTag.Kind == MetadataTagKind.Genre),
                 IsMusicTrack = m is MusicTrack,
@@ -542,6 +551,14 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
         var suspectedDuplicateMediaIds = await DuplicateMediaDiagnosticHelper.GetSuspectedDuplicateMediaIdsAsync(
             _context, request.LibraryId, mediaIds, cancellationToken);
 
+        // Albums whose identification waits for an administrator (candidate to pick, or local tags to keep).
+        var albumsToReview = await _context.Medias.OfType<MusicAlbum>()
+            .AsNoTracking()
+            .Where(a => mediaIds.Contains(a.Id) && a.IdentificationReviewReason != null)
+            .ToListAsync(cancellationToken);
+        var identificationReviewByAlbum = albumsToReview
+            .ToDictionary(a => a.Id, a => a.ToMusicIdentificationReviewDto());
+
         return medias.Select(m =>
         {
             var libraryId = mediaToLibrary.GetValueOrDefault(m.Id);
@@ -556,7 +573,7 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
             if (missingPictures.Count > 0) issues.Add(DiagnosticIssue.MissingPictures);
 
             var isEnrichableMedia = m.Type is MediaType.Movie or MediaType.Serie or MediaType.MusicAlbum;
-            if (!m.HasExternalIds && isEnrichableMedia) issues.Add(DiagnosticIssue.MissingExternalId);
+            if (!m.HasExternalIds && isEnrichableMedia && !m.IsKeptLocal) issues.Add(DiagnosticIssue.MissingExternalId);
             // Episodes, seasons, and music tracks do not carry genres. Those live on the
             // serie / album, and the metadata editor does not show a genre field for them.
             if (m.Type is not (MediaType.SerieEpisode or MediaType.SerieSeason
@@ -586,6 +603,10 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
 
             if (suspectedDuplicateMediaIds.Contains(m.Id))
                 issues.Add(DiagnosticIssue.SuspectedDuplicateMedia);
+
+            var identificationReview = identificationReviewByAlbum.GetValueOrDefault(m.Id);
+            if (identificationReview is not null)
+                issues.Add(DiagnosticIssue.MusicIdentificationReview);
 
             if (issues.Count == 0) return null;
 
@@ -619,7 +640,8 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
                     ? missingIntroOutroTypes
                     : null,
                 LastMetadataRefreshedAt = m.LastMetadataRefreshedAt,
-                MetadataRefreshIntervalDays = threshold
+                MetadataRefreshIntervalDays = threshold,
+                MusicIdentificationReview = identificationReview
             };
         })
         .Where(dto => dto is not null)
@@ -745,6 +767,8 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
             .Where(m => availability.Any(a => a.MediaId == m.Id))
             .Where(m => (m.Type == MediaType.Movie || m.Type == MediaType.Serie || m.Type == MediaType.MusicAlbum || m.Type == MediaType.MusicTrack)
                             && !m.ExternalIds.Any()
+                            && !_context.Medias.OfType<MusicAlbum>().Any(a =>
+                                a.Id == m.Id && a.IdentificationSource == MusicIdentificationSource.Local)
                         || m.MetadataTags.Count(mt => mt.MetadataTag.Kind == MetadataTagKind.Genre) == 0
                             && m.Type != MediaType.SerieEpisode
                             && m.Type != MediaType.SerieSeason
@@ -779,6 +803,8 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
                                     l.Id == f.LibraryId && l.IntroDetectionEnabled))
                         || duplicateExternalIdMediaIds.Contains(m.Id) && m.Type != MediaType.MusicArtist
                         || suspectedDuplicateMediaIds.Contains(m.Id) && m.Type != MediaType.MusicArtist
+                        || _context.Medias.OfType<MusicAlbum>().Any(a =>
+                            a.Id == m.Id && a.IdentificationReviewReason != null)
                         || staleMediaIds.Contains(m.Id))
             .Select(m => m.Id);
 
@@ -805,6 +831,8 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
             Add(medias
                 .Where(m => m.Type == MediaType.Movie || m.Type == MediaType.Serie || m.Type == MediaType.MusicAlbum)
                 .Where(m => !m.ExternalIds.Any())
+                .Where(m => !_context.Medias.OfType<MusicAlbum>().Any(a =>
+                    a.Id == m.Id && a.IdentificationSource == MusicIdentificationSource.Local))
                 .Select(m => m.Id));
         }
 
@@ -877,6 +905,14 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
 
         if (activeIssues.Contains(DiagnosticIssue.SuspectedDuplicateMedia))
             Add(medias.Where(m => suspectedDuplicateMediaIds.Contains(m.Id) && m.Type != MediaType.MusicArtist).Select(m => m.Id));
+
+        if (activeIssues.Contains(DiagnosticIssue.MusicIdentificationReview))
+        {
+            Add(medias
+                .Where(m => _context.Medias.OfType<MusicAlbum>().Any(a =>
+                    a.Id == m.Id && a.IdentificationReviewReason != null))
+                .Select(m => m.Id));
+        }
 
         return union ?? medias.Where(_ => false).Select(m => m.Id);
     }
@@ -1262,7 +1298,8 @@ public class GetDiagnosticItemsQueryHandler : IRequestHandler<GetDiagnosticItems
             or DiagnosticIssue.MissingThemeSong
             or DiagnosticIssue.MissingIntroOutro
             or DiagnosticIssue.DuplicateExternalId
-            or DiagnosticIssue.SuspectedDuplicateMedia;
+            or DiagnosticIssue.SuspectedDuplicateMedia
+            or DiagnosticIssue.MusicIdentificationReview;
 
     private static IReadOnlyList<MetadataPictureType> GetExpectedPictureTypes(MediaType type) => type switch
     {

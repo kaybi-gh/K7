@@ -22,4 +22,6 @@ public sealed record DiagnosticItemDto
     public IReadOnlyList<string>? MissingIntroOutroTypes { get; init; }
     public DateTimeOffset? LastMetadataRefreshedAt { get; init; }
     public int? MetadataRefreshIntervalDays { get; init; }
+    /// <summary>Set when <see cref="DiagnosticIssue.MusicIdentificationReview"/> is listed on the row.</summary>
+    public MusicIdentificationReviewDto? MusicIdentificationReview { get; init; }
 }

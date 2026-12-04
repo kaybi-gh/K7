@@ -23,9 +23,23 @@ public interface IMediaService
     Task<PaginatedListDto<HomeFeedItemDto>?> GetHomeFeedAsync(GetHomeFeedQuery query, CancellationToken cancellationToken = default);
     Task<PersonDto?> GetPersonAsync(Guid id, CancellationToken cancellationToken = default, bool bypassCache = false);
     Task<PaginatedListDto<PersonDto>?> GetPersonsAsync(GetPersonsWithPaginationQuery query, CancellationToken cancellationToken = default);
-    Task<IEnumerable<MetadataSearchResult>> SearchMetadataAsync(string query, int? year = null, string? providerId = null, MediaType? mediaType = null, Guid? libraryId = null, string? language = null, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Searches the metadata providers. With <paramref name="mediaId"/> set to a music album, the
+    /// results are scored against the files of that album and the best match comes first.
+    /// </summary>
+    Task<IEnumerable<MetadataSearchResult>> SearchMetadataAsync(string query, int? year = null, string? providerId = null, MediaType? mediaType = null, Guid? libraryId = null, string? language = null, Guid? mediaId = null, CancellationToken cancellationToken = default);
     Task ReidentifyIndexedFileAsync(Guid id, ReidentifyIndexedFileRequest request, CancellationToken cancellationToken = default);
     Task ReidentifyMediaAsync(Guid id, ReidentifyMediaRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Settles a music album on its local description (tags and folders) and closes its identification review.
+    /// </summary>
+    Task KeepLocalMusicAlbumIdentificationAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Drops the decision an administrator settled on a music album and runs the automatic identification on its files again.
+    /// </summary>
+    Task RestartMusicAlbumIdentificationAsync(Guid id, CancellationToken cancellationToken = default);
     Task RefreshMediaMetadataAsync(Guid id, CancellationToken cancellationToken = default);
     Task UpdateMediaMetadataAsync(Guid id, UpdateMediaMetadataRequest request, CancellationToken cancellationToken = default);
     Task<Guid> UploadMediaPictureAsync(Guid mediaId, Stream stream, string fileName, MetadataPictureType pictureType, CancellationToken cancellationToken = default);

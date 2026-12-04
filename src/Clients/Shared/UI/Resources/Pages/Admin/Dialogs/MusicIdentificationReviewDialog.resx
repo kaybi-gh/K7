@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Intro" xml:space="preserve"><value>K7 n'a pas pu identifier cet album avec certitude. Choisissez l'album qui correspond, ou ne l'associez à aucun : il reste alors décrit par les tags et les dossiers de ses fichiers, et K7 ne le cherche plus en ligne. Aucun fichier n'est écrit ni modifié.</value></data>
+  <data name="ConfidenceAndScore" xml:space="preserve"><value>Confiance : {0} - Score : {1}</value></data>
+  <data name="ConfidenceOnly" xml:space="preserve"><value>Confiance : {0}</value></data>
+  <data name="Confidence_None" xml:space="preserve"><value>aucune</value></data>
+  <data name="Confidence_Low" xml:space="preserve"><value>faible</value></data>
+  <data name="Confidence_Medium" xml:space="preserve"><value>moyenne</value></data>
+  <data name="Confidence_High" xml:space="preserve"><value>élevée</value></data>
+  <data name="CandidatesTitle" xml:space="preserve"><value>Albums proposés</value></data>
+  <data name="NoCandidates" xml:space="preserve"><value>Aucun album proposé par le fournisseur.</value></data>
+  <data name="UnknownTitle" xml:space="preserve"><value>(sans titre)</value></data>
+  <data name="CandidateTrackCount" xml:space="preserve"><value>{0} piste(s)</value></data>
+  <data name="CandidateScore" xml:space="preserve"><value>score {0}</value></data>
+  <data name="UseThisAlbum" xml:space="preserve"><value>Utiliser cet album</value></data>
+  <data name="UseThisAlbumAria" xml:space="preserve"><value>Utiliser l'album {0}</value></data>
+  <data name="KeepLocal" xml:space="preserve"><value>Ne pas associer</value></data>
+  <data name="ActionError" xml:space="preserve"><value>Erreur : {0}</value></data>
+</root>

@@ -18,6 +18,8 @@ public static class DiagnosticFixMappings
         DiagnosticIssue.OrphanFile => DiagnosticFixAction.RetryCreateMedia,
         DiagnosticIssue.DuplicateExternalId => DiagnosticFixAction.MergeDuplicateExternalIds,
         DiagnosticIssue.SuspectedDuplicateMedia => DiagnosticFixAction.MergeNamedDuplicates,
+        // MusicIdentificationReview is settled per album by an administrator (pick a candidate or
+        // keep the local description): there is no automatic fix to queue.
         _ => null
     };
 

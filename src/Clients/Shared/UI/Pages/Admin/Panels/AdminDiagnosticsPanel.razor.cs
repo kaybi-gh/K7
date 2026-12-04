@@ -297,6 +297,7 @@ public partial class AdminDiagnosticsPanel : IDisposable
         DiagnosticIssue.MissingMembers => L["MissingMembers"],
         DiagnosticIssue.DuplicateExternalId => L["DuplicateExternalId"],
         DiagnosticIssue.SuspectedDuplicateMedia => L["SuspectedDuplicateMedia"],
+        DiagnosticIssue.MusicIdentificationReview => L["MusicIdentificationReview"],
         _ => issue.ToString()
     };
 

@@ -77,4 +77,21 @@
   <data name="AddImage" xml:space="preserve"><value>Add image</value></data>
   <data name="ReplaceImage" xml:space="preserve"><value>Replace</value></data>
   <data name="NoImage" xml:space="preserve"><value>No image</value></data>
+  <data name="Identification" xml:space="preserve"><value>Identification</value></data>
+  <data name="Identification_State_MatchedAutomatically" xml:space="preserve"><value>Matched automatically to an album of the metadata provider</value></data>
+  <data name="Identification_State_MatchedByAdmin" xml:space="preserve"><value>Matched to a provider album by an administrator</value></data>
+  <data name="Identification_State_LeftUnmatched" xml:space="preserve"><value>Left unmatched by an administrator</value></data>
+  <data name="Identification_State_AwaitingReview" xml:space="preserve"><value>Waiting for review</value></data>
+  <data name="Identification_State_NoMatch" xml:space="preserve"><value>No match found</value></data>
+  <data name="Identification_Hint_Matched" xml:space="preserve"><value>Title, artist, tracks and cover come from the metadata provider.</value></data>
+  <data name="Identification_Hint_LeftUnmatched" xml:space="preserve"><value>K7 describes this album from the tags and folder names of its files, and no longer searches for an online match. No file is written or changed.</value></data>
+  <data name="Identification_Hint_AwaitingReview" xml:space="preserve"><value>K7 hesitates between several albums or could not confirm the one it found. Review it in Administration &gt; Diagnostics.</value></data>
+  <data name="Identification_Hint_NoMatch" xml:space="preserve"><value>K7 describes this album from the tags and folder names of its files. It searches again at the next library rematch.</value></data>
+  <data name="Identification_LeaveUnmatched" xml:space="preserve"><value>Leave unmatched</value></data>
+  <data name="Identification_LeaveUnmatchedHint" xml:space="preserve"><value>Removes the online match and stops searching. The album stays described by the tags and folders of its files. Nothing is written to disk.</value></data>
+  <data name="Identification_Restart" xml:space="preserve"><value>Restart automatic identification</value></data>
+  <data name="Identification_RestartHint" xml:space="preserve"><value>Drops the decision made by hand and lets K7 search for the album online again.</value></data>
+  <data name="Identification_LeftUnmatchedDone" xml:space="preserve"><value>Album left unmatched: K7 no longer searches for it online.</value></data>
+  <data name="Identification_RestartDone" xml:space="preserve"><value>Identification restarted. The album updates in a few moments.</value></data>
+  <data name="Identification_ActionError" xml:space="preserve"><value>Error: {0}</value></data>
 </root>

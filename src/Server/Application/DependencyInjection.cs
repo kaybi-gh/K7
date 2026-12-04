@@ -7,6 +7,7 @@ using K7.Server.Application.Features.Diagnostics.Services;
 using K7.Server.Application.Features.Federation.Services;
 using K7.Server.Application.Features.Home.Services;
 using K7.Server.Application.Features.Medias.Services;
+using K7.Server.Application.Features.Medias.Services.MusicIdentification;
 using K7.Server.Application.Features.MediaShares.Services;
 using K7.Server.Application.Features.MetadataPictures.Services;
 using K7.Server.Application.Features.Notifications.EventHandlers;
@@ -146,6 +147,7 @@ public static class DependencyInjection
         services.AddScoped<MediaExternalIdResolver>();
         services.AddScoped<SerieMetadataIdentityService>();
         services.AddScoped<MusicMetadataIdentityService>();
+        services.AddScoped<MusicAlbumSearchResultScorer>();
         services.AddScoped<MediaPictureReadyNotifier>();
         services.AddSingleton<MetadataPictureVariantBackfillThrottle>();
         services.AddScoped<MetadataPictureDeletionService>();

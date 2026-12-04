@@ -339,7 +339,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         return await HttpClient.GetFromJsonAsync<List<LiteMediaDto>>(url, _serializerOptions, cancellationToken);
     }
 
-    public async Task<IEnumerable<MetadataSearchResult>> SearchMetadataAsync(string query, int? year = null, string? providerId = null, K7.Server.Domain.Enums.MediaType? mediaType = null, Guid? libraryId = null, string? language = null, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<MetadataSearchResult>> SearchMetadataAsync(string query, int? year = null, string? providerId = null, K7.Server.Domain.Enums.MediaType? mediaType = null, Guid? libraryId = null, string? language = null, Guid? mediaId = null, CancellationToken cancellationToken = default)
     {
         var queryParams = new List<string>();
 
@@ -373,6 +373,11 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
             queryParams.Add($"language={Uri.EscapeDataString(language)}");
         }
 
+        if (mediaId.HasValue)
+        {
+            queryParams.Add($"mediaId={mediaId.Value}");
+        }
+
         var queryString = string.Join("&", queryParams);
         var formats = await HttpClient.GetFromJsonAsync<IEnumerable<MetadataSearchResult>>($"api/metadata/search?{queryString}", _serializerOptions, cancellationToken);
         return formats ?? [];
@@ -387,6 +392,18 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     public async Task ReidentifyMediaAsync(Guid id, ReidentifyMediaRequest request, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsJsonAsync($"api/medias/{id}/reidentify", request, _serializerOptions, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task KeepLocalMusicAlbumIdentificationAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsync($"api/medias/{id}/identification/keep-local", null, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task RestartMusicAlbumIdentificationAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsync($"api/medias/{id}/identification/restart", null, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 

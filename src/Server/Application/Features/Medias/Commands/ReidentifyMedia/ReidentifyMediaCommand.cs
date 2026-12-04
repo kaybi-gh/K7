@@ -68,6 +68,17 @@ public class ReidentifyMediaCommandHandler(IApplicationDbContext context, ISende
             media.ExternalIds.Add(new ExternalId { ProviderName = providerName, Value = request.SelectedExternalId });
         }
 
+        // A candidate picked by an administrator is final: full metadata, out of the review
+        // queue, and never replaced by a later automatic pass (library rematch included).
+        if (media is MusicAlbum album)
+        {
+            album.IdentificationSource = MusicIdentificationSource.Manual;
+            album.IdentificationConfidence = MusicIdentificationConfidence.High;
+            album.IdentificationScore = null;
+            album.IdentificationReviewReason = null;
+            album.IdentificationCandidates = null;
+        }
+
         await context.SaveChangesAsync(cancellationToken);
 
         // Queue background task to fetch metadata - admission key must match the provider that owns the id.

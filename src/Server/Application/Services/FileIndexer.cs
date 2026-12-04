@@ -5,6 +5,7 @@ using K7.Server.Application.Features.BackgroundTasks.Commands.CreateBackgroundTa
 using K7.Server.Application.Features.IndexedFiles.Commands.CreateFileMetadatas;
 using K7.Server.Application.Features.Medias.Commands.CreateMedia;
 using K7.Server.Application.Features.Medias.Services;
+using K7.Server.Application.Features.Medias.Services.MusicIdentification;
 using K7.Server.Application.Helpers;
 using K7.Server.Application.Models;
 using K7.Server.Domain.Entities;
@@ -416,26 +417,32 @@ public class FileIndexer : IFileIndexer
                 break;
 
             case LibraryMediaType.Music:
-                foreach (var group in toBeIdentifiedFiles.GroupBy(
-                             f => PathHelper.GetContainingDirectoryPath(f.Path),
-                             StringComparer.OrdinalIgnoreCase))
-                {
-                    var filesInSameDirectory = group.ToList();
-                    foreach (var file in filesInSameDirectory)
-                    {
-                        file.TryIdentifyMusicTrack(library, filesInSameDirectory);
-                    }
-                }
-
-                Parallel.ForEach(toBeIdentifiedFiles.Where(f => f.Identification is not null),
+                // Tags and path are read side by side, then the folder decides: one album per folder
+                // (disc subfolders folded in), with album name and artist voted across its files.
+                var evidences = new ConcurrentBag<MusicFileEvidence>();
+                Parallel.ForEach(toBeIdentifiedFiles,
                     new ParallelOptions { MaxDegreeOfParallelism = ScanParallelism },
-                    file => EnrichMusicIdentificationFromTags(file));
+                    file =>
+                    {
+                        var evidence = BuildMusicFileEvidence(library, file);
+                        if (evidence is not null)
+                            evidences.Add(evidence);
+                    });
 
-                foreach (var albumGroup in toBeIdentifiedFiles
-                    .Where(f => f.Identification is not null)
-                    .GroupBy(f => (f.Identification!.AlbumName ?? f.ParentDirectory, f.Identification.ArtistName)))
+                var filesById = toBeIdentifiedFiles
+                    .DistinctBy(f => f.Id)
+                    .ToDictionary(f => f.Id);
+
+                foreach (var albumGroup in MusicAlbumGrouper.Group(evidences))
                 {
-                    var albumFiles = albumGroup.ToList();
+                    var albumFiles = new List<IndexedFile>(albumGroup.Files.Count);
+                    foreach (var evidence in albumGroup.Files)
+                    {
+                        var file = filesById[evidence.FileId];
+                        file.Identification = evidence.ToIdentification(albumGroup.Evidence, file.Name);
+                        albumFiles.Add(file);
+                    }
+
                     var albumFilesIds = albumFiles.Select(f => f.Id).ToList();
                     pendingMediaTasks.Add(new PendingMediaTask(new CreateBackgroundTasksBatchItem()
                     {
@@ -744,42 +751,30 @@ public class FileIndexer : IFileIndexer
         }
     }
 
-    private void EnrichMusicIdentificationFromTags(IndexedFile file)
+    private MusicFileEvidence? BuildMusicFileEvidence(Library library, IndexedFile file)
     {
-        if (file.Identification is null) return;
+        var pathIdentification = file.ParseMusicTrackPath(library);
+        if (pathIdentification is null)
+            return null;
 
+        AudioTagData? tags = null;
         try
         {
-            var tags = _audioTagReader.ReadTags(file.Path, includeCoverArt: false);
-            if (tags is null) return;
-
-            if (!string.IsNullOrEmpty(tags.Album))
-                file.Identification.AlbumName = tags.Album;
-
-            var artist = tags.AlbumArtists.FirstOrDefault() ?? tags.Artists.FirstOrDefault();
-            if (!string.IsNullOrEmpty(artist))
-                file.Identification.ArtistName = artist;
-
-            if (!string.IsNullOrEmpty(tags.Title))
-                file.Identification.Title = tags.Title;
-
-            var (disc, track) = MusicDiscTrackParser.Resolve(
-                tags.DiscNumber,
-                tags.TrackNumber,
-                file.Name,
-                file.ParentDirectory);
-            if (track.HasValue)
-                file.Identification.TrackNumber = track;
-            if (disc.HasValue)
-                file.Identification.DiscNumber = disc;
-
-            if (tags.Year.HasValue)
-                file.Identification.ReleaseYear = new DateOnly(tags.Year.Value, 1, 1);
+            tags = _audioTagReader.ReadTags(file.Path, includeCoverArt: false);
         }
         catch
         {
-            // Tag reading failure is non-fatal - directory-based identification remains
+            // Tag reading failure is non-fatal - path-based evidence remains
         }
+
+        return MusicFileEvidence.Create(
+            file.Id,
+            file.Path,
+            file.Name,
+            file.ParentDirectory,
+            library.RootPath,
+            pathIdentification,
+            tags);
     }
 
     private void ClearChangeTracker()

@@ -185,6 +185,12 @@
                                                       OnClick="@(() => OpenReIdentifyDialogAsync(context))"
                                                       AriaLabel="@L["ActionReidentify"]" />
                                     }
+                                    @if (GetVisibleIssues(context).Any(issue => SupportsMusicIdentificationReview(context, issue)))
+                                    {
+                                        <K7IconButton Icon="@Phosphor.ListMagnifyingGlass" Size="sm"
+                                                      OnClick="@(() => OpenMusicIdentificationReviewDialogAsync(context))"
+                                                      AriaLabel="@L["ActionReviewMusicIdentification"]" />
+                                    }
                                     @foreach (var action in GetVisibleIssues(context)
                                                   .Select(GetFixActionForIssue)
                                                   .Where(action => action is not null && FixActionApplies(context, action.Value))

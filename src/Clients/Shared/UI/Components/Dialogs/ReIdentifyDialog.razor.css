@@ -113,6 +113,10 @@
     min-width: 0;
 }
 
+.reidentify-result-match {
+    color: var(--color-text-secondary);
+}
+
 .reidentify-result-meta .text-caption {
     min-width: 0;
     overflow: hidden;

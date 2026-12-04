@@ -41,6 +41,11 @@ public sealed record LibraryHealthSummaryDto
     public required int DuplicateExternalIdCount { get; init; }
     public required int SuspectedDuplicateMediaCount { get; init; }
 
+    /// <summary>
+    /// Music albums whose identification waits for an administrator review.
+    /// </summary>
+    public required int MusicIdentificationReviewCount { get; init; }
+
     public required int InaccessiblePathCount { get; init; }
 
     public required int PendingBackgroundTaskCount { get; init; }

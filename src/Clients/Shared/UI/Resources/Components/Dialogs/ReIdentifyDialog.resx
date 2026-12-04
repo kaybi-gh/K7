@@ -34,5 +34,8 @@
   <data name="EnterArtistOrAlbumOrId" xml:space="preserve"><value>Veuillez entrer un artiste, un album ou un ID.</value></data>
   <data name="SearchError" xml:space="preserve"><value>Erreur lors de la recherche : {0}</value></data>
   <data name="ReidentifyError" xml:space="preserve"><value>Erreur lors de la ré-identification : {0}</value></data>
+  <data name="ResultTrackCount" xml:space="preserve"><value>{0} piste(s)</value></data>
+  <data name="ResultMatchScore" xml:space="preserve"><value>Correspondance avec vos fichiers : {0} %</value></data>
+  <data name="ResultMatchScoreHint" xml:space="preserve"><value>Compare les titres, les durées et le nombre de pistes de cette édition avec les fichiers de l'album. Les premiers résultats seulement sont comparés.</value></data>
 </root>
 

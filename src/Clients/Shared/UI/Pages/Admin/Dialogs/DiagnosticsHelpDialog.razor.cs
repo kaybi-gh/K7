@@ -54,6 +54,7 @@ public partial class DiagnosticsHelpDialog
         DiagnosticIssue.MissingMembers => PanelL["MissingMembers"],
         DiagnosticIssue.DuplicateExternalId => PanelL["DuplicateExternalId"],
         DiagnosticIssue.SuspectedDuplicateMedia => PanelL["SuspectedDuplicateMedia"],
+        DiagnosticIssue.MusicIdentificationReview => PanelL["MusicIdentificationReview"],
         _ => issue.ToString()
     };
 

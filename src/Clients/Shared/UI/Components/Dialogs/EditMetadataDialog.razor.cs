@@ -71,6 +71,9 @@ public partial class EditMetadataDialog : IDisposable
     // ExternalIds
     private List<ExternalIdEditEntry> _externalIds = [];
 
+    // Music album identification
+    private bool _isChangingIdentification;
+
     // Visibility flags
     private bool _showOriginalTitle;
     private bool _showReleaseDate;
@@ -792,6 +795,101 @@ public partial class EditMetadataDialog : IDisposable
         catch (Exception ex)
         {
             Snackbar.Add(ex.Message, K7Severity.Error);
+        }
+    }
+
+    private static bool IsLeftUnmatched(MusicAlbumDto album) =>
+        album.IdentificationSource is MusicIdentificationSource.Local;
+
+    private static bool IsAwaitingReview(MusicAlbumDto album) =>
+        album.IdentificationReviewReason is not null;
+
+    /// <summary>
+    /// A null confidence is an album created before the identification was recorded: it reads as
+    /// matched when it holds a provider id.
+    /// </summary>
+    private static bool IsMatched(MusicAlbumDto album) => album.IdentificationConfidence switch
+    {
+        MusicIdentificationConfidence.High or MusicIdentificationConfidence.Medium => true,
+        null => album.ExternalIds?.Any(e => string.Equals(e.ProviderName, "musicbrainz", StringComparison.OrdinalIgnoreCase)) is true,
+        _ => false
+    };
+
+    private static bool CanLeaveUnmatched(MusicAlbumDto album) => !IsLeftUnmatched(album);
+
+    private static bool CanRestartIdentification(MusicAlbumDto album) =>
+        album.IdentificationSource is MusicIdentificationSource.Local or MusicIdentificationSource.Manual;
+
+    private string GetIdentificationStateLabel(MusicAlbumDto album)
+    {
+        if (IsLeftUnmatched(album))
+            return L["Identification_State_LeftUnmatched"];
+        if (IsAwaitingReview(album))
+            return L["Identification_State_AwaitingReview"];
+        if (album.IdentificationSource is MusicIdentificationSource.Manual)
+            return L["Identification_State_MatchedByAdmin"];
+
+        return IsMatched(album)
+            ? L["Identification_State_MatchedAutomatically"]
+            : L["Identification_State_NoMatch"];
+    }
+
+    private string GetIdentificationStateHint(MusicAlbumDto album)
+    {
+        if (IsLeftUnmatched(album))
+            return L["Identification_Hint_LeftUnmatched"];
+        if (IsAwaitingReview(album))
+            return L["Identification_Hint_AwaitingReview"];
+
+        return IsMatched(album) || album.IdentificationSource is MusicIdentificationSource.Manual
+            ? L["Identification_Hint_Matched"]
+            : L["Identification_Hint_NoMatch"];
+    }
+
+    private async Task LeaveAlbumUnmatchedAsync()
+    {
+        if (Media is not MusicAlbumDto album || _isChangingIdentification)
+            return;
+
+        _isChangingIdentification = true;
+        try
+        {
+            await MediaService.KeepLocalMusicAlbumIdentificationAsync(album.Id);
+            // The provider ids are gone on the server: the form must not send them back on save.
+            await ReloadMediaFromServerAsync();
+            Snackbar.Add(L["Identification_LeftUnmatchedDone"], K7Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Leaving music album {AlbumId} unmatched failed", album.Id);
+            Snackbar.Add(string.Format(L["Identification_ActionError"], ex.Message), K7Severity.Error);
+        }
+        finally
+        {
+            _isChangingIdentification = false;
+        }
+    }
+
+    private async Task RestartAlbumIdentificationAsync()
+    {
+        if (Media is not MusicAlbumDto album || _isChangingIdentification)
+            return;
+
+        _isChangingIdentification = true;
+        try
+        {
+            await MediaService.RestartMusicAlbumIdentificationAsync(album.Id);
+            Snackbar.Add(L["Identification_RestartDone"], K7Severity.Success);
+            // The album is rebuilt in the background and is not reachable until its files are
+            // attached again: closing as a cancel keeps the page from reloading it right now (404).
+            // The page reloads on the metadata refresh that ends the new pass.
+            Dialog.Cancel();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Restarting identification of music album {AlbumId} failed", album.Id);
+            Snackbar.Add(string.Format(L["Identification_ActionError"], ex.Message), K7Severity.Error);
+            _isChangingIdentification = false;
         }
     }
 

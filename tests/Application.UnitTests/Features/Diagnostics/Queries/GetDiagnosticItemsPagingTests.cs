@@ -1,6 +1,8 @@
 using K7.Server.Application.Common.Configuration;
 using K7.Server.Application.Features.Diagnostics.Queries.GetDiagnosticItems;
+using K7.Server.Application.Features.Medias.Services.MusicIdentification;
 using K7.Server.Domain.Entities;
+using K7.Server.Domain.Entities.Federation;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Models;
@@ -423,6 +425,309 @@ public class GetDiagnosticItemsPagingTests
             CancellationToken.None);
 
         result.Items.Select(i => i.EntityId).Should().BeEquivalentTo([missing.Id]);
+    }
+
+    [Test]
+    public async Task Handle_ShouldListAlbumWithReviewPayload_WhenIdentificationWaitsForReview()
+    {
+        var candidates = MusicAlbumCandidateSummarySerializer.Serialize(
+        [
+            new MusicAlbumCandidateSummary
+            {
+                ExternalId = "rg-1",
+                ReleaseId = "rel-1",
+                Title = "Discovery",
+                ArtistName = "Daft Punk",
+                Year = 2001,
+                TrackCount = 14,
+                Score = 0.72,
+                Source = MusicIdentificationSource.TagSearch
+            },
+            new MusicAlbumCandidateSummary
+            {
+                ExternalId = "rg-2",
+                Title = "Discovery (Remixes)",
+                Score = 0.55,
+                Source = MusicIdentificationSource.FolderSearch
+            }
+        ]);
+        var toReview = AddAlbum(
+            "Discovery",
+            album =>
+            {
+                album.IdentificationReviewReason = MusicIdentificationReviewReason.AmbiguousMatch;
+                album.IdentificationConfidence = MusicIdentificationConfidence.Low;
+                album.IdentificationScore = 0.72;
+                album.IdentificationSource = MusicIdentificationSource.TagSearch;
+                album.IdentificationCandidates = candidates;
+            });
+        var settled = AddAlbum(
+            "Homework",
+            album =>
+            {
+                album.IdentificationSource = MusicIdentificationSource.EmbeddedId;
+                album.IdentificationConfidence = MusicIdentificationConfidence.High;
+            });
+        await _context.SaveChangesAsync();
+
+        var result = await _handler.Handle(
+            new GetDiagnosticItemsQuery
+            {
+                EntityType = DiagnosticEntityType.Media,
+                PageNumber = 1,
+                PageSize = 50
+            },
+            CancellationToken.None);
+
+        var item = result.Items.Should().ContainSingle(i => i.EntityId == toReview).Subject;
+        item.Issues.Should().Contain(DiagnosticIssue.MusicIdentificationReview);
+        item.MediaType.Should().Be(MediaType.MusicAlbum);
+        item.MusicIdentificationReview.Should().NotBeNull();
+        item.MusicIdentificationReview!.Reason.Should().Be(MusicIdentificationReviewReason.AmbiguousMatch);
+        item.MusicIdentificationReview.Confidence.Should().Be(MusicIdentificationConfidence.Low);
+        item.MusicIdentificationReview.Score.Should().Be(0.72);
+        item.MusicIdentificationReview.Source.Should().Be(MusicIdentificationSource.TagSearch);
+        item.MusicIdentificationReview.Candidates.Select(c => c.ExternalId).Should().Equal("rg-1", "rg-2");
+        item.MusicIdentificationReview.Candidates[0].TrackCount.Should().Be(14);
+
+        // The settled album is still listed (no cover, no external id) but not for a review.
+        var other = result.Items.Should().ContainSingle(i => i.EntityId == settled).Subject;
+        other.Issues.Should().NotContain(DiagnosticIssue.MusicIdentificationReview);
+        other.MusicIdentificationReview.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Handle_ShouldPageOnlyAlbumsToReview_WhenFilteringByMusicIdentificationReview()
+    {
+        // Rows with other issues sort first and must not consume the page or inflate the total.
+        for (var i = 0; i < 10; i++)
+            AddMovie($"Alpha {i:D2}", 2020);
+        AddAlbum("Alpha Settled", _ => { });
+
+        var reviewIds = new List<Guid>();
+        for (var i = 1; i <= 3; i++)
+        {
+            reviewIds.Add(AddAlbum(
+                $"Zulu Review {i}",
+                album => album.IdentificationReviewReason = MusicIdentificationReviewReason.NoMatch));
+        }
+
+        await _context.SaveChangesAsync();
+
+        var firstPage = await _handler.Handle(
+            new GetDiagnosticItemsQuery
+            {
+                Issue = DiagnosticIssue.MusicIdentificationReview,
+                PageNumber = 1,
+                PageSize = 2
+            },
+            CancellationToken.None);
+        var secondPage = await _handler.Handle(
+            new GetDiagnosticItemsQuery
+            {
+                Issues = [DiagnosticIssue.MusicIdentificationReview],
+                PageNumber = 2,
+                PageSize = 2
+            },
+            CancellationToken.None);
+
+        firstPage.TotalCount.Should().Be(3);
+        firstPage.Items.Should().HaveCount(2);
+        secondPage.TotalCount.Should().Be(3);
+        secondPage.Items.Should().HaveCount(1);
+        firstPage.Items.Concat(secondPage.Items).Select(i => i.EntityId).Should().BeEquivalentTo(reviewIds);
+        firstPage.Items.Concat(secondPage.Items).Should().OnlyContain(i =>
+            i.Issues.Count == 1
+            && i.Issues[0] == DiagnosticIssue.MusicIdentificationReview
+            && i.Severity == DiagnosticSeverity.Warning
+            && i.MusicIdentificationReview != null
+            && i.MusicIdentificationReview.Reason == MusicIdentificationReviewReason.NoMatch
+            && i.MusicIdentificationReview.Candidates.Count == 0);
+    }
+
+    [Test]
+    public async Task Handle_ShouldSkipAlbumToReview_WhenItHasNoFileOrLibraryIsFederated()
+    {
+        var peerId = Guid.NewGuid();
+        var peerLibraryId = Guid.NewGuid();
+        _context.PeerServers.Add(new PeerServer { Id = peerId, Name = "Peer", BaseUrl = "https://peer.test" });
+        _context.Libraries.Add(new Library
+        {
+            Id = peerLibraryId,
+            LibraryGroupId = _libraryGroupId,
+            Title = "Peer Music",
+            MediaType = LibraryMediaType.Music,
+            RootPath = "/peer",
+            MetadataProviderName = "musicbrainz",
+            MetadataLanguage = "fr",
+            MetadataFallbackLanguage = "en",
+            PeerServerId = peerId
+        });
+
+        var local = AddAlbum(
+            "Local",
+            album => album.IdentificationReviewReason = MusicIdentificationReviewReason.UnconfirmedMatch);
+        AddAlbum(
+            "Shell",
+            album => album.IdentificationReviewReason = MusicIdentificationReviewReason.NoMatch,
+            withFile: false);
+        AddAlbum(
+            "Remote",
+            album => album.IdentificationReviewReason = MusicIdentificationReviewReason.NoMatch,
+            libraryId: peerLibraryId);
+        await _context.SaveChangesAsync();
+
+        var filtered = await _handler.Handle(
+            new GetDiagnosticItemsQuery
+            {
+                Issue = DiagnosticIssue.MusicIdentificationReview,
+                PageNumber = 1,
+                PageSize = 20
+            },
+            CancellationToken.None);
+        var unfiltered = await _handler.Handle(
+            new GetDiagnosticItemsQuery
+            {
+                EntityType = DiagnosticEntityType.Media,
+                PageNumber = 1,
+                PageSize = 20
+            },
+            CancellationToken.None);
+
+        filtered.TotalCount.Should().Be(1);
+        filtered.Items.Should().ContainSingle().Which.EntityId.Should().Be(local);
+        unfiltered.Items
+            .Where(i => i.Issues.Contains(DiagnosticIssue.MusicIdentificationReview))
+            .Select(i => i.EntityId)
+            .Should().Equal(local);
+    }
+
+    [Test]
+    public async Task Handle_ShouldRespectLibraryFilter_WhenFilteringByMusicIdentificationReview()
+    {
+        var otherLibraryId = Guid.NewGuid();
+        _context.Libraries.Add(new Library
+        {
+            Id = otherLibraryId,
+            LibraryGroupId = _libraryGroupId,
+            Title = "Other Music",
+            MediaType = LibraryMediaType.Music,
+            RootPath = "/other",
+            MetadataProviderName = "musicbrainz",
+            MetadataLanguage = "fr",
+            MetadataFallbackLanguage = "en"
+        });
+
+        var inLibrary = AddAlbum(
+            "Here",
+            album => album.IdentificationReviewReason = MusicIdentificationReviewReason.TagsAndFolderDisagree);
+        AddAlbum(
+            "Elsewhere",
+            album => album.IdentificationReviewReason = MusicIdentificationReviewReason.TagsAndFolderDisagree,
+            libraryId: otherLibraryId);
+        await _context.SaveChangesAsync();
+
+        var result = await _handler.Handle(
+            new GetDiagnosticItemsQuery
+            {
+                LibraryId = _libraryId,
+                Issue = DiagnosticIssue.MusicIdentificationReview,
+                PageNumber = 1,
+                PageSize = 20
+            },
+            CancellationToken.None);
+
+        result.TotalCount.Should().Be(1);
+        result.Items.Should().ContainSingle().Which.EntityId.Should().Be(inLibrary);
+    }
+
+    [Test]
+    public async Task Handle_ShouldDropReviewPayload_WhenAnotherIssueFilterHidesTheReview()
+    {
+        // The album also lacks a cover: filtering on pictures keeps the row without the review.
+        var albumId = AddAlbum(
+            "Two Issues",
+            album => album.IdentificationReviewReason = MusicIdentificationReviewReason.AmbiguousMatch);
+        await _context.SaveChangesAsync();
+
+        var result = await _handler.Handle(
+            new GetDiagnosticItemsQuery
+            {
+                EntityType = DiagnosticEntityType.Media,
+                Issue = DiagnosticIssue.MissingPictures,
+                PageNumber = 1,
+                PageSize = 20
+            },
+            CancellationToken.None);
+
+        var item = result.Items.Should().ContainSingle(i => i.EntityId == albumId).Subject;
+        item.Issues.Should().Equal(DiagnosticIssue.MissingPictures);
+        item.MusicIdentificationReview.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Handle_ShouldNotFlagMissingExternalId_WhenAlbumIsKeptLocal()
+    {
+        var keptLocal = AddAlbum("Home Demo", album => album.IdentificationSource = MusicIdentificationSource.Local);
+        var unidentified = AddAlbum("Never Identified", _ => { });
+        await _context.SaveChangesAsync();
+
+        var filtered = await _handler.Handle(
+            new GetDiagnosticItemsQuery
+            {
+                Issue = DiagnosticIssue.MissingExternalId,
+                PageNumber = 1,
+                PageSize = 20
+            },
+            CancellationToken.None);
+        var unfiltered = await _handler.Handle(
+            new GetDiagnosticItemsQuery
+            {
+                EntityType = DiagnosticEntityType.Media,
+                PageNumber = 1,
+                PageSize = 20
+            },
+            CancellationToken.None);
+
+        filtered.TotalCount.Should().Be(1);
+        filtered.Items.Should().ContainSingle().Which.EntityId.Should().Be(unidentified);
+        unfiltered.Items
+            .Where(i => i.Issues.Contains(DiagnosticIssue.MissingExternalId))
+            .Select(i => i.EntityId)
+            .Should().Equal(unidentified);
+        // Kept local is not a blanket dismiss: the album has no cover, and that still shows.
+        unfiltered.Items.Should().ContainSingle(i => i.EntityId == keptLocal)
+            .Which.Issues.Should().Equal(DiagnosticIssue.MissingPictures);
+    }
+
+    private Guid AddAlbum(string title, Action<MusicAlbum> configure, Guid? libraryId = null, bool withFile = true)
+    {
+        var album = new MusicAlbum { Id = Guid.NewGuid(), Title = title };
+        configure(album);
+        var targetLibraryId = libraryId ?? _libraryId;
+        _context.Medias.Add(album);
+        _context.MediaLibraryAvailabilities.Add(new MediaLibraryAvailability
+        {
+            LibraryId = targetLibraryId,
+            MediaId = album.Id
+        });
+
+        if (withFile)
+        {
+            _context.IndexedFiles.Add(new IndexedFile
+            {
+                Id = Guid.NewGuid(),
+                LibraryId = targetLibraryId,
+                MediaId = album.Id,
+                Name = title,
+                Extension = ".flac",
+                Path = $"/music/{album.Id}/track.flac",
+                Hash = (uint)album.Id.GetHashCode(),
+                Size = 1
+            });
+        }
+
+        return album.Id;
     }
 
     private void SeedLibrary()

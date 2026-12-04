@@ -13,7 +13,7 @@ public class SearchMetadata : IEndpoint
         var type = GetType();
         string groupName = type.Namespace!.Split('.').Last();
 
-        endpointRouteBuilder.MapGet("/api/metadata/search", async ([FromServices] ISender sender, [FromQuery] string? query, [FromQuery] int? year, [FromQuery] string? providerId, [FromQuery] MediaType? mediaType, [FromQuery] string? language, [FromQuery] Guid? libraryId, CancellationToken cancellationToken) =>
+        endpointRouteBuilder.MapGet("/api/metadata/search", async ([FromServices] ISender sender, [FromQuery] string? query, [FromQuery] int? year, [FromQuery] string? providerId, [FromQuery] MediaType? mediaType, [FromQuery] string? language, [FromQuery] Guid? libraryId, [FromQuery] Guid? mediaId, CancellationToken cancellationToken) =>
         {
             var result = await sender.Send(new SearchMetadataQuery()
             {
@@ -22,9 +22,10 @@ public class SearchMetadata : IEndpoint
                 ProviderId = providerId,
                 MediaType = mediaType,
                 Language = language,
-                LibraryId = libraryId
+                LibraryId = libraryId,
+                MediaId = mediaId
             }, cancellationToken);
-            
+
             return Results.Ok(result);
         })
         .RequireAuthorization(Policies.AdminOnly)

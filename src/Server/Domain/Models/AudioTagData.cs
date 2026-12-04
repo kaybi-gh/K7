@@ -34,4 +34,10 @@ public sealed record AudioTagData
 
     /// <summary>ISRC from tags (ID3 TSRC / iTunes ISRC).</summary>
     public string? Isrc { get; init; }
+
+    /// <summary>Compilation flag (ID3 TCMP, iTunes cpil, Vorbis COMPILATION).</summary>
+    public bool IsCompilation { get; init; }
+
+    /// <summary>Audio duration read from the stream properties.</summary>
+    public TimeSpan? Duration { get; init; }
 }
