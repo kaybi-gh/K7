@@ -1,6 +1,7 @@
 using AndroidX.Media3.Common;
 using AndroidX.Media3.ExoPlayer;
 using AndroidX.Media3.ExoPlayer.Analytics;
+using AndroidX.Media3.ExoPlayer.Audio;
 using K7.Clients.MAUI.Controls.Video;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
@@ -19,6 +20,7 @@ internal static class AndroidExoPlaybackStats
     private static readonly global::Android.OS.Handler Heartbeat = new(global::Android.OS.Looper.MainLooper!);
     private static readonly HeartbeatRunnable HeartbeatTick = new();
     private static bool _heartbeatArmed;
+    private static int _lastLoggedDropped = -1;
 
     internal static IExoPlayer? Player { get; private set; }
 
@@ -29,6 +31,7 @@ internal static class AndroidExoPlaybackStats
 
         Detach();
         Player = exo;
+        _lastLoggedDropped = -1;
         Analytics.Reset();
         TryAddAnalyticsListener(exo, Analytics);
         StartHeartbeat();
@@ -90,11 +93,23 @@ internal static class AndroidExoPlaybackStats
                 return;
 
             TryReadDecoderCounters(exo, video: true, out var dropped, out var rendered, out var skipped);
-            NativeVideoDebug.Log(
-                "drop=" + dropped
+            var line = "drop=" + dropped
                 + " draw=" + rendered
                 + " skip=" + skipped
-                + " " + BuildPolicyLine());
+                + " pos=" + exo.CurrentPosition.ToString(CultureInfo.InvariantCulture)
+                + " " + BuildPolicyLine();
+
+            // Every tick goes to logcat. The diagnostic log only gets the first tick of a
+            // playback and the ticks where frames were dropped, so it does not flood.
+            if (_lastLoggedDropped < 0 || dropped != _lastLoggedDropped)
+            {
+                _lastLoggedDropped = dropped;
+                NativeVideoDebug.Log(line);
+            }
+            else
+            {
+                NativeVideoDebug.Trace(line);
+            }
         }
         catch
         {
@@ -483,6 +498,120 @@ internal static class AndroidExoPlaybackStats
             _ = initializationDurationMs;
             if (!string.IsNullOrWhiteSpace(decoderName))
                 AudioDecoderName = decoderName;
+        }
+
+        // Audio output lines for the diagnostic log. The audio output is the playback clock,
+        // so an A/V offset that a reopen cures shows up here and nowhere in the stream.
+        // Explicit implementations: a signature that drifts from the binding fails the build
+        // instead of silently never being called.
+        void IAnalyticsListener.OnAudioTrackInitialized(
+            AnalyticsListenerEventTime? eventTime,
+            AudioSinkAudioTrackConfig? audioTrackConfig)
+        {
+            _ = eventTime;
+            LogAudioTrack(initialized: true, audioTrackConfig);
+        }
+
+        void IAnalyticsListener.OnAudioTrackReleased(
+            AnalyticsListenerEventTime? eventTime,
+            AudioSinkAudioTrackConfig? audioTrackConfig)
+        {
+            _ = eventTime;
+            LogAudioTrack(initialized: false, audioTrackConfig);
+        }
+
+        void IAnalyticsListener.OnAudioUnderrun(
+            AnalyticsListenerEventTime? eventTime,
+            int bufferSize,
+            long bufferSizeMs,
+            long elapsedSinceLastFeedMs)
+        {
+            NativeVideoDebug.Log(
+                ExoAudioSyncTrace.Underrun(
+                    bufferSize,
+                    bufferSizeMs,
+                    elapsedSinceLastFeedMs,
+                    eventTime?.EventPlaybackPositionMs ?? -1));
+        }
+
+        void IAnalyticsListener.OnAudioPositionAdvancing(
+            AnalyticsListenerEventTime? eventTime,
+            long playoutStartSystemTimeMs)
+        {
+            var nowMs = Java.Lang.JavaSystem.CurrentTimeMillis();
+            NativeVideoDebug.Log(
+                ExoAudioSyncTrace.PositionAdvancing(
+                    eventTime?.EventPlaybackPositionMs ?? -1,
+                    nowMs - playoutStartSystemTimeMs));
+        }
+
+        void IAnalyticsListener.OnAudioSinkError(
+            AnalyticsListenerEventTime? eventTime,
+            Java.Lang.Exception? audioSinkError)
+        {
+            _ = eventTime;
+            NativeVideoDebug.Log(
+                ExoAudioSyncTrace.Error(
+                    "AudioSinkError",
+                    audioSinkError?.GetType().Name,
+                    audioSinkError?.Message));
+        }
+
+        void IAnalyticsListener.OnAudioCodecError(
+            AnalyticsListenerEventTime? eventTime,
+            Java.Lang.Exception? audioCodecError)
+        {
+            _ = eventTime;
+            NativeVideoDebug.Log(
+                ExoAudioSyncTrace.Error(
+                    "AudioCodecError",
+                    audioCodecError?.GetType().Name,
+                    audioCodecError?.Message));
+        }
+
+        void IAnalyticsListener.OnAudioInputFormatChanged(
+            AnalyticsListenerEventTime? eventTime,
+            Format? format,
+            DecoderReuseEvaluation? decoderReuseEvaluation)
+        {
+            _ = eventTime;
+            _ = decoderReuseEvaluation;
+            NativeVideoDebug.Log(
+                ExoAudioSyncTrace.InputFormat(
+                    format?.SampleMimeType,
+                    format?.ChannelCount ?? 0,
+                    format?.SampleRate ?? 0,
+                    format?.Language));
+        }
+
+        void IAnalyticsListener.OnPositionDiscontinuity(
+            AnalyticsListenerEventTime? eventTime,
+            PlayerPositionInfo? oldPosition,
+            PlayerPositionInfo? newPosition,
+            int reason)
+        {
+            _ = eventTime;
+            NativeVideoDebug.Log(
+                ExoAudioSyncTrace.Discontinuity(
+                    reason,
+                    oldPosition?.PositionMs ?? -1,
+                    newPosition?.PositionMs ?? -1));
+        }
+
+        private static void LogAudioTrack(bool initialized, AudioSinkAudioTrackConfig? config)
+        {
+            if (config is null)
+                return;
+
+            NativeVideoDebug.Log(
+                ExoAudioSyncTrace.AudioTrack(
+                    initialized,
+                    config.Encoding,
+                    config.SampleRate,
+                    config.ChannelConfig,
+                    config.Tunneling,
+                    config.Offload,
+                    config.BufferSize));
         }
 
         public void OnDroppedVideoFrames(

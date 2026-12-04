@@ -387,6 +387,14 @@ public static partial class MauiProgram
         var app = builder.Build();
         MauiStartupTrace.Mark("builder.Build-end");
         NativeAuthTrace.Configure(app.Services);
+        // Native player lines also go to the client diagnostic log, so a report generated
+        // on the device carries them. Resolved on first use, not at startup.
+        K7.Clients.MAUI.Controls.Video.NativeVideoDebug.Sink = message =>
+            app.Services.GetRequiredService<IClientDiagnosticLog>().Write(
+                Microsoft.Extensions.Logging.LogLevel.Information,
+                "K7.NativeVideo",
+                message,
+                null);
 #if WINDOWS
         WindowsProtocolActivation.Attach();
 #elif LINUX

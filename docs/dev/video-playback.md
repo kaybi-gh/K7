@@ -842,6 +842,23 @@ After save or reset, the server pushes `ReceiveVideoPlayerSettingsUpdated` on th
 and subtitle CSS/ExoPlayer styling on every connected client (other browser tabs, phone, TV)
 without restarting playback.
 
+## Native player traces
+
+`NativeVideoDebug.Log` writes to adb logcat (`adb logcat -s K7NativeVideo:E *:S`) and to the
+client diagnostic log under the `K7.NativeVideo` category, so a diagnostic report generated on
+the device carries the lines. `NativeVideoDebug.Trace` is logcat only: use it for periodic
+lines. The 2 s ExoPlayer heartbeat uses `Trace`, except for the first tick of a playback and
+the ticks where the dropped frame count moved.
+
+`AndroidExoPlaybackStats` logs the audio output through `ExoAudioSyncTrace`: `AudioTrack
+init` / `release` (encoding, tunneling, offload, buffer size), `AudioPosition advancing`,
+`AudioUnderrun`, `AudioSinkError`, `AudioCodecError`, `AudioInput`, and every `Discontinuity`
+with its reason. The audio output is the ExoPlayer clock, and video and subtitles follow it.
+A sound that is out of step with a picture whose subtitles are still on time, and that a
+reopen cures, is an audio output position problem and not a stream problem. Read these lines
+first: two `AudioTrack init` at the start of one playback, an underrun, or an `internal`
+discontinuity is the lead.
+
 ## Related
 
 - Client hosts: [developing.md](developing.md#maui-blazor-hybrid)
