@@ -6,6 +6,7 @@ using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI;
 using K7.Clients.Shared.UI.Components.Dialogs;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared;
 using K7.Shared.Dtos;
@@ -14,9 +15,8 @@ using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Dtos.Entities.Metadatas.Files;
 using K7.Shared.Dtos.Entities.Metadatas.Files.Tracks;
 using K7.Shared.Dtos.Requests;
-using K7.Shared.Interfaces;
-using K7.Clients.Shared.UI.Helpers;
 using K7.Shared.Enums;
+using K7.Shared.Interfaces;
 using K7.Shared.Theming;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -54,6 +54,8 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     private FullScreenView _view;
     private string? _lyricsLrc;
     private string? _lyrics;
+    private Guid? _lyricsFetchedForMediaId;
+    private Guid? _lyricsLoadingForMediaId;
     private float[]? _waveformPeaks;
     private float[]? _ringPeaks;
     private string? _ringMask;
@@ -441,6 +443,50 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
 
         _view = FullScreenView.Lyrics;
         await LoadTrackDetailsAsync();
+        await FetchMissingLyricsAsync();
+    }
+
+    private bool IsLyricsLoading => _lyricsLoadingForMediaId is not null && _lyricsLoadingForMediaId == _detailsLoadedForMediaId;
+
+    /// <summary>
+    /// Asks the server to look the lyrics up online when the displayed track has none. Only
+    /// while the lyrics view is open, and once per track: the server remembers a miss.
+    /// </summary>
+    private async Task FetchMissingLyricsAsync()
+    {
+        // A share visitor has no account to call the lookup with.
+        if (_view != FullScreenView.Lyrics || IsShareVisitor)
+            return;
+
+        var mediaId = _detailsLoadedForMediaId;
+        if (mediaId is null || _trackDetails is null || mediaId == _lyricsFetchedForMediaId)
+            return;
+
+        if (!string.IsNullOrWhiteSpace(_lyricsLrc) || !string.IsNullOrWhiteSpace(_lyrics))
+            return;
+
+        _lyricsFetchedForMediaId = mediaId;
+        _lyricsLoadingForMediaId = mediaId;
+        StateHasChanged();
+
+        try
+        {
+            var fetched = await Server.FetchTrackLyricsAsync(mediaId.Value);
+
+            // The track changed while the lookup was running.
+            if (fetched is null || _detailsLoadedForMediaId != mediaId)
+                return;
+
+            _lyricsLrc = fetched.LyricsLrc;
+            _lyrics = fetched.Lyrics;
+        }
+        finally
+        {
+            if (_lyricsLoadingForMediaId == mediaId)
+                _lyricsLoadingForMediaId = null;
+
+            StateHasChanged();
+        }
     }
 
     private async Task LoadTrackDetailsAsync()
@@ -894,6 +940,7 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
                     await LoadTrackDetailsAsync();
                     CommitUiFromCurrentTrack(_trackDetails);
                 });
+                await FetchMissingLyricsAsync();
             }
             else
             {
@@ -940,6 +987,7 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         {
             await LoadTrackDetailsAsync();
             CommitUiFromCurrentTrack(_trackDetails);
+            await FetchMissingLyricsAsync();
         }
 
         StateHasChanged();

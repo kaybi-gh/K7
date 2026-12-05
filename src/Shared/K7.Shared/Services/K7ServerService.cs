@@ -228,6 +228,22 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task<TrackLyricsDto?> FetchTrackLyricsAsync(Guid mediaId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var response = await HttpClient.PostAsync($"api/medias/{mediaId}/lyrics", null, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                return null;
+
+            return await response.Content.ReadFromJsonAsync<TrackLyricsDto>(_serializerOptions, cancellationToken);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
     public async Task RateMediaAsync(Guid mediaId, int value, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PutAsJsonAsync($"api/medias/{mediaId}/rating", new { Value = value }, _serializerOptions, cancellationToken);
@@ -551,6 +567,13 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     public async Task<int> QueueSubtitlePreExtractionAsync(Guid libraryId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsync($"api/libraries/{libraryId}/subtitle-pre-extraction", null, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<int>(_serializerOptions, cancellationToken);
+    }
+
+    public async Task<int> QueueLyricsFetchAsync(Guid libraryId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsync($"api/libraries/{libraryId}/lyrics-fetch", null, cancellationToken);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<int>(_serializerOptions, cancellationToken);
     }

@@ -58,7 +58,7 @@ Administrators create libraries in the admin UI and point each at a root folder 
 
 1. Mount media read-only (recommended), e.g. `/media/movies`, `/media/series`, `/media/music`.
 2. Create a library with a unique `RootPath` and the correct media type.
-3. Optionally tune library processing (intro detection, seekbar thumbnails, chapter extraction, subtitle pre-extraction, transmuxing/transcoding).
+3. Optionally tune library processing (intro detection, seekbar thumbnails, chapter extraction, subtitle pre-extraction, automatic lyrics download, transmuxing/transcoding).
 4. Run a scan / wait for background library-scan tasks.
 
 **Realtime monitoring** (library setting): watches the root folder for adds/renames/deletes and queues a path-scoped scan after a short debounce. Each library uses one recursive watcher (one Linux inotify instance). It needs a filesystem that supports inotify (Linux) or equivalent (local ext4/xfs, typical Docker bind mounts to local disks). NFS, CIFS/SMB, and some FUSE/remote shares often cannot create watches - scans and auto-scan still work. K7 logs a Warning once with the failure reason, then retries quietly. Turn realtime monitoring off on those libraries and rely on **Auto scan interval**, or mount media the same way as a library that already shows `Started realtime monitor ...`. Huge local trees may still need a higher host `fs.inotify.max_user_watches`.
@@ -70,6 +70,21 @@ Access can be restricted per library and per profile beyond social visibility ru
 For Movie and Serie libraries, **Subtitle pre-extraction** (off by default) reads each video once at scan time and stores its text subtitle tracks as WebVTT at `Metadatas/indexed-files/{id}/subtitles/{track}.vtt`, next to the seekbar thumbnail sheet. Playback then serves that file instead of waiting on ffmpeg. Files already in the library are extracted on their first playback after the setting is turned on, and that copy is kept. Turning the setting on from the library edit dialog asks whether to queue that work for the files already there. Turning the setting off leaves existing extracts in place. They are removed when the file is deleted or its metadata is replaced.
 
 Without the setting, a text track is still extracted on demand into the transcoding cache. While that full read runs, a client that sends its playback position receives the cues around that position. The complete track replaces them when the extraction finishes. The transcoding cache is deleted with stale transcode jobs, so the next playback extracts again.
+
+### Online lyrics (LRCLIB)
+
+K7 reads lyrics from audio tags and from a `.lrc` file next to the track. For a track that has neither, it can look the lyrics up on [LRCLIB](https://lrclib.net), a free community database of plain and synced lyrics. The lookup sends the title, artist, album and duration of the track to that service. No account or API key is needed.
+
+Two settings of a Music library control it:
+
+- **Download missing lyrics from the internet** (on by default). When a signed-in user opens the lyrics view of a track that has no lyrics, the server looks them up once. Turned off, the library never contacts LRCLIB: no lookup on demand, at scan, or through the API. Lyrics already downloaded are kept.
+- **Automatic lyrics download at scan** (off by default, needs the first setting). Queues a lookup for every new track without lyrics at scan time, without waiting for a user to open them. Turning it on from the library edit dialog asks whether to queue the tracks already there.
+
+`POST /api/libraries/{id}/lyrics-fetch` (administrator) queues a lookup for every track of a music library that has no lyrics. It works whether or not the automatic download is on, and queues nothing when the first setting is off.
+
+Lyrics found are stored in the database, on the track. Nothing is written next to the media. Lyrics from tags, from a `.lrc` file, typed by hand, or in a locked field are never replaced. Lyrics deleted in **Edit metadata** count as a lookup that found nothing. A lookup that finds nothing is remembered for 30 days, so an instrumental track is not looked up again each time it is opened. A lookup that fails because LRCLIB cannot be reached is not remembered.
+
+Lookups run on the Metadata lane under the `lrclib` provider, at most one request every 0.7 seconds (LRCLIB allows about 90 a minute). A library of 20,000 tracks without lyrics takes about 4 hours, up to twice that when most tracks are unknown to LRCLIB, since a miss costs a second search request. Tracks received from a federated peer are not looked up: their lyrics come from the peer.
 
 ### Chapter extraction
 
@@ -149,6 +164,7 @@ Adding a new episode to an existing series refreshes series-level fields (status
 | TMDb | Movies, series (forced or Auto) | No - bundled in the server |
 | TheTVDB | Series (forced or Auto) | No - bundled in the server |
 | MusicBrainz / Cover Art Archive | Music | No API key. Polite User-Agent only |
+| LRCLIB | Song lyrics | No API key. Polite User-Agent only |
 
 **Music album identification (grouping, cascade, review).** K7 never writes to audio files: what it decides about an album lives in its database only.
 
@@ -478,7 +494,7 @@ Setting a lane to `0` pauses that category, which is useful to stop polish durin
 | `CriticalLink` | Media creation and file linking: makes a media visible and navigable. |
 | `CriticalEnrich` | Metadata refresh and main poster: makes a visible media presentable. |
 | `Prepare` | Keyframes and other work that only improves an already playable media. |
-| `Polish` | Thumbnails, intro detection, subtitle pre-extraction, image variants, content hashing. |
+| `Polish` | Thumbnails, intro detection, subtitle pre-extraction, lyrics lookup, image variants, content hashing. |
 
 Image variants: posters, covers and portraits get `Small` / `Medium` resized copies, stills `Small` (320 px) / `Medium` (640 px), backdrops `Medium` (1920 px), and user or shared-profile avatars `Small` (160 px) / `Medium` (400 px); the clients request `size=Small` for avatars so the browser never shrinks an uploaded photo itself (WebKitGTK renders that aliased). A picture requested in a size it has no variant for yet is served from the original (not cacheable) and its variants are generated in the background on that first request (ImageProcessing lane, one task per picture per 10 minutes), so avatars uploaded before this rule existed catch up on first display. `POST /api/metadata-pictures/generate-missing-variants` (admin only) still backfills every picture without variants in one go. K7 never writes into a library folder: variants of an image that lives next to your media (for example `cover.jpg`) are stored under the metadata path (`LocalPictures`), and that original is neither converted nor deleted, so read-only libraries work.
 
@@ -529,8 +545,8 @@ Fix all on the shared-external-id issue queues a background job that first refre
 Album metadata refresh stamps track MusicBrainz recording and ISRC ids using the local title when a stored id points at another song (or is shared across tracks), not disc+track alone - a wrong track number must not keep Spotlight on 23's recording.
 
 Provider concurrency on the Metadata lane is fixed at **one in-flight task per metadata
-provider** (`tmdb`, `tvdb`, `auto`, `musicbrainz`, `wikidata`, `wikimedia`, `coverart`, `local`). HTTP pacing
-stays on the outbound rate limiter (MusicBrainz 1.1s, Wikidata/Wikipedia 1s, and so on). The Metadata
+provider** (`tmdb`, `tvdb`, `auto`, `musicbrainz`, `wikidata`, `wikimedia`, `coverart`, `lrclib`, `local`). HTTP pacing
+stays on the outbound rate limiter (MusicBrainz 1.1s, Wikidata/Wikipedia 1s, LRCLIB 0.7s, and so on). The Metadata
 lane limit is the **ceiling across providers** (default 8): how many different providers may run at
 once. Set it to `0` to pause all Metadata work. The admin settings dialog lists each provider with
 active/pending counts. The per-provider limit is not editable.

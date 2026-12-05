@@ -15,7 +15,11 @@ public partial class LibraryProcessingSettingsSection
     [Parameter] public bool ChapterExtractionEnabled { get; set; } = true;
     [Parameter] public EventCallback<bool> ChapterExtractionEnabledChanged { get; set; }
     [Parameter] public bool SubtitlePreExtractionEnabled { get; set; }
+    [Parameter] public bool LyricsDownloadEnabled { get; set; } = true;
+    [Parameter] public bool LyricsAutoDownloadEnabled { get; set; }
     [Parameter] public EventCallback<bool> SubtitlePreExtractionEnabledChanged { get; set; }
+    [Parameter] public EventCallback<bool> LyricsDownloadEnabledChanged { get; set; }
+    [Parameter] public EventCallback<bool> LyricsAutoDownloadEnabledChanged { get; set; }
     [Parameter] public bool MusicAudioAnalysisEnabled { get; set; } = true;
     [Parameter] public EventCallback<bool> MusicAudioAnalysisEnabledChanged { get; set; }
     [Parameter] public bool TranscodingEnabled { get; set; } = true;
@@ -33,6 +37,7 @@ public partial class LibraryProcessingSettingsSection
         || LibraryProcessingSettingsDto.ShowChapterExtraction(MediaType)
         || LibraryProcessingSettingsDto.ShowSubtitlePreExtraction(MediaType)
         || LibraryProcessingSettingsDto.ShowMusicAudioAnalysis(MediaType)
+        || LibraryProcessingSettingsDto.ShowLyricsDownload(MediaType)
         || LibraryProcessingSettingsDto.ShowTranscodeOptions(MediaType);
 
     private async Task OnIntroDetectionChangedAsync(bool enabled)
@@ -44,4 +49,14 @@ public partial class LibraryProcessingSettingsSection
 
     private Task OnThemeSongGenerationChangedAsync(bool enabled) =>
         ThemeSongGenerationEnabledChanged.InvokeAsync(enabled && IntroDetectionEnabled);
+
+    private async Task OnLyricsDownloadChangedAsync(bool enabled)
+    {
+        await LyricsDownloadEnabledChanged.InvokeAsync(enabled);
+        if (!enabled && LyricsAutoDownloadEnabled)
+            await LyricsAutoDownloadEnabledChanged.InvokeAsync(false);
+    }
+
+    private Task OnLyricsAutoDownloadChangedAsync(bool enabled) =>
+        LyricsAutoDownloadEnabledChanged.InvokeAsync(enabled && LyricsDownloadEnabled);
 }

@@ -62,4 +62,8 @@
   <data name="PreExtractionConfirmNo" xml:space="preserve"><value>No</value></data>
   <data name="PreExtractionQueued" xml:space="preserve"><value>Pre-extraction queued for {0} files.</value></data>
   <data name="PreExtractionNone" xml:space="preserve"><value>No files with text subtitles.</value></data>
+  <data name="LyricsFetchConfirmTitle" xml:space="preserve"><value>Lyrics download</value></data>
+  <data name="LyricsFetchConfirmMessage" xml:space="preserve"><value>Queue a task to look up lyrics for tracks already in the library that have none? The title, artist and album of each track are sent to LRCLIB.</value></data>
+  <data name="LyricsFetchQueued" xml:space="preserve"><value>Lyrics lookup queued for {0} tracks.</value></data>
+  <data name="LyricsFetchNone" xml:space="preserve"><value>No tracks without lyrics.</value></data>
 </root>

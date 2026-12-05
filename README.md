@@ -111,6 +111,7 @@ K7 would not exist without the work of many projects and communities, including:
 - [OpenIddict](https://github.com/openiddict/openiddict-core) - authentication and OIDC
 - [AudioMuse AI](https://github.com/NeptuneHub/AudioMuse-AI) - optional music intelligence
 - [MusicBrainz](https://musicbrainz.org) - music metadata
+- [LRCLIB](https://lrclib.net) - song lyrics
 - [TMDb](https://www.themoviedb.org) - movie metadata
 - [TheTVDB](https://www.thetvdb.com) - TV series metadata
 - [Wikimedia Commons](https://commons.wikimedia.org), [Wikidata](https://www.wikidata.org), and [Wikipedia](https://www.wikipedia.org) - artist images and person metadata

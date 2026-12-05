@@ -30,6 +30,8 @@ public static class LibraryMappings
             SeekbarThumbnailGenerationEnabled = domain.SeekbarThumbnailGenerationEnabled,
             ChapterExtractionEnabled = domain.ChapterExtractionEnabled,
             SubtitlePreExtractionEnabled = domain.SubtitlePreExtractionEnabled,
+            LyricsDownloadEnabled = domain.LyricsDownloadEnabled,
+            LyricsAutoDownloadEnabled = domain.LyricsAutoDownloadEnabled,
             MusicAudioAnalysisEnabled = domain.MusicAudioAnalysisEnabled,
             TranscodingEnabled = domain.TranscodingEnabled,
             TransmuxingEnabled = domain.TransmuxingEnabled,

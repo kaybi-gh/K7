@@ -34,6 +34,7 @@
   <data name="CreditLibVlc" xml:space="preserve"><value>Décodage vidéo Direct Play sous Windows</value></data>
   <data name="CreditOpenIddict" xml:space="preserve"><value>Authentification OpenID Connect</value></data>
   <data name="CreditMusicBrainz" xml:space="preserve"><value>Métadonnées musicales</value></data>
+  <data name="CreditLrcLib" xml:space="preserve"><value>Paroles de chansons</value></data>
   <data name="CreditTmdb" xml:space="preserve"><value>Métadonnées films</value></data>
   <data name="CreditTvdb" xml:space="preserve"><value>Métadonnées séries TV</value></data>
   <data name="CreditWikimedia" xml:space="preserve"><value>Images d'artistes</value></data>

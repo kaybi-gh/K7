@@ -36,6 +36,9 @@ public static class MetadataProviderHostMapper
             || h.EndsWith(".wikipedia.org", StringComparison.Ordinal))
             return MetadataProviderNames.Wikimedia;
 
+        if (h is "lrclib.net" or "www.lrclib.net")
+            return MetadataProviderNames.LrcLib;
+
         return MetadataProviderNames.Local;
     }
 

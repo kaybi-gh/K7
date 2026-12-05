@@ -29,6 +29,8 @@ public record CreateLibraryCommand : IRequest<Guid>
     public bool SeekbarThumbnailGenerationEnabled { get; init; } = true;
     public bool ChapterExtractionEnabled { get; init; } = true;
     public bool SubtitlePreExtractionEnabled { get; init; }
+    public bool LyricsDownloadEnabled { get; init; } = true;
+    public bool LyricsAutoDownloadEnabled { get; init; }
     public bool MusicAudioAnalysisEnabled { get; init; } = true;
     public bool TranscodingEnabled { get; init; } = true;
     public bool TransmuxingEnabled { get; init; } = true;
@@ -93,6 +95,8 @@ public class CreateLibraryCommandHandler : IRequestHandler<CreateLibraryCommand,
             SeekbarThumbnailGenerationEnabled = request.SeekbarThumbnailGenerationEnabled,
             ChapterExtractionEnabled = request.ChapterExtractionEnabled,
             SubtitlePreExtractionEnabled = request.SubtitlePreExtractionEnabled,
+            LyricsDownloadEnabled = request.LyricsDownloadEnabled,
+            LyricsAutoDownloadEnabled = request.LyricsDownloadEnabled && request.LyricsAutoDownloadEnabled,
             MusicAudioAnalysisEnabled = request.MusicAudioAnalysisEnabled,
             TranscodingEnabled = request.TranscodingEnabled,
             TransmuxingEnabled = request.TransmuxingEnabled,

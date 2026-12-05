@@ -17,6 +17,9 @@ public partial class SyncedLyricsDisplay : ComponentBase, IDisposable
 
     [Parameter] public string? LyricsLrc { get; set; }
     [Parameter] public string? PlainTextLyrics { get; set; }
+
+    /// <summary>Lyrics are being looked up: shown instead of the empty state while there are none.</summary>
+    [Parameter] public bool Loading { get; set; }
     [Parameter] public double CurrentTime { get; set; }
     [Parameter] public EventCallback<double> SeekRequested { get; set; }
 

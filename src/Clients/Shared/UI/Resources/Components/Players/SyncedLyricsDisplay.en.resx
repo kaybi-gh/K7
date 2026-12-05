@@ -3,4 +3,5 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="NoLyrics" xml:space="preserve"><value>No lyrics available</value></data>
+  <data name="SearchingLyrics" xml:space="preserve"><value>Searching for lyrics...</value></data>
 </root>

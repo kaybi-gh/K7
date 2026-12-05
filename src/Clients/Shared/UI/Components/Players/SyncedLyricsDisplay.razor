@@ -37,6 +37,13 @@ else if (!string.IsNullOrWhiteSpace(PlainTextLyrics))
         @PlainTextLyrics
     </div>
 }
+else if (Loading)
+{
+    <div class="no-lyrics" role="status">
+        <K7Spinner />
+        <span>@L["SearchingLyrics"]</span>
+    </div>
+}
 else
 {
     <div class="no-lyrics">

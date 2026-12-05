@@ -20,6 +20,8 @@ public sealed record CreateLibraryRequest
     public bool? SeekbarThumbnailGenerationEnabled { get; init; }
     public bool? ChapterExtractionEnabled { get; init; }
     public bool? SubtitlePreExtractionEnabled { get; init; }
+    public bool? LyricsDownloadEnabled { get; init; }
+    public bool? LyricsAutoDownloadEnabled { get; init; }
     public bool? MusicAudioAnalysisEnabled { get; init; }
     public bool? TranscodingEnabled { get; init; }
     public bool? TransmuxingEnabled { get; init; }

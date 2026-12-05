@@ -1,4 +1,4 @@
-﻿using K7.Server.Domain.Enums;
+using K7.Server.Domain.Enums;
 
 namespace K7.Shared.Dtos.Entities;
 
@@ -23,6 +23,8 @@ public sealed record LibraryDto
     public bool SeekbarThumbnailGenerationEnabled { get; init; } = true;
     public bool ChapterExtractionEnabled { get; init; } = true;
     public bool SubtitlePreExtractionEnabled { get; init; }
+    public bool LyricsDownloadEnabled { get; init; } = true;
+    public bool LyricsAutoDownloadEnabled { get; init; }
     public bool MusicAudioAnalysisEnabled { get; init; } = true;
     public bool TranscodingEnabled { get; init; } = true;
     public bool TransmuxingEnabled { get; init; } = true;

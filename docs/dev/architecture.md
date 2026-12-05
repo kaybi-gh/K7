@@ -82,7 +82,7 @@ Under `src/Server/Infrastructure/`:
 | `Database/Providers/Sqlite` | Sqlite migrations assembly |
 | `ExternalServices` | Outbound integrations (including federation HTTP client) |
 | `FileSystem` | Ensure config/metadata/log/transcode directories exist |
-| `MediaProcessing` | ffmpeg, metadata providers (TMDb, TVDB, MusicBrainz, ...) |
+| `MediaProcessing` | ffmpeg, metadata providers (TMDb, TVDB, MusicBrainz, ...), lyrics provider (LRCLIB, behind `ILyricsProvider`) |
 
 Migrations: always add for **both** providers - commands in [CONTRIBUTING.md](../../CONTRIBUTING.md#migrations).
 

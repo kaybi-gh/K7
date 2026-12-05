@@ -27,4 +27,82 @@ public class LibraryProcessingSettingsSectionTests
 
         notified.Should().BeTrue();
     }
+
+    [Test]
+    public void Toggle_ShouldNotifyParent_WhenLyricsAutoDownloadChanges()
+    {
+        using var ctx = new BunitContext();
+        var localizer = Substitute.For<IStringLocalizer<LibraryProcessingSettingsSection>>();
+        localizer[Arg.Any<string>()].Returns(call =>
+            new LocalizedString(call.Arg<string>(), call.Arg<string>()));
+        ctx.Services.AddSingleton(localizer);
+
+        bool? notified = null;
+        var cut = ctx.Render<LibraryProcessingSettingsSection>(parameters => parameters
+            .Add(p => p.MediaType, LibraryMediaType.Music)
+            .Add(p => p.LyricsAutoDownloadEnabled, false)
+            .Add(p => p.LyricsAutoDownloadEnabledChanged, (bool value) => notified = value));
+
+        cut.Find("label[aria-label='LyricsAutoDownload'] input").Change(true);
+
+        notified.Should().BeTrue();
+    }
+
+    [Test]
+    public void Render_ShouldDisableLyricsAutoDownload_WhenLyricsDownloadIsOff()
+    {
+        using var ctx = new BunitContext();
+        var localizer = Substitute.For<IStringLocalizer<LibraryProcessingSettingsSection>>();
+        localizer[Arg.Any<string>()].Returns(call =>
+            new LocalizedString(call.Arg<string>(), call.Arg<string>()));
+        ctx.Services.AddSingleton(localizer);
+
+        var cut = ctx.Render<LibraryProcessingSettingsSection>(parameters => parameters
+            .Add(p => p.MediaType, LibraryMediaType.Music)
+            .Add(p => p.LyricsDownloadEnabled, false)
+            .Add(p => p.LyricsAutoDownloadEnabled, true));
+
+        var input = cut.Find("label[aria-label='LyricsAutoDownload'] input");
+        input.HasAttribute("disabled").Should().BeTrue();
+        input.HasAttribute("checked").Should().BeFalse();
+    }
+
+    [Test]
+    public void Toggle_ShouldTurnAutoDownloadOff_WhenLyricsDownloadIsTurnedOff()
+    {
+        using var ctx = new BunitContext();
+        var localizer = Substitute.For<IStringLocalizer<LibraryProcessingSettingsSection>>();
+        localizer[Arg.Any<string>()].Returns(call =>
+            new LocalizedString(call.Arg<string>(), call.Arg<string>()));
+        ctx.Services.AddSingleton(localizer);
+
+        bool? download = null;
+        bool? autoDownload = null;
+        var cut = ctx.Render<LibraryProcessingSettingsSection>(parameters => parameters
+            .Add(p => p.MediaType, LibraryMediaType.Music)
+            .Add(p => p.LyricsDownloadEnabled, true)
+            .Add(p => p.LyricsDownloadEnabledChanged, (bool value) => download = value)
+            .Add(p => p.LyricsAutoDownloadEnabled, true)
+            .Add(p => p.LyricsAutoDownloadEnabledChanged, (bool value) => autoDownload = value));
+
+        cut.Find("label[aria-label='LyricsDownload'] input").Change(false);
+
+        download.Should().BeFalse();
+        autoDownload.Should().BeFalse();
+    }
+
+    [Test]
+    public void Render_ShouldHideLyricsAutoDownload_WhenLibraryIsNotMusic()
+    {
+        using var ctx = new BunitContext();
+        var localizer = Substitute.For<IStringLocalizer<LibraryProcessingSettingsSection>>();
+        localizer[Arg.Any<string>()].Returns(call =>
+            new LocalizedString(call.Arg<string>(), call.Arg<string>()));
+        ctx.Services.AddSingleton(localizer);
+
+        var cut = ctx.Render<LibraryProcessingSettingsSection>(parameters => parameters
+            .Add(p => p.MediaType, LibraryMediaType.Movie));
+
+        cut.FindAll("label[aria-label='LyricsAutoDownload']").Should().BeEmpty();
+    }
 }

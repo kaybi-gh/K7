@@ -21,6 +21,8 @@ public record UpdateLibraryCommand : IRequest
     public bool? SeekbarThumbnailGenerationEnabled { get; init; }
     public bool? ChapterExtractionEnabled { get; init; }
     public bool? SubtitlePreExtractionEnabled { get; init; }
+    public bool? LyricsDownloadEnabled { get; init; }
+    public bool? LyricsAutoDownloadEnabled { get; init; }
     public bool? MusicAudioAnalysisEnabled { get; init; }
     public bool? TranscodingEnabled { get; init; }
     public bool? TransmuxingEnabled { get; init; }
@@ -58,6 +60,12 @@ public class UpdateLibraryCommandHandler(IApplicationDbContext context, ILibrary
             entity.ChapterExtractionEnabled = request.ChapterExtractionEnabled.Value;
         if (request.SubtitlePreExtractionEnabled.HasValue)
             entity.SubtitlePreExtractionEnabled = request.SubtitlePreExtractionEnabled.Value;
+        if (request.LyricsDownloadEnabled.HasValue)
+            entity.LyricsDownloadEnabled = request.LyricsDownloadEnabled.Value;
+        if (request.LyricsAutoDownloadEnabled.HasValue)
+            entity.LyricsAutoDownloadEnabled = request.LyricsAutoDownloadEnabled.Value;
+        if (!entity.LyricsDownloadEnabled)
+            entity.LyricsAutoDownloadEnabled = false;
         if (request.MusicAudioAnalysisEnabled.HasValue)
             entity.MusicAudioAnalysisEnabled = request.MusicAudioAnalysisEnabled.Value;
         if (request.TranscodingEnabled.HasValue)

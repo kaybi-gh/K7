@@ -3,12 +3,12 @@
 @using K7.Shared.Dtos.Entities.Medias
 
 <div @ref="_dialogContentRef" class="k7-dialog-content edit-metadata-dialog">
-    @if (_showImagesTab)
+    @if (_showTabs)
     {
         <K7Tabs TValue="int" Tabs="_tabOptions" Value="_activeTab" ValueChanged="OnTabChangedAsync" Class="mb-3" />
     }
 
-    @if (_activeTab == 0 || !_showImagesTab)
+    @if (_activeTab == MetadataTab || !_showTabs)
     {
     <div class="d-flex flex-col">
         <div>
@@ -193,15 +193,6 @@
                     <K7IconButton Icon="@GetLockIcon("DiscNumber")" OnClick="@(() => ToggleLock("DiscNumber"))" Title="@GetLockTooltip("DiscNumber")" Class="@GetLockClass("DiscNumber")" />
                 </K7SettingRow>
             }
-
-            @if (_showLyrics)
-            {
-                <K7SettingRow Label="@L["Lyrics"]" Stacked="true">
-                    <K7TextField @bind-Value="_lyrics" Variant="outlined" Lines="4"
-                                 Class="@GetFieldClass("Lyrics")" ReadOnly="@IsFieldLocked("Lyrics")" />
-                    <K7IconButton Icon="@GetLockIcon("Lyrics")" OnClick="@(() => ToggleLock("Lyrics"))" Title="@GetLockTooltip("Lyrics")" Class="@GetLockClass("Lyrics")" />
-                </K7SettingRow>
-            }
         </div>
 
         @if (Media is MusicAlbumDto identifiedAlbum)
@@ -256,7 +247,30 @@
     </div>
     }
 
-    @if (_activeTab == 1 && _showImagesTab)
+    @if (_activeTab == LyricsTab && _showLyrics)
+    {
+    <div class="d-flex flex-col gap-3">
+        <K7Alert Severity="K7Severity.Info">
+            @(string.IsNullOrWhiteSpace(_lyricsLrc) ? L["LyricsPriorityHint"] : L["LyricsSyncedShownHint"])
+        </K7Alert>
+
+        <div>
+            <K7SettingRow Label="@L["LyricsLrc"]" Hint="@L["LyricsLrcHint"]" Stacked="true">
+                <K7TextField @bind-Value="_lyricsLrc" Variant="outlined" Lines="10"
+                             Class="@GetFieldClass("LyricsLrc")" ReadOnly="@IsFieldLocked("LyricsLrc")" />
+                <K7IconButton Icon="@GetLockIcon("LyricsLrc")" OnClick="@(() => ToggleLock("LyricsLrc"))" Title="@GetLockTooltip("LyricsLrc")" Class="@GetLockClass("LyricsLrc")" />
+            </K7SettingRow>
+
+            <K7SettingRow Label="@L["Lyrics"]" Hint="@L["LyricsHint"]" Stacked="true">
+                <K7TextField @bind-Value="_lyrics" Variant="outlined" Lines="10"
+                             Class="@GetFieldClass("Lyrics")" ReadOnly="@IsFieldLocked("Lyrics")" />
+                <K7IconButton Icon="@GetLockIcon("Lyrics")" OnClick="@(() => ToggleLock("Lyrics"))" Title="@GetLockTooltip("Lyrics")" Class="@GetLockClass("Lyrics")" />
+            </K7SettingRow>
+        </div>
+    </div>
+    }
+
+    @if (_activeTab == ImagesTab && _showImagesTab)
     {
     <div class="d-flex flex-col images-tab">
         <p class="images-tab-hint">@L["ImagesApplyImmediately"]</p>
@@ -402,7 +416,7 @@
 
 </div>
 <div class="k7-dialog-actions">
-    @if (_activeTab == 0 || !_showImagesTab)
+    @if (_activeTab != ImagesTab || !_showImagesTab)
     {
         <K7Button Variant="text" OnClick="Cancel">@L["Cancel"]</K7Button>
         <K7Button Variant="filled" OnClick="Submit" Disabled="@_isSubmitting">@L["Save"]</K7Button>

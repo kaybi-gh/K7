@@ -1,4 +1,5 @@
-﻿namespace K7.Server.Domain.Entities.Medias;
+namespace K7.Server.Domain.Entities.Medias;
+
 public class MusicTrack() : BaseMedia(MediaType.MusicTrack)
 {
     public Guid AlbumId { get; set; }
@@ -12,6 +13,12 @@ public class MusicTrack() : BaseMedia(MediaType.MusicTrack)
 
     public string? Lyrics { get; set; }
     public string? LyricsLrc { get; set; }
+
+    /// <summary>
+    /// Last online lyrics lookup, found or not. Keeps a track without lyrics (instrumental,
+    /// unknown title) from being looked up again every time it is opened.
+    /// </summary>
+    public DateTimeOffset? LyricsFetchAttemptedAt { get; set; }
 
     public AudioAnalysis? AudioAnalysis { get; set; }
 

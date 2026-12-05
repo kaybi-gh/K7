@@ -127,6 +127,8 @@ public static class DependencyInjection
             limiter.ConfigureHost("commons.wikimedia.org", TimeSpan.FromSeconds(2));
             limiter.ConfigureHost("upload.wikimedia.org", TimeSpan.FromSeconds(2));
             limiter.ConfigureHost("coverartarchive.org", TimeSpan.FromMilliseconds(500));
+            // LRCLIB allows about 90 requests per minute to an identified client.
+            limiter.ConfigureHost("lrclib.net", TimeSpan.FromMilliseconds(700));
             return limiter;
         });
         services.AddScoped<IBackgroundTaskExecutionContext, BackgroundTaskExecutionContext>();

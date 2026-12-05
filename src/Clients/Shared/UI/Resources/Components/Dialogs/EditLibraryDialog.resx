@@ -62,4 +62,8 @@
   <data name="PreExtractionConfirmNo" xml:space="preserve"><value>Non</value></data>
   <data name="PreExtractionQueued" xml:space="preserve"><value>Pré-extraction lancée pour {0} fichiers.</value></data>
   <data name="PreExtractionNone" xml:space="preserve"><value>Aucun fichier avec des sous-titres texte.</value></data>
+  <data name="LyricsFetchConfirmTitle" xml:space="preserve"><value>Téléchargement des paroles</value></data>
+  <data name="LyricsFetchConfirmMessage" xml:space="preserve"><value>Lancer une tâche pour rechercher les paroles des pistes déjà indexées qui n'en ont pas ? Le titre, l'artiste et l'album de chaque piste sont envoyés à LRCLIB.</value></data>
+  <data name="LyricsFetchQueued" xml:space="preserve"><value>Recherche des paroles lancée pour {0} pistes.</value></data>
+  <data name="LyricsFetchNone" xml:space="preserve"><value>Aucune piste sans paroles.</value></data>
 </root>

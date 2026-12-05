@@ -589,6 +589,7 @@ public sealed class MockMediaService : IMediaService
     public Task<MediaDto?> GetMediaAsync(Guid id, CancellationToken cancellationToken = default, bool bypassCache = false) => Task.FromResult<MediaDto?>(null);
     public Task<PaginatedListDto<LiteMediaDto>?> GetLiteMediasAsync(GetMediasWithPaginationQuery query, CancellationToken cancellationToken = default) => Task.FromResult<PaginatedListDto<LiteMediaDto>?>(null);
     public Task<PaginatedListDto<LiteMediaDto>?> QueryMediasAsync(QueryMediasRequest request, CancellationToken cancellationToken = default) => Task.FromResult<PaginatedListDto<LiteMediaDto>?>(null);
+    public Task<TrackLyricsDto?> FetchTrackLyricsAsync(Guid mediaId, CancellationToken cancellationToken = default) => Task.FromResult<TrackLyricsDto?>(null);
     public Task<MediaTagsDto?> GetMediaTagsAsync(GetMediaTagsQuery query, CancellationToken cancellationToken = default) => Task.FromResult<MediaTagsDto?>(null);
 
     public Task<IReadOnlyList<string>?> GetMediaBrowseFilterSuggestionsAsync(GetMediaBrowseFilterSuggestionsQuery query, CancellationToken cancellationToken = default)
@@ -670,6 +671,7 @@ public sealed class MockLibraryService : ILibraryService
     public Task DeleteLibraryAsync(Guid id, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task IndexLibraryFilesAsync(Guid libraryId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<int> QueueSubtitlePreExtractionAsync(Guid libraryId, CancellationToken cancellationToken = default) => Task.FromResult(0);
+    public Task<int> QueueLyricsFetchAsync(Guid libraryId, CancellationToken cancellationToken = default) => Task.FromResult(0);
     public Task RematchLibraryMediaAsync(Guid libraryId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<int> RefreshLibraryMetadataAsync(Guid libraryId, CancellationToken cancellationToken = default) => Task.FromResult(0);
     public Task<DirectoryContentDto?> GetDirectoriesAsync(string? path = null, CancellationToken cancellationToken = default) => Task.FromResult<DirectoryContentDto?>(null);

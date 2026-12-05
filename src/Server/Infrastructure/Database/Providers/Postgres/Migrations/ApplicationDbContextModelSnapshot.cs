@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204220221_MapTrailersAsComplexCollection";
+    public override string LastMigrationId => "20261205224110_AddOnlineLyrics";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1003,6 +1003,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<Guid>("LibraryGroupId")
                     .HasColumnType("uuid");
+
+                b.Property<bool>("LyricsAutoDownloadEnabled")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
+
+                b.Property<bool>("LyricsDownloadEnabled")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true);
 
                 b.Property<int>("MediaType")
                     .HasColumnType("integer");
@@ -3701,6 +3711,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Lyrics")
                     .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("LyricsFetchAttemptedAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("LyricsLrc")
                     .HasColumnType("text");

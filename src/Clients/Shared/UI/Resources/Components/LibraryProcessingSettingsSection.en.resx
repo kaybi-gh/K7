@@ -31,5 +31,9 @@
   <data name="ChapterExtractionDescription" xml:space="preserve"><value>Extract embedded chapters (MKV, etc.) to show markers on the seekbar.</value></data>
   <data name="SubtitlePreExtraction" xml:space="preserve"><value>Subtitle pre-extraction at scan</value></data>
   <data name="SubtitlePreExtractionDescription" xml:space="preserve"><value>Extracts the text subtitles of each video during the scan and keeps them, so they show as soon as playback starts. Reads each file in full once: scans take longer and some disk space is used. Files already indexed are handled on their first playback.</value></data>
+  <data name="LyricsDownload" xml:space="preserve"><value>Download missing lyrics from the internet</value></data>
+  <data name="LyricsDownloadDescription" xml:space="preserve"><value>Looks up lyrics on LRCLIB for a track that has none, when a user opens its lyrics. The title, artist, album and duration of the track are sent to this third-party service. When off, the library never contacts LRCLIB. Lyrics from tags, .lrc files and manual edits are never replaced.</value></data>
+  <data name="LyricsAutoDownload" xml:space="preserve"><value>Automatic lyrics download at scan</value></data>
+  <data name="LyricsAutoDownloadDescription" xml:space="preserve"><value>Also looks up the lyrics of each new track during the scan, without waiting for a user to open them. Every track without lyrics in the library is then sent to LRCLIB.</value></data>
   <data name="MusicAudioAnalysis" xml:space="preserve"><value>Music audio analysis</value></data>
 </root>

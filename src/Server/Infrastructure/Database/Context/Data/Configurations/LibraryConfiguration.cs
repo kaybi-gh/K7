@@ -1,4 +1,4 @@
-﻿using K7.Server.Domain.Entities;
+using K7.Server.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -36,6 +36,8 @@ public class LibraryConfiguration : IEntityTypeConfiguration<Library>
         builder.Property(t => t.ChapterExtractionEnabled).HasDefaultValue(true);
         builder.Property(t => t.SubtitlePreExtractionEnabled).HasDefaultValue(false);
         builder.Property(t => t.MusicAudioAnalysisEnabled).HasDefaultValue(true);
+        builder.Property(t => t.LyricsDownloadEnabled).HasDefaultValue(true);
+        builder.Property(t => t.LyricsAutoDownloadEnabled).HasDefaultValue(false);
         builder.Property(t => t.TranscodingEnabled).HasDefaultValue(true);
         builder.Property(t => t.TransmuxingEnabled).HasDefaultValue(true);
         builder.Property(t => t.RealtimeMonitorEnabled).HasDefaultValue(true);

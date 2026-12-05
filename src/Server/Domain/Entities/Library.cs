@@ -1,4 +1,4 @@
-﻿using K7.Server.Domain.Entities.Federation;
+using K7.Server.Domain.Entities.Federation;
 
 namespace K7.Server.Domain.Entities;
 
@@ -24,6 +24,19 @@ public class Library : BaseAuditableEntity
     /// </summary>
     public bool SubtitlePreExtractionEnabled { get; set; }
     public bool MusicAudioAnalysisEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Allows looking up missing lyrics online. On by default: a lookup then runs when a user
+    /// opens the lyrics of a track that has none. Off, the library never reaches the provider.
+    /// </summary>
+    public bool LyricsDownloadEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Looks up missing lyrics online when a track is scanned, instead of waiting for a user to
+    /// open them. Off by default: it sends the title, artist and album of every track to a
+    /// third-party service. Has no effect without <see cref="LyricsDownloadEnabled"/>.
+    /// </summary>
+    public bool LyricsAutoDownloadEnabled { get; set; }
     public bool TranscodingEnabled { get; set; } = true;
     public bool TransmuxingEnabled { get; set; } = true;
 

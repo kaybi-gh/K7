@@ -144,6 +144,10 @@
         <div class="ds-preview" style="margin-top:var(--space-2)">
             <K7Slider @bind-Value="_lyricsTimeSlider" Min="0" Max="60" Step="0.5" />
         </div>
+        <p class="ds-description">While the server looks the lyrics up online, <code>Loading</code> replaces the empty state.</p>
+        <div class="ds-preview ds-preview--block" style="height:160px;overflow:hidden">
+            <SyncedLyricsDisplay Loading="true" />
+        </div>
     </section>
 
     <section id="next-episode" class="ds-section">

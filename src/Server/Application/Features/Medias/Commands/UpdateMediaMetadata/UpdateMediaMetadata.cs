@@ -112,8 +112,7 @@ public class UpdateMediaMetadataCommandHandler(
             case MusicTrack track:
                 if (request.TrackNumber is not null) track.TrackNumber = request.TrackNumber;
                 if (request.DiscNumber is not null) track.DiscNumber = request.DiscNumber;
-                if (request.Lyrics is not null) track.Lyrics = request.Lyrics;
-                if (request.LyricsLrc is not null) track.LyricsLrc = request.LyricsLrc;
+                ApplyLyrics(track, request);
                 break;
         }
 
@@ -147,5 +146,25 @@ public class UpdateMediaMetadataCommandHandler(
             case MusicArtist artist: artist.Biography = overview; break;
             default: break;
         }
+    }
+
+    /// <summary>
+    /// Null leaves a lyrics field as it is. An empty text deletes it, so that clearing the field
+    /// and saving removes the lyrics.
+    /// </summary>
+    private static void ApplyLyrics(MusicTrack track, UpdateMediaMetadataCommand request)
+    {
+        var hadLyrics = !string.IsNullOrWhiteSpace(track.Lyrics) || !string.IsNullOrWhiteSpace(track.LyricsLrc);
+
+        if (request.Lyrics is not null)
+            track.Lyrics = string.IsNullOrWhiteSpace(request.Lyrics) ? null : request.Lyrics;
+        if (request.LyricsLrc is not null)
+            track.LyricsLrc = string.IsNullOrWhiteSpace(request.LyricsLrc) ? null : request.LyricsLrc;
+
+        // Lyrics deleted by hand must not come back from the online provider the next time the
+        // track is opened: count the deletion as a lookup that found nothing.
+        var hasLyrics = !string.IsNullOrWhiteSpace(track.Lyrics) || !string.IsNullOrWhiteSpace(track.LyricsLrc);
+        if (hadLyrics && !hasLyrics)
+            track.LyricsFetchAttemptedAt = DateTimeOffset.UtcNow;
     }
 }

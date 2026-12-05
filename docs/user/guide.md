@@ -354,6 +354,12 @@ Optional. The admin connects a self-hosted [AudioMuse AI](https://github.com/Nep
 
 When on: similar radios and sonic paths in the **Radios** row of a music library (Explore), intelligent search in the library, similar tracks in the music player, and smart playlists from a text prompt. **Similar discovery** starts from your favorites (and most-played tracks if you have no favorites) and queues neighbors you have not rated yet (track, album, or artist). **Random discovery** hides tracks you already rated, including tracks whose album or artist you rated. Basic radios (random, time capsule, recently added) work without AudioMuse.
 
+### Lyrics
+
+The microphone button of the full screen music player shows the lyrics of the current track. Synced lyrics scroll with the music, and a click on a line jumps to it. Lyrics come from the tags of the file or from a `.lrc` file next to it. When a track has neither, K7 looks them up on [LRCLIB](https://lrclib.net) the first time you open its lyrics, which takes a second or two, then keeps them for everyone. The administrator can turn this lookup off for a library.
+
+An administrator can correct lyrics in **Edit metadata** on a track, in the **Lyrics** tab. It has one field for synced lyrics (LRC format, `[mm:ss.cc] text`) and one for plain lyrics. The player shows the synced lyrics when there are any, so a correction made only to the plain lyrics is not visible until the synced field is empty. Clearing a field and saving deletes its lyrics. Lock a field to keep K7 from downloading lyrics into it again. A track that LRCLIB does not know shows **No lyrics available**.
+
 ### Music session
 
 Refreshing the page or reopening the app brings the mini player back **paused** at the last position on **this device**. Press play to continue. A paused restore is not listed as now playing until then. When the device is online at startup, a session already saved on the server is restored from there. A session removed from the server after that save is dropped locally. A session that only exists on the device, such as one captured offline, is kept and uploaded. A playlist, album, artist, or radio reloads from that source. A queue with no source, such as a search, is kept as stored, up to 100 tracks. When the queue plays through to the end, that saved session is removed. The player stays open on the last track.

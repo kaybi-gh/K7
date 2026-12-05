@@ -9,6 +9,8 @@ public sealed record LibraryProcessingSettingsDto
     public bool SeekbarThumbnailGenerationEnabled { get; init; } = true;
     public bool ChapterExtractionEnabled { get; init; } = true;
     public bool SubtitlePreExtractionEnabled { get; init; }
+    public bool LyricsDownloadEnabled { get; init; } = true;
+    public bool LyricsAutoDownloadEnabled { get; init; }
     public bool MusicAudioAnalysisEnabled { get; init; } = true;
     public bool TranscodingEnabled { get; init; } = true;
     public bool TransmuxingEnabled { get; init; } = true;
@@ -31,6 +33,9 @@ public sealed record LibraryProcessingSettingsDto
         mediaType is LibraryMediaType.Movie or LibraryMediaType.Serie;
 
     public static bool ShowMusicAudioAnalysis(LibraryMediaType mediaType) =>
+        mediaType is LibraryMediaType.Music;
+
+    public static bool ShowLyricsDownload(LibraryMediaType mediaType) =>
         mediaType is LibraryMediaType.Music;
 
     public static bool ShowTranscodeOptions(LibraryMediaType mediaType) =>

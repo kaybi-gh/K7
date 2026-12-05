@@ -15,6 +15,7 @@ public interface ILibraryService
     Task DeleteLibraryAsync(Guid id, CancellationToken cancellationToken = default);
     Task IndexLibraryFilesAsync(Guid libraryId, CancellationToken cancellationToken = default);
     Task<int> QueueSubtitlePreExtractionAsync(Guid libraryId, CancellationToken cancellationToken = default);
+    Task<int> QueueLyricsFetchAsync(Guid libraryId, CancellationToken cancellationToken = default);
     Task RematchLibraryMediaAsync(Guid libraryId, CancellationToken cancellationToken = default);
     Task<int> RefreshLibraryMetadataAsync(Guid libraryId, CancellationToken cancellationToken = default);
     Task<DirectoryContentDto?> GetDirectoriesAsync(string? path = null, CancellationToken cancellationToken = default);

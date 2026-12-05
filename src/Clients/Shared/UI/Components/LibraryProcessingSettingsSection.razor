@@ -55,6 +55,19 @@
                 </K7SettingRow>
             }
 
+            @if (LibraryProcessingSettingsDto.ShowLyricsDownload(MediaType))
+            {
+                <K7SettingRow Label="@L["LyricsDownload"]" Hint="@L["LyricsDownloadDescription"]">
+                    <K7Switch AriaLabel="@L["LyricsDownload"]" Value="LyricsDownloadEnabled" ValueChanged="OnLyricsDownloadChangedAsync" Disabled="Disabled" />
+                </K7SettingRow>
+                <K7SettingRow Label="@L["LyricsAutoDownload"]" Hint="@L["LyricsAutoDownloadDescription"]">
+                    <K7Switch AriaLabel="@L["LyricsAutoDownload"]"
+                              Value="LyricsAutoDownloadEnabled && LyricsDownloadEnabled"
+                              ValueChanged="OnLyricsAutoDownloadChangedAsync"
+                              Disabled="Disabled || !LyricsDownloadEnabled" />
+                </K7SettingRow>
+            }
+
             @if (LibraryProcessingSettingsDto.ShowTranscodeOptions(MediaType))
             {
                 <K7SettingRow Label="@L["Transcoding"]">

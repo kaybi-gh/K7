@@ -29,6 +29,8 @@ public partial class EditLibraryDialog
     [Parameter] public bool SeekbarThumbnailGenerationEnabled { get; set; } = true;
     [Parameter] public bool ChapterExtractionEnabled { get; set; } = true;
     [Parameter] public bool SubtitlePreExtractionEnabled { get; set; }
+    [Parameter] public bool LyricsDownloadEnabled { get; set; } = true;
+    [Parameter] public bool LyricsAutoDownloadEnabled { get; set; }
     [Parameter] public bool MusicAudioAnalysisEnabled { get; set; } = true;
     [Parameter] public bool TranscodingEnabled { get; set; } = true;
     [Parameter] public bool TransmuxingEnabled { get; set; } = true;
@@ -46,12 +48,13 @@ public partial class EditLibraryDialog
     private bool _seekbarThumbnailGenerationEnabled = true;
     private bool _chapterExtractionEnabled = true;
     private bool _subtitlePreExtractionEnabled;
+    private bool _lyricsDownloadEnabled = true;
+    private bool _lyricsAutoDownloadEnabled;
     private bool _musicAudioAnalysisEnabled = true;
     private bool _transcodingEnabled = true;
     private bool _transmuxingEnabled = true;
     private bool _realtimeMonitorEnabled = true;
     private int _autoScanIntervalHours = 6;
-    private bool _isSubmitting;
     private string _configTab = "General";
 
     protected override void OnInitialized()
@@ -67,6 +70,8 @@ public partial class EditLibraryDialog
         _seekbarThumbnailGenerationEnabled = SeekbarThumbnailGenerationEnabled;
         _chapterExtractionEnabled = ChapterExtractionEnabled;
         _subtitlePreExtractionEnabled = SubtitlePreExtractionEnabled;
+        _lyricsDownloadEnabled = LyricsDownloadEnabled;
+        _lyricsAutoDownloadEnabled = LyricsAutoDownloadEnabled;
         _musicAudioAnalysisEnabled = MusicAudioAnalysisEnabled;
         _transcodingEnabled = TranscodingEnabled;
         _transmuxingEnabled = TransmuxingEnabled;
@@ -89,7 +94,7 @@ public partial class EditLibraryDialog
             new("Capabilities", L["SectionCapabilitiesTitle"])
         ];
 
-    private bool CanSubmit => !_isSubmitting && !string.IsNullOrWhiteSpace(_title) && !string.IsNullOrWhiteSpace(_selectedProvider);
+    private bool CanSubmit { get => !field && !string.IsNullOrWhiteSpace(_title) && !string.IsNullOrWhiteSpace(_selectedProvider); set; }
 
     private async Task Submit()
     {
@@ -106,6 +111,8 @@ public partial class EditLibraryDialog
             SeekbarThumbnailGenerationEnabled = _seekbarThumbnailGenerationEnabled,
             ChapterExtractionEnabled = _chapterExtractionEnabled,
             SubtitlePreExtractionEnabled = _subtitlePreExtractionEnabled,
+            LyricsDownloadEnabled = _lyricsDownloadEnabled,
+            LyricsAutoDownloadEnabled = _lyricsAutoDownloadEnabled,
             MusicAudioAnalysisEnabled = _musicAudioAnalysisEnabled,
             TranscodingEnabled = _transcodingEnabled,
             TransmuxingEnabled = _transmuxingEnabled,
@@ -114,8 +121,9 @@ public partial class EditLibraryDialog
         };
 
         var queueExisting = await ConfirmExistingPreExtractionAsync();
+        var queueExistingLyrics = await ConfirmExistingLyricsFetchAsync();
 
-        _isSubmitting = true;
+        CanSubmit = true;
         StateHasChanged();
 
         try
@@ -131,12 +139,22 @@ public partial class EditLibraryDialog
                     queued > 0 ? K7Severity.Success : K7Severity.Info);
             }
 
+            if (queueExistingLyrics)
+            {
+                var queued = await LibraryService.QueueLyricsFetchAsync(LibraryId);
+                Snackbar.Add(
+                    queued > 0
+                        ? L["LyricsFetchQueued", queued]
+                        : L["LyricsFetchNone"],
+                    queued > 0 ? K7Severity.Success : K7Severity.Info);
+            }
+
             Dialog.Close(K7DialogResult.Ok(true));
         }
         catch (Exception ex)
         {
             Snackbar.Add(ex.Message, K7Severity.Error);
-            _isSubmitting = false;
+            CanSubmit = false;
         }
     }
 
@@ -159,6 +177,27 @@ public partial class EditLibraryDialog
         parameters.Add(x => x.YesText, L["PreExtractionConfirmYes"].Value);
         parameters.Add(x => x.NoText, L["PreExtractionConfirmNo"].Value);
         var dialog = await DialogService.ShowAsync<K7MessageBoxDialog>(L["PreExtractionConfirmTitle"].Value, parameters);
+        var result = await dialog.Result;
+        return !result.Canceled && result.Data is true;
+    }
+
+    /// <summary>
+    /// Asked only when automatic lyrics download goes from off to on. Yes queues the tracks
+    /// already in the library. No still saves the capability, so later tracks are looked up at scan.
+    /// </summary>
+    private async Task<bool> ConfirmExistingLyricsFetchAsync()
+    {
+        if (LyricsAutoDownloadEnabled || !_lyricsAutoDownloadEnabled)
+            return false;
+
+        if (!LibraryProcessingSettingsDto.ShowLyricsDownload(MediaType))
+            return false;
+
+        var parameters = new K7DialogParameters<K7MessageBoxDialog>();
+        parameters.Add(x => x.Message, L["LyricsFetchConfirmMessage"].Value);
+        parameters.Add(x => x.YesText, L["PreExtractionConfirmYes"].Value);
+        parameters.Add(x => x.NoText, L["PreExtractionConfirmNo"].Value);
+        var dialog = await DialogService.ShowAsync<K7MessageBoxDialog>(L["LyricsFetchConfirmTitle"].Value, parameters);
         var result = await dialog.Result;
         return !result.Canceled && result.Data is true;
     }

@@ -68,6 +68,7 @@ public static class DependencyInjection
         services.AddScoped<ISearchableMetadataProvider>(sp => sp.GetRequiredService<MusicBrainzMetadataProvider>());
         services.AddScoped<IMetadataImageProvider>(sp => sp.GetRequiredService<MusicBrainzMetadataProvider>());
         services.AddScoped<IMusicArtistMetadataProvider, WikidataMetadataProvider>();
+        services.AddHttpClient<ILyricsProvider, LrcLibLyricsProvider>();
         services.AddScoped<IPersonCreditsProvider, TMDbPersonCreditsProvider>();
 
         services.AddScoped<FederationMetadataProvider>();

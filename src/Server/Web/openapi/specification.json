@@ -5836,6 +5836,30 @@
         }
       }
     },
+    "/api/medias/{id}/lyrics": {
+      "post": {
+        "tags": [
+          "Medias"
+        ],
+        "operationId": "FetchTrackLyrics",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/medias/{id}/pictures/generate-from-source": {
       "post": {
         "tags": [
@@ -7100,6 +7124,30 @@
           "Libraries"
         ],
         "operationId": "IndexLibraryFiles",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/libraries/{id}/lyrics-fetch": {
+      "post": {
+        "tags": [
+          "Libraries"
+        ],
+        "operationId": "QueueLibraryLyricsFetch",
         "parameters": [
           {
             "name": "id",
@@ -14605,6 +14653,12 @@
           "subtitlePreExtractionEnabled": {
             "type": "boolean"
           },
+          "lyricsDownloadEnabled": {
+            "type": "boolean"
+          },
+          "lyricsAutoDownloadEnabled": {
+            "type": "boolean"
+          },
           "musicAudioAnalysisEnabled": {
             "type": "boolean"
           },
@@ -16652,6 +16706,12 @@
             "type": "boolean"
           },
           "subtitlePreExtractionEnabled": {
+            "type": "boolean"
+          },
+          "lyricsDownloadEnabled": {
+            "type": "boolean"
+          },
+          "lyricsAutoDownloadEnabled": {
             "type": "boolean"
           },
           "musicAudioAnalysisEnabled": {
@@ -25112,6 +25172,18 @@
             ]
           },
           "subtitlePreExtractionEnabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "lyricsDownloadEnabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "lyricsAutoDownloadEnabled": {
             "type": [
               "null",
               "boolean"

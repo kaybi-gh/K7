@@ -196,4 +196,77 @@ public class UpdateMediaMetadataCommandHandlerTests
                 desired.All(tag => tag.Kind != MetadataTagKind.Genre)),
             Arg.Any<CancellationToken>());
     }
+    [Test]
+    public async Task Handle_ShouldDeleteLyrics_WhenEmptyTextIsProvided()
+    {
+        var trackId = await AddTrackWithLyricsAsync();
+
+        await _handler.Handle(new UpdateMediaMetadataCommand
+        {
+            Id = trackId,
+            LockedFields = [],
+            Lyrics = string.Empty,
+            LyricsLrc = string.Empty
+        }, CancellationToken.None);
+
+        _context.ChangeTracker.Clear();
+        var saved = await _context.Medias.OfType<MusicTrack>().SingleAsync(t => t.Id == trackId);
+        saved.Lyrics.Should().BeNull();
+        saved.LyricsLrc.Should().BeNull();
+        saved.LyricsFetchAttemptedAt.Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task Handle_ShouldKeepLyrics_WhenNoneAreProvided()
+    {
+        var trackId = await AddTrackWithLyricsAsync();
+
+        await _handler.Handle(new UpdateMediaMetadataCommand
+        {
+            Id = trackId,
+            LockedFields = [],
+            Title = "Renamed"
+        }, CancellationToken.None);
+
+        _context.ChangeTracker.Clear();
+        var saved = await _context.Medias.OfType<MusicTrack>().SingleAsync(t => t.Id == trackId);
+        saved.Lyrics.Should().Be("plain");
+        saved.LyricsLrc.Should().Be("[00:01.00]synced");
+        saved.LyricsFetchAttemptedAt.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Handle_ShouldReplaceSyncedLyrics_WhenNewTextIsProvided()
+    {
+        var trackId = await AddTrackWithLyricsAsync();
+
+        await _handler.Handle(new UpdateMediaMetadataCommand
+        {
+            Id = trackId,
+            LockedFields = [],
+            Lyrics = "plain",
+            LyricsLrc = "[00:02.00]fixed"
+        }, CancellationToken.None);
+
+        _context.ChangeTracker.Clear();
+        var saved = await _context.Medias.OfType<MusicTrack>().SingleAsync(t => t.Id == trackId);
+        saved.Lyrics.Should().Be("plain");
+        saved.LyricsLrc.Should().Be("[00:02.00]fixed");
+    }
+
+    private async Task<Guid> AddTrackWithLyricsAsync()
+    {
+        var album = new MusicAlbum { Title = "Fire Within" };
+        var track = new MusicTrack
+        {
+            Title = "Wings",
+            Album = album,
+            Lyrics = "plain",
+            LyricsLrc = "[00:01.00]synced"
+        };
+        _context.Medias.AddRange(album, track);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+        return track.Id;
+    }
 }

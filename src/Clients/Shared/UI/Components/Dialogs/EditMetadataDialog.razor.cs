@@ -62,6 +62,7 @@ public partial class EditMetadataDialog : IDisposable
     private int? _trackNumber;
     private int? _discNumber;
     private string? _lyrics;
+    private string? _lyricsLrc;
 
     // Person-specific
     private string? _birthdayStr;
@@ -99,12 +100,25 @@ public partial class EditMetadataDialog : IDisposable
     private bool _showBirthPlace;
 
     // Tabs
+    private const int MetadataTab = 0;
+    private const int ImagesTab = 1;
+    private const int LyricsTab = 2;
+
     private int _activeTab;
     private bool _showImagesTab => _allowedPictureTypes.Count > 0;
-    private IReadOnlyList<TabOption<int>> _tabOptions => [
-        new(0, L["TabMetadata"]),
-        new(1, L["TabImages"])
-    ];
+    private bool _showTabs => _showImagesTab || _showLyrics;
+    private IReadOnlyList<TabOption<int>> _tabOptions
+    {
+        get
+        {
+            var tabs = new List<TabOption<int>> { new(MetadataTab, L["TabMetadata"]) };
+            if (_showLyrics)
+                tabs.Add(new(LyricsTab, L["TabLyrics"]));
+            if (_showImagesTab)
+                tabs.Add(new(ImagesTab, L["TabImages"]));
+            return tabs;
+        }
+    }
 
     // Picture upload
     private MetadataPictureType? _uploadingPictureType;
@@ -282,6 +296,7 @@ public partial class EditMetadataDialog : IDisposable
                 _trackNumber = track.TrackNumber;
                 _discNumber = track.DiscNumber;
                 _lyrics = track.Lyrics;
+                _lyricsLrc = track.LyricsLrc;
                 break;
 
             case MusicAlbumDto album:
@@ -946,7 +961,9 @@ public partial class EditMetadataDialog : IDisposable
             Country = _country,
             TrackNumber = _trackNumber,
             DiscNumber = _discNumber,
-            Lyrics = _lyrics,
+            // An empty text is sent as such for a track: saving a cleared field deletes the lyrics.
+            Lyrics = _showLyrics ? _lyrics ?? string.Empty : null,
+            LyricsLrc = _showLyrics ? _lyricsLrc ?? string.Empty : null,
             ExternalIds = _externalIds
                 .Where(e => !string.IsNullOrWhiteSpace(e.ProviderName) && !string.IsNullOrWhiteSpace(e.Value))
                 .Select(e => new ExternalIdEditDto { ProviderName = e.ProviderName!.Trim(), Value = e.Value!.Trim() })

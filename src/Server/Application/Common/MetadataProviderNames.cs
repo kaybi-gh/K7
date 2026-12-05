@@ -14,6 +14,7 @@ public static class MetadataProviderNames
     public const string Wikidata = "wikidata";
     public const string Wikimedia = "wikimedia";
     public const string CoverArt = "coverart";
+    public const string LrcLib = "lrclib";
     public const string Local = "local";
     public const string DefaultLanguage = "en";
 
@@ -27,6 +28,7 @@ public static class MetadataProviderNames
         Wikidata,
         Wikimedia,
         CoverArt,
+        LrcLib,
         Local
     ];
 
