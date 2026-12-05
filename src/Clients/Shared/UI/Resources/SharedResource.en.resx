@@ -77,6 +77,7 @@
   <data name="Untitled" xml:space="preserve"><value>Untitled</value></data>
   <data name="UnknownArtist" xml:space="preserve"><value>Unknown artist</value></data>
   <data name="Guest" xml:space="preserve"><value>Guest</value></data>
+  <data name="PublicShareUser" xml:space="preserve"><value>Public share</value></data>
   <data name="Enabled" xml:space="preserve"><value>Enabled</value></data>
   <data name="Disabled" xml:space="preserve"><value>Disabled</value></data>
   <data name="EnabledFeminine" xml:space="preserve"><value>Enabled</value></data>

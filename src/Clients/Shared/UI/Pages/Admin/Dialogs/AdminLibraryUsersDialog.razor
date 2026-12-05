@@ -36,7 +36,7 @@
                 <ItemTemplate Context="user">
                     <K7Avatar Size="sm" Image="@user.AvatarUrl" Letter="@GetInitial(user)" UserId="@user.Id" />
                     <span class="library-users__text">
-                        <span class="library-users__name">@(user.UserName ?? user.Email ?? "-")</span>
+                        <span class="library-users__name">@(GetName(user) ?? "-")</span>
                         <span class="library-users__secondary">@user.Role</span>
                     </span>
                     @if (IsSelfExcluded(user))

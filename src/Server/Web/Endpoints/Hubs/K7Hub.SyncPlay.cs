@@ -1,5 +1,6 @@
 using System.Text.Json;
 using K7.Server.Application.Services;
+using K7.Server.Domain.Constants;
 using K7.Server.Domain.Settings;
 using K7.Shared.Dtos;
 
@@ -61,7 +62,7 @@ public partial class K7Hub
 
         var displayName = !string.IsNullOrEmpty(guestDisplayName)
             ? guestDisplayName
-            : isGuest ? "Guest" : device.Value.UserDisplayName;
+            : isGuest ? Roles.Guest : device.Value.UserDisplayName;
 
         var group = syncPlay.JoinGroup(groupId, identityUserId, device.Value.DeviceId, displayName, device.Value.DeviceName, isGuest);
         if (group is null)
@@ -536,7 +537,7 @@ public partial class K7Hub
 
         var displayName = !string.IsNullOrEmpty(guestDisplayName)
             ? guestDisplayName
-            : isGuest ? "Guest" : device.Value.UserDisplayName;
+            : isGuest ? Roles.Guest : device.Value.UserDisplayName;
 
         var group = syncPlay.JoinGroup(groupId.Value, identityUserId, device.Value.DeviceId, displayName, device.Value.DeviceName, isGuest);
         if (group is null)

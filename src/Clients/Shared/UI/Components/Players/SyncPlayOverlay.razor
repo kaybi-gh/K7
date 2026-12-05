@@ -1,3 +1,4 @@
+@inject IStringLocalizer<SharedResource> S
 @inject ISyncPlayService SyncPlay
 
 @if (SyncPlay.IsInGroup && SyncPlay.CurrentGroup is { } group)
@@ -36,8 +37,8 @@
                 @foreach (var participant in group.Participants)
                 {
                     <div class="syncplay-participant @(participant.IsReady ? "ready" : "")">
-                        <K7Avatar Size="sm" Letter="@(participant.DisplayName.Length > 0 ? participant.DisplayName[..1].ToUpperInvariant() : "?")" />
-                        <span>@participant.DisplayName</span>
+                        <K7Avatar Size="sm" Letter="@(SystemUserLabel.ForName(participant.DisplayName, S) is { Length: > 0 } shownName ? shownName[..1].ToUpperInvariant() : "?")" />
+                        <span>@SystemUserLabel.ForName(participant.DisplayName, S)</span>
                         @if (!participant.IsReady && group.State == SyncPlayGroupState.WaitingForReady)
                         {
                             <K7Spinner Size="xs" />

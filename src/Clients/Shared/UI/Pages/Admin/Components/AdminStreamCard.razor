@@ -1,4 +1,5 @@
 @inject IStringLocalizer<AdminStreamCard> L
+@inject IStringLocalizer<SharedResource> S
 
 <div class="stream-card @CardVariantClass focusable"
      role="button"
@@ -26,7 +27,7 @@
         <div class="stream-card__header">
             <div class="stream-card__user">
                 <K7Avatar Size="sm" Image="@Stream.UserAvatarUrl" UserId="@Stream.UserId">@UserInitial</K7Avatar>
-                <span class="stream-card__user-name">@(Stream.UserName ?? "-")</span>
+                <span class="stream-card__user-name">@(SystemUserLabel.ForName(Stream.UserName, S) ?? "-")</span>
             </div>
             <div class="stream-card__header-tags">
                 @if (PosterStatus is not null)

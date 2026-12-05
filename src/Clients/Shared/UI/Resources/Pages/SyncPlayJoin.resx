@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Joining" xml:space="preserve"><value>Connexion au groupe...</value></data>
+  <data name="Title" xml:space="preserve"><value>Rejoindre SyncPlay</value></data>
+  <data name="GuestNicknameHint" xml:space="preserve"><value>Choisissez un pseudo pour rejoindre en tant qu'invité</value></data>
+  <data name="Nickname" xml:space="preserve"><value>Pseudo</value></data>
+  <data name="Join" xml:space="preserve"><value>Rejoindre</value></data>
+  <data name="GoHome" xml:space="preserve"><value>Retour à l'accueil</value></data>
+  <data name="Joined" xml:space="preserve"><value>Groupe rejoint, redirection...</value></data>
+  <data name="ConnectionTimedOut" xml:space="preserve"><value>La connexion a expiré. Réessayez.</value></data>
+  <data name="InvalidInviteLink" xml:space="preserve"><value>Ce lien d'invitation est invalide ou a expiré.</value></data>
+  <data name="GroupNotFound" xml:space="preserve"><value>Ce groupe n'existe plus.</value></data>
+  <data name="UnknownError" xml:space="preserve"><value>Une erreur est survenue : {0}</value></data>
+</root>

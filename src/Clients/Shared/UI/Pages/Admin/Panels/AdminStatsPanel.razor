@@ -3,6 +3,7 @@
 @inject IServerInfoService K7ServerService
 @inject IUserAdminService UserAdminService
 @inject IStringLocalizer<AdminStatsPanel> L
+@inject IStringLocalizer<SharedResource> S
 
 <div class="d-flex flex-col admin-stats-page admin-page-intro" style="gap: var(--space-3);">
     <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
@@ -20,11 +21,11 @@
 
         <K7Select TValue="Guid?" Class="stats-user-select data-toolbar-field"
                   Value="_selectedUserId" ValueChanged="OnUserChanged" Clearable="true"
-                  ToStringFunc="@(id => id is null ? L["AllUsers"] : _users.FirstOrDefault(u => u.Id == id)?.DisplayName ?? _users.FirstOrDefault(u => u.Id == id)?.UserName ?? L["AllUsers"])"
+                  ToStringFunc="@(id => GetUserLabel(id) ?? L["AllUsers"])"
                   FullWidth="false">
             @foreach (var user in _users)
             {
-                var userLabel = user.DisplayName ?? user.UserName ?? user.Email;
+                var userLabel = GetUserLabel(user);
                 <K7SelectItem TValue="Guid?" Value="@user.Id" Text="@userLabel">@userLabel</K7SelectItem>
             }
         </K7Select>

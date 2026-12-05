@@ -1,3 +1,4 @@
+using K7.Clients.Shared.UI.Helpers;
 using K7.Shared.Dtos.Requests;
 using K7.Shared.Dtos.Users;
 using Microsoft.AspNetCore.Components;
@@ -28,7 +29,7 @@ public partial class AdminLibraryUsersDialog
                 return _users;
 
             return _users
-                .Where(u => (u.UserName?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
+                .Where(u => (GetName(u)?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
                     || (u.Email?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false))
                 .ToList();
         }
@@ -37,9 +38,12 @@ public partial class AdminLibraryUsersDialog
     protected bool IsSelfExcluded(UserDto user) =>
         user.LibraryExclusions.Any(e => e.LibraryId == LibraryId && e.IsSelfExcluded);
 
-    private static string GetInitial(UserDto user)
+    private string? GetName(UserDto user) =>
+        SystemUserLabel.ForUser(user, S) ?? user.UserName ?? user.Email;
+
+    private string GetInitial(UserDto user)
     {
-        var name = user.UserName ?? user.Email;
+        var name = GetName(user);
         return name is { Length: > 0 } ? name[..1].ToUpperInvariant() : "?";
     }
 

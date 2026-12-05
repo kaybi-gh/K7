@@ -66,7 +66,7 @@ public partial class SyncPlayJoin : IDisposable
         catch (TaskCanceledException)
         {
             _state = JoinState.Error;
-            _error = "Connection timed out. Please try again.";
+            _error = L["ConnectionTimedOut"];
             await InvokeAsync(StateHasChanged);
         }
         finally
@@ -104,9 +104,9 @@ public partial class SyncPlayJoin : IDisposable
         _state = JoinState.Error;
         _error = errorCode switch
         {
-            "invalid_invite_link" => "This invite link is invalid or expired.",
-            "group_not_found" => "The group no longer exists.",
-            _ => $"An error occurred: {errorCode}"
+            "invalid_invite_link" => L["InvalidInviteLink"].Value,
+            "group_not_found" => L["GroupNotFound"].Value,
+            _ => string.Format(L["UnknownError"], errorCode)
         };
         InvokeAsync(StateHasChanged);
     }

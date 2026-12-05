@@ -1,5 +1,6 @@
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.UI.Components;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos;
 using K7.Shared.Enums;
@@ -169,8 +170,8 @@ public partial class AdminStreamCard
         ? Stream.Position / Stream.Duration * 100
         : 0;
 
-    private string UserInitial => Stream.UserName?.Length > 0
-        ? Stream.UserName[0].ToString().ToUpperInvariant()
+    private string UserInitial => SystemUserLabel.ForName(Stream.UserName, S) is { Length: > 0 } name
+        ? name[0].ToString().ToUpperInvariant()
         : "?";
 
     private string DeviceLabel

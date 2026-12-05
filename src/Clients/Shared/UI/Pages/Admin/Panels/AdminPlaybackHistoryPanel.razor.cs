@@ -5,7 +5,6 @@ using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Pages.Admin.Components;
-using K7.Server.Domain.Constants;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Users;
 using Microsoft.AspNetCore.Components;
@@ -81,16 +80,14 @@ public partial class AdminPlaybackHistoryPanel : IAsyncDisposable
     }
 
     private string? GetUserLabel(UserDto user) =>
-        user.Role == Roles.ShareVisitor
-            ? L["PublicShareUser"]
-            : user.DisplayName ?? user.UserName ?? user.Email;
+        SystemUserLabel.ForUser(user, S) ?? user.DisplayName ?? user.UserName ?? user.Email;
 
     private string? GetUserLabel(Guid? userId) =>
         _users.FirstOrDefault(u => u.Id == userId) is { } user ? GetUserLabel(user) : null;
 
-    /// <summary>The technical share visitor account gets a readable name.</summary>
+    /// <summary>The technical share visitor and guest accounts get a readable name.</summary>
     private string GetRowUserName(string? userName) =>
-        userName == SystemUsers.ShareVisitorUserName ? L["PublicShareUser"] : userName ?? "-";
+        SystemUserLabel.ForName(userName, S) ?? "-";
 
     private int SelectedReassignableCount =>
         _selectedIds.Count(id => _loadedItems.TryGetValue(id, out var item) && item.CanReassign);
@@ -754,7 +751,7 @@ public partial class AdminPlaybackHistoryPanel : IAsyncDisposable
             StartedAt = item.StartedAt,
             StoppedAt = item.StoppedAt,
             DurationDisplay = FormatDuration(item.TotalWatchedSeconds),
-            UserName = item.UserName,
+            UserName = item.UserName is null ? null : GetRowUserName(item.UserName),
             SharedProfileName = item.SharedProfileName,
             DeviceName = item.DeviceName,
             DeviceClient = FormatDeviceClient(item.DeviceClient),

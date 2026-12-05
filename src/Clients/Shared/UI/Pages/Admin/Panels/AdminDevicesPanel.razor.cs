@@ -100,7 +100,7 @@ public partial class AdminDevicesPanel : IAsyncDisposable
         try
         {
             var users = await UserService.GetUsersAsync();
-            _userNames = users.ToDictionary(u => u.Id, u => u.UserName ?? u.Email ?? "");
+            _userNames = users.ToDictionary(u => u.Id, u => SystemUserLabel.ForUser(u, S) ?? u.UserName ?? u.Email ?? "");
         }
         catch
         {

@@ -427,4 +427,10 @@ public partial class AdminStatsPanel
             SupportedLanguages.FormatSelectLabel(code),
             count.ToString(),
             SupportedLanguages.FindByCode(code)?.CountryCode);
+
+    private string? GetUserLabel(UserDto user) =>
+        SystemUserLabel.ForUser(user, S) ?? user.DisplayName ?? user.UserName ?? user.Email;
+
+    private string? GetUserLabel(Guid? userId) =>
+        _users.FirstOrDefault(u => u.Id == userId) is { } user ? GetUserLabel(user) : null;
 }

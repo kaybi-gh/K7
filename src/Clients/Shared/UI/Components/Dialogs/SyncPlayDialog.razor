@@ -1,6 +1,7 @@
 @inject ISyncPlayService SyncPlay
 @inject IK7DialogService DialogService
 @inject IStringLocalizer<AppNav> L
+@inject IStringLocalizer<SharedResource> S
 @inject IK7Snackbar Snackbar
 @inject IAudioPlayerService Audio
 @inject IPlayerService PlayerService
@@ -57,10 +58,10 @@
                         @foreach (var participant in participants)
                         {
                             <div class="syncplay-dialog-member-row">
-                                <K7Avatar Size="sm" Letter="@(participant.DisplayName.Length > 0 ? participant.DisplayName[..1].ToUpperInvariant() : "?")" />
+                                <K7Avatar Size="sm" Letter="@(SystemUserLabel.ForName(participant.DisplayName, S) is { Length: > 0 } shownName ? shownName[..1].ToUpperInvariant() : "?")" />
                                 <div class="syncplay-dialog-member-info">
                                     <span class="syncplay-dialog-member-name">
-                                        @participant.DisplayName
+                                        @SystemUserLabel.ForName(participant.DisplayName, S)
                                     </span>
                                     @if (!string.IsNullOrEmpty(participant.DeviceName))
                                     {

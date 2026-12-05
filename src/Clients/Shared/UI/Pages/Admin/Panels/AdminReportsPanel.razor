@@ -2,6 +2,7 @@
 @layout AdminLayout
 @using K7.Shared.Dtos.Diagnostics
 @inject IStringLocalizer<AdminReportsPanel> L
+@inject IStringLocalizer<SharedResource> S
 
 <div class="full-bleed-page reports-page">
     <div class="admin-page-intro">
@@ -37,7 +38,7 @@
                          RowId="@(report => report.Id.ToString())">
                 <K7DataColumn TItem="ClientDiagnosticReportListItemDto" Title="@L["User"]" Hideable="false">
                     <CellTemplate>
-                        <span>@context.UserName</span>
+                        <span>@SystemUserLabel.ForName(context.UserName, S)</span>
                     </CellTemplate>
                 </K7DataColumn>
                 <K7DataColumn TItem="ClientDiagnosticReportListItemDto" Title="@L["Device"]">

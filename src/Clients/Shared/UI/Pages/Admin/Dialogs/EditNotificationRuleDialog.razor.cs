@@ -686,10 +686,11 @@ public partial class EditNotificationRuleDialog
         {
             var users = await UserAdminService.GetUsersAsync(cancellationToken);
             return users
-                .Select(u => u.DisplayName ?? u.UserName ?? "")
-                .Where(n => n.Contains(text, StringComparison.OrdinalIgnoreCase))
+                .Select(u => (Value: u.DisplayName ?? u.UserName ?? "", Label: SystemUserLabel.ForUser(u, S)))
+                .Where(n => n.Value.Contains(text, StringComparison.OrdinalIgnoreCase)
+                    || (n.Label?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false))
                 .Take(20)
-                .Select(n => new RuleFieldOptionDto { Value = n, Label = n })
+                .Select(n => new RuleFieldOptionDto { Value = n.Value, Label = n.Label ?? n.Value })
                 .ToList();
         }
 

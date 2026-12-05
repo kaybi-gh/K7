@@ -52,7 +52,7 @@ public partial class AdminUsersPanel : IAsyncDisposable
                 return _users;
 
             return _users
-                .Where(u => (u.UserName?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
+                .Where(u => (GetUserName(u)?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
                     || (u.Email?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false))
                 .ToList();
         }
@@ -146,6 +146,10 @@ public partial class AdminUsersPanel : IAsyncDisposable
     private string GetPresenceTitle(UserDto user) =>
         IsUserOnline(user) ? L["UserOnline"] : L["UserOffline"];
 
+    /// <summary>The built-in accounts get a localized name.</summary>
+    private string? GetUserName(UserDto user) =>
+        SystemUserLabel.ForUser(user, S) ?? user.UserName;
+
     private bool IsCurrentUser(UserDto user) =>
         _currentUserId is not null && user.Id == _currentUserId;
 
@@ -235,7 +239,7 @@ public partial class AdminUsersPanel : IAsyncDisposable
         try
         {
             await K7ServerService.UpdateUserRoleAsync(user.Id, new UpdateUserRoleRequest { Role = newRole });
-            Snackbar.Add(string.Format(L["RoleUpdated"], user.UserName), K7Severity.Success);
+            Snackbar.Add(string.Format(L["RoleUpdated"], GetUserName(user)), K7Severity.Success);
             await LoadData();
         }
         catch (Exception ex)
@@ -249,7 +253,7 @@ public partial class AdminUsersPanel : IAsyncDisposable
         try
         {
             await K7ServerService.UnlockUserAsync(user.Id);
-            var label = user.UserName ?? user.Email;
+            var label = GetUserName(user) ?? user.Email;
             Snackbar.Add(string.Format(L["UserUnlocked"], label), K7Severity.Success);
             await LoadData();
         }
@@ -261,7 +265,7 @@ public partial class AdminUsersPanel : IAsyncDisposable
 
     private async Task SignOutSessionsAsync(UserDto user)
     {
-        var label = user.UserName ?? user.Email ?? L["DeleteFallbackName"];
+        var label = GetUserName(user) ?? user.Email ?? L["DeleteFallbackName"];
         var confirmed = await DialogService.ShowMessageBoxAsync(
             L["SignOutSessionsTitle"],
             string.Format(L["SignOutSessionsConfirm"], label),
@@ -287,7 +291,7 @@ public partial class AdminUsersPanel : IAsyncDisposable
         try
         {
             await K7ServerService.ToggleUserActiveAsync(user.Id, isActive);
-            var label = user.UserName ?? user.Email;
+            var label = GetUserName(user) ?? user.Email;
             Snackbar.Add(isActive ? string.Format(L["UserActivated"], label) : string.Format(L["UserDeactivated"], label), K7Severity.Success);
             await LoadData();
         }
@@ -341,7 +345,7 @@ public partial class AdminUsersPanel : IAsyncDisposable
     {
         var parameters = new K7DialogParameters<ConfirmDeleteUserDialog>
         {
-            { x => x.DisplayName, user.UserName ?? user.Email ?? L["DeleteFallbackName"] }
+            { x => x.DisplayName, GetUserName(user) ?? user.Email ?? L["DeleteFallbackName"] }
         };
         var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true };
         var dialog = await DialogService.ShowAsync<ConfirmDeleteUserDialog>(L["DeleteUserTitle"], parameters, options);
@@ -646,7 +650,7 @@ public partial class AdminUsersPanel : IAsyncDisposable
 
         if (result is { Canceled: false })
         {
-            Snackbar.Add(string.Format(L["PasswordReset"], user.UserName), K7Severity.Success);
+            Snackbar.Add(string.Format(L["PasswordReset"], GetUserName(user)), K7Severity.Success);
         }
     }
 }

@@ -3,6 +3,7 @@ using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Components.Dialogs;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Constants;
 using K7.Shared.Dtos;
 using K7.Shared.Interfaces;
@@ -46,6 +47,7 @@ public partial class AppNav : IDisposable
     [Inject] private AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
     [Inject] private IDeviceService DeviceService { get; set; } = default!;
     [Inject] private IStringLocalizer<AppNav> L { get; set; } = default!;
+    [Inject] private IStringLocalizer<SharedResource> S { get; set; } = default!;
     [Inject] private K7HubClient HubClient { get; set; } = default!;
     [Inject] private IUserAdminService UserService { get; set; } = default!;
     [Inject] private ISyncPlayService SyncPlay { get; set; } = default!;
@@ -94,7 +96,7 @@ public partial class AppNav : IDisposable
             {
                 _userId = me.Id;
                 _avatarUrl = me.AvatarUrl;
-                var name = me.DisplayName ?? me.UserName;
+                var name = SystemUserLabel.ForName(me.DisplayName ?? me.UserName, S);
                 _avatarInitial = string.IsNullOrEmpty(name) ? "?" : name[..1].ToUpperInvariant();
             }
             else
@@ -397,7 +399,7 @@ public partial class AppNav : IDisposable
                 {
                     if (!currentIds.Contains(deviceId))
                     {
-                        Snackbar.Add($"{displayName} left", K7Severity.Info);
+                        Snackbar.Add(string.Format(L["SyncPlayParticipantLeft"], SystemUserLabel.ForName(displayName, S)), K7Severity.Info);
                     }
                 }
 
@@ -405,7 +407,7 @@ public partial class AppNav : IDisposable
                 {
                     if (!_knownParticipants.ContainsKey(p.DeviceId) && p.UserId != myUserId)
                     {
-                        Snackbar.Add($"{p.DisplayName} joined", K7Severity.Info);
+                        Snackbar.Add(string.Format(L["SyncPlayParticipantJoined"], SystemUserLabel.ForName(p.DisplayName, S)), K7Severity.Info);
                     }
                 }
             }
@@ -438,7 +440,7 @@ public partial class AppNav : IDisposable
         if (_chatOpen || string.IsNullOrEmpty(message.DisplayName) || SyncPlay.IsOwnMessage(message.MessageId))
             return;
 
-        Snackbar.Add($"{message.DisplayName}: {message.Text}", K7Severity.Info);
+        Snackbar.Add($"{SystemUserLabel.ForName(message.DisplayName, S)}: {message.Text}", K7Severity.Info);
     }
 
     private async Task OpenSyncPlayDialog()

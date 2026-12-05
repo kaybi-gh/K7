@@ -22,7 +22,7 @@
 
         <K7SettingsSplit IndexLabel="@L["Title"]"
                          WideIndex="true"
-                         DetailTitle="@(selectedUser?.UserName ?? selectedUser?.Email ?? "")"
+                         DetailTitle="@((selectedUser is null ? null : GetUserName(selectedUser)) ?? selectedUser?.Email ?? "")"
                          BackHref="@BasePath"
                          DetailOpen="IsUserOpen">
             <Header>
@@ -89,7 +89,7 @@
                     var selected = IsSelected(user.Id);
                     <K7EntityRow @key="user.Id"
                                  Id="@($"user-{user.Id}")"
-                                 Title="@(user.UserName ?? "-")"
+                                 Title="@(GetUserName(user) ?? "-")"
                                  Subtitle="@(user.Email ?? "-")"
                                  Href="@($"{BasePath}/{user.Id}")"
                                  OnClick="@(_selectionMode ? EventCallback.Factory.Create(this, () => ToggleSelection(user.Id)) : default)"
@@ -100,7 +100,7 @@
                                  Dimmed="@(!user.IsActive)">
                         <Leading>
                             <K7Avatar Size="sm" Image="@user.AvatarUrl"
-                                      Letter="@(user.UserName?[..1].ToUpperInvariant() ?? "?")"
+                                      Letter="@(GetUserName(user)?[..1].ToUpperInvariant() ?? "?")"
                                       UserId="@user.Id">
                                 <span class="connection-badge connection-badge--@GetPresenceBadgeClass(user)"
                                       title="@GetPresenceTitle(user)"
@@ -147,7 +147,7 @@
 
                     <div class="user-sheet__identity @(!user.IsActive ? "user-inactive" : "")">
                         <K7Avatar Size="md" Image="@user.AvatarUrl"
-                                  Letter="@(user.UserName?[..1].ToUpperInvariant() ?? "?")"
+                                  Letter="@(GetUserName(user)?[..1].ToUpperInvariant() ?? "?")"
                                   UserId="@user.Id" />
                         <div class="user-sheet__identity-text">
                             <span class="user-email">@(user.Email ?? "-")</span>

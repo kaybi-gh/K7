@@ -1,5 +1,6 @@
 @inject ISyncPlayService SyncPlay
 @inject IStringLocalizer<SyncPlayInviteUsersDialog> L
+@inject IStringLocalizer<SharedResource> S
 
 <div class="k7-dialog-content">
     @if (SyncPlay.OnlineUsers.Count == 0 && _loading)
@@ -20,9 +21,9 @@
             @foreach (var user in SyncPlay.OnlineUsers)
             {
                 <div class="syncplay-invite-user">
-                    <K7Avatar Size="sm" Letter="@(user.DisplayName.Length > 0 ? user.DisplayName[..1].ToUpperInvariant() : "?")" />
+                    <K7Avatar Size="sm" Letter="@(SystemUserLabel.ForName(user.DisplayName, S) is { Length: > 0 } shownName ? shownName[..1].ToUpperInvariant() : "?")" />
                     <div class="syncplay-invite-user-info">
-                        <span class="syncplay-invite-name">@user.DisplayName</span>
+                        <span class="syncplay-invite-name">@SystemUserLabel.ForName(user.DisplayName, S)</span>
                         @if (!string.IsNullOrEmpty(user.DeviceName))
                         {
                             <span class="syncplay-invite-device">- @user.DeviceName</span>

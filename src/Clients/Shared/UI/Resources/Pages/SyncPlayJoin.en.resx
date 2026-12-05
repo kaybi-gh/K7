@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Joining" xml:space="preserve"><value>Joining group...</value></data>
+  <data name="Title" xml:space="preserve"><value>Join SyncPlay</value></data>
+  <data name="GuestNicknameHint" xml:space="preserve"><value>Choose a nickname to join as a guest</value></data>
+  <data name="Nickname" xml:space="preserve"><value>Nickname</value></data>
+  <data name="Join" xml:space="preserve"><value>Join</value></data>
+  <data name="GoHome" xml:space="preserve"><value>Go home</value></data>
+  <data name="Joined" xml:space="preserve"><value>Joined! Redirecting...</value></data>
+  <data name="ConnectionTimedOut" xml:space="preserve"><value>Connection timed out. Please try again.</value></data>
+  <data name="InvalidInviteLink" xml:space="preserve"><value>This invite link is invalid or expired.</value></data>
+  <data name="GroupNotFound" xml:space="preserve"><value>The group no longer exists.</value></data>
+  <data name="UnknownError" xml:space="preserve"><value>An error occurred: {0}</value></data>
+</root>

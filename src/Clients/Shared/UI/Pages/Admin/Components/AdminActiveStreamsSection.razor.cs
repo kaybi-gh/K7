@@ -1,4 +1,5 @@
 using K7.Clients.Shared.Services;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Pages.Admin.Panels;
 using K7.Server.Domain.Enums;
 using K7.Shared;
@@ -188,7 +189,7 @@ public partial class AdminActiveStreamsSection : IDisposable
                 && !stream.HasPlaybackProgress
                 ? FormatTime(stream.Duration)
                 : $"{FormatTime(stream.Position)} / {FormatTime(stream.Duration)}",
-            UserName = stream.UserName,
+            UserName = SystemUserLabel.ForName(stream.UserName, S),
             SharedProfileName = stream.SharedProfileName,
             DeviceName = stream.DeviceName,
             DeviceClient = FormatDeviceClient(stream.DeviceClient),

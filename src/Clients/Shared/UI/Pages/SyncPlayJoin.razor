@@ -2,13 +2,14 @@
 @attribute [AllowAnonymous]
 @using Microsoft.AspNetCore.Authorization
 @inject ISyncPlayService SyncPlay
+@inject IStringLocalizer<SyncPlayJoin> L
 @inject NavigationManager Navigation
 
 @if (_state == JoinState.Loading)
 {
     <div class="syncplay-join-page">
         <K7Spinner />
-        <span>Joining group...</span>
+        <span>@L["Joining"]</span>
     </div>
 }
 else if (_state == JoinState.GuestNickname)
@@ -16,10 +17,10 @@ else if (_state == JoinState.GuestNickname)
     <div class="syncplay-join-page">
         <div class="syncplay-join-card">
             <K7Icon Icon="@Phosphor.UsersThree"  IconSize="@K7IconSize.Lg" />
-            <h2>Join SyncPlay</h2>
-            <p>Choose a nickname to join as a guest</p>
+            <h2>@L["Title"]</h2>
+            <p>@L["GuestNicknameHint"]</p>
             <K7TextField @bind-Value="_guestNickname"
-                          Label="Nickname"
+                          Label="@L["Nickname"]"
                           Variant="outlined"
                           Required="true"
                           MaxLength="30" />
@@ -28,7 +29,7 @@ else if (_state == JoinState.GuestNickname)
                        OnClick="JoinAsGuest"
                        Disabled="@string.IsNullOrWhiteSpace(_guestNickname)"
                        Class="mt-3">
-                Join
+                @L["Join"]
             </K7Button>
         </div>
     </div>
@@ -38,13 +39,13 @@ else if (_state == JoinState.Error)
     <div class="syncplay-join-page">
         <K7Icon Icon="@Phosphor.WarningCircle"  IconSize="@K7IconSize.Lg" />
         <span>@_error</span>
-        <K7Button Variant="tonal" OnClick="@(() => Navigation.NavigateTo("/"))">Go home</K7Button>
+        <K7Button Variant="tonal" OnClick="@(() => Navigation.NavigateTo("/"))">@L["GoHome"]</K7Button>
     </div>
 }
 else if (_state == JoinState.Joined)
 {
     <div class="syncplay-join-page">
         <K7Icon Icon="@Phosphor.CheckCircle"  IconSize="@K7IconSize.Lg" />
-        <span>Joined! Redirecting...</span>
+        <span>@L["Joined"]</span>
     </div>
 }

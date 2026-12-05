@@ -1,3 +1,4 @@
+using K7.Clients.Shared.UI.Helpers;
 using K7.Shared.Dtos.Requests;
 using K7.Shared.Dtos.Users;
 using Microsoft.AspNetCore.Components;
@@ -56,8 +57,9 @@ public partial class ExcludeMediaForUsersDialog
         _loading = false;
     }
 
-    private static string GetName(UserDto user) =>
-        !string.IsNullOrEmpty(user.UserName) ? user.UserName
+    private string GetName(UserDto user) =>
+        SystemUserLabel.ForUser(user, S) is { } systemName ? systemName
+        : !string.IsNullOrEmpty(user.UserName) ? user.UserName
         : !string.IsNullOrEmpty(user.Email) ? user.Email
         : "-";
 

@@ -1,3 +1,4 @@
+@inject IStringLocalizer<SharedResource> S
 @inject ISyncPlayService SyncPlay
 
 <div class="syncplay-chat @(Inline ? "syncplay-chat--inline" : "")">
@@ -13,9 +14,9 @@
             else
             {
                 <div class="syncplay-chat-message">
-                    <K7Avatar Size="sm" Letter="@(msg.DisplayName.Length > 0 ? msg.DisplayName[..1].ToUpperInvariant() : "?")" />
+                    <K7Avatar Size="sm" Letter="@(SystemUserLabel.ForName(msg.DisplayName, S)[..1].ToUpperInvariant())" />
                     <div class="syncplay-chat-message-content">
-                        <span class="syncplay-chat-author">@msg.DisplayName</span>
+                        <span class="syncplay-chat-author">@SystemUserLabel.ForName(msg.DisplayName, S)</span>
                         <span class="syncplay-chat-text">@msg.Text</span>
                     </div>
                 </div>
