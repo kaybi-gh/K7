@@ -2,10 +2,14 @@
 # Runs on the host runner (not the Mend cloud app) so maui-android workloads are available
 # and android-arm / Fire Stick RIDs restore correctly.
 #
-# Uses the workflow GITHUB_TOKEN for git push and PR creation.
-# GitHub does not start workflows from GITHUB_TOKEN push/PR events, so this job
-# dispatches Build on renovate/* PRs that have no checks. Integration tests and
-# CodeQL are jobs in that workflow and start only after build-and-test succeeds.
+# Pushes and opens PRs with a GitHub App installation token when the repository
+# variable RENOVATE_APP_CLIENT_ID and the secret RENOVATE_APP_PRIVATE_KEY are set.
+# PRs opened that way start Build through pull_request like any other PR.
+#
+# Without the app it falls back to the workflow GITHUB_TOKEN. GitHub holds the
+# pull_request runs of a GITHUB_TOKEN PR until a maintainer approves them, so the
+# fallback dispatches Build on renovate/* heads that have no checks. Those checks
+# are attached to the commit and do not show in the PR check list.
 # See docs/dev/developing.md#dependency-updates
 
 name: Renovate
@@ -53,9 +57,20 @@ jobs:
           # Renovate 44+ requires Node ^24.11 (uses RegExp.escape).
           node-version: '24'
 
+      - name: Create Renovate app token
+        id: app-token
+        if: vars.RENOVATE_APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+
       - name: Run Renovate
         env:
-          RENOVATE_TOKEN: ${{ github.token }}
+          RENOVATE_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          # Keep managing PRs opened under the previous identity (github-actions[bot]).
+          RENOVATE_IGNORE_PR_AUTHOR: 'true'
           RENOVATE_PLATFORM: github
           RENOVATE_REPOSITORIES: ${{ github.repository }}
           RENOVATE_BINARY_SOURCE: global
@@ -63,6 +78,9 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
+          if [ -n "${APP_SLUG}" ]; then
+            export RENOVATE_USERNAME="${APP_SLUG}[bot]"
+          fi
           if [ "${EVENT_NAME}" = "schedule" ]; then
             export RENOVATE_SCHEDULE='["* 5-9 * * 1"]'
             export RENOVATE_TIMEZONE="Europe/Paris"
@@ -76,7 +94,9 @@ jobs:
             exit 1
           fi
 
+      # Fallback only: app-token pushes start Build through pull_request.
       - name: Trigger CI on Renovate PRs
+        if: steps.app-token.outputs.token == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

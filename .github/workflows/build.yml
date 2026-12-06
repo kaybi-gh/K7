@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [ main, 'renovate/**' ]
+    branches: [ main ]
     paths-ignore:
       - '**.md'
       - branding/**
@@ -19,8 +19,9 @@ on:
       - LICENSE
       - .github/FUNDING.yml
 
-  # pull_request / push from GITHUB_TOKEN (Renovate) do not start workflows.
-  # renovate.yml dispatches this workflow on renovate/* branches instead.
+  # Renovate PRs opened with its GitHub App token run through pull_request.
+  # Without the app, renovate.yml dispatches this workflow on renovate/* branches.
+  # renovate/** is not a push trigger: the PR run already covers those branches.
   # pull_request_target remains as a fallback for Dependabot.
   pull_request_target:
     branches: [ main ]
@@ -54,12 +55,39 @@ jobs:
       github.event_name != 'pull_request_target' ||
       contains(fromJson('["github-actions[bot]","dependabot[bot]"]'), github.event.pull_request.user.login)
     runs-on: ubuntu-latest
+    outputs:
+      client: ${{ steps.changes.outputs.client }}
 
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         name: Checkout code
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      # The MAUI jobs run only when a file the MAUI client compiles has changed.
+      # K7.Shared references Server/Domain, so Domain counts as client code.
+      # Anything uncertain keeps them on: manual run, new branch, API error, 300+ files.
+      - name: Detect client changes
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          pattern='^(src/Clients/|src/Shared/|src/Server/Domain/|tests/Clients\.MAUI\.SmokeTests/|Directory\.[^/]+\.props$|global\.json$|NuGet\.config$|\.config/|\.github/workflows/build\.yml$)'
+          client=true
+          if [ "${EVENT_NAME}" != "workflow_dispatch" ] && [ -n "${BASE}" ]; then
+            if files="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${BASE}...${HEAD}" --jq '.files[].filename')"; then
+              count="$(grep -c . <<< "${files}" || true)"
+              if [ "${count}" -lt 300 ] && ! grep -qE "${pattern}" <<< "${files}"; then
+                client=false
+              fi
+            fi
+          fi
+          echo "client=${client}" >> "${GITHUB_OUTPUT}"
+          echo "MAUI jobs enabled: ${client}"
 
       - name: Setup .NET
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
@@ -111,8 +139,9 @@ jobs:
   maui-smoke:
     needs: build-and-test
     if: |
-      github.event_name != 'pull_request_target' ||
-      contains(fromJson('["github-actions[bot]","dependabot[bot]"]'), github.event.pull_request.user.login)
+      needs.build-and-test.outputs.client == 'true' &&
+      (github.event_name != 'pull_request_target' ||
+      contains(fromJson('["github-actions[bot]","dependabot[bot]"]'), github.event.pull_request.user.login))
     runs-on: windows-latest
 
     steps:
@@ -168,8 +197,9 @@ jobs:
   maui-ios-smoke:
     needs: build-and-test
     if: |
-      github.event_name != 'pull_request_target' ||
-      contains(fromJson('["github-actions[bot]","dependabot[bot]"]'), github.event.pull_request.user.login)
+      needs.build-and-test.outputs.client == 'true' &&
+      (github.event_name != 'pull_request_target' ||
+      contains(fromJson('["github-actions[bot]","dependabot[bot]"]'), github.event.pull_request.user.login))
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -181,6 +211,14 @@ jobs:
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/Directory.Packages.props', '**/Directory.Build.props', '**/*.csproj', 'global.json') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
 
       # Microsoft.Maui 11.0.10 only publishes net11.0-ios27.0 assemblies.
       # The SDK still ships the preview.6 maui-ios manifest (iOS 26.5).

@@ -216,8 +216,8 @@ New behavior should ship with tests in the matching project (unit, bUnit, functi
 | `Domain.UnitTests` / `Application.UnitTests` / `Import.UnitTests` | Unit | `build.yml` (fast) |
 | `Clients.ComponentTests` | bUnit | fast |
 | `Web.SmokeTests` / `Clients.DesignSystem.SmokeTests` | Smoke | fast |
-| `Clients.MAUI.SmokeTests` | MAUI smoke | `build.yml` `maui-smoke` (Windows, after `build-and-test`) |
-| MAUI iOS compile | Sideload-shaped `net11.0-ios` build | `build.yml` `maui-ios-smoke` (macOS, after `build-and-test`) |
+| `Clients.MAUI.SmokeTests` | MAUI smoke | `build.yml` `maui-smoke` (Windows, after `build-and-test`, client changes only) |
+| MAUI iOS compile | Sideload-shaped `net11.0-ios` build | `build.yml` `maui-ios-smoke` (macOS, after `build-and-test`, client changes only) |
 | `Application.FunctionalTests` / `Infrastructure.IntegrationTests` | HTTP + EF | `build.yml` `integration` (after `build-and-test`) |
 | `Tests.Helpers` | Factories, Testcontainers | referenced |
 
@@ -232,7 +232,11 @@ dotnet test K7.CI.slnf
 
 Functional/integration tests need **Docker** (Testcontainers.PostgreSQL + Respawn). Without Docker, unit and bUnit projects still run.
 
-`build.yml` runs `build-and-test` first (restore, vulnerable-package check, Release build of `K7.CI.slnf`, fast tests). `maui-smoke`, `maui-ios-smoke`, integration tests, CodeQL, and `publish-image` start only if that job succeeds. CodeQL still has a weekly schedule (and a manual `workflow_dispatch`) in [`codeql.yml`](../../.github/workflows/codeql.yml).
+`build.yml` runs `build-and-test` first (restore, vulnerable-package check, Release build of `K7.CI.slnf`, fast tests). `maui-smoke`, `maui-ios-smoke`, integration tests, CodeQL, and `publish-image` start only if that job succeeds.
+
+`maui-smoke` and `maui-ios-smoke` are skipped when no changed file can reach the MAUI client. `build-and-test` compares the pushed range (or the PR base and head) and keeps both jobs for `src/Clients/**`, `src/Shared/**`, `src/Server/Domain/**` (`K7.Shared` references Domain), `tests/Clients.MAUI.SmokeTests/**`, `Directory.*.props`, `global.json`, `NuGet.config`, `.config/**` and `build.yml` itself. A change limited to Application, Infrastructure or `Server/Web` cannot change what the MAUI client compiles, so it skips them. Manual runs, new branches, a failed comparison and diffs of 300 files or more always run them. Add a path to the `Detect client changes` step when the client starts to depend on a new folder.
+
+CodeQL on push and PR uses `build-mode: none` (no compilation). The weekly schedule in [`codeql.yml`](../../.github/workflows/codeql.yml) still compiles the solution under the tracer and uploads under the `/language:csharp-traced` category. A manual `workflow_dispatch` uses `build-mode: none`.
 
 If branch protection requires status checks, use the names under the **Build** workflow (`build-and-test`, `maui-smoke`, `maui-ios-smoke`, `Integration tests / integration`, `CodeQL / Analyze (csharp)`, `publish-image`). The old standalone **Integration Tests** and **CodeQL** PR checks no longer run on push/PR.
 
@@ -257,11 +261,19 @@ Renovate groups only packages that must bump together (OpenIddict, OpenTelemetry
 
 Commit messages use `chore(deps): bump <package> to vX.Y.Z`. Renovate always writes **one commit per PR** (it force-pushes that single commit when it rebases). Isolated per-package history therefore comes from ungrouped PRs, not from multiple commits inside a grouped PR.
 
-The job installs the `maui-android` workload on the runner so NuGet restore works for MAUI, including `android-arm` (Fire Stick / 32-bit). It uses the workflow `GITHUB_TOKEN` (no secret required).
+The job installs the `maui-android` workload on the runner so NuGet restore works for MAUI, including `android-arm` (Fire Stick / 32-bit).
 
-Repo **Settings -> Actions -> General** must allow Actions to create pull requests (write permissions). Without this, Renovate pushes branches but cannot open PRs.
+Renovate pushes and opens PRs with a **GitHub App** installation token, so its PRs start **Build** through `pull_request` like any other PR. Setup, once:
 
-GitHub does not start workflows from events created by `GITHUB_TOKEN` (push, `pull_request`, or `pull_request_target`). After Renovate opens or updates PRs, the Renovate job dispatches **Build** on any `renovate/*` head that still has no check runs (integration tests and CodeQL are jobs in that workflow). `workflow_dispatch` and `repository_dispatch` are the exceptions GitHub allows with `GITHUB_TOKEN`.
+1. Create a GitHub App owned by the repository owner. No webhook. Repository permissions: Contents, Issues, Pull requests and Workflows read and write.
+2. Install it on this repository only.
+3. Add the repository **variable** `RENOVATE_APP_CLIENT_ID` (the app's client ID) and the repository **secret** `RENOVATE_APP_PRIVATE_KEY` (a private key generated for the app).
+
+The Workflows permission lets Renovate update files under `.github/workflows`, which `GITHUB_TOKEN` cannot do.
+
+Without the variable, the job falls back to the workflow `GITHUB_TOKEN`. Repo **Settings -> Actions -> General** must then allow Actions to create pull requests. GitHub holds the `pull_request` runs of a `GITHUB_TOKEN` PR until a maintainer approves them, so the fallback dispatches **Build** on any `renovate/*` head that still has no check runs. Those checks are attached to the commit and do not show in the PR check list.
+
+`RENOVATE_IGNORE_PR_AUTHOR` is set so Renovate keeps managing PRs opened under the previous identity. `renovate/**` is not a `push` trigger of `build.yml`: the PR run already covers those branches.
 
 Run **Actions -> Renovate -> Run workflow** once to verify after changing Renovate config.
 
