@@ -71,8 +71,12 @@ public sealed class RecommendationEngine(
         if (orderedMediaIds.Count == 0)
             return [];
 
-        var profile = await tasteProfileService.GetAsync(query.UserId, cancellationToken);
-        var candidateIds = orderedMediaIds.Where(id => !profile.ConsumedMediaIds.Contains(id)).ToList();
+        var candidateIds = orderedMediaIds.ToList();
+        if (!query.IncludePlayed)
+        {
+            var profile = await tasteProfileService.GetAsync(query.UserId, cancellationToken);
+            candidateIds = candidateIds.Where(id => !profile.ConsumedMediaIds.Contains(id)).ToList();
+        }
 
         var allowedIds = new HashSet<Guid>();
         foreach (var chunk in candidateIds.Chunk(QueryChunkSize))

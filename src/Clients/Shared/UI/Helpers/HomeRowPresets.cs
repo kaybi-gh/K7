@@ -17,6 +17,7 @@ public static class HomeRowPresets
     // Same ids as the default home of the server, so a re-added row is the row it replaces.
     private static readonly Guid _continueWatchingId = new("00000000-0000-0000-0000-000000000001");
     private static readonly Guid _recommendedId = new("00000000-0000-0000-0000-000000000002");
+    private static readonly Guid _popularOnServerId = new("00000000-0000-0000-0000-000000000005");
 
     /// <summary>A ready-made row, and whether the home already has it (it is then shown but cannot be added twice).</summary>
     public sealed record Preset(HomeRowEditModel Row, bool OnHome);
@@ -50,6 +51,13 @@ public static class HomeRowPresets
                 Id = _recommendedId,
                 Title = HomeLayoutRowTitles.RecommendedForYou,
                 OrderBy = MediaOrderingOption.RecommendedForYou,
+                PageSize = DefaultPageSize
+            },
+            new()
+            {
+                Id = _popularOnServerId,
+                Title = HomeLayoutRowTitles.PopularOnServer,
+                OrderBy = MediaOrderingOption.PopularOnServer,
                 PageSize = DefaultPageSize
             }
         };

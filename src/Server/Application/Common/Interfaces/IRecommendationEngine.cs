@@ -8,7 +8,11 @@ public sealed record RecommendationQuery(
     Guid[]? LibraryIds,
     HashSet<MediaType>? MediaTypes,
     int PageNumber,
-    int PageSize);
+    int PageSize)
+{
+    /// <summary>Keeps the titles the user already played. Off for recommendations.</summary>
+    public bool IncludePlayed { get; init; }
+}
 
 public interface IRecommendationEngine
 {
@@ -21,8 +25,8 @@ public interface IRecommendationEngine
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Keeps, in the same order, the candidates the user may see and has not played, and returns
-    /// one page of them.
+    /// Keeps, in the same order, the candidates the user may see and, unless the query says
+    /// otherwise, has not played, and returns one page of them.
     /// </summary>
     Task<IReadOnlyList<Guid>> FilterAsync(
         IReadOnlyList<Guid> orderedMediaIds,

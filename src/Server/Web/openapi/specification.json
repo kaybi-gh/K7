@@ -15962,6 +15962,9 @@
           },
           "view": {
             "$ref": "#/components/schemas/FederationContentVisibilityDto"
+          },
+          "contributeToServerActivity": {
+            "type": "boolean"
           }
         }
       },

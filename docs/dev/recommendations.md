@@ -20,6 +20,7 @@ Everything is counted on the movie, the serie or the album. An episode counts fo
 |---|---|
 | `ProviderRecommendationSource` (`provider`) | Titles the metadata provider lists as recommendations of the seeds, when they are in the catalog |
 | `TasteProfileRecommendationSource` (`taste`) | Any title of the catalog that matches the taste profile |
+| `ServerActivityRecommendationSource` (`server`) | Movies and series finished by the users who finished the same titles as the user |
 
 To add a source, implement `IRecommendationSource` and register it as `IRecommendationSource` in `DependencyInjection.cs`. A source that depends on something optional (an account, an external service) returns an empty list when it is not configured. A source that throws is logged and skipped: it never empties the row.
 
@@ -57,6 +58,16 @@ Each title spreads its signal on its genres, studios, networks, decade, artist a
 A title scores the sum of the affinities it matches. A genre match is weighted by how rare the genre is in the catalog, so a genre carried by most titles weighs little. People and artists weigh more than a genre. Disliked genres subtract.
 
 The "Because you like" row uses the genre with the highest `affinity x rarity`, when at least three titles support it.
+
+## Server activity
+
+`ServerActivityRecommendationSource` reads what the other users played, and only lets counts out:
+
+- A title is proposed, or listed in "Popular on this server", only when at least two users played it (`ServerActivityPrivacy.MinSupportingUsers`). With one, a row could reveal what a single other person watched.
+- A user can opt out in Settings -> Social (`FederationPrivacySettingsDto.ContributeToServerActivity`, on by default). Their plays are then ignored for everyone else; their own recommendations keep working.
+- Similar users are the ones who finished the seeds of the current user, weighted by how many seeds they share. At most 50 are used.
+
+"Popular on this server" ranks movies, series and albums by the number of users who played one to the end in the last 30 days. Several episodes or tracks played by one user count once. It keeps the titles the user already played (`RecommendationQuery.IncludePlayed`).
 
 ## Tests
 

@@ -7,6 +7,12 @@ public sealed record FederationPrivacySettingsDto
 {
     public FederationContentVisibilityDto Share { get; set; } = new();
     public FederationContentVisibilityDto View { get; set; } = new();
+
+    /// <summary>
+    /// Whether what this user plays counts, anonymously, in what the other users of the server
+    /// are shown: "Popular on this server" and the recommendations drawn from server activity.
+    /// </summary>
+    public bool ContributeToServerActivity { get; set; } = true;
 }
 
 public sealed record FederationContentVisibilityDto

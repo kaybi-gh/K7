@@ -50,4 +50,16 @@ public interface IHomeRecommendationService
         int pageNumber,
         int pageSize,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the titles the most users of the server played to the end lately, most played
+    /// first. Titles the user already played are kept: the row shows what the server watches.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> GetPopularOnServerMediaIdsAsync(
+        Guid userId,
+        Guid[]? libraryIds,
+        HashSet<MediaType>? mediaTypes,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default);
 }

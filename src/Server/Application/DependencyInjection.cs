@@ -167,6 +167,9 @@ public static class DependencyInjection
         services.AddScoped<TasteProfileRecommendationSource>();
         services.AddScoped<IRecommendationSource>(sp => sp.GetRequiredService<ProviderRecommendationSource>());
         services.AddScoped<IRecommendationSource>(sp => sp.GetRequiredService<TasteProfileRecommendationSource>());
+        services.AddScoped<ServerActivityPrivacy>();
+        services.AddScoped<ServerActivityRecommendationSource>();
+        services.AddScoped<IRecommendationSource>(sp => sp.GetRequiredService<ServerActivityRecommendationSource>());
         services.AddScoped<IRecommendationEngine, RecommendationEngine>();
         services.AddScoped<IOpenSubsonicService, OpenSubsonicService>();
 

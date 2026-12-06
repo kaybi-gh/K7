@@ -1,3 +1,4 @@
+using System.Text.Json;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Recommendations.Services;
@@ -7,9 +8,13 @@ using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Entities.Metadatas;
 using K7.Server.Domain.Entities.Metadatas.PersonRoles;
 using K7.Server.Domain.Entities.Ratings;
+using K7.Server.Domain.Entities.Settings;
 using K7.Server.Domain.Entities.Users;
 using K7.Server.Domain.Enums;
+using K7.Server.Domain.Settings;
 using K7.Server.Infrastructure.Database.Context.Data;
+using K7.Shared.Dtos.Federation.Social;
+using K7.Shared.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -52,17 +57,20 @@ internal sealed class RecommendationTestBed : IDisposable
         Context.SaveChanges();
 
         var accessFilter = new MediaAccessFilter(Context);
+        var cache = new BoundedMemoryCache();
         SeedProvider = new RecommendationSeedProvider(Context);
-        TasteProfileService = new TasteProfileService(Context, new BoundedMemoryCache());
+        TasteProfileService = new TasteProfileService(Context, cache);
+        ServerActivitySource = new ServerActivityRecommendationSource(Context, SeedProvider, new ServerActivityPrivacy(Context, cache));
         ProviderSource = new ProviderRecommendationSource(Context, SeedProvider);
         TasteSource = new TasteProfileRecommendationSource(Context, TasteProfileService);
         Engine = new RecommendationEngine(
             Context,
-            [ProviderSource, TasteSource, .. extraSources],
+            [ProviderSource, TasteSource, ServerActivitySource, .. extraSources],
             TasteProfileService,
             accessFilter,
             NullLogger<RecommendationEngine>.Instance);
-        HomeService = new HomeRecommendationService(Context, Engine, SeedProvider, ProviderSource, TasteSource, Substitute.For<IUser>());
+        HomeService = new HomeRecommendationService(
+            Context, Engine, SeedProvider, ProviderSource, TasteSource, ServerActivitySource, Substitute.For<IUser>());
     }
 
     public ApplicationDbContext Context { get; }
@@ -72,6 +80,7 @@ internal sealed class RecommendationTestBed : IDisposable
     public TasteProfileService TasteProfileService { get; }
     public ProviderRecommendationSource ProviderSource { get; }
     public TasteProfileRecommendationSource TasteSource { get; }
+    public ServerActivityRecommendationSource ServerActivitySource { get; }
     public RecommendationEngine Engine { get; }
     public HomeRecommendationService HomeService { get; }
 
@@ -181,12 +190,33 @@ internal sealed class RecommendationTestBed : IDisposable
 
     public Guid TagId(MetadataTagKind kind, string name) => _tags[$"{kind}:{name}"].Id;
 
+    /// <summary>Adds another user of the server, optionally opted out of server activity.</summary>
+    public Guid AddOtherUser(bool contributesToServerActivity = true)
+    {
+        var id = Guid.NewGuid();
+        Context.Users.Add(new User { Id = id, IdentityUserId = $"ident-{id}", DisplayName = $"user-{id}" });
+        if (!contributesToServerActivity)
+        {
+            Context.UserSettings.Add(new UserSetting
+            {
+                Id = Guid.NewGuid(),
+                UserId = id,
+                Key = UserSettingKeys.FederationPrivacy.Name,
+                Value = JsonSerializer.Serialize(
+                    new FederationPrivacySettingsDto { ContributeToServerActivity = false },
+                    K7JsonSerializerOptions.CreateDefault())
+            });
+        }
+
+        return id;
+    }
+
     /// <summary>Marks a movie, an episode or a track as played to the end.</summary>
-    public void AddCompletedState(Guid mediaId, int playCount = 1, int skipCount = 0, DateTime? lastInteractedAt = null) =>
+    public void AddCompletedState(Guid mediaId, int playCount = 1, int skipCount = 0, DateTime? lastInteractedAt = null, Guid? userId = null) =>
         Context.UserMediaStates.Add(new UserMediaState
         {
             Id = Guid.NewGuid(),
-            UserId = UserId,
+            UserId = userId ?? UserId,
             MediaId = mediaId,
             IsCompleted = playCount > 0,
             PlayCount = playCount,
@@ -194,11 +224,11 @@ internal sealed class RecommendationTestBed : IDisposable
             LastInteractedAt = lastInteractedAt ?? DateTime.UtcNow
         });
 
-    public void AddCompletedSession(Guid mediaId, DateTime completedAt) =>
+    public void AddCompletedSession(Guid mediaId, DateTime completedAt, Guid? userId = null) =>
         Context.MediaPlaybackSessions.Add(new MediaPlaybackSession
         {
             Id = Guid.NewGuid(),
-            UserId = UserId,
+            UserId = userId ?? UserId,
             MediaId = mediaId,
             SessionId = Guid.NewGuid(),
             ReferenceId = Guid.NewGuid(),

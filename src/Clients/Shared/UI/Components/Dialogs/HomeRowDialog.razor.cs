@@ -37,7 +37,8 @@ public partial class HomeRowDialog
         MediaOrderingOption.PopularityDesc,
         MediaOrderingOption.LocalRatingDesc,
         MediaOrderingOption.PlayCountDesc,
-        MediaOrderingOption.RecommendedForYou
+        MediaOrderingOption.RecommendedForYou,
+        MediaOrderingOption.PopularOnServer
     ];
 
     private static readonly int[] _autoAdvanceOptions = [0, 5, 8, 12, 20];
@@ -253,6 +254,7 @@ public partial class HomeRowDialog
         MediaOrderingOption.RecommendedForYou => L["OrderRecommendedForYou"],
         MediaOrderingOption.BecauseYouWatched => L["OrderBecauseYouWatched"],
         MediaOrderingOption.BecauseYouLike => L["OrderBecauseYouLike"],
+        MediaOrderingOption.PopularOnServer => L["OrderPopularOnServer"],
         _ => option.ToString()
     };
 

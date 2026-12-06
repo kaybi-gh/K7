@@ -4,6 +4,7 @@ public static class HomeLayoutRowTitles
 {
     public const string ContinueWatching = "ContinueWatching";
     public const string RecommendedForYou = "RecommendedForYou";
+    public const string PopularOnServer = "PopularOnServer";
     public const string NewlyAddedInPrefix = "NewlyAddedIn|";
     public const string BecauseYouWatchedPrefix = "BecauseYouWatched|";
     public const string BecauseYouLikePrefix = "BecauseYouLike|";

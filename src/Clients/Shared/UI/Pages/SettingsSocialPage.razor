@@ -27,6 +27,11 @@ else
                               @bind-Value="_reviewPreferences.BlurReviewsForUnwatchedMedia" />
                 </K7SettingRow>
 
+                <K7SettingRow Label="@L["ContributeToServerActivity"]" Hint="@L["ContributeToServerActivityHint"]">
+                    <K7Switch AriaLabel="@L["ContributeToServerActivity"]"
+                              @bind-Value="_privacy.ContributeToServerActivity" />
+                </K7SettingRow>
+
                 @* One line per kind of content, one column per direction. *@
                 <div class="social-matrix" role="table" aria-label="@L["Title"]">
                     <div class="social-matrix__head" role="row">
