@@ -19,6 +19,7 @@ public partial class Serie : IAsyncDisposable
 {
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
+    [Inject] private ThemeService ThemeService { get; set; } = default!;
     [Inject] private MediaCacheStore CacheStore { get; set; } = default!;
     [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
     [Inject] private IUserAdminService UserAdminService { get; set; } = default!;
@@ -35,6 +36,8 @@ public partial class Serie : IAsyncDisposable
     private string? _logoUrl;
     private List<LiteSerieSeasonDto> _seasons = [];
     private List<MediaCardViewModel> _similarMedia = [];
+    private List<MediaCardViewModel> _samePersonMedia = [];
+    private string? _samePersonName;
     private bool _loading = true;
     private bool _canTrackProgress;
     private bool _canExclude;
@@ -135,7 +138,7 @@ public partial class Serie : IAsyncDisposable
     }
 
     private bool HasTvBelowContent =>
-        (_serie?.PersonRoles?.Count ?? 0) > 0 || _similarMedia.Count > 0;
+        (_serie?.PersonRoles?.Count ?? 0) > 0 || _similarMedia.Count > 0 || _samePersonMedia.Count > 0;
 
     private bool HasBelowContent =>
         _seasons.Count > 0 || HasTvBelowContent;
@@ -591,26 +594,46 @@ public partial class Serie : IAsyncDisposable
             LibraryGroupBrowseNavigationHelper.BuildBrowseUrl(_libraryGroupId.Value, genre: genre));
     }
 
+    private string SamePersonTitle => string.Format(L["MoreFromPerson"], _samePersonName);
+
     private async Task LoadSimilarMediaAsync()
     {
         if (_serie is null) return;
 
+        // Each row can be turned off in the media page settings: a hidden row is not asked for.
+        var skin = ThemeService.Settings.PageSkin(MediaPageKind.Series);
+        if (skin.HideSimilar && skin.HideSamePerson)
+        {
+            _similarMedia = [];
+            _samePersonMedia = [];
+            return;
+        }
+
         try
         {
-            var similar = await k7ServerService.GetSimilarMediaAsync(_serie.Id);
-            _similarMedia = [];
-            var seenIds = new HashSet<string>();
-            foreach (var media in similar)
-            {
-                if (media.ToCardViewModel(apiClient, FormatSeasonNumber) is { } vm && seenIds.Add(vm.Id))
-                    _similarMedia.Add(vm);
-            }
+            var suggestions = await k7ServerService.GetMediaSuggestionsAsync(_serie.Id, !skin.HideSimilar, !skin.HideSamePerson);
+            _similarMedia = ToSuggestionCards(suggestions.Similar);
+            _samePersonMedia = ToSuggestionCards(suggestions.SamePerson?.Items ?? []);
+            _samePersonName = suggestions.SamePerson?.PersonName;
             await InvokeAsync(StateHasChanged);
         }
         catch
         {
-            // Non-critical - silently ignore if similar media fails
+            // Non-critical - silently ignore if the suggestions fail
         }
+    }
+
+    private List<MediaCardViewModel> ToSuggestionCards(IEnumerable<LiteMediaDto> medias)
+    {
+        var cards = new List<MediaCardViewModel>();
+        var seenIds = new HashSet<string>();
+        foreach (var media in medias)
+        {
+            if (media.ToCardViewModel(apiClient, FormatSeasonNumber) is { } vm && seenIds.Add(vm.Id))
+                cards.Add(vm);
+        }
+
+        return cards;
     }
 
     private async Task MarkSerieWatchedAsync()
@@ -676,7 +699,10 @@ public partial class Serie : IAsyncDisposable
     private async Task ExcludeSimilarForSelf(MediaCardViewModel item)
     {
         if (await MediaCardExcludeActions.ExcludeForSelfAsync(item, UserAdminService, Snackbar, S))
+        {
             _similarMedia.RemoveAll(m => m.Id == item.Id || m.ParentId == item.Id);
+            _samePersonMedia.RemoveAll(m => m.Id == item.Id || m.ParentId == item.Id);
+        }
     }
 
     private Task ExcludeSimilarForOthers(MediaCardViewModel item) =>

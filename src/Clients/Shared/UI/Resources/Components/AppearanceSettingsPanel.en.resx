@@ -84,6 +84,10 @@
   <data name="MediaPageLists_Grid" xml:space="preserve"><value>Grid</value></data>
   <data name="MediaPageGridMore" xml:space="preserve"><value>Limit grids to two lines</value></data>
   <data name="MediaPageGridMoreHint" xml:space="preserve"><value>A "Show more" button shows the rest. Handy when the cast is long.</value></data>
+  <data name="MediaPageSimilar" xml:space="preserve"><value>"You might also like" row</value></data>
+  <data name="MediaPageSimilarHint" xml:space="preserve"><value>On movie and series pages: the closest titles of the catalog.</value></data>
+  <data name="MediaPageSamePerson" xml:space="preserve"><value>"More from" row</value></data>
+  <data name="MediaPageSamePersonHint" xml:space="preserve"><value>The other titles of the director of a movie or the creator of a series, when the catalog has at least two.</value></data>
   <data name="AudioBackground" xml:space="preserve"><value>Background</value></data>
   <data name="AudioBackground_Blur" xml:space="preserve"><value>Blurred cover</value></data>
   <data name="AudioBackground_Gradient" xml:space="preserve"><value>Gradient</value></data>

@@ -176,6 +176,9 @@ internal sealed class RecommendationTestBed : IDisposable
         return id;
     }
 
+    public void AddActor(Guid mediaId, Guid personId, int order) =>
+        Context.PersonRoles.Add(new Actor { Id = Guid.NewGuid(), MediaId = mediaId, PersonId = personId, Order = order, CharacterName = "Character" });
+
     public void AddDirector(Guid mediaId, Guid personId) =>
         Context.PersonRoles.Add(new CrewMember { Id = Guid.NewGuid(), MediaId = mediaId, PersonId = personId, Department = "Directing", Job = "Director" });
 

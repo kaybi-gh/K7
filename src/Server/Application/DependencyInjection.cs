@@ -172,6 +172,7 @@ public static class DependencyInjection
         services.AddScoped<IRecommendationSource>(sp => sp.GetRequiredService<ServerActivityRecommendationSource>());
         services.AddScoped<IRecommendationSource, TraktRecommendationSource>();
         services.AddScoped<ExternalTrendingService>();
+        services.AddScoped<MediaSimilarityService>();
         services.AddScoped<IRecommendationEngine, RecommendationEngine>();
         services.AddScoped<IOpenSubsonicService, OpenSubsonicService>();
 

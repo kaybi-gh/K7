@@ -114,6 +114,19 @@ else
                               ValueChanged="@(v => ChangePage(p => p.GridMore = v))" />
                 </K7SettingRow>
             }
+            @if (_pageKind is null or MediaPageKind.Movie or MediaPageKind.Series)
+            {
+                <K7SettingRow Label="@L["MediaPageSimilar"]" Hint="@L["MediaPageSimilarHint"]">
+                    <K7Switch AriaLabel="@L["MediaPageSimilar"]"
+                              Value="!CurrentPage.HideSimilar"
+                              ValueChanged="@(v => ChangePage(p => p.HideSimilar = !v))" />
+                </K7SettingRow>
+                <K7SettingRow Label="@L["MediaPageSamePerson"]" Hint="@L["MediaPageSamePersonHint"]">
+                    <K7Switch AriaLabel="@L["MediaPageSamePerson"]"
+                              Value="!CurrentPage.HideSamePerson"
+                              ValueChanged="@(v => ChangePage(p => p.HideSamePerson = !v))" />
+                </K7SettingRow>
+            }
             }
     }
     else if (Section == AppearancePanelSection.AudioPlayer)

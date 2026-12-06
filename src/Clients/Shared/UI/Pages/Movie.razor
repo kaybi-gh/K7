@@ -256,6 +256,28 @@ else
                 }
             </Carousel>
         }
+
+        @if (_samePersonMedia.Count > 0)
+        {
+<Carousel Title="@SamePersonTitle">
+                @foreach (var media in _samePersonMedia)
+                {
+                    <CarouselItem @key="media.Id">
+                        <MediaCard Model="media"
+                                   Href="@GetSimilarMediaHref(media)"
+                                   OverlayEnabled="true"
+                                   ProgressEnabled="CanResumePlayback"
+                                   WatchedStatusEnabled="CanResumePlayback"
+                                   FooterVisible="true"
+                                   ExcludeMenuEnabled="_canExclude"
+                                   WatchStateMenuEnabled="_canSetWatchState"
+                                   IsAdmin="_isAdmin"
+                                   OnExcludeForSelf="() => ExcludeSimilarForSelf(media)"
+                                   OnExcludeForOthers="() => ExcludeSimilarForOthers(media)" />
+                    </CarouselItem>
+                }
+            </Carousel>
+        }
 </MediaSections>
         </div>
         </MediaPageContent>

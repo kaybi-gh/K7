@@ -230,7 +230,7 @@ else if (_serie is not null)
         }
         </div>
 
-        @if (!_isTv && (_seasons.Count > 0 || (_serie.PersonRoles?.Count ?? 0) > 0 || _similarMedia.Count > 0))
+        @if (!_isTv && (_seasons.Count > 0 || (_serie.PersonRoles?.Count ?? 0) > 0 || _similarMedia.Count > 0 || _samePersonMedia.Count > 0))
         {
             <MediaPageContent Tinted="@(_dominantColor is not null)" DominantColor="@_dominantColor">
             <div class="serie-page-sections" data-tv-scroll-zone="below">
@@ -303,6 +303,28 @@ else if (_serie is not null)
                         }
                     </Carousel>
                 }
+
+                @if (_samePersonMedia.Count > 0)
+                {
+<Carousel Title="@SamePersonTitle">
+                        @foreach (var media in _samePersonMedia)
+                        {
+                            <CarouselItem @key="media.Id">
+                                <MediaCard Model="media"
+                                           Href="@GetSimilarMediaHref(media)"
+                                           OverlayEnabled="true"
+                                           ProgressEnabled="_canTrackProgress"
+                                           WatchedStatusEnabled="_canTrackProgress"
+                                           FooterVisible="true"
+                                           ExcludeMenuEnabled="_canExclude"
+                                           WatchStateMenuEnabled="_canSetWatchState"
+                                           IsAdmin="_isAdmin"
+                                           OnExcludeForSelf="() => ExcludeSimilarForSelf(media)"
+                                           OnExcludeForOthers="() => ExcludeSimilarForOthers(media)" />
+                            </CarouselItem>
+                        }
+                    </Carousel>
+                }
 </MediaSections>
             </div>
             </MediaPageContent>
@@ -334,6 +356,28 @@ else if (_serie is not null)
                 {
                     <Carousel Title="@L["SimilarMedia"]">
                         @foreach (var media in _similarMedia)
+                        {
+                            <CarouselItem @key="media.Id">
+                                <MediaCard Model="media"
+                                           Href="@GetSimilarMediaHref(media)"
+                                           OverlayEnabled="true"
+                                           ProgressEnabled="_canTrackProgress"
+                                           WatchedStatusEnabled="_canTrackProgress"
+                                           FooterVisible="true"
+                                           ExcludeMenuEnabled="_canExclude"
+                                           WatchStateMenuEnabled="_canSetWatchState"
+                                           IsAdmin="_isAdmin"
+                                           OnExcludeForSelf="() => ExcludeSimilarForSelf(media)"
+                                           OnExcludeForOthers="() => ExcludeSimilarForOthers(media)" />
+                            </CarouselItem>
+                        }
+                    </Carousel>
+                }
+
+                @if (_samePersonMedia.Count > 0)
+                {
+                    <Carousel Title="@SamePersonTitle">
+                        @foreach (var media in _samePersonMedia)
                         {
                             <CarouselItem @key="media.Id">
                                 <MediaCard Model="media"

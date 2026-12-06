@@ -642,6 +642,8 @@ public sealed class MockMediaService : IMediaService
     public Task DetectMediaSegmentsAsync(Guid seasonId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public string? GetMediaThemeSongUrl(Guid mediaId) => null;
     public Task<List<LiteMediaDto>> GetSimilarMediaAsync(Guid mediaId, CancellationToken cancellationToken = default) => Task.FromResult(new List<LiteMediaDto>());
+
+    public Task<MediaSuggestionsDto> GetMediaSuggestionsAsync(Guid mediaId, bool similar = true, bool samePerson = true, CancellationToken cancellationToken = default) => Task.FromResult(new MediaSuggestionsDto());
     public Task<IReadOnlyList<LiteMusicTrackDto>> GetArtistTopTracksAsync(Guid artistId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<LiteMusicTrackDto>>([]);
     public Task<IReadOnlyList<LiteMusicArtistDto>> GetSimilarMusicArtistsAsync(Guid artistId, int count = 12, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<LiteMusicArtistDto>>([]);
     public Task<IReadOnlyList<PlayedMusicTrackDto>> GetTopMusicTracksAsync(Guid[]? libraryIds = null, int count = 20, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<PlayedMusicTrackDto>>([]);

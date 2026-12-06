@@ -29,6 +29,7 @@
   <data name="EditMetadata" xml:space="preserve"><value>Edit metadata</value></data>
   <data name="Overview" xml:space="preserve"><value>Overview</value></data>
   <data name="SimilarMedia" xml:space="preserve"><value>You might also like</value></data>
+  <data name="MoreFromPerson" xml:space="preserve"><value>More from {0}</value></data>
   <data name="Trailer" xml:space="preserve"><value>Trailer</value></data>
   <data name="MarkSerieWatched" xml:space="preserve"><value>Mark series as watched</value></data>
   <data name="MarkSerieUnwatched" xml:space="preserve"><value>Mark series as unwatched</value></data>

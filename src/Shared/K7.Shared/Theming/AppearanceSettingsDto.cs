@@ -44,6 +44,12 @@ public sealed record AppearanceSettingsDto
     /// <summary>Limits a grid to its first lines, with a "show more" button for the rest.</summary>
     public bool MediaPageGridMore { get; set; }
 
+    /// <summary>Hides the "Similar titles" row of movie and serie pages. Shown by default.</summary>
+    public bool MediaPageHideSimilar { get; set; }
+
+    /// <summary>Hides the "From the same director" row of movie and serie pages. Shown by default.</summary>
+    public bool MediaPageHideSamePerson { get; set; }
+
     /// <summary>
     /// Kinds of media pages with settings of their own (series that show their seasons at
     /// once, movies that keep a full-page hero). A kind that is not here follows the
@@ -118,6 +124,8 @@ public sealed record AppearanceSettingsDto
         && !MediaPagePoster
         && MediaPageLists == MediaListStyle.Carousel
         && !MediaPageGridMore
+        && !MediaPageHideSimilar
+        && !MediaPageHideSamePerson
         && MediaPageOverrides.Count == 0
         && SeasonPage == SeasonPageLayout.Auto;
 
@@ -146,6 +154,8 @@ public sealed record AppearanceSettingsDto
         MediaPagePoster = false;
         MediaPageLists = MediaListStyle.Carousel;
         MediaPageGridMore = false;
+        MediaPageHideSimilar = false;
+        MediaPageHideSamePerson = false;
         MediaPageOverrides.Clear();
         SeasonPage = SeasonPageLayout.Auto;
     }
@@ -161,7 +171,9 @@ public sealed record AppearanceSettingsDto
         HeroSize = MediaPageHeroSize,
         Poster = MediaPagePoster,
         Lists = MediaPageLists,
-        GridMore = MediaPageGridMore
+        GridMore = MediaPageGridMore,
+        HideSimilar = MediaPageHideSimilar,
+        HideSamePerson = MediaPageHideSamePerson
     };
 
     public void SetSharedPageSkin(MediaPageSkinDto skin)
@@ -171,6 +183,8 @@ public sealed record AppearanceSettingsDto
         MediaPagePoster = skin.Poster;
         MediaPageLists = skin.Lists;
         MediaPageGridMore = skin.GridMore;
+        MediaPageHideSimilar = skin.HideSimilar;
+        MediaPageHideSamePerson = skin.HideSamePerson;
     }
 
     public void CopyMediaPagesFrom(AppearanceSettingsDto other)
@@ -180,6 +194,8 @@ public sealed record AppearanceSettingsDto
         MediaPagePoster = other.MediaPagePoster;
         MediaPageLists = other.MediaPageLists;
         MediaPageGridMore = other.MediaPageGridMore;
+        MediaPageHideSimilar = other.MediaPageHideSimilar;
+        MediaPageHideSamePerson = other.MediaPageHideSamePerson;
         MediaPageOverrides = other.MediaPageOverrides.ToDictionary(p => p.Key, p => p.Value with { });
         SeasonPage = other.SeasonPage;
     }

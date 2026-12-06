@@ -13,4 +13,10 @@ public sealed record MediaPageSkinDto
     public bool Poster { get; set; }
     public MediaListStyle Lists { get; set; }
     public bool GridMore { get; set; }
+
+    /// <summary>Hides the "Similar titles" row. Only movie and serie pages have one.</summary>
+    public bool HideSimilar { get; set; }
+
+    /// <summary>Hides the "From the same director" row. Only movie and serie pages have one.</summary>
+    public bool HideSamePerson { get; set; }
 }

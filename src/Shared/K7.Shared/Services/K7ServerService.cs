@@ -1763,6 +1763,13 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         return result ?? [];
     }
 
+    public async Task<MediaSuggestionsDto> GetMediaSuggestionsAsync(Guid mediaId, bool similar = true, bool samePerson = true, CancellationToken cancellationToken = default)
+    {
+        var url = $"api/medias/{mediaId}/suggestions?similar={(similar ? "true" : "false")}&samePerson={(samePerson ? "true" : "false")}";
+        var result = await HttpClient.GetFromJsonAsync<MediaSuggestionsDto>(url, _serializerOptions, cancellationToken);
+        return result ?? new MediaSuggestionsDto();
+    }
+
     public async Task<IReadOnlyList<LiteMusicTrackDto>> GetArtistTopTracksAsync(Guid artistId, CancellationToken cancellationToken = default)
     {
         var result = await HttpClient.GetFromJsonAsync<List<LiteMusicTrackDto>>($"api/medias/{artistId}/top-tracks", _serializerOptions, cancellationToken);

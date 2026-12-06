@@ -84,6 +84,10 @@
   <data name="MediaPageLists_Grid" xml:space="preserve"><value>Grille</value></data>
   <data name="MediaPageGridMore" xml:space="preserve"><value>Limiter les grilles à deux lignes</value></data>
   <data name="MediaPageGridMoreHint" xml:space="preserve"><value>Un bouton « Voir plus » affiche la suite. Utile quand la distribution est longue.</value></data>
+  <data name="MediaPageSimilar" xml:space="preserve"><value>Ligne « Vous aimerez aussi »</value></data>
+  <data name="MediaPageSimilarHint" xml:space="preserve"><value>Sur les pages des films et des séries : les titres du catalogue les plus proches.</value></data>
+  <data name="MediaPageSamePerson" xml:space="preserve"><value>Ligne « Aussi de »</value></data>
+  <data name="MediaPageSamePersonHint" xml:space="preserve"><value>Les autres titres du réalisateur d'un film ou du créateur d'une série, quand le catalogue en compte au moins deux.</value></data>
   <data name="AudioBackground" xml:space="preserve"><value>Fond</value></data>
   <data name="AudioBackground_Blur" xml:space="preserve"><value>Pochette floue</value></data>
   <data name="AudioBackground_Gradient" xml:space="preserve"><value>Dégradé</value></data>
