@@ -13,6 +13,9 @@ public interface IPublicShareService
     /// <summary>Null when the link does not exist (or shares are turned off).</summary>
     Task<OpenShareResultDto?> OpenAsync(string token, string? password, CancellationToken cancellationToken = default);
 
+    /// <summary>Null when the retrospective link does not exist, is closed, or links are turned off.</summary>
+    Task<RetrospectiveDto?> OpenRetrospectiveAsync(string token, CancellationToken cancellationToken = default);
+
     /// <summary>Null when the visitor has no valid session for this share anymore.</summary>
     Task<OpenShareResultDto?> GetSessionAsync(Guid shareId, CancellationToken cancellationToken = default);
 

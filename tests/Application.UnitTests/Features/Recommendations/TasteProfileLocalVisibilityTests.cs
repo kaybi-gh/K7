@@ -1,6 +1,7 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Federation.Services;
+using K7.Server.Application.Features.Retrospectives.Services;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Federation.Social;
 
@@ -49,7 +50,8 @@ public class TasteProfileLocalVisibilityTests
             Substitute.For<IFederationSocialConsumerService>(),
             Substitute.For<IIdentityService>(),
             new MediaAccessFilter(_bed.Context),
-            _bed.TasteProfileService);
+            _bed.TasteProfileService,
+            Substitute.For<ISharedRetrospectiveProvider>());
     }
 
     [TearDown]

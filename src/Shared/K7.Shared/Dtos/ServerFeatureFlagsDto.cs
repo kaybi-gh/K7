@@ -19,6 +19,19 @@ public sealed record ServerFeatureFlagsDto
     /// </summary>
     public bool PublicSharesEnabled { get; init; }
 
+    /// <summary>
+    /// Retrospectives: the yearly story of what a user played. Off by default. While off,
+    /// nobody opens one, shared ones included.
+    /// </summary>
+    public bool RetrospectivesEnabled { get; init; }
+
+    /// <summary>
+    /// Public retrospective links (anonymous access to the retrospective of one user). Off by
+    /// default, and without effect while <see cref="RetrospectivesEnabled"/> is off: turning it
+    /// off closes every link at once.
+    /// </summary>
+    public bool RetrospectivePublicLinksEnabled { get; init; }
+
     /// <summary>Preview image of a pasted link: the artwork of the media, or the server card when off.</summary>
     public bool LinkPreviewShowsArtwork { get; init; } = true;
 

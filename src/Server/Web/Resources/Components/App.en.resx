@@ -27,4 +27,6 @@
   <data name="MediaType_MusicAlbum" xml:space="preserve"><value>Album</value></data>
   <data name="MediaType_MusicTrack" xml:space="preserve"><value>Track</value></data>
   <data name="MediaType_MusicArtist" xml:space="preserve"><value>Artist</value></data>
+  <data name="RetrospectiveTitle" xml:space="preserve"><value>{0} retrospective</value></data>
+  <data name="RetrospectiveTitleOwner" xml:space="preserve"><value>{1}&apos;s {0} retrospective</value></data>
 </root>

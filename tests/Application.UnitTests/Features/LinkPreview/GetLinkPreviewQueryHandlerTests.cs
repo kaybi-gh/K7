@@ -37,7 +37,9 @@ public class GetLinkPreviewQueryHandlerTests
         _handler = new GetLinkPreviewQueryHandler(
             _context,
             Substitute.For<IMediaShareManager>(),
-            _serverSettings);
+            _serverSettings,
+            Substitute.For<K7.Server.Application.Features.Retrospectives.Services.IRetrospectivePolicy>(),
+            TimeProvider.System);
     }
 
     [TearDown]

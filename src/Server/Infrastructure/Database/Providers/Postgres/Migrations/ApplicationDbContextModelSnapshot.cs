@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205225841_AddExternalSubtitleTracks";
+    public override string LastMigrationId => "20261206151952_AddRetrospectiveLinks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2076,6 +2076,65 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("ContentRestrictionProfiles");
+            });
+
+        modelBuilder.Entity("K7.Server.Domain.Entities.Retrospectives.RetrospectiveLink", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("AccessCount")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("Created")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatedBy")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("LastAccessedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("LastModified")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifiedBy")
+                    .HasColumnType("text");
+
+                b.Property<DateOnly>("PeriodFrom")
+                    .HasColumnType("date");
+
+                b.Property<DateOnly>("PeriodTo")
+                    .HasColumnType("date");
+
+                b.Property<DateTimeOffset?>("RevokedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("TimeZoneId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.HasIndex("UserId");
+
+                b.ToTable("RetrospectiveLinks");
             });
 
         modelBuilder.Entity("K7.Server.Domain.Entities.Reviews.MediaReview", b =>
@@ -4912,6 +4971,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Media");
+            });
+
+        modelBuilder.Entity("K7.Server.Domain.Entities.Retrospectives.RetrospectiveLink", b =>
+            {
+                b.HasOne("K7.Server.Domain.Entities.Users.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("K7.Server.Domain.Entities.Reviews.MediaReview", b =>

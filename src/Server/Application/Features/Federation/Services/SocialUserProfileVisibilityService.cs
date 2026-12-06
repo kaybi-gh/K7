@@ -95,6 +95,7 @@ public class SocialUserProfileVisibilityService(
             Reviews = await IsLocalSectionVisibleAsync(isSelf, viewerUserId, ownerUserId, ownerPrivacy, viewerPrivacy, FederationContentType.Reviews, cancellationToken),
             PlaybackHistory = await IsLocalSectionVisibleAsync(isSelf, viewerUserId, ownerUserId, ownerPrivacy, viewerPrivacy, FederationContentType.PlaybackHistory, cancellationToken),
             TasteProfile = await IsLocalSectionVisibleAsync(isSelf, viewerUserId, ownerUserId, ownerPrivacy, viewerPrivacy, FederationContentType.TasteProfile, cancellationToken),
+            Retrospective = await IsLocalSectionVisibleAsync(isSelf, viewerUserId, ownerUserId, ownerPrivacy, viewerPrivacy, FederationContentType.Retrospective, cancellationToken),
             Collections = await IsLocalSectionVisibleAsync(isSelf, viewerUserId, ownerUserId, ownerPrivacy, viewerPrivacy, FederationContentType.Collections, cancellationToken),
             Playlists = await IsLocalSectionVisibleAsync(isSelf, viewerUserId, ownerUserId, ownerPrivacy, viewerPrivacy, FederationContentType.Playlists, cancellationToken),
             DynamicPlaylists = await IsLocalSectionVisibleAsync(isSelf, viewerUserId, ownerUserId, ownerPrivacy, viewerPrivacy, FederationContentType.DynamicPlaylists, cancellationToken)
@@ -110,6 +111,7 @@ public class SocialUserProfileVisibilityService(
             Reviews = await IsFederatedSectionVisibleAsync(viewerPrivacy, remoteUser, peerServerId, FederationContentType.Reviews, cancellationToken),
             PlaybackHistory = await IsFederatedSectionVisibleAsync(viewerPrivacy, remoteUser, peerServerId, FederationContentType.PlaybackHistory, cancellationToken),
             TasteProfile = await IsFederatedSectionVisibleAsync(viewerPrivacy, remoteUser, peerServerId, FederationContentType.TasteProfile, cancellationToken),
+            Retrospective = await IsFederatedSectionVisibleAsync(viewerPrivacy, remoteUser, peerServerId, FederationContentType.Retrospective, cancellationToken),
             Collections = await IsFederatedSectionVisibleAsync(viewerPrivacy, remoteUser, peerServerId, FederationContentType.Collections, cancellationToken),
             Playlists = await IsFederatedSectionVisibleAsync(viewerPrivacy, remoteUser, peerServerId, FederationContentType.Playlists, cancellationToken),
             DynamicPlaylists = await IsFederatedSectionVisibleAsync(viewerPrivacy, remoteUser, peerServerId, FederationContentType.DynamicPlaylists, cancellationToken)
@@ -132,7 +134,7 @@ public class SocialUserProfileVisibilityService(
             || !await visibilityEvaluator.CanViewAsync(viewerUserId, ownerUserId, contentType, shareScope, cancellationToken: cancellationToken))
             return false;
 
-        return contentType is FederationContentType.PlaybackHistory or FederationContentType.TasteProfile
+        return contentType is FederationContentType.PlaybackHistory or FederationContentType.TasteProfile or FederationContentType.Retrospective
             || await HasLocalContentAsync(ownerUserId, contentType, cancellationToken);
     }
 

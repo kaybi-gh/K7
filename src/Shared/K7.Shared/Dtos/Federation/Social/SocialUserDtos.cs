@@ -76,6 +76,7 @@ public sealed record SocialUserProfileVisibleSectionsDto
     public bool Reviews { get; init; }
     public bool PlaybackHistory { get; init; }
     public bool TasteProfile { get; init; }
+    public bool Retrospective { get; init; }
     public bool Collections { get; init; }
     public bool Playlists { get; init; }
     public bool DynamicPlaylists { get; init; }
@@ -90,6 +91,9 @@ public sealed record SocialUserProfileDto
 
     /// <summary>Null when the viewer may not see it, or when there is nothing to build it from.</summary>
     public TasteProfileDto? TasteProfile { get; init; }
+
+    /// <summary>The latest retrospective the owner shares with the viewer. Null when there is none.</summary>
+    public RetrospectiveDto? Retrospective { get; init; }
     public IReadOnlyList<SocialUserCollectionCardDto> Collections { get; init; } = [];
     public IReadOnlyList<SocialUserPlaylistCardDto> Playlists { get; init; } = [];
     public IReadOnlyList<SocialUserPlaylistCardDto> DynamicPlaylists { get; init; } = [];

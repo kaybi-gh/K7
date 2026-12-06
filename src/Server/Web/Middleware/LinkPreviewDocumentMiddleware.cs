@@ -80,7 +80,8 @@ public sealed class LinkPreviewDocumentMiddleware(
 
         // A share page is public: its visitor gets the app itself, which carries the preview
         // tags (see App.razor). This document would send it to the sign-in page.
-        return LinkPreviewRoute.TryParse(value, out var target) && target.Kind != LinkPreviewKind.Share;
+        return LinkPreviewRoute.TryParse(value, out var target)
+            && target.Kind is not (LinkPreviewKind.Share or LinkPreviewKind.Retrospective);
     }
 
     private static async Task<bool> GetMediaLinkPreviewsEnabledAsync(

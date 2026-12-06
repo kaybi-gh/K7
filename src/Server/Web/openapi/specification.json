@@ -4188,6 +4188,206 @@
         }
       }
     },
+    "/api/retrospectives/availability": {
+      "get": {
+        "tags": [
+          "Retrospectives"
+        ],
+        "operationId": "GetRetrospectiveAvailability",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/retrospectives/me": {
+      "get": {
+        "tags": [
+          "Retrospectives"
+        ],
+        "operationId": "GetMyRetrospective",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "timeZone",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/users/me/time-zone": {
+      "put": {
+        "tags": [
+          "Retrospectives"
+        ],
+        "operationId": "SetMyTimeZone",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTimeZoneRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/retrospectives/links": {
+      "get": {
+        "tags": [
+          "Retrospectives"
+        ],
+        "operationId": "GetRetrospectiveLinks",
+        "parameters": [
+          {
+            "name": "all",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Retrospectives"
+        ],
+        "operationId": "CreateRetrospectiveLink",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRetrospectiveLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/retrospectives/links/{linkId}/revoke": {
+      "post": {
+        "tags": [
+          "Retrospectives"
+        ],
+        "operationId": "RevokeRetrospectiveLink",
+        "parameters": [
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/retrospectives/links/{linkId}/regenerate": {
+      "post": {
+        "tags": [
+          "Retrospectives"
+        ],
+        "operationId": "RegenerateRetrospectiveLink",
+        "parameters": [
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/public/retrospectives/open": {
+      "post": {
+        "tags": [
+          "Retrospectives"
+        ],
+        "operationId": "OpenPublicRetrospective",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenRetrospectiveLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/users/{userId}/restriction-profile": {
       "put": {
         "tags": [
@@ -9792,6 +9992,30 @@
         }
       }
     },
+    "/api/federation/social/users/{originUserId}/retrospective": {
+      "get": {
+        "tags": [
+          "Social"
+        ],
+        "operationId": "GetFederationSocialRetrospective",
+        "parameters": [
+          {
+            "name": "originUserId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/federation/social/users/{originUserId}/reviews": {
       "get": {
         "tags": [
@@ -14975,6 +15199,32 @@
           }
         }
       },
+      "CreateRetrospectiveLinkRequest": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "timeZoneId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "CreateSharedProfileRequest": {
         "required": [
           "name",
@@ -16015,6 +16265,9 @@
             "$ref": "#/components/schemas/VisibilityScope"
           },
           "tasteProfile": {
+            "$ref": "#/components/schemas/VisibilityScope"
+          },
+          "retrospective": {
             "$ref": "#/components/schemas/VisibilityScope"
           },
           "grants": {
@@ -22103,6 +22356,17 @@
           }
         }
       },
+      "OpenRetrospectiveLinkRequest": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        }
+      },
       "OpenShareRequest": {
         "type": "object",
         "properties": {
@@ -23931,6 +24195,12 @@
             "type": "boolean"
           },
           "publicSharesEnabled": {
+            "type": "boolean"
+          },
+          "retrospectivesEnabled": {
+            "type": "boolean"
+          },
+          "retrospectivePublicLinksEnabled": {
             "type": "boolean"
           },
           "linkPreviewShowsArtwork": {
@@ -26018,6 +26288,17 @@
           }
         }
       },
+      "UpdateTimeZoneRequest": {
+        "required": [
+          "timeZoneId"
+        ],
+        "type": "object",
+        "properties": {
+          "timeZoneId": {
+            "type": "string"
+          }
+        }
+      },
       "UpdateUserCapabilitiesRequest": {
         "required": [
           "overrides"
@@ -26910,6 +27191,9 @@
     },
     {
       "name": "Restrictions"
+    },
+    {
+      "name": "Retrospectives"
     },
     {
       "name": "Reviews"

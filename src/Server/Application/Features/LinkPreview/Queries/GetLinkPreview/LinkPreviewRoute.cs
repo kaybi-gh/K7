@@ -10,7 +10,10 @@ public enum LinkPreviewKind
     Artist,
 
     /// <summary>A public share page. <see cref="LinkPreviewTarget.Id"/> is the share id.</summary>
-    Share
+    Share,
+
+    /// <summary>A public retrospective page. <see cref="LinkPreviewTarget.Id"/> is the link id.</summary>
+    Retrospective
 }
 
 public readonly record struct LinkPreviewTarget(
@@ -58,6 +61,18 @@ public static class LinkPreviewRoute
             if (isSharePage && Guid.TryParse(segments[1], out var shareId))
             {
                 target = new(LinkPreviewKind.Share, shareId);
+                return true;
+            }
+
+            return false;
+        }
+
+        // "/retrospective/{linkId}": like a share, the token is never part of the path.
+        if (segments[0].Equals("retrospective", StringComparison.OrdinalIgnoreCase))
+        {
+            if (segments.Length == 2 && Guid.TryParse(segments[1], out var linkId))
+            {
+                target = new(LinkPreviewKind.Retrospective, linkId);
                 return true;
             }
 

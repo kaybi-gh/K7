@@ -1,3 +1,4 @@
+using K7.Server.Application.Features.Retrospectives.Services;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Settings;
 using K7.Server.Application.Features.MediaShares.Services;
@@ -15,18 +16,25 @@ namespace K7.Server.Application.Features.LinkPreview.Queries.GetLinkPreview;
 /// <param name="Description">Null for the description of the server.</param>
 /// <param name="PictureId">Null for the card of the server.</param>
 /// <param name="GenericType">Set when only the type of the media may be named.</param>
+/// <param name="Retrospective">Set for a public retrospective link: the host words its title.</param>
 public sealed record LinkPreview(
     string Title,
     string? Description,
     Guid? PictureId,
-    MediaType? GenericType = null);
+    MediaType? GenericType = null,
+    RetrospectiveLinkPreview? Retrospective = null);
+
+/// <summary>Whose retrospective a public link shows, and over which period.</summary>
+public sealed record RetrospectiveLinkPreview(string? OwnerDisplayName, int? Year, DateOnly From, DateOnly To);
 
 public record GetLinkPreviewQuery(string Path) : IRequest<LinkPreview?>;
 
 public class GetLinkPreviewQueryHandler(
     IApplicationDbContext context,
     IMediaShareManager shareManager,
-    IServerSettingsService serverSettings)
+    IServerSettingsService serverSettings,
+    IRetrospectivePolicy retrospectivePolicy,
+    TimeProvider timeProvider)
     : IRequestHandler<GetLinkPreviewQuery, LinkPreview?>
 {
     private const int DescriptionMaxLength = 300;
@@ -44,7 +52,7 @@ public class GetLinkPreviewQueryHandler(
             return null;
 
         var flags = await serverSettings.GetFeatureFlagsAsync(cancellationToken);
-        if (target.Kind == LinkPreviewKind.Share && !flags.ShareLinkPreviewsEnabled)
+        if (target.Kind is LinkPreviewKind.Share or LinkPreviewKind.Retrospective && !flags.ShareLinkPreviewsEnabled)
             return null;
 
         // Every builder below names the type of its media in GenericType: it is kept only
@@ -54,6 +62,7 @@ public class GetLinkPreviewQueryHandler(
             LinkPreviewKind.Season => await GetSeasonAsync(target, cancellationToken),
             LinkPreviewKind.Episode => await GetEpisodeAsync(target, cancellationToken),
             LinkPreviewKind.Share => await GetShareAsync(target.Id, cancellationToken),
+            LinkPreviewKind.Retrospective => await GetRetrospectiveAsync(target.Id, cancellationToken),
             _ => await GetMediaAsync(target, cancellationToken)
         };
         if (preview is null)
@@ -63,7 +72,41 @@ public class GetLinkPreviewQueryHandler(
             flags.LinkPreviewShowsTitle ? preview.Title : string.Empty,
             flags.LinkPreviewShowsDescription ? preview.Description : null,
             flags.LinkPreviewShowsArtwork ? preview.PictureId : null,
-            flags.LinkPreviewShowsTitle ? null : preview.GenericType);
+            flags.LinkPreviewShowsTitle ? null : preview.GenericType,
+            flags.LinkPreviewShowsTitle ? preview.Retrospective : null);
+    }
+
+    /// <summary>
+    /// A public retrospective link previews as "the retrospective of this person for this
+    /// year": no figure, no title, no artwork. The path only carries the link id, never the
+    /// token. A link that no longer opens has no preview.
+    /// </summary>
+    private async Task<LinkPreview?> GetRetrospectiveAsync(Guid linkId, CancellationToken cancellationToken)
+    {
+        if (!await retrospectivePolicy.ArePublicLinksEnabledAsync(cancellationToken))
+            return null;
+
+        var link = await context.RetrospectiveLinks
+            .AsNoTracking()
+            .FirstOrDefaultAsync(l => l.Id == linkId, cancellationToken);
+
+        if (link is null
+            || link.GetStatus(timeProvider.GetUtcNow()) != RetrospectiveLinkStatus.Active
+            || !await retrospectivePolicy.HasRetrospectiveAsync(link.UserId, cancellationToken))
+            return null;
+
+        var ownerName = await context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == link.UserId)
+            .Select(u => u.DisplayName)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var period = new RetrospectivePeriod(link.PeriodFrom, link.PeriodTo, TimeZoneInfo.Utc);
+        return new LinkPreview(
+            string.Empty,
+            null,
+            null,
+            Retrospective: new RetrospectiveLinkPreview(ownerName, period.Year, link.PeriodFrom, link.PeriodTo));
     }
 
     private async Task<LinkPreview?> GetMediaAsync(LinkPreviewTarget target, CancellationToken cancellationToken)

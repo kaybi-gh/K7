@@ -14,6 +14,7 @@ using K7.Server.Domain.Entities.Notifications;
 using K7.Server.Domain.Entities.Playlists;
 using K7.Server.Domain.Entities.Ratings;
 using K7.Server.Domain.Entities.Restrictions;
+using K7.Server.Domain.Entities.Retrospectives;
 using K7.Server.Domain.Entities.Reviews;
 using K7.Server.Domain.Entities.Settings;
 using K7.Server.Domain.Entities.SharedProfiles;
@@ -104,6 +105,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<SyncPlayInvite> SyncPlayInvites => Set<SyncPlayInvite>();
     public DbSet<MediaShare> MediaShares => Set<MediaShare>();
     public DbSet<MediaShareSession> MediaShareSessions => Set<MediaShareSession>();
+    public DbSet<RetrospectiveLink> RetrospectiveLinks => Set<RetrospectiveLink>();
     public DbSet<ClientDiagnosticArchive> ClientDiagnosticArchives => Set<ClientDiagnosticArchive>();
 
     public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default) =>

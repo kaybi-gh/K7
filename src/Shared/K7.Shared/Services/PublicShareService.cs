@@ -34,6 +34,21 @@ public class PublicShareService(HttpClient httpClient) : IPublicShareService
         return await response.Content.ReadFromJsonAsync<OpenShareResultDto>(_serializerOptions, cancellationToken);
     }
 
+    public async Task<RetrospectiveDto?> OpenRetrospectiveAsync(string token, CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.PostAsJsonAsync(
+            "api/public/retrospectives/open",
+            new OpenRetrospectiveLinkRequest(token),
+            _serializerOptions,
+            cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return null;
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<RetrospectiveDto>(_serializerOptions, cancellationToken);
+    }
+
     public async Task<OpenShareResultDto?> GetSessionAsync(Guid shareId, CancellationToken cancellationToken = default)
     {
         using var response = await httpClient.GetAsync($"api/public/shares/{shareId}/session", cancellationToken);

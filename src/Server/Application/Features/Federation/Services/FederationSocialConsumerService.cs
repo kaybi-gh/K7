@@ -227,6 +227,7 @@ public class FederationSocialConsumerService(
             FederationContentType.DynamicPlaylists => viewerPrivacy.View.DynamicPlaylists,
             FederationContentType.PlaybackHistory => viewerPrivacy.View.PlaybackHistory,
             FederationContentType.TasteProfile => viewerPrivacy.View.TasteProfile,
+            FederationContentType.Retrospective => viewerPrivacy.View.Retrospective,
             _ => VisibilityScope.Nobody
         };
 

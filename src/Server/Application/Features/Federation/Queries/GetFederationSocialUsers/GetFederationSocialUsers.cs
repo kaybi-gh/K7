@@ -101,7 +101,7 @@ public class GetFederationSocialUsersQueryHandler(
                 viewerOriginUserId, peerServerId, ownerUserId, contentType, shareScope, cancellationToken: cancellationToken))
             return false;
 
-        if (contentType is FederationContentType.PlaybackHistory or FederationContentType.TasteProfile)
+        if (contentType is FederationContentType.PlaybackHistory or FederationContentType.TasteProfile or FederationContentType.Retrospective)
             return true;
 
         return contentType switch
@@ -123,6 +123,7 @@ public class GetFederationSocialUsersQueryHandler(
             FederationContentType.DynamicPlaylists => privacy.Share.DynamicPlaylists,
             FederationContentType.PlaybackHistory => privacy.Share.PlaybackHistory,
             FederationContentType.TasteProfile => privacy.Share.TasteProfile,
+            FederationContentType.Retrospective => privacy.Share.Retrospective,
             _ => VisibilityScope.Nobody
         };
 }

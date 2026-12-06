@@ -11,6 +11,7 @@ using K7.Server.Domain.Entities.Notifications;
 using K7.Server.Domain.Entities.Playlists;
 using K7.Server.Domain.Entities.Ratings;
 using K7.Server.Domain.Entities.Restrictions;
+using K7.Server.Domain.Entities.Retrospectives;
 using K7.Server.Domain.Entities.Reviews;
 using K7.Server.Domain.Entities.Settings;
 using K7.Server.Domain.Entities.SharedProfiles;
@@ -87,6 +88,7 @@ public interface IApplicationDbContext // How to put this into domain?
     DbSet<SyncPlayInvite> SyncPlayInvites { get; }
     DbSet<MediaShare> MediaShares { get; }
     DbSet<MediaShareSession> MediaShareSessions { get; }
+    DbSet<RetrospectiveLink> RetrospectiveLinks { get; }
     DbSet<ClientDiagnosticArchive> ClientDiagnosticArchives { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);

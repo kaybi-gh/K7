@@ -29,7 +29,12 @@ public class GetShareLinkPreviewTests
         _shareManager.IsEnabledAsync(Arg.Any<CancellationToken>()).Returns(true);
         _shareManager.CanUserShareAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         _serverSettings = Substitute.For<IServerSettingsService>();
-        _handler = new GetLinkPreviewQueryHandler(_database.Context, _shareManager, _serverSettings);
+        _handler = new GetLinkPreviewQueryHandler(
+            _database.Context,
+            _shareManager,
+            _serverSettings,
+            Substitute.For<K7.Server.Application.Features.Retrospectives.Services.IRetrospectivePolicy>(),
+            TimeProvider.System);
     }
 
     [TearDown]

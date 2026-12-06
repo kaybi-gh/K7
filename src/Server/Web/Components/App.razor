@@ -153,11 +153,24 @@
 
     private string Description => L["Description"];
 
-    private string PageTitle => LinkPreviewDocument.ResolveTitle(
-        ServerName,
-        Description,
-        _preview,
-        _preview?.GenericType is { } type ? L[$"MediaType_{type}"].Value : null);
+    private string PageTitle => _preview?.Retrospective is { } retrospective
+        ? RetrospectiveTitle(retrospective)
+        : LinkPreviewDocument.ResolveTitle(
+            ServerName,
+            Description,
+            _preview,
+            _preview?.GenericType is { } type ? L[$"MediaType_{type}"].Value : null);
+
+    private string RetrospectiveTitle(RetrospectiveLinkPreview retrospective)
+    {
+        var period = retrospective.Year is { } year
+            ? year.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : $"{retrospective.From:d} - {retrospective.To:d}";
+
+        return string.IsNullOrWhiteSpace(retrospective.OwnerDisplayName)
+            ? string.Format(L["RetrospectiveTitle"], period)
+            : string.Format(L["RetrospectiveTitleOwner"], period, retrospective.OwnerDisplayName);
+    }
 
     private string PageDescription =>
         !string.IsNullOrWhiteSpace(_preview?.Description) ? _preview.Description : Description;
@@ -215,7 +228,9 @@
         ? null
         : new InteractiveWebAssemblyRenderMode(false);
 
-    private bool IsPublicSharePath => HttpContext.Request.Path.StartsWithSegments("/share");
+    private bool IsPublicSharePath =>
+        HttpContext.Request.Path.StartsWithSegments("/share")
+        || HttpContext.Request.Path.StartsWithSegments("/retrospective");
 
     private bool IsAuthSsrPath =>
         !HttpContext.AcceptsInteractiveRouting()

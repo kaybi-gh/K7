@@ -22,6 +22,14 @@ public class CustomNavRoutesTests
     }
 
     [Test]
+    public void TryNormalize_ShouldAcceptRetrospective()
+    {
+        CustomNavRoutes.TryNormalize("/my-space/retrospective", out var normalized).Should().BeTrue();
+        normalized.Should().Be("/my-space/retrospective");
+        CustomNavRoutes.Find("/my-space/retrospective")!.LabelKey.Should().Be("RouteRetrospective");
+    }
+
+    [Test]
     public void TryNormalize_ShouldAcceptSessions()
     {
         CustomNavRoutes.TryNormalize("/sessions", out var normalized).Should().BeTrue();

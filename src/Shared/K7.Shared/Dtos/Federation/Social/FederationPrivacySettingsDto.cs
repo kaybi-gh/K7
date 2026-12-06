@@ -27,6 +27,9 @@ public sealed record FederationContentVisibilityDto
 
     /// <summary>The genres, people, artists and decades a user is drawn to.</summary>
     public VisibilityScope TasteProfile { get; set; } = VisibilityScope.Nobody;
+
+    /// <summary>The retrospective of the last year: what was played, without devices nor other users.</summary>
+    public VisibilityScope Retrospective { get; set; } = VisibilityScope.Nobody;
     public IReadOnlyList<FederationVisibilityGrantDto> Grants { get; set; } = [];
 }
 

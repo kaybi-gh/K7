@@ -37,4 +37,7 @@ public interface IPeerClient
 
     /// <summary>Null when the peer refuses, is unreachable or does not know taste profiles yet.</summary>
     Task<TasteProfileDto?> GetRemoteSocialTasteProfileAsync(string baseUrl, string accessToken, string viewerAssertion, Guid originUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>Null when the peer refuses, is unreachable or does not know retrospectives yet.</summary>
+    Task<RetrospectiveDto?> GetRemoteSocialRetrospectiveAsync(string baseUrl, string accessToken, string viewerAssertion, Guid originUserId, CancellationToken cancellationToken = default);
 }
