@@ -163,4 +163,7 @@ public static class PreferenceKeys
     // Custom navigation snapshot so the bar can paint before the network round trip.
     public static readonly PreferenceKey<string> CUSTOM_NAV_CACHE = new("CustomNavCache");
     public static readonly PreferenceKey<string> CUSTOM_NAV_BAR_MEASURE = new("CustomNavBarMeasure");
+
+    // Which My Space entries the account gets and their counts, so the hub paints whole at once.
+    public static readonly PreferenceKey<string> MY_SPACE_CACHE = new("MySpaceCache");
 }

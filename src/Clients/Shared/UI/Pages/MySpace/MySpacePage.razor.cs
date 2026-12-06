@@ -1,5 +1,7 @@
+using System.Text.Json;
 using K7.Clients.Shared.Interfaces;
 using K7.Server.Domain.Enums;
+using K7.Shared;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 
@@ -13,6 +15,7 @@ public partial class MySpacePage
     [Inject] private ILibraryService LibraryService { get; set; } = default!;
     [Inject] private IMediaSharingAccess SharingAccess { get; set; } = default!;
     [Inject] private IRetrospectiveService RetrospectiveService { get; set; } = default!;
+    [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
 
     private int _playlistCount;
     private int _collectionCount;
@@ -29,15 +32,37 @@ public partial class MySpacePage
     private string CollectionsDescription =>
         _collectionCount > 0 ? string.Format(L["CollectionsCount"], _collectionCount) : L["CollectionsDesc"];
 
+    /// <summary>
+    /// The optional entries and the counts depend on calls to the server. What the last visit
+    /// found is kept on the device and shown at once, so the cards do not pop in one by one;
+    /// the calls then run as before and correct it.
+    /// </summary>
     protected override async Task OnInitializedAsync()
     {
-        _canRate = await FeatureAccess.HasCapabilityAsync(Capability.CanRate);
+        var userId = DeviceStorage.Get(PreferenceKeys.LAST_ACTIVE_USER_ID);
+        ApplySnapshot(ReadSnapshot(userId));
+
         await Task.WhenAll(
+            LoadCanRateAsync(),
             LoadPlaylistsCountAsync(),
             LoadCollectionsCountAsync(),
             LoadHasMusicLibraryAsync(),
             LoadCanShareAsync(),
             LoadHasRetrospectiveAsync());
+
+        PersistSnapshot(userId);
+    }
+
+    // A call that fails keeps what the device remembered: an entry does not vanish offline.
+    private async Task LoadCanRateAsync()
+    {
+        try
+        {
+            _canRate = await FeatureAccess.HasCapabilityAsync(Capability.CanRate);
+        }
+        catch
+        {
+        }
     }
 
     // No entry while the server switch is off or the user may not see stats.
@@ -49,14 +74,21 @@ public partial class MySpacePage
         }
         catch
         {
-            _hasRetrospective = false;
         }
     }
 
     // No entry while the server switch is off: no link opens and none can be created.
     // The page itself stays reachable by its address.
-    private async Task LoadCanShareAsync() =>
-        _canShare = await SharingAccess.GetAsync() is { Enabled: true, CanShare: true };
+    private async Task LoadCanShareAsync()
+    {
+        try
+        {
+            _canShare = await SharingAccess.GetAsync() is { Enabled: true, CanShare: true };
+        }
+        catch
+        {
+        }
+    }
 
     private async Task LoadHasMusicLibraryAsync()
     {
@@ -67,7 +99,6 @@ public partial class MySpacePage
         }
         catch
         {
-            _hasMusicLibrary = false;
         }
     }
 
@@ -80,7 +111,6 @@ public partial class MySpacePage
         }
         catch
         {
-            _playlistCount = 0;
         }
     }
 
@@ -93,8 +123,75 @@ public partial class MySpacePage
         }
         catch
         {
-            _collectionCount = 0;
         }
     }
 
+    private Snapshot? ReadSnapshot(string? userId)
+    {
+        if (string.IsNullOrEmpty(userId))
+            return null;
+
+        try
+        {
+            var json = DeviceStorage.Get(PreferenceKeys.MY_SPACE_CACHE);
+            if (string.IsNullOrWhiteSpace(json))
+                return null;
+
+            // What another account of this device was shown says nothing about this one.
+            var snapshot = JsonSerializer.Deserialize<Snapshot>(json);
+            return string.Equals(snapshot?.UserId, userId, StringComparison.Ordinal) ? snapshot : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private void ApplySnapshot(Snapshot? snapshot)
+    {
+        if (snapshot is null)
+            return;
+
+        _playlistCount = snapshot.PlaylistCount;
+        _collectionCount = snapshot.CollectionCount;
+        _canRate = snapshot.CanRate;
+        _hasMusicLibrary = snapshot.HasMusicLibrary;
+        _canShare = snapshot.CanShare;
+        _hasRetrospective = snapshot.HasRetrospective;
+    }
+
+    private void PersistSnapshot(string? userId)
+    {
+        if (string.IsNullOrEmpty(userId))
+            return;
+
+        try
+        {
+            DeviceStorage.Set(PreferenceKeys.MY_SPACE_CACHE, JsonSerializer.Serialize(new Snapshot
+            {
+                UserId = userId,
+                PlaylistCount = _playlistCount,
+                CollectionCount = _collectionCount,
+                CanRate = _canRate,
+                HasMusicLibrary = _hasMusicLibrary,
+                CanShare = _canShare,
+                HasRetrospective = _hasRetrospective
+            }));
+        }
+        catch
+        {
+            // A full or private-mode storage must not break the page: it only loses the head start.
+        }
+    }
+
+    private sealed class Snapshot
+    {
+        public string UserId { get; set; } = "";
+        public int PlaylistCount { get; set; }
+        public int CollectionCount { get; set; }
+        public bool CanRate { get; set; }
+        public bool HasMusicLibrary { get; set; }
+        public bool CanShare { get; set; }
+        public bool HasRetrospective { get; set; }
+    }
 }

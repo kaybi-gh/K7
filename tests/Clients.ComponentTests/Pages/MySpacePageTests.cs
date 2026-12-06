@@ -1,0 +1,125 @@
+using System.Text.Json;
+using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Services;
+using K7.Clients.Shared.UI.Pages.MySpace;
+using K7.Server.Domain.Enums;
+using K7.Shared;
+using K7.Shared.Dtos;
+using K7.Shared.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+
+namespace K7.Clients.ComponentTests.Pages;
+
+[TestFixture]
+public class MySpacePageTests
+{
+    private const string UserId = "user-1";
+
+    private IDeviceStorageService _storage = null!;
+    private IRetrospectiveService _retrospectives = null!;
+    private IFeatureAccessService _features = null!;
+
+    private BunitContext CreateContext()
+    {
+        var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        _storage = Substitute.For<IDeviceStorageService>();
+        _storage.Get(PreferenceKeys.LAST_ACTIVE_USER_ID).Returns(UserId);
+        _retrospectives = Substitute.For<IRetrospectiveService>();
+        _features = Substitute.For<IFeatureAccessService>();
+
+        var localizer = Substitute.For<IStringLocalizer<MySpacePage>>();
+        localizer[Arg.Any<string>()].Returns(call =>
+            new LocalizedString(call.Arg<string>(), call.Arg<string>()));
+
+        ctx.Services.AddSingleton(localizer);
+        ctx.Services.AddSingleton(_storage);
+        ctx.Services.AddSingleton(_retrospectives);
+        ctx.Services.AddSingleton(_features);
+        ctx.Services.AddSingleton(Substitute.For<IPlaylistService>());
+        ctx.Services.AddSingleton(Substitute.For<ICollectionService>());
+        ctx.Services.AddSingleton(Substitute.For<ILibraryService>());
+        ctx.Services.AddSingleton(Substitute.For<IMediaSharingAccess>());
+        ctx.Services.AddSingleton(Substitute.For<IDeviceService>());
+        ctx.Services.AddSingleton(Substitute.For<IK7ServerService>());
+        ctx.Services.AddSingleton(Substitute.For<IMediaCardContextMenuService>());
+
+        return ctx;
+    }
+
+    private void Remember(string userId) =>
+        _storage.Get(PreferenceKeys.MY_SPACE_CACHE).Returns(JsonSerializer.Serialize(new
+        {
+            UserId = userId,
+            PlaylistCount = 0,
+            CollectionCount = 0,
+            CanRate = true,
+            HasMusicLibrary = false,
+            CanShare = false,
+            HasRetrospective = true
+        }));
+
+    [Test]
+    public void Render_ShouldShowWhatTheDeviceRemembers_BeforeTheServerAnswers()
+    {
+        using var ctx = CreateContext();
+        Remember(UserId);
+        var pending = new TaskCompletionSource<bool>();
+        _features.HasCapabilityAsync(Capability.CanRate).Returns(pending.Task);
+
+        var cut = ctx.Render<MySpacePage>();
+
+        cut.Markup.Should().Contain("RetrospectiveDesc").And.Contain("ReviewsDesc");
+        cut.Markup.Should().NotContain("HitParadeDesc").And.NotContain("SharesDesc");
+    }
+
+    [Test]
+    public void Render_ShouldIgnoreWhatAnotherAccountWasShown()
+    {
+        using var ctx = CreateContext();
+        Remember("someone-else");
+        var pending = new TaskCompletionSource<bool>();
+        _features.HasCapabilityAsync(Capability.CanRate).Returns(pending.Task);
+
+        var cut = ctx.Render<MySpacePage>();
+
+        cut.Markup.Should().NotContain("RetrospectiveDesc").And.NotContain("ReviewsDesc");
+    }
+
+    [Test]
+    public void Render_ShouldCorrectTheRememberedEntries_AndKeepTheAnswerOfTheServer()
+    {
+        using var ctx = CreateContext();
+        Remember(UserId);
+        _features.HasCapabilityAsync(Capability.CanRate).Returns(false);
+        _retrospectives.GetRetrospectiveAvailabilityAsync(Arg.Any<CancellationToken>())
+            .Returns(new RetrospectiveAvailabilityDto { Enabled = true });
+
+        var cut = ctx.Render<MySpacePage>();
+
+        cut.WaitForAssertion(() => cut.Markup.Should().NotContain("ReviewsDesc"));
+        cut.Markup.Should().Contain("RetrospectiveDesc");
+        _storage.Received(1).Set(
+            PreferenceKeys.MY_SPACE_CACHE,
+            Arg.Is<string>(json => json.Contains("\"UserId\":\"user-1\"")
+                && json.Contains("\"CanRate\":false")
+                && json.Contains("\"HasRetrospective\":true")));
+    }
+
+    [Test]
+    public void Render_ShouldKeepARememberedEntry_WhenTheServerCannotBeReached()
+    {
+        using var ctx = CreateContext();
+        Remember(UserId);
+        _features.HasCapabilityAsync(Capability.CanRate).Returns(true);
+        _retrospectives.GetRetrospectiveAvailabilityAsync(Arg.Any<CancellationToken>())
+            .Returns<RetrospectiveAvailabilityDto>(_ => throw new HttpRequestException());
+
+        var cut = ctx.Render<MySpacePage>();
+
+        cut.WaitForAssertion(() => _storage.Received(1).Set(PreferenceKeys.MY_SPACE_CACHE, Arg.Any<string>()));
+        cut.Markup.Should().Contain("RetrospectiveDesc");
+    }
+}
