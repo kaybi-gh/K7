@@ -110,7 +110,7 @@ sequenceDiagram
     SA->>SB: Discover remote libraries
 ```
 
-Operator guide: [Operating - Federation](../admin/operating.md#federation). Social playback history is a live query of `MediaPlaybackSession` rows where the profile owner is the acting `UserId` (co-viewers are not federated), gated by `FederationContentType.PlaybackHistory` and the owner's Share privacy. Peers do not store a replica, so a personal delete (or last-participant shared delete) disappears on the next fetch. An actor opt-out that transfers `UserId` moves the federated row to the new actor. A co-viewer opt-out does not change federated history. Inbound peer stream logs (`GetFederationPlaybackHistory` / `StreamSessions`) are a separate surface.
+Operator guide: [Operating - Federation](../admin/operating.md#federation). Social playback history is a live query of `MediaPlaybackSession` rows where the profile owner is the acting `UserId` (co-viewers are not federated), gated by `FederationContentType.PlaybackHistory` and the owner's Share privacy. Peers do not store a replica, so a personal delete (or last-participant shared delete) disappears on the next fetch. An actor opt-out that transfers `UserId` moves the federated row to the new actor. A co-viewer opt-out does not change federated history. Inbound peer stream logs (`GetFederationPlaybackHistory` / `StreamSessions`) are a separate surface. The taste profile is shared the same way, computed on demand and never replicated (`FederationContentType.TasteProfile`, see [Recommendations](recommendations.md#sharing-the-taste-profile)).
 
 ## Domain events
 

@@ -1,6 +1,6 @@
 # Recommendations
 
-How K7 picks the titles of the "Recommended for you", "Because you watched" and "Because you like" home rows. Code: `src/Server/Application/Features/Recommendations/`.
+How K7 picks the titles of the "Recommended for you", "Because you watched" and "Because you like" home rows, and the rows of other titles on movie and series pages. Code: `src/Server/Application/Features/Recommendations/`.
 
 ## Overview
 
@@ -13,6 +13,8 @@ How K7 picks the titles of the "Recommended for you", "Because you watched" and 
 | `HomeRecommendationService` | What the home feed calls. One method per row |
 
 Everything is counted on the movie, the serie or the album. An episode counts for its serie, a track for its album.
+
+The default home (`GetEffectiveHomeLayout`) asks for "Recommended for you" twice, once for movies and series and once for albums (`HomeLayoutRowTitles.RecommendedVideo`, `RecommendedMusic`): the ranking is the same, cut by media type. The music row is only added when the user has a music library. A stored layout keeps the rows it has.
 
 ## Sources
 
@@ -52,13 +54,19 @@ The signal is halved for each year since the last interaction (never under a qua
 
 Each title spreads its signal on its genres, studios, networks, decade, artist and people (director and creator fully, writers and the first actors partly). A person needs two titles to be kept.
 
-`GET /api/users/me/taste-profile` returns the positive affinities, strongest first in each kind, with a score from 0 to 1.
+Video and music are two tastes. Every affinity carries a `TasteDomain`: `Music` when the title is an album, `Video` for a movie or a serie. A genre or a decade followed in both is two affinities, one per domain, each with its own weight and item count. `TasteProfile` also counts what each domain rests on: `VideoSampleSize` (movies and series), `MusicSampleSize` (albums) and `MusicPlayCount` (track plays behind those albums, since an album enters the profile from its first track).
+
+People are counted twice. `TasteAffinityKind.Person` merges every role of a person (one title counts once, for the strongest role) and is what recommendations score on. `Director` (director or creator, two titles) and `Actor` (one of the first eight of the cast, three titles) hold the same credits split by role, for display: a profile sent to a client carries those two and never `Person`. Someone who directs and acts shows in both; writers only count in the merged kind.
+
+`GET /api/users/me/taste-profile` returns the positive affinities, video then music, strongest first in each kind, with a score from 0 to 1 against the strongest of that kind in its domain. Video shows genres, studios, networks, directors, actors and decades; music shows genres, artists and decades.
 
 ## Scoring a title against the profile
 
 A title scores the sum of the affinities it matches. A genre match is weighted by how rare the genre is in the catalog, so a genre carried by most titles weighs little. People and artists weigh more than a genre. Disliked genres subtract.
 
-The "Because you like" row uses the genre with the highest `affinity x rarity`, when at least three titles support it.
+Tags are matched inside their domain: a movie or a serie only scores on the video genres, studios and networks, an album only on the music ones. A genre played in music alone never proposes a movie, and the other way round.
+
+The "Because you like" row uses the genre with the highest `affinity x rarity`, when at least three titles support it. The row mixes video and music, so the two domains of a genre are summed there.
 
 ## Server activity
 
@@ -69,6 +77,31 @@ The "Because you like" row uses the genre with the highest `affinity x rarity`, 
 - Similar users are the ones who finished the seeds of the current user, weighted by how many seeds they share. At most 50 are used.
 
 "Popular on this server" ranks movies, series and albums by the number of users who played one to the end in the last 30 days. Several episodes or tracks played by one user count once. It keeps the titles the user already played (`RecommendationQuery.IncludePlayed`).
+
+## Watch stats
+
+The stats page (`GetWatchStats`) is the factual side of the taste profile: counts over a period, no weighting. `WatchStatsCreditRankingsBuilder` ranks directors and creators, actors (cast order 0 to 7), studios, networks and decades for the movies and series played (`WatchStatsDto.TopDirectors` and the four lists after it, `TitleCountStatDto`). An episode counts for its serie: the ranking is on distinct titles, then on the time spent on them. Music never enters these lists. `TopGenres` reads the genres of the serie for an episode, since episodes carry no tags. The client shows them with `StatsCreditRankings`, on the personal page and in Admin.
+
+## Media pages
+
+`MediaSimilarityService` starts from one title instead of one user. `GET /api/medias/{id}/suggestions` (`GetMediaSuggestions`) returns two rows; `?similar=false` or `?samePerson=false` skips one. `GET /api/medias/{id}/similar` returns the first row alone.
+
+| Row | Titles |
+|---|---|
+| Similar ("You might also like") | Three ranked lists merged by rank: the provider lists of the title (weight 2), what the users who finished it also finished (weight 1, two supporting users at least, opted-out users ignored), and the movies and series that share its genres, studios, networks, people or decade (weight 1) |
+| Same person ("More from") | The other titles of the first director of a movie or creator of a serie, most recent first. Null under two titles |
+
+Shared tags are weighted by rarity, people by role (director or creator 1, writer 0.5, first three actors 0.6, next five 0.3). The decade only lifts titles that already share something. Both rows go through `RecommendationEngine.FilterAsync` with `IncludePlayed`: same access rules as the home rows, played titles kept.
+
+Each row has a switch in the media page settings (`MediaPageSkinDto.HideSimilar`, `HideSamePerson`, per kind of page like the other media page settings, with server defaults in Admin). The page does not ask for a hidden row.
+
+## Sharing the taste profile
+
+The taste profile is a social content type (`FederationContentType.TasteProfile`), shared and viewed with the same scopes as playback history (`FederationContentVisibilityDto.TasteProfile`, `Nobody` by default on both sides).
+
+- Local: `SocialUserProfileReader` adds `SocialUserProfileDto.TasteProfile` when the viewer is the owner, or when the owner shares it and the viewer chose to see it.
+- Federation: `GET /api/federation/social/users/{id}/taste-profile` (`GetFederationSocialTasteProfile`), behind the server social policy, the per-peer agreement and the owner's Share scope. Entity ids are removed: they mean nothing on another server. A peer that does not know the endpoint yet gives no profile.
+- `TasteProfileMappings.ToDto` is the one mapping for every surface (own endpoint, profile page, federation).
 
 ## External services
 
