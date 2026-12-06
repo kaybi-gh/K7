@@ -1,0 +1,100 @@
+@namespace K7.Clients.Shared.UI.Components
+
+@* A sequence of slides read one at a time. The segments on top show the progress and jump to
+   a slide, the arrows move through it, and the contents button lists the slides by name when
+   they have one. No key moves the slides on its own: the arrow keys belong to the focus, so
+   every control can be reached, and a focused arrow is activated like any button. *@
+<div class="k7-story @(Immersive ? "k7-story--immersive" : "") @Class"
+     role="group"
+     aria-roledescription="carousel"
+     aria-label="@AriaLabel"
+     @onkeydown="OnKeyDown">
+    @if (Backdrop is not null && Index >= 0 && Index < Count)
+    {
+        <div class="k7-story__backdrop" @key="@($"backdrop-{Index}")" aria-hidden="true">
+            @Backdrop(Index)
+        </div>
+    }
+
+    <div class="k7-story__top">
+        <div class="k7-story__progress">
+            @for (var i = 0; i < Count; i++)
+            {
+                var position = i;
+                <button type="button"
+                        class="k7-story__segment @(position <= Index ? "k7-story__segment--done" : "")"
+                        title="@GetTitle(position)"
+                        aria-label="@GetSegmentLabel(position)"
+                        aria-current="@(position == Index ? "step" : null)"
+                        @onclick="() => GoToAsync(position)"></button>
+            }
+        </div>
+        <div class="k7-story__bar">
+            <span class="k7-story__position">
+                @if (!string.IsNullOrEmpty(Label))
+                {
+                    <span class="k7-story__label">@Label</span>
+                }
+                <span class="k7-story__count">@(Index + 1) / @Count</span>
+                @if (!string.IsNullOrEmpty(GetTitle(Index)))
+                {
+                    <span class="k7-story__name">@GetTitle(Index)</span>
+                }
+            </span>
+            <div class="k7-story__tools">
+                @Toolbar
+                @if (HasContents)
+                {
+                    <K7IconButton Icon="@(_contentsOpen ? Phosphor.X : Phosphor.ListBullets)"
+                                  AriaLabel="@ContentsLabel"
+                                  title="@ContentsLabel"
+                                  aria-expanded="@(_contentsOpen ? "true" : "false")"
+                                  Class="k7-story__contents-toggle"
+                                  OnClick="ToggleContents" />
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="k7-story__stage">
+        @if (_contentsOpen && HasContents)
+        {
+            <nav class="k7-story__contents" aria-label="@ContentsLabel">
+                <ol class="k7-story__contents-list">
+                    @for (var i = 0; i < Count; i++)
+                    {
+                        var position = i;
+                        <li>
+                            <button type="button"
+                                    class="k7-story__contents-item focusable @(position == Index ? "k7-story__contents-item--current" : "")"
+                                    aria-current="@(position == Index ? "step" : null)"
+                                    @onclick="() => SelectFromContentsAsync(position)">
+                                <span class="k7-story__contents-number">@(position + 1)</span>
+                                <span>@GetTitle(position)</span>
+                            </button>
+                        </li>
+                    }
+                </ol>
+            </nav>
+        }
+        else
+        {
+            <K7IconButton Icon="@Phosphor.CaretLeft"
+                          AriaLabel="@PreviousLabel"
+                          Class="k7-story__arrow k7-story__arrow--previous"
+                          Disabled="@(Index <= 0)"
+                          OnClick="PreviousAsync" />
+            <div class="k7-story__slide" @key="Index" aria-live="polite">
+                @if (SlideContent is not null && Index >= 0 && Index < Count)
+                {
+                    @SlideContent(Index)
+                }
+            </div>
+            <K7IconButton Icon="@Phosphor.CaretRight"
+                          AriaLabel="@NextLabel"
+                          Class="k7-story__arrow k7-story__arrow--next"
+                          Disabled="@(Index >= Count - 1)"
+                          OnClick="NextAsync" />
+        }
+    </div>
+</div>
