@@ -1,5 +1,6 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Libraries.Commands.DeleteIndexedFile;
+using K7.Server.Application.Helpers;
 using K7.Server.Domain.Entities.Metadatas.Files;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Events;
@@ -49,6 +50,20 @@ public class CreateFileMetadatasCommandHandler(
 
         if (fileMetadata is VideoFileMetadata videoMetadata)
         {
+            try
+            {
+                var sidecarTracks = SidecarSubtitleFiles.BuildTracks(
+                    indexedFile.Path,
+                    SidecarSubtitleFiles.FindFor(indexedFile.Path));
+                foreach (var sidecarTrack in sidecarTracks)
+                    videoMetadata.SubtitleTracks.Add(sidecarTrack);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // The next library scan adds them: it compares the folder with the stored tracks.
+                logger.LogWarning(ex, "Could not list the subtitle files next to IndexedFile {IndexedFileId}", indexedFile.Id);
+            }
+
             var library = await context.Libraries
                 .AsNoTracking()
                 .FirstOrDefaultAsync(l => l.Id == indexedFile.LibraryId, cancellationToken);

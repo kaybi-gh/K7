@@ -374,4 +374,46 @@ public class GetSubtitleVttQueryHandlerTests
         await _transcoder.DidNotReceiveWithAnyArgs()
             .ExtractSubtitleAsVttAsync(default!, default, default!, default);
     }
+
+    [Test]
+    public async Task Handle_ShouldConvertTheSubtitleFileAndReturnVtt_WhenTrackIsExternal()
+    {
+        const string vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nSalut\n";
+        var sidecarPath = Path.ChangeExtension(_mediaFilePath, ".fr.srt");
+        await File.WriteAllTextAsync(sidecarPath, "1\n00:00:01,000 --> 00:00:02,000\nSalut\n");
+        var externalIndex = SubtitleFileTrack.ExternalIndexBase + 12;
+        var metadataId = await _context.FileMetadatas.Select(m => m.Id).SingleAsync();
+        _context.FileTracks.Add(new SubtitleFileTrack
+        {
+            VideoFileMetadataId = metadataId,
+            Index = externalIndex,
+            Source = SubtitleTrackSource.Sidecar,
+            ExternalPath = sidecarPath,
+            Codec = "subrip",
+            Language = "fr",
+            IsTextBased = true
+        });
+        await _context.SaveChangesAsync();
+        _transcoder.ExtractSubtitleAsVttAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => File.WriteAllTextAsync(call.ArgAt<string>(2), vtt));
+
+        try
+        {
+            var result = await _handler.Handle(
+                new GetSubtitleVttQuery(_indexedFileId, externalIndex),
+                CancellationToken.None);
+
+            result.Should().BeOfType<TextHttpContentResult>();
+            var text = (TextHttpContentResult)result;
+            text.StatusCode.Should().Be(200);
+            text.Content.Should().Be(vtt);
+            // Stream 0 of the subtitle file, not stream "externalIndex" of the video.
+            await _transcoder.Received(1).ExtractSubtitleAsVttAsync(
+                sidecarPath, 0, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        }
+        finally
+        {
+            File.Delete(sidecarPath);
+        }
+    }
 }

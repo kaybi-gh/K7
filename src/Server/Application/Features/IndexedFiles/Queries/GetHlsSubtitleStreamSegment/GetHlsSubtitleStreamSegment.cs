@@ -74,9 +74,21 @@ public class GetHlsSubtitleStreamSegmentQueryHandler : IRequestHandler<GetHlsSub
         var startTimeSeconds = query.SegmentNumber * SubtitleSegmentDurationSeconds;
         var endTimeSeconds = startTimeSeconds + SubtitleSegmentDurationSeconds;
 
-        var vttCachePath = HlsSubtitleVttExtractor.FindReadyPath(_paths, entity.Id, query.SubtitleTrackIndex);
+        var externalTrack = await HlsSubtitleVttExtractor.FindExternalTrackAsync(
+            _context, entity.FileMetadata.Id, query.SubtitleTrackIndex, cancellationToken);
+
+        var vttCachePath = externalTrack is null
+            ? HlsSubtitleVttExtractor.FindReadyPath(_paths, entity.Id, query.SubtitleTrackIndex)
+            : null;
         string? sourceVtt;
-        if (vttCachePath is not null)
+        if (externalTrack is not null)
+        {
+            sourceVtt = await HlsSubtitleVttExtractor.ReadExternalAsync(
+                _mediaTranscoder, _paths.Transcoding, entity.Id, externalTrack, _logger, cancellationToken);
+            if (sourceVtt is null)
+                return new EmptyHttpContentResult(404);
+        }
+        else if (vttCachePath is not null)
         {
             sourceVtt = await File.ReadAllTextAsync(vttCachePath, cancellationToken);
         }

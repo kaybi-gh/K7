@@ -65,9 +65,23 @@ Administrators create libraries in the admin UI and point each at a root folder 
 
 Access can be restricted per library and per profile beyond social visibility rules.
 
+### Subtitle files next to a video
+
+In Movie and Serie libraries, a subtitle file stored in the same folder as a video and named after it is offered as a subtitle track of that video, after the tracks of the file itself. K7 reads these files and never writes them.
+
+- **Formats:** `.srt`, `.vtt`, `.ass`, `.ssa`. Image formats (`.sup`, `.sub` + `.idx`) are ignored.
+- **Name:** the video name, then optional tags separated by dots, then the extension. `Movie (2020).mkv` takes `Movie (2020).srt`, `Movie (2020).fr.srt`, `Movie (2020).en.forced.srt`, `Movie (2020).en.sdh.srt`.
+- **Tags:** a language (`fr`, `fre`, `french`, `pt-BR`...), `forced`, `sdh` / `cc` / `hi` (hearing impaired, `hi` alone being Hindi). Any other tag becomes the track title (`Movie (2020).en.Commentary.srt`). A file without language tag is an undetermined-language track.
+- **Track selection:** these tracks follow the same language, forced and hearing-impaired preferences as the embedded ones.
+- **Encoding:** UTF-8 is expected. A file that is not valid UTF-8 is read as Windows-1252.
+- **Updates:** a file added, removed or renamed is picked up by the next library scan, without probing the video again. An edited file is converted again on its next playback.
+- A subtitle file in a subfolder (`Subs/`) is not picked up.
+
 ### Subtitle pre-extraction
 
 For Movie and Serie libraries, **Subtitle pre-extraction** (off by default) reads each video once at scan time and stores its text subtitle tracks as WebVTT at `Metadatas/indexed-files/{id}/subtitles/{track}.vtt`, next to the seekbar thumbnail sheet. Playback then serves that file instead of waiting on ffmpeg. Files already in the library are extracted on their first playback after the setting is turned on, and that copy is kept. Turning the setting on from the library edit dialog asks whether to queue that work for the files already there. Turning the setting off leaves existing extracts in place. They are removed when the file is deleted or its metadata is replaced.
+
+Pre-extraction only concerns the tracks inside the video file. A [subtitle file next to the video](#subtitle-files-next-to-a-video) is a small text file, converted when it is first played.
 
 Without the setting, a text track is still extracted on demand into the transcoding cache. While that full read runs, a client that sends its playback position receives the cues around that position. The complete track replaces them when the extraction finishes. The transcoding cache is deleted with stale transcode jobs, so the next playback extracts again.
 

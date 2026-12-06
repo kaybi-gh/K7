@@ -77,7 +77,12 @@ public class GetHlsSubtitleStreamIndexQueryHandler : IRequestHandler<GetHlsSubti
             return new EmptyHttpContentResult(404);
         }
 
-        if (HlsSubtitleVttExtractor.FindReadyPath(_paths, entity.Id, query.SubtitleTrackIndex) is null)
+        // A track read from its own file is converted when its first segment is requested.
+        var isExternalTrack = await HlsSubtitleVttExtractor.FindExternalTrackAsync(
+            _context, entity.FileMetadata.Id, query.SubtitleTrackIndex, cancellationToken) is not null;
+
+        if (!isExternalTrack
+            && HlsSubtitleVttExtractor.FindReadyPath(_paths, entity.Id, query.SubtitleTrackIndex) is null)
         {
             HlsSubtitleVttExtractor.StartBackgroundExtract(
                 _mediaTranscoder,

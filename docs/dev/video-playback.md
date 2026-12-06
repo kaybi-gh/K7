@@ -728,6 +728,22 @@ not past mid-GOP. Do not micro-rebase **audio copy** onto `#EXTINF`.
   Clients show that partial track at once and poll until the complete file replaces it.
   Libraries with subtitle pre-extraction skip this wait: the VTT is written to
   `Metadatas/indexed-files/{id}/subtitles/` at scan time and is not deleted with the transcoding cache.
+- A subtitle track is either a stream of the video (`SubtitleTrackSource.Embedded`) or a file
+  of its own (`SubtitleFileTrack.ExternalPath`, today `Sidecar`: a `.srt` / `.vtt` / `.ass` /
+  `.ssa` next to the video, see `SidecarSubtitleFiles`). Both kinds share the track list and
+  the `{index}` of the subtitle routes, so clients need nothing specific. The index of an
+  external track is not a stream index: it starts at `SubtitleFileTrack.ExternalIndexBase`
+  (1000) and derives from the file name suffix (`.fr.forced.srt`), so adding another subtitle
+  file does not renumber it (the VTT cache and the remembered track are keyed by index).
+  Never give such an index to ffmpeg with the video as input: `HlsSubtitleVttExtractor.ReadExternalAsync`
+  converts stream 0 of the subtitle file instead, in the request (a small text file, no 503
+  polling), into the transcoding cache with a `.vtt.source` stamp (path, size, write time)
+  that triggers a new conversion when the file changes. A file that is not valid UTF-8 is
+  first copied as UTF-8 from Windows-1252, since ffmpeg rejects it otherwise. External tracks
+  are text only, so burn-in, PGS and pre-extraction ignore them. The probe
+  (`CreateFileMetadatas`) adds the sidecar tracks of a new or modified video. For the other
+  videos the scan carries the subtitle file names it listed (`ScannedFileEntry.SidecarSubtitlePaths`)
+  and `SidecarSubtitleTrackSync` replaces the stored tracks when they differ.
 - Web Video.js remembers the selected subtitle slug and re-applies it on `seeked` (and after
   plain `seek()`). VHS often disables EXT-X-MEDIA text tracks after a seek discontinuity
   even when A/V remux continues on the same master.

@@ -77,6 +77,15 @@ public class GetSubtitleVttQueryHandler : IRequestHandler<GetSubtitleVttQuery, H
         if (!file.Exists)
             return new EmptyHttpContentResult(404);
 
+        if (track.IsExternal)
+        {
+            var externalVtt = await HlsSubtitleVttExtractor.ReadExternalAsync(
+                _mediaTranscoder, _paths.Transcoding, entity.Id, track, _logger, cancellationToken);
+            return externalVtt is null
+                ? new EmptyHttpContentResult(404)
+                : new TextHttpContentResult(externalVtt, "text/vtt; charset=utf-8");
+        }
+
         var vttCachePath = HlsSubtitleVttExtractor.FindReadyPath(_paths, entity.Id, query.SubtitleTrackIndex);
         if (vttCachePath is null)
         {

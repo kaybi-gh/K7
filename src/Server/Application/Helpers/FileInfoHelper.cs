@@ -47,6 +47,9 @@ public static class FileInfoHelper
         var (fileInfos, inaccessiblePaths) = GetAllFileInfosRecursively(rootDirectory, cancellationToken);
         var files = new List<ScannedFileEntry>(fileInfos.Count);
 
+        // Matched on the names already listed: no extra access to the storage.
+        var sidecarSubtitles = SidecarSubtitleFiles.Match(fileInfos.Select(f => f.FullName));
+
         foreach (var fileInfo in fileInfos)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -60,7 +63,9 @@ public static class FileInfoHelper
                     fileInfo.ToScannedFileEntry,
                     FileSystemIo.FileAccessTimeout,
                     cancellationToken);
-                files.Add(entry);
+                files.Add(sidecarSubtitles.TryGetValue(entry.Path, out var sidecars)
+                    ? entry with { SidecarSubtitlePaths = sidecars }
+                    : entry);
             }
             catch (TimeoutException)
             {
@@ -114,13 +119,13 @@ public static class FileInfoHelper
                 try
                 {
                     var fileInfo = new FileInfo(path);
-                    if (fileInfo.IsSupportedFile())
+                    if (fileInfo.IsSupportedFile() || SidecarSubtitleFiles.IsSubtitleFile(path))
                     {
-                        var entry = FileSystemIo.Run(
-                            fileInfo.ToScannedFileEntry,
-                            FileSystemIo.FileAccessTimeout,
-                            cancellationToken);
-                        files.Add(entry);
+                        // A subtitle file stands for the videos it belongs to: their tracks changed.
+                        files.AddRange(FileSystemIo.Run(
+                            () => ScanFileWithSidecars(fileInfo),
+                            FileSystemIo.DirectoryEnumerationTimeout,
+                            cancellationToken));
                     }
                 }
                 catch (TimeoutException)
@@ -152,6 +157,31 @@ public static class FileInfoHelper
             .ToList();
 
         return (distinctFiles, inaccessiblePaths);
+    }
+
+    private static List<ScannedFileEntry> ScanFileWithSidecars(FileInfo fileInfo)
+    {
+        var sidecarSubtitles = fileInfo.DirectoryName is { } directory
+            ? SidecarSubtitleFiles.Match(Directory.EnumerateFiles(directory))
+            : new Dictionary<string, IReadOnlyList<string>>();
+
+        if (fileInfo.IsSupportedFile())
+        {
+            var entry = fileInfo.ToScannedFileEntry();
+            return
+            [
+                sidecarSubtitles.TryGetValue(entry.Path, out var sidecars)
+                    ? entry with { SidecarSubtitlePaths = sidecars }
+                    : entry
+            ];
+        }
+
+        return
+        [
+            .. sidecarSubtitles
+                .Where(match => match.Value.Contains(fileInfo.FullName, StringComparer.OrdinalIgnoreCase))
+                .Select(match => new FileInfo(match.Key).ToScannedFileEntry() with { SidecarSubtitlePaths = match.Value })
+        ];
     }
 
     /// <summary>

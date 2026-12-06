@@ -161,4 +161,32 @@ public class FileInfoHelperTests : FileFixture
         // Cleanup: restore permissions so teardown can delete
         dirInfo.UnixFileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
     }
+
+    [Test]
+    public void GetSupportedFilesRecursively_ShouldAttachSidecarSubtitles_ToTheirVideo()
+    {
+        var video = FileHelper.CreateTestFile(Path.Combine("Movie (2020)", "Movie (2020).mkv"), "video");
+        var subtitle = FileHelper.CreateTestFile(Path.Combine("Movie (2020)", "Movie (2020).fr.srt"), "subtitle");
+        FileHelper.CreateTestFile(Path.Combine("Other (2021)", "Other (2021).mkv"), "video");
+
+        var (files, _) = FileInfoHelper.GetSupportedFilesRecursively(FileHelper.TestDirectoryPath);
+
+        files.Should().HaveCount(2);
+        files.Single(f => f.Path == video.FullName).SidecarSubtitlePaths.Should().Equal(subtitle.FullName);
+        files.Single(f => f.Path != video.FullName).SidecarSubtitlePaths.Should().BeEmpty();
+    }
+
+    [Test]
+    public void GetSupportedFilesForPaths_ShouldReturnTheVideo_WhenGivenOneOfItsSubtitleFiles()
+    {
+        var video = FileHelper.CreateTestFile(Path.Combine("Movie (2020)", "Movie (2020).mkv"), "video");
+        var subtitle = FileHelper.CreateTestFile(Path.Combine("Movie (2020)", "Movie (2020).fr.srt"), "subtitle");
+
+        var (files, inaccessiblePaths) = FileInfoHelper.GetSupportedFilesForPaths([subtitle.FullName]);
+
+        inaccessiblePaths.Should().BeEmpty();
+        files.Should().ContainSingle()
+            .Which.Should().Match<K7.Server.Application.Models.ScannedFileEntry>(f =>
+                f.Path == video.FullName && f.SidecarSubtitlePaths.SequenceEqual(new[] { subtitle.FullName }));
+    }
 }

@@ -39,7 +39,7 @@ public class QueueLibrarySubtitlePreExtractionCommandHandler(
             .AsNoTracking()
             .Where(f => f.LibraryId == library.Id && f.FileMetadata is VideoFileMetadata)
             .Where(f => context.FileTracks.OfType<SubtitleFileTrack>().Any(t =>
-                t.VideoFileMetadataId == f.FileMetadata!.Id && t.IsTextBased))
+                t.VideoFileMetadataId == f.FileMetadata!.Id && t.IsTextBased && t.ExternalPath == null))
             .Select(f => f.Id)
             .ToListAsync(cancellationToken);
 

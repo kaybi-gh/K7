@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205224110_AddOnlineLyrics";
+    public override string LastMigrationId => "20261205225841_AddExternalSubtitleTracks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3913,6 +3913,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
+                b.Property<string>("ExternalPath")
+                    .HasColumnType("text");
+
                 b.Property<bool>("IsForced")
                     .HasColumnType("boolean");
 
@@ -3927,6 +3930,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Name")
                     .HasColumnType("text");
+
+                b.Property<int>("Source")
+                    .HasColumnType("integer");
 
                 b.Property<Guid?>("VideoFileMetadataId")
                     .HasColumnType("uuid");

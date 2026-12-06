@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Text;
 using K7.Server.Application.Common.Configuration;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities;
+using K7.Server.Domain.Entities.Metadatas.Files.Tracks;
 using K7.Server.Domain.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -37,6 +39,9 @@ internal static class HlsSubtitleVttExtractor
     private const int WindowLookAheadSeconds = 60;
 
     private const int MaxWindowIndex = 100_000;
+
+    /// <summary>A subtitle file larger than this is given to ffmpeg as it is.</summary>
+    private const long MaxExternalFileBytesToDecode = 32 * 1024 * 1024;
 
     private static readonly TimeSpan SlowExtractionThreshold = TimeSpan.FromMinutes(1);
 
@@ -170,6 +175,68 @@ internal static class HlsSubtitleVttExtractor
             return;
 
         _ = RunOnce(vttCachePath, () => ExtractAsync(mediaTranscoder, inputPath, trackIndex, vttCachePath, logger));
+    }
+
+    /// <summary>
+    /// The track when <paramref name="trackIndex"/> designates one read from its own file,
+    /// null for a stream of the video container.
+    /// </summary>
+    public static async Task<SubtitleFileTrack?> FindExternalTrackAsync(
+        IApplicationDbContext context,
+        Guid videoFileMetadataId,
+        int trackIndex,
+        CancellationToken cancellationToken)
+    {
+        if (trackIndex < SubtitleFileTrack.ExternalIndexBase)
+            return null;
+
+        return await context.FileTracks
+            .AsNoTracking()
+            .OfType<SubtitleFileTrack>()
+            .FirstOrDefaultAsync(
+                t => t.VideoFileMetadataId == videoFileMetadataId
+                    && t.Index == trackIndex
+                    && t.ExternalPath != null,
+                cancellationToken);
+    }
+
+    /// <summary>
+    /// Complete WebVTT of a track read from its own file, converted on the first request and
+    /// again whenever that file changes. Unlike an embedded track, the conversion reads a
+    /// small text file, so the caller waits for it instead of polling.
+    /// Null when the file is gone or cannot be converted.
+    /// </summary>
+    public static async Task<string?> ReadExternalAsync(
+        IMediaTranscoder mediaTranscoder,
+        string transcodingPath,
+        Guid indexedFileId,
+        SubtitleFileTrack track,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(track.ExternalPath))
+            return null;
+
+        var source = new FileInfo(track.ExternalPath);
+        if (!source.Exists)
+            return null;
+
+        var vttCachePath = GetCachePath(transcodingPath, indexedFileId, track.Index);
+        var stampPath = vttCachePath + ".source";
+        var stamp = $"{source.FullName}|{source.Length}|{source.LastWriteTimeUtc.Ticks}";
+
+        if (!IsReady(vttCachePath) || !await HasStampAsync(stampPath, stamp, cancellationToken))
+        {
+            await RunOnce(
+                    vttCachePath,
+                    () => ConvertExternalAsync(mediaTranscoder, source.FullName, vttCachePath, stampPath, stamp, logger))
+                .WaitAsync(cancellationToken);
+
+            if (!IsReady(vttCachePath))
+                return null;
+        }
+
+        return await File.ReadAllTextAsync(vttCachePath, cancellationToken);
     }
 
     /// <summary>
@@ -380,6 +447,94 @@ internal static class HlsSubtitleVttExtractor
         finally
         {
             TryDelete(tempPath);
+        }
+    }
+
+    private static async Task<bool> HasStampAsync(string stampPath, string stamp, CancellationToken cancellationToken) =>
+        File.Exists(stampPath)
+        && string.Equals(await File.ReadAllTextAsync(stampPath, cancellationToken), stamp, StringComparison.Ordinal);
+
+    private static async Task ConvertExternalAsync(
+        IMediaTranscoder mediaTranscoder,
+        string sourcePath,
+        string vttCachePath,
+        string stampPath,
+        string stamp,
+        ILogger logger)
+    {
+        var tempPath = CreateTempPath(vttCachePath);
+        string? utf8CopyPath = null;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(tempPath)!);
+
+            // What is cached belongs to another version of the file.
+            TryDelete(vttCachePath);
+            TryDelete(stampPath);
+
+            utf8CopyPath = await CreateUtf8CopyIfNeededAsync(sourcePath, vttCachePath);
+
+            await mediaTranscoder.ExtractSubtitleAsVttAsync(
+                utf8CopyPath ?? sourcePath,
+                subtitleStreamIndex: 0,
+                tempPath,
+                CancellationToken.None);
+
+            if (!TryPublish(tempPath, vttCachePath))
+            {
+                logger.LogWarning("FFmpeg produced empty VTT from subtitle file {Input} - nothing cached", sourcePath);
+                return;
+            }
+
+            await File.WriteAllTextAsync(stampPath, stamp, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Conversion of subtitle file {Input} to WebVTT failed", sourcePath);
+        }
+        finally
+        {
+            TryDelete(tempPath);
+            if (utf8CopyPath is not null)
+                TryDelete(utf8CopyPath);
+        }
+    }
+
+    /// <summary>
+    /// ffmpeg reads a subtitle file as UTF-8 and rejects anything else, while many SRT files
+    /// are still in a Windows code page. Returns the path of a UTF-8 copy of such a file,
+    /// null when the file can be read as it is.
+    /// </summary>
+    private static async Task<string?> CreateUtf8CopyIfNeededAsync(string sourcePath, string vttCachePath)
+    {
+        if (new FileInfo(sourcePath).Length > MaxExternalFileBytesToDecode)
+            return null;
+
+        var bytes = await File.ReadAllBytesAsync(sourcePath, CancellationToken.None);
+        if (HasUnicodeByteOrderMark(bytes) || IsValidUtf8(bytes))
+            return null;
+
+        // Windows-1252 covers the Western European files this concerns; the bytes it leaves
+        // undefined become control characters instead of failing the whole file.
+        var text = CodePagesEncodingProvider.Instance.GetEncoding(1252)!.GetString(bytes);
+        var copyPath = $"{vttCachePath}.{Guid.NewGuid():N}.utf8{Path.GetExtension(sourcePath)}";
+        await File.WriteAllTextAsync(copyPath, text, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), CancellationToken.None);
+        return copyPath;
+    }
+
+    private static bool HasUnicodeByteOrderMark(byte[] bytes) =>
+        bytes is [0xEF, 0xBB, 0xBF, ..] or [0xFF, 0xFE, ..] or [0xFE, 0xFF, ..];
+
+    private static bool IsValidUtf8(byte[] bytes)
+    {
+        try
+        {
+            _ = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetCharCount(bytes);
+            return true;
+        }
+        catch (DecoderFallbackException)
+        {
+            return false;
         }
     }
 

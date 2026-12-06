@@ -167,7 +167,17 @@ public class PreExtractSubtitlesCommandHandlerTests
                 [
                     new SubtitleFileTrack { Index = 3, Codec = "subrip", Language = "fra", IsTextBased = true },
                     new SubtitleFileTrack { Index = 4, Codec = "hdmv_pgs_subtitle", Language = "fra", IsTextBased = false },
-                    new SubtitleFileTrack { Index = 5, Codec = "ass", Language = "eng", IsTextBased = true }
+                    new SubtitleFileTrack { Index = 5, Codec = "ass", Language = "eng", IsTextBased = true },
+                    // A subtitle file next to the video: not a stream of it, so never pre-extracted.
+                    new SubtitleFileTrack
+                    {
+                        Index = SubtitleFileTrack.ExternalIndexBase + 1,
+                        Source = SubtitleTrackSource.Sidecar,
+                        ExternalPath = Path.ChangeExtension(_mediaFilePath, ".fr.srt"),
+                        Codec = "subrip",
+                        Language = "fr",
+                        IsTextBased = true
+                    }
                 ]
             }
         });

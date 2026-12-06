@@ -1,6 +1,8 @@
 using K7.Server.Application.Common.Configuration;
 using K7.Server.Application.Helpers;
 using K7.Server.Domain.Constants;
+using K7.Server.Domain.Entities.Metadatas.Files.Tracks;
+using K7.Server.Domain.Enums;
 using K7.Server.Domain.Interfaces;
 using K7.Shared.Constants;
 using Microsoft.Extensions.Logging;
@@ -281,4 +283,107 @@ public class HlsSubtitleVttExtractorTests
             await Task.Delay(20);
         }
     }
+
+    [Test]
+    public async Task ReadExternalAsync_ShouldConvertOnce_AndAgainWhenTheFileChanges()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "k7-ext-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var sourcePath = Path.Combine(root, "Movie.fr.srt");
+        await File.WriteAllTextAsync(sourcePath, "1\n00:00:01,000 --> 00:00:02,000\nSalut\n");
+        var track = ExternalTrack(sourcePath);
+        var indexedFileId = Guid.NewGuid();
+        var conversions = 0;
+        var transcoder = Substitute.For<IMediaTranscoder>();
+        transcoder.ExtractSubtitleAsVttAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                conversions++;
+                await File.WriteAllTextAsync(call.ArgAt<string>(2), $"WEBVTT\n\nNOTE {conversions}\n");
+            });
+
+        try
+        {
+            var first = await HlsSubtitleVttExtractor.ReadExternalAsync(
+                transcoder, root, indexedFileId, track, Substitute.For<ILogger>(), CancellationToken.None);
+            var second = await HlsSubtitleVttExtractor.ReadExternalAsync(
+                transcoder, root, indexedFileId, track, Substitute.For<ILogger>(), CancellationToken.None);
+
+            first.Should().Contain("NOTE 1");
+            second.Should().Be(first);
+            await transcoder.Received(1).ExtractSubtitleAsVttAsync(sourcePath, 0, Arg.Any<string>(), Arg.Any<CancellationToken>());
+
+            await File.WriteAllTextAsync(sourcePath, "1\n00:00:01,000 --> 00:00:02,000\nBonjour a tous\n");
+
+            var third = await HlsSubtitleVttExtractor.ReadExternalAsync(
+                transcoder, root, indexedFileId, track, Substitute.For<ILogger>(), CancellationToken.None);
+
+            third.Should().Contain("NOTE 2");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task ReadExternalAsync_ShouldGiveFfmpegAUtf8Copy_WhenTheFileIsInAWindowsCodePage()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "k7-ext-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var sourcePath = Path.Combine(root, "Movie.fr.srt");
+        // "Cœur brisé" in Windows-1252: 0x9C and 0xE9 are not valid UTF-8.
+        await File.WriteAllBytesAsync(sourcePath, [.. "1\n00:00:01,000 --> 00:00:02,000\nC"u8, 0x9C, .. "ur bris"u8, 0xE9, (byte)'\n']);
+        string? inputPath = null;
+        string? inputText = null;
+        var transcoder = Substitute.For<IMediaTranscoder>();
+        transcoder.ExtractSubtitleAsVttAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                inputPath = call.ArgAt<string>(0);
+                inputText = await File.ReadAllTextAsync(inputPath);
+                await File.WriteAllTextAsync(call.ArgAt<string>(2), "WEBVTT\n\n");
+            });
+
+        try
+        {
+            var vtt = await HlsSubtitleVttExtractor.ReadExternalAsync(
+                transcoder, root, Guid.NewGuid(), ExternalTrack(sourcePath), Substitute.For<ILogger>(), CancellationToken.None);
+
+            vtt.Should().StartWith("WEBVTT");
+            inputPath.Should().NotBe(sourcePath).And.EndWith(".srt");
+            inputText.Should().Contain("C\u0153ur bris\u00e9");
+            File.Exists(inputPath).Should().BeFalse();
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task ReadExternalAsync_ShouldReturnNull_WhenTheFileIsGone()
+    {
+        var transcoder = Substitute.For<IMediaTranscoder>();
+
+        var vtt = await HlsSubtitleVttExtractor.ReadExternalAsync(
+            transcoder,
+            Path.GetTempPath(),
+            Guid.NewGuid(),
+            ExternalTrack(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".srt")),
+            Substitute.For<ILogger>(),
+            CancellationToken.None);
+
+        vtt.Should().BeNull();
+        await transcoder.DidNotReceiveWithAnyArgs().ExtractSubtitleAsVttAsync(default!, default, default!, default);
+    }
+
+    private static SubtitleFileTrack ExternalTrack(string path) => new()
+    {
+        Index = SubtitleFileTrack.ExternalIndexBase + 7,
+        Source = SubtitleTrackSource.Sidecar,
+        ExternalPath = path,
+        Codec = "subrip",
+        IsTextBased = true
+    };
 }

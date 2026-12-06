@@ -265,6 +265,12 @@ public class FileIndexer : IFileIndexer
 
             await EnqueueBackgroundTasksAsync(deferredProbeTasks, cancellationToken);
 
+            await SyncSidecarSubtitlesAsync(
+                library,
+                scannedEntries,
+                unchangedFiles.Concat(renamedFiles.Select(pair => pair.OldFile)),
+                cancellationToken);
+
             await _mediaLibraryAvailabilityService.RebuildForLibraryAsync(library.Id, cancellationToken);
 
             // Anything still pending references a file that was never part of a save batch; every row is
@@ -598,6 +604,47 @@ public class FileIndexer : IFileIndexer
         _logger.LogInformation("Found {Count} unchanged files missing FileMetadata, creating tasks.", filesMissingMetadata.Count);
 
         ProcessAddedFiles(library, filesMissingMetadata, backgroundTasks);
+    }
+
+    /// <summary>
+    /// Added and modified videos get their sidecar subtitle tracks from their probe. The others
+    /// are not probed again, so their tracks are compared with what the scan found on disk.
+    /// </summary>
+    private async Task SyncSidecarSubtitlesAsync(
+        Library library,
+        IReadOnlyList<ScannedFileEntry> scannedEntries,
+        IEnumerable<IndexedFile> knownFiles,
+        CancellationToken cancellationToken)
+    {
+        if (library.MediaType is not (LibraryMediaType.Movie or LibraryMediaType.Serie))
+            return;
+
+        var scannedByPath = scannedEntries
+            .GroupBy(entry => entry.Path, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
+
+        // A file the scan did not list is skipped rather than seen as having lost its subtitles.
+        var mediaIdsByFileId = new Dictionary<Guid, Guid?>();
+        var videos = new List<(Guid IndexedFileId, string Path, IReadOnlyList<string> SidecarPaths)>();
+        foreach (var file in knownFiles)
+        {
+            if (!scannedByPath.TryGetValue(file.Path, out var entry) || !mediaIdsByFileId.TryAdd(file.Id, file.MediaId))
+                continue;
+
+            videos.Add((file.Id, file.Path, entry.SidecarSubtitlePaths));
+        }
+
+        var changedFileIds = await SidecarSubtitleTrackSync.SyncAsync(_context, library.Id, videos, cancellationToken);
+        ClearChangeTracker();
+        if (changedFileIds.Count == 0)
+            return;
+
+        _logger.LogInformation(
+            "Updated the sidecar subtitle tracks of {Count} files in library {LibraryId}.",
+            changedFileIds.Count, library.Id);
+
+        foreach (var mediaId in changedFileIds.Select(id => mediaIdsByFileId[id]).OfType<Guid>().Distinct())
+            await _libraryNotifier.NotifyMediaIndexedFilesUpdatedAsync(mediaId, library.Id, cancellationToken);
     }
 
     private void LogProtectedRemovals(Library library, LibraryScanRemovalDecision decision)

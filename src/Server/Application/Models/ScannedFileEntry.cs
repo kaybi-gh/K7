@@ -8,4 +8,9 @@ public sealed record ScannedFileEntry
     public string? ParentDirectory { get; init; }
     public required long Size { get; init; }
     public required DateTimeOffset LastWriteTimeUtc { get; init; }
+
+    /// <summary>
+    /// Subtitle files found next to a video file and named after it. Empty for other files.
+    /// </summary>
+    public IReadOnlyList<string> SidecarSubtitlePaths { get; init; } = [];
 }

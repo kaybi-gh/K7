@@ -58,7 +58,8 @@ public class PreExtractSubtitlesCommandHandler(
         var textTrackIndexes = await context.FileTracks
             .AsNoTracking()
             .OfType<SubtitleFileTrack>()
-            .Where(t => t.VideoFileMetadataId == videoMetadata.Id && t.IsTextBased)
+            // A track read from its own file is not a stream of this one.
+            .Where(t => t.VideoFileMetadataId == videoMetadata.Id && t.IsTextBased && t.ExternalPath == null)
             .Select(t => t.Index)
             .ToListAsync(cancellationToken);
         if (textTrackIndexes.Count == 0)
