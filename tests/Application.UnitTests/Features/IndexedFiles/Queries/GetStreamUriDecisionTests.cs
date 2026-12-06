@@ -859,6 +859,38 @@ public class GetStreamUriDecisionTests
     }
 
     [Test]
+    public void GetVideoFileStreamUri_ShouldTranscodeVideo_WhenH264High10AndDeviceLacksHigh10Token()
+    {
+        // Android phone: video/avc advertised, hardware decoder stops at 8-bit High.
+        var device = CreateDevice(
+            [
+                "audio-matroska-aac",
+                "audio-mp4-aac",
+                "video-matroska-aac-h264",
+                "video-mp4-aac-h264",
+                VideoDecoderProfileTokens.HevcMain,
+                VideoDecoderProfileTokens.HevcMain10
+            ]);
+        var (indexedFile, metadata) = CreateVideoFile("matroska", "h264", "eac3");
+        var high10 = metadata.VideoTracks.First();
+        high10.Profile = "High 10";
+        high10.BitDepth = 10;
+        var request = new GetStreamUriQuery
+        {
+            Id = indexedFile.Id,
+            StreamSessionId = Guid.NewGuid(),
+            AudioTrackIndex = 0
+        };
+
+        var (_, decision) = GetStreamUriQueryHandler.GetVideoFileStreamUri(
+            device, indexedFile, metadata, request, hlsSegmentsAvailable: true, subtitleTrackIndex: null);
+
+        decision.Mode.Should().Be(PlaybackMode.Transcode);
+        decision.Reason.Should().HaveFlag(TranscodeReason.VideoCodecNotSupported);
+        decision.StreamVideoCodec.Should().Be("h264");
+    }
+
+    [Test]
     public void GetVideoFileStreamUri_ShouldRemux_WhenAudioPassthroughOffAndEac3()
     {
         var device = CreateDevice(

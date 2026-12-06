@@ -854,8 +854,11 @@ internal class PlayerService(
 
             // Cold remux init.m4s 503 looks like Video.js error 4. Stay on Original
             // (reload once or twice) and only encode after the remux window.
+            // Native players only get here on a decoder failure: waiting on the same
+            // remux never recovers (Hi10P on a phone), so step to the encode ladder now.
             var now = DateTime.UtcNow;
-            if (PlaybackStartRecoveryPolicy.ShouldStayOnRemux(
+            if (isWebVideoPlayer
+                && PlaybackStartRecoveryPolicy.ShouldStayOnRemux(
                     _selectedQuality?.IsOriginal == true,
                     isHls,
                     _remuxReloadsDone,

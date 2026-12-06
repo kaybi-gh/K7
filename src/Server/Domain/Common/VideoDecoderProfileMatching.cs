@@ -20,6 +20,10 @@ public static class VideoDecoderProfileMatching
         if (codec is "av1")
             return AllowsAv1(ids, track);
 
+        // Hi10P: video/avc is advertised by every phone, 10-bit decode by almost none.
+        if (codec is "h264")
+            return !IsTenBit(track) || ids.Contains(VideoDecoderProfileTokens.H264High10);
+
         return true;
     }
 

@@ -18,6 +18,7 @@ internal static class AndroidMediaCodecProfiles
             if (infos is null)
                 return [];
 
+            var avcHigh10 = false;
             var hevcMain = false;
             var hevcMain10 = false;
             var hevcDv = false;
@@ -66,6 +67,12 @@ internal static class AndroidMediaCodecProfiles
                         continue;
                     }
 
+                    if (mime.Equals("video/avc", StringComparison.OrdinalIgnoreCase))
+                    {
+                        avcHigh10 |= HasAvcHigh10(caps);
+                        continue;
+                    }
+
                     if (mime.Equals("video/hevc", StringComparison.OrdinalIgnoreCase))
                     {
                         ReadHevc(caps, ref hevcMain, ref hevcMain10, ref hevcLevel, ref hevcMaxW, ref hevcMaxH);
@@ -80,6 +87,8 @@ internal static class AndroidMediaCodecProfiles
             }
 
             var tokens = new List<string>();
+            if (avcHigh10)
+                tokens.Add(VideoDecoderProfileTokens.H264High10);
             if (hevcMain)
                 tokens.Add(VideoDecoderProfileTokens.HevcMain);
             if (hevcMain10)
@@ -106,6 +115,22 @@ internal static class AndroidMediaCodecProfiles
             System.Diagnostics.Debug.WriteLine($"[K7-Codec] Profile probe failed: {ex}");
             return [];
         }
+    }
+
+    // MediaCodecInfo.CodecProfileLevel.AVCProfileHigh10 = 0x10.
+    private static bool HasAvcHigh10(MediaCodecInfo.CodecCapabilities caps)
+    {
+        var levels = caps.ProfileLevels;
+        if (levels is null)
+            return false;
+
+        foreach (var pl in levels)
+        {
+            if (pl is not null && (int)pl.Profile == 0x10)
+                return true;
+        }
+
+        return false;
     }
 
     private static void ReadHevc(

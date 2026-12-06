@@ -40,6 +40,11 @@ public static class DeviceCodecDisplay
             }
 
             labels.Add(PrettyVideo(canonical));
+            if (canonical.Equals("h264", StringComparison.OrdinalIgnoreCase)
+                && profiles.Contains(VideoDecoderProfileTokens.H264High10))
+            {
+                labels.Add("H.264 High 10");
+            }
         }
 
         return DistinctSorted(labels);

@@ -204,6 +204,13 @@ reports the source container plus both codecs. Android also sends extra `vprofil
 `SupportedMediaFormatIds`. When those tokens are present, GetStreamUri refuses Direct Play
 (and HLS copy) for Main 10 / Dolby Vision / over-level / over-size even if a `video-*-hevc`
 catalog id exists. Clients that send no tokens (Web, iOS, Windows) keep MIME-only matching.
+10-bit H.264 (High 10, common on anime releases) follows the same gate: a profile-aware
+client gets Direct Play or HLS copy only with `vprofile:h264:high10` (Android: MediaCodec
+`AVCProfileHigh10`, Web: MSE `avc1.6E0028`). Phone hardware decoders advertise `video/avc`
+and then fail with `ERROR_CODE_DECODING_FAILED` / `NO_EXCEEDS_CAPABILITIES`, so without the
+token the video is encoded to 8-bit H.264. When a native decoder still fails on an Original
+HLS remux, the client steps to the encode ladder at once (the stay-on-remux wait is for
+Video.js cold `init.m4s` only).
 Android TV plays `matroska` + HEVC + EAC3 via ExoPlayer track selection. Settings -> Video
 playback on a native device can turn **audio passthrough** off. That stays on the device
 (`VideoAudioPassthrough`) and is sent on the stream session (`AudioPassthrough=false`).

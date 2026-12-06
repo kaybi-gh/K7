@@ -139,6 +139,13 @@ window.getSupportedVideoCodecsAsync = async function () {
 window.getSupportedVideoProfilesAsync = async function () {
     const tokens = [];
 
+    // H.264 High 10 (Hi10P). Without this token the server encodes 10-bit H.264.
+    if (anyMseTypeSupported([
+        'video/mp4; codecs="avc1.6E0028"'
+    ])) {
+        tokens.push('vprofile:h264:high10');
+    }
+
     if (anyMseTypeSupported([
         'video/mp4; codecs="hvc1.1.4.L120.B0"',
         'video/mp4; codecs="hvc1.1.6.L93.B0"'

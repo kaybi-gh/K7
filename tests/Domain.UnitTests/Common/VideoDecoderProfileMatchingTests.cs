@@ -139,6 +139,42 @@ public class VideoDecoderProfileMatchingTests
             .Should().BeTrue();
     }
 
+    [Test]
+    public void AllowsDirectPlay_ShouldRejectH264High10_WhenHigh10TokenMissing()
+    {
+        VideoDecoderProfileMatching.AllowsDirectPlay(
+                [VideoDecoderProfileTokens.HevcMain, VideoDecoderProfileTokens.HevcMain10],
+                H264High10())
+            .Should().BeFalse();
+    }
+
+    [Test]
+    public void AllowsDirectPlay_ShouldAllowH264High10_WhenHigh10TokenAdvertised()
+    {
+        VideoDecoderProfileMatching.AllowsDirectPlay(
+                [VideoDecoderProfileTokens.HevcMain, VideoDecoderProfileTokens.H264High10],
+                H264High10())
+            .Should().BeTrue();
+    }
+
+    [Test]
+    public void AllowsDirectPlay_ShouldAllowH264High10_WhenClientIsNotProfileAware()
+    {
+        VideoDecoderProfileMatching.AllowsDirectPlay(["video-matroska-aac-h264"], H264High10())
+            .Should().BeTrue();
+    }
+
+    private static K7.Server.Domain.Entities.Metadatas.Files.Tracks.VideoFileTrack H264High10() => new()
+    {
+        Index = 0,
+        Codec = "h264",
+        Width = 1920,
+        Height = 1080,
+        Profile = "High 10",
+        Level = 40,
+        BitDepth = 10
+    };
+
     private static K7.Server.Domain.Entities.Metadatas.Files.Tracks.VideoFileTrack Hevc(
         string profile,
         int bitDepth,
