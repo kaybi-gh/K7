@@ -34,7 +34,6 @@ public class GetHomeFeedItemsQueryHandler(IApplicationDbContext context, IUser c
     private readonly HomeFeedRecentlyAddedStrategy _recentlyAddedStrategy = new(context, mediaAccessFilter);
     private readonly HomeFeedTopLevelStrategy _topLevelStrategy = new(context, mediaAccessFilter);
     private readonly HomeFeedRecommendedStrategy _recommendedStrategy = new(context, homeRecommendationService);
-    private readonly HomeFeedBecauseYouWatchedStrategy _becauseYouWatchedStrategy = new(context, homeRecommendationService);
 
     public async Task<PaginatedList<HomeFeedItemDto>> Handle(GetHomeFeedItemsQuery request, CancellationToken cancellationToken)
     {
@@ -69,8 +68,9 @@ public class GetHomeFeedItemsQueryHandler(IApplicationDbContext context, IUser c
         {
             FeedStrategy.ContinueWatching => await _continueWatchingStrategy.HandleAsync(request, userId, sharedProfileId, cancellationToken),
             FeedStrategy.RecentlyAdded => await _recentlyAddedStrategy.HandleAsync(request, userId, sharedProfileId, cancellationToken),
-            FeedStrategy.RecommendedForYou => await _recommendedStrategy.HandleAsync(request, userId, sharedProfileId, cancellationToken),
-            FeedStrategy.BecauseYouWatched => await _becauseYouWatchedStrategy.HandleAsync(request, userId, sharedProfileId, cancellationToken),
+            FeedStrategy.RecommendedForYou => await _recommendedStrategy.HandleAsync(HomeFeedRecommendationKind.RecommendedForYou, request, userId, sharedProfileId, cancellationToken),
+            FeedStrategy.BecauseYouWatched => await _recommendedStrategy.HandleAsync(HomeFeedRecommendationKind.BecauseYouWatched, request, userId, sharedProfileId, cancellationToken),
+            FeedStrategy.BecauseYouLike => await _recommendedStrategy.HandleAsync(HomeFeedRecommendationKind.BecauseYouLike, request, userId, sharedProfileId, cancellationToken),
             _ => await _topLevelStrategy.HandleAsync(request, userId, sharedProfileId, cancellationToken)
         };
 
@@ -85,6 +85,7 @@ public class GetHomeFeedItemsQueryHandler(IApplicationDbContext context, IUser c
             FeedStrategy.ContinueWatching => ContinueWatchingCacheDuration,
             FeedStrategy.RecommendedForYou => RecommendedCacheDuration,
             FeedStrategy.BecauseYouWatched => RecommendedCacheDuration,
+            FeedStrategy.BecauseYouLike => RecommendedCacheDuration,
             _ => DefaultCacheDuration
         };
         cache.SetWithSize(cacheKey, (version, result), ttl);
@@ -101,6 +102,9 @@ public class GetHomeFeedItemsQueryHandler(IApplicationDbContext context, IUser c
 
         if (request.OrderBy is { Count: > 0 } && request.OrderBy.Contains(MediaOrderingOption.BecauseYouWatched))
             return FeedStrategy.BecauseYouWatched;
+
+        if (request.OrderBy is { Count: > 0 } && request.OrderBy.Contains(MediaOrderingOption.BecauseYouLike))
+            return FeedStrategy.BecauseYouLike;
 
         if (request.OrderBy is { Count: > 0 } && request.OrderBy.Contains(MediaOrderingOption.CreatedDesc))
             return FeedStrategy.RecentlyAdded;
@@ -144,6 +148,7 @@ public class GetHomeFeedItemsQueryHandler(IApplicationDbContext context, IUser c
         RecentlyAdded,
         RecommendedForYou,
         BecauseYouWatched,
+        BecauseYouLike,
         TopLevel
     }
 }

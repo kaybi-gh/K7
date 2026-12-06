@@ -1,90 +1,34 @@
-using K7.Server.Application.Common.Interfaces;
-using K7.Server.Application.Common.Services;
-using K7.Server.Application.Services;
-using K7.Server.Domain.Entities;
-using K7.Server.Domain.Entities.Medias;
-using K7.Server.Domain.Entities.Ratings;
+using K7.Server.Application.UnitTests.Features.Recommendations;
 using K7.Server.Domain.Entities.Users;
 using K7.Server.Domain.Enums;
-using K7.Server.Infrastructure.Database.Context.Data;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 
 namespace K7.Server.Application.UnitTests.Services;
 
 [TestFixture]
 public class HomeRecommendationServiceTests
 {
-    private SqliteConnection _connection = null!;
-    private ApplicationDbContext _context = null!;
-    private HomeRecommendationService _service = null!;
-    private Guid _userId;
+    private RecommendationTestBed _bed = null!;
     private Guid _seedMovieId;
     private Guid _candidateMovieId;
-    private Guid _libraryId;
 
     [SetUp]
     public void SetUp()
     {
-        _connection = new SqliteConnection("DataSource=:memory:");
-        _connection.Open();
-
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseSqlite(_connection)
-            .Options;
-
-        _context = new ApplicationDbContext(options);
-        _context.Database.EnsureCreated();
-
-        _userId = Guid.NewGuid();
-        _seedMovieId = Guid.NewGuid();
-        _candidateMovieId = Guid.NewGuid();
-        _libraryId = Guid.NewGuid();
-        var libraryId = _libraryId;
-        var groupId = Guid.NewGuid();
-
-        _context.Users.Add(new User { Id = _userId, IdentityUserId = "ident", DisplayName = "viewer" });
-        _context.LibraryGroups.Add(new LibraryGroup
-        {
-            Id = groupId,
-            Title = "Movies",
-            MediaType = LibraryMediaType.Movie
-        });
-        _context.Libraries.Add(new Library
-        {
-            Id = libraryId,
-            LibraryGroupId = groupId,
-            MediaType = LibraryMediaType.Movie,
-            Title = "Movies",
-            MetadataProviderName = "tmdb",
-            MetadataLanguage = "fr",
-            MetadataFallbackLanguage = "en"
-        });
-        _context.Medias.AddRange(
-            new Movie { Id = _seedMovieId, Title = "Seed" },
-            new Movie { Id = _candidateMovieId, Title = "Candidate" });
-        _context.MediaLibraryAvailabilities.AddRange(
-            new MediaLibraryAvailability { MediaId = _seedMovieId, LibraryId = libraryId },
-            new MediaLibraryAvailability { MediaId = _candidateMovieId, LibraryId = libraryId });
-        _context.SaveChanges();
-
-        _service = new HomeRecommendationService(_context, new MediaAccessFilter(_context), Substitute.For<IUser>());
+        _bed = new RecommendationTestBed();
+        _seedMovieId = _bed.AddMovie("Seed");
+        _candidateMovieId = _bed.AddMovie("Candidate");
     }
 
     [TearDown]
-    public void TearDown()
-    {
-        _context.Dispose();
-        _connection.Dispose();
-    }
+    public void TearDown() => _bed.Dispose();
 
     [Test]
     public async Task GetRecommendedMediaIdsAsync_ShouldIgnoreIncompleteSessions()
     {
-        _context.MediaPlaybackSessions.Add(new MediaPlaybackSession
+        _bed.Context.MediaPlaybackSessions.Add(new MediaPlaybackSession
         {
             Id = Guid.NewGuid(),
-            UserId = _userId,
+            UserId = _bed.UserId,
             MediaId = _seedMovieId,
             SessionId = Guid.NewGuid(),
             ReferenceId = Guid.NewGuid(),
@@ -94,10 +38,10 @@ public class HomeRecommendationServiceTests
             WatchedDurationSeconds = 5,
             State = PlaybackState.Ended
         });
-        AddRecommendationAndCandidateExternalId();
-        await _context.SaveChangesAsync();
+        _bed.AddProviderRecommendation(_seedMovieId, _candidateMovieId, "ext-candidate");
+        await _bed.SaveAsync();
 
-        var result = await _service.GetRecommendedMediaIdsAsync(_userId, null, 1, 20);
+        var result = await _bed.HomeService.GetRecommendedMediaIdsAsync(_bed.UserId, null, null, 1, 20);
 
         result.Should().BeEmpty();
     }
@@ -105,23 +49,11 @@ public class HomeRecommendationServiceTests
     [Test]
     public async Task GetRecommendedMediaIdsAsync_ShouldSeedFromCompletedSessions()
     {
-        _context.MediaPlaybackSessions.Add(new MediaPlaybackSession
-        {
-            Id = Guid.NewGuid(),
-            UserId = _userId,
-            MediaId = _seedMovieId,
-            SessionId = Guid.NewGuid(),
-            ReferenceId = Guid.NewGuid(),
-            StartedAt = DateTime.UtcNow.AddHours(-2),
-            CompletedAt = DateTime.UtcNow.AddHours(-1),
-            DurationSeconds = 7200,
-            WatchedDurationSeconds = 6500,
-            State = PlaybackState.Ended
-        });
-        AddRecommendationAndCandidateExternalId();
-        await _context.SaveChangesAsync();
+        _bed.AddCompletedSession(_seedMovieId, DateTime.UtcNow.AddHours(-1));
+        _bed.AddProviderRecommendation(_seedMovieId, _candidateMovieId, "ext-candidate");
+        await _bed.SaveAsync();
 
-        var result = await _service.GetRecommendedMediaIdsAsync(_userId, null, 1, 20);
+        var result = await _bed.HomeService.GetRecommendedMediaIdsAsync(_bed.UserId, null, null, 1, 20);
 
         result.Should().Equal(_candidateMovieId);
     }
@@ -129,18 +61,18 @@ public class HomeRecommendationServiceTests
     [Test]
     public async Task GetRecommendedMediaIdsAsync_ShouldIgnoreIncompleteUserMediaStates()
     {
-        _context.UserMediaStates.Add(new UserMediaState
+        _bed.Context.UserMediaStates.Add(new UserMediaState
         {
             Id = Guid.NewGuid(),
-            UserId = _userId,
+            UserId = _bed.UserId,
             MediaId = _seedMovieId,
             LastInteractedAt = DateTime.UtcNow,
             IsCompleted = false,
         });
-        AddRecommendationAndCandidateExternalId();
-        await _context.SaveChangesAsync();
+        _bed.AddProviderRecommendation(_seedMovieId, _candidateMovieId, "ext-candidate");
+        await _bed.SaveAsync();
 
-        var result = await _service.GetRecommendedMediaIdsAsync(_userId, null, 1, 20);
+        var result = await _bed.HomeService.GetRecommendedMediaIdsAsync(_bed.UserId, null, null, 1, 20);
 
         result.Should().BeEmpty();
     }
@@ -148,12 +80,12 @@ public class HomeRecommendationServiceTests
     [Test]
     public async Task GetRecommendedMediaIdsAsync_ShouldSeedFromSerie_WhenEpisodeCompleted()
     {
-        var (serieId, episodeId) = AddSerieWithEpisode();
-        AddCompletedSession(episodeId, DateTime.UtcNow.AddHours(-1));
-        AddRecommendationAndCandidateExternalId(serieId);
-        await _context.SaveChangesAsync();
+        var (serieId, episodeIds) = _bed.AddSerie("Serie");
+        _bed.AddCompletedSession(episodeIds[0], DateTime.UtcNow.AddHours(-1));
+        _bed.AddProviderRecommendation(serieId, _candidateMovieId, "ext-candidate");
+        await _bed.SaveAsync();
 
-        var result = await _service.GetRecommendedMediaIdsAsync(_userId, null, 1, 20);
+        var result = await _bed.HomeService.GetRecommendedMediaIdsAsync(_bed.UserId, null, null, 1, 20);
 
         result.Should().Equal(_candidateMovieId);
     }
@@ -161,13 +93,13 @@ public class HomeRecommendationServiceTests
     [Test]
     public async Task GetBecauseYouWatchedMediaIdsAsync_ShouldSeedFromSerie_WhenEpisodeCompleted()
     {
-        var (serieId, episodeId) = AddSerieWithEpisode();
-        AddCompletedSession(episodeId, DateTime.UtcNow.AddHours(-1));
-        AddRecommendationAndCandidateExternalId(serieId);
-        await _context.SaveChangesAsync();
+        var (serieId, episodeIds) = _bed.AddSerie("Serie");
+        _bed.AddCompletedSession(episodeIds[0], DateTime.UtcNow.AddHours(-1));
+        _bed.AddProviderRecommendation(serieId, _candidateMovieId, "ext-candidate");
+        await _bed.SaveAsync();
 
-        var title = await _service.GetBecauseYouWatchedTitleAsync(_userId);
-        var result = await _service.GetBecauseYouWatchedMediaIdsAsync(_userId, null, 1, 20);
+        var title = await _bed.HomeService.GetBecauseYouWatchedTitleAsync(_bed.UserId);
+        var result = await _bed.HomeService.GetBecauseYouWatchedMediaIdsAsync(_bed.UserId, null, null, 1, 20);
 
         title.Should().Be("Serie");
         result.Should().Equal(_candidateMovieId);
@@ -176,20 +108,15 @@ public class HomeRecommendationServiceTests
     [Test]
     public async Task GetRecommendedMediaIdsAsync_ShouldKeepVideoSeeds_WhenMusicWasPlayedSince()
     {
-        AddCompletedSession(_seedMovieId, DateTime.UtcNow.AddDays(-1));
-        var albumId = Guid.NewGuid();
-        _context.Medias.Add(new MusicAlbum { Id = albumId, Title = "Album" });
-        for (var i = 0; i < 30; i++)
-        {
-            var trackId = Guid.NewGuid();
-            _context.Medias.Add(new MusicTrack { Id = trackId, AlbumId = albumId, Title = "Track" });
-            AddCompletedSession(trackId, DateTime.UtcNow.AddMinutes(-i));
-        }
+        _bed.AddCompletedSession(_seedMovieId, DateTime.UtcNow.AddDays(-1));
+        var (_, trackIds) = _bed.AddAlbum("Album", tracks: 30);
+        for (var i = 0; i < trackIds.Count; i++)
+            _bed.AddCompletedSession(trackIds[i], DateTime.UtcNow.AddMinutes(-i));
 
-        AddRecommendationAndCandidateExternalId();
-        await _context.SaveChangesAsync();
+        _bed.AddProviderRecommendation(_seedMovieId, _candidateMovieId, "ext-candidate");
+        await _bed.SaveAsync();
 
-        var result = await _service.GetRecommendedMediaIdsAsync(_userId, null, 1, 20);
+        var result = await _bed.HomeService.GetRecommendedMediaIdsAsync(_bed.UserId, null, null, 1, 20);
 
         result.Should().Equal(_candidateMovieId);
     }
@@ -197,111 +124,88 @@ public class HomeRecommendationServiceTests
     [Test]
     public async Task GetRecommendedMediaIdsAsync_ShouldIgnoreSeed_WhenUserRatedItLow()
     {
-        AddCompletedSession(_seedMovieId, DateTime.UtcNow.AddHours(-1));
-        _context.Ratings.Add(new UserRating
-        {
-            Id = Guid.NewGuid(),
-            UserId = _userId,
-            MediaId = _seedMovieId,
-            Value = 2,
-            MinimumValue = 0,
-            MaximumValue = 10
-        });
-        AddRecommendationAndCandidateExternalId();
-        await _context.SaveChangesAsync();
+        _bed.AddCompletedSession(_seedMovieId, DateTime.UtcNow.AddHours(-1));
+        _bed.AddRating(_seedMovieId, 2);
+        _bed.AddProviderRecommendation(_seedMovieId, _candidateMovieId, "ext-candidate");
+        await _bed.SaveAsync();
 
-        var result = await _service.GetRecommendedMediaIdsAsync(_userId, null, 1, 20);
+        var result = await _bed.HomeService.GetRecommendedMediaIdsAsync(_bed.UserId, null, null, 1, 20);
 
         result.Should().BeEmpty();
     }
 
     [Test]
-    public async Task GetRecommendedMediaIdsAsync_ShouldRankLikedSeedAboveMoreRecentSeed_WhenUserRatedItHigh()
+    public async Task ProviderSource_ShouldRankLikedSeedAboveMoreRecentSeed_WhenUserRatedItHigh()
     {
-        var recentSeedId = Guid.NewGuid();
-        var otherCandidateId = Guid.NewGuid();
-        _context.Medias.AddRange(
-            new Movie { Id = recentSeedId, Title = "Recent seed" },
-            new Movie { Id = otherCandidateId, Title = "Other candidate" });
-        _context.MediaLibraryAvailabilities.Add(new MediaLibraryAvailability { MediaId = otherCandidateId, LibraryId = _libraryId });
+        var recentSeedId = _bed.AddMovie("Recent seed");
+        var otherCandidateId = _bed.AddMovie("Other candidate");
 
         // Four seeds weigh 4, 3, 2, 1 by recency. The liked boost lifts the second to 4.5.
-        AddCompletedSession(recentSeedId, DateTime.UtcNow.AddHours(-1));
-        AddCompletedSession(_seedMovieId, DateTime.UtcNow.AddHours(-2));
-        for (var i = 0; i < 2; i++)
-        {
-            var fillerId = Guid.NewGuid();
-            _context.Medias.Add(new Movie { Id = fillerId, Title = "Filler" });
-            AddCompletedSession(fillerId, DateTime.UtcNow.AddHours(-3 - i));
-        }
+        _bed.AddCompletedSession(recentSeedId, DateTime.UtcNow.AddHours(-1));
+        _bed.AddCompletedSession(_seedMovieId, DateTime.UtcNow.AddHours(-2));
+        _bed.AddCompletedSession(_bed.AddMovie("Filler 1"), DateTime.UtcNow.AddHours(-3));
+        _bed.AddCompletedSession(_bed.AddMovie("Filler 2"), DateTime.UtcNow.AddHours(-4));
+        _bed.AddRating(_seedMovieId, 10);
+        _bed.AddProviderRecommendation(_seedMovieId, _candidateMovieId, "ext-candidate");
+        _bed.AddProviderRecommendation(recentSeedId, otherCandidateId, "ext-other");
+        await _bed.SaveAsync();
 
-        _context.Ratings.Add(new UserRating
-        {
-            Id = Guid.NewGuid(),
-            UserId = _userId,
-            MediaId = _seedMovieId,
-            Value = 10,
-            MinimumValue = 0,
-            MaximumValue = 10
-        });
-        AddRecommendationAndCandidateExternalId();
-        AddRecommendationAndCandidateExternalId(recentSeedId, otherCandidateId, "ext-other");
-        await _context.SaveChangesAsync();
+        var result = await _bed.ProviderSource.GetCandidatesAsync(_bed.UserId);
 
-        var result = await _service.GetRecommendedMediaIdsAsync(_userId, null, 1, 20);
-
-        result.Should().Equal(_candidateMovieId, otherCandidateId);
+        result.Select(c => c.MediaId).Should().Equal(_candidateMovieId, otherCandidateId);
     }
 
-    private (Guid SerieId, Guid EpisodeId) AddSerieWithEpisode()
+    [Test]
+    public async Task GetRecommendedMediaIdsAsync_ShouldLeaveOutTitle_WhenUserAlreadyPlayedIt()
     {
-        var serieId = Guid.NewGuid();
-        var seasonId = Guid.NewGuid();
-        var episodeId = Guid.NewGuid();
-        _context.Medias.AddRange(
-            new Serie { Id = serieId, Title = "Serie" },
-            new SerieSeason { Id = seasonId, SerieId = serieId, Title = "Season 1", SeasonNumber = 1 },
-            new SerieEpisode { Id = episodeId, SerieId = serieId, SeasonId = seasonId, Title = "Episode 1", EpisodeNumber = 1 });
-        return (serieId, episodeId);
+        _bed.AddCompletedSession(_seedMovieId, DateTime.UtcNow.AddHours(-1));
+        _bed.AddCompletedState(_candidateMovieId);
+        _bed.AddProviderRecommendation(_seedMovieId, _candidateMovieId, "ext-candidate");
+        await _bed.SaveAsync();
+
+        var result = await _bed.HomeService.GetRecommendedMediaIdsAsync(_bed.UserId, null, null, 1, 20);
+
+        result.Should().BeEmpty();
     }
 
-    private void AddCompletedSession(Guid mediaId, DateTime completedAt)
+    [Test]
+    public async Task GetRecommendedMediaIdsAsync_ShouldLeaveOutTitle_WhenItHasNoFile()
     {
-        _context.MediaPlaybackSessions.Add(new MediaPlaybackSession
-        {
-            Id = Guid.NewGuid(),
-            UserId = _userId,
-            MediaId = mediaId,
-            SessionId = Guid.NewGuid(),
-            ReferenceId = Guid.NewGuid(),
-            StartedAt = completedAt.AddHours(-1),
-            CompletedAt = completedAt,
-            DurationSeconds = 3600,
-            WatchedDurationSeconds = 3500,
-            State = PlaybackState.Ended
-        });
+        var missingId = _bed.AddMovie("Missing", playable: false);
+        _bed.AddCompletedSession(_seedMovieId, DateTime.UtcNow.AddHours(-1));
+        _bed.AddProviderRecommendation(_seedMovieId, missingId, "ext-missing");
+        await _bed.SaveAsync();
+
+        var result = await _bed.HomeService.GetRecommendedMediaIdsAsync(_bed.UserId, null, null, 1, 20);
+
+        result.Should().BeEmpty();
     }
 
-    private void AddRecommendationAndCandidateExternalId()
-        => AddRecommendationAndCandidateExternalId(_seedMovieId);
-
-    private void AddRecommendationAndCandidateExternalId(Guid seedMediaId)
-        => AddRecommendationAndCandidateExternalId(seedMediaId, _candidateMovieId, "ext-candidate");
-
-    private void AddRecommendationAndCandidateExternalId(Guid seedMediaId, Guid candidateMediaId, string externalId)
+    [Test]
+    public async Task GetBecauseYouLikeMediaIdsAsync_ShouldReturnUnplayedTitlesOfSignatureGenre()
     {
-        _context.MediaRecommendations.Add(new MediaRecommendation
-        {
-            MediaId = seedMediaId,
-            ProviderName = "tmdb",
-            RecommendedIds = [externalId]
-        });
-        _context.ExternalIds.Add(new ExternalId
-        {
-            Id = Guid.NewGuid(),
-            MediaId = candidateMediaId,
-            ProviderName = "tmdb",
-            Value = externalId
-        });
+        string[] western = ["Western"];
+        for (var i = 0; i < 3; i++)
+            _bed.AddCompletedState(_bed.AddMovie($"Watched western {i}", western));
+        var unseenWesternId = _bed.AddMovie("Unseen western", western);
+        _bed.AddMovie("Unseen comedy", ["Comedy"]);
+        await _bed.SaveAsync();
+
+        var genre = await _bed.HomeService.GetBecauseYouLikeGenreAsync(_bed.UserId);
+        var result = await _bed.HomeService.GetBecauseYouLikeMediaIdsAsync(_bed.UserId, null, null, 1, 20);
+
+        genre.Should().Be("Western");
+        result.Should().Equal(unseenWesternId);
+    }
+
+    [Test]
+    public async Task GetBecauseYouLikeGenreAsync_ShouldReturnNull_WhenTooFewTitlesSupportAGenre()
+    {
+        _bed.AddCompletedState(_bed.AddMovie("Watched western", ["Western"]));
+        await _bed.SaveAsync();
+
+        var genre = await _bed.HomeService.GetBecauseYouLikeGenreAsync(_bed.UserId);
+
+        genre.Should().BeNull();
     }
 }

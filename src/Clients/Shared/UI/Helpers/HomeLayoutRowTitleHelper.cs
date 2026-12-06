@@ -13,6 +13,9 @@ public static class HomeLayoutRowTitleHelper
         if (HomeLayoutRowTitles.TryParseBecauseYouWatched(rowTitle, out var seedTitle))
             return localizer["BecauseYouWatched", seedTitle];
 
+        if (HomeLayoutRowTitles.TryParseBecauseYouLike(rowTitle, out var genre))
+            return localizer["BecauseYouLike", genre];
+
         return localizer[rowTitle];
     }
 }

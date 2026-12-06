@@ -24,6 +24,7 @@
   <data name="RecommendedForYou" xml:space="preserve"><value>Recommended for you</value></data>
   <data name="NewlyAddedIn" xml:space="preserve"><value>Newly added in {0}</value></data>
   <data name="BecauseYouWatched" xml:space="preserve"><value>Because you watched {0}</value></data>
+  <data name="BecauseYouLike" xml:space="preserve"><value>Because you like {0}</value></data>
   <data name="RecentlyAdded" xml:space="preserve"><value>Recently added</value></data>
   <data name="RecentlyReleased" xml:space="preserve"><value>Recently released</value></data>
   <data name="LastPlayed" xml:space="preserve"><value>Last played</value></data>

@@ -14,6 +14,7 @@ using K7.Server.Application.Features.Notifications.EventHandlers;
 using K7.Server.Application.Features.Notifications.Services;
 using K7.Server.Application.Features.Notifications.Services.Descriptors;
 using K7.Server.Application.Features.OpenSubsonic;
+using K7.Server.Application.Features.Recommendations.Services;
 using K7.Server.Application.Features.Scrobbling.EventHandlers;
 using K7.Server.Application.Features.Scrobbling.Services;
 using K7.Server.Application.Services;
@@ -160,6 +161,13 @@ public static class DependencyInjection
         services.AddScoped<IHomeLayoutMaintenanceService, HomeLayoutMaintenanceService>();
         services.AddSingleton<ITranscodeSettingsProvider, TranscodeSettingsProvider>();
         services.AddScoped<IHomeRecommendationService, HomeRecommendationService>();
+        services.AddScoped<RecommendationSeedProvider>();
+        services.AddScoped<ITasteProfileService, TasteProfileService>();
+        services.AddScoped<ProviderRecommendationSource>();
+        services.AddScoped<TasteProfileRecommendationSource>();
+        services.AddScoped<IRecommendationSource>(sp => sp.GetRequiredService<ProviderRecommendationSource>());
+        services.AddScoped<IRecommendationSource>(sp => sp.GetRequiredService<TasteProfileRecommendationSource>());
+        services.AddScoped<IRecommendationEngine, RecommendationEngine>();
         services.AddScoped<IOpenSubsonicService, OpenSubsonicService>();
 
         // Outbound Notifications

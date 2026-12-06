@@ -51,7 +51,8 @@ public enum MediaOrderingOption
     TrackNumberAsc,
     TrackNumberDesc,
     RecommendedForYou,
-    BecauseYouWatched
+    BecauseYouWatched,
+    BecauseYouLike
 }
 
 public enum MediaProvenance

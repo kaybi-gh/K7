@@ -6,11 +6,23 @@ using K7.Shared.Dtos.Home;
 
 namespace K7.Server.Application.Features.Home.Queries.GetHomeFeedItems;
 
+internal enum HomeFeedRecommendationKind
+{
+    RecommendedForYou,
+    BecauseYouWatched,
+    BecauseYouLike
+}
+
+/// <summary>
+/// Serves the rows whose content comes from the recommendation service: the ids arrive already
+/// ranked, filtered and paged, and this only loads and maps them in that order.
+/// </summary>
 internal sealed class HomeFeedRecommendedStrategy(
     IApplicationDbContext context,
     IHomeRecommendationService homeRecommendationService)
 {
     public async Task<PaginatedList<HomeFeedItemDto>> HandleAsync(
+        HomeFeedRecommendationKind kind,
         GetHomeFeedItemsQuery request,
         Guid? userId,
         Guid? sharedProfileId,
@@ -19,12 +31,15 @@ internal sealed class HomeFeedRecommendedStrategy(
         if (!userId.HasValue)
             return new PaginatedList<HomeFeedItemDto>([], 0, request.PageNumber, request.PageSize);
 
-        var recommendedIds = await homeRecommendationService.GetRecommendedMediaIdsAsync(
-            userId.Value,
-            request.LibraryIds,
-            request.PageNumber,
-            request.PageSize,
-            cancellationToken);
+        var recommendedIds = kind switch
+        {
+            HomeFeedRecommendationKind.BecauseYouWatched => await homeRecommendationService.GetBecauseYouWatchedMediaIdsAsync(
+                userId.Value, request.LibraryIds, request.MediaTypes, request.PageNumber, request.PageSize, cancellationToken),
+            HomeFeedRecommendationKind.BecauseYouLike => await homeRecommendationService.GetBecauseYouLikeMediaIdsAsync(
+                userId.Value, request.LibraryIds, request.MediaTypes, request.PageNumber, request.PageSize, cancellationToken),
+            _ => await homeRecommendationService.GetRecommendedMediaIdsAsync(
+                userId.Value, request.LibraryIds, request.MediaTypes, request.PageNumber, request.PageSize, cancellationToken)
+        };
 
         if (recommendedIds.Count == 0)
             return new PaginatedList<HomeFeedItemDto>([], 0, request.PageNumber, request.PageSize);

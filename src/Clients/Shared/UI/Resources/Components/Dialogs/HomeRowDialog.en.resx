@@ -51,4 +51,5 @@
   <data name="KindBannerHint" xml:space="preserve"><value>One title at a time, with its artwork, details and overview. There is one banner, always at the top of Home. On TV it shows as a carousel.</value></data>
   <data name="OrderRecommendedForYou" xml:space="preserve"><value>Recommended for you</value></data>
   <data name="OrderBecauseYouWatched" xml:space="preserve"><value>Because you watched</value></data>
+  <data name="OrderBecauseYouLike" xml:space="preserve"><value>Because you like</value></data>
 </root>

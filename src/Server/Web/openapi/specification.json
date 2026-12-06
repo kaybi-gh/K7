@@ -1013,6 +1013,33 @@
         }
       }
     },
+    "/api/users/me/taste-profile": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "GetMyTasteProfile",
+        "parameters": [
+          {
+            "name": "maxPerKind",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/users/me/preferences/library-exclusions": {
       "get": {
         "tags": [

@@ -252,6 +252,7 @@ public partial class HomeRowDialog
         MediaOrderingOption.PlayCountDesc => L["OrderPlayCountDesc"],
         MediaOrderingOption.RecommendedForYou => L["OrderRecommendedForYou"],
         MediaOrderingOption.BecauseYouWatched => L["OrderBecauseYouWatched"],
+        MediaOrderingOption.BecauseYouLike => L["OrderBecauseYouLike"],
         _ => option.ToString()
     };
 

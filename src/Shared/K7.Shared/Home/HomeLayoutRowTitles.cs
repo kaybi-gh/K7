@@ -6,6 +6,7 @@ public static class HomeLayoutRowTitles
     public const string RecommendedForYou = "RecommendedForYou";
     public const string NewlyAddedInPrefix = "NewlyAddedIn|";
     public const string BecauseYouWatchedPrefix = "BecauseYouWatched|";
+    public const string BecauseYouLikePrefix = "BecauseYouLike|";
 
     public static string NewlyAddedIn(string scope) => $"{NewlyAddedInPrefix}{scope}";
 
@@ -32,6 +33,20 @@ public static class HomeLayoutRowTitles
         }
 
         seedTitle = string.Empty;
+        return false;
+    }
+
+    public static string BecauseYouLike(string genre) => $"{BecauseYouLikePrefix}{genre}";
+
+    public static bool TryParseBecauseYouLike(string title, out string genre)
+    {
+        if (title.StartsWith(BecauseYouLikePrefix, StringComparison.Ordinal))
+        {
+            genre = title[BecauseYouLikePrefix.Length..];
+            return true;
+        }
+
+        genre = string.Empty;
         return false;
     }
 }

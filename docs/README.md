@@ -27,6 +27,7 @@ Start with **[Contributing](../CONTRIBUTING.md)** (setup, style, PRs). Then:
 | [Architecture](dev/architecture.md) | Layers, request flow, UI layout |
 | [Video playback](dev/video-playback.md) | MAUI native overlay, ExoPlayer on Android, LibVLC Direct / Video.js HLS on Windows, Video.js on Web |
 | [Playback bookmarks](dev/playback-bookmarks.md) | Keep Watching, resume position, series next-up |
+| [Recommendations](dev/recommendations.md) | Sources, merging, taste profile |
 | [Public share links](dev/public-shares.md) | Anonymous access to one media: scope, visitor authentication, containment |
 | [Design](dev/design.md) | UI constraints, tokens, anti-patterns |
 | [Developing](dev/developing.md) | Clients, DesignSystem, localization, API, testing, Renovate |

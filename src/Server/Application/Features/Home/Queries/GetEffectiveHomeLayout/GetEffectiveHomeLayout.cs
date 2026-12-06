@@ -119,6 +119,22 @@ public class GetEffectiveHomeLayoutQueryHandler(
                     Order = order++
                 });
             }
+
+            var becauseYouLikeGenre = await homeRecommendationService.GetBecauseYouLikeGenreAsync(userId.Value, cancellationToken);
+            if (becauseYouLikeGenre is not null)
+            {
+                rows.Add(new HomeRowConfigDto
+                {
+                    Id = new Guid("00000000-0000-0000-0000-000000000004"),
+                    Title = HomeLayoutRowTitles.BecauseYouLike(becauseYouLikeGenre),
+                    DisplayType = HomeRowDisplayType.Carousel,
+                    ContinueWatching = false,
+                    OrderBy = [MediaOrderingOption.BecauseYouLike],
+                    PageSize = PagingDefaults.DefaultPageSize,
+                    IsVisible = true,
+                    Order = order++
+                });
+            }
         }
 
         foreach (var group in groups)
