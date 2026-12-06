@@ -1,0 +1,56 @@
+.retro-share {
+    gap: var(--space-5);
+}
+
+.retro-share__block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.retro-share__block p {
+    margin: 0;
+}
+
+.retro-share__title {
+    margin: 0;
+    font-size: var(--text-base);
+    font-weight: 600;
+}
+
+/* The select carries its label on top: the button lines up with the field, not the label. */
+.retro-share__create {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+}
+
+.retro-share__expiry {
+    flex: 0 1 12rem;
+    min-width: 8rem;
+}
+
+.retro-share__fresh {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-2);
+}
+
+.retro-share__link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.retro-share__link-text {
+    flex: 1 1 14rem;
+    min-width: 0;
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+}

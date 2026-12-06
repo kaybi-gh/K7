@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Rétrospective</value></data>
+  <data name="DisabledTitle" xml:space="preserve"><value>Les rétrospectives sont désactivées</value></data>
+  <data name="DisabledSubtitle" xml:space="preserve"><value>Un administrateur de ce serveur peut les activer.</value></data>
+  <data name="EmptyTitle" xml:space="preserve"><value>Rien à raconter pour l'instant</value></data>
+  <data name="EmptySubtitle" xml:space="preserve"><value>Seules les lectures terminées sont comptées.</value></data>
+  <data name="ErrorLoad" xml:space="preserve"><value>La rétrospective n'a pas pu être chargée.</value></data>
+  <data name="ShareDialogTitle" xml:space="preserve"><value>Partager la rétrospective {0}</value></data>
+</root>

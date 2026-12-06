@@ -1,0 +1,33 @@
+@page "/retrospective"
+@page "/retrospective/{LinkId:guid}"
+@layout ShareLayout
+@attribute [AllowAnonymous]
+@using K7.Clients.Shared.UI.Components.Retrospectives
+@using Microsoft.AspNetCore.Authorization
+@inject IStringLocalizer<RetrospectivePage> L
+
+<PageTitle>@L["PageTitle"]</PageTitle>
+
+@* Public link of a retrospective ("/retrospective/{id}#token"). The token sits in the
+   fragment, which browsers never send to the server: it only travels in the body of the
+   call below. The id opens nothing: the server reads it to title the link preview. *@
+@switch (_state)
+{
+    case RetrospectiveViewState.Loading:
+        <div class="retrospective-page__state">
+            <K7Spinner />
+        </div>
+        break;
+
+    case RetrospectiveViewState.Content when _retrospective is not null:
+        <div class="retrospective-page">
+            <RetrospectiveView Retrospective="_retrospective" />
+        </div>
+        break;
+
+    default:
+        <div class="retrospective-page__state">
+            <K7EmptyState Icon="@StateIcon" Title="@StateTitle" Subtitle="@StateText" />
+        </div>
+        break;
+}

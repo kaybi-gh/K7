@@ -253,6 +253,7 @@ public static partial class MauiProgram
         builder.Services.AddSingleton<IApiKeyAdminService>(sp => sp.GetRequiredService<K7ServerService>());
         builder.Services.AddSingleton<IMediaShareService>(sp => sp.GetRequiredService<K7ServerService>());
         builder.Services.AddSingleton<IMediaSharingAccess, MediaSharingAccess>();
+        builder.Services.AddSingleton<IRetrospectiveService>(sp => sp.GetRequiredService<K7ServerService>());
         builder.Services.AddSingleton<ISharePlaybackScope, SharePlaybackScope>();
         // Share links open in a browser. The native app only creates and manages them.
         builder.Services.AddSingleton<IPublicShareService>(sp =>

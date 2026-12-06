@@ -81,6 +81,9 @@ public sealed class MockPublicShareService : IPublicShareService
     public Task<OpenShareResultDto?> OpenAsync(string token, string? password, CancellationToken cancellationToken = default) =>
         Task.FromResult<OpenShareResultDto?>(null);
 
+    public Task<RetrospectiveDto?> OpenRetrospectiveAsync(string token, CancellationToken cancellationToken = default) =>
+        Task.FromResult<RetrospectiveDto?>(null);
+
     public Task<OpenShareResultDto?> GetSessionAsync(Guid shareId, CancellationToken cancellationToken = default) =>
         Task.FromResult<OpenShareResultDto?>(null);
 
@@ -96,4 +99,28 @@ public sealed class MockPublicShareService : IPublicShareService
     public string GetDownloadUrl(Guid shareId, Guid indexedFileId) => "#";
 
     public Uri? GetAbsoluteUri(string? relativePath) => null;
+}
+
+public sealed class MockRetrospectiveService : IRetrospectiveService
+{
+    public Task<RetrospectiveAvailabilityDto> GetRetrospectiveAvailabilityAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(new RetrospectiveAvailabilityDto());
+
+    public Task<RetrospectiveDto?> GetMyRetrospectiveAsync(int year, string? timeZoneId = null, CancellationToken cancellationToken = default) =>
+        Task.FromResult<RetrospectiveDto?>(null);
+
+    public Task SetMyTimeZoneAsync(string timeZoneId, CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
+
+    public Task<List<RetrospectiveLinkDto>> GetRetrospectiveLinksAsync(bool all = false, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new List<RetrospectiveLinkDto>());
+
+    public Task<RetrospectiveLinkCreatedDto> CreateRetrospectiveLinkAsync(CreateRetrospectiveLinkRequest request, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new RetrospectiveLinkCreatedDto { Id = Guid.NewGuid(), Token = "demo" });
+
+    public Task RevokeRetrospectiveLinkAsync(Guid linkId, CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
+
+    public Task<RetrospectiveLinkCreatedDto> RegenerateRetrospectiveLinkAsync(Guid linkId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new RetrospectiveLinkCreatedDto { Id = linkId, Token = "demo" });
 }

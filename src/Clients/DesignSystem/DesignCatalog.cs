@@ -54,6 +54,7 @@ public static class DesignCatalog
             new DesignSection("k7-tabs", "K7Tabs", "K7Tabs`1"),
             new DesignSection("k7-result-count", "K7ResultCount", "K7ResultCount"),
             new DesignSection("k7-dialog-stepper", "K7DialogStepper", "K7DialogStepper"),
+            new DesignSection("k7-story", "K7Story", "K7Story"),
             new DesignSection("shell-hosts", "Hosts", "K7DialogHost", "K7SnackbarHost", "K7DialogErrorBoundary", "K7ErrorBoundary")),
         new("/forms", "Forms", Phosphor.Textbox, "Fields, pickers, and rule editing.", false, true,
             new DesignSection("k7-textfield", "K7TextField", "K7TextField`1"),

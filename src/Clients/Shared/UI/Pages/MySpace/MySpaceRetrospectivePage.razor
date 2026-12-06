@@ -1,0 +1,57 @@
+@page "/my-space/retrospective"
+@layout MySpaceLayout
+@using K7.Clients.Shared.UI.Components.Retrospectives
+@inject IStringLocalizer<MySpaceRetrospectivePage> L
+
+<PageTitle>@L["PageTitle"]</PageTitle>
+
+@* The retrospective of the signed-in user for a calendar year. The story takes the whole
+   page: its own bar carries the title, the year and the sharing, which opens a dialog. *@
+<div class="full-bleed-page my-space-retrospective">
+    <h1 class="sr-only">@L["PageTitle"]</h1>
+    @if (!HasStory && _years.Count > 1)
+    {
+        @* Without a story there is no bar to hold the year. *@
+        <div class="my-space-retrospective__tools">
+            @YearSelect
+        </div>
+    }
+
+    <div class="my-space-retrospective__body">
+        @if (_isLoading)
+        {
+            <K7ProgressBar Indeterminate="true" />
+        }
+        else if (!_enabled)
+        {
+            <K7EmptyState Icon="@Phosphor.Prohibit" Title="@L["DisabledTitle"]" Subtitle="@L["DisabledSubtitle"]" />
+        }
+        else if (!HasStory)
+        {
+            <K7EmptyState Icon="@Phosphor.ClockCounterClockwise" Title="@L["EmptyTitle"]" Subtitle="@L["EmptySubtitle"]" />
+        }
+        else
+        {
+            <RetrospectiveView Retrospective="_retrospective!" AllowSound="true" OnShare="OpenShareDialogAsync">
+                <ToolbarContent>
+                    @if (_years.Count > 1)
+                    {
+                        @YearSelect
+                    }
+                </ToolbarContent>
+            </RetrospectiveView>
+        }
+    </div>
+</div>
+
+@code {
+    private RenderFragment YearSelect =>
+        @<div class="my-space-retrospective__year">
+            <K7Select TValue="int" Value="_year" ValueChanged="OnYearChangedAsync">
+                @foreach (var year in _years)
+                {
+                    <K7SelectItem TValue="int" Value="@year" Text="@FormatYear(year)">@FormatYear(year)</K7SelectItem>
+                }
+            </K7Select>
+        </div>;
+}

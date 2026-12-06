@@ -1,0 +1,28 @@
+.my-space-retrospective {
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.my-space-retrospective__tools {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.my-space-retrospective__year {
+    width: 7rem;
+}
+
+/* The story fills what is left of the page. */
+.my-space-retrospective__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 0;
+}
+
+@media (max-width: 599.98px) {
+    .my-space-retrospective {
+        padding: var(--space-2);
+    }
+}

@@ -71,6 +71,7 @@ builder.Services.AddSingleton<IFederationService>(sp => sp.GetRequiredService<K7
 builder.Services.AddSingleton<IApiKeyAdminService>(sp => sp.GetRequiredService<K7ServerService>());
 builder.Services.AddSingleton<IMediaShareService>(sp => sp.GetRequiredService<K7ServerService>());
 builder.Services.AddSingleton<IMediaSharingAccess, MediaSharingAccess>();
+builder.Services.AddSingleton<IRetrospectiveService>(sp => sp.GetRequiredService<K7ServerService>());
 
 // Public share visitors are anonymous: this client has no sign-in redirect on purpose.
 builder.Services.AddHttpClient(PublicShareService.HttpClientName, httpClient =>

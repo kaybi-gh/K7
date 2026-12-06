@@ -55,6 +55,7 @@ builder.Services.AddSingleton<IMediaSharingAccess, MockMediaSharingAccess>();
 builder.Services.AddSingleton<ISharePlaybackScope, SharePlaybackScope>();
 builder.Services.AddSingleton<IMediaShareService, MockMediaShareService>();
 builder.Services.AddSingleton<IPublicShareService, MockPublicShareService>();
+builder.Services.AddSingleton<IRetrospectiveService, MockRetrospectiveService>();
 builder.Services.AddSingleton<IClientErrorReporter, MockClientErrorReporter>();
 builder.Services.AddSingleton<IClientLogDurableStore, MemoryClientLogStore>();
 builder.Services.AddSingleton<ClientDiagnosticLog>();

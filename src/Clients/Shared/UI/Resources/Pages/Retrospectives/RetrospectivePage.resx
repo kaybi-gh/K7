@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Rétrospective</value></data>
+  <data name="NotFoundTitle" xml:space="preserve"><value>Lien indisponible</value></data>
+  <data name="NotFoundText" xml:space="preserve"><value>Ce lien n'existe pas, a expiré ou a été fermé.</value></data>
+  <data name="TooManyAttemptsTitle" xml:space="preserve"><value>Trop de tentatives</value></data>
+  <data name="TooManyAttemptsText" xml:space="preserve"><value>Réessayez dans quelques minutes.</value></data>
+  <data name="ErrorTitle" xml:space="preserve"><value>Une erreur est survenue</value></data>
+  <data name="ErrorText" xml:space="preserve"><value>La rétrospective n'a pas pu être chargée.</value></data>
+</root>

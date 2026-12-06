@@ -41,4 +41,6 @@
   <data name="MusicHoursKpi" xml:space="preserve"><value>{0:0.#} h musique</value></data>
   <data name="Shares" xml:space="preserve"><value>Mes partages</value></data>
   <data name="SharesDesc" xml:space="preserve"><value>Liens publics temporaires vers vos médias</value></data>
+  <data name="Retrospective" xml:space="preserve"><value>Rétrospective</value></data>
+  <data name="RetrospectiveDesc" xml:space="preserve"><value>Votre année de lectures, à garder ou à partager</value></data>
 </root>

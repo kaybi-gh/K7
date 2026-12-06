@@ -1,0 +1,42 @@
+@page "/admin/retrospectives"
+@layout AdminLayout
+@using K7.Clients.Shared.UI.Components.Retrospectives
+@using K7.Clients.Shared.UI.Pages.Admin.Components
+@inject IStringLocalizer<AdminRetrospectivesPanel> L
+
+<PageTitle>@L["Title"]</PageTitle>
+
+@* Server switches of the retrospectives, saved as soon as they are flipped, and every
+   user's public links. Users manage their own from "My space". *@
+<div class="settings-form-page">
+    <div class="settings-form-page__body">
+        <div class="admin-page-intro">
+            <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
+        </div>
+        @if (_isLoading)
+        {
+            <K7ProgressBar Indeterminate="true" />
+        }
+        else
+        {
+            <K7SettingRow Label="@L["Enabled"]" Hint="@L["EnabledHint"]">
+                <K7Switch AriaLabel="@L["Enabled"]"
+                          Value="_flags.RetrospectivesEnabled"
+                          ValueChanged="OnEnabledChangedAsync"
+                          Disabled="_isSaving" />
+            </K7SettingRow>
+            <K7SettingRow Label="@L["PublicLinks"]" Hint="@L["PublicLinksHint"]">
+                <K7Switch AriaLabel="@L["PublicLinks"]"
+                          Value="_flags.RetrospectivePublicLinksEnabled"
+                          ValueChanged="OnPublicLinksChangedAsync"
+                          Disabled="@(_isSaving || !_flags.RetrospectivesEnabled)" />
+            </K7SettingRow>
+
+            @if (_flags.RetrospectivesEnabled)
+            {
+                <h6 class="admin-retrospectives__links-title">@L["LinksTitle"]</h6>
+                <RetrospectiveLinkList Links="_links" ShowOwner="true" OnChanged="LoadLinksAsync" />
+            }
+        }
+    </div>
+</div>

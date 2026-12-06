@@ -1,0 +1,534 @@
+/* The view fills what its parent gives it: the page decides how tall the story is. */
+.retro {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    width: 100%;
+    min-height: 0;
+}
+
+.retro__audio {
+    display: none;
+}
+
+/* Backdrop: the artwork of what the slide is about, blurred and dimmed like a media hero,
+   so the page takes its color from the media and the copy stays readable. */
+.retro-backdrop__image {
+    position: absolute;
+    inset: -10%;
+    width: 120%;
+    height: 120%;
+    object-fit: cover;
+    filter: blur(48px) saturate(1.2);
+}
+
+.retro-backdrop__scrim {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--color-bg) 72%, transparent);
+}
+
+/* Slides about the whole period: the artworks of what marked it, tiled and tilted. It is
+   larger than the slide so that the tilt never shows an edge. */
+.retro-mosaic {
+    position: absolute;
+    inset: -20%;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-content: center;
+    gap: var(--space-3);
+    transform: rotate(-8deg);
+}
+
+.retro-mosaic__tile {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: var(--radius-lg);
+    object-fit: cover;
+}
+
+/* Sharp artworks fight the copy more than a blur does. */
+.retro-backdrop__scrim--mosaic {
+    background: color-mix(in srgb, var(--color-bg) 80%, transparent);
+}
+
+/* Volume: the slider drops under its button, the toolbar being at the top of the story. */
+.retro-volume {
+    position: relative;
+    display: flex;
+}
+
+.retro-volume__popover {
+    position: absolute;
+    top: calc(100% + var(--space-2));
+    left: 50%;
+    z-index: 10;
+    overflow: hidden;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-2);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(-50%);
+    touch-action: none;
+    user-select: none;
+}
+
+.retro-volume__track {
+    position: relative;
+    width: 3rem;
+    height: min(12rem, 30vh);
+    touch-action: none;
+    user-select: none;
+}
+
+.retro-volume__track::before,
+.retro-volume__track::after {
+    position: absolute;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    padding: var(--space-3) 0;
+    color: var(--color-text);
+    font-size: var(--text-2xl);
+    line-height: 1;
+    text-align: center;
+    pointer-events: none;
+}
+
+.retro-volume__track::before {
+    content: "+";
+}
+
+.retro-volume__track::after {
+    bottom: 0;
+    content: "-";
+}
+
+/* The K7Slider turned into a vertical fill, as in the video player. !important only where
+   the native range input keeps drawing its own track and thumb otherwise. */
+::deep .k7-slider-wrap.retro-volume__slider {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    contain: paint;
+}
+
+::deep .retro-volume__slider .k7-range {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(12rem, 30vh);
+    height: 3rem;
+    margin: 0;
+    padding: 0;
+    border-radius: var(--radius-lg);
+    background-color: color-mix(in srgb, var(--color-text) 14%, transparent);
+    cursor: row-resize;
+    transform: translate(-50%, -50%) rotate(-90deg);
+    -webkit-appearance: none !important;
+}
+
+::deep .retro-volume__slider .k7-range::-webkit-slider-runnable-track {
+    height: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+::deep .retro-volume__slider .k7-range::-moz-range-track {
+    height: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+::deep .retro-volume__slider .k7-range::-webkit-slider-thumb {
+    width: 0 !important;
+    box-shadow: -12rem 0 0 12rem color-mix(in srgb, var(--color-accent) 70%, transparent) !important;
+    -webkit-appearance: none !important;
+}
+
+::deep .retro-volume__slider .k7-range::-moz-range-thumb {
+    width: 0 !important;
+    border: none !important;
+    box-shadow: -12rem 0 0 12rem color-mix(in srgb, var(--color-accent) 70%, transparent) !important;
+}
+
+/* A slide: the sentence on one side, what backs it on the other. */
+.retro-slide {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: center;
+    gap: var(--space-8);
+    width: 100%;
+    max-width: 72rem;
+    margin: auto;
+    padding: var(--space-4) var(--space-2);
+}
+
+.retro-slide--statement {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 52rem;
+}
+
+.retro-slide__copy,
+.retro-slide__visual {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+}
+
+.retro-slide__visual {
+    gap: var(--space-6);
+}
+
+.retro__kicker {
+    margin: 0;
+    color: var(--color-accent-text);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.retro__headline {
+    margin: 0;
+    font-size: var(--text-3xl);
+    font-weight: 700;
+    line-height: 1.15;
+    text-wrap: balance;
+}
+
+.retro__headline--xl {
+    font-size: clamp(var(--text-3xl), 6vw, var(--text-5xl));
+}
+
+.retro__headline ::deep strong,
+.retro__lead ::deep strong,
+.retro__note ::deep strong,
+.retro-moment__text ::deep strong {
+    color: var(--color-accent-text);
+    font-weight: inherit;
+}
+
+.retro__lead ::deep strong,
+.retro__note ::deep strong {
+    font-weight: 700;
+}
+
+.retro__lead {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--text-lg);
+    line-height: 1.4;
+}
+
+.retro__note {
+    margin: 0;
+    color: var(--color-text-secondary);
+}
+
+/* A second title under the personality: said lower than the first. */
+.retro__distinction {
+    color: var(--color-text-secondary);
+}
+
+.retro__subtitle {
+    margin: 0 0 var(--space-2);
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+/* The number one of a slide: its artwork large, its name next to it. */
+/* The name drops under the artwork instead of being cut mid-word when the column is thin. */
+.retro-feature {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+    margin: 0;
+}
+
+.retro-feature__image {
+    flex: 0 0 auto;
+    width: clamp(6rem, 18vw, 11rem);
+    aspect-ratio: 1;
+    border-radius: var(--radius-lg);
+    object-fit: cover;
+    box-shadow: var(--shadow-lg);
+}
+
+.retro-feature__text {
+    display: flex;
+    flex: 1 1 10rem;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.retro-feature__name {
+    font-size: var(--text-2xl);
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: break-word;
+}
+
+.retro-feature__detail {
+    color: var(--color-text-secondary);
+}
+
+/* Ranked list: the rank leads, the count trails. */
+.retro-rank,
+.retro-bars,
+.retro__moments {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.retro-rank__row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.retro-rank__row:last-child {
+    border-bottom: 0;
+}
+
+.retro-rank__number {
+    flex: 0 0 1.5rem;
+    color: var(--color-accent-text);
+    font-size: var(--text-lg);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.retro-rank__image {
+    flex: 0 0 auto;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--radius-sm);
+    object-fit: cover;
+}
+
+.retro-rank__text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.retro-rank__name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.retro-rank__detail {
+    overflow: hidden;
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.retro-rank__value {
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Shares of a whole: a name, a figure, a bar. */
+.retro-bars {
+    gap: var(--space-3);
+}
+
+.retro-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-2);
+    row-gap: var(--space-1);
+}
+
+.retro-bar__name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.retro-bar__value {
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.retro-bar__track {
+    grid-column: 1 / -1;
+    height: 6px;
+    overflow: hidden;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--color-text) 14%, transparent);
+}
+
+.retro-bar__fill {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: var(--radius-full);
+    background: var(--color-accent);
+}
+
+.retro-bar--w1 .retro-bar__fill { width: 10%; }
+.retro-bar--w2 .retro-bar__fill { width: 20%; }
+.retro-bar--w3 .retro-bar__fill { width: 30%; }
+.retro-bar--w4 .retro-bar__fill { width: 40%; }
+.retro-bar--w5 .retro-bar__fill { width: 50%; }
+.retro-bar--w6 .retro-bar__fill { width: 60%; }
+.retro-bar--w7 .retro-bar__fill { width: 70%; }
+.retro-bar--w8 .retro-bar__fill { width: 80%; }
+.retro-bar--w9 .retro-bar__fill { width: 90%; }
+.retro-bar--w10 .retro-bar__fill { width: 100%; }
+
+/* Column chart: every column is muted but the peak, which the headline names. */
+.retro-chart__columns {
+    display: flex;
+    align-items: stretch;
+    gap: 3px;
+    height: 9rem;
+}
+
+.retro-chart__column {
+    position: relative;
+    flex: 1 1 0;
+    display: flex;
+    align-items: flex-end;
+    margin-bottom: 1.5rem;
+}
+
+.retro-chart__fill {
+    display: block;
+    width: 100%;
+    height: 0;
+    min-height: 2px;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    background: color-mix(in srgb, var(--color-text) 30%, transparent);
+}
+
+.retro-chart__column--peak .retro-chart__fill {
+    background: var(--color-accent);
+}
+
+.retro-chart__label {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-top: var(--space-1);
+    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+.retro-chart__column--peak .retro-chart__label {
+    color: var(--color-text);
+    font-weight: 700;
+}
+
+.retro-chart__column--h1 .retro-chart__fill { height: 10%; }
+.retro-chart__column--h2 .retro-chart__fill { height: 20%; }
+.retro-chart__column--h3 .retro-chart__fill { height: 30%; }
+.retro-chart__column--h4 .retro-chart__fill { height: 40%; }
+.retro-chart__column--h5 .retro-chart__fill { height: 50%; }
+.retro-chart__column--h6 .retro-chart__fill { height: 60%; }
+.retro-chart__column--h7 .retro-chart__fill { height: 70%; }
+.retro-chart__column--h8 .retro-chart__fill { height: 80%; }
+.retro-chart__column--h9 .retro-chart__fill { height: 90%; }
+.retro-chart__column--h10 .retro-chart__fill { height: 100%; }
+
+/* Moments: full sentences, one per line, no boxes. */
+.retro__moments {
+    gap: var(--space-5);
+}
+
+.retro-moment {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    color: var(--color-accent-text);
+}
+
+.retro-moment__text {
+    color: var(--color-text);
+    font-size: var(--text-xl);
+    line-height: 1.35;
+    text-wrap: pretty;
+}
+
+.retro__recap {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.retro__recap-line {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-4);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.retro__recap-line dt {
+    flex: 0 0 6rem;
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+}
+
+.retro__recap-line dd {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.retro__actions {
+    display: flex;
+    gap: var(--space-2);
+}
+
+@media (max-width: 899.98px) {
+    .retro-mosaic {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .retro-slide {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-6);
+        margin: 0 auto;
+    }
+
+    .retro__headline {
+        font-size: var(--text-2xl);
+    }
+
+    .retro-moment__text {
+        font-size: var(--text-lg);
+    }
+}
+
+@media (max-width: 599.98px) {
+    .retro-mosaic {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}

@@ -43,7 +43,8 @@ public partial class AdminFederationPanel : IDisposable
         FederationContentType.Playlists,
         FederationContentType.DynamicPlaylists,
         FederationContentType.PlaybackHistory,
-        FederationContentType.TasteProfile
+        FederationContentType.TasteProfile,
+        FederationContentType.Retrospective
     ];
 
     private void SubscribeHubEvents()
@@ -114,6 +115,7 @@ public partial class AdminFederationPanel : IDisposable
         FederationContentType.DynamicPlaylists => L["SocialContentDynamicPlaylists"],
         FederationContentType.PlaybackHistory => L["SocialContentPlaybackHistory"],
         FederationContentType.TasteProfile => L["SocialContentTasteProfile"],
+        FederationContentType.Retrospective => L["SocialContentRetrospective"],
         _ => contentType.ToString()
     };
 

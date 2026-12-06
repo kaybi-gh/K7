@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Empty" xml:space="preserve"><value>No public link.</value></data>
+  <data name="Period" xml:space="preserve"><value>From {0} to {1}</value></data>
+  <data name="Expires" xml:space="preserve"><value>Expires on {0}</value></data>
+  <data name="NoExpiry" xml:space="preserve"><value>No expiry</value></data>
+  <data name="Opened" xml:space="preserve"><value>opened {0} times</value></data>
+  <data name="StatusActive" xml:space="preserve"><value>Active</value></data>
+  <data name="StatusExpired" xml:space="preserve"><value>Expired</value></data>
+  <data name="StatusRevoked" xml:space="preserve"><value>Revoked</value></data>
+  <data name="Revoke" xml:space="preserve"><value>Revoke</value></data>
+  <data name="Revoked" xml:space="preserve"><value>Link revoked.</value></data>
+  <data name="ErrorAction" xml:space="preserve"><value>The action failed.</value></data>
+  <data name="Renew" xml:space="preserve"><value>Renew</value></data>
+  <data name="RenewHint" xml:space="preserve"><value>Gives the link a new address. The old one stops opening.</value></data>
+</root>

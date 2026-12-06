@@ -98,6 +98,8 @@ public partial class SocialUserProfileView
             tabs.Add(new(ProfileTab.Lists, L["TabLists"], Phosphor.BookmarkSimple));
         if (_showPlaybackSection)
             tabs.Add(new(ProfileTab.Activity, L["TabActivity"], Phosphor.ClockCounterClockwise));
+        if (_profile?.Retrospective is { IsEmpty: false })
+            tabs.Add(new(ProfileTab.Retrospective, L["TabRetrospective"], Phosphor.PresentationChart));
 
         _tabs = tabs;
         if (tabs.Count > 0 && tabs.All(t => t.Value != _tab))
@@ -294,7 +296,8 @@ public partial class SocialUserProfileView
         Taste,
         Reviews,
         Lists,
-        Activity
+        Activity,
+        Retrospective
     }
 
     private sealed record TasteGroup(TasteAffinityKind Kind, List<TasteAffinityDto> Affinities);

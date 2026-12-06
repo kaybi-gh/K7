@@ -1,0 +1,44 @@
+@namespace K7.Clients.Shared.UI.Components.Retrospectives
+@using K7.Server.Domain.Enums
+@using K7.Shared.Dtos
+@inject IStringLocalizer<RetrospectiveLinkList> L
+
+@* Public links of retrospectives: what each one shows, its state, and a way to close it. *@
+@if (Links.Count == 0)
+{
+    <p class="text-muted text-sm">@L["Empty"]</p>
+}
+else
+{
+    <ul class="retro-links">
+        @foreach (var link in Links)
+        {
+            <li class="retro-links__row @(link.Status == RetrospectiveLinkStatus.Active ? "" : "retro-links__row--closed")" @key="link.Id">
+                <K7Icon Icon="@Phosphor.LinkSimple" IconSize="@K7IconSize.Md" />
+                <div class="retro-links__text">
+                    <span class="retro-links__title">@GetTitle(link)</span>
+                    <span class="text-muted text-sm">@GetSubtitle(link)</span>
+                </div>
+                <K7Chip Size="sm" Color="@GetStatusColor(link.Status)">@GetStatusLabel(link.Status)</K7Chip>
+                @if (link.Status == RetrospectiveLinkStatus.Active)
+                {
+                    @if (OnRenewed.HasDelegate)
+                    {
+                        <K7Button Variant="text"
+                                  title="@L["RenewHint"]"
+                                  Disabled="@(_busyId == link.Id)"
+                                  OnClick="@(() => RenewAsync(link))">
+                            @L["Renew"]
+                        </K7Button>
+                    }
+                    <K7Button Variant="text"
+                              Color="error"
+                              Disabled="@(_busyId == link.Id)"
+                              OnClick="@(() => RevokeAsync(link))">
+                        @L["Revoke"]
+                    </K7Button>
+                }
+            </li>
+        }
+    </ul>
+}

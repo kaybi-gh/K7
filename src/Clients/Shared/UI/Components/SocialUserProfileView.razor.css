@@ -68,6 +68,13 @@
     margin-bottom: var(--space-6);
 }
 
+/* The story fills its parent: inside a scrolling profile it gets a height of its own. */
+.social-user-profile__retrospective {
+    display: flex;
+    flex-direction: column;
+    height: clamp(34rem, 78vh, 52rem);
+}
+
 .social-user-profile__section-title {
     position: relative;
     display: inline-block;

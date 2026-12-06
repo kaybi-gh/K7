@@ -17,7 +17,8 @@ public partial class SettingsSocialPage : IDisposable
         FederationContentType.Playlists,
         FederationContentType.DynamicPlaylists,
         FederationContentType.PlaybackHistory,
-        FederationContentType.TasteProfile
+        FederationContentType.TasteProfile,
+        FederationContentType.Retrospective
     ];
 
     private bool _loading = true;
@@ -76,6 +77,7 @@ public partial class SettingsSocialPage : IDisposable
         FederationContentType.Playlists => L["Playlists"],
         FederationContentType.DynamicPlaylists => L["DynamicPlaylists"],
         FederationContentType.TasteProfile => L["TasteProfile"],
+        FederationContentType.Retrospective => L["Retrospective"],
         _ => L["PlaybackHistory"]
     };
 
@@ -89,6 +91,7 @@ public partial class SettingsSocialPage : IDisposable
             FederationContentType.Playlists => side.Playlists,
             FederationContentType.DynamicPlaylists => side.DynamicPlaylists,
             FederationContentType.TasteProfile => side.TasteProfile,
+            FederationContentType.Retrospective => side.Retrospective,
             _ => side.PlaybackHistory
         };
     }
@@ -105,6 +108,7 @@ public partial class SettingsSocialPage : IDisposable
                 case FederationContentType.DynamicPlaylists: _privacy.Share.DynamicPlaylists = scope; break;
                 case FederationContentType.PlaybackHistory: _privacy.Share.PlaybackHistory = scope; break;
                 case FederationContentType.TasteProfile: _privacy.Share.TasteProfile = scope; break;
+                case FederationContentType.Retrospective: _privacy.Share.Retrospective = scope; break;
             }
         }
         else
@@ -117,6 +121,7 @@ public partial class SettingsSocialPage : IDisposable
                 case FederationContentType.DynamicPlaylists: _privacy.View.DynamicPlaylists = scope; break;
                 case FederationContentType.PlaybackHistory: _privacy.View.PlaybackHistory = scope; break;
                 case FederationContentType.TasteProfile: _privacy.View.TasteProfile = scope; break;
+                case FederationContentType.Retrospective: _privacy.View.Retrospective = scope; break;
             }
         }
 

@@ -1035,3 +1035,8 @@ section[id] {
     border-bottom: 1px solid var(--color-border);
     vertical-align: top;
 }
+
+/* The retrospective fills its parent: the catalog gives it the height of a page. */
+.ds-retrospective {
+    height: 42rem;
+}

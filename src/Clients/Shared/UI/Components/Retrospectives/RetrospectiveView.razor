@@ -1,0 +1,482 @@
+@namespace K7.Clients.Shared.UI.Components.Retrospectives
+@using K7.Shared.Dtos
+@inject IStringLocalizer<RetrospectiveView> L
+
+@* A retrospective told slide by slide: one idea per slide, said in a sentence, with the
+   artwork of what it is about behind it. Slides without anything to tell are left out. *@
+@if (Retrospective.IsEmpty || _slides.Count == 0)
+{
+    <K7EmptyState Icon="@Phosphor.ClockCounterClockwise" Title="@L["EmptyTitle"]" Subtitle="@L["EmptySubtitle"]" />
+}
+else
+{
+    <div class="retro">
+        <K7Story Count="_slides.Count"
+                 Index="_index"
+                 IndexChanged="OnIndexChangedAsync"
+                 Titles="_titles"
+                 Label="@StoryTitle"
+                 Immersive="true"
+                 AriaLabel="@StoryTitle"
+                 PreviousLabel="@L["Previous"]"
+                 NextLabel="@L["Next"]"
+                 ContentsLabel="@L["Contents"]">
+            <Toolbar>
+                @ToolbarContent
+                @if (CanPlaySound)
+                {
+                    @* Same as the video player: a click mutes or unmutes, hovering shows a
+                       vertical slider. Touch and remote devices keep the plain switch. *@
+                    <div class="retro-volume" @onmouseover="ShowVolumeSlider" @onmouseout="HideVolumeSlider">
+                        <K7IconButton Icon="@GetVolumeIcon()"
+                                      AriaLabel="@(_soundOn ? L["SoundOff"] : L["SoundOn"])"
+                                      title="@(_soundOn ? L["SoundOff"] : L["SoundOn"])"
+                                      aria-pressed="@(_soundOn ? "true" : "false")"
+                                      OnClick="ToggleSoundAsync" />
+                        @if (_volumeSliderVisible && _deviceType == Server.Domain.Enums.DeviceType.Desktop)
+                        {
+                            <div class="retro-volume__popover">
+                                <div class="retro-volume__track">
+                                    <K7Slider TValue="double"
+                                              Min="0" Max="1"
+                                              Step="0.01"
+                                              Immediate="true"
+                                              Value="@(_soundOn ? _volume : 0)"
+                                              ValueChanged="SetVolumeAsync"
+                                              Class="retro-volume__slider" />
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                @if (OnShare.HasDelegate)
+                {
+                    <K7IconButton Icon="@Phosphor.ShareNetwork"
+                                  AriaLabel="@L["Share"]"
+                                  title="@L["Share"]"
+                                  OnClick="OnShare" />
+                }
+            </Toolbar>
+            <Backdrop Context="index">
+                @if (UsesMosaic(_slides[index]))
+                {
+                    <div class="retro-mosaic">
+                        @foreach (var tileUrl in _mosaic)
+                        {
+                            <img class="retro-mosaic__tile" src="@tileUrl" alt="" />
+                        }
+                    </div>
+                    <div class="retro-backdrop__scrim retro-backdrop__scrim--mosaic"></div>
+                }
+                else if (GetBackdropUrl(_slides[index]) is { } backdropUrl)
+                {
+                    <img class="retro-backdrop__image" src="@backdropUrl" alt="" />
+                    <div class="retro-backdrop__scrim"></div>
+                }
+            </Backdrop>
+            <SlideContent Context="index">
+                @switch (_slides[index])
+                {
+                    case Slide.Intro:
+                        <div class="retro-slide retro-slide--statement">
+                            <div class="retro-slide__copy">
+                                <p class="retro__kicker">@Title</p>
+                                <h2 class="retro__headline retro__headline--xl">@Rich("IntroHeadline", FormatHours(Retrospective.TotalHours))</h2>
+                                @if (Retrospective.TotalHours >= 24)
+                                {
+                                    <p class="retro__lead">@Rich("IntroDays", FormatHours(Retrospective.TotalHours / 24))</p>
+                                }
+                                <p class="retro__lead">
+                                    @Rich("IntroDetail",
+                                        FormatNumber(Retrospective.TotalPlays),
+                                        FormatNumber(Retrospective.UniqueItems),
+                                        FormatNumber(Retrospective.ActiveDays))
+                                </p>
+                                @if (Retrospective.ServerRank is { } rank)
+                                {
+                                    <p class="retro__note">@Rich("ServerRank", rank.Percentile)</p>
+                                }
+                            </div>
+                        </div>
+                        break;
+
+                    case Slide.Personality when Retrospective.Personality is { } personality:
+                        <div class="retro-slide retro-slide--statement">
+                            <div class="retro-slide__copy">
+                                <p class="retro__kicker">@Say("PersonalityKicker")</p>
+                                <h2 class="retro__headline retro__headline--xl">@L[$"Personality_{personality}"]</h2>
+                                <p class="retro__lead">@L[$"Personality_{personality}_Description"]</p>
+                                @for (var i = 0; i < _distinctions.Count; i++)
+                                {
+                                    <p class="retro__lead retro__distinction">
+                                        @Rich(i == 0 ? "DistinctionLine" : "DistinctionLineNext", _distinctions[i].Name, _distinctions[i].Detail)
+                                    </p>
+                                }
+                            </div>
+                        </div>
+                        break;
+
+                    case Slide.Rhythm:
+                        <div class="retro-slide">
+                            <div class="retro-slide__copy">
+                                <p class="retro__kicker">@L["TocRhythm"]</p>
+                                <h2 class="retro__headline">@Rich("RhythmHeadline", HourLabel(_peakHour), DayName(_peakDay))</h2>
+                                <p class="retro__lead">@Rich("RhythmStreak", FormatNumber(Retrospective.LongestStreakDays))</p>
+                                @if (Retrospective.BusiestDay is { } busiest)
+                                {
+                                    <p class="retro__lead">@Rich("RhythmBusiest", FormatDay(busiest.Date), FormatNumber(busiest.Plays))</p>
+                                }
+                            </div>
+                            <div class="retro-slide__visual">
+                                @Columns(L["ByHour"], _hourPlays, _peakHour, HourAxisLabel)
+                                @Columns(L["ByDayOfWeek"], _dayPlays, _peakDay, DayAxisLabel)
+                            </div>
+                        </div>
+                        break;
+
+                    case Slide.Months:
+                        <div class="retro-slide">
+                            <div class="retro-slide__copy">
+                                <p class="retro__kicker">@L["TocMonths"]</p>
+                                <h2 class="retro__headline">@Rich("MonthsHeadline", MonthName(_peakMonth))</h2>
+                                @if (_peakMonth.TopTrack is { } monthTrack)
+                                {
+                                    <p class="retro__lead">@Rich("MonthsTrack", ItemLabel(monthTrack))</p>
+                                }
+                            </div>
+                            <div class="retro-slide__visual">
+                                @Columns(L["HoursByMonth"], _monthHours, _peakMonthIndex, MonthAxisLabel)
+                            </div>
+                        </div>
+                        break;
+
+                    case Slide.Tracks when Retrospective.Music is { } music:
+                        <div class="retro-slide">
+                            <div class="retro-slide__copy">
+                                <p class="retro__kicker">@L["Music"]</p>
+                                <h2 class="retro__headline">@Say("TracksHeadline")</h2>
+                                @Feature(music.TopTracks[0])
+                                <p class="retro__lead">
+                                    @Rich("MusicDetail", FormatHours(music.Hours), FormatNumber(music.UniqueTracks), FormatNumber(music.UniqueArtists))
+                                </p>
+                                @if (music.DiscoveredTracks > 0)
+                                {
+                                    <p class="retro__lead">@Rich("MusicDiscovered", FormatNumber(music.DiscoveredTracks))</p>
+                                }
+                            </div>
+                            <div class="retro-slide__visual">
+                                @Ranking(L["TopTracks"], music.TopTracks.Skip(1).Select(ToRow).ToList(), 2)
+                            </div>
+                        </div>
+                        break;
+
+                    case Slide.Artists when Retrospective.Music is { } music:
+                        <div class="retro-slide">
+                            <div class="retro-slide__copy">
+                                <p class="retro__kicker">@L["Music"]</p>
+                                @if (music.TopArtists.Count > 0)
+                                {
+                                    <h2 class="retro__headline">@Rich("ArtistsHeadline", music.TopArtists[0].Name)</h2>
+                                    @Feature(music.TopArtists[0])
+                                }
+                                else
+                                {
+                                    <h2 class="retro__headline">@L["TocArtists"]</h2>
+                                }
+                            </div>
+                            <div class="retro-slide__visual">
+                                @Ranking(L["TopArtists"], music.TopArtists.Skip(1).Select(ToRow).ToList(), 2)
+                                @Ranking(L["TopAlbums"], music.TopAlbums.Select(ToRow).ToList(), 1)
+                            </div>
+                        </div>
+                        break;
+
+                    case Slide.MusicGenres when Retrospective.Music is { } music:
+                        <div class="retro-slide">
+                            <div class="retro-slide__copy">
+                                <p class="retro__kicker">@L["Music"]</p>
+                                <h2 class="retro__headline">@Rich("MusicGenresHeadline", music.TopGenres[0].Name)</h2>
+                                @if (Retrospective.Taste is { UsualMusicGenres.Count: > 0 } taste)
+                                {
+                                    <p class="retro__lead">@Rich("UsualGenres", string.Join(", ", taste.UsualMusicGenres))</p>
+                                }
+                            </div>
+                            <div class="retro-slide__visual">
+                                @Bars(L["TopGenres"], music.TopGenres.Select(ToRow).ToList())
+                                @Bars(L["TopDecades"], music.TopDecades.Select(ToRow).ToList())
+                            </div>
+                        </div>
+                        break;
+
+                    case Slide.MusicMoments when Retrospective.Music is { } music:
+                        <div class="retro-slide retro-slide--statement">
+                            <div class="retro-slide__copy">
+                                <p class="retro__kicker">@L["Music"]</p>
+                                <h2 class="retro__headline">@L["MomentsTitle"]</h2>
+                                <ul class="retro__moments">
+                                    @if (music.MostRepeated is { } repeat)
+                                    {
+                                        @Moment(Phosphor.Repeat, Rich("RepeatStatement", FormatDay(repeat.Date), ItemLabel(repeat.Track), repeat.PlayCount))
+                                    }
+                                    @if (music.LateNightTrack is { } lateNight)
+                                    {
+                                        @Moment(Phosphor.Moon, Rich("LateNightStatement", ItemLabel(lateNight)))
+                                    }
+                                </ul>
+                            </div>
+                        </div>
+                        break;
+
+                    case Slide.Video when Retrospective.Video is { } video:
+                        <div class="retro-slide">
+                            <div class="retro-slide__copy">
+                                <p class="retro__kicker">@L["Video"]</p>
+                                <h2 class="retro__headline">@Rich("VideoHeadline", FormatNumber(video.Movies), FormatNumber(video.Episodes))</h2>
+                                @if (TopVideoItem(video) is { } topVideo)
+                                {
+                                    @Feature(topVideo)
+                                }
+                                <p class="retro__lead">@Rich("VideoDetail", FormatHours(video.Hours), FormatNumber(video.Series))</p>
+                            </div>
+                            <div class="retro-slide__visual">
+                                @Ranking(L["TopMovies"], video.TopMovies.Select(ToRow).ToList(), 1)
+                                @Ranking(L["TopSeries"], video.TopSeries.Select(ToRow).ToList(), 1)
+                            </div>
+                        </div>
+                        break;
+
+                    case Slide.VideoTastes when Retrospective.Video is { } video:
+                        <div class="retro-slide">
+                            <div class="retro-slide__copy">
+                                <p class="retro__kicker">@L["Video"]</p>
+                                @if (video.TopGenres.Count > 0)
+                                {
+                                    <h2 class="retro__headline">@Rich("VideoGenresHeadline", video.TopGenres[0].Name)</h2>
+                                }
+                                else
+                                {
+                                    <h2 class="retro__headline">@L["TocVideoTastes"]</h2>
+                                }
+                                @if (Retrospective.Taste is { UsualVideoGenres.Count: > 0 } videoTaste)
+                                {
+                                    <p class="retro__lead">@Rich("UsualGenres", string.Join(", ", videoTaste.UsualVideoGenres))</p>
+                                }
+                                @Bars(L["TopGenres"], video.TopGenres.Select(ToRow).ToList())
+                            </div>
+                            <div class="retro-slide__visual">
+                                @Ranking(L["TopDirectors"], video.TopDirectors.Select(ToRow).ToList(), 1)
+                                @Ranking(L["TopActors"], video.TopActors.Select(ToRow).ToList(), 1)
+                            </div>
+                        </div>
+                        break;
+
+                    case Slide.VideoMoments when Retrospective.Video is { } video:
+                        <div class="retro-slide retro-slide--statement">
+                            <div class="retro-slide__copy">
+                                <p class="retro__kicker">@L["Video"]</p>
+                                <h2 class="retro__headline">@L["MomentsTitle"]</h2>
+                                <ul class="retro__moments">
+                                    @if (video.BiggestBinge is { } binge)
+                                    {
+                                        @Moment(Phosphor.Television, Rich("BingeStatement", FormatDay(binge.Date), binge.Serie.Name, binge.Episodes))
+                                    }
+                                    @if (video.SharedPercent > 0)
+                                    {
+                                        @Moment(Phosphor.UsersThree, Rich("SharedStatement", FormatPercent(video.SharedPercent)))
+                                    }
+                                    @if (video.AverageReleaseYear is { } averageYear)
+                                    {
+                                        @Moment(Phosphor.CalendarBlank, Rich("AverageYearStatement", FormatYear(averageYear)))
+                                    }
+                                </ul>
+                            </div>
+                        </div>
+                        break;
+
+                    case Slide.Reviews when Retrospective.Reviews is { } reviews:
+                        <div class="retro-slide">
+                            <div class="retro-slide__copy">
+                                <p class="retro__kicker">@L["TocReviews"]</p>
+                                <h2 class="retro__headline">@ReviewsHeadline(reviews)</h2>
+                                @if (reviews.Ratings > 0)
+                                {
+                                    <p class="retro__lead">@Rich("ReviewsAverage", FormatStars(reviews.AverageStars))</p>
+                                }
+                            </div>
+                            <div class="retro-slide__visual">
+                                @Rated(reviews.Highest)
+                                @Rated(reviews.Lowest)
+                            </div>
+                        </div>
+                        break;
+
+                    case Slide.Facts:
+                        <div class="retro-slide retro-slide--statement">
+                            <div class="retro-slide__copy">
+                                <p class="retro__kicker">@L["TocFacts"]</p>
+                                <h2 class="retro__headline">@Say("FactsHeadline")</h2>
+                                <ul class="retro__moments">
+                                    @foreach (var fact in _facts)
+                                    {
+                                        @Moment(FactIcon(fact.Kind), FactText(fact))
+                                    }
+                                </ul>
+                            </div>
+                        </div>
+                        break;
+
+                    case Slide.Closing:
+                        <div class="retro-slide retro-slide--statement">
+                            <div class="retro-slide__copy">
+                                <p class="retro__kicker">@L["TocClosing"]</p>
+                                <h2 class="retro__headline retro__headline--xl">@Say("ClosingHeadline")</h2>
+                                <dl class="retro__recap">
+                                    @foreach (var line in _recap)
+                                    {
+                                        <div class="retro__recap-line">
+                                            <dt>@line.Label</dt>
+                                            <dd>@line.Value</dd>
+                                        </div>
+                                    }
+                                </dl>
+                                @if (OnShare.HasDelegate)
+                                {
+                                    <div class="retro__actions">
+                                        <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.ShareNetwork" OnClick="OnShare">
+                                            @L["Share"]
+                                        </K7Button>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        break;
+                }
+            </SlideContent>
+        </K7Story>
+        @if (_soundOn && _audioUrl is not null)
+        {
+            @* Played by the page, not by the music player: an extract is not a play and is
+               never reported to the server as one. It starts from script, at the volume of
+               the slider: an autoplay attribute would start it at full volume. *@
+            <audio class="retro__audio" src="@_audioUrl" loop @key="_audioUrl" @ref="_audio"></audio>
+        }
+    </div>
+}
+
+@code {
+    private RenderFragment Feature(RetrospectiveItemDto item) =>
+        @<figure class="retro-feature">
+            @if (GetImageUrl(item) is { } imageUrl)
+            {
+                <img class="retro-feature__image" src="@imageUrl" alt="" />
+            }
+            <figcaption class="retro-feature__text">
+                <span class="retro-feature__name">@item.Name</span>
+                @if (!string.IsNullOrWhiteSpace(item.Subtitle))
+                {
+                    <span class="retro-feature__detail">@item.Subtitle</span>
+                }
+                <span class="retro-feature__detail">@string.Format(L["PlaysCount"], FormatNumber(item.PlayCount))</span>
+            </figcaption>
+        </figure>;
+
+    private RenderFragment Moment(string icon, MarkupString text) =>
+        @<li class="retro-moment">
+            <K7Icon Icon="@icon" IconSize="@K7IconSize.Lg" />
+            <span class="retro-moment__text">@text</span>
+        </li>;
+
+    private RenderFragment Rated(RetrospectiveRatedGroupDto? group) =>
+        @<text>
+            @if (group is { Items.Count: > 0 })
+            {
+                <section class="retro-list">
+                    <h3 class="retro__subtitle">@string.Format(L["RatedStars"], FormatStars(group.Stars))</h3>
+                    <ul class="retro-rank">
+                        @foreach (var item in group.Items)
+                        {
+                            <li class="retro-rank__row">
+                                @if (GetImageUrl(item) is { } imageUrl)
+                                {
+                                    <img class="retro-rank__image" src="@imageUrl" alt="" loading="lazy" />
+                                }
+                                <span class="retro-rank__text">
+                                    <span class="retro-rank__name">@item.Name</span>
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                    @if (group.Count > group.Items.Count)
+                    {
+                        <p class="retro__note">@string.Format(L["RatedMore"], FormatNumber(group.Count - group.Items.Count))</p>
+                    }
+                </section>
+            }
+        </text>;
+
+    private RenderFragment Columns(string title, IReadOnlyList<double> values, int peak, Func<int, string> axisLabel) =>
+        @<section class="retro-chart">
+            <h3 class="retro__subtitle">@title</h3>
+            <div class="retro-chart__columns" role="img" aria-label="@title">
+                @for (var i = 0; i < values.Count; i++)
+                {
+                    var position = i;
+                    <span class="retro-chart__column @HeightClass(values[position], values.Max()) @(position == peak ? "retro-chart__column--peak" : "")">
+                        <span class="retro-chart__fill"></span>
+                        <span class="retro-chart__label">@axisLabel(position)</span>
+                    </span>
+                }
+            </div>
+        </section>;
+
+    private RenderFragment Ranking(string title, IReadOnlyList<Row> rows, int firstRank) =>
+        @<text>
+            @if (rows.Count > 0)
+            {
+                <section class="retro-list">
+                    <h3 class="retro__subtitle">@title</h3>
+                    <ol class="retro-rank">
+                        @for (var i = 0; i < rows.Count; i++)
+                        {
+                            var row = rows[i];
+                            <li class="retro-rank__row">
+                                <span class="retro-rank__number">@(firstRank + i)</span>
+                                @if (row.ImageUrl is not null)
+                                {
+                                    <img class="retro-rank__image" src="@row.ImageUrl" alt="" loading="lazy" />
+                                }
+                                <span class="retro-rank__text">
+                                    <span class="retro-rank__name">@row.Name</span>
+                                    @if (!string.IsNullOrWhiteSpace(row.Detail))
+                                    {
+                                        <span class="retro-rank__detail">@row.Detail</span>
+                                    }
+                                </span>
+                                <span class="retro-rank__value">@row.Value</span>
+                            </li>
+                        }
+                    </ol>
+                </section>
+            }
+        </text>;
+
+    private RenderFragment Bars(string title, IReadOnlyList<Row> rows) =>
+        @<text>
+            @if (rows.Count > 0)
+            {
+                <section class="retro-list">
+                    <h3 class="retro__subtitle">@title</h3>
+                    <ol class="retro-bars">
+                        @foreach (var row in rows)
+                        {
+                            <li class="retro-bar @WidthClass(row.Weight, rows.Max(r => r.Weight))">
+                                <span class="retro-bar__name">@row.Name</span>
+                                <span class="retro-bar__value">@row.Value</span>
+                                <span class="retro-bar__track" aria-hidden="true"><span class="retro-bar__fill"></span></span>
+                            </li>
+                        }
+                    </ol>
+                </section>
+            }
+        </text>;
+}

@@ -54,4 +54,5 @@
   <data name="ApiKeys" xml:space="preserve"><value>Clés API</value></data>
   <data name="MusicIntelligence" xml:space="preserve"><value>AudioMuse AI</value></data>
   <data name="Shares" xml:space="preserve"><value>Partages publics</value></data>
+  <data name="Retrospectives" xml:space="preserve"><value>Rétrospectives</value></data>
 </root>

@@ -15,6 +15,7 @@
   <data name="DynamicPlaylists" xml:space="preserve"><value>Playlists dynamiques</value></data>
   <data name="PlaybackHistory" xml:space="preserve"><value>Historique de lecture</value></data>
   <data name="TasteProfile" xml:space="preserve"><value>Profil de goût</value></data>
+  <data name="Retrospective" xml:space="preserve"><value>Rétrospective</value></data>
   <data name="ScopeNobody" xml:space="preserve"><value>Moi uniquement</value></data>
   <data name="ScopeLocalServer" xml:space="preserve"><value>Uniquement mon serveur</value></data>
   <data name="ScopeFederation" xml:space="preserve"><value>Ce serveur et les serveurs fédérés</value></data>

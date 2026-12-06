@@ -82,4 +82,5 @@
   <data name="DeleteError" xml:space="preserve"><value>Failed to delete peer</value></data>
   <data name="StatusUnreachable" xml:space="preserve"><value>Unreachable</value></data>
   <data name="SocialContentTasteProfile" xml:space="preserve"><value>Taste profile</value></data>
+  <data name="SocialContentRetrospective" xml:space="preserve"><value>Retrospective</value></data>
 </root>

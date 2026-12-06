@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="EmptyTitle" xml:space="preserve"><value>Nothing to tell for this period</value></data>
+  <data name="EmptySubtitle" xml:space="preserve"><value>Only finished plays are counted.</value></data>
+  <data name="Previous" xml:space="preserve"><value>Previous</value></data>
+  <data name="Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Contents" xml:space="preserve"><value>Contents</value></data>
+  <data name="Share" xml:space="preserve"><value>Share</value></data>
+  <data name="SoundOn" xml:space="preserve"><value>Turn sound on</value></data>
+  <data name="SoundOff" xml:space="preserve"><value>Turn sound off</value></data>
+  <data name="StoryTitle" xml:space="preserve"><value>{1} retrospective</value></data>
+  <data name="StoryTitleOther" xml:space="preserve"><value>{0}'s {1} retrospective</value></data>
+  <data name="StoryTitlePeriod" xml:space="preserve"><value>Retrospective</value></data>
+  <data name="StoryTitlePeriodOther" xml:space="preserve"><value>{0}'s retrospective</value></data>
+  <data name="KickerYear" xml:space="preserve"><value>Your year {1}</value></data>
+  <data name="KickerYearOther" xml:space="preserve"><value>{0}'s year {1}</value></data>
+  <data name="KickerPeriod" xml:space="preserve"><value>From {1} to {2}</value></data>
+  <data name="KickerPeriodOther" xml:space="preserve"><value>{0}, from {1} to {2}</value></data>
+  <data name="IntroHeadline" xml:space="preserve"><value>You spent {1} hours with your media.</value></data>
+  <data name="IntroHeadlineOther" xml:space="preserve"><value>{0} spent {1} hours with their media.</value></data>
+  <data name="IntroDays" xml:space="preserve"><value>As much as {1} whole days.</value></data>
+  <data name="IntroDetail" xml:space="preserve"><value>{1} plays, {2} different titles, {3} active days.</value></data>
+  <data name="ServerRank" xml:space="preserve"><value>More play time than {1}% of the members of this server.</value></data>
+  <data name="PersonalityKicker" xml:space="preserve"><value>Your profile</value></data>
+  <data name="PersonalityKickerOther" xml:space="preserve"><value>{0}'s profile</value></data>
+  <data name="RhythmHeadline" xml:space="preserve"><value>Your peak hour: {1}. Your day: {2}.</value></data>
+  <data name="RhythmHeadlineOther" xml:space="preserve"><value>{0}'s peak hour: {1}. Their day: {2}.</value></data>
+  <data name="RhythmStreak" xml:space="preserve"><value>Longest streak: {1} days in a row.</value></data>
+  <data name="RhythmBusiest" xml:space="preserve"><value>Busiest day: {1}, with {2} plays.</value></data>
+  <data name="HourLabel" xml:space="preserve"><value>{0}:00</value></data>
+  <data name="ByHour" xml:space="preserve"><value>Plays by hour</value></data>
+  <data name="ByDayOfWeek" xml:space="preserve"><value>Plays by day of the week</value></data>
+  <data name="HoursByMonth" xml:space="preserve"><value>Hours by month</value></data>
+  <data name="MonthsHeadline" xml:space="preserve"><value>{1} was your busiest month.</value></data>
+  <data name="MonthsHeadlineOther" xml:space="preserve"><value>{1} was {0}'s busiest month.</value></data>
+  <data name="MonthsTrack" xml:space="preserve"><value>The track of that month: {1}.</value></data>
+  <data name="Music" xml:space="preserve"><value>Music</value></data>
+  <data name="Video" xml:space="preserve"><value>Video</value></data>
+  <data name="TracksHeadline" xml:space="preserve"><value>Your track of the year</value></data>
+  <data name="TracksHeadlineOther" xml:space="preserve"><value>{0}'s track of the year</value></data>
+  <data name="MusicDetail" xml:space="preserve"><value>{1} hours of music, {2} tracks, {3} artists.</value></data>
+  <data name="MusicDiscovered" xml:space="preserve"><value>Including {1} tracks never played before.</value></data>
+  <data name="ArtistsHeadline" xml:space="preserve"><value>{1} was with you all year.</value></data>
+  <data name="ArtistsHeadlineOther" xml:space="preserve"><value>{1} was with {0} all year.</value></data>
+  <data name="MusicGenresHeadline" xml:space="preserve"><value>Your year sounded like {1}.</value></data>
+  <data name="MusicGenresHeadlineOther" xml:space="preserve"><value>{0}'s year sounded like {1}.</value></data>
+  <data name="UsualGenres" xml:space="preserve"><value>Usually: {1}.</value></data>
+  <data name="MomentsTitle" xml:space="preserve"><value>A few moments</value></data>
+  <data name="RepeatStatement" xml:space="preserve"><value>On {1}, you played {2} {3} times.</value></data>
+  <data name="RepeatStatementOther" xml:space="preserve"><value>On {1}, {0} played {2} {3} times.</value></data>
+  <data name="LateNightStatement" xml:space="preserve"><value>After midnight, it was {1}.</value></data>
+  <data name="VideoHeadline" xml:space="preserve"><value>You watched {1} movies and {2} episodes.</value></data>
+  <data name="VideoHeadlineOther" xml:space="preserve"><value>{0} watched {1} movies and {2} episodes.</value></data>
+  <data name="VideoDetail" xml:space="preserve"><value>{1} hours of screen time, {2} different series.</value></data>
+  <data name="VideoGenresHeadline" xml:space="preserve"><value>Your genre of the year: {1}.</value></data>
+  <data name="VideoGenresHeadlineOther" xml:space="preserve"><value>{0}'s genre of the year: {1}.</value></data>
+  <data name="BingeStatement" xml:space="preserve"><value>On {1}, {3} episodes of {2} in one day.</value></data>
+  <data name="SharedStatement" xml:space="preserve"><value>You watched {1} of your movies and series with someone.</value></data>
+  <data name="SharedStatementOther" xml:space="preserve"><value>{0} watched {1} of their movies and series with someone.</value></data>
+  <data name="AverageYearStatement" xml:space="preserve"><value>On average, what you watch dates from {1}.</value></data>
+  <data name="AverageYearStatementOther" xml:space="preserve"><value>On average, what {0} watches dates from {1}.</value></data>
+  <data name="ClosingHeadline" xml:space="preserve"><value>That was your year {1}.</value></data>
+  <data name="ClosingHeadlineOther" xml:space="preserve"><value>That was {0}'s year {1}.</value></data>
+  <data name="RecapTrack" xml:space="preserve"><value>Track</value></data>
+  <data name="RecapArtist" xml:space="preserve"><value>Artist</value></data>
+  <data name="RecapAlbum" xml:space="preserve"><value>Album</value></data>
+  <data name="RecapMovie" xml:space="preserve"><value>Movie</value></data>
+  <data name="RecapSerie" xml:space="preserve"><value>Series</value></data>
+  <data name="PlaysCount" xml:space="preserve"><value>{0} plays</value></data>
+  <data name="TopTracks" xml:space="preserve"><value>Runners-up</value></data>
+  <data name="TopArtists" xml:space="preserve"><value>Other artists</value></data>
+  <data name="TopAlbums" xml:space="preserve"><value>Albums</value></data>
+  <data name="TopGenres" xml:space="preserve"><value>Genres</value></data>
+  <data name="TopDecades" xml:space="preserve"><value>Decades</value></data>
+  <data name="TopMovies" xml:space="preserve"><value>Movies</value></data>
+  <data name="TopSeries" xml:space="preserve"><value>Series</value></data>
+  <data name="TopDirectors" xml:space="preserve"><value>Directors</value></data>
+  <data name="TopActors" xml:space="preserve"><value>Cast</value></data>
+  <data name="TocIntro" xml:space="preserve"><value>In short</value></data>
+  <data name="TocPersonality" xml:space="preserve"><value>Profile</value></data>
+  <data name="TocRhythm" xml:space="preserve"><value>Rhythm</value></data>
+  <data name="TocMonths" xml:space="preserve"><value>Month by month</value></data>
+  <data name="TocTracks" xml:space="preserve"><value>Tracks</value></data>
+  <data name="TocArtists" xml:space="preserve"><value>Artists and albums</value></data>
+  <data name="TocMusicGenres" xml:space="preserve"><value>Music genres</value></data>
+  <data name="TocMusicMoments" xml:space="preserve"><value>Music moments</value></data>
+  <data name="TocVideo" xml:space="preserve"><value>Movies and series</value></data>
+  <data name="TocVideoTastes" xml:space="preserve"><value>Video tastes</value></data>
+  <data name="TocVideoMoments" xml:space="preserve"><value>Video moments</value></data>
+  <data name="TocReviews" xml:space="preserve"><value>Your ratings</value></data>
+  <data name="TocFacts" xml:space="preserve"><value>Only you</value></data>
+  <data name="ReviewsHeadline" xml:space="preserve"><value>You rated {1} titles and wrote {2} reviews.</value></data>
+  <data name="ReviewsHeadlineRatings" xml:space="preserve"><value>You rated {1} titles.</value></data>
+  <data name="ReviewsHeadlineReviews" xml:space="preserve"><value>You wrote {1} reviews.</value></data>
+  <data name="ReviewsAverage" xml:space="preserve"><value>Your average rating: {1} stars out of 5.</value></data>
+  <data name="RatedStars" xml:space="preserve"><value>Rated {0} stars</value></data>
+  <data name="RatedMore" xml:space="preserve"><value>and {0} more</value></data>
+  <data name="DistinctionLine" xml:space="preserve"><value>But also {1}: {2}.</value></data>
+  <data name="DistinctionLineNext" xml:space="preserve"><value>And {1}: {2}.</value></data>
+  <data name="Distinction_Critic" xml:space="preserve"><value>a sharp critic</value></data>
+  <data name="Distinction_Rater" xml:space="preserve"><value>a tireless judge</value></data>
+  <data name="Distinction_ToughJudge" xml:space="preserve"><value>a tough judge</value></data>
+  <data name="Distinction_Generous" xml:space="preserve"><value>a generous heart</value></data>
+  <data name="DistinctionReviews" xml:space="preserve"><value>{0} reviews written</value></data>
+  <data name="DistinctionRatings" xml:space="preserve"><value>{0} titles rated</value></data>
+  <data name="DistinctionAverage" xml:space="preserve"><value>{0} stars on average</value></data>
+  <data name="FactsHeadline" xml:space="preserve"><value>What is yours alone</value></data>
+  <data name="FactsHeadlineOther" xml:space="preserve"><value>What belongs to {0} alone</value></data>
+  <data name="Fact_OnlyOne" xml:space="preserve"><value>Nobody else on this server played {1}. You did, {2} times.</value></data>
+  <data name="Fact_Obsession" xml:space="preserve"><value>{1}: {2} plays in {3} days, then nothing.</value></data>
+  <data name="Fact_NewFavorite" xml:space="preserve"><value>You did not know {1} before. It is now your number {2}.</value></data>
+  <data name="Fact_NewFavoriteOther" xml:space="preserve"><value>{0} did not know {1} before. It is now their number {2}.</value></data>
+  <data name="Fact_SerieCompleted" xml:space="preserve"><value>You watched all of {1}: {2} episodes.</value></data>
+  <data name="Fact_SerieCompletedOther" xml:space="preserve"><value>{0} watched all of {1}: {2} episodes.</value></data>
+  <data name="Fact_AgainstTheGrain" xml:space="preserve"><value>You gave {1} {2} stars. The public gives it {3}.</value></data>
+  <data name="Fact_WeeklyRitual" xml:space="preserve"><value>Your {2} ritual: {1}, {3} times.</value></data>
+  <data name="Fact_WeeklyRitualOther" xml:space="preserve"><value>The {2} ritual of {0}: {1}, {3} times.</value></data>
+  <data name="Fact_Rewatch" xml:space="preserve"><value>You watched {1} {2} times.</value></data>
+  <data name="Fact_RewatchOther" xml:space="preserve"><value>{0} watched {1} {2} times.</value></data>
+  <data name="Fact_TimeTravel" xml:space="preserve"><value>Your widest gap: from {1} ({2}) to {3} ({4}).</value></data>
+  <data name="Fact_TimeTravelOther" xml:space="preserve"><value>The widest gap of {0}: from {1} ({2}) to {3} ({4}).</value></data>
+  <data name="Fact_Faithful" xml:space="preserve"><value>Hardly a month without {1}: {2} months of listening.</value></data>
+  <data name="Fact_Discography" xml:space="preserve"><value>You played {2} different tracks by {1}.</value></data>
+  <data name="Fact_DiscographyOther" xml:space="preserve"><value>{0} played {2} different tracks by {1}.</value></data>
+  <data name="Fact_Bookends" xml:space="preserve"><value>It all started on {2} with {1}.</value></data>
+  <data name="Fact_BookendsBoth" xml:space="preserve"><value>It all started on {2} with {1} and ended with {3}.</value></data>
+  <data name="TocClosing" xml:space="preserve"><value>In summary</value></data>
+  <data name="Personality_Eclectic" xml:space="preserve"><value>Eclectic</value></data>
+  <data name="Personality_Eclectic_Description" xml:space="preserve"><value>A bit of everything, no marked habit.</value></data>
+  <data name="Personality_NightOwl" xml:space="preserve"><value>Night owl</value></data>
+  <data name="Personality_NightOwl_Description" xml:space="preserve"><value>More than a third of the plays between 10 PM and 5 AM.</value></data>
+  <data name="Personality_EarlyBird" xml:space="preserve"><value>Early bird</value></data>
+  <data name="Personality_EarlyBird_Description" xml:space="preserve"><value>More than a third of the plays between 5 and 9 AM.</value></data>
+  <data name="Personality_Marathoner" xml:space="preserve"><value>Marathoner</value></data>
+  <data name="Personality_Marathoner_Description" xml:space="preserve"><value>At least six episodes of one series in a day.</value></data>
+  <data name="Personality_Explorer" xml:space="preserve"><value>Explorer</value></data>
+  <data name="Personality_Explorer_Description" xml:space="preserve"><value>Most of the tracks played were discoveries.</value></data>
+  <data name="Personality_Loyalist" xml:space="preserve"><value>Loyalist</value></data>
+  <data name="Personality_Loyalist_Description" xml:space="preserve"><value>The same tracks, again and again.</value></data>
+  <data name="Personality_Social" xml:space="preserve"><value>Social</value></data>
+  <data name="Personality_Social_Description" xml:space="preserve"><value>More than half of the movies and series watched with someone.</value></data>
+  <data name="Personality_Cinephile" xml:space="preserve"><value>Cinephile</value></data>
+  <data name="Personality_Cinephile_Description" xml:space="preserve"><value>Movies first.</value></data>
+  <data name="Personality_SeriesFan" xml:space="preserve"><value>Series fan</value></data>
+  <data name="Personality_SeriesFan_Description" xml:space="preserve"><value>One more episode, always.</value></data>
+  <data name="Personality_MusicLover" xml:space="preserve"><value>Music lover</value></data>
+  <data name="Personality_MusicLover_Description" xml:space="preserve"><value>Far more music than screen.</value></data>
+  <data name="Personality_Regular" xml:space="preserve"><value>Regular</value></data>
+  <data name="Personality_Regular_Description" xml:space="preserve"><value>A play almost every day of the year.</value></data>
+</root>

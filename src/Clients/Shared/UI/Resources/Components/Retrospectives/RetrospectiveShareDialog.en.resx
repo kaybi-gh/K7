@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="ProfileTitle" xml:space="preserve"><value>On your profile</value></data>
+  <data name="ProfileHint" xml:space="preserve"><value>Nobody sees your retrospective until you decide so. To show it on your profile:</value></data>
+  <data name="ProfileLink" xml:space="preserve"><value>privacy settings</value></data>
+  <data name="LinksTitle" xml:space="preserve"><value>Public links</value></data>
+  <data name="LinksHint" xml:space="preserve"><value>A public link shows the retrospective of a year to anyone who receives it, without an account. It shows neither your devices, nor your federated servers, nor anything that leads back to a media.</value></data>
+  <data name="Expiry" xml:space="preserve"><value>Expiry</value></data>
+  <data name="Expiry7" xml:space="preserve"><value>7 days</value></data>
+  <data name="Expiry30" xml:space="preserve"><value>30 days</value></data>
+  <data name="Expiry90" xml:space="preserve"><value>90 days</value></data>
+  <data name="ExpiryNever" xml:space="preserve"><value>Never</value></data>
+  <data name="CreateLink" xml:space="preserve"><value>Create a link for {0}</value></data>
+  <data name="LinkWarning" xml:space="preserve"><value>Copy this link now. The server only keeps a fingerprint of it: to read it again later, you will have to renew it.</value></data>
+  <data name="CopyLink" xml:space="preserve"><value>Copy link</value></data>
+  <data name="Copied" xml:space="preserve"><value>Link copied.</value></data>
+  <data name="Renewed" xml:space="preserve"><value>New address created. The old one no longer opens.</value></data>
+  <data name="ErrorCreate" xml:space="preserve"><value>The link could not be created.</value></data>
+</root>

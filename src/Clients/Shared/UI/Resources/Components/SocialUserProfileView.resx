@@ -41,4 +41,5 @@
   <data name="TabLists" xml:space="preserve"><value>Listes</value></data>
   <data name="TabActivity" xml:space="preserve"><value>Activité</value></data>
   <data name="NothingShared" xml:space="preserve"><value>Ce profil ne partage rien pour le moment</value></data>
+  <data name="TabRetrospective" xml:space="preserve"><value>Rétrospective</value></data>
 </root>

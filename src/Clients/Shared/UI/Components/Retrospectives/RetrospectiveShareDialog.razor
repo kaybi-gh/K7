@@ -1,0 +1,59 @@
+@namespace K7.Clients.Shared.UI.Components.Retrospectives
+@inject IStringLocalizer<RetrospectiveShareDialog> L
+@inject IStringLocalizer<SharedResource> S
+
+@* Who gets to see the retrospective of a year: the profile (set in the privacy settings)
+   and the public links, created, renewed and revoked here. *@
+<div class="k7-dialog-content retro-share">
+    <section class="retro-share__block">
+        <h3 class="retro-share__title">@L["ProfileTitle"]</h3>
+        <p class="text-muted text-sm">
+            @L["ProfileHint"]
+            <a class="focusable" href="/settings/social" @onclick="Close">@L["ProfileLink"]</a>
+        </p>
+    </section>
+
+    @if (PublicLinksEnabled)
+    {
+        <section class="retro-share__block">
+            <h3 class="retro-share__title">@L["LinksTitle"]</h3>
+            <p class="text-muted text-sm">@L["LinksHint"]</p>
+
+            <div class="retro-share__create">
+                <div class="retro-share__expiry">
+                    <K7Select TValue="int" Label="@L["Expiry"]" @bind-Value="_expiryDays">
+                        <K7SelectItem TValue="int" Value="7" Text="@L["Expiry7"]">@L["Expiry7"]</K7SelectItem>
+                        <K7SelectItem TValue="int" Value="30" Text="@L["Expiry30"]">@L["Expiry30"]</K7SelectItem>
+                        <K7SelectItem TValue="int" Value="90" Text="@L["Expiry90"]">@L["Expiry90"]</K7SelectItem>
+                        <K7SelectItem TValue="int" Value="0" Text="@L["ExpiryNever"]">@L["ExpiryNever"]</K7SelectItem>
+                    </K7Select>
+                </div>
+                <K7Button Variant="filled"
+                          Color="primary"
+                          StartIcon="@Phosphor.LinkSimple"
+                          Disabled="_isCreating"
+                          OnClick="CreateLinkAsync">
+                    @string.Format(L["CreateLink"], FormatYear(Year))
+                </K7Button>
+            </div>
+
+            @if (_shownLink is not null)
+            {
+                <div class="retro-share__fresh">
+                    <p class="text-sm">@L["LinkWarning"]</p>
+                    <div class="retro-share__link">
+                        <code class="retro-share__link-text">@_shownLink</code>
+                        <K7Button OnClick="CopyLinkAsync" Variant="outlined" StartIcon="@Phosphor.Clipboard">
+                            @L["CopyLink"]
+                        </K7Button>
+                    </div>
+                </div>
+            }
+
+            <RetrospectiveLinkList Links="_links" OnChanged="LoadLinksAsync" OnRenewed="OnRenewedAsync" />
+        </section>
+    }
+</div>
+<div class="k7-dialog-actions">
+    <K7Button OnClick="Close">@S["Close"]</K7Button>
+</div>

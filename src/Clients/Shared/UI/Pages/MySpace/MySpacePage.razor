@@ -30,6 +30,17 @@
                         Class="k7-category-card--lg"
                         OnClick="@(() => NavigationManager.NavigateTo("/my-space/stats"))" />
 
+        @if (_hasRetrospective)
+        {
+            <K7CategoryCard Title="@L["Retrospective"]"
+                            Description="@L["RetrospectiveDesc"]"
+                            Icon="presentation-chart"
+                            GradientStart="rgba(30,40,90,0.85)"
+                            IconColor="rgba(60,80,170,0.6)"
+                            Class="k7-category-card--lg"
+                            OnClick="@(() => NavigationManager.NavigateTo("/my-space/retrospective"))" />
+        }
+
         @if (_hasMusicLibrary)
         {
             <K7CategoryCard Title="@L["HitParade"]"

@@ -1,4 +1,6 @@
 @page "/components"
+@using K7.Clients.DesignSystem.Mocks
+@using K7.Clients.Shared.UI.Components.Retrospectives
 @inject IK7Snackbar Snackbar
 
 <PageTitle>Components - K7 Design System</PageTitle>
@@ -290,6 +292,37 @@
         </div>
     </section>
 
+    <section id="k7-story" class="ds-section">
+        <h2>K7Story</h2>
+        <p class="ds-description">Slides read one at a time. The segments show the progress and jump to a slide, the arrows move through it: no key does on its own, so the arrow keys stay free to reach every control. <code>Label</code> names the story before the position. With <code>Titles</code>, the slide in front is named and a contents button lists them all. <code>Toolbar</code> adds buttons next to it, <code>Backdrop</code> draws behind a slide, <code>Immersive</code> fills the height of the parent.</p>
+        <div class="ds-preview ds-preview--column">
+            <K7Story Count="_storySlides.Count"
+                     @bind-Index="_storyIndex"
+                     Titles="_storyTitles"
+                     Label="Demo story"
+                     AriaLabel="Demo story"
+                     PreviousLabel="Previous"
+                     NextLabel="Next"
+                     ContentsLabel="Contents">
+                <Toolbar>
+                    <K7IconButton Icon="@Phosphor.ShareNetwork" AriaLabel="Share" />
+                </Toolbar>
+                <SlideContent Context="index">
+                    <h3>@_storySlides[index].Title</h3>
+                    <p class="ds-meta">@_storySlides[index].Text</p>
+                </SlideContent>
+            </K7Story>
+        </div>
+        <h3>Retrospective</h3>
+        <p class="ds-description">The retrospective told with it: one idea per slide, the artwork of what the slide is about behind it. The first one offers the sound button, with its volume slider on hover (the catalog has no track to play). The second one is read by someone else, so it speaks of its owner in the third person.</p>
+        <div class="ds-preview ds-preview--column ds-retrospective">
+            <RetrospectiveView Retrospective="_ownRetrospective" AllowSound="true" OnShare="@(() => Snackbar.Add("Share", K7Severity.Info))" />
+        </div>
+        <div class="ds-preview ds-preview--column ds-retrospective">
+            <RetrospectiveView Retrospective="_sharedRetrospective" />
+        </div>
+    </section>
+
     <section id="shell-hosts" class="ds-section">
         <h2>K7DialogHost and K7SnackbarHost</h2>
         <p class="ds-description">Mounted once in the catalog shell. Dialogs are opened from the <a href="/dialogs">Dialogs</a> page. <code>K7DialogErrorBoundary</code> wraps each dialog: a render error is reported, then the dialog closes. Snackbars stack above the page.</p>
@@ -332,6 +365,16 @@
     ];
 
     private static readonly IReadOnlyList<string> _steps = ["Details", "Rules", "Review"];
+    private static readonly IReadOnlyList<(string Title, string Text)> _storySlides =
+    [
+        ("Your year", "312 hours across 4,180 plays."),
+        ("Music", "Your most played artist, album and track."),
+        ("Video", "Movies, series and your biggest binge.")
+    ];
+    private static readonly IReadOnlyList<string> _storyTitles = ["Your year", "Music", "Video"];
+    private static readonly RetrospectiveDto _ownRetrospective = RetrospectiveSamples.Year();
+    private static readonly RetrospectiveDto _sharedRetrospective = RetrospectiveSamples.Year("Ada");
+    private int _storyIndex;
 
     private void SelectStep(int step)
     {

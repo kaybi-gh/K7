@@ -12,12 +12,14 @@ public partial class MySpacePage
     [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
     [Inject] private ILibraryService LibraryService { get; set; } = default!;
     [Inject] private IMediaSharingAccess SharingAccess { get; set; } = default!;
+    [Inject] private IRetrospectiveService RetrospectiveService { get; set; } = default!;
 
     private int _playlistCount;
     private int _collectionCount;
     private bool _canRate;
     private bool _hasMusicLibrary;
     private bool _canShare;
+    private bool _hasRetrospective;
 
     private string PlaylistDescription =>
         _playlistCount > 0 ? string.Format(L["PlaylistsCount"], _playlistCount) : L["PlaylistsDesc"];
@@ -34,7 +36,21 @@ public partial class MySpacePage
             LoadPlaylistsCountAsync(),
             LoadCollectionsCountAsync(),
             LoadHasMusicLibraryAsync(),
-            LoadCanShareAsync());
+            LoadCanShareAsync(),
+            LoadHasRetrospectiveAsync());
+    }
+
+    // No entry while the server switch is off or the user may not see stats.
+    private async Task LoadHasRetrospectiveAsync()
+    {
+        try
+        {
+            _hasRetrospective = (await RetrospectiveService.GetRetrospectiveAvailabilityAsync()).Enabled;
+        }
+        catch
+        {
+            _hasRetrospective = false;
+        }
     }
 
     // No entry while the server switch is off: no link opens and none can be created.

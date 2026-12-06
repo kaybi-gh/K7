@@ -1,0 +1,23 @@
+/* The story takes the page under the bar of the share layout. */
+.retrospective-page {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    padding: var(--space-4);
+}
+
+@media (max-width: 599.98px) {
+    .retrospective-page {
+        padding: var(--space-2);
+    }
+}
+
+.retrospective-page__state {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-8) var(--space-4);
+}

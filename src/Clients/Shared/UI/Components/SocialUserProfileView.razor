@@ -1,6 +1,7 @@
 @using K7.Clients.Shared.Models
 @using K7.Clients.Shared.Mappings
 @using K7.Clients.Shared.UI.Components.Dialogs
+@using K7.Clients.Shared.UI.Components.Retrospectives
 @using K7.Clients.Shared.UI.Helpers
 @using K7.Server.Domain.Enums
 @using K7.Shared.Dtos.Federation.Social
@@ -133,6 +134,13 @@ else
             {
                 <K7EmptyState Icon="@Phosphor.Sparkle" Title="@L["TasteProfileEmpty"]" Compact="true" />
             }
+        </section>
+    }
+
+    @if (_tab == ProfileTab.Retrospective && _profile.Retrospective is { } retrospective)
+    {
+        <section class="social-user-profile__section social-user-profile__retrospective">
+            <RetrospectiveView Retrospective="retrospective" />
         </section>
     }
 

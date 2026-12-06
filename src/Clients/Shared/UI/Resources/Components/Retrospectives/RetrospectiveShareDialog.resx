@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="ProfileTitle" xml:space="preserve"><value>Sur votre profil</value></data>
+  <data name="ProfileHint" xml:space="preserve"><value>Personne ne voit votre rétrospective tant que vous ne l'avez pas décidé. Pour l'afficher sur votre profil :</value></data>
+  <data name="ProfileLink" xml:space="preserve"><value>réglages de confidentialité</value></data>
+  <data name="LinksTitle" xml:space="preserve"><value>Liens publics</value></data>
+  <data name="LinksHint" xml:space="preserve"><value>Un lien public montre la rétrospective d'une année à toute personne qui le reçoit, sans compte. Il ne montre ni vos appareils, ni vos serveurs fédérés, ni de quoi retrouver un média.</value></data>
+  <data name="Expiry" xml:space="preserve"><value>Expiration</value></data>
+  <data name="Expiry7" xml:space="preserve"><value>7 jours</value></data>
+  <data name="Expiry30" xml:space="preserve"><value>30 jours</value></data>
+  <data name="Expiry90" xml:space="preserve"><value>90 jours</value></data>
+  <data name="ExpiryNever" xml:space="preserve"><value>Jamais</value></data>
+  <data name="CreateLink" xml:space="preserve"><value>Créer un lien pour {0}</value></data>
+  <data name="LinkWarning" xml:space="preserve"><value>Copiez ce lien maintenant. Le serveur n'en garde qu'une empreinte : pour le relire plus tard, il faudra le renouveler.</value></data>
+  <data name="CopyLink" xml:space="preserve"><value>Copier le lien</value></data>
+  <data name="Copied" xml:space="preserve"><value>Lien copié.</value></data>
+  <data name="Renewed" xml:space="preserve"><value>Nouvelle adresse créée. L'ancienne ne s'ouvre plus.</value></data>
+  <data name="ErrorCreate" xml:space="preserve"><value>Le lien n'a pas pu être créé.</value></data>
+</root>
