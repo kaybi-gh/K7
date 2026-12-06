@@ -891,6 +891,48 @@ public class GetStreamUriDecisionTests
     }
 
     [Test]
+    public void GetVideoFileStreamUri_ShouldDecideOnDefaultVideoTrack_WhenSecondVideoTrackIsLoadedFirst()
+    {
+        var device = CreateDevice(
+            [
+                "audio-matroska-aac",
+                "audio-mp4-aac",
+                "video-matroska-aac-h264",
+                "video-mp4-aac-h264",
+                VideoDecoderProfileTokens.HevcMain
+            ]);
+        var (indexedFile, metadata) = CreateVideoFile("matroska", "h264", "aac");
+        var main = metadata.VideoTracks.First();
+        main.Index = 0;
+        main.IsDefault = true;
+        main.Profile = "High 10";
+        main.BitDepth = 10;
+        var extra = new VideoFileTrack
+        {
+            Index = 4,
+            IsDefault = false,
+            Codec = "h264",
+            Width = 1920,
+            Height = 1080,
+            Profile = "",
+            Level = -99
+        };
+        metadata.VideoTracks = [extra, main];
+        var request = new GetStreamUriQuery
+        {
+            Id = indexedFile.Id,
+            StreamSessionId = Guid.NewGuid(),
+            AudioTrackIndex = 0
+        };
+
+        var (_, decision) = GetStreamUriQueryHandler.GetVideoFileStreamUri(
+            device, indexedFile, metadata, request, hlsSegmentsAvailable: true, subtitleTrackIndex: null);
+
+        decision.Mode.Should().Be(PlaybackMode.Transcode);
+        decision.Reason.Should().HaveFlag(TranscodeReason.VideoCodecNotSupported);
+    }
+
+    [Test]
     public void GetVideoFileStreamUri_ShouldRemux_WhenAudioPassthroughOffAndEac3()
     {
         var device = CreateDevice(

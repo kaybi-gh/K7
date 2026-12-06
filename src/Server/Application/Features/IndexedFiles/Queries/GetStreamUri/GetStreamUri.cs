@@ -65,7 +65,13 @@ public class GetStreamUriQueryHandler(
                 ?? throw new InvalidOperationException($"Indexed file with id '{indexedFile.Id}' has no audio tracks.");
         }
 
-        var selectedVideoTrack = videoFileMetadata.VideoTracks.FirstOrDefault()
+        // Same pick as the HLS master and ffmpeg (-map 0:v:0). The collection has no
+        // order: a second video stream (no profile, no bit depth) must not hide a
+        // 10-bit main track from the profile gate.
+        var selectedVideoTrack = videoFileMetadata.VideoTracks
+            .OrderByDescending(t => t.IsDefault)
+            .ThenBy(t => t.Index)
+            .FirstOrDefault()
             ?? throw new InvalidOperationException($"Indexed file with id '{indexedFile.Id}' has no video tracks.");
 
         var supportedAudioFormats = device.PlaybackCapabilities.SupportedMediaFormats.OfType<AudioMediaFormat>().ToList();
