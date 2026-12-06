@@ -1,5 +1,6 @@
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.UI.Helpers;
+using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Entities;
 using K7.Shared.Dtos.Requests;
 using K7.Shared.Home;
@@ -30,7 +31,8 @@ public class HomeRowPresetsTests
 
         presets.Select(p => p.Title).Should().Equal(
             HomeLayoutRowTitles.ContinueWatching,
-            HomeLayoutRowTitles.RecommendedForYou,
+            HomeLayoutRowTitles.RecommendedVideo,
+            HomeLayoutRowTitles.RecommendedMusic,
             HomeLayoutRowTitles.PopularOnServer,
             HomeLayoutRowTitles.TrendingWorldwide,
             HomeLayoutRowTitles.NewlyAddedIn("Movies"),
@@ -46,16 +48,21 @@ public class HomeRowPresetsTests
         resume.ContinueWatching.Should().BeTrue();
         resume.ToDto().OrderBy.Should().BeNull();
 
-        var recommended = presets[1];
-        recommended.ToDto().OrderBy.Should().Equal(MediaOrderingOption.RecommendedForYou);
+        var recommendedVideo = presets[1];
+        recommendedVideo.ToDto().OrderBy.Should().Equal(MediaOrderingOption.RecommendedForYou);
+        recommendedVideo.ToDto().MediaTypes.Should().Equal(MediaType.Movie, MediaType.Serie);
 
-        var popular = presets[2];
+        var recommendedMusic = presets[2];
+        recommendedMusic.ToDto().OrderBy.Should().Equal(MediaOrderingOption.RecommendedForYou);
+        recommendedMusic.ToDto().MediaTypes.Should().Equal(MediaType.MusicAlbum);
+
+        var popular = presets[3];
         popular.ToDto().OrderBy.Should().Equal(MediaOrderingOption.PopularOnServer);
 
-        var trending = presets[3];
+        var trending = presets[4];
         trending.ToDto().OrderBy.Should().Equal(MediaOrderingOption.TrendingWorldwide);
 
-        var newlyAdded = presets[4];
+        var newlyAdded = presets[5];
         newlyAdded.Id.Should().Be(_movies.Id);
         newlyAdded.ToDto().LibraryGroupIds.Should().Equal(_movies.Id);
         newlyAdded.ToDto().OrderBy.Should().Equal(MediaOrderingOption.CreatedDesc);
@@ -73,7 +80,8 @@ public class HomeRowPresetsTests
         var presets = HomeRowPresets.Available(rows, [_movies, _series]);
 
         presets.Select(p => p.Title).Should().Equal(
-            HomeLayoutRowTitles.RecommendedForYou,
+            HomeLayoutRowTitles.RecommendedVideo,
+            HomeLayoutRowTitles.RecommendedMusic,
             HomeLayoutRowTitles.PopularOnServer,
             HomeLayoutRowTitles.TrendingWorldwide,
             HomeLayoutRowTitles.NewlyAddedIn("Series"));
@@ -103,7 +111,8 @@ public class HomeRowPresetsTests
 
         presets.Select(p => (p.Row.Title, p.OnHome)).Should().Equal(
             (HomeLayoutRowTitles.ContinueWatching, true),
-            (HomeLayoutRowTitles.RecommendedForYou, false),
+            (HomeLayoutRowTitles.RecommendedVideo, false),
+            (HomeLayoutRowTitles.RecommendedMusic, false),
             (HomeLayoutRowTitles.PopularOnServer, false),
             (HomeLayoutRowTitles.TrendingWorldwide, false),
             (HomeLayoutRowTitles.NewlyAddedIn("Movies"), false));

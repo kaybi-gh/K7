@@ -71,8 +71,13 @@ public class GetEffectiveHomeLayoutQueryHandler(
                 e.UserId == (userId ?? Guid.Empty) &&
                 (e.IsAdminExcluded || e.IsSelfExcluded))))
             .OrderBy(g => g.Title)
-            .Select(g => new { g.Id, g.Title })
+            .Select(g => new { g.Id, g.Title, g.MediaType })
             .ToListAsync(cancellationToken);
+
+        // Posters and album covers do not sit well in one row: recommendations come as a video
+        // row and a music row, each only when the user has libraries of that kind.
+        var hasMusic = groups.Any(g => g.MediaType == LibraryMediaType.Music);
+        var hasVideo = groups.Any(g => g.MediaType != LibraryMediaType.Music) || !hasMusic;
 
         var rows = new List<HomeRowConfigDto>
         {
@@ -86,21 +91,42 @@ public class GetEffectiveHomeLayoutQueryHandler(
                 PageSize = PagingDefaults.DefaultPageSize,
                 IsVisible = true,
                 Order = 0
-            },
-            new()
-            {
-                Id = new Guid("00000000-0000-0000-0000-000000000002"),
-                Title = HomeLayoutRowTitles.RecommendedForYou,
-                DisplayType = HomeRowDisplayType.Carousel,
-                ContinueWatching = false,
-                OrderBy = [MediaOrderingOption.RecommendedForYou],
-                PageSize = PagingDefaults.DefaultPageSize,
-                IsVisible = true,
-                Order = 1
             }
         };
 
-        var order = 2;
+        var order = 1;
+
+        if (hasVideo)
+        {
+            rows.Add(new HomeRowConfigDto
+            {
+                Id = new Guid("00000000-0000-0000-0000-000000000002"),
+                Title = HomeLayoutRowTitles.RecommendedVideo,
+                DisplayType = HomeRowDisplayType.Carousel,
+                ContinueWatching = false,
+                MediaTypes = [MediaType.Movie, MediaType.Serie],
+                OrderBy = [MediaOrderingOption.RecommendedForYou],
+                PageSize = PagingDefaults.DefaultPageSize,
+                IsVisible = true,
+                Order = order++
+            });
+        }
+
+        if (hasMusic)
+        {
+            rows.Add(new HomeRowConfigDto
+            {
+                Id = new Guid("00000000-0000-0000-0000-000000000007"),
+                Title = HomeLayoutRowTitles.RecommendedMusic,
+                DisplayType = HomeRowDisplayType.Carousel,
+                ContinueWatching = false,
+                MediaTypes = [MediaType.MusicAlbum],
+                OrderBy = [MediaOrderingOption.RecommendedForYou],
+                PageSize = PagingDefaults.DefaultPageSize,
+                IsVisible = true,
+                Order = order++
+            });
+        }
 
         if (userId.HasValue)
         {

@@ -106,4 +106,57 @@ public class GetEffectiveHomeLayoutQueryHandlerTests
         newlyAdded.LibraryIds.Should().BeNull();
         newlyAdded.OrderBy.Should().Equal(MediaOrderingOption.CreatedDesc);
     }
+
+    [Test]
+    public async Task Handle_ShouldRecommendVideoOnly_WhenUserHasNoMusicLibrary()
+    {
+        await AddGroupAsync("Movies", LibraryMediaType.Movie);
+
+        var result = await _handler.Handle(new GetEffectiveHomeLayoutQuery(), CancellationToken.None);
+
+        var recommended = result.Rows.Where(r => r.OrderBy is not null && r.OrderBy.Contains(MediaOrderingOption.RecommendedForYou)).ToList();
+        recommended.Select(r => r.Title).Should().Equal(HomeLayoutRowTitles.RecommendedVideo);
+        recommended[0].MediaTypes.Should().Equal(MediaType.Movie, MediaType.Serie);
+    }
+
+    [Test]
+    public async Task Handle_ShouldRecommendVideoAndMusicInTwoRows_WhenUserHasBothKindsOfLibraries()
+    {
+        await AddGroupAsync("Movies", LibraryMediaType.Movie);
+        await AddGroupAsync("Music", LibraryMediaType.Music);
+
+        var result = await _handler.Handle(new GetEffectiveHomeLayoutQuery(), CancellationToken.None);
+
+        var recommended = result.Rows
+            .Where(r => r.OrderBy is not null && r.OrderBy.Contains(MediaOrderingOption.RecommendedForYou))
+            .OrderBy(r => r.Order)
+            .ToList();
+        recommended.Select(r => r.Title).Should().Equal(HomeLayoutRowTitles.RecommendedVideo, HomeLayoutRowTitles.RecommendedMusic);
+        recommended[1].MediaTypes.Should().Equal(MediaType.MusicAlbum);
+        result.Rows.Select(r => r.Order).Should().OnlyHaveUniqueItems();
+    }
+
+    private async Task AddGroupAsync(string title, LibraryMediaType mediaType)
+    {
+        var groupId = Guid.NewGuid();
+        _context.LibraryGroups.Add(new LibraryGroup { Id = groupId, Title = title, MediaType = mediaType });
+        _context.Libraries.Add(new Library
+        {
+            Id = Guid.NewGuid(),
+            LibraryGroupId = groupId,
+            Title = title,
+            MediaType = mediaType,
+            MetadataProviderName = "tmdb",
+            MetadataLanguage = "fr",
+            MetadataFallbackLanguage = "en"
+        });
+        await _context.SaveChangesAsync();
+
+        _userSettings.GetAsync(_userId, UserSettingKeys.HomeLayout, Arg.Any<CancellationToken>())
+            .Returns((string?)null);
+        _serverSettings.GetAsync(ServerSettingKeys.HomeLayout, Arg.Any<CancellationToken>())
+            .Returns((string?)null);
+        _homeRecommendation.GetBecauseYouWatchedTitleAsync(_userId, Arg.Any<CancellationToken>())
+            .Returns((string?)null);
+    }
 }

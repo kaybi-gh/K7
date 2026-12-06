@@ -19,6 +19,7 @@ public static class HomeRowPresets
     private static readonly Guid _recommendedId = new("00000000-0000-0000-0000-000000000002");
     private static readonly Guid _popularOnServerId = new("00000000-0000-0000-0000-000000000005");
     private static readonly Guid _trendingWorldwideId = new("00000000-0000-0000-0000-000000000006");
+    private static readonly Guid _recommendedMusicId = new("00000000-0000-0000-0000-000000000007");
 
     /// <summary>A ready-made row, and whether the home already has it (it is then shown but cannot be added twice).</summary>
     public sealed record Preset(HomeRowEditModel Row, bool OnHome);
@@ -47,10 +48,22 @@ public static class HomeRowPresets
                 OrderBy = MediaOrderingOption.LastInteractedDesc,
                 PageSize = DefaultPageSize
             },
+
+            // Recommendations come as two rows: posters and album covers do not sit well in
+            // one. A row that mixes them can still be built by hand, with the same sort.
             new()
             {
                 Id = _recommendedId,
-                Title = HomeLayoutRowTitles.RecommendedForYou,
+                Title = HomeLayoutRowTitles.RecommendedVideo,
+                MediaTypes = [MediaType.Movie, MediaType.Serie],
+                OrderBy = MediaOrderingOption.RecommendedForYou,
+                PageSize = DefaultPageSize
+            },
+            new()
+            {
+                Id = _recommendedMusicId,
+                Title = HomeLayoutRowTitles.RecommendedMusic,
+                MediaTypes = [MediaType.MusicAlbum],
                 OrderBy = MediaOrderingOption.RecommendedForYou,
                 PageSize = DefaultPageSize
             },

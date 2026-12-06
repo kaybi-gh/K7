@@ -22,6 +22,8 @@
   <data name="PageTitle" xml:space="preserve"><value>Home</value></data>
   <data name="ContinueWatching" xml:space="preserve"><value>Continue watching</value></data>
   <data name="RecommendedForYou" xml:space="preserve"><value>Recommended for you</value></data>
+  <data name="RecommendedVideo" xml:space="preserve"><value>Movies and series for you</value></data>
+  <data name="RecommendedMusic" xml:space="preserve"><value>Music for you</value></data>
   <data name="PopularOnServer" xml:space="preserve"><value>Popular on this server</value></data>
   <data name="TrendingWorldwide" xml:space="preserve"><value>Trending this week</value></data>
   <data name="NewlyAddedIn" xml:space="preserve"><value>Newly added in {0}</value></data>

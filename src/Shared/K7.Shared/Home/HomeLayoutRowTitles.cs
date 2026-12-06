@@ -4,6 +4,8 @@ public static class HomeLayoutRowTitles
 {
     public const string ContinueWatching = "ContinueWatching";
     public const string RecommendedForYou = "RecommendedForYou";
+    public const string RecommendedVideo = "RecommendedVideo";
+    public const string RecommendedMusic = "RecommendedMusic";
     public const string PopularOnServer = "PopularOnServer";
     public const string TrendingWorldwide = "TrendingWorldwide";
     public const string NewlyAddedInPrefix = "NewlyAddedIn|";
