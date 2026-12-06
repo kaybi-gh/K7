@@ -272,7 +272,7 @@ Album pages use the same minibar header. It stays pinned under the top menu whil
 
 Social sharing is **opt-in**. By default, social content scopes are **Nobody**: nothing is shared until **you** widen a scope. The administrator **cannot force you to share** (there is no server-wide "everyone must share history/reviews" switch). They can still limit which libraries or profiles you may access - that is access control, not forced social opt-in. Admin federation social policy and per-peer social toggles only open the pipe; each user must still set **Settings -> Social** (Share and View) to Federation (or Specific people) for reviews and other social content to cross peers. Share is set on the server that owns the review. View is set on the server where you want to read it. A review is shown on a media page when that server recognizes the same title (TMDB, IMDB, TVDB, MusicBrainz, or the peered file).
 
-Configure this under **Settings -> Social**. K7 separates **what you share** from **what you want to see**, for reviews, collections, playlists, dynamic playlists, playback history, and your taste profile. You can also blur reviews until you have watched the media.
+Configure this under **Settings -> Social**. K7 separates **what you share** from **what you want to see**, for reviews, collections, playlists, dynamic playlists, playback history, your taste profile, and your retrospective. You can also blur reviews until you have watched the media.
 
 Your **taste profile** is the summary of what you play: the genres, studios, networks, directors and creators, actors, artists and decades you come back to the most, drawn from the movies and series you watched or rated and from the albums you played or rated. It shows on your own profile page (**My profile**, in the menu of your avatar), where only you see it until you share it; a **My stats** shortcut at the top of it opens My Space -> Stats, which shows the same kinds of things as plain counts over a period of your choice. A profile page has one tab per kind of content it has to show: **Taste**, **Reviews**, **Lists** (collections and playlists) and **Activity** (recent plays). The Taste tab is split in two, **Video** then **Music**, each with its own genres and decades and a line saying what it rests on: the number of movies and series for video, the number of plays and albums for music (an album counts from its first track). A part with nothing to show is left out. In each part a kind is a card that ranks what comes back the most, with a bar for its weight. Directors and creators need two of their titles to show, actors three, since the same faces come back by chance in long casts; someone who directs and acts shows in both cards. A person, an artist, a studio or a network is a link (to the page of the person or artist, or to the library filtered on the studio or network); genres and decades are not, because they span several libraries. Like the rest, it is shared with **Nobody** by default. Other users see it on your profile once you set a Share scope for it, and you see theirs once you set a View scope. It only goes to another server when the administrator opened taste profiles in the federation social policy, and it then travels as names only.
 
@@ -305,6 +305,36 @@ The link is shown **once**. If you lose it, generate a new one: the previous lin
 Manage your links under **My Space -> My shares**: edit the options, see who opened a link and when, generate a new link, revoke, or delete. **Revoke** closes the share for everyone at once, including people currently watching.
 
 Visitors get the regular player (audio tracks, subtitles, quality, speed) and, for music, a queue limited to the shared tracks. The address shown in their browser stays a working link: they can reload it, reopen it later or open it in another browser. They only see the shared media. They cannot browse the rest of the library, and they never see your ratings, history or playlists. Anyone who has the link (and the password, if you set one) can open it, so share it like you would share a file.
+
+## Retrospective
+
+A retrospective is the review of one calendar year of plays: hours, plays and active days, your rhythm (hours of the day, days of the week, longest streak, busiest day), the months one by one, then your top tracks, artists, albums, movies and series, your genres and decades, and a few moments (the track you looped the most in a day, what you play after midnight, your biggest series binge, the share of what you watched with someone). It also names a **profile** from your habits (night owl, explorer, marathoner, and so on) once the year has at least 20 plays.
+
+It reads as a sequence of slides, one idea per slide, with the artwork of what the slide is about behind it. Use the arrows on screen (with a keyboard or a remote, move the focus to an arrow and press Enter), click a segment of the progress line to jump to a slide, or open the **contents** button to see every slide by name. The first slide, your profile and the last slide, which sums the year up, show a mosaic of what marked your year. Two slides come before the last one. **Your ratings** counts what you rated and reviewed over the year and lists the titles you rated the highest and the lowest. Rating or reviewing a lot also earns a second title under your profile (sharp critic, tough judge, and so on). **Only you** tells a few facts that set your year apart: an album you played on repeat for a week and never again, an artist you did not know before, a serie you watched to the end, the title nobody else on the server played. Each fact only shows when your year stands out for it, so two retrospectives rarely tell the same ones.
+
+On your own retrospective, the bar above the slides also holds the year, when you have more than one, and the **share** button.
+
+On your own retrospective, a **sound** button plays the track a slide is about while you read. It is off until you turn it on, and what it plays is not added to your history or your stats. On a computer, hover the button to set the volume.
+
+Open it under **My Space -> Retrospective** and pick a year. You can also pin the page in your custom navigation (Settings -> Interface -> Navigation). The entry is there when the administrator turned retrospectives on and you may see your stats. Nothing is stored: the retrospective is computed from your playback history each time, so deleting history changes it, and a year in progress keeps moving. Only finished plays count, like in My Space -> Stats, and what you watched as a co-viewer counts as yours.
+
+**Nobody sees your retrospective until you decide so.** There are two ways to show it:
+
+| Way | Who sees it | How |
+|---|---|---|
+| On your profile | The people of the scope you pick (local server, federation, specific people) | **Settings -> Social**, line **Retrospective**. Your profile then gets a **Retrospective** tab |
+| Public link | Anyone who has the link, without an account | **My Space -> Retrospective**, share button of the story, when the administrator allows them |
+
+Your profile shows the year that just ended; from December on, the current one.
+
+**Share** opens a dialog with both. A public link shows one year. Choose when it expires (7, 30 or 90 days, or never), then copy it. The server keeps a fingerprint of the link, not the link, so it cannot show it to you again later. The list below tells how many times each link was opened and lets you:
+
+- **Renew** a link: it gets a new address that you can copy, and the old address stops opening. Its expiry and its count of openings stay.
+- **Revoke** a link, which closes it at once.
+
+Pasted in a chat, a public link previews with the title "2025 retrospective of Ada" (your display name and the year) and nothing else, when the administrator allows link previews with titles.
+
+What others see is the same story told about you ("Ada watched 38 movies"), with less in it: no devices, no server names, no way to open a media from it, no sound, no rank against the other members of the server, and nothing about your ratings and reviews. Viewers on another server and visitors of a public link do not get the artwork either.
 
 ## Offline downloads
 

@@ -6,7 +6,7 @@ Guides for people who **use**, **operate**, or **develop** K7.
 
 | Guide | Description |
 |---|---|
-| [Using K7](user/guide.md) | Accounts, clients, playback, customization, privacy, public share links, offline, casting, shared profiles, AudioMuse, External clients |
+| [Using K7](user/guide.md) | Accounts, clients, playback, customization, privacy, public share links, retrospective, offline, casting, shared profiles, AudioMuse, External clients |
 
 ## Administrators
 
@@ -29,6 +29,7 @@ Start with **[Contributing](../CONTRIBUTING.md)** (setup, style, PRs). Then:
 | [Playback bookmarks](dev/playback-bookmarks.md) | Keep Watching, resume position, series next-up |
 | [Recommendations](dev/recommendations.md) | Sources, merging, taste profile |
 | [Public share links](dev/public-shares.md) | Anonymous access to one media: scope, visitor authentication, containment |
+| [Retrospective](dev/retrospective.md) | Review of a year of plays: computation, readers, redaction, public links |
 | [Design](dev/design.md) | UI constraints, tokens, anti-patterns |
 | [Developing](dev/developing.md) | Clients, DesignSystem, localization, API, testing, Renovate |
 | [Releasing](dev/releasing.md) | Tags, Docker image, demo media, screenshots |

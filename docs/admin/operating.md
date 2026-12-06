@@ -458,6 +458,23 @@ A share link gives anyone holding it access to one media and everything below it
 
 The link token is in the URL fragment (`/share/<share id>#...`), which browsers do not send to servers, so it does not appear in access logs or reverse proxy logs. The share id in the path does appear there: it identifies the share (and lets messaging apps preview the link) but does not open it. Treat a link like a password: anyone who has it can open the share until it expires, is exhausted or is revoked.
 
+### Retrospectives
+
+A retrospective is the review of a calendar year of plays that each member can read under My Space -> Retrospective and choose to show. See the [user guide](../user/guide.md#retrospective) for what it contains.
+
+- **Off by default.** Turn it on with **Turn on retrospectives** under **Admin -> Content -> Retrospectives**. Members who may see their stats (`CanViewStats`) then get the entry in My Space.
+- **Sharing stays the member's choice.** The scope of a retrospective is **Nobody** until the member widens it in Settings -> Social. There is no switch to share on their behalf.
+- **Public links are a second switch**, off by default: **Allow public links**. A public link shows one member's year to anyone holding it, without an account. Turning either switch off closes every link at once (they answer "not found") without deleting any; turning it back on reopens the ones that are neither expired nor revoked.
+- **Admin -> Content -> Retrospectives** lists the public links of every member with their period, expiry, state and number of openings. You can revoke any of them. You cannot read a member's retrospective from there, nor renew a link: only its owner gets a new address for it.
+- **What leaves the server:** counts, hours and names of titles, artists, genres and people. Never ids, devices, IP addresses, server or peer names, or the member's rank on the server. Artwork is only sent to signed-in members of this server.
+- **Federation:** a retrospective crosses to a peer only when the member's scope allows that viewer, the federation social policy includes **Retrospective**, and the peer has that content turned on in its settings. It is computed by the member's own server.
+- **Storage and load:** nothing is precomputed or stored except the public link rows (a hash of the token, the period, the expiry, counters). A retrospective is computed on demand from playback history and kept in memory for an hour (ten minutes for a period still in progress).
+- **Time zone:** a year is read in the member's time zone, as last reported by one of their devices (UTC until then). A public link keeps the time zone it was created with.
+- A link whose owner was deactivated, deleted or lost `CanViewStats` answers "not found".
+- Opening a public link is rate limited like opening a public share. The link is `/retrospective/{link id}#token`: the token is in the URL fragment, so it does not appear in access logs or reverse proxy logs. The id in the path opens nothing by itself.
+- **Link preview:** when share link previews and titles in previews are on (Admin -> General), a public link pasted in a chat is titled with the owner's display name and the year ("2025 retrospective of Ada"). No figure, no title of a media and no image. With either setting off, the link previews like the server itself.
+- **Sound:** on their own retrospective, a member can turn on an extract of the track a slide is about. It opens a normal stream of that track (it shows among active streams while it plays) but reports no progress, so it adds nothing to playback history or stats.
+
 ### Server defaults vs user overrides
 
 Almost all personalization has server defaults (e.g. `/admin/video-playback`) and per-user overrides under `/settings/...`. Users can reset to defaults from the settings action bar. Video playback defaults include track selection (preferred / fallback audio, including Original language) and **Remember audio and subtitle tracks** (on by default): last audio/subtitle choice is stored per movie or per series and reused on the next play unless the user opts out. While a shared profile is active, that memory is stored on the profile (shared by members), and the remember toggle follows the host's video playback setting.
