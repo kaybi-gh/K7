@@ -62,4 +62,16 @@ public interface IHomeRecommendationService
         int pageNumber,
         int pageSize,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the movies and series of the catalog that are trending worldwide this week, most
+    /// watched first. Titles the user already played are kept.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> GetTrendingWorldwideMediaIdsAsync(
+        Guid userId,
+        Guid[]? libraryIds,
+        HashSet<MediaType>? mediaTypes,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default);
 }

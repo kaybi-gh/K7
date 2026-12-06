@@ -9,6 +9,9 @@ using K7.Shared.Dtos.Scrobbling;
 
 namespace K7.Server.Application.Features.Scrobbling.Services;
 
+/// <summary>A movie or a show Trakt recommends to an account, with the ids to find it in the catalog.</summary>
+public sealed record TraktRecommendation(bool IsShow, string? Tmdb, string? Imdb, string? Tvdb);
+
 public class TraktClient(IHttpClientFactory httpClientFactory, IServerSettingsService settings)
 {
     private const string BaseUrl = "https://api.trakt.tv";
@@ -137,6 +140,90 @@ public class TraktClient(IHttpClientFactory httpClientFactory, IServerSettingsSe
             detail = detail[..240] + "...";
         throw new InvalidOperationException(
             $"Trakt HTTP {(int)response.StatusCode}: {(string.IsNullOrWhiteSpace(detail) ? response.ReasonPhrase : detail)}");
+    }
+
+    /// <summary>True when the administrator entered the Trakt application keys.</summary>
+    public virtual async Task<bool> IsConfiguredAsync(CancellationToken cancellationToken = default)
+    {
+        var config = await LoadSettings(cancellationToken);
+        return config.Enabled
+            && !string.IsNullOrWhiteSpace(config.TraktClientId)
+            && !string.IsNullOrWhiteSpace(config.TraktClientSecret);
+    }
+
+    /// <summary>
+    /// Returns what Trakt recommends to the account, movies and shows interleaved, best first.
+    /// Empty when Trakt refuses the token (expired or revoked): the account then needs to be
+    /// linked again, which is not an error of the caller.
+    /// </summary>
+    public virtual async Task<IReadOnlyList<TraktRecommendation>> GetRecommendationsAsync(
+        string accessToken,
+        int limit = 50,
+        CancellationToken cancellationToken = default)
+    {
+        var config = await LoadSettings(cancellationToken);
+        EnsureConfigured(config);
+
+        var movies = await GetRecommendationsAsync(config, accessToken, "movies", isShow: false, limit, cancellationToken);
+        var shows = await GetRecommendationsAsync(config, accessToken, "shows", isShow: true, limit, cancellationToken);
+
+        var result = new List<TraktRecommendation>(movies.Count + shows.Count);
+        for (var i = 0; i < Math.Max(movies.Count, shows.Count); i++)
+        {
+            if (i < movies.Count)
+                result.Add(movies[i]);
+            if (i < shows.Count)
+                result.Add(shows[i]);
+        }
+
+        return result;
+    }
+
+    private async Task<List<TraktRecommendation>> GetRecommendationsAsync(
+        ScrobblingSettingsDto config,
+        string accessToken,
+        string kind,
+        bool isShow,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        var client = httpClientFactory.CreateClient(K7.Server.Application.DependencyInjection.ScrobbleHttpClient);
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"{BaseUrl}/recommendations/{kind}?limit={limit}&ignore_watched=true");
+        AddHeaders(request, config, accessToken);
+        using var response = await client.SendAsync(request, cancellationToken);
+        if ((int)response.StatusCode is 401 or 403)
+            return [];
+
+        response.EnsureSuccessStatusCode();
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        if (json.ValueKind != JsonValueKind.Array)
+            return [];
+
+        var result = new List<TraktRecommendation>();
+        foreach (var item in json.EnumerateArray())
+        {
+            if (!item.TryGetProperty("ids", out var ids) || ids.ValueKind != JsonValueKind.Object)
+                continue;
+
+            var recommendation = new TraktRecommendation(isShow, ReadId(ids, "tmdb"), ReadId(ids, "imdb"), ReadId(ids, "tvdb"));
+            if (recommendation.Tmdb is not null || recommendation.Imdb is not null || recommendation.Tvdb is not null)
+                result.Add(recommendation);
+        }
+
+        return result;
+    }
+
+    private static string? ReadId(JsonElement ids, string name)
+    {
+        if (!ids.TryGetProperty(name, out var value))
+            return null;
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.Number => value.GetRawText(),
+            JsonValueKind.String => string.IsNullOrWhiteSpace(value.GetString()) ? null : value.GetString(),
+            _ => null
+        };
     }
 
     private static void AddHeaders(HttpRequestMessage request, ScrobblingSettingsDto config, string? accessToken = null)

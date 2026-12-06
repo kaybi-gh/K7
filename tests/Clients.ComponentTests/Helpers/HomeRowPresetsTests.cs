@@ -32,6 +32,7 @@ public class HomeRowPresetsTests
             HomeLayoutRowTitles.ContinueWatching,
             HomeLayoutRowTitles.RecommendedForYou,
             HomeLayoutRowTitles.PopularOnServer,
+            HomeLayoutRowTitles.TrendingWorldwide,
             HomeLayoutRowTitles.NewlyAddedIn("Movies"),
             HomeLayoutRowTitles.NewlyAddedIn("Series"));
     }
@@ -51,7 +52,10 @@ public class HomeRowPresetsTests
         var popular = presets[2];
         popular.ToDto().OrderBy.Should().Equal(MediaOrderingOption.PopularOnServer);
 
-        var newlyAdded = presets[3];
+        var trending = presets[3];
+        trending.ToDto().OrderBy.Should().Equal(MediaOrderingOption.TrendingWorldwide);
+
+        var newlyAdded = presets[4];
         newlyAdded.Id.Should().Be(_movies.Id);
         newlyAdded.ToDto().LibraryGroupIds.Should().Equal(_movies.Id);
         newlyAdded.ToDto().OrderBy.Should().Equal(MediaOrderingOption.CreatedDesc);
@@ -71,6 +75,7 @@ public class HomeRowPresetsTests
         presets.Select(p => p.Title).Should().Equal(
             HomeLayoutRowTitles.RecommendedForYou,
             HomeLayoutRowTitles.PopularOnServer,
+            HomeLayoutRowTitles.TrendingWorldwide,
             HomeLayoutRowTitles.NewlyAddedIn("Series"));
     }
 
@@ -100,6 +105,7 @@ public class HomeRowPresetsTests
             (HomeLayoutRowTitles.ContinueWatching, true),
             (HomeLayoutRowTitles.RecommendedForYou, false),
             (HomeLayoutRowTitles.PopularOnServer, false),
+            (HomeLayoutRowTitles.TrendingWorldwide, false),
             (HomeLayoutRowTitles.NewlyAddedIn("Movies"), false));
     }
 }

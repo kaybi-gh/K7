@@ -177,7 +177,7 @@ public class TMDbMetadataProvider : IMetadataProvider<ExternalMovieMetadata>, IS
         await TmdbClientConfiguration.EnsureConfiguredAsync(_tdmbClient, cancellationToken);
         try
         {
-            var tmdbMovie = await _tdmbClient.GetMovieAsync(metadataProviderExternalId, language, includeImageLanguage: $"{language},en,null", extraMethods: MovieMethods.ExternalIds | MovieMethods.Credits | MovieMethods.Images | MovieMethods.ReleaseDates | MovieMethods.Videos | MovieMethods.Recommendations, cancellationToken: cancellationToken)
+            var tmdbMovie = await _tdmbClient.GetMovieAsync(metadataProviderExternalId, language, includeImageLanguage: $"{language},en,null", extraMethods: MovieMethods.ExternalIds | MovieMethods.Credits | MovieMethods.Images | MovieMethods.ReleaseDates | MovieMethods.Videos | MovieMethods.Recommendations | MovieMethods.Similar, cancellationToken: cancellationToken)
                 ?? throw new InvalidOperationException($"No TMDb movie found for id '{metadataProviderExternalId}'");
 
             var contentRating = ExtractContentRating(tmdbMovie.ReleaseDates, language);
@@ -198,7 +198,9 @@ public class TMDbMetadataProvider : IMetadataProvider<ExternalMovieMetadata>, IS
                 Budget = tmdbMovie.Budget > 0 ? tmdbMovie.Budget : null,
                 Revenue = tmdbMovie.Revenue > 0 ? tmdbMovie.Revenue : null,
                 Trailers = TmdbLibCompat.MapYoutubeTrailers(tmdbMovie.Videos?.Results),
-                RecommendedExternalIds = [.. tmdbMovie.Recommendations?.Results?.Select(r => r.Id.ToString()) ?? []],
+                RecommendedExternalIds = TmdbLibCompat.MergeRecommendedIds(
+                    tmdbMovie.Recommendations?.Results?.Select(r => r.Id),
+                    tmdbMovie.Similar?.Results?.Select(r => r.Id)),
                 PersonRoles = ConvertToPersonRoles(tmdbMovie.Credits),
                 ExternalIds =
                 [

@@ -53,4 +53,5 @@
   <data name="OrderBecauseYouWatched" xml:space="preserve"><value>Parce que vous avez regardé</value></data>
   <data name="OrderBecauseYouLike" xml:space="preserve"><value>Parce que vous aimez</value></data>
   <data name="OrderPopularOnServer" xml:space="preserve"><value>Populaire sur ce serveur</value></data>
+  <data name="OrderTrendingWorldwide" xml:space="preserve"><value>Tendances de la semaine</value></data>
 </root>

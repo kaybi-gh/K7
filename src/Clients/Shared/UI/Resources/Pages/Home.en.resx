@@ -23,6 +23,7 @@
   <data name="ContinueWatching" xml:space="preserve"><value>Continue watching</value></data>
   <data name="RecommendedForYou" xml:space="preserve"><value>Recommended for you</value></data>
   <data name="PopularOnServer" xml:space="preserve"><value>Popular on this server</value></data>
+  <data name="TrendingWorldwide" xml:space="preserve"><value>Trending this week</value></data>
   <data name="NewlyAddedIn" xml:space="preserve"><value>Newly added in {0}</value></data>
   <data name="BecauseYouWatched" xml:space="preserve"><value>Because you watched {0}</value></data>
   <data name="BecauseYouLike" xml:space="preserve"><value>Because you like {0}</value></data>

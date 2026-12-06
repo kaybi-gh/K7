@@ -72,6 +72,7 @@ public class GetHomeFeedItemsQueryHandler(IApplicationDbContext context, IUser c
             FeedStrategy.BecauseYouWatched => await _recommendedStrategy.HandleAsync(HomeFeedRecommendationKind.BecauseYouWatched, request, userId, sharedProfileId, cancellationToken),
             FeedStrategy.BecauseYouLike => await _recommendedStrategy.HandleAsync(HomeFeedRecommendationKind.BecauseYouLike, request, userId, sharedProfileId, cancellationToken),
             FeedStrategy.PopularOnServer => await _recommendedStrategy.HandleAsync(HomeFeedRecommendationKind.PopularOnServer, request, userId, sharedProfileId, cancellationToken),
+            FeedStrategy.TrendingWorldwide => await _recommendedStrategy.HandleAsync(HomeFeedRecommendationKind.TrendingWorldwide, request, userId, sharedProfileId, cancellationToken),
             _ => await _topLevelStrategy.HandleAsync(request, userId, sharedProfileId, cancellationToken)
         };
 
@@ -88,6 +89,7 @@ public class GetHomeFeedItemsQueryHandler(IApplicationDbContext context, IUser c
             FeedStrategy.BecauseYouWatched => RecommendedCacheDuration,
             FeedStrategy.BecauseYouLike => RecommendedCacheDuration,
             FeedStrategy.PopularOnServer => RecommendedCacheDuration,
+            FeedStrategy.TrendingWorldwide => RecommendedCacheDuration,
             _ => DefaultCacheDuration
         };
         cache.SetWithSize(cacheKey, (version, result), ttl);
@@ -110,6 +112,9 @@ public class GetHomeFeedItemsQueryHandler(IApplicationDbContext context, IUser c
 
         if (request.OrderBy is { Count: > 0 } && request.OrderBy.Contains(MediaOrderingOption.PopularOnServer))
             return FeedStrategy.PopularOnServer;
+
+        if (request.OrderBy is { Count: > 0 } && request.OrderBy.Contains(MediaOrderingOption.TrendingWorldwide))
+            return FeedStrategy.TrendingWorldwide;
 
         if (request.OrderBy is { Count: > 0 } && request.OrderBy.Contains(MediaOrderingOption.CreatedDesc))
             return FeedStrategy.RecentlyAdded;
@@ -155,6 +160,7 @@ public class GetHomeFeedItemsQueryHandler(IApplicationDbContext context, IUser c
         BecauseYouWatched,
         BecauseYouLike,
         PopularOnServer,
+        TrendingWorldwide,
         TopLevel
     }
 }

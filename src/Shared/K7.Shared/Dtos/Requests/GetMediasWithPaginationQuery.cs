@@ -53,7 +53,8 @@ public enum MediaOrderingOption
     RecommendedForYou,
     BecauseYouWatched,
     BecauseYouLike,
-    PopularOnServer
+    PopularOnServer,
+    TrendingWorldwide
 }
 
 public enum MediaProvenance

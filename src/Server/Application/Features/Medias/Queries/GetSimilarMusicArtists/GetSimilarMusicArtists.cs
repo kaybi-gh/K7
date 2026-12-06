@@ -1,13 +1,16 @@
+using K7.Server.Application.Common.Extensions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Mappings;
 using K7.Server.Application.Common.Security;
 using K7.Server.Application.Common.Services;
+using K7.Server.Application.Features.Scrobbling.Services;
 using K7.Server.Application.Services;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities.Medias;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Entities.Medias;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace K7.Server.Application.Features.Medias.Queries.GetSimilarMusicArtists;
 
@@ -22,9 +25,16 @@ public class GetSimilarMusicArtistsQueryHandler(
     IApplicationDbContext context,
     IUser currentUser,
     IMediaAccessGuard accessGuard,
-    IMusicIntelligenceService musicIntelligenceService)
+    IMusicIntelligenceService musicIntelligenceService,
+    LastFmClient lastFmClient,
+    IBoundedMemoryCache cache,
+    ILogger<GetSimilarMusicArtistsQueryHandler> logger)
     : IRequestHandler<GetSimilarMusicArtistsQuery, IReadOnlyList<LiteMusicArtistDto>>
 {
+    private const int LastFmCandidateCount = 100;
+
+    private static readonly TimeSpan _lastFmCacheDuration = TimeSpan.FromHours(24);
+
     public async Task<IReadOnlyList<LiteMusicArtistDto>> Handle(
         GetSimilarMusicArtistsQuery request,
         CancellationToken cancellationToken)
@@ -32,7 +42,7 @@ public class GetSimilarMusicArtistsQueryHandler(
         await accessGuard.EnsureAccessAsync(request.ArtistId, cancellationToken);
 
         if (!await musicIntelligenceService.IsAvailableAsync(cancellationToken))
-            return [];
+            return await GetLastFmSimilarArtistsAsync(request, cancellationToken);
 
         var artist = await context.Medias
             .AsNoTracking()
@@ -101,6 +111,72 @@ public class GetSimilarMusicArtistsQueryHandler(
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Fallback when music intelligence is off or unreachable: the artists Last.fm lists as
+    /// similar, kept when they are in the catalog. Nothing when Last.fm is not configured.
+    /// </summary>
+    private async Task<IReadOnlyList<LiteMusicArtistDto>> GetLastFmSimilarArtistsAsync(
+        GetSimilarMusicArtistsQuery request,
+        CancellationToken cancellationToken)
+    {
+        if (!await lastFmClient.IsConfiguredAsync(cancellationToken))
+            return [];
+
+        var artistName = await context.Medias
+            .AsNoTracking()
+            .OfType<MusicArtist>()
+            .Where(a => a.Id == request.ArtistId)
+            .Select(a => a.Title)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (string.IsNullOrWhiteSpace(artistName))
+            return [];
+
+        var names = await GetLastFmSimilarNamesAsync(request.ArtistId, artistName, cancellationToken);
+        if (names.Count == 0)
+            return [];
+
+        var artistsByName = await LoadArtistsByNamesAsync(names, request.ArtistId, currentUser.Id, cancellationToken);
+        var result = new List<LiteMusicArtistDto>();
+        var seen = new HashSet<Guid>();
+        foreach (var name in names)
+        {
+            if (!artistsByName.TryGetValue(name, out var artist) || !seen.Add(artist.Id))
+                continue;
+
+            result.Add((LiteMusicArtistDto)artist.ToLiteMediaDto());
+            if (result.Count >= request.Count)
+                break;
+        }
+
+        return result;
+    }
+
+    private async Task<IReadOnlyList<string>> GetLastFmSimilarNamesAsync(
+        Guid artistId,
+        string artistName,
+        CancellationToken cancellationToken)
+    {
+        var cacheKey = $"lastfm-similar-artists|{artistId}";
+        if (cache.TryGetValue(cacheKey, out var cached) && cached is IReadOnlyList<string> cachedNames)
+            return cachedNames;
+
+        IReadOnlyList<string> names;
+        try
+        {
+            names = await lastFmClient.GetSimilarArtistNamesAsync(artistName, LastFmCandidateCount, cancellationToken);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            // Unknown artist or Last.fm unreachable: the page simply shows no similar artists.
+            logger.LogWarning(ex, "Last.fm similar artists lookup failed for artist {ArtistId}", artistId);
+            return [];
+        }
+
+        cache.SetWithSize(cacheKey, names, _lastFmCacheDuration);
+        return names;
     }
 
     private async Task<Dictionary<Guid, MusicArtist>> LoadArtistsByIdsAsync(

@@ -58,6 +58,7 @@ internal sealed class RecommendationTestBed : IDisposable
 
         var accessFilter = new MediaAccessFilter(Context);
         var cache = new BoundedMemoryCache();
+        Cache = cache;
         SeedProvider = new RecommendationSeedProvider(Context);
         TasteProfileService = new TasteProfileService(Context, cache);
         ServerActivitySource = new ServerActivityRecommendationSource(Context, SeedProvider, new ServerActivityPrivacy(Context, cache));
@@ -69,8 +70,12 @@ internal sealed class RecommendationTestBed : IDisposable
             TasteProfileService,
             accessFilter,
             NullLogger<RecommendationEngine>.Instance);
+        TrendingProvider = Substitute.For<IExternalTrendingProvider>();
+        TrendingProvider.ProviderName.Returns("tmdb");
+        var trendingService = new ExternalTrendingService(
+            Context, [TrendingProvider], cache, NullLogger<ExternalTrendingService>.Instance);
         HomeService = new HomeRecommendationService(
-            Context, Engine, SeedProvider, ProviderSource, TasteSource, ServerActivitySource, Substitute.For<IUser>());
+            Context, Engine, SeedProvider, ProviderSource, TasteSource, ServerActivitySource, trendingService, Substitute.For<IUser>());
     }
 
     public ApplicationDbContext Context { get; }
@@ -81,6 +86,8 @@ internal sealed class RecommendationTestBed : IDisposable
     public ProviderRecommendationSource ProviderSource { get; }
     public TasteProfileRecommendationSource TasteSource { get; }
     public ServerActivityRecommendationSource ServerActivitySource { get; }
+    public IExternalTrendingProvider TrendingProvider { get; }
+    public BoundedMemoryCache Cache { get; }
     public RecommendationEngine Engine { get; }
     public HomeRecommendationService HomeService { get; }
 
@@ -238,6 +245,9 @@ internal sealed class RecommendationTestBed : IDisposable
             WatchedDurationSeconds = 3500,
             State = PlaybackState.Ended
         });
+
+    public void AddExternalId(Guid mediaId, string providerName, string value) =>
+        Context.ExternalIds.Add(new ExternalId { Id = Guid.NewGuid(), MediaId = mediaId, ProviderName = providerName, Value = value });
 
     public void AddRating(Guid mediaId, double value) =>
         Context.Ratings.Add(new UserRating

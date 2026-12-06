@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddHostedService<TranscodeJobCleanupService>();
         services.AddSingleton(_ => new TMDbClient("8e7586ad850237f5d506d8789f4c3936"));
         services.AddHostedService<TmdbClientConfigurationHostedService>();
+        services.AddSingleton<IExternalTrendingProvider, TmdbTrendingProvider>();
         services.AddHttpClient<TvdbAuthenticationService>();
         services.AddScoped<TMDbMetadataProvider>();
         services.AddScoped<IMetadataProvider<ExternalMovieMetadata>>(sp => sp.GetRequiredService<TMDbMetadataProvider>());

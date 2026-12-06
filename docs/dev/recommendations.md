@@ -21,6 +21,7 @@ Everything is counted on the movie, the serie or the album. An episode counts fo
 | `ProviderRecommendationSource` (`provider`) | Titles the metadata provider lists as recommendations of the seeds, when they are in the catalog |
 | `TasteProfileRecommendationSource` (`taste`) | Any title of the catalog that matches the taste profile |
 | `ServerActivityRecommendationSource` (`server`) | Movies and series finished by the users who finished the same titles as the user |
+| `TraktRecommendationSource` (`trakt`) | Movies and series Trakt recommends to the user, when they are in the catalog. Empty unless Trakt is configured and the user linked an enabled account |
 
 To add a source, implement `IRecommendationSource` and register it as `IRecommendationSource` in `DependencyInjection.cs`. A source that depends on something optional (an account, an external service) returns an empty list when it is not configured. A source that throws is logged and skipped: it never empties the row.
 
@@ -68,6 +69,21 @@ The "Because you like" row uses the genre with the highest `affinity x rarity`, 
 - Similar users are the ones who finished the seeds of the current user, weighted by how many seeds they share. At most 50 are used.
 
 "Popular on this server" ranks movies, series and albums by the number of users who played one to the end in the last 30 days. Several episodes or tracks played by one user count once. It keeps the titles the user already played (`RecommendationQuery.IncludePlayed`).
+
+## External services
+
+An external service is only called when it is configured. Without it, the feature returns nothing and no request leaves the server.
+
+| Service | Needs | Used for |
+|---|---|---|
+| TMDb | Nothing (always available) | The lists stored on each title at metadata refresh: "recommendations" first, then "similar" (`TmdbLibCompat.MergeRecommendedIds`). Titles refreshed before this change only have the first list until their next refresh |
+| TMDb | Nothing | "Trending this week": `IExternalTrendingProvider`, read by `ExternalTrendingService` and kept 12 hours (15 minutes after a failure). Same list for every user |
+| Trakt | Application keys in Admin, and an enabled Trakt account linked by the user | `TraktRecommendationSource`. Read once per user every 6 hours. A refused token gives an empty list |
+| Last.fm | Application key in Admin | Similar artists on an artist page when AudioMuse is off or unreachable (`GetSimilarMusicArtists`). Kept 24 hours per artist. No user account is involved |
+
+External ids are matched with the kind of the title: at TMDb the same number can be a movie and a show.
+
+To add a trending list, implement `IExternalTrendingProvider` in Infrastructure and register it. `ProviderName` is the name stored on `ExternalId`.
 
 ## Tests
 

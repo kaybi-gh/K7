@@ -11,7 +11,8 @@ internal enum HomeFeedRecommendationKind
     RecommendedForYou,
     BecauseYouWatched,
     BecauseYouLike,
-    PopularOnServer
+    PopularOnServer,
+    TrendingWorldwide
 }
 
 /// <summary>
@@ -39,6 +40,8 @@ internal sealed class HomeFeedRecommendedStrategy(
             HomeFeedRecommendationKind.BecauseYouLike => await homeRecommendationService.GetBecauseYouLikeMediaIdsAsync(
                 userId.Value, request.LibraryIds, request.MediaTypes, request.PageNumber, request.PageSize, cancellationToken),
             HomeFeedRecommendationKind.PopularOnServer => await homeRecommendationService.GetPopularOnServerMediaIdsAsync(
+                userId.Value, request.LibraryIds, request.MediaTypes, request.PageNumber, request.PageSize, cancellationToken),
+            HomeFeedRecommendationKind.TrendingWorldwide => await homeRecommendationService.GetTrendingWorldwideMediaIdsAsync(
                 userId.Value, request.LibraryIds, request.MediaTypes, request.PageNumber, request.PageSize, cancellationToken),
             _ => await homeRecommendationService.GetRecommendedMediaIdsAsync(
                 userId.Value, request.LibraryIds, request.MediaTypes, request.PageNumber, request.PageSize, cancellationToken)

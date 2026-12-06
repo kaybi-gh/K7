@@ -57,4 +57,15 @@ internal static class TmdbLibCompat
 
         return trailers;
     }
+
+    /// <summary>
+    /// TMDb exposes two lists for a title: "recommendations" (what viewers of the title also
+    /// watch) and "similar" (same genres and keywords). Recommendations come first, similar
+    /// titles complete the list, so a title with few viewers still has neighbours.
+    /// </summary>
+    internal static List<string> MergeRecommendedIds(IEnumerable<int>? recommended, IEnumerable<int>? similar) =>
+        [.. (recommended ?? [])
+            .Concat(similar ?? [])
+            .Distinct()
+            .Select(id => id.ToString(System.Globalization.CultureInfo.InvariantCulture))];
 }

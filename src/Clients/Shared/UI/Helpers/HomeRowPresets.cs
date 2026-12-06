@@ -18,6 +18,7 @@ public static class HomeRowPresets
     private static readonly Guid _continueWatchingId = new("00000000-0000-0000-0000-000000000001");
     private static readonly Guid _recommendedId = new("00000000-0000-0000-0000-000000000002");
     private static readonly Guid _popularOnServerId = new("00000000-0000-0000-0000-000000000005");
+    private static readonly Guid _trendingWorldwideId = new("00000000-0000-0000-0000-000000000006");
 
     /// <summary>A ready-made row, and whether the home already has it (it is then shown but cannot be added twice).</summary>
     public sealed record Preset(HomeRowEditModel Row, bool OnHome);
@@ -58,6 +59,13 @@ public static class HomeRowPresets
                 Id = _popularOnServerId,
                 Title = HomeLayoutRowTitles.PopularOnServer,
                 OrderBy = MediaOrderingOption.PopularOnServer,
+                PageSize = DefaultPageSize
+            },
+            new()
+            {
+                Id = _trendingWorldwideId,
+                Title = HomeLayoutRowTitles.TrendingWorldwide,
+                OrderBy = MediaOrderingOption.TrendingWorldwide,
                 PageSize = DefaultPageSize
             }
         };

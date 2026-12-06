@@ -184,9 +184,9 @@ public partial class MusicArtistDetail : IDisposable
         {
             var status = await ServerPreferences.GetMusicIntelligenceStatusAsync();
             _musicIntelligenceAvailable = status.IsAvailable;
-            if (!_musicIntelligenceAvailable)
-                return;
 
+            // Asked even without music intelligence: the server then falls back to Last.fm
+            // when it is configured, and returns nothing otherwise.
             var similar = await k7ServerService.GetSimilarMusicArtistsAsync(artistId);
             _similarArtists = similar
                 .Select(MapArtistCard)

@@ -49,6 +49,49 @@ public class LastFmClient(IHttpClientFactory httpClientFactory, IServerSettingsS
             session.GetProperty("name").GetString() ?? "");
     }
 
+    /// <summary>True when the administrator entered the Last.fm application keys.</summary>
+    public virtual async Task<bool> IsConfiguredAsync(CancellationToken cancellationToken = default)
+    {
+        var config = await LoadSettings(cancellationToken);
+        return config.Enabled
+            && !string.IsNullOrWhiteSpace(config.LastFmApiKey)
+            && !string.IsNullOrWhiteSpace(config.LastFmApiSecret);
+    }
+
+    /// <summary>
+    /// Returns the names of the artists Last.fm lists as similar to the given one, closest first.
+    /// A read of public data: no user account is involved.
+    /// </summary>
+    public virtual async Task<IReadOnlyList<string>> GetSimilarArtistNamesAsync(
+        string artistName,
+        int limit = 50,
+        CancellationToken cancellationToken = default)
+    {
+        var config = await LoadSettings(cancellationToken);
+        EnsureConfigured(config);
+
+        var json = await CallAsync(config, new Dictionary<string, string>
+        {
+            ["method"] = "artist.getSimilar",
+            ["artist"] = artistName,
+            ["autocorrect"] = "1",
+            ["limit"] = limit.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        }, cancellationToken);
+
+        if (!json.TryGetProperty("similarartists", out var similar)
+            || !similar.TryGetProperty("artist", out var artists)
+            || artists.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+
+        return artists.EnumerateArray()
+            .Select(a => a.TryGetProperty("name", out var name) ? name.GetString() : null)
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name!)
+            .ToList();
+    }
+
     public async Task<bool> UpdateNowPlayingAsync(
         string sessionKey,
         ScrobblePayload payload,

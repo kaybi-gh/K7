@@ -167,7 +167,7 @@ public class TMDbSerieMetadataProvider : ISerieMetadataProvider, ISearchableMeta
             tmdbId,
             language: language,
             includeImageLanguage: $"{language},en,null",
-            extraMethods: TvShowMethods.Credits | TvShowMethods.Images | TvShowMethods.ContentRatings | TvShowMethods.ExternalIds | TvShowMethods.Videos | TvShowMethods.Recommendations,
+            extraMethods: TvShowMethods.Credits | TvShowMethods.Images | TvShowMethods.ContentRatings | TvShowMethods.ExternalIds | TvShowMethods.Videos | TvShowMethods.Recommendations | TvShowMethods.Similar,
             cancellationToken: cancellationToken)
             ?? throw new InvalidOperationException($"No TMDb series found for id '{providerId}'");
 
@@ -202,7 +202,9 @@ public class TMDbSerieMetadataProvider : ISerieMetadataProvider, ISearchableMeta
             Genres = [.. TmdbLibCompat.NonEmptyNames(show.Genres?.Select(g => g.Name))],
             Studios = [.. TmdbLibCompat.NonEmptyNames(show.ProductionCompanies?.Select(c => c.Name))],
             Trailers = TmdbLibCompat.MapYoutubeTrailers(show.Videos?.Results),
-            RecommendedExternalIds = [.. show.Recommendations?.Results?.Select(r => r.Id.ToString()) ?? []],
+            RecommendedExternalIds = TmdbLibCompat.MergeRecommendedIds(
+                show.Recommendations?.Results?.Select(r => r.Id),
+                show.Similar?.Results?.Select(r => r.Id)),
             PersonRoles = ConvertToPersonRoles(show.Credits, guestStars: null, crew: null),
             ExternalIds = BuildExternalIds(providerId, show.ExternalIds),
             Pictures = FetchMetadataPictures(show.Images, language),

@@ -12,6 +12,7 @@ public class HomeRecommendationService(
     ProviderRecommendationSource providerSource,
     TasteProfileRecommendationSource tasteSource,
     ServerActivityRecommendationSource serverActivitySource,
+    ExternalTrendingService externalTrendingService,
     IUser currentUser) : IHomeRecommendationService
 {
     public async Task<IReadOnlyList<Guid>> GetRecommendedMediaIdsAsync(
@@ -86,6 +87,19 @@ public class HomeRecommendationService(
         var popularIds = await serverActivitySource.GetPopularMediaIdsAsync(cancellationToken);
         var query = await BuildQueryAsync(userId, libraryIds, mediaTypes, pageNumber, pageSize, cancellationToken);
         return await engine.FilterAsync(popularIds, query with { IncludePlayed = true }, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Guid>> GetTrendingWorldwideMediaIdsAsync(
+        Guid userId,
+        Guid[]? libraryIds,
+        HashSet<MediaType>? mediaTypes,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var trendingIds = await externalTrendingService.GetTrendingMediaIdsAsync(cancellationToken);
+        var query = await BuildQueryAsync(userId, libraryIds, mediaTypes, pageNumber, pageSize, cancellationToken);
+        return await engine.FilterAsync(trendingIds, query with { IncludePlayed = true }, cancellationToken);
     }
 
     private async Task<RecommendationQuery> BuildQueryAsync(
