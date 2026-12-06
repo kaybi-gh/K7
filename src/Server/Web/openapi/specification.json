@@ -6269,6 +6269,44 @@
         }
       }
     },
+    "/api/medias/{id}/suggestions": {
+      "get": {
+        "tags": [
+          "Medias"
+        ],
+        "operationId": "GetMediaSuggestions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "similar",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "samePerson",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/medias/tags": {
       "get": {
         "tags": [
@@ -9778,6 +9816,30 @@
         }
       }
     },
+    "/api/federation/social/users/{originUserId}/taste-profile": {
+      "get": {
+        "tags": [
+          "Social"
+        ],
+        "operationId": "GetFederationSocialTasteProfile",
+        "parameters": [
+          {
+            "name": "originUserId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/federation/social/users": {
       "get": {
         "tags": [
@@ -13097,6 +13159,12 @@
           "mediaPageGridMore": {
             "type": "boolean"
           },
+          "mediaPageHideSimilar": {
+            "type": "boolean"
+          },
+          "mediaPageHideSamePerson": {
+            "type": "boolean"
+          },
           "mediaPageOverrides": {
             "type": "object",
             "additionalProperties": {
@@ -15944,6 +16012,9 @@
             "$ref": "#/components/schemas/VisibilityScope"
           },
           "playbackHistory": {
+            "$ref": "#/components/schemas/VisibilityScope"
+          },
+          "tasteProfile": {
             "$ref": "#/components/schemas/VisibilityScope"
           },
           "grants": {
@@ -20878,6 +20949,12 @@
           },
           "gridMore": {
             "type": "boolean"
+          },
+          "hideSimilar": {
+            "type": "boolean"
+          },
+          "hideSamePerson": {
+            "type": "boolean"
           }
         }
       },
@@ -24572,6 +24649,40 @@
           }
         }
       },
+      "TitleCountStatDto": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "titleCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "watchTimeHours": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "ToggleUserActiveRequest": {
         "required": [
           "isActive"
@@ -26592,6 +26703,36 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GenreStatDto"
+            }
+          },
+          "topDirectors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TitleCountStatDto"
+            }
+          },
+          "topActors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TitleCountStatDto"
+            }
+          },
+          "topStudios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TitleCountStatDto"
+            }
+          },
+          "topNetworks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TitleCountStatDto"
+            }
+          },
+          "topDecades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TitleCountStatDto"
             }
           },
           "topDevices": {
