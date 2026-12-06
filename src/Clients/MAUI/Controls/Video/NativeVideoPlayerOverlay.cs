@@ -77,6 +77,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     // Skin "controls in the middle": play and skips in the picture, between the two bars.
     private readonly HorizontalStackLayout _centerBar = new();
     private readonly Button _centerPlayButton = new();
+    private bool _centerControlsEnabled;
     private HorizontalStackLayout? _bottomLeft;
     private HorizontalStackLayout? _bottomRight;
     private readonly Label _titleLabel = new();
@@ -1113,18 +1114,21 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         BuildBottomBar();
         BuildCenterBar();
         Grid.SetRow(_topBar, 0);
-        Grid.SetRow(_centerBar, 1);
         Grid.SetRow(_bottomBar, 2);
         _chrome.Children.Add(_topBar);
-        _chrome.Children.Add(_centerBar);
         _chrome.Children.Add(_bottomBar);
         _topBar.InputTransparent = false;
-        _centerBar.InputTransparent = false;
         _bottomBar.InputTransparent = false;
         ApplySkin();
         if (_theme is not null)
             _theme.ThemeOnChange += OnSkinChanged;
         Children.Add(_chrome);
+        // Outside the chrome grid: that grid is inset by the safe area and its middle row sits
+        // between two bars of different heights, so its center is not the center of the picture.
+        // The video is edge-to-edge, and so is this overlay.
+        _centerBar.SafeAreaEdges = SafeAreaEdges.None;
+        _centerBar.ZIndex = _chrome.ZIndex;
+        Children.Add(_centerBar);
 
         _hudIconLabel.TextColor = Colors.White;
         _hudIconLabel.FontSize = 28;
@@ -1424,8 +1428,14 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         _bottomBar.RowSpacing = stacked ? 4 : 0;
 
         // A TV drives the player with its remote: no buttons in the picture there.
-        _centerBar.IsVisible = skin?.VideoCenterControls == true && _deviceType != DeviceType.TV;
+        _centerControlsEnabled = skin?.VideoCenterControls == true && _deviceType != DeviceType.TV;
+        SyncCenterBarVisibility();
     }
+
+    // The center bar is not a child of the chrome grid, so it follows its visibility by hand.
+    // Hidden, not only transparent: a transparent bar would still take the taps of the gestures.
+    private void SyncCenterBarVisibility() =>
+        _centerBar.IsVisible = _centerControlsEnabled && _chrome.IsVisible;
 
     private void OnSkinChanged() => MainThread.BeginInvokeOnMainThread(ApplySkin);
 
@@ -1986,6 +1996,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         var visible = IsChromeVisible;
         _chrome.IsVisible = visible;
         _chromeGradient.IsVisible = visible;
+        SyncCenterBarVisibility();
         _topBar.Opacity = visible ? 1 : 0;
         _centerBar.Opacity = visible ? 1 : 0;
         _bottomBar.Opacity = visible ? 1 : 0;
@@ -2132,6 +2143,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             _showChrome = false;
             _chrome.IsVisible = false;
             _chromeGradient.IsVisible = false;
+            SyncCenterBarVisibility();
             SetSkipSegmentVisible(false);
             _seekPreview.IsVisible = false;
             SetGestureCatchersInputTransparent(true);
