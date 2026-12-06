@@ -5,7 +5,13 @@ namespace K7.Clients.Shared.UI.Components;
 
 public partial class K7Story
 {
+    // A swipe is a finger that travels this far sideways, and clearly more sideways than
+    // up or down: scrolling a tall slide must not change it.
+    private const double SwipeMinDistance = 48;
+    private const double SwipeMinRatio = 1.5;
+
     private bool _contentsOpen;
+    private (double X, double Y)? _touchStart;
 
     /// <summary>Number of slides.</summary>
     [Parameter, EditorRequired] public int Count { get; set; }
@@ -69,6 +75,28 @@ public partial class K7Story
 
         Index = index;
         await IndexChanged.InvokeAsync(index);
+    }
+
+    private void OnTouchStart(TouchEventArgs args) =>
+        _touchStart = args.Touches is [var touch] ? (touch.ClientX, touch.ClientY) : null;
+
+    private void OnTouchCancel() => _touchStart = null;
+
+    private Task OnTouchEndAsync(TouchEventArgs args)
+    {
+        if (_touchStart is not { } start || args.ChangedTouches is not [var touch])
+        {
+            _touchStart = null;
+            return Task.CompletedTask;
+        }
+
+        _touchStart = null;
+        var dx = touch.ClientX - start.X;
+        var dy = touch.ClientY - start.Y;
+        if (Math.Abs(dx) < SwipeMinDistance || Math.Abs(dx) < Math.Abs(dy) * SwipeMinRatio)
+            return Task.CompletedTask;
+
+        return dx < 0 ? NextAsync() : PreviousAsync();
     }
 
     private void OnKeyDown(KeyboardEventArgs args)

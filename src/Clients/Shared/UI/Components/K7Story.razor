@@ -3,7 +3,8 @@
 @* A sequence of slides read one at a time. The segments on top show the progress and jump to
    a slide, the arrows move through it, and the contents button lists the slides by name when
    they have one. No key moves the slides on its own: the arrow keys belong to the focus, so
-   every control can be reached, and a focused arrow is activated like any button. *@
+   every control can be reached, and a focused arrow is activated like any button. On a touch
+   screen, a sideways swipe on the slide moves through it too. *@
 <div class="k7-story @(Immersive ? "k7-story--immersive" : "") @Class"
      role="group"
      aria-roledescription="carousel"
@@ -84,7 +85,10 @@
                           Class="k7-story__arrow k7-story__arrow--previous"
                           Disabled="@(Index <= 0)"
                           OnClick="PreviousAsync" />
-            <div class="k7-story__slide" @key="Index" aria-live="polite">
+            <div class="k7-story__slide" @key="Index" aria-live="polite"
+                 @ontouchstart="OnTouchStart"
+                 @ontouchend="OnTouchEndAsync"
+                 @ontouchcancel="OnTouchCancel">
                 @if (SlideContent is not null && Index >= 0 && Index < Count)
                 {
                     @SlideContent(Index)

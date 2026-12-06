@@ -7,6 +7,7 @@ using K7.Shared.Dtos;
 using K7.Shared.Enums;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
@@ -427,6 +428,51 @@ public class K7StoryTests
 
         cut.Find(".k7-story__slide").TextContent.Should().Contain("slide 0");
         cut.Find(".k7-story").HasAttribute("tabindex").Should().BeFalse();
+    }
+
+    [Test]
+    public void Swipe_ShouldMoveThroughTheSlides_WhenTheFingerGoesSideways()
+    {
+        using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = ctx.Render<K7Story>(p => p
+            .Add(s => s.Count, 3)
+            .Add(s => s.SlideContent, Slides));
+
+        Swipe(cut, fromX: 300, fromY: 200, toX: 100, toY: 220);
+        cut.Find(".k7-story__slide").TextContent.Should().Contain("slide 1");
+
+        Swipe(cut, fromX: 100, fromY: 200, toX: 300, toY: 180);
+        cut.Find(".k7-story__slide").TextContent.Should().Contain("slide 0");
+    }
+
+    [Test]
+    public void Swipe_ShouldLeaveTheSlide_WhenTheFingerScrollsOrBarelyMoves()
+    {
+        using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = ctx.Render<K7Story>(p => p
+            .Add(s => s.Count, 3)
+            .Add(s => s.SlideContent, Slides));
+
+        Swipe(cut, fromX: 300, fromY: 400, toX: 220, toY: 100);
+        Swipe(cut, fromX: 300, fromY: 200, toX: 280, toY: 200);
+
+        cut.Find(".k7-story__slide").TextContent.Should().Contain("slide 0");
+    }
+
+    private static void Swipe(IRenderedComponent<K7Story> cut, double fromX, double fromY, double toX, double toY)
+    {
+        cut.Find(".k7-story__slide").TouchStart(new TouchEventArgs
+        {
+            Touches = [new TouchPoint { ClientX = fromX, ClientY = fromY }]
+        });
+        cut.Find(".k7-story__slide").TouchEnd(new TouchEventArgs
+        {
+            ChangedTouches = [new TouchPoint { ClientX = toX, ClientY = toY }]
+        });
     }
 
     [Test]
