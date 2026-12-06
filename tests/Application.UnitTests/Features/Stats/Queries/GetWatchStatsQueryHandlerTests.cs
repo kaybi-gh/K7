@@ -1,6 +1,8 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Stats.Queries.GetWatchStats;
 using K7.Server.Domain.Entities.Medias;
+using K7.Server.Domain.Entities.Metadatas;
+using K7.Server.Domain.Entities.Metadatas.PersonRoles;
 using K7.Server.Domain.Entities.Users;
 using K7.Server.Domain.Enums;
 using K7.Server.Infrastructure.Database.Context.Data;
@@ -94,6 +96,93 @@ public class GetWatchStatsQueryHandlerTests
         result.UniqueItemsPlayed.Should().Be(1);
         result.TotalWatchTimeHours.Should().Be(Math.Round(6500 / 3600.0, 1));
         result.TopItems.Should().ContainSingle(i => i.Id == _movieId && i.PlayCount == 1);
+    }
+
+    [Test]
+    public async Task Handle_ShouldCountAnEpisodeForTheGenresOfItsSerie()
+    {
+        var (serieId, episodeIds) = AddSerie("Show", episodes: 2);
+        AddTag(serieId, MetadataTagKind.Genre, "Drama");
+        AddTag(_movieId, MetadataTagKind.Genre, "Heist");
+        foreach (var episodeId in episodeIds)
+            AddCompletedSession(episodeId, 2400);
+        AddCompletedSession(_movieId, 6000);
+        await _context.SaveChangesAsync();
+
+        var all = await _handler.Handle(new GetWatchStatsQuery(Period: "all"), CancellationToken.None);
+        var episodesOnly = await _handler.Handle(new GetWatchStatsQuery(MediaType.SerieEpisode, "all"), CancellationToken.None);
+
+        all.TopGenres.Select(g => (g.Genre, g.PlayCount)).Should().Equal(("Drama", 2), ("Heist", 1));
+        episodesOnly.TopGenres.Select(g => (g.Genre, g.PlayCount)).Should().Equal(("Drama", 2));
+    }
+
+    [Test]
+    public async Task Handle_ShouldRankDirectorsOnTitles_ThenOnWatchTime()
+    {
+        var filmDirector = AddPerson("Film director");
+        var showCreator = AddPerson("Show creator");
+        var secondMovieId = AddMovie("Second film");
+        var (serieId, episodeIds) = AddSerie("Show", episodes: 5);
+        AddCrew(_movieId, filmDirector, "Director");
+        AddCrew(secondMovieId, filmDirector, "Director");
+        AddCrew(serieId, showCreator, "Creator");
+        AddCrew(serieId, AddPerson("Writer"), "Writer");
+        AddCompletedSession(_movieId, 3600);
+        AddCompletedSession(secondMovieId, 3600);
+        foreach (var episodeId in episodeIds)
+            AddCompletedSession(episodeId, 3600);
+        await _context.SaveChangesAsync();
+
+        var result = await _handler.Handle(new GetWatchStatsQuery(Period: "all"), CancellationToken.None);
+
+        // Five hours of one serie stay one title: two movies of one director come first.
+        result.TopDirectors.Select(d => (d.Name, d.TitleCount, d.WatchTimeHours))
+            .Should().Equal(("Film director", 2, 2), ("Show creator", 1, 5));
+        result.TopDirectors[0].Id.Should().Be(filmDirector);
+    }
+
+    [Test]
+    public async Task Handle_ShouldRankActorsOfTheFirstRoles_StudiosNetworksAndDecades()
+    {
+        var lead = AddPerson("Lead");
+        var extra = AddPerson("Extra");
+        var (serieId, episodeIds) = AddSerie("Show", episodes: 1, year: 2014);
+        _context.Medias.OfType<Movie>().Single(m => m.Id == _movieId).ReleaseDate = new DateOnly(1995, 6, 1);
+        AddActor(_movieId, lead, order: 0);
+        AddActor(serieId, lead, order: 3);
+        AddActor(_movieId, extra, order: 20);
+        AddTag(_movieId, MetadataTagKind.Studio, "A24");
+        AddTag(serieId, MetadataTagKind.Network, "HBO");
+        AddCompletedSession(_movieId, 7200);
+        AddCompletedSession(episodeIds[0], 1800);
+        await _context.SaveChangesAsync();
+
+        var result = await _handler.Handle(new GetWatchStatsQuery(Period: "all"), CancellationToken.None);
+
+        result.TopActors.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new { Name = "Lead", TitleCount = 2, WatchTimeHours = 2.5 });
+        result.TopStudios.Select(s => s.Name).Should().Equal("A24");
+        result.TopNetworks.Select(s => s.Name).Should().Equal("HBO");
+        result.TopDecades.Select(d => (d.Name, d.Id)).Should().Equal(("1990", (Guid?)null), ("2010", null));
+    }
+
+    [Test]
+    public async Task Handle_ShouldLeaveMusicOutOfTheCreditRankings()
+    {
+        var trackId = Guid.NewGuid();
+        var albumId = Guid.NewGuid();
+        _context.Medias.Add(new MusicAlbum { Id = albumId, Title = "Album" });
+        _context.Medias.Add(new MusicTrack { Id = trackId, AlbumId = albumId, Title = "Track", TrackNumber = 1, ReleaseDate = new DateOnly(1984, 1, 1) });
+        AddTag(trackId, MetadataTagKind.Studio, "Label");
+        AddCompletedSession(trackId, 200);
+        await _context.SaveChangesAsync();
+
+        var result = await _handler.Handle(new GetWatchStatsQuery(Period: "all"), CancellationToken.None);
+
+        result.TotalPlays.Should().Be(1);
+        result.TopStudios.Should().BeEmpty();
+        result.TopDecades.Should().BeEmpty();
+        result.TopDirectors.Should().BeEmpty();
     }
 
     [Test]
@@ -256,4 +345,64 @@ public class GetWatchStatsQueryHandlerTests
         result.TotalPlays.Should().Be(1);
         result.TotalWatchTimeHours.Should().Be(Math.Round(6000 / 3600.0, 1));
     }
+
+    private Guid AddMovie(string title)
+    {
+        var id = Guid.NewGuid();
+        _context.Medias.Add(new Movie { Id = id, Title = title });
+        return id;
+    }
+
+    private (Guid SerieId, List<Guid> EpisodeIds) AddSerie(string title, int episodes, int? year = null)
+    {
+        var serieId = Guid.NewGuid();
+        var seasonId = Guid.NewGuid();
+        _context.Medias.Add(new Serie { Id = serieId, Title = title, ReleaseDate = year is { } y ? new DateOnly(y, 1, 1) : null });
+        _context.Medias.Add(new SerieSeason { Id = seasonId, SerieId = serieId, Title = "Season 1", SeasonNumber = 1 });
+
+        var episodeIds = new List<Guid>();
+        for (var i = 1; i <= episodes; i++)
+        {
+            var episodeId = Guid.NewGuid();
+            _context.Medias.Add(new SerieEpisode { Id = episodeId, SerieId = serieId, SeasonId = seasonId, Title = $"Episode {i}", EpisodeNumber = i });
+            episodeIds.Add(episodeId);
+        }
+
+        return (serieId, episodeIds);
+    }
+
+    private Guid AddPerson(string name)
+    {
+        var id = Guid.NewGuid();
+        _context.Persons.Add(new Person { Id = id, Name = name });
+        return id;
+    }
+
+    private void AddCrew(Guid mediaId, Guid personId, string job) =>
+        _context.PersonRoles.Add(new CrewMember { Id = Guid.NewGuid(), MediaId = mediaId, PersonId = personId, Department = "Crew", Job = job });
+
+    private void AddActor(Guid mediaId, Guid personId, int order) =>
+        _context.PersonRoles.Add(new Actor { Id = Guid.NewGuid(), MediaId = mediaId, PersonId = personId, Order = order, CharacterName = "Character" });
+
+    private void AddTag(Guid mediaId, MetadataTagKind kind, string name)
+    {
+        var tag = new MetadataTag { Id = Guid.NewGuid(), Kind = kind, NormalizedKey = name.ToLowerInvariant(), DisplayName = name };
+        _context.MetadataTags.Add(tag);
+        _context.MediaMetadataTags.Add(new MediaMetadataTag { MediaId = mediaId, MetadataTagId = tag.Id });
+    }
+
+    private void AddCompletedSession(Guid mediaId, double watchedSeconds) =>
+        _context.MediaPlaybackSessions.Add(new MediaPlaybackSession
+        {
+            Id = Guid.NewGuid(),
+            UserId = _userId,
+            MediaId = mediaId,
+            SessionId = Guid.NewGuid(),
+            ReferenceId = Guid.NewGuid(),
+            StartedAt = DateTime.UtcNow.AddMinutes(-30),
+            CompletedAt = DateTime.UtcNow.AddMinutes(-1),
+            DurationSeconds = watchedSeconds,
+            WatchedDurationSeconds = watchedSeconds,
+            State = PlaybackState.Ended
+        });
 }

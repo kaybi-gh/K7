@@ -141,7 +141,28 @@ public class GetWatchStatsQueryHandler(IApplicationDbContext context, IUser curr
             .Take(10)
             .ToList();
 
-        var topGenres = await BuildTopGenresAsync(sessions, mediaIds, cancellationToken);
+        // Genres, people, studios and networks are set on the serie, not on its episodes.
+        var episodeIds = mediaLookup.Values
+            .Where(m => m.Type == MediaType.SerieEpisode)
+            .Select(m => m.Id)
+            .ToList();
+        var episodeRelations = episodeIds.Count == 0
+            ? []
+            : await context.Medias
+                .AsNoTracking()
+                .OfType<SerieEpisode>()
+                .Where(e => episodeIds.Contains(e.Id))
+                .Select(e => new EpisodeRelation(e.Id, e.SerieId, e.Serie!.Title))
+                .ToDictionaryAsync(e => e.EpisodeId, cancellationToken);
+
+        var topGenres = await BuildTopGenresAsync(sessions, episodeRelations, cancellationToken);
+
+        var titleSeconds = sessions
+            .Where(s => mediaLookup[s.MediaId].Type is MediaType.Movie or MediaType.SerieEpisode)
+            .Where(s => mediaLookup[s.MediaId].Type == MediaType.Movie || episodeRelations.ContainsKey(s.MediaId))
+            .GroupBy(s => episodeRelations.TryGetValue(s.MediaId, out var relation) ? relation.SerieId : s.MediaId)
+            .ToDictionary(g => g.Key, g => g.Sum(s => s.WatchedDurationSeconds > 0 ? s.WatchedDurationSeconds : s.DurationSeconds));
+        var credits = await WatchStatsCreditRankingsBuilder.BuildAsync(context, titleSeconds, cancellationToken);
 
         var topArtists = new List<TopItemDto>();
         var topAlbums = new List<TopItemDto>();
@@ -204,20 +225,8 @@ public class GetWatchStatsQueryHandler(IApplicationDbContext context, IUser curr
 
         if (request.MediaType is null or MediaType.SerieEpisode)
         {
-            var episodeIds = mediaLookup.Values
-                .Where(m => m.Type == MediaType.SerieEpisode)
-                .Select(m => m.Id)
-                .ToList();
-
-            if (episodeIds.Count > 0)
+            if (episodeRelations.Count > 0)
             {
-                var episodeRelations = await context.Medias
-                    .AsNoTracking()
-                    .OfType<SerieEpisode>()
-                    .Where(e => episodeIds.Contains(e.Id))
-                    .Select(e => new EpisodeRelation(e.Id, e.SerieId, e.Serie!.Title))
-                    .ToDictionaryAsync(e => e.EpisodeId, cancellationToken);
-
                 topShows = sessions
                     .Where(s => episodeRelations.ContainsKey(s.MediaId))
                     .Select(s => new { s.ReferenceId, Relation = episodeRelations[s.MediaId] })
@@ -288,6 +297,11 @@ public class GetWatchStatsQueryHandler(IApplicationDbContext context, IUser curr
             TopAlbums = topAlbums,
             TopShows = topShows,
             TopGenres = topGenres,
+            TopDirectors = credits.Directors,
+            TopActors = credits.Actors,
+            TopStudios = credits.Studios,
+            TopNetworks = credits.Networks,
+            TopDecades = credits.Decades,
             TopDevices = topDevices,
             PlaysOverTime = timeSeries,
             PlaysByDayOfWeek = byDayOfWeek,
@@ -363,12 +377,17 @@ public class GetWatchStatsQueryHandler(IApplicationDbContext context, IUser curr
 
     private async Task<List<GenreStatDto>> BuildTopGenresAsync(
         IReadOnlyList<SessionRow> sessions,
-        IReadOnlyList<Guid> mediaIds,
+        IReadOnlyDictionary<Guid, EpisodeRelation> episodeRelations,
         CancellationToken cancellationToken)
     {
+        // An episode has the genres of its serie.
+        Guid GenreOwner(Guid mediaId) =>
+            episodeRelations.TryGetValue(mediaId, out var relation) ? relation.SerieId : mediaId;
+
+        var ownerIds = sessions.Select(s => GenreOwner(s.MediaId)).Distinct().ToList();
         var mediaGenres = await context.Medias
             .AsNoTracking()
-            .Where(m => mediaIds.Contains(m.Id))
+            .Where(m => ownerIds.Contains(m.Id))
             .Select(m => new
             {
                 m.Id,
@@ -382,7 +401,7 @@ public class GetWatchStatsQueryHandler(IApplicationDbContext context, IUser curr
         var genreLookup = mediaGenres.ToDictionary(x => x.Id, x => (IList<string>)x.Genres);
 
         return sessions
-            .SelectMany(s => genreLookup.GetValueOrDefault(s.MediaId, []),
+            .SelectMany(s => genreLookup.GetValueOrDefault(GenreOwner(s.MediaId), []),
                 (s, genre) => new { s.ReferenceId, Genre = genre })
             .GroupBy(x => x.Genre)
             .Select(g => new GenreStatDto

@@ -198,6 +198,11 @@
                 }
             </div>
 
+            @if (!IsMusicOnly)
+            {
+                <StatsCreditRankings Stats="_stats" />
+            }
+
             @if (!IsMusicOnly && _stats.PlaybackDetails is { } pd)
             {
                 <h6 class="stats-section-title focusable" tabindex="0">@L["PlaybackDetailsTitle"]</h6>

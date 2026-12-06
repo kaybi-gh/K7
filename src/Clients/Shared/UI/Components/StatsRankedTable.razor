@@ -1,4 +1,5 @@
 @namespace K7.Clients.Shared.UI.Components
+@inject NavigationManager Navigation
 
 @if (Rows.Count > 0)
 {
@@ -8,7 +9,10 @@
             <tbody>
                 @foreach (var (row, index) in Rows.Select((r, i) => (r, i)))
                 {
-                    <tr class="focusable" tabindex="0">
+                    <tr class="focusable @(row.Href is not null ? "stats-table-row--link" : "")"
+                        tabindex="0"
+                        role="@(row.Href is not null ? "link" : null)"
+                        @onclick="() => OnRowClick(row.Href)">
                         <td class="stats-table-rank">@(index + 1)</td>
                         <td class="stats-table-name">
                             <div class="stats-table-lang">
@@ -31,4 +35,10 @@
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter, EditorRequired] public IReadOnlyList<StatsRankRow> Rows { get; set; } = [];
     [Parameter] public string Class { get; set; } = "";
+
+    private void OnRowClick(string? href)
+    {
+        if (href is not null)
+            Navigation.NavigateTo(href);
+    }
 }

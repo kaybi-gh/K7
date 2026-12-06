@@ -1,0 +1,13 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<StatsCreditRankings> L
+
+@if (_hasRows)
+{
+    <div class="stats-top-grid">
+        <StatsRankedTable Title="@L["TopDirectors"]" Rows="_directors" />
+        <StatsRankedTable Title="@L["TopActors"]" Rows="_actors" />
+        <StatsRankedTable Title="@L["TopStudios"]" Rows="_studios" />
+        <StatsRankedTable Title="@L["TopNetworks"]" Rows="_networks" />
+        <StatsRankedTable Title="@L["TopDecades"]" Rows="_decades" />
+    </div>
+}
