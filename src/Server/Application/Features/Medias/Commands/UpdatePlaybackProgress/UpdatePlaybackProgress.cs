@@ -74,6 +74,11 @@ public class UpdatePlaybackProgressCommandHandler(
     private readonly INowPlayingNotifier _nowPlayingNotifier = nowPlayingNotifier;
     private readonly ILogger _logger = logger;
 
+    // A resumed session reports the position it restored. The session it carries on last
+    // reported at most one progress interval (30 s) earlier.
+    private const double ResumeToleranceSeconds = 30;
+    private const double ResumeMinPositionSeconds = 1;
+
     public async Task Handle(UpdatePlaybackProgressCommand request, CancellationToken cancellationToken)
     {
         if (_currentUser.Id is not { } userId)
@@ -110,10 +115,13 @@ public class UpdatePlaybackProgressCommandHandler(
         {
             session = existingSession;
 
-            // OpenSubsonic reuses one SessionId per user+device across tracks. When the
-            // media changes, start a fresh logical play so history and progress estimates reset.
+            // A client may keep one SessionId across tracks. When the media changes, the row
+            // carries on as the new play: the play it held is first kept as a row of its own,
+            // otherwise a finished listen would vanish from history and stats.
             if (session.MediaId != request.MediaId)
             {
+                _context.MediaPlaybackSessions.Add(ArchivePreviousPlay(session, timeNow));
+
                 session.MediaId = request.MediaId;
                 session.ReferenceId = request.ReferenceId;
                 session.StartedAt = timeNow;
@@ -122,6 +130,7 @@ public class UpdatePlaybackProgressCommandHandler(
                 session.WatchedDurationSeconds = 0;
                 session.DurationSeconds = 0;
                 session.CompletedAt = null;
+                session.StoppedAt = null;
                 session.State = request.State;
                 session.DeviceId = request.DeviceId ?? session.DeviceId;
                 previousState = PlaybackState.Unknown;
@@ -144,7 +153,8 @@ public class UpdatePlaybackProgressCommandHandler(
                 UserId = userId,
                 MediaId = request.MediaId,
                 SessionId = request.SessionId,
-                ReferenceId = request.ReferenceId,
+                ReferenceId = await ResolveResumedReferenceIdAsync(userId, request, cancellationToken)
+                    ?? request.ReferenceId,
                 StartedAt = timeNow,
                 LastUpdateAt = timeNow,
                 State = request.State,
@@ -175,7 +185,7 @@ public class UpdatePlaybackProgressCommandHandler(
             {
                 session.SharedProfileId ??= viewingGroup.SharedProfileId;
                 session.SharedProfileNameSnapshot ??= viewingGroup.GroupName;
-                await EnsureCoViewersAsync(request.ReferenceId, viewingGroup.CoViewerUserIds, cancellationToken);
+                await EnsureCoViewersAsync(session.ReferenceId, viewingGroup.CoViewerUserIds, cancellationToken);
             }
         }
 
@@ -191,7 +201,7 @@ public class UpdatePlaybackProgressCommandHandler(
             if (syncPlay is not null)
             {
                 session.CoWatchingWithSnapshot ??= syncPlay.CoWatchingWithSnapshot;
-                await EnsureCoViewersAsync(request.ReferenceId, syncPlay.CoViewerUserIds, cancellationToken);
+                await EnsureCoViewersAsync(session.ReferenceId, syncPlay.CoViewerUserIds, cancellationToken);
             }
         }
 
@@ -241,16 +251,27 @@ public class UpdatePlaybackProgressCommandHandler(
         }
 
         var newlyCompletedSession = false;
+        var newlyCompletedPlay = false;
         if (completed && session.CompletedAt is null)
         {
             session.CompletedAt = timeNow;
             newlyCompletedSession = true;
-            session.AddDomainEvent(MediaPlaybackCompletedEvent<BaseMedia>.Create(session, media));
+
+            // A play resumed in a second session is still one play: the row is marked completed
+            // so its time counts, but the play is neither counted nor announced a second time.
+            newlyCompletedPlay = !await _context.MediaPlaybackSessions
+                .AnyAsync(
+                    s => s.ReferenceId == session.ReferenceId
+                        && s.SessionId != session.SessionId
+                        && s.CompletedAt != null,
+                    cancellationToken);
+            if (newlyCompletedPlay)
+                session.AddDomainEvent(MediaPlaybackCompletedEvent<BaseMedia>.Create(session, media));
         }
 
         // Music re-listens: UserMediaState.IsCompleted stays true after the first completion, so
-        // RecordProgress would skip PlayCount. Count each newly completed history session.
-        if (newlyCompletedSession && isMusic && !isGuest && hostResult is { WasNewlyCompleted: false })
+        // RecordProgress would skip PlayCount. Count each newly completed play.
+        if (newlyCompletedPlay && isMusic && !isGuest && hostResult is { WasNewlyCompleted: false })
         {
             var state = await _context.UserMediaStates
                 .FirstOrDefaultAsync(s => s.UserId == userId && s.MediaId == request.MediaId, cancellationToken);
@@ -372,7 +393,8 @@ public class UpdatePlaybackProgressCommandHandler(
             if (completed && session.CompletedAt is null)
             {
                 session.CompletedAt = timeNow;
-                session.AddDomainEvent(MediaPlaybackCompletedEvent<BaseMedia>.Create(session, media));
+                if (newlyCompletedPlay)
+                    session.AddDomainEvent(MediaPlaybackCompletedEvent<BaseMedia>.Create(session, media));
             }
 
             await SavePlaybackChangesAsync(cancellationToken);
@@ -811,6 +833,61 @@ public class UpdatePlaybackProgressCommandHandler(
             || message.Contains("IX_PlaybackBookmarks_SharedProfileId_MediaId_Item", StringComparison.OrdinalIgnoreCase)
             || message.Contains("PlaybackBookmarks.UserId, PlaybackBookmarks.MediaId", StringComparison.OrdinalIgnoreCase)
             || message.Contains("PlaybackBookmarks.SharedProfileId, PlaybackBookmarks.MediaId", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Copies the play a reused session row held into a closed row of its own.
+    /// </summary>
+    private static MediaPlaybackSession ArchivePreviousPlay(MediaPlaybackSession session, DateTime timeNow) =>
+        new()
+        {
+            UserId = session.UserId,
+            MediaId = session.MediaId,
+            SessionId = Guid.NewGuid(),
+            ReferenceId = session.ReferenceId,
+            StartedAt = session.StartedAt,
+            LastUpdateAt = session.LastUpdateAt,
+            CompletedAt = session.CompletedAt,
+            StoppedAt = session.StoppedAt ?? session.LastUpdateAt ?? timeNow,
+            PositionSeconds = session.PositionSeconds,
+            DurationSeconds = session.DurationSeconds,
+            WatchedDurationSeconds = session.WatchedDurationSeconds,
+            State = session.State is PlaybackState.Ended or PlaybackState.Idle
+                ? session.State
+                : PlaybackState.Ended,
+            DeviceId = session.DeviceId,
+            SharedProfileId = session.SharedProfileId,
+            SharedProfileNameSnapshot = session.SharedProfileNameSnapshot,
+            CoWatchingWithSnapshot = session.CoWatchingWithSnapshot
+        };
+
+    /// <summary>
+    /// Finds the play a new session carries on. A session that starts where an interrupted one
+    /// of the same media stopped (app restarted, queue restored, session taken over on another
+    /// device) is the same play: it takes its ReferenceId, so history and stats count it once.
+    /// </summary>
+    private async Task<Guid?> ResolveResumedReferenceIdAsync(
+        Guid userId,
+        UpdatePlaybackProgressCommand request,
+        CancellationToken cancellationToken)
+    {
+        if (request.Position <= ResumeMinPositionSeconds)
+            return null;
+
+        var previous = await _context.MediaPlaybackSessions
+            .AsNoTracking()
+            .Where(s => s.UserId == userId && s.MediaId == request.MediaId)
+            .OrderByDescending(s => s.LastUpdateAt ?? s.StartedAt)
+            .Select(s => new { s.ReferenceId, s.State, s.PositionSeconds })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        // Ended or Idle means the client closed that play itself: what follows is a new one.
+        if (previous is null || previous.State is PlaybackState.Ended or PlaybackState.Idle)
+            return null;
+
+        return Math.Abs(request.Position - previous.PositionSeconds) <= ResumeToleranceSeconds
+            ? previous.ReferenceId
+            : null;
     }
 
     private static bool IsDuplicateSessionId(DbUpdateException ex)

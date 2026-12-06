@@ -561,4 +561,131 @@ public class UpdatePlaybackProgressCommandHandlerTests
         bookmark.PositionSeconds.Should().Be(10);
         (await _context.MediaPlaybackSessions.SingleAsync(s => s.SessionId == sessionId)).PositionSeconds.Should().Be(10);
     }
+
+    [Test]
+    public async Task Handle_ShouldKeepPreviousPlay_WhenSessionIdIsReusedForAnotherMedia()
+    {
+        var firstTrackId = await AddTrackAsync();
+        var secondTrackId = await AddTrackAsync();
+        var sessionId = Guid.NewGuid();
+        var firstReferenceId = Guid.NewGuid();
+        var secondReferenceId = Guid.NewGuid();
+
+        await _handler.Handle(new UpdatePlaybackProgressCommand(
+            firstTrackId, sessionId, firstReferenceId, 150, 200, PlaybackState.Playing), CancellationToken.None);
+        await _handler.Handle(new UpdatePlaybackProgressCommand(
+            secondTrackId, sessionId, secondReferenceId, 0, 180, PlaybackState.Playing), CancellationToken.None);
+
+        _context.ChangeTracker.Clear();
+        var kept = await _context.MediaPlaybackSessions.SingleAsync(s => s.MediaId == firstTrackId);
+        kept.SessionId.Should().NotBe(sessionId);
+        kept.ReferenceId.Should().Be(firstReferenceId);
+        kept.CompletedAt.Should().NotBeNull();
+        kept.PositionSeconds.Should().Be(150);
+        kept.State.Should().Be(PlaybackState.Ended);
+
+        var current = await _context.MediaPlaybackSessions.SingleAsync(s => s.SessionId == sessionId);
+        current.MediaId.Should().Be(secondTrackId);
+        current.ReferenceId.Should().Be(secondReferenceId);
+        current.CompletedAt.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Handle_ShouldCountOnePlay_WhenNewSessionResumesInterruptedCompletedPlay()
+    {
+        var trackId = await AddTrackAsync();
+        _context.UserMediaStates.Add(new UserMediaState { UserId = _userId, MediaId = trackId, IsCompleted = true });
+        await _context.SaveChangesAsync();
+        _stateUpdater.ApplyAsync(
+                Arg.Any<Guid>(), Arg.Any<BaseMedia>(), Arg.Any<Guid>(), Arg.Any<double>(), Arg.Any<double>(),
+                Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(new UserMediaStateUpdateResult(100, true, WasNewlyCompleted: false, null));
+
+        var firstReferenceId = Guid.NewGuid();
+        var resumedSessionId = Guid.NewGuid();
+
+        // Past the 50% threshold, then the app goes away without ending the play.
+        await _handler.Handle(new UpdatePlaybackProgressCommand(
+            trackId, Guid.NewGuid(), firstReferenceId, 150, 200, PlaybackState.Playing), CancellationToken.None);
+        // The restored queue resumes the same track where it stopped, with new ids.
+        await _handler.Handle(new UpdatePlaybackProgressCommand(
+            trackId, resumedSessionId, Guid.NewGuid(), 155, 200, PlaybackState.Playing), CancellationToken.None);
+
+        _context.ChangeTracker.Clear();
+        var sessions = await _context.MediaPlaybackSessions.Where(s => s.MediaId == trackId).ToListAsync();
+        sessions.Should().HaveCount(2);
+        sessions.Select(s => s.ReferenceId).Distinct().Should().Equal(firstReferenceId);
+        sessions.Should().OnlyContain(s => s.CompletedAt != null);
+
+        var state = await _context.UserMediaStates.SingleAsync(s => s.UserId == _userId && s.MediaId == trackId);
+        state.PlayCount.Should().Be(1);
+    }
+
+    [Test]
+    public async Task Handle_ShouldCompleteResumedPlay_WhenInterruptedBeforeThreshold()
+    {
+        var trackId = await AddTrackAsync();
+        var firstReferenceId = Guid.NewGuid();
+        var resumedSessionId = Guid.NewGuid();
+
+        await _handler.Handle(new UpdatePlaybackProgressCommand(
+            trackId, Guid.NewGuid(), firstReferenceId, 40, 200, PlaybackState.Paused), CancellationToken.None);
+        await _handler.Handle(new UpdatePlaybackProgressCommand(
+            trackId, resumedSessionId, Guid.NewGuid(), 40, 200, PlaybackState.Playing), CancellationToken.None);
+        await _handler.Handle(new UpdatePlaybackProgressCommand(
+            trackId, resumedSessionId, Guid.NewGuid(), 200, 200, PlaybackState.Ended), CancellationToken.None);
+
+        _context.ChangeTracker.Clear();
+        var resumed = await _context.MediaPlaybackSessions.SingleAsync(s => s.SessionId == resumedSessionId);
+        resumed.ReferenceId.Should().Be(firstReferenceId);
+        resumed.CompletedAt.Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task Handle_ShouldStartNewPlay_WhenPreviousPlayEnded()
+    {
+        var trackId = await AddTrackAsync();
+        var firstSessionId = Guid.NewGuid();
+        var firstReferenceId = Guid.NewGuid();
+        var secondSessionId = Guid.NewGuid();
+        var secondReferenceId = Guid.NewGuid();
+
+        await _handler.Handle(new UpdatePlaybackProgressCommand(
+            trackId, firstSessionId, firstReferenceId, 150, 200, PlaybackState.Playing), CancellationToken.None);
+        await _handler.Handle(new UpdatePlaybackProgressCommand(
+            trackId, firstSessionId, firstReferenceId, 150, 200, PlaybackState.Ended), CancellationToken.None);
+        await _handler.Handle(new UpdatePlaybackProgressCommand(
+            trackId, secondSessionId, secondReferenceId, 150, 200, PlaybackState.Playing), CancellationToken.None);
+
+        _context.ChangeTracker.Clear();
+        var second = await _context.MediaPlaybackSessions.SingleAsync(s => s.SessionId == secondSessionId);
+        second.ReferenceId.Should().Be(secondReferenceId);
+    }
+
+    [Test]
+    public async Task Handle_ShouldStartNewPlay_WhenNewSessionDoesNotStartWhereThePreviousStopped()
+    {
+        var trackId = await AddTrackAsync();
+        var secondSessionId = Guid.NewGuid();
+        var secondReferenceId = Guid.NewGuid();
+
+        await _handler.Handle(new UpdatePlaybackProgressCommand(
+            trackId, Guid.NewGuid(), Guid.NewGuid(), 150, 200, PlaybackState.Playing), CancellationToken.None);
+        await _handler.Handle(new UpdatePlaybackProgressCommand(
+            trackId, secondSessionId, secondReferenceId, 3, 200, PlaybackState.Playing), CancellationToken.None);
+
+        _context.ChangeTracker.Clear();
+        var second = await _context.MediaPlaybackSessions.SingleAsync(s => s.SessionId == secondSessionId);
+        second.ReferenceId.Should().Be(secondReferenceId);
+    }
+
+    private async Task<Guid> AddTrackAsync()
+    {
+        var albumId = Guid.NewGuid();
+        var trackId = Guid.NewGuid();
+        _context.Medias.Add(new MusicAlbum { Id = albumId, Title = "Album" });
+        _context.Medias.Add(new MusicTrack { Id = trackId, Title = "Song", AlbumId = albumId });
+        await _context.SaveChangesAsync();
+        return trackId;
+    }
 }
