@@ -13,6 +13,7 @@ internal static class SocialViewVisibilityHelper
             FederationContentType.Playlists => privacy.View.Playlists,
             FederationContentType.DynamicPlaylists => privacy.View.DynamicPlaylists,
             FederationContentType.PlaybackHistory => privacy.View.PlaybackHistory,
+            FederationContentType.TasteProfile => privacy.View.TasteProfile,
             _ => VisibilityScope.Nobody
         };
 
@@ -24,6 +25,7 @@ internal static class SocialViewVisibilityHelper
             FederationContentType.Playlists => privacy.Share.Playlists,
             FederationContentType.DynamicPlaylists => privacy.Share.DynamicPlaylists,
             FederationContentType.PlaybackHistory => privacy.Share.PlaybackHistory,
+            FederationContentType.TasteProfile => privacy.Share.TasteProfile,
             _ => VisibilityScope.Nobody
         };
 

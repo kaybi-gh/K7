@@ -86,8 +86,12 @@ public sealed class TasteProfileRecommendationSource(
     public async Task<SignatureGenre?> GetSignatureGenreAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         var profile = await tasteProfileService.GetAsync(userId, cancellationToken);
+        // The row mixes video and music, so a genre followed in both counts as one here.
         var genres = profile.Affinities
-            .Where(a => a.Kind == TasteAffinityKind.Genre && a.Weight > 0 && a.ItemCount >= SignatureGenreMinItems && a.EntityId.HasValue)
+            .Where(a => a.Kind == TasteAffinityKind.Genre && a.EntityId.HasValue)
+            .GroupBy(a => a.EntityId!.Value)
+            .Select(g => g.First() with { Weight = g.Sum(a => a.Weight), ItemCount = g.Sum(a => a.ItemCount) })
+            .Where(a => a.Weight > 0 && a.ItemCount >= SignatureGenreMinItems)
             .OrderByDescending(a => a.Weight)
             .Take(SignatureGenreCandidates)
             .ToList();
@@ -115,24 +119,19 @@ public sealed class TasteProfileRecommendationSource(
 
     private async Task AddTagScoresAsync(TasteProfile profile, Dictionary<Guid, double> scores, CancellationToken cancellationToken)
     {
-        var genres = profile.Affinities.Where(a => a.Kind == TasteAffinityKind.Genre && a.EntityId.HasValue).ToList();
-        var liked = Normalize(genres.Where(a => a.Weight > 0).OrderByDescending(a => a.Weight).Take(MaxGenres));
-        var disliked = Normalize(genres.Where(a => a.Weight < 0).OrderBy(a => a.Weight).Take(MaxDislikedGenres));
-        var studios = Normalize(profile.Affinities
-            .Where(a => a.Kind is TasteAffinityKind.Studio or TasteAffinityKind.Network && a.EntityId.HasValue && a.Weight > 0)
-            .OrderByDescending(a => a.Weight)
-            .Take(MaxStudiosAndNetworks));
-
-        var weightByTagId = liked.Concat(disliked).Concat(studios).ToDictionary(x => x.Id, x => x.Weight);
-        if (weightByTagId.Count == 0)
+        // A genre liked in music says nothing about movies, and the other way round: each
+        // domain scores its own titles.
+        var videoWeights = TagWeights(profile, TasteDomain.Video);
+        var musicWeights = TagWeights(profile, TasteDomain.Music);
+        if (videoWeights.Count == 0 && musicWeights.Count == 0)
             return;
 
-        var tagIds = weightByTagId.Keys.ToList();
+        var tagIds = videoWeights.Keys.Concat(musicWeights.Keys).Distinct().ToList();
         var assignments = await context.MediaMetadataTags
             .AsNoTracking()
             .Where(mt => tagIds.Contains(mt.MetadataTagId))
             .Where(mt => mt.Media is Movie || mt.Media is Serie || mt.Media is MusicAlbum)
-            .Select(mt => new { mt.MediaId, mt.MetadataTagId })
+            .Select(mt => new { mt.MediaId, mt.MetadataTagId, IsAlbum = mt.Media is MusicAlbum })
             .ToListAsync(cancellationToken);
 
         // A genre carried by most of the catalog says little: its matches count less.
@@ -143,9 +142,27 @@ public sealed class TasteProfileRecommendationSource(
 
         foreach (var assignment in assignments)
         {
-            var contribution = weightByTagId[assignment.MetadataTagId] * rarityByTagId[assignment.MetadataTagId];
+            var weights = assignment.IsAlbum ? musicWeights : videoWeights;
+            if (!weights.TryGetValue(assignment.MetadataTagId, out var weight))
+                continue;
+
+            var contribution = weight * rarityByTagId[assignment.MetadataTagId];
             scores[assignment.MediaId] = scores.GetValueOrDefault(assignment.MediaId) + contribution;
         }
+    }
+
+    private static Dictionary<Guid, double> TagWeights(TasteProfile profile, TasteDomain domain)
+    {
+        var affinities = profile.Affinities.Where(a => a.Domain == domain && a.EntityId.HasValue).ToList();
+        var genres = affinities.Where(a => a.Kind == TasteAffinityKind.Genre).ToList();
+        var liked = Normalize(genres.Where(a => a.Weight > 0).OrderByDescending(a => a.Weight).Take(MaxGenres));
+        var disliked = Normalize(genres.Where(a => a.Weight < 0).OrderBy(a => a.Weight).Take(MaxDislikedGenres));
+        var studios = Normalize(affinities
+            .Where(a => a.Kind is TasteAffinityKind.Studio or TasteAffinityKind.Network && a.Weight > 0)
+            .OrderByDescending(a => a.Weight)
+            .Take(MaxStudiosAndNetworks));
+
+        return liked.Concat(disliked).Concat(studios).ToDictionary(x => x.Id, x => x.Weight);
     }
 
     private async Task AddPersonScoresAsync(TasteProfile profile, Dictionary<Guid, double> scores, CancellationToken cancellationToken)

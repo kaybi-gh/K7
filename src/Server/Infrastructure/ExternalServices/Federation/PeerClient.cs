@@ -414,6 +414,20 @@ public class PeerClient(
         return await response.Content.ReadFromJsonAsync<List<FederatedUserPlaybackEntryDto>>(_jsonOptions, cancellationToken) ?? [];
     }
 
+    public async Task<TasteProfileDto?> GetRemoteSocialTasteProfileAsync(
+        string baseUrl, string accessToken, string viewerAssertion, Guid originUserId, CancellationToken cancellationToken = default)
+    {
+        var url = $"{baseUrl.TrimEnd('/')}/api/federation/social/users/{originUserId}/taste-profile";
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        request.Headers.Add("X-K7-Federation-Viewer", viewerAssertion);
+        var response = await httpClient.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            return null;
+
+        return await response.Content.ReadFromJsonAsync<TasteProfileDto>(_jsonOptions, cancellationToken);
+    }
+
     private async Task PostHandshakeAsync(string url, object payload, CancellationToken cancellationToken)
     {
         try

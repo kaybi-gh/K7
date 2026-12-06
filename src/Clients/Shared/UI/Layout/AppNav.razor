@@ -123,6 +123,13 @@
                     </div>
                 </div>
                 <hr class="k7-menu-divider" />
+                @if (_userId is { } profileUserId)
+                {
+                    <NavLink class="k7-menu-item focusable" href="@($"/users/{profileUserId}")" @onclick="CloseAll">
+                        <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.UserCircle" /></span>
+                        <span class="k7-menu-item-text">@L["MyProfile"]</span>
+                    </NavLink>
+                }
                 @if (ShowSessionsLink)
                 {
                     <NavLink class="k7-menu-item focusable" href="/sessions" @onclick="CloseAll">

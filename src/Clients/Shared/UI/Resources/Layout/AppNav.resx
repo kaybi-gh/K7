@@ -22,6 +22,7 @@
   <data name="Home" xml:space="preserve"><value>Accueil</value></data>
   <data name="Explore" xml:space="preserve"><value>Explorer</value></data>
   <data name="MySpace" xml:space="preserve"><value>Mon espace</value></data>
+  <data name="MyProfile" xml:space="preserve"><value>Mon profil</value></data>
   <data name="Search" xml:space="preserve"><value>Recherche</value></data>
   <data name="Profile" xml:space="preserve"><value>Profil</value></data>
   <data name="Libraries" xml:space="preserve"><value>Bibliothèques</value></data>

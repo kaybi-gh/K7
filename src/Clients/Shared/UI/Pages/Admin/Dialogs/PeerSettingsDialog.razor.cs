@@ -20,7 +20,8 @@ public partial class PeerSettingsDialog
         FederationContentType.Collections,
         FederationContentType.Playlists,
         FederationContentType.DynamicPlaylists,
-        FederationContentType.PlaybackHistory
+        FederationContentType.PlaybackHistory,
+        FederationContentType.TasteProfile
     ];
 
     private bool _isLoading = true;
@@ -155,6 +156,7 @@ public partial class PeerSettingsDialog
         FederationContentType.Playlists => L["ContentPlaylists"],
         FederationContentType.DynamicPlaylists => L["ContentDynamicPlaylists"],
         FederationContentType.PlaybackHistory => L["ContentPlaybackHistory"],
+        FederationContentType.TasteProfile => L["ContentTasteProfile"],
         _ => contentType.ToString()
     };
 

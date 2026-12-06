@@ -104,6 +104,59 @@ public class TasteProfileServiceTests
         var profile = await _bed.TasteProfileService.GetAsync(_bed.UserId);
 
         Of(profile, TasteAffinityKind.Person).Select(p => p.DisplayName).Should().Equal("Followed director");
+        Of(profile, TasteAffinityKind.Director).Select(p => p.DisplayName).Should().Equal("Followed director");
+    }
+
+    [Test]
+    public async Task GetAsync_ShouldKeepActor_OnlyFromThreeTitles()
+    {
+        var regular = _bed.AddPerson("Regular actor");
+        var twice = _bed.AddPerson("Seen twice");
+        var first = _bed.AddMovie("First");
+        var second = _bed.AddMovie("Second");
+        var third = _bed.AddMovie("Third");
+        foreach (var movie in new[] { first, second, third })
+        {
+            _bed.AddActor(movie, regular, order: 0);
+            _bed.AddCompletedState(movie);
+        }
+
+        _bed.AddActor(first, twice, order: 1);
+        _bed.AddActor(second, twice, order: 1);
+        await _bed.SaveAsync();
+
+        var profile = await _bed.TasteProfileService.GetAsync(_bed.UserId);
+
+        Of(profile, TasteAffinityKind.Actor).Select(p => p.DisplayName).Should().Equal("Regular actor");
+        Of(profile, TasteAffinityKind.Director).Should().BeEmpty();
+
+        // Recommendations still follow a person from two titles, whatever the role.
+        Of(profile, TasteAffinityKind.Person).Select(p => p.DisplayName).Should().BeEquivalentTo("Regular actor", "Seen twice");
+    }
+
+    [Test]
+    public async Task GetAsync_ShouldFollowAPersonAsDirectorAndAsActor_WhenTheyDoBoth()
+    {
+        var both = _bed.AddPerson("Actor-director");
+        var movies = new[] { _bed.AddMovie("First"), _bed.AddMovie("Second"), _bed.AddMovie("Third") };
+        foreach (var movie in movies)
+        {
+            _bed.AddDirector(movie, both);
+            _bed.AddActor(movie, both, order: 0);
+            _bed.AddCompletedState(movie);
+        }
+
+        await _bed.SaveAsync();
+
+        var profile = await _bed.TasteProfileService.GetAsync(_bed.UserId);
+
+        var director = Of(profile, TasteAffinityKind.Director).Should().ContainSingle().Subject;
+        var actor = Of(profile, TasteAffinityKind.Actor).Should().ContainSingle().Subject;
+        var person = Of(profile, TasteAffinityKind.Person).Should().ContainSingle().Subject;
+        director.Weight.Should().BeGreaterThan(actor.Weight);
+
+        // Merged, each title counts once, for the strongest role.
+        person.Weight.Should().Be(director.Weight);
     }
 
     [Test]
@@ -120,6 +173,47 @@ public class TasteProfileServiceTests
         Of(profile, TasteAffinityKind.Artist).Should().ContainSingle().Which.EntityId.Should().Be(artistId);
         Of(profile, TasteAffinityKind.Genre).Should().ContainSingle().Which.DisplayName.Should().Be("Jazz");
         profile.ConsumedMediaIds.Should().Contain(albumId);
+    }
+
+    [Test]
+    public async Task GetAsync_ShouldKeepVideoAndMusicApart_WhenTheyShareAGenreAndADecade()
+    {
+        _bed.AddCompletedState(_bed.AddMovie("Movie", ["Rock"], year: 1994));
+        _bed.AddCompletedState(_bed.AddMovie("Other movie", ["Rock"], year: 1996));
+        var (_, trackIds) = _bed.AddAlbum("Album", tracks: 2, genres: ["Rock"]);
+        _bed.AddCompletedState(trackIds[0], playCount: 4);
+        _bed.AddCompletedState(trackIds[1], playCount: 3);
+        await _bed.SaveAsync();
+
+        var profile = await _bed.TasteProfileService.GetAsync(_bed.UserId);
+
+        var genres = Of(profile, TasteAffinityKind.Genre);
+        genres.Should().HaveCount(2).And.OnlyContain(g => g.DisplayName == "Rock");
+        genres.Single(g => g.Domain == TasteDomain.Video).ItemCount.Should().Be(2);
+        genres.Single(g => g.Domain == TasteDomain.Music).ItemCount.Should().Be(1);
+        Of(profile, TasteAffinityKind.Decade).Should().OnlyContain(d => d.Domain == TasteDomain.Video);
+        Of(profile, TasteAffinityKind.Artist).Should().BeEmpty();
+        profile.SampleSize.Should().Be(3);
+        profile.VideoSampleSize.Should().Be(2);
+        profile.MusicSampleSize.Should().Be(1);
+        profile.MusicPlayCount.Should().Be(7);
+    }
+
+    [Test]
+    public async Task GetAsync_ShouldCountARatedAlbumAsMusic_WhenItWasNeverPlayedHere()
+    {
+        var artistId = _bed.AddArtist("Artist");
+        var (albumId, _) = _bed.AddAlbum("Rated album", artistId, genres: ["Jazz"]);
+        _bed.AddRating(albumId, 9);
+        await _bed.SaveAsync();
+
+        var profile = await _bed.TasteProfileService.GetAsync(_bed.UserId);
+
+        Of(profile, TasteAffinityKind.Genre).Should().ContainSingle().Which.Domain.Should().Be(TasteDomain.Music);
+        Of(profile, TasteAffinityKind.Artist).Should().ContainSingle().Which.Domain.Should().Be(TasteDomain.Music);
+        profile.MusicSampleSize.Should().Be(1);
+        profile.MusicPlayCount.Should().Be(0);
+        profile.VideoSampleSize.Should().Be(0);
     }
 
     [Test]

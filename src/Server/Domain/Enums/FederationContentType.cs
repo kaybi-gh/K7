@@ -6,5 +6,6 @@ public enum FederationContentType
     Collections = 1,
     Playlists = 2,
     DynamicPlaylists = 3,
-    PlaybackHistory = 4
+    PlaybackHistory = 4,
+    TasteProfile = 5
 }

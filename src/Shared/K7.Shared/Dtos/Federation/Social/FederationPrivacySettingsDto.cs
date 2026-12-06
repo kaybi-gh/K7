@@ -24,6 +24,9 @@ public sealed record FederationContentVisibilityDto
     [JsonPropertyName("smartPlaylists")]
     public VisibilityScope DynamicPlaylists { get; set; } = VisibilityScope.Nobody;
     public VisibilityScope PlaybackHistory { get; set; } = VisibilityScope.Nobody;
+
+    /// <summary>The genres, people, artists and decades a user is drawn to.</summary>
+    public VisibilityScope TasteProfile { get; set; } = VisibilityScope.Nobody;
     public IReadOnlyList<FederationVisibilityGrantDto> Grants { get; set; } = [];
 }
 

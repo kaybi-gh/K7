@@ -15,4 +15,30 @@
   <data name="PlaylistCopied" xml:space="preserve"><value>Playlist copiée</value></data>
   <data name="PlaylistCopyFailed" xml:space="preserve"><value>Impossible de copier la playlist</value></data>
   <data name="NoRecentPlayback" xml:space="preserve"><value>Aucune lecture récente</value></data>
+  <data name="TasteProfile" xml:space="preserve"><value>Profil de goût</value></data>
+  <data name="TasteVideo" xml:space="preserve"><value>Vidéos</value></data>
+  <data name="TasteMusic" xml:space="preserve"><value>Musique</value></data>
+  <data name="TasteVideoBasis" xml:space="preserve"><value>D'après {0} films et séries vus ou notés.</value></data>
+  <data name="TasteVideoBasisOne" xml:space="preserve"><value>D'après un seul titre vu ou noté.</value></data>
+  <data name="TasteMusicBasis" xml:space="preserve"><value>D'après {0} écoutes sur {1} albums.</value></data>
+  <data name="TasteMusicBasisAlbums" xml:space="preserve"><value>D'après {0} albums écoutés ou notés.</value></data>
+  <data name="TasteMusicBasisOne" xml:space="preserve"><value>D'après un seul album écouté ou noté.</value></data>
+  <data name="TasteProfileEmpty" xml:space="preserve"><value>Pas encore assez de lectures pour dessiner un profil de goût</value></data>
+  <data name="TasteProfileOwnHint" xml:space="preserve"><value>Vous seul voyez ce profil tant que vous ne le partagez pas.</value></data>
+  <data name="TasteProfileShareLink" xml:space="preserve"><value>Régler le partage</value></data>
+  <data name="MyStats" xml:space="preserve"><value>Mes statistiques</value></data>
+  <data name="TasteGenres" xml:space="preserve"><value>Genres</value></data>
+  <data name="TasteStudios" xml:space="preserve"><value>Studios</value></data>
+  <data name="TasteNetworks" xml:space="preserve"><value>Chaînes</value></data>
+  <data name="TasteDirectors" xml:space="preserve"><value>Réalisateurs et créateurs</value></data>
+  <data name="TasteActors" xml:space="preserve"><value>Acteurs</value></data>
+  <data name="TasteArtists" xml:space="preserve"><value>Artistes</value></data>
+  <data name="TasteDecades" xml:space="preserve"><value>Décennies</value></data>
+  <data name="TasteItemCount" xml:space="preserve"><value>{0} : {1} titres</value></data>
+  <data name="TasteAlbumCount" xml:space="preserve"><value>{0} : {1} albums</value></data>
+  <data name="TabTaste" xml:space="preserve"><value>Goûts</value></data>
+  <data name="TabReviews" xml:space="preserve"><value>Avis</value></data>
+  <data name="TabLists" xml:space="preserve"><value>Listes</value></data>
+  <data name="TabActivity" xml:space="preserve"><value>Activité</value></data>
+  <data name="NothingShared" xml:space="preserve"><value>Ce profil ne partage rien pour le moment</value></data>
 </root>

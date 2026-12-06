@@ -12,7 +12,7 @@ namespace K7.Server.Application.Features.Recommendations.Services;
 /// <summary>
 /// Builds what a user likes from what they finished, replayed, skipped and rated. Everything is
 /// counted on the movie, the serie or the album: an episode counts for its serie, a track for
-/// its album.
+/// its album. Video and music are two tastes: their genres and decades are kept apart.
 /// </summary>
 public sealed class TasteProfileService(IApplicationDbContext context, IBoundedMemoryCache cache) : ITasteProfileService
 {
@@ -37,8 +37,11 @@ public sealed class TasteProfileService(IApplicationDbContext context, IBoundedM
     private const int SupportingRoleMaxOrder = 7;
     private const double WriterWeight = 0.5;
 
-    // One watched title is not enough to say a user follows a person.
+    // One watched title is not enough to say a user follows a person. A cast is long and the
+    // same faces come back by chance: an actor needs one more title than a director.
     private const int MinPersonItems = 2;
+    private const int MinDirectorItems = 2;
+    private const int MinActorItems = 3;
 
     private static readonly TimeSpan _cacheDuration = TimeSpan.FromMinutes(30);
 
@@ -77,16 +80,33 @@ public sealed class TasteProfileService(IApplicationDbContext context, IBoundedM
         if (retained.Count == 0)
             return new TasteProfile([], consumedIds, 0, DateTimeOffset.UtcNow);
 
-        var accumulator = new AffinityAccumulator();
+        // Albums are told apart from movies and series: music is a taste of its own.
+        var albumIds = new HashSet<Guid>();
+        var accumulator = new AffinityAccumulator(albumIds);
         foreach (var chunk in retained.Keys.Chunk(QueryChunkSize))
         {
+            albumIds.UnionWith(await LoadAlbumIdsAsync(chunk, cancellationToken));
             await AddTagsAsync(chunk, retained, accumulator, cancellationToken);
             await AddPersonsAsync(chunk, retained, accumulator, cancellationToken);
             await AddDecadesAndArtistsAsync(chunk, retained, accumulator, cancellationToken);
         }
 
-        return new TasteProfile(accumulator.Build(MinPersonItems), consumedIds, retained.Count, DateTimeOffset.UtcNow);
+        var musicSampleSize = retained.Keys.Count(albumIds.Contains);
+        return new TasteProfile(accumulator.Build(), consumedIds, retained.Count, DateTimeOffset.UtcNow)
+        {
+            VideoSampleSize = retained.Count - musicSampleSize,
+            MusicSampleSize = musicSampleSize,
+            MusicPlayCount = retained.Keys.Where(albumIds.Contains).Sum(id => items.TryGetValue(id, out var item) ? item.Plays : 0)
+        };
     }
+
+    private Task<List<Guid>> LoadAlbumIdsAsync(Guid[] mediaIds, CancellationToken cancellationToken) =>
+        context.Medias
+            .AsNoTracking()
+            .OfType<MusicAlbum>()
+            .Where(m => mediaIds.Contains(m.Id))
+            .Select(m => m.Id)
+            .ToListAsync(cancellationToken);
 
     private async Task<Dictionary<Guid, PlayedItem>> LoadPlayedItemsAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -206,10 +226,20 @@ public sealed class TasteProfileService(IApplicationDbContext context, IBoundedM
             })
             .ToListAsync(cancellationToken);
 
-        // A person with several roles on one title counts once, for the strongest role.
-        var strongestRoles = roles
-            .Select(r => new { r.MediaId, r.PersonId, r.Name, Weight = RoleWeight(r.Type, r.Order, r.Job) })
+        var weightedRoles = roles
+            .Select(r => new
+            {
+                r.MediaId,
+                r.PersonId,
+                r.Name,
+                Weight = RoleWeight(r.Type, r.Order, r.Job),
+                DisplayKind = DisplayKind(r.Type, r.Job)
+            })
             .Where(r => r.Weight > 0)
+            .ToList();
+
+        // A person with several roles on one title counts once, for the strongest role.
+        var strongestRoles = weightedRoles
             .GroupBy(r => (r.MediaId, r.PersonId))
             .Select(g => g.MaxBy(r => r.Weight)!);
 
@@ -217,6 +247,24 @@ public sealed class TasteProfileService(IApplicationDbContext context, IBoundedM
         {
             accumulator.Add(
                 TasteAffinityKind.Person,
+                role.PersonId,
+                role.PersonId.ToString(),
+                role.Name,
+                signals[role.MediaId] * role.Weight,
+                role.MediaId);
+        }
+
+        // The same credits again, split by role for display. Someone who directs and acts is
+        // followed as both; writers only count in the merged affinity above.
+        var displayRoles = weightedRoles
+            .Where(r => r.DisplayKind is not null)
+            .GroupBy(r => (r.MediaId, r.PersonId, Kind: r.DisplayKind!.Value))
+            .Select(g => g.MaxBy(r => r.Weight)!);
+
+        foreach (var role in displayRoles)
+        {
+            accumulator.Add(
+                role.DisplayKind!.Value,
                 role.PersonId,
                 role.PersonId.ToString(),
                 role.Name,
@@ -278,6 +326,22 @@ public sealed class TasteProfileService(IApplicationDbContext context, IBoundedM
         return _writerCrewJobs.Contains(job) ? WriterWeight : 0;
     }
 
+    private static TasteAffinityKind? DisplayKind(PersonRoleType type, string? job)
+    {
+        if (type == PersonRoleType.Actor)
+            return TasteAffinityKind.Actor;
+
+        return job is not null && _leadCrewJobs.Contains(job) ? TasteAffinityKind.Director : null;
+    }
+
+    private static int MinItems(TasteAffinityKind kind) => kind switch
+    {
+        TasteAffinityKind.Person => MinPersonItems,
+        TasteAffinityKind.Director => MinDirectorItems,
+        TasteAffinityKind.Actor => MinActorItems,
+        _ => 1
+    };
+
     private static double RecencyFactor(DateTime? lastInteractedAt, DateTime now)
     {
         if (lastInteractedAt is null)
@@ -324,25 +388,30 @@ public sealed class TasteProfileService(IApplicationDbContext context, IBoundedM
         }
     }
 
-    private sealed class AffinityAccumulator
+    /// <summary>
+    /// Sums the signals per affinity. A title supports the affinities of its own domain only:
+    /// an album never feeds a video genre, nor a movie a music decade.
+    /// </summary>
+    private sealed class AffinityAccumulator(IReadOnlySet<Guid> albumIds)
     {
-        private readonly Dictionary<(TasteAffinityKind Kind, string Key), Entry> _entries = [];
+        private readonly Dictionary<(TasteAffinityKind Kind, TasteDomain Domain, string Key), Entry> _entries = [];
 
         public void Add(TasteAffinityKind kind, Guid? entityId, string key, string displayName, double weight, Guid mediaId)
         {
-            if (!_entries.TryGetValue((kind, key), out var entry))
+            var domain = albumIds.Contains(mediaId) ? TasteDomain.Music : TasteDomain.Video;
+            if (!_entries.TryGetValue((kind, domain, key), out var entry))
             {
                 entry = new Entry(entityId, displayName);
-                _entries[(kind, key)] = entry;
+                _entries[(kind, domain, key)] = entry;
             }
 
             entry.Weight += weight;
             entry.MediaIds.Add(mediaId);
         }
 
-        public List<TasteAffinity> Build(int minPersonItems) =>
+        public List<TasteAffinity> Build() =>
             _entries
-                .Where(e => e.Key.Kind != TasteAffinityKind.Person || e.Value.MediaIds.Count >= minPersonItems)
+                .Where(e => e.Value.MediaIds.Count >= MinItems(e.Key.Kind))
                 .Where(e => e.Value.Weight != 0)
                 .Select(e => new TasteAffinity(
                     e.Key.Kind,
@@ -350,8 +419,10 @@ public sealed class TasteProfileService(IApplicationDbContext context, IBoundedM
                     e.Key.Key,
                     e.Value.DisplayName,
                     e.Value.Weight,
-                    e.Value.MediaIds.Count))
-                .OrderBy(a => a.Kind)
+                    e.Value.MediaIds.Count,
+                    e.Key.Domain))
+                .OrderBy(a => a.Domain)
+                .ThenBy(a => a.Kind)
                 .ThenByDescending(a => a.Weight)
                 .ToList();
 

@@ -9,6 +9,7 @@ using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Entities.Playlists;
 using K7.Server.Domain.Entities.Users;
 using K7.Server.Domain.Enums;
+using K7.Shared.Dtos;
 using K7.Shared.Dtos.Federation.Social;
 using K7.Shared.Navigation;
 using Microsoft.EntityFrameworkCore;
@@ -43,7 +44,8 @@ public class SocialUserProfileReader(
     IFederatedMediaResolver mediaResolver,
     IFederationSocialConsumerService consumerService,
     IIdentityService identityService,
-    MediaAccessFilter mediaAccessFilter)
+    MediaAccessFilter mediaAccessFilter,
+    ITasteProfileService tasteProfileService)
     : ISocialUserProfileReader
 {
     private const int RecentLimit = 20;
@@ -72,6 +74,7 @@ public class SocialUserProfileReader(
 
         var recentReviews = await LoadLocalReviewsAsync(owner.Id, viewerUserId, isSelf, privacy, viewerPrivacy, cancellationToken);
         var recentPlayback = await LoadLocalPlaybackAsync(owner.Id, viewerUserId, isSelf, privacy, viewerPrivacy, cancellationToken);
+        var tasteProfile = await LoadLocalTasteProfileAsync(owner.Id, viewerUserId, isSelf, privacy, viewerPrivacy, cancellationToken);
         var collections = await LoadLocalCollectionsAsync(owner, viewerUserId, isSelf, privacy, viewerPrivacy, cancellationToken);
         var playlists = await LoadLocalPlaylistsAsync(owner, viewerUserId, isSelf, privacy, viewerPrivacy, cancellationToken);
         var dynamicPlaylists = await LoadLocalDynamicPlaylistsAsync(owner, viewerUserId, isSelf, privacy, viewerPrivacy, cancellationToken);
@@ -89,6 +92,7 @@ public class SocialUserProfileReader(
             VisibleSections = visibleSections,
             RecentReviews = recentReviews,
             RecentPlayback = recentPlayback,
+            TasteProfile = tasteProfile,
             Collections = collections,
             Playlists = playlists,
             DynamicPlaylists = dynamicPlaylists
@@ -141,6 +145,7 @@ public class SocialUserProfileReader(
 
         var recentReviews = await LoadFederatedReviewsAsync(peer, viewerUserId, viewerPrivacy, remoteUser, token, assertion, originUserId, cancellationToken);
         var recentPlayback = await LoadFederatedPlaybackAsync(peer, viewerUserId, viewerPrivacy, remoteUser, token, assertion, originUserId, cancellationToken);
+        var tasteProfile = await LoadFederatedTasteProfileAsync(peer, viewerPrivacy, remoteUser, token, assertion, originUserId, cancellationToken);
         var collections = await LoadFederatedCollectionsAsync(peer, viewerUserId, viewerPrivacy, remoteUser, token, assertion, originUserId, cancellationToken);
         var playlists = await LoadFederatedPlaylistsAsync(peer, viewerUserId, viewerPrivacy, remoteUser, token, assertion, originUserId, cancellationToken);
         var dynamicPlaylists = await LoadFederatedDynamicPlaylistsAsync(peer, viewerUserId, viewerPrivacy, remoteUser, token, assertion, originUserId, cancellationToken);
@@ -152,6 +157,7 @@ public class SocialUserProfileReader(
             VisibleSections = visibleSections,
             RecentReviews = recentReviews,
             RecentPlayback = recentPlayback,
+            TasteProfile = tasteProfile,
             Collections = collections,
             Playlists = playlists,
             DynamicPlaylists = dynamicPlaylists
@@ -449,7 +455,7 @@ public class SocialUserProfileReader(
         if (!await visibilityEvaluator.CanViewAsync(viewerUserId, ownerUserId, contentType, shareScope, cancellationToken: cancellationToken))
             return false;
 
-        if (contentType == FederationContentType.PlaybackHistory)
+        if (contentType is FederationContentType.PlaybackHistory or FederationContentType.TasteProfile)
             return true;
 
         return await HasLocalContentAsync(ownerUserId, contentType, cancellationToken);
@@ -530,6 +536,7 @@ public class SocialUserProfileReader(
         {
             Reviews = await IsLocalSectionVisibleAsync(isSelf, viewerUserId, ownerUserId, ownerPrivacy, viewerPrivacy, FederationContentType.Reviews, cancellationToken),
             PlaybackHistory = await IsLocalSectionVisibleAsync(isSelf, viewerUserId, ownerUserId, ownerPrivacy, viewerPrivacy, FederationContentType.PlaybackHistory, cancellationToken),
+            TasteProfile = await IsLocalSectionVisibleAsync(isSelf, viewerUserId, ownerUserId, ownerPrivacy, viewerPrivacy, FederationContentType.TasteProfile, cancellationToken),
             Collections = await IsLocalSectionVisibleAsync(isSelf, viewerUserId, ownerUserId, ownerPrivacy, viewerPrivacy, FederationContentType.Collections, cancellationToken),
             Playlists = await IsLocalSectionVisibleAsync(isSelf, viewerUserId, ownerUserId, ownerPrivacy, viewerPrivacy, FederationContentType.Playlists, cancellationToken),
             DynamicPlaylists = await IsLocalSectionVisibleAsync(isSelf, viewerUserId, ownerUserId, ownerPrivacy, viewerPrivacy, FederationContentType.DynamicPlaylists, cancellationToken)
@@ -571,6 +578,7 @@ public class SocialUserProfileReader(
         {
             Reviews = await IsFederatedSectionVisibleAsync(viewerPrivacy, remoteUser, peerServerId, FederationContentType.Reviews, cancellationToken),
             PlaybackHistory = await IsFederatedSectionVisibleAsync(viewerPrivacy, remoteUser, peerServerId, FederationContentType.PlaybackHistory, cancellationToken),
+            TasteProfile = await IsFederatedSectionVisibleAsync(viewerPrivacy, remoteUser, peerServerId, FederationContentType.TasteProfile, cancellationToken),
             Collections = await IsFederatedSectionVisibleAsync(viewerPrivacy, remoteUser, peerServerId, FederationContentType.Collections, cancellationToken),
             Playlists = await IsFederatedSectionVisibleAsync(viewerPrivacy, remoteUser, peerServerId, FederationContentType.Playlists, cancellationToken),
             DynamicPlaylists = await IsFederatedSectionVisibleAsync(viewerPrivacy, remoteUser, peerServerId, FederationContentType.DynamicPlaylists, cancellationToken)
@@ -727,6 +735,51 @@ public class SocialUserProfileReader(
 
         await EnrichReviewCoverPictureIdsAsync(results, cancellationToken);
         return results;
+    }
+
+    private async Task<TasteProfileDto?> LoadLocalTasteProfileAsync(
+        Guid ownerUserId,
+        Guid viewerUserId,
+        bool isSelf,
+        FederationPrivacySettingsDto privacy,
+        FederationPrivacySettingsDto viewerPrivacy,
+        CancellationToken cancellationToken)
+    {
+        if (!isSelf && !SocialViewVisibilityHelper.CanViewerSeeLocalContent(
+                viewerPrivacy,
+                FederationContentType.TasteProfile,
+                ownerUserId))
+            return null;
+
+        if (!isSelf && (privacy.Share.TasteProfile == VisibilityScope.Nobody
+            || !await visibilityEvaluator.CanViewAsync(viewerUserId, ownerUserId, FederationContentType.TasteProfile, privacy.Share.TasteProfile, cancellationToken: cancellationToken)))
+            return null;
+
+        var profile = await tasteProfileService.GetAsync(ownerUserId, cancellationToken);
+        var dto = profile.ToDto(TasteProfileMappings.ProfilePageMaxPerKind);
+        return dto.Affinities.Count == 0 ? null : dto;
+    }
+
+    private async Task<TasteProfileDto?> LoadFederatedTasteProfileAsync(
+        PeerServer peer,
+        FederationPrivacySettingsDto viewerPrivacy,
+        FederatedUserRef remoteUser,
+        string token,
+        string assertion,
+        Guid originUserId,
+        CancellationToken cancellationToken)
+    {
+        if (!SocialViewVisibilityHelper.CanViewerSeeFederatedContent(
+                viewerPrivacy,
+                FederationContentType.TasteProfile,
+                remoteUser,
+                peer.Id)
+            || !await visibilityEvaluator.IsFederationSocialEnabledAsync(
+                FederationContentType.TasteProfile, outbound: false, peer.Id, cancellationToken))
+            return null;
+
+        var dto = await peerClient.GetRemoteSocialTasteProfileAsync(peer.BaseUrl, token, assertion, originUserId, cancellationToken);
+        return dto is null || dto.Affinities.Count == 0 ? null : dto;
     }
 
     private async Task<IReadOnlyList<SocialUserPlaybackViewDto>> LoadLocalPlaybackAsync(
@@ -1305,5 +1358,6 @@ public class SocialUserProfileReader(
         || view.Collections != VisibilityScope.Nobody
         || view.Playlists != VisibilityScope.Nobody
         || view.DynamicPlaylists != VisibilityScope.Nobody
-        || view.PlaybackHistory != VisibilityScope.Nobody;
+        || view.PlaybackHistory != VisibilityScope.Nobody
+        || view.TasteProfile != VisibilityScope.Nobody;
 }

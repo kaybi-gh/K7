@@ -16,7 +16,8 @@ public partial class SettingsSocialPage : IDisposable
         FederationContentType.Collections,
         FederationContentType.Playlists,
         FederationContentType.DynamicPlaylists,
-        FederationContentType.PlaybackHistory
+        FederationContentType.PlaybackHistory,
+        FederationContentType.TasteProfile
     ];
 
     private bool _loading = true;
@@ -74,6 +75,7 @@ public partial class SettingsSocialPage : IDisposable
         FederationContentType.Collections => L["Collections"],
         FederationContentType.Playlists => L["Playlists"],
         FederationContentType.DynamicPlaylists => L["DynamicPlaylists"],
+        FederationContentType.TasteProfile => L["TasteProfile"],
         _ => L["PlaybackHistory"]
     };
 
@@ -86,6 +88,7 @@ public partial class SettingsSocialPage : IDisposable
             FederationContentType.Collections => side.Collections,
             FederationContentType.Playlists => side.Playlists,
             FederationContentType.DynamicPlaylists => side.DynamicPlaylists,
+            FederationContentType.TasteProfile => side.TasteProfile,
             _ => side.PlaybackHistory
         };
     }
@@ -101,6 +104,7 @@ public partial class SettingsSocialPage : IDisposable
                 case FederationContentType.Playlists: _privacy.Share.Playlists = scope; break;
                 case FederationContentType.DynamicPlaylists: _privacy.Share.DynamicPlaylists = scope; break;
                 case FederationContentType.PlaybackHistory: _privacy.Share.PlaybackHistory = scope; break;
+                case FederationContentType.TasteProfile: _privacy.Share.TasteProfile = scope; break;
             }
         }
         else
@@ -112,6 +116,7 @@ public partial class SettingsSocialPage : IDisposable
                 case FederationContentType.Playlists: _privacy.View.Playlists = scope; break;
                 case FederationContentType.DynamicPlaylists: _privacy.View.DynamicPlaylists = scope; break;
                 case FederationContentType.PlaybackHistory: _privacy.View.PlaybackHistory = scope; break;
+                case FederationContentType.TasteProfile: _privacy.View.TasteProfile = scope; break;
             }
         }
 

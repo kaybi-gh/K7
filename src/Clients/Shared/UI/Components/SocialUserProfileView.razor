@@ -47,6 +47,97 @@ else
         </div>
     </header>
 
+    @if (_tabs.Count > 1)
+    {
+        <div class="social-user-profile__tabs">
+            <K7Tabs TValue="ProfileTab" Tabs="_tabs" Value="_tab" ValueChanged="OnTabChanged" />
+        </div>
+    }
+    else if (_tabs.Count == 0)
+    {
+        <K7EmptyState Icon="@Phosphor.UserCircle" Title="@L["NothingShared"]" />
+    }
+
+    @if (_tab == ProfileTab.Taste && _showTasteSection)
+    {
+        <section class="social-user-profile__section">
+            @if (_tabs.Count == 1)
+            {
+                <h2 class="social-user-profile__section-title">@L["TasteProfile"]</h2>
+            }
+            @if (_tasteDomains.Count > 0)
+            {
+                <div class="social-user-profile__taste">
+                    @if (_isOwnProfile)
+                    {
+                        <div class="social-user-profile__taste-head">
+                            <K7Alert Severity="K7Severity.Info">
+                                @L["TasteProfileOwnHint"]
+                                <a class="social-user-profile__taste-settings focusable" href="/settings/social">@L["TasteProfileShareLink"]</a>
+                            </K7Alert>
+                            <K7Button Variant="text"
+                                      Color="secondary"
+                                      Href="/my-space/stats"
+                                      EndIcon="@Phosphor.ArrowRight"
+                                      Class="social-user-profile__stats-link">
+                                @L["MyStats"]
+                            </K7Button>
+                        </div>
+                    }
+                    @foreach (var domain in _tasteDomains)
+                    {
+                        <section class="taste-domain" @key="domain.Domain">
+                            <header class="taste-domain__header">
+                                <h3 class="taste-domain__title">
+                                    <K7Icon Icon="@GetTasteDomainIcon(domain.Domain)" IconSize="@K7IconSize.Sm" />
+                                    <span>@GetTasteDomainLabel(domain.Domain)</span>
+                                </h3>
+                                <p class="taste-domain__basis text-muted text-sm">@GetTasteDomainBasis(domain.Domain)</p>
+                            </header>
+                            <div class="social-user-profile__taste-grid">
+                                @foreach (var group in domain.Groups)
+                                {
+                                    <section class="taste-card" @key="group.Kind">
+                                        <h4 class="taste-card__title">
+                                            <K7Icon Icon="@GetTasteKindIcon(group.Kind, domain.Domain)" IconSize="@K7IconSize.Sm" />
+                                            <span>@GetTasteKindLabel(group.Kind)</span>
+                                        </h4>
+                                        <ol class="taste-card__list">
+                                            @foreach (var affinity in group.Affinities)
+                                            {
+                                                var href = GetTasteHref(affinity);
+                                                <li class="taste-row @GetTasteWidthClass(affinity)"
+                                                    @key="affinity.DisplayName"
+                                                    title="@string.Format(L[GetTasteItemCountKey(domain.Domain)], affinity.DisplayName, affinity.ItemCount)">
+                                                    @if (href is not null)
+                                                    {
+                                                        <a class="taste-row__name taste-row__name--link focusable" href="@href">@affinity.DisplayName</a>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="taste-row__name">@affinity.DisplayName</span>
+                                                    }
+                                                    <span class="taste-row__count text-muted text-sm">@affinity.ItemCount</span>
+                                                    <span class="taste-row__bar" aria-hidden="true"><span class="taste-row__fill"></span></span>
+                                                </li>
+                                            }
+                                        </ol>
+                                    </section>
+                                }
+                            </div>
+                        </section>
+                    }
+                </div>
+            }
+            else
+            {
+                <K7EmptyState Icon="@Phosphor.Sparkle" Title="@L["TasteProfileEmpty"]" Compact="true" />
+            }
+        </section>
+    }
+
+    @if (_tab == ProfileTab.Reviews)
+    {
     <div class="social-user-profile__feed">
         @if (_recentReviews.Count > 0)
         {
@@ -66,7 +157,10 @@ else
             </div>
         }
     </div>
+    }
 
+    @if (_tab == ProfileTab.Lists)
+    {
     @if (_profile.Collections.Count > 0)
     {
         <section class="social-user-profile__section">
@@ -126,11 +220,17 @@ else
             </div>
         </section>
     }
+    }
 
+    @if (_tab == ProfileTab.Activity)
+    {
     @if (_showPlaybackSection)
     {
         <section class="social-user-profile__section">
-            <h2 class="social-user-profile__section-title">@L["RecentPlayback"]</h2>
+            @if (_tabs.Count == 1)
+            {
+                <h2 class="social-user-profile__section-title">@L["RecentPlayback"]</h2>
+            }
             @if (_recentPlayback.Count > 0)
             {
                 <div class="social-user-profile__playback-table">
@@ -173,5 +273,7 @@ else
             }
         </section>
     }
+    }
+
 }
 </div>

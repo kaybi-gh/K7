@@ -133,5 +133,6 @@ public class SocialUserDirectoryService(
         || view.Collections != VisibilityScope.Nobody
         || view.Playlists != VisibilityScope.Nobody
         || view.DynamicPlaylists != VisibilityScope.Nobody
-        || view.PlaybackHistory != VisibilityScope.Nobody;
+        || view.PlaybackHistory != VisibilityScope.Nobody
+        || view.TasteProfile != VisibilityScope.Nobody;
 }

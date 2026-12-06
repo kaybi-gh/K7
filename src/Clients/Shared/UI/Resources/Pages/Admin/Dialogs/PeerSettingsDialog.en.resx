@@ -38,4 +38,5 @@
   <data name="ContentPlaylists" xml:space="preserve"><value>Playlists</value></data>
   <data name="ContentDynamicPlaylists" xml:space="preserve"><value>Dynamic playlists</value></data>
   <data name="ContentPlaybackHistory" xml:space="preserve"><value>Playback history</value></data>
+  <data name="ContentTasteProfile" xml:space="preserve"><value>Taste profile</value></data>
 </root>

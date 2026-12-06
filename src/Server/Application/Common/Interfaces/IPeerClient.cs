@@ -34,4 +34,7 @@ public interface IPeerClient
     Task<IReadOnlyList<FederatedDynamicPlaylistDto>> GetRemoteSocialDynamicPlaylistsAsync(string baseUrl, string accessToken, string viewerAssertion, Guid originUserId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<FederationPlaybackEntryDto>> GetRemotePlaybackHistoryAsync(string baseUrl, string accessToken, string viewerAssertion, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<FederatedUserPlaybackEntryDto>> GetRemoteSocialPlaybackHistoryAsync(string baseUrl, string accessToken, string viewerAssertion, Guid originUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>Null when the peer refuses, is unreachable or does not know taste profiles yet.</summary>
+    Task<TasteProfileDto?> GetRemoteSocialTasteProfileAsync(string baseUrl, string accessToken, string viewerAssertion, Guid originUserId, CancellationToken cancellationToken = default);
 }

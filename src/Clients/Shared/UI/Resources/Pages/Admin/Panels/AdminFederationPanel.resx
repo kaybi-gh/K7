@@ -91,6 +91,7 @@
   <data name="SocialContentPlaylists" xml:space="preserve"><value>Playlists</value></data>
   <data name="SocialContentDynamicPlaylists" xml:space="preserve"><value>Playlists dynamiques</value></data>
   <data name="SocialContentPlaybackHistory" xml:space="preserve"><value>Historique de lecture</value></data>
+  <data name="SocialContentTasteProfile" xml:space="preserve"><value>Profil de goût</value></data>
   <data name="SaveSocialPolicy" xml:space="preserve"><value>Enregistrer la politique</value></data>
   <data name="SocialPolicySaved" xml:space="preserve"><value>Politique sociale enregistrée</value></data>
   <data name="SocialPolicySaveError" xml:space="preserve"><value>Erreur lors de l'enregistrement de la politique</value></data>
