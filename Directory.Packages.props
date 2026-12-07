@@ -97,8 +97,8 @@
     <PackageVersion Include="OpenIddict.Server.AspNetCore" Version="7.10.0" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
     <PackageVersion Include="Scalar.AspNetCore.Microsoft" Version="3.4.1" />
-    <PackageVersion Include="SkiaSharp" Version="4.158.0" />
-    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.158.0" />
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
     <PackageVersion Include="SourceGear.sqlite3" Version="3.53.4" />
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
     <PackageVersion Include="SQLitePCLRaw.config.e_sqlite3" Version="3.0.5" />
@@ -107,13 +107,13 @@
     <PackageVersion Include="SQLitePCLRaw.provider.e_sqlite3" Version="3.0.5" />
     <PackageVersion Include="Serilog" Version="4.4.1" />
     <PackageVersion Include="SkiaSharp.Extended.UI.Maui" Version="3.0.0" />
-    <PackageVersion Include="SkiaSharp.Skottie" Version="4.158.0" />
+    <PackageVersion Include="SkiaSharp.Skottie" Version="4.159.0" />
     <PackageVersion Include="Serilog.AspNetCore" Version="11.0.0" />
     <PackageVersion Include="SharpDX.Direct3D11" Version="4.2.0" />
     <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
     <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.0" />
     <PackageVersion Include="Spectre.Console" Version="0.57.2" />
-    <PackageVersion Include="Svg.Skia" Version="5.2.4" />
+    <PackageVersion Include="Svg.Skia" Version="5.2.5" />
     <PackageVersion Include="System.CommandLine" Version="2.0.15" />
     <PackageVersion Include="System.Text.Json" Version="11.0.0" />
     <PackageVersion Include="TagLibSharp" Version="2.3.0" />
