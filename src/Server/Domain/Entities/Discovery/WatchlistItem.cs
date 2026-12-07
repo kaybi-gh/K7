@@ -5,7 +5,7 @@ using K7.Server.Domain.Enums;
 namespace K7.Server.Domain.Entities.Discovery;
 
 /// <summary>
-/// A movie or a series a user wants to watch. It is identified at the metadata provider, so it
+/// A movie, a series, an artist or an album a user wants. It is identified at the metadata provider, so it
 /// can be kept before the server has the title.
 /// </summary>
 public class WatchlistItem : BaseAuditableEntity
@@ -13,7 +13,10 @@ public class WatchlistItem : BaseAuditableEntity
     public required Guid UserId { get; set; }
     public User User { get; set; } = null!;
 
-    /// <summary><see cref="MediaType.Movie"/> or <see cref="MediaType.Serie"/>.</summary>
+    /// <summary>
+    /// <see cref="MediaType.Movie"/>, <see cref="MediaType.Serie"/>, <see cref="MediaType.MusicAlbum"/>
+    /// or <see cref="MediaType.MusicArtist"/>.
+    /// </summary>
     public required MediaType MediaType { get; set; }
 
     public required string ProviderName { get; set; }
@@ -23,6 +26,9 @@ public class WatchlistItem : BaseAuditableEntity
     public required string Title { get; set; }
     public int? ReleaseYear { get; set; }
     public string? PosterUrl { get; set; }
+
+    /// <summary>The artist of an album.</summary>
+    public string? Subtitle { get; set; }
 
     public DateTimeOffset AddedAt { get; set; }
 }

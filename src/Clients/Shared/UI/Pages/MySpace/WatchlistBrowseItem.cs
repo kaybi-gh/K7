@@ -11,6 +11,9 @@ public sealed record WatchlistBrowseItem
     public required string ExternalId { get; init; }
     public required string Title { get; init; }
     public int? ReleaseYear { get; init; }
+
+    /// <summary>The artist of an album.</summary>
+    public string? Subtitle { get; init; }
     public string? PosterUrl { get; init; }
     public Guid? CatalogMediaId { get; init; }
     public MediaRequestStatus? RequestStatus { get; init; }
@@ -25,9 +28,10 @@ public sealed record WatchlistBrowseItem
         ExternalId = item.ExternalId,
         Title = item.Title,
         ReleaseYear = item.ReleaseYear,
+        Subtitle = item.Subtitle,
         PosterUrl = item.PosterUrl,
         CatalogMediaId = item.CatalogMediaId,
-        RequestStatus = item.CatalogMediaId is null ? item.RequestStatus : MediaRequestStatus.Available
+        RequestStatus = IsThere(item.MediaType, item.CatalogMediaId) ? MediaRequestStatus.Available : item.RequestStatus
     };
 
     public static WatchlistBrowseItem From(MediaRequestDto request) => new()
@@ -37,9 +41,15 @@ public sealed record WatchlistBrowseItem
         ExternalId = request.ExternalId,
         Title = request.Title,
         ReleaseYear = request.ReleaseYear,
+        Subtitle = request.Subtitle,
         PosterUrl = request.PosterUrl,
         CatalogMediaId = request.CatalogMediaId,
-        RequestStatus = request.CatalogMediaId is null ? request.Status : MediaRequestStatus.Available,
+        RequestStatus = IsThere(request.MediaType, request.CatalogMediaId) ? MediaRequestStatus.Available : request.Status,
         Request = request
     };
+
+    // The server having an artist says nothing of the albums that were asked for: the state
+    // of the request stays the one to show.
+    private static bool IsThere(MediaType mediaType, Guid? catalogMediaId) =>
+        catalogMediaId is not null && mediaType != MediaType.MusicArtist;
 }

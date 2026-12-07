@@ -12,6 +12,7 @@ public partial class AdminDiscoveryPanel
     public const string QuotasSection = "quotas";
     public const string MoviesSection = "movies";
     public const string SeriesSection = "series";
+    public const string MusicSection = "music";
 
     private readonly SettingsFormTracker<DiscoverySettingsDto> _formTracker = new();
     private DiscoverySettingsDto? _settings;
@@ -38,6 +39,7 @@ public partial class AdminDiscoveryPanel
         QuotasSection => QuotasSection,
         MoviesSection => MoviesSection,
         SeriesSection => SeriesSection,
+        MusicSection => MusicSection,
         _ => FeaturesSection
     };
 
@@ -52,6 +54,7 @@ public partial class AdminDiscoveryPanel
         QuotasSection => L["QuotasTitle"],
         MoviesSection => L["MoviesTitle"],
         SeriesSection => L["SeriesTitle"],
+        MusicSection => L["MusicTitle"],
         _ => L["FeaturesTitle"]
     };
 

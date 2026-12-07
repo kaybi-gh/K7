@@ -23,9 +23,16 @@ public partial class K7ServerService
     public async Task<IReadOnlyList<DiscoveryRowDto>> GetDiscoveryRowsAsync(CancellationToken cancellationToken = default) =>
         await HttpClient.GetFromJsonAsync<List<DiscoveryRowDto>>("api/discovery/rows", _serializerOptions, cancellationToken) ?? [];
 
+    public async Task<IReadOnlyList<DiscoveryRowDto>> GetMusicDiscoveryRowsAsync(CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromJsonAsync<List<DiscoveryRowDto>>("api/discovery/music-rows", _serializerOptions, cancellationToken) ?? [];
+
     public async Task<IReadOnlyList<ExternalTitleDto>> SearchExternalTitlesAsync(string query, CancellationToken cancellationToken = default) =>
         await HttpClient.GetFromJsonAsync<List<ExternalTitleDto>>(
             $"api/discovery/search?q={Uri.EscapeDataString(query)}", _serializerOptions, cancellationToken) ?? [];
+
+    public async Task<IReadOnlyList<ExternalTitleDto>> SearchExternalMusicAsync(string query, CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromJsonAsync<List<ExternalTitleDto>>(
+            $"api/discovery/search?music=true&q={Uri.EscapeDataString(query)}", _serializerOptions, cancellationToken) ?? [];
 
     public async Task<ExternalBrowsePageDto> BrowseExternalTitlesAsync(ExternalBrowseRequest request, CancellationToken cancellationToken = default)
     {
@@ -80,17 +87,25 @@ public partial class K7ServerService
     public async Task<MediaRequestResult> CreateMediaRequestAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsync(TitlePath("api/media-requests", mediaType, externalId), content: null, cancellationToken);
-        if (response.StatusCode is HttpStatusCode.UnprocessableEntity or HttpStatusCode.Forbidden)
-            return new MediaRequestResult(null, await ReadProblemDetailAsync(response, cancellationToken));
+        return await ReadMediaRequestResultAsync(response, cancellationToken);
+    }
 
-        response.EnsureSuccessStatusCode();
-        return new MediaRequestResult(
-            await response.Content.ReadFromJsonAsync<MediaRequestDto>(_serializerOptions, cancellationToken), null);
+    public async Task<MediaRequestResult> CreateArtistRequestAsync(string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsJsonAsync(
+            TitlePath("api/media-requests", MediaType.MusicArtist, externalId), options, _serializerOptions, cancellationToken);
+        return await ReadMediaRequestResultAsync(response, cancellationToken);
     }
 
     public async Task DeleteMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.DeleteAsync($"api/media-requests/{requestId}", cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task UnfollowArtistAsync(Guid requestId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.DeleteAsync($"api/media-requests/{requestId}/follow", cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -164,6 +179,16 @@ public partial class K7ServerService
     {
         var response = await HttpClient.DeleteAsync(path, cancellationToken);
         response.EnsureSuccessStatusCode();
+    }
+
+    private async Task<MediaRequestResult> ReadMediaRequestResultAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        if (response.StatusCode is HttpStatusCode.UnprocessableEntity or HttpStatusCode.Forbidden)
+            return new MediaRequestResult(null, await ReadProblemDetailAsync(response, cancellationToken));
+
+        response.EnsureSuccessStatusCode();
+        return new MediaRequestResult(
+            await response.Content.ReadFromJsonAsync<MediaRequestDto>(_serializerOptions, cancellationToken), null);
     }
 
     private static string TitlePath(string prefix, MediaType mediaType, string externalId) =>

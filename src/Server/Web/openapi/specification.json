@@ -7253,6 +7253,22 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MediaRequestOptions"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK"
@@ -7279,6 +7295,30 @@
           "MediaRequests"
         ],
         "operationId": "DeleteMediaRequestEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/media-requests/{id}/follow": {
+      "delete": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "UnfollowArtistEndpoint",
         "parameters": [
           {
             "name": "id",
@@ -10744,6 +10784,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "music",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -10857,6 +10904,19 @@
           "Discovery"
         ],
         "operationId": "GetDiscoveryRowsEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/discovery/music-rows": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "GetMusicDiscoveryRowsEndpoint",
         "responses": {
           "200": {
             "description": "OK"
@@ -14145,6 +14205,9 @@
           },
           "apiKey": {
             "type": "string"
+          },
+          "kind": {
+            "type": "string"
           }
         }
       },
@@ -16827,6 +16890,22 @@
             ],
             "format": "int32"
           },
+          "musicQuotaLimit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "musicQuotaDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
           "services": {
             "type": "array",
             "items": {
@@ -16837,6 +16916,9 @@
             "$ref": "#/components/schemas/MediaServiceRouteDto"
           },
           "serieRoute": {
+            "$ref": "#/components/schemas/MediaServiceRouteDto"
+          },
+          "musicRoute": {
             "$ref": "#/components/schemas/MediaServiceRouteDto"
           },
           "catalogCacheHours": {
@@ -16881,6 +16963,30 @@
             "format": "int32"
           },
           "serieRequests": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "albumRequests": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "artistRequests": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "followedArtists": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -22228,6 +22334,23 @@
       "MediaProvenance": {
         "type": "integer"
       },
+      "MediaRequestOptions": {
+        "type": "object",
+        "properties": {
+          "releaseKinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "followNewReleases": {
+            "type": "boolean"
+          },
+          "skipBackCatalog": {
+            "type": "boolean"
+          }
+        }
+      },
       "MediaRequestStatus": {
         "type": "integer"
       },
@@ -22302,6 +22425,14 @@
           },
           "rootFolderPath": {
             "type": "string"
+          },
+          "metadataProfileId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

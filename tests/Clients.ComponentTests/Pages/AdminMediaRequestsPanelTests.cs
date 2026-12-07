@@ -576,6 +576,35 @@ public class AdminMediaRequestsPanelTests
     }
 
     [Test]
+    public void Sheet_ShouldSayAnArtistIsFollowed_AndStopTheFollow()
+    {
+        var request = Request(MediaRequestStatus.Available, "Daft Punk", mediaType: MediaType.MusicArtist) with
+        {
+            FollowNewReleases = true,
+            SkipBackCatalog = true
+        };
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+        var cut = RenderOpen(ctx, Key(request));
+        cut.Find("[data-testid='media-request-follow']").TextContent.Should().Contain("FollowUpcomingOnly");
+
+        cut.Find(".media-request-unfollow").Click();
+
+        _discovery.Received(1).UnfollowArtistAsync(request.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Sheet_ShouldNotOfferToStopAFollow_ThatWasNotAcceptedYet()
+    {
+        var request = Request(MediaRequestStatus.Pending, "Daft Punk", mediaType: MediaType.MusicArtist) with { FollowNewReleases = true };
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+
+        var cut = RenderOpen(ctx, Key(request));
+
+        cut.Find("[data-testid='media-request-follow']").TextContent.Should().Contain("FollowOn");
+        cut.FindAll(".media-request-unfollow").Should().BeEmpty();
+    }
+
+    [Test]
     public void Refresh_ShouldReadTheListAgain_WhenTheButtonIsClicked()
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto());

@@ -16,4 +16,7 @@
   <data name="NotSelected" xml:space="preserve"><value>Non choisi</value></data>
   <data name="ProfileById" xml:space="preserve"><value>Profil n. {0}</value></data>
   <data name="Incomplete" xml:space="preserve"><value>Choisissez un profil de qualité et un dossier racine pour pouvoir enregistrer.</value></data>
+  <data name="MetadataProfile" xml:space="preserve"><value>Profil de métadonnées</value></data>
+  <data name="MetadataProfileHint" xml:space="preserve"><value>Utilisé quand le service découvre un artiste. K7 choisit lui-même les albums à récupérer.</value></data>
+  <data name="IncompleteMusic" xml:space="preserve"><value>Choisissez un profil de qualité, un profil de métadonnées et un dossier racine pour pouvoir enregistrer.</value></data>
 </root>

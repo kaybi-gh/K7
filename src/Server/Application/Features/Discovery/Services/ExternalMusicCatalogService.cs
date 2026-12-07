@@ -1,0 +1,245 @@
+using System.Collections.Concurrent;
+using K7.Server.Application.Common.Extensions;
+using K7.Server.Application.Common.Interfaces;
+using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Discovery;
+using Microsoft.Extensions.Logging;
+
+namespace K7.Server.Application.Features.Discovery.Services;
+
+/// <summary>
+/// Reads artists and albums at the music provider for every feature that shows music outside
+/// the catalog. Its sources are slow, so every answer is kept: a list as long as the
+/// administrator chose, an artist or an album a day at least. An answer that got old is
+/// still given while a new one is read behind, so a page waits only the first time. A read
+/// goes on when the caller left, and two callers asking the same thing share one read.
+/// </summary>
+public sealed class ExternalMusicCatalogService(
+    IExternalMusicCatalogProvider provider,
+    IDiscoverySettingsService discoverySettings,
+    IBoundedMemoryCache cache,
+    TimeProvider timeProvider,
+    ILogger<ExternalMusicCatalogService> logger)
+{
+    /// <summary>How far back the new releases go.</summary>
+    public const int FreshReleaseDays = 30;
+
+    private static readonly TimeSpan _minDetailsCacheDuration = TimeSpan.FromHours(24);
+    private static readonly TimeSpan _searchCacheDuration = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan _failureCacheDuration = TimeSpan.FromSeconds(30);
+
+    // How long an answer that got old is still given while a new one is read.
+    private static readonly TimeSpan _staleDuration = TimeSpan.FromDays(7);
+
+    // The reads under way, by what they read. One process has one cache, so one set of reads.
+    private static readonly ConcurrentDictionary<(IBoundedMemoryCache Cache, string Key), Lazy<Task>> _reads = new();
+
+    private Task<TimeSpan>? _listDuration;
+
+    public string ProviderName => provider.ProviderName;
+
+    public static bool IsMusic(MediaType mediaType) => mediaType is MediaType.MusicArtist or MediaType.MusicAlbum;
+
+    /// <summary>Null when the provider does not know the title, and also when it could not be asked.</summary>
+    public async Task<ExternalTitleDetails?> GetDetailsAsync(
+        MediaType mediaType, string externalId, CancellationToken cancellationToken = default) =>
+        (await ReadDetailsAsync(mediaType, externalId, cancellationToken))?.Value?.Details;
+
+    /// <summary>
+    /// True when the provider could not be asked about this title a moment ago: "not known"
+    /// is then not what <see cref="GetDetailsAsync"/> meant by null.
+    /// </summary>
+    public bool CouldNotRead(MediaType mediaType, string externalId) =>
+        cache.TryGetValue(DetailsCacheKey(mediaType, externalId), out var cached) && cached is Entry<DetailsEntry> { Failed: true };
+
+    public Task<IReadOnlyList<ExternalTitle>> SearchAsync(string query, CancellationToken cancellationToken = default) =>
+        GetListAsync(
+            $"search|{query.Trim().ToLowerInvariant()}",
+            () => Task.FromResult(_searchCacheDuration),
+            token => provider.SearchAsync(query.Trim(), token),
+            cancellationToken);
+
+    /// <summary>
+    /// Everything an artist released, latest first. With <paramref name="fresh"/> the provider
+    /// is asked again, which is what the check for new releases needs.
+    /// </summary>
+    public async Task<IReadOnlyList<ExternalTitle>> GetArtistReleasesAsync(
+        string artistExternalId, bool fresh = false, CancellationToken cancellationToken = default)
+    {
+        if (!IsIdentifier(artistExternalId))
+            return [];
+
+        var key = $"artist-releases|{artistExternalId}";
+        if (fresh)
+            cache.Remove(ListCacheKey(key));
+
+        return await GetListAsync(
+            key, GetDetailsDurationAsync, token => provider.GetArtistReleasesAsync(artistExternalId, token), cancellationToken);
+    }
+
+    /// <summary>
+    /// Same, read again and thrown when the provider fails: a caller that acts on the list
+    /// must not take a failure for an artist that released nothing.
+    /// </summary>
+    public async Task<IReadOnlyList<ExternalTitle>> ReadArtistReleasesAsync(
+        string artistExternalId, CancellationToken cancellationToken = default)
+    {
+        var releases = await provider.GetArtistReleasesAsync(artistExternalId, cancellationToken);
+        Store(ListCacheKey($"artist-releases|{artistExternalId}"), releases, await GetDetailsDurationAsync());
+        return releases;
+    }
+
+    public Task<IReadOnlyList<ExternalTitle>> GetTrendingArtistsAsync(CancellationToken cancellationToken = default) =>
+        GetListAsync("trending-artists", GetListDurationAsync, provider.GetTrendingArtistsAsync, cancellationToken);
+
+    public Task<IReadOnlyList<ExternalTitle>> GetTrendingAlbumsAsync(CancellationToken cancellationToken = default) =>
+        GetListAsync("trending-albums", GetListDurationAsync, provider.GetTrendingAlbumsAsync, cancellationToken);
+
+    /// <summary>The artists listened to the most over a month, the most listened first, without their picture.</summary>
+    public Task<IReadOnlyList<ExternalTitle>> GetPopularArtistsAsync(CancellationToken cancellationToken = default) =>
+        GetListAsync("popular-artists", GetListDurationAsync, provider.GetPopularArtistsAsync, cancellationToken);
+
+    /// <summary>Everything that came out lately, latest first, whoever made it.</summary>
+    public Task<IReadOnlyList<ExternalTitle>> GetFreshReleasesAsync(CancellationToken cancellationToken = default) =>
+        GetListAsync(
+            "fresh-releases", GetListDurationAsync, token => provider.GetFreshReleasesAsync(FreshReleaseDays, token), cancellationToken);
+
+    /// <summary>
+    /// Reads the lists that are the same for everybody, all at once, so that they are there
+    /// when somebody opens the page. A list that is still fresh is not read again.
+    /// </summary>
+    public Task WarmAsync(CancellationToken cancellationToken = default) =>
+        Task.WhenAll(
+            GetTrendingArtistsAsync(cancellationToken),
+            GetTrendingAlbumsAsync(cancellationToken),
+            GetPopularArtistsAsync(cancellationToken),
+            GetFreshReleasesAsync(cancellationToken));
+
+    public async Task<IReadOnlyList<ExternalTitle>> GetSimilarArtistsAsync(
+        string artistExternalId, CancellationToken cancellationToken = default) =>
+        !IsIdentifier(artistExternalId)
+            ? []
+            : await GetListAsync(
+                $"similar-artists|{artistExternalId}",
+                GetDetailsDurationAsync,
+                token => provider.GetSimilarArtistsAsync(artistExternalId, token),
+                cancellationToken);
+
+    /// <summary>The provider names everything by a GUID: anything else is not asked.</summary>
+    public static bool IsIdentifier(string? externalId) => Guid.TryParseExact(externalId, "D", out _);
+
+    private string ListCacheKey(string key) => $"external-music-list|{provider.ProviderName}|{key}";
+
+    private string DetailsCacheKey(MediaType mediaType, string externalId) =>
+        $"external-music|{provider.ProviderName}|{mediaType}|{externalId}";
+
+    private async Task<Entry<DetailsEntry>?> ReadDetailsAsync(
+        MediaType mediaType, string externalId, CancellationToken cancellationToken)
+    {
+        if (!IsMusic(mediaType) || !IsIdentifier(externalId))
+            return null;
+
+        return await GetAsync(
+            DetailsCacheKey(mediaType, externalId),
+            $"{mediaType} {externalId}",
+            GetDetailsDurationAsync,
+            async token => new DetailsEntry(await provider.GetDetailsAsync(mediaType, externalId, token)),
+            new DetailsEntry(null),
+            cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<ExternalTitle>> GetListAsync(
+        string key,
+        Func<Task<TimeSpan>> duration,
+        Func<CancellationToken, Task<IReadOnlyList<ExternalTitle>>> read,
+        CancellationToken cancellationToken) =>
+        (await GetAsync(ListCacheKey(key), key, duration, read, [], cancellationToken)).Value;
+
+    private async Task<Entry<T>> GetAsync<T>(
+        string cacheKey,
+        string what,
+        Func<Task<TimeSpan>> duration,
+        Func<CancellationToken, Task<T>> read,
+        T empty,
+        CancellationToken cancellationToken)
+    {
+        if (cache.TryGetValue(cacheKey, out var cached) && cached is Entry<T> entry)
+        {
+            if (entry.FreshUntil > timeProvider.GetUtcNow())
+                return entry;
+
+            // Old, but there: it is given now, and the next caller gets the new one. A failure
+            // is not an answer worth giving again: that one is read anew and waited for.
+            if (!entry.Failed)
+            {
+                _ = ReadOnceAsync(cacheKey, what, await duration(), read, entry, empty);
+                return entry;
+            }
+        }
+
+        return await ReadOnceAsync(cacheKey, what, await duration(), read, null, empty).WaitAsync(cancellationToken);
+    }
+
+    // The read does not stop when its caller leaves the page: what it brings serves the next
+    // one, and a slow source would otherwise never get to answer.
+    private Task<Entry<T>> ReadOnceAsync<T>(
+        string cacheKey,
+        string what,
+        TimeSpan duration,
+        Func<CancellationToken, Task<T>> read,
+        Entry<T>? old,
+        T empty)
+    {
+        var gate = (cache, cacheKey);
+        var reading = _reads.GetOrAdd(gate, _ => new Lazy<Task>(() => Task.Run(async () =>
+        {
+            try
+            {
+                return Store(cacheKey, await read(CancellationToken.None), duration);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Music {What} could not be read at {Provider}", what, provider.ProviderName);
+
+                // What was known stays, and the provider is asked again in a moment.
+                var kept = new Entry<T>(
+                    old is null ? empty : old.Value, timeProvider.GetUtcNow() + _failureCacheDuration, Failed: old is null);
+                cache.SetWithSize(cacheKey, kept, old is null ? _failureCacheDuration : _staleDuration);
+                return kept;
+            }
+            finally
+            {
+                _reads.TryRemove(gate, out Lazy<Task>? _);
+            }
+        })));
+
+        return (Task<Entry<T>>)reading.Value;
+    }
+
+    private Entry<T> Store<T>(string cacheKey, T value, TimeSpan duration)
+    {
+        var entry = new Entry<T>(value, timeProvider.GetUtcNow() + duration, Failed: false);
+        cache.SetWithSize(cacheKey, entry, duration + _staleDuration);
+        return entry;
+    }
+
+    // Read once for the whole request: several lists are asked at the same time, and the
+    // settings come from a store that takes one caller at a time.
+    private Task<TimeSpan> GetListDurationAsync() => _listDuration ??= ReadListDurationAsync();
+
+    private async Task<TimeSpan> ReadListDurationAsync()
+    {
+        var settings = await discoverySettings.GetAsync(CancellationToken.None);
+        return TimeSpan.FromHours(DiscoveryCacheRules.Normalize(settings.CatalogCacheHours));
+    }
+
+    private async Task<TimeSpan> GetDetailsDurationAsync()
+    {
+        var duration = await GetListDurationAsync();
+        return duration > _minDetailsCacheDuration ? duration : _minDetailsCacheDuration;
+    }
+
+    private sealed record DetailsEntry(ExternalTitleDetails? Details);
+
+    private sealed record Entry<T>(T Value, DateTimeOffset FreshUntil, bool Failed);
+}

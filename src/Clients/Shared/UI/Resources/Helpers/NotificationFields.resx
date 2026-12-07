@@ -96,4 +96,5 @@
   <data name="ParamProviderName" xml:space="preserve"><value>Fournisseur de metadonnees</value></data>
   <data name="ParamExternalId" xml:space="preserve"><value>Identifiant chez le fournisseur</value></data>
   <data name="ParamRequestId" xml:space="preserve"><value>Id de la demande</value></data>
+  <data name="ParamFromFollow" xml:space="preserve"><value>Issue d'un suivi d'artiste</value></data>
 </root>

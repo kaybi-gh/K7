@@ -12,11 +12,16 @@ public class MediaRequestConfiguration : IEntityTypeConfiguration<MediaRequest>
         builder.Property(r => r.ExternalId).HasMaxLength(64).IsRequired();
         builder.Property(r => r.Title).HasMaxLength(500).IsRequired();
         builder.Property(r => r.PosterUrl).HasMaxLength(1000);
+        builder.Property(r => r.Subtitle).HasMaxLength(500);
+        builder.Property(r => r.ReleaseKind).HasMaxLength(20);
+        builder.Property(r => r.ArtistExternalId).HasMaxLength(64);
+        builder.Property(r => r.ReleaseKinds).HasMaxLength(50);
         builder.Property(r => r.DeclineReason).HasMaxLength(1000);
         builder.Property(r => r.FailureReason).HasMaxLength(1000);
         builder.Property(r => r.FulfillerName).HasMaxLength(50);
         builder.Property(r => r.FulfillerReference).HasMaxLength(100);
         builder.Ignore(r => r.IsOpen);
+        builder.Ignore(r => r.IsFollowing);
 
         builder.HasIndex(r => new { r.ProviderName, r.ExternalId, r.MediaType })
             .HasDatabaseName("IX_MediaRequests_Title");
@@ -26,6 +31,15 @@ public class MediaRequestConfiguration : IEntityTypeConfiguration<MediaRequest>
 
         builder.HasIndex(r => r.Status)
             .HasDatabaseName("IX_MediaRequests_Status");
+
+        builder.HasIndex(r => r.ParentRequestId)
+            .HasDatabaseName("IX_MediaRequests_ParentRequestId");
+
+        // The albums of an artist request go with it.
+        builder.HasOne(r => r.ParentRequest)
+            .WithMany(r => r.ChildRequests)
+            .HasForeignKey(r => r.ParentRequestId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasOne(r => r.User)
             .WithMany()

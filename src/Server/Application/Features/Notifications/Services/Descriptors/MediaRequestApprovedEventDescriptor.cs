@@ -16,6 +16,8 @@ public class MediaRequestApprovedEventDescriptor : INotificationEventDescriptor
         NotificationParams.RequestMediaTitle,
         NotificationParams.RequestMediaYear,
         NotificationParams.RequestMediaType,
+        NotificationParams.RequestArtistName,
+        NotificationParams.RequestFromFollow,
         NotificationParams.RequestUserName,
         NotificationParams.RequestFulfillerName,
         NotificationParams.RequestProviderName,

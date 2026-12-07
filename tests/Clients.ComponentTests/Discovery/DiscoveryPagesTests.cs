@@ -153,7 +153,7 @@ public class DiscoveryPagesTests
     {
         using var ctx = CreateContext();
         var cut = ctx.Render<DiscoverPage>();
-        cut.WaitForAssertion(() => cut.FindAll(".discover-page__actions [role=radio]").Should().HaveCount(3));
+        cut.WaitForAssertion(() => cut.FindAll(".discover-page__actions [role=radio]").Should().HaveCount(4));
 
         cut.FindAll(".discover-page__actions [role=radio]").Single(tab => tab.TextContent.Trim() == "TabSeries").Click();
 
@@ -576,6 +576,31 @@ public class DiscoveryPagesTests
 
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("SelectedCount(0)"));
         cut.FindAll("button").First(b => b.TextContent.Trim() == "RemoveSelected").HasAttribute("disabled").Should().BeTrue();
+    }
+
+    [Test]
+    public void Watchlist_ShouldStopFollowingAnArtist()
+    {
+        var followed = DiscoveryTestSetup.Request("a1", "Daft Punk", MediaRequestStatus.Available) with
+        {
+            MediaType = MediaType.MusicArtist,
+            FollowNewReleases = true
+        };
+        _service.GetMyMediaRequestsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<MediaRequestDto>)
+        [
+            followed,
+            DiscoveryTestSetup.Request("3", "Flow", MediaRequestStatus.Approved)
+        ]);
+        using var ctx = CreateContext();
+        var cut = ctx.Render<MySpaceWatchlistPage>();
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("EmptyTitle"));
+        ShowRequests(cut);
+        cut.WaitForAssertion(() => Cards(cut).Should().Equal("Daft Punk", "Flow"));
+
+        cut.MenuItems(cardIndex: 1).Should().NotContain("Unfollow");
+        cut.ClickMenuItem("Unfollow");
+
+        cut.WaitForAssertion(() => _service.Received(1).UnfollowArtistAsync(followed.Id, Arg.Any<CancellationToken>()));
     }
 
     [Test]

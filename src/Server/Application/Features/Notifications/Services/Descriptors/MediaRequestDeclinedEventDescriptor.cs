@@ -16,6 +16,8 @@ public class MediaRequestDeclinedEventDescriptor : INotificationEventDescriptor
         NotificationParams.RequestMediaTitle,
         NotificationParams.RequestMediaYear,
         NotificationParams.RequestMediaType,
+        NotificationParams.RequestArtistName,
+        NotificationParams.RequestFromFollow,
         NotificationParams.RequestUserName,
         NotificationParams.RequestReason,
         NotificationParams.RequestProviderName,

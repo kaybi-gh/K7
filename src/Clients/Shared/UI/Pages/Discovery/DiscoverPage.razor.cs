@@ -17,6 +17,7 @@ public partial class DiscoverPage : IDisposable
 
     private readonly CancellationTokenSource _disposal = new();
     private IReadOnlyList<DiscoveryRowDto> _rows = [];
+    private IReadOnlyList<DiscoveryRowDto> _musicRows = [];
     private IReadOnlyList<DiscoveryRowDto> _visibleRows = [];
     private IReadOnlyList<ExternalTitleDto> _searchResults = [];
     private IReadOnlyList<ExternalTitleDto> _visibleResults = [];
@@ -26,6 +27,7 @@ public partial class DiscoverPage : IDisposable
     private bool _enabled;
     private bool _watchlistEnabled;
     private bool _searchLoading;
+    private bool _musicRowsLoading;
     private int _searchVersion;
 
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
@@ -34,8 +36,12 @@ public partial class DiscoverPage : IDisposable
     [
         new(null, L["TabAll"]),
         new(MediaType.Movie, L["TabMovies"]),
-        new(MediaType.Serie, L["TabSeries"])
+        new(MediaType.Serie, L["TabSeries"]),
+        new(MediaType.MusicAlbum, L["TabMusic"])
     ];
+
+    // The selector has one entry for music: it stands for the artists and for their albums.
+    private bool MusicOnly => _mediaFilter == MediaType.MusicAlbum;
 
     private bool IsSearching => (_query?.Trim().Length ?? 0) >= MinQueryLength;
 
@@ -62,12 +68,43 @@ public partial class DiscoverPage : IDisposable
         ApplyMediaFilter();
         _isLoading = false;
         PerfTrace.Mark("Discover", "ready");
+
+        // The sources of music are slower: the page shows without them and adds them when they answer.
+        if (_enabled)
+        {
+            _musicRowsLoading = true;
+            LoadMusicRowsAsync().FireAndForget();
+        }
     }
 
     public void Dispose()
     {
         _disposal.Cancel();
         _disposal.Dispose();
+    }
+
+    private async Task LoadMusicRowsAsync()
+    {
+        IReadOnlyList<DiscoveryRowDto> rows = [];
+        try
+        {
+            rows = await DiscoveryService.GetMusicDiscoveryRowsAsync(_disposal.Token) ?? [];
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (HttpRequestException)
+        {
+        }
+
+        if (_disposal.IsCancellationRequested)
+            return;
+
+        _musicRows = rows;
+        _musicRowsLoading = false;
+        ApplyMediaFilter();
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task OnQueryDebouncedAsync(string? value)
@@ -85,50 +122,88 @@ public partial class DiscoverPage : IDisposable
         _searchLoading = true;
         StateHasChanged();
 
-        IReadOnlyList<ExternalTitleDto> results = [];
+        // Movies and series come from one source, music from another: each is asked only when
+        // the selector shows it, and one failing does not hide the other.
+        var text = value!.Trim();
         try
         {
-            results = await DiscoveryService.SearchExternalTitlesAsync(value!.Trim(), _disposal.Token);
+            var videos = MusicOnly
+                ? Task.FromResult<IReadOnlyList<ExternalTitleDto>>([])
+                : SearchSafelyAsync(() => DiscoveryService.SearchExternalTitlesAsync(text, _disposal.Token));
+            var music = _mediaFilter is null || MusicOnly
+                ? SearchSafelyAsync(() => DiscoveryService.SearchExternalMusicAsync(text, _disposal.Token))
+                : Task.FromResult<IReadOnlyList<ExternalTitleDto>>([]);
+
+            // The first source to answer shows its titles without waiting for the other.
+            var first = await Task.WhenAny(videos, music);
+            if (version != _searchVersion)
+                return;
+
+            if (first == videos && !music.IsCompleted && (await videos).Count > 0)
+            {
+                _searchResults = await videos;
+                _searchLoading = false;
+                ApplyMediaFilter();
+                StateHasChanged();
+            }
+
+            var results = (IReadOnlyList<ExternalTitleDto>)[.. await videos, .. await music];
+
+            // A slower answer to an older query must not replace a newer one.
+            if (version != _searchVersion)
+                return;
+
+            _searchResults = results;
+            _searchLoading = false;
+            ApplyMediaFilter();
         }
         catch (OperationCanceledException)
         {
-            return;
+        }
+    }
+
+    private static async Task<IReadOnlyList<ExternalTitleDto>> SearchSafelyAsync(Func<Task<IReadOnlyList<ExternalTitleDto>>> search)
+    {
+        try
+        {
+            return await search();
         }
         catch (HttpRequestException)
         {
+            return [];
         }
-
-        // A slower answer to an older query must not replace a newer one.
-        if (version != _searchVersion)
-            return;
-
-        _searchResults = results;
-        _searchLoading = false;
-        ApplyMediaFilter();
     }
 
-    private void OnMediaFilterChanged(MediaType? mediaType)
+    private async Task OnMediaFilterChangedAsync(MediaType? mediaType)
     {
         _mediaFilter = mediaType;
         ApplyMediaFilter();
+
+        // What was searched depends on the selector: the search runs again for the new one.
+        if (IsSearching)
+            await OnQueryDebouncedAsync(_query);
     }
 
     // The tabs narrow what the server sent: rows keep their reason and lose the other kind.
     private void ApplyMediaFilter()
     {
-        if (_mediaFilter is not { } mediaType)
+        IReadOnlyList<DiscoveryRowDto> rows = [.. _rows, .. _musicRows];
+        if (_mediaFilter is null)
         {
-            _visibleRows = _rows;
+            _visibleRows = rows;
             _visibleResults = _searchResults;
             return;
         }
 
-        _visibleRows = _rows
-            .Select(row => row with { Items = row.Items.Where(title => title.MediaType == mediaType).ToList() })
+        _visibleRows = rows
+            .Select(row => row with { Items = row.Items.Where(IsShown).ToList() })
             .Where(row => row.Items.Count >= MinFilteredRowSize)
             .ToList();
-        _visibleResults = _searchResults.Where(title => title.MediaType == mediaType).ToList();
+        _visibleResults = _searchResults.Where(IsShown).ToList();
     }
+
+    private bool IsShown(ExternalTitleDto title) =>
+        MusicOnly ? ExternalTitleRoutes.IsMusic(title.MediaType) : title.MediaType == _mediaFilter;
 
     // The tab of the page carries over: browsing from the series tab opens the series.
     private string BrowseHref(
@@ -138,7 +213,7 @@ public partial class DiscoverPage : IDisposable
         string? genreName = null) =>
         DiscoverBrowseRoutes.Href(new DiscoverBrowseQuery
         {
-            MediaType = mediaType ?? _mediaFilter ?? MediaType.Movie,
+            MediaType = mediaType ?? (MusicOnly ? null : _mediaFilter) ?? MediaType.Movie,
             Period = period,
             Sort = sort,
             GenreName = genreName
@@ -161,6 +236,12 @@ public partial class DiscoverPage : IDisposable
         DiscoveryRowKinds.BecauseYouLike => string.Format(L["RowBecauseYouLike"], row.Subject),
         DiscoveryRowKinds.Trakt => L["RowTrakt"],
         DiscoveryRowKinds.Upcoming => L["RowUpcoming"],
+        DiscoveryRowKinds.MusicFromYourArtists => L["RowMusicFromYourArtists"],
+        DiscoveryRowKinds.MusicSimilarArtists => string.Format(L["RowMusicSimilarArtists"], row.Subject),
+        DiscoveryRowKinds.MusicGaps => L["RowMusicGaps"],
+        DiscoveryRowKinds.MusicNewReleases => L["RowMusicNewReleases"],
+        DiscoveryRowKinds.MusicTrendingAlbums => L["RowMusicTrendingAlbums"],
+        DiscoveryRowKinds.MusicTrendingArtists => L["RowMusicTrendingArtists"],
         _ => L["RowTrending"]
     };
 

@@ -6,15 +6,15 @@ using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Features.MediaRequests.Services.Arr;
 
-/// <summary>What Radarr and Sonarr have in common: the settings and how a download queue reads.</summary>
+/// <summary>What Radarr, Sonarr and Lidarr have in common: the settings and how a download queue reads.</summary>
 public abstract class ArrFulfillerBase(ArrApiClient api) : IMediaServiceDriver
 {
     protected ArrApiClient Api { get; } = api;
 
     public abstract string Kind { get; }
 
-    /// <summary>Both need an address and a key, and a quality profile and a root folder to add a title.</summary>
-    public bool IsReady(MediaServiceDto service, MediaServiceRouteDto route) =>
+    /// <summary>All need an address and a key, and a quality profile and a root folder to add a title.</summary>
+    public virtual bool IsReady(MediaServiceDto service, MediaServiceRouteDto route) =>
         !string.IsNullOrWhiteSpace(service.BaseUrl)
         && !string.IsNullOrWhiteSpace(service.ApiKey)
         && route.QualityProfileId > 0
@@ -26,7 +26,8 @@ public abstract class ArrFulfillerBase(ArrApiClient api) : IMediaServiceDriver
     public abstract Task<FulfillmentProgress?> GetProgressAsync(
         MediaServiceDto service, string reference, CancellationToken cancellationToken = default);
 
-    protected static ArrConnection Connect(MediaServiceDto service) => new(service.BaseUrl, service.ApiKey);
+    protected ArrConnection Connect(MediaServiceDto service) =>
+        new(service.BaseUrl, service.ApiKey, ArrConnection.ApiVersionOf(Kind));
 
     /// <summary>
     /// Reads the downloads of one title. Several can run at once (the episodes of a season):

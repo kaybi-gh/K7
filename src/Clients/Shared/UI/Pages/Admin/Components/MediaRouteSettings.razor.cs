@@ -8,7 +8,7 @@ namespace K7.Clients.Shared.UI.Pages.Admin.Components;
 
 /// <summary>
 /// Which media service receives the approved requests of one kind of title, with the quality
-/// profile and the root folder they are sent with. The services are set up once on their own
+/// profile and the root folder they are sent with, and the metadata profile for a service that has some. The services are set up once on their own
 /// page; only the ones that can fetch this kind of title are offered. The two lists are read
 /// from the chosen service as soon as it is chosen.
 /// </summary>
@@ -30,7 +30,14 @@ public partial class MediaRouteSettings
 
     private static string ServicesHref => AdminMediaServicesPanel.BasePath;
 
-    private string TestId => MediaType == MediaType.Serie ? "serie" : "movie";
+    private string TestId => MediaType switch
+    {
+        MediaType.Serie => "serie",
+        MediaType.MusicAlbum or MediaType.MusicArtist => "music",
+        _ => "movie"
+    };
+
+    private bool NeedsMetadataProfile => MediaServiceKinds.NeedsMetadataProfile(Selected?.Kind);
 
     private List<MediaServiceDto> Candidates =>
         [.. Services.Where(service => MediaServiceKinds.Supports(service.Kind, MediaType))];
@@ -39,7 +46,10 @@ public partial class MediaRouteSettings
         string.IsNullOrEmpty(Value.ServiceId) ? null : Candidates.FirstOrDefault(service => service.Id == Value.ServiceId);
 
     /// <summary>The server refuses a route that names a service without a profile and a folder.</summary>
-    private bool IsComplete => Value.QualityProfileId > 0 && !string.IsNullOrEmpty(Value.RootFolderPath);
+    private bool IsComplete =>
+        Value.QualityProfileId > 0
+        && !string.IsNullOrEmpty(Value.RootFolderPath)
+        && (!NeedsMetadataProfile || Value.MetadataProfileId > 0);
 
     /// <summary>
     /// Profiles the service listed. Until they are read only the saved one is known, by its id:
@@ -60,6 +70,27 @@ public partial class MediaRouteSettings
                 {
                     Id = Value.QualityProfileId,
                     Name = string.Format(L["ProfileById"], Value.QualityProfileId)
+                }
+            ];
+        }
+    }
+
+    /// <summary>Same rule as <see cref="Profiles"/>, for the metadata profiles.</summary>
+    private IReadOnlyList<ArrQualityProfileDto> MetadataProfiles
+    {
+        get
+        {
+            var profiles = _result is { Success: true } ? _result.MetadataProfiles : [];
+            if (Value.MetadataProfileId == 0 || profiles.Any(p => p.Id == Value.MetadataProfileId))
+                return profiles;
+
+            return
+            [
+                .. profiles,
+                new ArrQualityProfileDto
+                {
+                    Id = Value.MetadataProfileId,
+                    Name = string.Format(L["ProfileById"], Value.MetadataProfileId)
                 }
             ];
         }
@@ -106,7 +137,8 @@ public partial class MediaRouteSettings
             _result = await Discovery.GetArrConnectionOptionsAsync(new ArrConnectionRequest
             {
                 BaseUrl = service.BaseUrl,
-                ApiKey = service.ApiKey
+                ApiKey = service.ApiKey,
+                Kind = service.Kind
             });
         }
         catch (Exception ex)

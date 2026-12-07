@@ -3,7 +3,7 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Title" xml:space="preserve"><value>Media services</value></data>
-  <data name="Subtitle" xml:space="preserve"><value>Services that fetch requested titles, such as Radarr or Sonarr.</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Services that fetch requested titles, such as Radarr, Sonarr or Lidarr.</value></data>
   <data name="LoadFailed" xml:space="preserve"><value>Could not load the services</value></data>
   <data name="Retry" xml:space="preserve"><value>Retry</value></data>
   <data name="Empty" xml:space="preserve"><value>No service</value></data>
@@ -42,4 +42,5 @@
   <data name="WebhookHeaderHint" xml:space="preserve"><value>Create the key under Administration, Integrations, API Keys, with the Admin scope.</value></data>
   <data name="WebhookApiKeyPlaceholder" xml:space="preserve"><value>an administrator API key</value></data>
   <data name="SamePathNote" xml:space="preserve"><value>{0} and K7 must see the files under the same path: mount the same folders at the same place in each container.</value></data>
+  <data name="TypeMusic" xml:space="preserve"><value>Music</value></data>
 </root>

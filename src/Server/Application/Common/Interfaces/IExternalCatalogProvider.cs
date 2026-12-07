@@ -4,7 +4,13 @@ using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Common.Interfaces;
 
-/// <summary>A movie or a series as a metadata provider lists it. The server may not have it.</summary>
+/// <summary>
+/// A movie, a series, an artist or an album as a metadata provider lists it. The server may not have it.
+/// </summary>
+/// <param name="Subtitle">The artist of an album.</param>
+/// <param name="ReleaseKind">For an album, one of <c>MusicReleaseKinds</c>.</param>
+/// <param name="ParentExternalId">For an album, the identifier of its artist.</param>
+/// <param name="ReleaseDate">When the provider gives the day, not only the year.</param>
 public sealed record ExternalTitle(
     MediaType MediaType,
     string ExternalId,
@@ -15,7 +21,14 @@ public sealed record ExternalTitle(
     string? Overview,
     double? Rating,
     bool Adult = false,
-    string? OriginalLanguage = null);
+    string? OriginalLanguage = null,
+    string? Subtitle = null,
+    string? ReleaseKind = null,
+    string? ParentExternalId = null,
+    DateOnly? ReleaseDate = null);
+
+/// <summary>One track of an album at the provider.</summary>
+public sealed record ExternalTrack(int Position, string Title, int? DurationSeconds);
 
 public sealed record ExternalTitleDetails(
     ExternalTitle Title,
@@ -25,7 +38,8 @@ public sealed record ExternalTitleDetails(
     string? Tagline,
     string? TvdbId,
     string? ImdbId,
-    IReadOnlyList<TrailerInfo>? Trailers = null);
+    IReadOnlyList<TrailerInfo>? Trailers = null,
+    IReadOnlyList<ExternalTrack>? Tracks = null);
 
 /// <summary>One page of a list the provider serves in pages.</summary>
 public sealed record ExternalTitlePage(IReadOnlyList<ExternalTitle> Titles, bool HasMore)

@@ -20,7 +20,7 @@
                 <K7ButtonGroup TValue="MediaType?"
                                Options="MediaOptions"
                                Value="_mediaFilter"
-                               ValueChanged="OnMediaFilterChanged"
+                               ValueChanged="OnMediaFilterChangedAsync"
                                AriaLabel="@L["MediaFilter"]" />
                 <K7TextField @bind-Value="_query"
                              Placeholder="@L["SearchHint"]"
@@ -29,7 +29,10 @@
                              Class="discover-page__input"
                              DebounceInterval="400"
                              OnDebounceIntervalElapsed="@((string? value) => OnQueryDebouncedAsync(value))" />
-                <K7Button Variant="outlined" Href="@BrowseHref()" StartIcon="@Phosphor.SquaresFour">@L["Browse"]</K7Button>
+                @if (!MusicOnly)
+                {
+                    <K7Button Variant="outlined" Href="@BrowseHref()" StartIcon="@Phosphor.SquaresFour">@L["Browse"]</K7Button>
+                }
                 <K7Button Variant="text" Color="secondary" Href="/settings/interface/discover" StartIcon="@Phosphor.SlidersHorizontal">@L["Customize"]</K7Button>
             </div>
         }
@@ -79,6 +82,7 @@
                                            ExternalId="@title.ExternalId"
                                            Title="@title.Title"
                                            ReleaseYear="title.ReleaseYear"
+                                           Subtitle="@title.Subtitle"
                                            PosterUrl="@title.PosterUrl"
                                            CatalogMediaId="title.CatalogMediaId"
                                            InWatchlist="title.InWatchlist"
@@ -91,7 +95,14 @@
         else
         {
             <section class="discover-page__section" aria-label="@L["SuggestionsTitle"]">
-                @if (_rows.Count == 0)
+                @if (_visibleRows.Count == 0 && _musicRowsLoading)
+                {
+                    @* The rows of music come after the others: nothing says "empty" before they answered. *@
+                    <div class="discover-page__state" aria-busy="true">
+                        <K7Spinner />
+                    </div>
+                }
+                else if (_rows.Count == 0 && _musicRows.Count == 0)
                 {
                     <K7EmptyState Icon="@Phosphor.Compass" Title="@L["EmptyTitle"]" Subtitle="@L["EmptySubtitle"]" Compact="true" />
                 }
@@ -117,6 +128,7 @@
                                                ExternalId="@title.ExternalId"
                                                Title="@title.Title"
                                                ReleaseYear="title.ReleaseYear"
+                                               Subtitle="@title.Subtitle"
                                                PosterUrl="@title.PosterUrl"
                                                CatalogMediaId="title.CatalogMediaId"
                                                InWatchlist="title.InWatchlist"

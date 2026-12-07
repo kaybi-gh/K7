@@ -11,6 +11,7 @@ using K7.Server.Application.Features.Discovery.Queries.GetDiscoveryRows;
 using K7.Server.Application.Features.Discovery.Queries.GetDiscoverySettings;
 using K7.Server.Application.Features.Discovery.Queries.GetExternalGenres;
 using K7.Server.Application.Features.Discovery.Queries.GetExternalTitle;
+using K7.Server.Application.Features.Discovery.Queries.GetMusicDiscoveryRows;
 using K7.Server.Application.Features.Discovery.Queries.SearchExternalTitles;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
@@ -64,9 +65,10 @@ public class SearchExternalTitlesEndpoint : IEndpoint
 
         endpointRouteBuilder.MapGet("/api/discovery/search", async (
             [FromQuery] string? q,
+            [FromQuery] bool? music,
             [FromServices] ISender sender,
             CancellationToken cancellationToken) =>
-            Results.Ok(await sender.Send(new SearchExternalTitlesQuery(q ?? string.Empty), cancellationToken)))
+            Results.Ok(await sender.Send(new SearchExternalTitlesQuery(q ?? string.Empty, music ?? false), cancellationToken)))
         .RequireAuthorization(Policies.UserOrAbove)
         .WithName(type.Name)
         .WithTags(groupName);
@@ -137,6 +139,23 @@ public class GetDiscoveryRowsEndpoint : IEndpoint
             [FromServices] ISender sender,
             CancellationToken cancellationToken) =>
             Results.Ok(await sender.Send(new GetDiscoveryRowsQuery(), cancellationToken)))
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class GetMusicDiscoveryRowsEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/discovery/music-rows", async (
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetMusicDiscoveryRowsQuery(), cancellationToken)))
         .RequireAuthorization(Policies.UserOrAbove)
         .WithName(type.Name)
         .WithTags(groupName);

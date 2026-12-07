@@ -6,6 +6,8 @@
    opening the page. *@
 <div class="external-title-card">
     <MediaCard Model="_model"
+               Variant="@(_isMusic ? MediaCardVariant.Cover : MediaCardVariant.Poster)"
+               PlaceholderIcon="@_placeholderIcon"
                Href="@(LinkDisabled ? null : _href)"
                OverlayEnabled="@(!LinkDisabled)"
                HoverOverlayEnabled="LinkDisabled"

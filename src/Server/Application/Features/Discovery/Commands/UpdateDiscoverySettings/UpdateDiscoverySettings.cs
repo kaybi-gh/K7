@@ -17,7 +17,8 @@ public class UpdateDiscoverySettingsCommandHandler(IDiscoverySettingsService set
         {
             Services = [.. request.Settings.Services.Select(Normalize)],
             MovieRoute = Normalize(request.Settings.MovieRoute),
-            SerieRoute = Normalize(request.Settings.SerieRoute)
+            SerieRoute = Normalize(request.Settings.SerieRoute),
+            MusicRoute = Normalize(request.Settings.MusicRoute)
         };
 
         return settingsService.SetAsync(settings, cancellationToken);

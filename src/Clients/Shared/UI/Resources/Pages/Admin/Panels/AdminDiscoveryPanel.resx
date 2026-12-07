@@ -36,4 +36,10 @@
   <data name="MoviesDescription" xml:space="preserve"><value>Service qui reçoit les demandes de films approuvées.</value></data>
   <data name="SeriesTitle" xml:space="preserve"><value>Séries</value></data>
   <data name="SeriesDescription" xml:space="preserve"><value>Service qui reçoit les demandes de séries approuvées.</value></data>
+  <data name="MusicTitle" xml:space="preserve"><value>Musique</value></data>
+  <data name="MusicDescription" xml:space="preserve"><value>Service qui reçoit les demandes d'albums approuvées.</value></data>
+  <data name="MusicHint" xml:space="preserve"><value>Une demande d'artiste devient une demande par album : K7 liste lui-même ce que l'artiste a sorti et envoie chaque album au service.</value></data>
+  <data name="MusicQuotaLimit" xml:space="preserve"><value>Demandes musicales par période</value></data>
+  <data name="MusicQuotaLimitHint" xml:space="preserve"><value>0 pour illimité. Un album compte pour une demande, un artiste entier aussi.</value></data>
+  <data name="MusicQuotaDays" xml:space="preserve"><value>Période pour la musique (jours)</value></data>
 </root>

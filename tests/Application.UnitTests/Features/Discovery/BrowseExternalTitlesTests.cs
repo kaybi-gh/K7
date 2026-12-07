@@ -193,7 +193,7 @@ public class BrowseExternalTitlesTests
         var serverSettings = Substitute.For<IServerSettingsService>();
         _bed.Settings = new DiscoverySettingsDto { CatalogCacheHours = hours };
         var service = new ExternalCatalogService(
-            _bed.Provider, serverSettings, _bed.SettingsService, cache, _bed.Time, NullLogger<ExternalCatalogService>.Instance);
+            _bed.Provider, _bed.Music, serverSettings, _bed.SettingsService, cache, _bed.Time, NullLogger<ExternalCatalogService>.Instance);
 
         await service.BrowseAsync(new ExternalBrowseRequest());
 

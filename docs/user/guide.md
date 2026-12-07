@@ -338,9 +338,9 @@ What others see is the same story told about you ("Ada watched 38 movies"), with
 
 ## Discover, watchlist and requests
 
-K7 can show you movies and series the server does not have yet. Each part is an option of the server: you only see what the administrator turned on and what your account may use.
+K7 can show you movies, series, albums and artists the server does not have yet. Each part is an option of the server: you only see what the administrator turned on and what your account may use.
 
-**Discover** (My Space -> Discover) starts with **Picked for you**: titles chosen from what you watch, in rows that each say why: because you watched a title, more from a director or an actor you follow, because you like a genre, what is trending and not on the server, what comes out soon, and what Trakt recommends when you linked your Trakt account. A search field finds any movie or series. Titles the server already has are left out of the rows; in search results they open their usual page.
+**Discover** (My Space -> Discover) starts with **Picked for you**: titles chosen from what you watch, in rows that each say why: because you watched a title, more from a director or an actor you follow, because you like a genre, what is trending and not on the server, what comes out soon, and what Trakt recommends when you linked your Trakt account. A search field finds any movie, series, artist or album. Titles the server already has are left out of the rows; in search results they open their usual page.
 
 Opening a title shows its page, laid out like the page of a movie or a series of the server: artwork, year, duration, genres and overview. **Trailer** plays the trailer when the provider has one. Two more actions follow.
 
@@ -351,13 +351,22 @@ A request is **Pending** until an administrator approves it, unless requests are
 
 A right click on a card (a long press on a touch screen) opens a menu that adds the title to your list or removes it, without opening its page.
 
+**Music** works the same way, with a few things of its own:
+
+- With **Music** chosen in the selector at the top of Discover, the rows are about music: what the artists you listen to released lately, artists in the vein of one you listen to, the albums the server misses from artists it already has, new releases, and trending albums and artists.
+- The page of an **album** shows its artist, its kind (album, EP, single) and its tracks. **Request** asks for that album alone.
+- The page of an **artist** lists what the artist released, one row per kind. Each release opens its own page, so a single album, EP or single can be asked for alone. **Request this artist** asks for several at once: tick the kinds you want (albums by default, EPs, singles), then send. The request then says how many of the albums have arrived; it counts as available from the first one.
+- **Follow new releases**, in the same panel, also asks for what the artist releases from now on, with the kinds you ticked. K7 checks once a day. **Upcoming releases only** leaves what is already out alone and only follows. A request with a follow always waits for an administrator, even when requests are approved automatically.
+- A followed artist shows **New releases followed** on its page. **Stop following** (on that page, or in the menu of the request under My Space -> Watchlist) ends the follow; the albums already asked for stay.
+- An artist the server already has can still be requested: the request is about the albums that are missing.
+
 Your statistics page (**My Space -> Statistics**) also sums up your requests and your watchlist: how many titles you asked for over the period and where they stand, how many reached the server and how long it took on average, how many titles your watchlist holds and how many of them the server now has.
 
 Your administrator can set up notifications that tell when a request is approved, declined or available, or when a title of your watchlist arrives on the server. They go to the channel the administrator chose (Discord or Telegram for example); your account has no setting for them.
 
-**My Space -> Watchlist** has two views: the titles you kept, and your requests with their status. The menu of a card removes the title from the list, or cancels a request while it is still pending. To remove several titles at once, choose **Select** in the menu or in the toolbar, tick the titles, then **Remove from watchlist**.
+**My Space -> Watchlist** has two views: the titles you kept, and your requests with their status. The menu of a card removes the title from the list, cancels a request while it is still pending, or stops following an artist. To remove several titles at once, choose **Select** in the menu or in the toolbar, tick the titles, then **Remove from watchlist**.
 
-The **All / Movies / Series** selector at the top of Discover keeps one kind of title, in the rows and in the search. **Customize** (or **Settings -> Interface -> Discover**) chooses which rows the page shows and in which order: drag a row to move it, switch it off to hide it. Until you change something, the page follows the choice of the administrator; **Reset to defaults** goes back to it.
+The **All / Movies / Series / Music** selector at the top of Discover keeps one kind of title, in the rows and in the search. **Customize** (or **Settings -> Interface -> Discover**) chooses which rows the page shows and in which order: drag a row to move it, switch it off to hide it. Until you change something, the page follows the choice of the administrator; **Reset to defaults** goes back to it.
 
 The same page has **Suggested titles**, which narrows what Discover proposes:
 

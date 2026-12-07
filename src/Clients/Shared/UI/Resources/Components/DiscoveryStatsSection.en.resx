@@ -39,4 +39,7 @@
   <data name="TopRequesters" xml:space="preserve"><value>Top requesters</value></data>
   <data name="MostWanted" xml:space="preserve"><value>Most wanted titles</value></data>
   <data name="UnknownUser" xml:space="preserve"><value>Unknown account</value></data>
+  <data name="Albums" xml:space="preserve"><value>Albums</value></data>
+  <data name="Artists" xml:space="preserve"><value>Artists</value></data>
+  <data name="FollowedArtists" xml:space="preserve"><value>Followed artists</value></data>
 </root>

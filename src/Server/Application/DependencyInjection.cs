@@ -99,6 +99,8 @@ public static class DependencyInjection
         services.AddHostedService(sp => sp.GetRequiredService<BackgroundTasksProcessingService>());
         services.AddHostedService<MetadataRefreshSchedulerService>();
         services.AddHostedService<PeerSyncSchedulerService>();
+        services.AddHostedService<ArtistFollowSchedulerService>();
+        services.AddHostedService<MusicDiscoveryWarmupService>();
         services.AddHostedService<LibraryScanSchedulerService>();
         services.AddSingleton<LibraryFolderWatcherService>();
         services.AddSingleton<ILibraryFolderWatcher>(sp => sp.GetRequiredService<LibraryFolderWatcherService>());
@@ -184,6 +186,7 @@ public static class DependencyInjection
         services.AddScoped<IRecommendationSource>(sp => sp.GetRequiredService<TraktRecommendationSource>());
         services.AddScoped<ITraktRecommendationReader>(sp => sp.GetRequiredService<TraktRecommendationSource>());
         services.AddScoped<DiscoveryRowsService>();
+        services.AddScoped<MusicDiscoveryRowsService>();
         services.AddScoped<DiscoveryPreferencesService>();
         services.AddScoped<ExternalTrendingService>();
         services.AddScoped<MediaSimilarityService>();
@@ -191,15 +194,18 @@ public static class DependencyInjection
         services.AddScoped<IDiscoverySettingsService, DiscoverySettingsService>();
         services.AddScoped<IDiscoveryAccessService, DiscoveryAccessService>();
         services.AddScoped<ExternalCatalogService>();
+        services.AddScoped<ExternalMusicCatalogService>();
         services.AddScoped<ExternalTitleStateResolver>();
         services.AddScoped<MediaRequestProcessor>();
         services.AddScoped<MediaRequestQuotaService>();
         services.AddScoped<MediaRequestProgressReader>();
         services.AddScoped<MediaRequestAvailabilityService>();
         services.AddScoped<MediaRequestEventPublisher>();
+        services.AddScoped<ArtistFollowService>();
         services.AddScoped<ArrApiClient>();
         services.AddScoped<IMediaServiceDriver, RadarrFulfiller>();
         services.AddScoped<IMediaServiceDriver, SonarrFulfiller>();
+        services.AddScoped<IMediaServiceDriver, LidarrFulfiller>();
         services.AddScoped<IMediaRequestFulfillerSource, ConfiguredFulfillerSource>();
         services.AddScoped<IOpenSubsonicService, OpenSubsonicService>();
 

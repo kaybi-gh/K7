@@ -1,3 +1,4 @@
+using K7.Server.Application.Common.Interfaces;
 using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
@@ -8,12 +9,14 @@ public static class DiscoveryMappings
 {
     /// <param name="catalogMediaId">The catalog media of the title, when the viewer may open it.</param>
     /// <param name="inCatalog">The server has the title, whoever may open it.</param>
+    /// <param name="albums">For an artist: how many albums the request asked for, and how many arrived.</param>
     public static MediaRequestDto ToDto(
         this MediaRequest request,
         string? requestedByName,
         Guid? catalogMediaId = null,
         bool inCatalog = false,
-        MediaRequestProgressDto? progress = null) =>
+        MediaRequestProgressDto? progress = null,
+        (int Total, int Available) albums = default) =>
         new()
         {
             Id = request.Id,
@@ -22,7 +25,18 @@ public static class DiscoveryMappings
             Title = request.Title,
             ReleaseYear = request.ReleaseYear,
             PosterUrl = request.PosterUrl,
-            Status = request.IsOpen && inCatalog ? MediaRequestStatus.Available : request.Status,
+            Subtitle = request.Subtitle,
+            ReleaseKind = request.ReleaseKind,
+            ReleaseKinds = request.MediaType == MediaType.MusicArtist ? MusicReleaseKinds.Split(request.ReleaseKinds) : [],
+            FollowNewReleases = request.FollowNewReleases,
+            SkipBackCatalog = request.SkipBackCatalog,
+            AlbumCount = albums.Total,
+            AvailableAlbumCount = albums.Available,
+
+            // An artist the catalog has says nothing about a request for its albums.
+            Status = request.IsOpen && inCatalog && request.MediaType != MediaType.MusicArtist
+                ? MediaRequestStatus.Available
+                : request.Status,
             RequestedByUserId = request.UserId,
             RequestedByName = requestedByName,
             Created = request.RequestedAt,
@@ -33,6 +47,30 @@ public static class DiscoveryMappings
             CatalogMediaId = catalogMediaId,
             Progress = progress
         };
+
+    /// <summary>
+    /// For each artist request of <paramref name="requestIds"/>: how many albums it asked for,
+    /// and how many of them the server has now.
+    /// </summary>
+    public static async Task<Dictionary<Guid, (int Total, int Available)>> CountAlbumsAsync(
+        this IApplicationDbContext context, IReadOnlyCollection<Guid> requestIds, CancellationToken cancellationToken = default)
+    {
+        if (requestIds.Count == 0)
+            return [];
+
+        var rows = await context.MediaRequests
+            .AsNoTracking()
+            .Where(r => r.ParentRequestId != null && requestIds.Contains(r.ParentRequestId.Value))
+            .GroupBy(r => new { ParentRequestId = r.ParentRequestId!.Value, r.Status })
+            .Select(g => new { g.Key.ParentRequestId, g.Key.Status, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .GroupBy(r => r.ParentRequestId)
+            .ToDictionary(
+                g => g.Key,
+                g => (g.Sum(r => r.Count), g.Where(r => r.Status == MediaRequestStatus.Available).Sum(r => r.Count)));
+    }
 
     public static WatchlistItemDto ToDto(
         this WatchlistItem item,
@@ -46,6 +84,7 @@ public static class DiscoveryMappings
             Title = item.Title,
             ReleaseYear = item.ReleaseYear,
             PosterUrl = item.PosterUrl,
+            Subtitle = item.Subtitle,
             AddedAt = item.AddedAt,
             CatalogMediaId = catalogMediaId,
             RequestStatus = requestStatus

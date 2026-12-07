@@ -1,0 +1,106 @@
+using K7.Server.Application.Common.Interfaces;
+using K7.Server.Domain.Entities.Discovery;
+using K7.Server.Domain.Enums;
+using Microsoft.Extensions.Logging;
+
+namespace K7.Server.Application.Features.MediaRequests.Services;
+
+/// <summary>
+/// Keeps the followed artists up to date: asks for what they released since their request was
+/// accepted, and hands again to its service an album that was refused not long ago. An artist
+/// that cannot be checked never stops the others.
+/// </summary>
+public sealed class ArtistFollowService(
+    IApplicationDbContext context,
+    MediaRequestProcessor processor,
+    MediaRequestEventPublisher events,
+    TimeProvider timeProvider,
+    ILogger<ArtistFollowService> logger)
+{
+    /// <summary>How long an album its service refused is handed over again, once per check.</summary>
+    public static readonly TimeSpan RetryWindow = TimeSpan.FromHours(48);
+
+    /// <summary>Checks every followed artist. Returns the number of albums it asked for.</summary>
+    public async Task<int> CheckAsync(CancellationToken cancellationToken = default)
+    {
+        await RetryRefusedAlbumsAsync(cancellationToken);
+
+        var follows = await context.MediaRequests
+            .Where(r => r.MediaType == MediaType.MusicArtist && r.FollowNewReleases)
+            .Where(r => r.Status == MediaRequestStatus.Approved
+                || r.Status == MediaRequestStatus.Available
+                || r.Status == MediaRequestStatus.Failed)
+            .OrderBy(r => r.RequestedAt)
+            .ToListAsync(cancellationToken);
+
+        var total = 0;
+        foreach (var follow in follows)
+            total += await CheckArtistAsync(follow, cancellationToken);
+
+        if (total > 0)
+            logger.LogInformation("{Count} new releases of followed artists were asked for", total);
+
+        return total;
+    }
+
+    private async Task<int> CheckArtistAsync(MediaRequest follow, CancellationToken cancellationToken)
+    {
+        // What was out when the request was accepted belongs to the request, not to the follow.
+        var since = DateOnly.FromDateTime((follow.DecidedAt ?? follow.RequestedAt).UtcDateTime);
+
+        IReadOnlyList<MediaRequest> added;
+        try
+        {
+            added = await processor.AddNewReleasesAsync(follow, since, cancellationToken);
+            if (added.Count == 0)
+                return 0;
+
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "The new releases of followed artist {ExternalId} could not be checked", follow.ExternalId);
+            return 0;
+        }
+
+        foreach (var album in added)
+        {
+            await processor.NotifyAsync(album, cancellationToken);
+            await events.PublishAsync(album, cancellationToken);
+        }
+
+        return added.Count;
+    }
+
+    // A service that just learned about an artist may refuse its albums until it has read
+    // what the artist released: the next check finds it ready.
+    private async Task RetryRefusedAlbumsAsync(CancellationToken cancellationToken)
+    {
+        var limit = timeProvider.GetUtcNow() - RetryWindow;
+        var refused = (await context.MediaRequests
+                .Where(r => r.MediaType == MediaType.MusicAlbum && r.Status == MediaRequestStatus.Failed)
+                .ToListAsync(cancellationToken))
+            .Where(r => r.DecidedAt >= limit)
+            .ToList();
+
+        foreach (var album in refused)
+        {
+            try
+            {
+                await processor.RetryAsync(album, cancellationToken);
+                await context.SaveChangesAsync(cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning(ex, "Album request {RequestId} could not be handed over again", album.Id);
+                continue;
+            }
+
+            if (album.Status != MediaRequestStatus.Failed)
+            {
+                await processor.NotifyAsync(album, cancellationToken);
+                await events.PublishAsync(album, cancellationToken);
+            }
+        }
+    }
+}

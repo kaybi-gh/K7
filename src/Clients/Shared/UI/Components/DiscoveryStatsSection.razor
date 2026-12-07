@@ -30,6 +30,13 @@
                         <span class="text-caption discovery-stats__caption">@L["AverageDelay"]</span>
                     </K7Paper>
                 }
+                @if (stats.FollowedArtists > 0)
+                {
+                    <K7Paper Outlined="true" Elevation="0" Class="stats-kpi-card admin-surface-card focusable" tabindex="0" data-testid="discovery-stats-followed">
+                        <h4>@stats.FollowedArtists</h4>
+                        <span class="text-caption discovery-stats__caption">@L["FollowedArtists"]</span>
+                    </K7Paper>
+                }
             }
             @if (stats.WatchlistShown)
             {

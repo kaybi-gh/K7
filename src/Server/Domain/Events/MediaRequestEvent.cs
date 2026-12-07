@@ -15,6 +15,8 @@ public abstract class MediaRequestEvent : BaseEvent
         MediaTitle = request.Title;
         MediaYear = request.ReleaseYear;
         MediaType = request.MediaType;
+        ArtistName = request.Subtitle;
+        FromFollow = request.FromFollow;
         ProviderName = request.ProviderName;
         ExternalId = request.ExternalId;
         UserName = userName;
@@ -26,6 +28,12 @@ public abstract class MediaRequestEvent : BaseEvent
     public string MediaTitle { get; }
     public int? MediaYear { get; }
     public MediaType MediaType { get; }
+
+    /// <summary>The artist of an album. Null for any other kind of title.</summary>
+    public string? ArtistName { get; }
+
+    /// <summary>The album came out after its artist was asked for, and the follow asked for it.</summary>
+    public bool FromFollow { get; }
     public string ProviderName { get; }
     public string ExternalId { get; }
 

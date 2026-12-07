@@ -96,6 +96,7 @@ else
                                        ExternalId="@item.ExternalId"
                                        Title="@item.Title"
                                        ReleaseYear="item.ReleaseYear"
+                                       Subtitle="@item.Subtitle"
                                        PosterUrl="@item.PosterUrl"
                                        CatalogMediaId="item.CatalogMediaId"
                                        RequestStatus="item.RequestStatus"
@@ -122,6 +123,10 @@ else
                         {
                             <K7MenuItem Icon="x" Danger="true" OnClick="@(() => CancelRequestAsync(request))">@L["CancelRequest"]</K7MenuItem>
                         }
+                        @if (request.IsFollowing)
+                        {
+                            <K7MenuItem Icon="@Phosphor.BellSlash" OnClick="@(() => UnfollowAsync(request))">@L["Unfollow"]</K7MenuItem>
+                        }
                     </MenuContent>
                 </ExternalTitleCard>
             }
@@ -131,6 +136,7 @@ else
                                    ExternalId="@item.ExternalId"
                                    Title="@item.Title"
                                    ReleaseYear="item.ReleaseYear"
+                                   Subtitle="@item.Subtitle"
                                    PosterUrl="@item.PosterUrl"
                                    CatalogMediaId="item.CatalogMediaId"
                                    RequestStatus="item.RequestStatus"

@@ -42,6 +42,14 @@ public sealed class MockDiscoveryService : IDiscoveryService
             new DiscoveryRowDto { Kind = DiscoveryRowKinds.Upcoming, Items = SampleTitles }
         ]);
 
+    public Task<IReadOnlyList<DiscoveryRowDto>> GetMusicDiscoveryRowsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<DiscoveryRowDto>>(
+        [
+            new DiscoveryRowDto { Kind = DiscoveryRowKinds.MusicSimilarArtists, Subject = "Paper Lanterns", Items = SampleArtists },
+            new DiscoveryRowDto { Kind = DiscoveryRowKinds.MusicGaps, Items = SampleAlbums },
+            new DiscoveryRowDto { Kind = DiscoveryRowKinds.MusicNewReleases, Items = SampleAlbums }
+        ]);
+
     // Six pages of sample titles, so the Browse view has something to load while scrolling.
     public Task<ExternalBrowsePageDto> BrowseExternalTitlesAsync(ExternalBrowseRequest request, CancellationToken cancellationToken = default) =>
         Task.FromResult(new ExternalBrowsePageDto
@@ -71,8 +79,80 @@ public sealed class MockDiscoveryService : IDiscoveryService
     public Task<IReadOnlyList<ExternalTitleDto>> SearchExternalTitlesAsync(string query, CancellationToken cancellationToken = default) =>
         Task.FromResult(SampleTitles);
 
+    public Task<IReadOnlyList<ExternalTitleDto>> SearchExternalMusicAsync(string query, CancellationToken cancellationToken = default) =>
+        Task.FromResult(SampleMusic);
+
     public Task<ExternalTitleDetailsDto?> GetExternalTitleAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default) =>
-        Task.FromResult<ExternalTitleDetailsDto?>(new ExternalTitleDetailsDto
+        Task.FromResult<ExternalTitleDetailsDto?>(mediaType switch
+        {
+            MediaType.MusicArtist => externalId == FollowedArtistId ? FollowedArtist : SampleArtist,
+            MediaType.MusicAlbum => SampleAlbum,
+            _ => SampleMovie(mediaType, externalId)
+        });
+
+    private static ExternalTitleDetailsDto SampleArtist => new()
+    {
+        MediaType = MediaType.MusicArtist,
+        ExternalId = SampleArtistId,
+        Title = "Paper Lanterns",
+        Overview = "Electronic duo from Lyon.",
+        Genres = ["Electronic", "House"],
+        CanRequest = true,
+        Releases =
+        [
+            Album("201", "Night Bus", 2023),
+            Album("202", "Second Floor", 2019) with { CatalogMediaId = Guid.NewGuid() },
+            Album("203", "First Light", 2016) with { RequestStatus = MediaRequestStatus.Approved },
+            Album("204", "Tunnels", 2021, MusicReleaseKinds.Ep),
+            Album("205", "Last Train", 2022, MusicReleaseKinds.Single),
+            Album("206", "Live at the Depot", 2020, MusicReleaseKinds.Other)
+        ]
+    };
+
+    /// <summary>The artist of the samples whose request was accepted and follows its new releases.</summary>
+    public const string FollowedArtistId = "210";
+
+    private static ExternalTitleDetailsDto FollowedArtist => SampleArtist with
+    {
+        ExternalId = FollowedArtistId,
+        CanRequest = false,
+        CanUnfollow = true,
+        RequestStatus = MediaRequestStatus.Available,
+        Request = SampleRequests[0] with
+        {
+            MediaType = MediaType.MusicArtist,
+            ExternalId = FollowedArtistId,
+            Title = "Paper Lanterns",
+            Status = MediaRequestStatus.Available,
+            FollowNewReleases = true,
+            AlbumCount = 4,
+            AvailableAlbumCount = 3
+        }
+    };
+
+    private static ExternalTitleDetailsDto SampleAlbum => new()
+    {
+        MediaType = MediaType.MusicAlbum,
+        ExternalId = "201",
+        Title = "Night Bus",
+        ReleaseYear = 2023,
+        Subtitle = "Paper Lanterns",
+        ArtistExternalId = SampleArtistId,
+        ReleaseKind = MusicReleaseKinds.Album,
+        Genres = ["Electronic"],
+        CanRequest = true,
+        QuotaRemaining = 4,
+        Tracks =
+        [
+            new ExternalTrackDto { Position = 1, Title = "Terminus", DurationSeconds = 241 },
+            new ExternalTrackDto { Position = 2, Title = "Window Seat", DurationSeconds = 198 },
+            new ExternalTrackDto { Position = 3, Title = "Orange Lights", DurationSeconds = 305 },
+            new ExternalTrackDto { Position = 4, Title = "Last Stop" }
+        ]
+    };
+
+    private static ExternalTitleDetailsDto SampleMovie(MediaType mediaType, string externalId) =>
+        new()
         {
             MediaType = mediaType,
             ExternalId = externalId,
@@ -86,7 +166,7 @@ public sealed class MockDiscoveryService : IDiscoveryService
             ContentRating = "PG-13",
             Trailers = [new TrailerDto { Key = "aqz-KE-bpKQ", Name = "Trailer", Site = "YouTube", Type = "Trailer" }],
             CanRequest = true
-        });
+        };
 
     public Task<IReadOnlyList<WatchlistItemDto>> GetMyWatchlistAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<WatchlistItemDto>>(
@@ -114,7 +194,12 @@ public sealed class MockDiscoveryService : IDiscoveryService
     public Task<MediaRequestResult> CreateMediaRequestAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default) =>
         Task.FromResult(new MediaRequestResult(SampleRequests[0], null));
 
+    public Task<MediaRequestResult> CreateArtistRequestAsync(string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new MediaRequestResult(SampleRequests[0], null));
+
     public Task DeleteMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task UnfollowArtistAsync(Guid requestId, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     public Task<AdminMediaRequestsDto> GetAdminMediaRequestsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(new AdminMediaRequestsDto
@@ -178,6 +263,42 @@ public sealed class MockDiscoveryService : IDiscoveryService
         Request("107", "Harbour Lights", MediaRequestStatus.Declined),
         Request("108", "Static", MediaRequestStatus.Failed)
     ];
+
+    private const string SampleArtistId = "200";
+
+    /// <summary>What a search for music answers: an artist, then releases.</summary>
+    public static IReadOnlyList<ExternalTitleDto> SampleMusic { get; } =
+    [
+        new ExternalTitleDto { MediaType = MediaType.MusicArtist, ExternalId = SampleArtistId, Title = "Paper Lanterns" },
+        Album("201", "Night Bus", 2023),
+        Album("204", "Tunnels", 2021, MusicReleaseKinds.Ep)
+    ];
+
+    private static IReadOnlyList<ExternalTitleDto> SampleArtists { get; } =
+    [
+        .. new[] { "North Pier", "Glasshouse", "Les Heures", "Motel Sun" }.Select((name, index) =>
+            new ExternalTitleDto { MediaType = MediaType.MusicArtist, ExternalId = $"3{index}", Title = name })
+    ];
+
+    private static IReadOnlyList<ExternalTitleDto> SampleAlbums { get; } =
+    [
+        Album("201", "Night Bus", 2023),
+        Album("204", "Tunnels", 2021, MusicReleaseKinds.Ep),
+        Album("207", "Harbour", 2018),
+        Album("208", "Paper Days", 2014)
+    ];
+
+    private static ExternalTitleDto Album(string id, string title, int year, string kind = MusicReleaseKinds.Album) =>
+        new()
+        {
+            MediaType = MediaType.MusicAlbum,
+            ExternalId = id,
+            Title = title,
+            ReleaseYear = year,
+            Subtitle = "Paper Lanterns",
+            ReleaseKind = kind,
+            ArtistExternalId = SampleArtistId
+        };
 
     private static ExternalTitleDto Title(
         string id, string title, int year, MediaType mediaType = MediaType.Movie, bool inWatchlist = false, MediaRequestStatus? status = null) =>

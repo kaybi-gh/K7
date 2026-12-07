@@ -53,7 +53,9 @@ public class GetDiscoveryStatsQueryHandler(
         var now = timeProvider.GetUtcNow();
         var (since, until) = GetRange(request, now);
 
-        var requestsQuery = context.MediaRequests.AsNoTracking();
+        // The albums an artist request brought at once are that one request. An album a follow
+        // asked for later is a request of its own.
+        var requestsQuery = context.MediaRequests.AsNoTracking().Where(r => r.ParentRequestId == null || r.FromFollow);
         if (targetUserId is { } userId)
             requestsQuery = requestsQuery.Where(r => r.UserId == userId);
 
@@ -73,7 +75,8 @@ public class GetDiscoveryStatsQueryHandler(
                     r.Status,
                     r.RequestedAt,
                     r.AvailableAt,
-                    r.FulfillerName))
+                    r.FulfillerName,
+                    r.FollowNewReleases))
                 .ToListAsync(cancellationToken)
             : [];
 
@@ -116,6 +119,9 @@ public class GetDiscoveryStatsQueryHandler(
                 .ToList(),
             MovieRequests = inPeriod.Count(r => r.MediaType == MediaType.Movie),
             SerieRequests = inPeriod.Count(r => r.MediaType == MediaType.Serie),
+            AlbumRequests = inPeriod.Count(r => r.MediaType == MediaType.MusicAlbum),
+            ArtistRequests = inPeriod.Count(r => r.MediaType == MediaType.MusicArtist),
+            FollowedArtists = requests.Count(r => r.IsFollowing),
             AvailableRequests = inPeriod.Count(r => r.Status == MediaRequestStatus.Available),
             AutomaticRequests = accepted.Count(r => !string.IsNullOrEmpty(r.FulfillerName)),
             ManualRequests = accepted.Count(r => string.IsNullOrEmpty(r.FulfillerName)),
@@ -179,7 +185,10 @@ public class GetDiscoveryStatsQueryHandler(
     private static MediaRequestStatus EffectiveStatus(RequestRow request, HashSet<TitleKey> inCatalog)
     {
         var open = request.Status is MediaRequestStatus.Pending or MediaRequestStatus.Approved or MediaRequestStatus.Failed;
-        return open && inCatalog.Contains(request.Key) ? MediaRequestStatus.Available : request.Status;
+        // The server having an artist says nothing of the albums that were asked for.
+        return open && request.MediaType != MediaType.MusicArtist && inCatalog.Contains(request.Key)
+            ? MediaRequestStatus.Available
+            : request.Status;
     }
 
     private static List<DiscoveryStatsPointDto> BuildTimeline(List<RequestRow> requests, DateTimeOffset? since, DateTimeOffset until)
@@ -246,8 +255,14 @@ public class GetDiscoveryStatsQueryHandler(
         MediaRequestStatus Status,
         DateTimeOffset RequestedAt,
         DateTimeOffset? AvailableAt,
-        string? FulfillerName)
+        string? FulfillerName,
+        bool FollowNewReleases)
     {
+        public bool IsFollowing =>
+            MediaType == MediaType.MusicArtist
+            && FollowNewReleases
+            && Status is MediaRequestStatus.Approved or MediaRequestStatus.Available or MediaRequestStatus.Failed;
+
         public TitleKey Key => new(ProviderName, MediaType, ExternalId);
     }
 

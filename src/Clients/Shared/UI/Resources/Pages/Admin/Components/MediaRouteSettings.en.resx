@@ -16,4 +16,7 @@
   <data name="NotSelected" xml:space="preserve"><value>Not selected</value></data>
   <data name="ProfileById" xml:space="preserve"><value>Profile #{0}</value></data>
   <data name="Incomplete" xml:space="preserve"><value>Pick a quality profile and a root folder to be able to save.</value></data>
+  <data name="MetadataProfile" xml:space="preserve"><value>Metadata profile</value></data>
+  <data name="MetadataProfileHint" xml:space="preserve"><value>Used when the service learns about an artist. K7 picks the albums to fetch itself.</value></data>
+  <data name="IncompleteMusic" xml:space="preserve"><value>Pick a quality profile, a metadata profile and a root folder to be able to save.</value></data>
 </root>

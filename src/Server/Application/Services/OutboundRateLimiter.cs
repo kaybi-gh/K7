@@ -4,18 +4,61 @@ namespace K7.Server.Application.Services;
 
 public class OutboundRateLimiter
 {
+    private static readonly TimeSpan _yieldDelay = TimeSpan.FromMilliseconds(50);
     private readonly ConcurrentDictionary<string, HostRateState> _hosts = new(StringComparer.OrdinalIgnoreCase);
 
-    public async Task WaitAsync(string host, CancellationToken cancellationToken = default)
+    public Task WaitAsync(string host, CancellationToken cancellationToken = default) =>
+        WaitAsync(host, interactive: false, cancellationToken);
+
+    /// <summary>
+    /// Waits for the turn of a call to <paramref name="host"/>. An <paramref name="interactive"/>
+    /// call is one somebody is waiting in front of a page for: it goes before the calls of the
+    /// background work, which let it pass even when they queued first.
+    /// </summary>
+    public async Task WaitAsync(string host, bool interactive, CancellationToken cancellationToken = default)
     {
         if (!_hosts.TryGetValue(host, out var state))
         {
             return;
         }
 
-        await state.Semaphore.WaitAsync(cancellationToken);
+        if (interactive)
+        {
+            Interlocked.Increment(ref state.InteractiveWaiting);
+        }
+
+        var counted = interactive;
         try
         {
+            while (true)
+            {
+                await state.Semaphore.WaitAsync(cancellationToken);
+                if (interactive || Volatile.Read(ref state.InteractiveWaiting) == 0)
+                {
+                    break;
+                }
+
+                state.Semaphore.Release();
+                await Task.Delay(_yieldDelay, cancellationToken);
+            }
+        }
+        catch
+        {
+            if (counted)
+            {
+                Interlocked.Decrement(ref state.InteractiveWaiting);
+            }
+
+            throw;
+        }
+
+        try
+        {
+            if (counted)
+            {
+                Interlocked.Decrement(ref state.InteractiveWaiting);
+            }
+
             var now = DateTime.UtcNow;
             var earliest = state.LastRequestTime + state.MinInterval;
 
@@ -54,6 +97,10 @@ public class OutboundRateLimiter
 
     private sealed class HostRateState
     {
+#pragma warning disable SA1401 // Read and written with Interlocked, which needs a field.
+        public int InteractiveWaiting;
+#pragma warning restore SA1401
+
         public SemaphoreSlim Semaphore { get; } = new(1, 1);
         public TimeSpan MinInterval { get; }
         public DateTime LastRequestTime { get; set; } = DateTime.MinValue;

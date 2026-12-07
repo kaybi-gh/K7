@@ -46,4 +46,25 @@
   <data name="ErrorQuotaExceeded" xml:space="preserve"><value>Vous avez atteint votre nombre de demandes pour la période.</value></data>
   <data name="ErrorNotAllowed" xml:space="preserve"><value>Vous ne pouvez pas demander ce titre.</value></data>
   <data name="Trailer" xml:space="preserve"><value>Bande-annonce</value></data>
+  <data name="KindArtist" xml:space="preserve"><value>Artiste</value></data>
+  <data name="KindAlbum" xml:space="preserve"><value>Album</value></data>
+  <data name="KindEp" xml:space="preserve"><value>EP</value></data>
+  <data name="KindSingle" xml:space="preserve"><value>Single</value></data>
+  <data name="KindOtherRelease" xml:space="preserve"><value>Autre sortie</value></data>
+  <data name="RequestArtist" xml:space="preserve"><value>Demander cet artiste</value></data>
+  <data name="ArtistOptionsTitle" xml:space="preserve"><value>Que voulez-vous de cet artiste ?</value></data>
+  <data name="SendRequest" xml:space="preserve"><value>Envoyer la demande</value></data>
+  <data name="AlbumsProgress" xml:space="preserve"><value>{0} sur {1} albums sur le serveur</value></data>
+  <data name="ArtistApprovedHint" xml:space="preserve"><value>Demande acceptée : les albums arrivent un par un.</value></data>
+  <data name="Tracks" xml:space="preserve"><value>Titres</value></data>
+  <data name="ReleasesAlbums" xml:space="preserve"><value>Albums</value></data>
+  <data name="ReleasesEps" xml:space="preserve"><value>EP</value></data>
+  <data name="ReleasesSingles" xml:space="preserve"><value>Singles</value></data>
+  <data name="ReleasesOther" xml:space="preserve"><value>Lives, compilations et autres</value></data>
+  <data name="OptionFollow" xml:space="preserve"><value>Suivre les nouvelles sorties</value></data>
+  <data name="OptionUpcomingOnly" xml:space="preserve"><value>Uniquement les prochaines sorties</value></data>
+  <data name="FollowHint" xml:space="preserve"><value>Les prochaines sorties seront demandées automatiquement. Un administrateur doit valider le suivi.</value></data>
+  <data name="Following" xml:space="preserve"><value>Nouvelles sorties suivies</value></data>
+  <data name="Unfollow" xml:space="preserve"><value>Ne plus suivre</value></data>
+  <data name="Unfollowed" xml:space="preserve"><value>Suivi arrêté</value></data>
 </root>

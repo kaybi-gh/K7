@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using K7.Server.Application.Common.Extensions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Medias.Services;
 using K7.Server.Application.Helpers;
@@ -31,14 +32,24 @@ public class MusicBrainzMetadataProvider : IMetadataProvider<ExternalMusicAlbumM
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
+    // An edition read to tell which album some files are is read again a moment later for
+    // the metadata of that album: it is kept long enough for that.
+    private static readonly TimeSpan _releaseCacheDuration = TimeSpan.FromMinutes(10);
+
     private readonly HttpClient _httpClient;
     private readonly OutboundRateLimiter _rateLimiter;
+    private readonly IBoundedMemoryCache _cache;
     private readonly ILogger<MusicBrainzMetadataProvider> _logger;
 
-    public MusicBrainzMetadataProvider(HttpClient httpClient, OutboundRateLimiter rateLimiter, ILogger<MusicBrainzMetadataProvider> logger)
+    public MusicBrainzMetadataProvider(
+        HttpClient httpClient,
+        OutboundRateLimiter rateLimiter,
+        IBoundedMemoryCache cache,
+        ILogger<MusicBrainzMetadataProvider> logger)
     {
         _httpClient = httpClient;
         _rateLimiter = rateLimiter;
+        _cache = cache;
         var version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.0.0";
         _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"K7/{version}");
         _httpClient.DefaultRequestHeaders.Accept.ParseAdd("application/json");
@@ -745,11 +756,19 @@ public class MusicBrainzMetadataProvider : IMetadataProvider<ExternalMusicAlbumM
 
     private async Task<MbRelease?> GetReleaseAsync(string releaseId, CancellationToken cancellationToken)
     {
+        var cacheKey = $"musicbrainz-release|{releaseId.ToLowerInvariant()}";
+        if (_cache.TryGetValue(cacheKey, out var cached) && cached is MbRelease known)
+            return known;
+
         try
         {
             var url = $"{BaseUrl}/release/{releaseId}?inc=recordings+artist-credits+isrcs+aliases&fmt=json";
             await _rateLimiter.WaitAsync(Host, cancellationToken);
-            return await _httpClient.GetFromJsonAsync<MbRelease>(url, JsonOptions, cancellationToken);
+            var release = await _httpClient.GetFromJsonAsync<MbRelease>(url, JsonOptions, cancellationToken);
+            if (release is not null)
+                _cache.SetWithSize(cacheKey, release, _releaseCacheDuration);
+
+            return release;
         }
         catch (Exception ex)
         {
@@ -784,8 +803,11 @@ public class MusicBrainzMetadataProvider : IMetadataProvider<ExternalMusicAlbumM
     {
         try
         {
+            // Only the address the archive sends to is wanted: the answer is left as soon as
+            // its headers are in, without the picture being downloaded.
             await _rateLimiter.WaitAsync(CoverArtHost, cancellationToken);
-            var response = await _httpClient.GetAsync($"{baseUrl}/front-500", cancellationToken);
+            using var response = await _httpClient.GetAsync(
+                $"{baseUrl}/front-500", HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             if (response.IsSuccessStatusCode)
             {
                 return MetadataImageUrlHelper.PreferHttps(response.RequestMessage?.RequestUri?.ToString());

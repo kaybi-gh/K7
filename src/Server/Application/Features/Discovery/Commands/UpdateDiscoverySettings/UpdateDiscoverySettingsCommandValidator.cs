@@ -18,14 +18,17 @@ public class UpdateDiscoverySettingsCommandValidator : AbstractValidator<UpdateD
             RuleFor(x => x.Settings.SerieQuotaLimit).InclusiveBetween(0, MaxQuotaLimit);
             RuleFor(x => x.Settings.MovieQuotaDays).InclusiveBetween(1, MaxQuotaDays);
             RuleFor(x => x.Settings.SerieQuotaDays).InclusiveBetween(1, MaxQuotaDays);
+            RuleFor(x => x.Settings.MusicQuotaLimit).InclusiveBetween(0, MaxQuotaLimit);
+            RuleFor(x => x.Settings.MusicQuotaDays).InclusiveBetween(1, MaxQuotaDays);
             RuleFor(x => x.Settings.CatalogCacheHours)
                 .Must(hours => DiscoveryCacheRules.Choices.Contains(hours))
                 .WithMessage("Unknown cache duration.");
             RuleFor(x => x.Settings.Services).NotNull();
             RuleFor(x => x.Settings.MovieRoute).NotNull();
             RuleFor(x => x.Settings.SerieRoute).NotNull();
+            RuleFor(x => x.Settings.MusicRoute).NotNull();
         });
-        When(x => x.Settings is { Services: not null, MovieRoute: not null, SerieRoute: not null }, () =>
+        When(x => x.Settings is { Services: not null, MovieRoute: not null, SerieRoute: not null, MusicRoute: not null }, () =>
         {
             RuleFor(x => x.Settings.Services)
                 .Must(services => services.Count <= MaxServices)
@@ -38,7 +41,9 @@ public class UpdateDiscoverySettingsCommandValidator : AbstractValidator<UpdateD
                 .Must(settings => BeUsable(settings.MovieRoute, MediaType.Movie, settings.Services))
                 .WithMessage("The service chosen for movies must be one that takes movies, with a quality profile and a root folder.")
                 .Must(settings => BeUsable(settings.SerieRoute, MediaType.Serie, settings.Services))
-                .WithMessage("The service chosen for series must be one that takes series, with a quality profile and a root folder.");
+                .WithMessage("The service chosen for series must be one that takes series, with a quality profile and a root folder.")
+                .Must(settings => BeUsable(settings.MusicRoute, MediaType.MusicAlbum, settings.Services))
+                .WithMessage("The service chosen for music must be one that takes albums, with a quality profile, a metadata profile and a root folder.");
         });
     }
 
@@ -60,6 +65,7 @@ public class UpdateDiscoverySettingsCommandValidator : AbstractValidator<UpdateD
         return services.FirstOrDefault(s => s?.Id == route.ServiceId.Trim()) is { } service
             && MediaServiceKinds.Supports(service.Kind, mediaType)
             && route.QualityProfileId > 0
+            && (!MediaServiceKinds.NeedsMetadataProfile(service.Kind) || route.MetadataProfileId > 0)
             && !string.IsNullOrWhiteSpace(route.RootFolderPath);
     }
 }

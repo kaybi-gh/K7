@@ -7,9 +7,10 @@ public static class ArrImportPayload
     private const string ImportEvent = "Download";
 
     /// <summary>
-    /// Paths of the files a Radarr or Sonarr import webhook reports. Radarr sends
+    /// Paths of the files a Radarr, Sonarr or Lidarr import webhook reports. Radarr sends
     /// <c>movieFile.path</c>; Sonarr sends <c>episodeFile.path</c> or, for several episodes,
-    /// <c>episodeFiles[].path</c>. Without a file path the folder of the title is used.
+    /// <c>episodeFiles[].path</c>; Lidarr sends <c>trackFiles[].path</c>. Without a file path
+    /// the folder of the title is used.
     /// </summary>
     public static IReadOnlyList<string> ReadImportedPaths(JsonElement body)
     {
@@ -21,16 +22,20 @@ public static class ArrImportPayload
         Add(paths, ReadString(body, "movieFile", "path"));
         Add(paths, ReadString(body, "episodeFile", "path"));
 
-        if (body.TryGetProperty("episodeFiles", out var episodeFiles) && episodeFiles.ValueKind == JsonValueKind.Array)
+        foreach (var list in new[] { "episodeFiles", "trackFiles" })
         {
-            foreach (var file in episodeFiles.EnumerateArray())
-                Add(paths, ReadString(file, "path"));
+            if (body.TryGetProperty(list, out var files) && files.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var file in files.EnumerateArray())
+                    Add(paths, ReadString(file, "path"));
+            }
         }
 
         if (paths.Count == 0)
         {
             Add(paths, ReadString(body, "movie", "folderPath"));
             Add(paths, ReadString(body, "series", "path"));
+            Add(paths, ReadString(body, "artist", "path"));
         }
 
         return paths.Distinct(StringComparer.Ordinal).ToList();

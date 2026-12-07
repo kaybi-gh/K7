@@ -25,9 +25,16 @@ public sealed class MediaRequestEventPublisher(
     // and written by one check at a time, so a title is never announced twice.
     private static readonly SemaphoreSlim _watchlistGate = new(1, 1);
 
-    /// <summary>Publishes the event that matches the status the request has now. Call it after the save.</summary>
+    /// <summary>
+    /// Publishes the event that matches the status the request has now. Call it after the save.
+    /// The albums an artist request brought at once say nothing: the request for the artist
+    /// speaks for them. An album a follow asked for later speaks for itself.
+    /// </summary>
     public async Task PublishAsync(MediaRequest request, CancellationToken cancellationToken = default)
     {
+        if (request is { ParentRequestId: not null, FromFollow: false })
+            return;
+
         try
         {
             var userName = await context.Users
@@ -59,10 +66,16 @@ public sealed class MediaRequestEventPublisher(
     /// </summary>
     public Task<int> AnnounceWatchlistArrivalsAsync(BaseMedia media, CancellationToken cancellationToken = default)
     {
-        if (media is not (Movie or Serie))
+        if (media is not (Movie or Serie or MusicAlbum or MusicArtist))
             return Task.FromResult(0);
 
-        var mediaType = media is Serie ? MediaType.Serie : MediaType.Movie;
+        var mediaType = media switch
+        {
+            Serie => MediaType.Serie,
+            MusicAlbum => MediaType.MusicAlbum,
+            MusicArtist => MediaType.MusicArtist,
+            _ => MediaType.Movie
+        };
         var ids = media.ExternalIds.Select(e => (e.ProviderName, e.Value)).ToHashSet();
         return ids.Count == 0
             ? Task.FromResult(0)

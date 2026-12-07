@@ -35,7 +35,7 @@ public class AddWatchlistItemCommandHandler(
         if (!catalog.IsAllowed(details, access.AgeGate))
             throw new ForbiddenAccessException();
 
-        var providerName = catalog.ProviderName;
+        var providerName = catalog.GetProviderName(command.MediaType);
         var existing = await context.WatchlistItems
             .FirstOrDefaultAsync(
                 i => i.UserId == userId
@@ -57,6 +57,7 @@ public class AddWatchlistItemCommandHandler(
             Title = details.Title.Title,
             ReleaseYear = details.Title.ReleaseYear,
             PosterUrl = details.Title.PosterUrl,
+            Subtitle = details.Title.Subtitle,
             AddedAt = timeProvider.GetUtcNow()
         };
 

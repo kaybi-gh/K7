@@ -14,6 +14,9 @@ public interface IDiscoveryService
 
     Task<IReadOnlyList<DiscoveryRowDto>> GetDiscoveryRowsAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>The rows of artists and albums. Slower than the others: asked apart, after them.</summary>
+    Task<IReadOnlyList<DiscoveryRowDto>> GetMusicDiscoveryRowsAsync(CancellationToken cancellationToken = default);
+
     /// <summary>The rows the signed-in account sees: its own choice, or the default of the server.</summary>
     Task<DiscoveryPreferencesDto> GetDiscoveryPreferencesAsync(CancellationToken cancellationToken = default);
 
@@ -30,6 +33,9 @@ public interface IDiscoveryService
     Task ResetDefaultDiscoveryPreferencesAsync(CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ExternalTitleDto>> SearchExternalTitlesAsync(string query, CancellationToken cancellationToken = default);
+
+    /// <summary>Artists and albums of the music provider, the ones the server has included.</summary>
+    Task<IReadOnlyList<ExternalTitleDto>> SearchExternalMusicAsync(string query, CancellationToken cancellationToken = default);
 
     /// <summary>One page of the movies or of the series of the provider, the ones the server has included.</summary>
     Task<ExternalBrowsePageDto> BrowseExternalTitlesAsync(ExternalBrowseRequest request, CancellationToken cancellationToken = default);
@@ -51,7 +57,13 @@ public interface IDiscoveryService
     /// <summary>Asks for a title. On a refusal the result carries the code the server gave and no request.</summary>
     Task<MediaRequestResult> CreateMediaRequestAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default);
 
+    /// <summary>Asks for a whole artist: which kinds of release, and whether to follow what it releases.</summary>
+    Task<MediaRequestResult> CreateArtistRequestAsync(string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default);
+
     Task DeleteMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default);
+
+    /// <summary>Stops asking for what the artist of a request releases.</summary>
+    Task UnfollowArtistAsync(Guid requestId, CancellationToken cancellationToken = default);
 
     Task<AdminMediaRequestsDto> GetAdminMediaRequestsAsync(CancellationToken cancellationToken = default);
 

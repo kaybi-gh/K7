@@ -22,6 +22,8 @@ internal sealed class DiscoveryTestBed : IDisposable
 {
     private string _role = Roles.User;
 
+    public const string MusicProviderName = "musicbrainz";
+
     public DiscoveryTestBed()
     {
         Catalog = new RecommendationTestBed();
@@ -47,17 +49,26 @@ internal sealed class DiscoveryTestBed : IDisposable
         Provider.BrowseAsync(Arg.Any<ExternalBrowseRequest>(), Arg.Any<ExternalBrowseScope>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(ExternalTitlePage.Empty);
 
+        MusicProvider = Substitute.For<IExternalMusicCatalogProvider>();
+        MusicProvider.ProviderName.Returns(MusicProviderName);
+        MusicProvider.SearchAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<ExternalTitle>>([]));
+        MusicProvider.GetArtistReleasesAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<ExternalTitle>>([]));
+
         Time = new TestTimeProvider(new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero));
         Notifier = Substitute.For<IMediaRequestNotifier>();
 
         var accessFilter = new MediaAccessFilter(Context);
+        Music = new ExternalMusicCatalogService(
+            MusicProvider, SettingsService, Catalog.Cache, Time, NullLogger<ExternalMusicCatalogService>.Instance);
         ExternalCatalog = new ExternalCatalogService(
-            Provider, serverSettings, SettingsService, Catalog.Cache, Time, NullLogger<ExternalCatalogService>.Instance);
+            Provider, Music, serverSettings, SettingsService, Catalog.Cache, Time, NullLogger<ExternalCatalogService>.Instance);
         Access = new DiscoveryAccessService(Context, CurrentUser, Identity, accessFilter, SettingsService);
         States = new ExternalTitleStateResolver(Context, accessFilter);
         Quota = new MediaRequestQuotaService(Context, Time);
         Processor = new MediaRequestProcessor(
-            Context, new ListedFulfillers(Fulfillers), ExternalCatalog, Notifier, Time, NullLogger<MediaRequestProcessor>.Instance);
+            Context, new ListedFulfillers(Fulfillers), ExternalCatalog, Music, Notifier, Time, NullLogger<MediaRequestProcessor>.Instance);
         Progress = new MediaRequestProgressReader(new ListedFulfillers(Fulfillers), Catalog.Cache, NullLogger<MediaRequestProgressReader>.Instance);
         Availability = new MediaRequestAvailabilityService(Context, Processor, Time);
     }
@@ -73,6 +84,7 @@ internal sealed class DiscoveryTestBed : IDisposable
     public IIdentityService Identity { get; }
     public IDiscoverySettingsService SettingsService { get; }
     public IExternalCatalogProvider Provider { get; }
+    public IExternalMusicCatalogProvider MusicProvider { get; }
     public IMediaRequestNotifier Notifier { get; }
     public TestTimeProvider Time { get; }
 
@@ -80,6 +92,7 @@ internal sealed class DiscoveryTestBed : IDisposable
     public List<IMediaRequestFulfiller> Fulfillers { get; } = [];
 
     public ExternalCatalogService ExternalCatalog { get; }
+    public ExternalMusicCatalogService Music { get; }
     public DiscoveryAccessService Access { get; }
     public ExternalTitleStateResolver States { get; }
     public MediaRequestQuotaService Quota { get; }
@@ -106,6 +119,56 @@ internal sealed class DiscoveryTestBed : IDisposable
         return summary;
     }
 
+    /// <summary>Makes the music provider know an artist.</summary>
+    public ExternalTitle AddMusicArtist(string externalId, string name)
+    {
+        var summary = new ExternalTitle(MediaType.MusicArtist, externalId, name, null, $"https://img/{externalId}.jpg", null, null, null);
+        MusicProvider.GetDetailsAsync(MediaType.MusicArtist, externalId, Arg.Any<CancellationToken>())
+            .Returns(new ExternalTitleDetails(summary, ["Electronic"], null, null, null, null, null));
+        return summary;
+    }
+
+    /// <summary>Makes the music provider know a release of an artist, out since 2020 unless said otherwise.</summary>
+    public ExternalTitle AddMusicAlbum(
+        string externalId,
+        string title,
+        string artistId,
+        string artistName = "Daft Punk",
+        string kind = MusicReleaseKinds.Album,
+        DateOnly? releaseDate = null)
+    {
+        var released = releaseDate ?? new DateOnly(2020, 1, 1);
+        var summary = new ExternalTitle(
+            MediaType.MusicAlbum,
+            externalId,
+            title,
+            released.Year,
+            $"https://img/{externalId}.jpg",
+            null,
+            null,
+            null,
+            Subtitle: artistName,
+            ReleaseKind: kind,
+            ParentExternalId: artistId,
+            ReleaseDate: released);
+        MusicProvider.GetDetailsAsync(MediaType.MusicAlbum, externalId, Arg.Any<CancellationToken>())
+            .Returns(new ExternalTitleDetails(summary, [], null, null, null, null, null, Tracks: [new ExternalTrack(1, "Intro", 61)]));
+        return summary;
+    }
+
+    /// <summary>What the music provider lists for an artist.</summary>
+    public void SetReleases(string artistId, params ExternalTitle[] releases) =>
+        MusicProvider.GetArtistReleasesAsync(artistId, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<ExternalTitle>>(releases));
+
+    /// <summary>Adds a playable album the music provider knows under <paramref name="externalId"/>.</summary>
+    public Guid AddCatalogAlbum(string title, string externalId, Guid? artistId = null)
+    {
+        var (albumId, _) = Catalog.AddAlbum(title, artistId);
+        Catalog.AddExternalId(albumId, MusicProviderName, externalId);
+        return albumId;
+    }
+
     /// <summary>Adds a playable movie the provider knows under <paramref name="externalId"/>.</summary>
     public Guid AddCatalogMovie(string title, string externalId)
     {
@@ -126,7 +189,7 @@ internal sealed class DiscoveryTestBed : IDisposable
             Id = Guid.NewGuid(),
             UserId = userId ?? UserId,
             MediaType = mediaType,
-            ProviderName = "tmdb",
+            ProviderName = ProviderOf(mediaType),
             ExternalId = externalId,
             Title = $"Title {externalId}",
             Status = status,
@@ -143,7 +206,7 @@ internal sealed class DiscoveryTestBed : IDisposable
             Id = Guid.NewGuid(),
             UserId = userId ?? UserId,
             MediaType = mediaType,
-            ProviderName = "tmdb",
+            ProviderName = ProviderOf(mediaType),
             ExternalId = externalId,
             Title = $"Title {externalId}",
             AddedAt = Time.GetUtcNow()
@@ -153,6 +216,9 @@ internal sealed class DiscoveryTestBed : IDisposable
     }
 
     public Task SaveAsync() => Context.SaveChangesAsync();
+
+    private static string ProviderOf(MediaType mediaType) =>
+        ExternalMusicCatalogService.IsMusic(mediaType) ? MusicProviderName : "tmdb";
 
     public void Dispose() => Catalog.Dispose();
 

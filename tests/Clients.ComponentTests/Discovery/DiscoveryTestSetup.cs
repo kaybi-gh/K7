@@ -55,6 +55,7 @@ internal static class DiscoveryTestSetup
             RequestsEnabled = requests
         });
         service.GetDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)[]);
+        service.GetMusicDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)[]);
         service.GetExternalGenresAsync(Arg.Any<MediaType>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<ExternalGenreDto>)[]);
         service.BrowseExternalTitlesAsync(Arg.Any<ExternalBrowseRequest>(), Arg.Any<CancellationToken>())
             .Returns(call => new ExternalBrowsePageDto { Page = call.Arg<ExternalBrowseRequest>().Page });
@@ -132,7 +133,9 @@ internal sealed class EchoLocalizer<T> : IStringLocalizer<T>
         ["DeclinedReason"] = 1,
         ["SelectedCount"] = 1,
         ["RemoveSelectedSuccess"] = 1,
-        ["RemoveSelectedPartial"] = 2
+        ["RemoveSelectedPartial"] = 2,
+        ["AlbumsProgress"] = 2,
+        ["RowMusicSimilarArtists"] = 1
     };
 
     public LocalizedString this[string name] => new(

@@ -25,6 +25,9 @@ public class ArrFulfillersTests
     private IMediaRequestFulfiller _sonarr = null!;
     private ArrApiClient _api = null!;
 
+    private const string ArtistId = "056e4f3e-d505-4dad-8ec1-d04f521cbb56";
+    private const string ReleaseGroupId = "48117b90-a16e-34ca-a514-19c702df1158";
+
     [SetUp]
     public async Task SetUp()
     {
@@ -36,7 +39,8 @@ public class ArrFulfillersTests
         Use(Settings());
 
         _api = new ArrApiClient(factory);
-        _source = new ConfiguredFulfillerSource(_settings, [new RadarrFulfiller(_api), new SonarrFulfiller(_api)]);
+        _source = new ConfiguredFulfillerSource(
+            _settings, [new RadarrFulfiller(_api), new SonarrFulfiller(_api), new LidarrFulfiller(_api)]);
         _radarr = (await _source.FindForAsync(MediaType.Movie))!;
         _sonarr = (await _source.FindForAsync(MediaType.Serie))!;
     }
@@ -54,6 +58,21 @@ public class ArrFulfillersTests
         MovieRoute = new MediaServiceRouteDto { ServiceId = "radarr", QualityProfileId = 4, RootFolderPath = "/movies" },
         SerieRoute = new MediaServiceRouteDto { ServiceId = "sonarr", QualityProfileId = 6, RootFolderPath = "/tv" }
     };
+
+    private static DiscoverySettingsDto MusicSettings(int metadataProfileId = 2) => Settings() with
+    {
+        Services = [Service("lidarr", MediaServiceKinds.Lidarr, "http://lidarr:8686", "lidarr-key")],
+        MusicRoute = new MediaServiceRouteDto
+        {
+            ServiceId = "lidarr",
+            QualityProfileId = 3,
+            MetadataProfileId = metadataProfileId,
+            RootFolderPath = "/music"
+        }
+    };
+
+    private static FulfillmentTarget Album() =>
+        new(MediaType.MusicAlbum, "Discovery", 2001, null, null, null, ArtistId, ReleaseGroupId, "Daft Punk");
 
     private void Use(DiscoverySettingsDto settings) =>
         _settings.GetAsync(Arg.Any<CancellationToken>()).Returns(settings);
@@ -481,6 +500,153 @@ public class ArrFulfillersTests
 
         queued.Should().Be(0);
         await sender.DidNotReceive().Send(Arg.Any<CreateBackgroundTaskCommand>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Lidarr_ShouldTakeAlbumsAndArtists_OnceItsRouteHasAMetadataProfile()
+    {
+        Use(MusicSettings());
+        var lidarr = await _source.FindForAsync(MediaType.MusicAlbum);
+
+        lidarr!.Name.Should().Be("lidarr");
+        (await _source.FindForAsync(MediaType.MusicArtist)).Should().NotBeNull();
+
+        Use(MusicSettings(metadataProfileId: 0));
+        (await _source.FindForAsync(MediaType.MusicAlbum)).Should().BeNull("an artist cannot be added without a metadata profile");
+    }
+
+    [Test]
+    public async Task Lidarr_Submit_ShouldAddTheAlbumWithItsArtist_MonitorItAloneAndSearchIt()
+    {
+        Use(MusicSettings());
+        _http.Respond(HttpMethod.Get, $"/api/v1/album?foreignAlbumId={ReleaseGroupId}", "[]");
+        _http.Respond(
+            HttpMethod.Get,
+            $"/api/v1/album/lookup?term=lidarr:{ReleaseGroupId}",
+            $$$"""[{"title":"Other","foreignAlbumId":"x"},{"title":"Discovery","foreignAlbumId":"{{{ReleaseGroupId}}}","artist":{"artistName":"Daft Punk","foreignArtistId":"{{{ArtistId}}}"}}]""");
+        _http.Respond(HttpMethod.Post, "/api/v1/album", """{"id":77}""", HttpStatusCode.Created);
+        _http.Respond(HttpMethod.Post, "/api/v1/command", """{"id":1}""", HttpStatusCode.Created);
+
+        var lidarr = await _source.FindForAsync(MediaType.MusicAlbum);
+        var reference = await lidarr!.SubmitAsync(Album());
+
+        reference.Should().Be("77");
+        var add = _http.Requests.Single(r => r.Method == HttpMethod.Post && r.Url.EndsWith("/api/v1/album", StringComparison.Ordinal));
+        add.ApiKey.Should().Be("lidarr-key");
+        var body = JsonDocument.Parse(add.Body!).RootElement;
+        body.GetProperty("title").GetString().Should().Be("Discovery");
+        body.GetProperty("monitored").GetBoolean().Should().BeTrue();
+        var artist = body.GetProperty("artist");
+        artist.GetProperty("artistName").GetString().Should().Be("Daft Punk", "fields of the lookup answer are sent back untouched");
+        artist.GetProperty("qualityProfileId").GetInt32().Should().Be(3);
+        artist.GetProperty("metadataProfileId").GetInt32().Should().Be(2);
+        artist.GetProperty("rootFolderPath").GetString().Should().Be("/music");
+        artist.GetProperty("monitorNewItems").GetString().Should().Be("none", "K7 decides what is fetched next, not Lidarr");
+        artist.GetProperty("addOptions").GetProperty("albumsToMonitor")[0].GetString().Should().Be(ReleaseGroupId);
+        artist.GetProperty("addOptions").GetProperty("searchForMissingAlbums").GetBoolean().Should().BeFalse();
+
+        var search = _http.Requests.Single(r => r.Url.EndsWith("/api/v1/command", StringComparison.Ordinal));
+        var command = JsonDocument.Parse(search.Body!).RootElement;
+        command.GetProperty("name").GetString().Should().Be("AlbumSearch");
+        command.GetProperty("albumIds")[0].GetInt32().Should().Be(77);
+    }
+
+    [Test]
+    public async Task Lidarr_Submit_ShouldMonitorAndSearchAnAlbumItAlreadyLists()
+    {
+        Use(MusicSettings());
+        _http.Respond(
+            HttpMethod.Get, $"/api/v1/album?foreignAlbumId={ReleaseGroupId}", """[{"id":77,"monitored":false,"artistId":5}]""");
+        _http.Respond(HttpMethod.Put, "/api/v1/album/monitor", "{}", HttpStatusCode.Accepted);
+        _http.Respond(HttpMethod.Get, "/api/v1/artist/5", """{"id":5,"artistName":"Daft Punk","monitored":false}""");
+        _http.Respond(HttpMethod.Put, "/api/v1/artist/5", "{}", HttpStatusCode.Accepted);
+        _http.Respond(HttpMethod.Post, "/api/v1/command", """{"id":1}""", HttpStatusCode.Created);
+
+        var lidarr = await _source.FindForAsync(MediaType.MusicAlbum);
+        var reference = await lidarr!.SubmitAsync(Album());
+
+        reference.Should().Be("77");
+        _http.Requests.Should().NotContain(r => r.Url.EndsWith("/api/v1/album", StringComparison.Ordinal), "the album is not added twice");
+        var monitor = _http.Requests.Single(r => r.Url.EndsWith("/api/v1/album/monitor", StringComparison.Ordinal));
+        JsonDocument.Parse(monitor.Body!).RootElement.GetProperty("albumIds")[0].GetInt32().Should().Be(77);
+        var artist = _http.Requests.Single(r => r.Method == HttpMethod.Put && r.Url.EndsWith("/api/v1/artist/5", StringComparison.Ordinal));
+        var sent = JsonDocument.Parse(artist.Body!).RootElement;
+        sent.GetProperty("monitored").GetBoolean().Should().BeTrue();
+        sent.GetProperty("artistName").GetString().Should().Be("Daft Punk");
+        _http.Requests.Should().ContainSingle(r => r.Url.EndsWith("/api/v1/command", StringComparison.Ordinal));
+    }
+
+    [Test]
+    public async Task Lidarr_Submit_ShouldLeaveAMonitoredAlbumAlone_AndOnlySearchIt()
+    {
+        Use(MusicSettings());
+        _http.Respond(
+            HttpMethod.Get, $"/api/v1/album?foreignAlbumId={ReleaseGroupId}", """[{"id":77,"monitored":true,"artistId":5}]""");
+        _http.Respond(HttpMethod.Get, "/api/v1/artist/5", """{"id":5,"monitored":true}""");
+        _http.Respond(HttpMethod.Post, "/api/v1/command", """{"id":1}""", HttpStatusCode.Created);
+
+        var lidarr = await _source.FindForAsync(MediaType.MusicAlbum);
+        await lidarr!.SubmitAsync(Album());
+
+        _http.Requests.Should().NotContain(r => r.Method == HttpMethod.Put);
+    }
+
+    [Test]
+    public async Task Lidarr_Submit_ShouldRefuse_WhenLidarrDoesNotKnowTheAlbumOrTheIdentifierIsMissing()
+    {
+        Use(MusicSettings());
+        _http.Respond(HttpMethod.Get, $"/api/v1/album?foreignAlbumId={ReleaseGroupId}", "[]");
+        _http.Respond(HttpMethod.Get, $"/api/v1/album/lookup?term=lidarr:{ReleaseGroupId}", "[]");
+        var lidarr = await _source.FindForAsync(MediaType.MusicAlbum);
+
+        var unknown = () => lidarr!.SubmitAsync(Album());
+        var withoutId = () => lidarr!.SubmitAsync(Album() with { MusicBrainzReleaseGroupId = null });
+
+        await unknown.Should().ThrowAsync<InvalidOperationException>();
+        await withoutId.Should().ThrowAsync<InvalidOperationException>();
+        _http.Requests.Should().NotContain(r => r.Method == HttpMethod.Post);
+    }
+
+    [Test]
+    public async Task Lidarr_Progress_ShouldTellAnImportedAlbumFromOneStillSearched()
+    {
+        Use(MusicSettings());
+        var lidarr = await _source.FindForAsync(MediaType.MusicAlbum);
+        _http.Respond(HttpMethod.Get, "/api/v1/album/77", """{"id":77,"statistics":{"trackCount":14,"trackFileCount":14}}""");
+        _http.Respond(HttpMethod.Get, "/api/v1/album/78", """{"id":78,"statistics":{"trackCount":14,"trackFileCount":3}}""");
+        _http.Respond(HttpMethod.Get, "/api/v1/queue/details?albumIds=78", "[]");
+
+        var imported = await lidarr!.GetProgressAsync("77");
+        var searching = await lidarr.GetProgressAsync("78");
+
+        imported!.State.Should().Be(MediaRequestProgressStates.Imported);
+        searching!.State.Should().Be(MediaRequestProgressStates.Searching);
+    }
+
+    [Test]
+    public async Task ReadOptions_ShouldReadTheMetadataProfilesOfALidarr_OnItsOwnApiVersion()
+    {
+        _http.Respond(HttpMethod.Get, "/api/v1/system/status", """{"version":"2.9.6"}""");
+        _http.Respond(HttpMethod.Get, "/api/v1/qualityprofile", """[{"id":3,"name":"Lossless"}]""");
+        _http.Respond(HttpMethod.Get, "/api/v1/rootfolder", """[{"path":"/music"}]""");
+        _http.Respond(HttpMethod.Get, "/api/v1/metadataprofile", """[{"id":2,"name":"Standard"}]""");
+
+        var result = await _api.ReadOptionsAsync(
+            new ArrConnection("http://lidarr:8686", "lidarr-key", ArrConnection.ApiVersionOf(MediaServiceKinds.Lidarr)));
+
+        result.Success.Should().BeTrue();
+        result.Version.Should().Be("2.9.6");
+        result.MetadataProfiles.Select(p => p.Name).Should().Equal("Standard");
+        result.RootFolders.Should().Equal("/music");
+    }
+
+    [Test]
+    public void ImportPayload_ShouldReadTheTracksLidarrImported()
+    {
+        var json = """{"eventType":"Download","artist":{"path":"/music/Daft Punk"},"trackFiles":[{"path":"/music/Daft Punk/Discovery/01.flac"}]}""";
+
+        ArrImportPayload.ReadImportedPaths(JsonDocument.Parse(json).RootElement)
+            .Should().Contain("/music/Daft Punk/Discovery/01.flac");
     }
 
     private sealed record RecordedRequest(HttpMethod Method, string Url, string? ApiKey, string? Body);

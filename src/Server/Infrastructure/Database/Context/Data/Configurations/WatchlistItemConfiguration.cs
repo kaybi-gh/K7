@@ -12,6 +12,7 @@ public class WatchlistItemConfiguration : IEntityTypeConfiguration<WatchlistItem
         builder.Property(i => i.ExternalId).HasMaxLength(64).IsRequired();
         builder.Property(i => i.Title).HasMaxLength(500).IsRequired();
         builder.Property(i => i.PosterUrl).HasMaxLength(1000);
+        builder.Property(i => i.Subtitle).HasMaxLength(500);
 
         builder.HasIndex(i => new { i.UserId, i.ProviderName, i.ExternalId, i.MediaType })
             .IsUnique()

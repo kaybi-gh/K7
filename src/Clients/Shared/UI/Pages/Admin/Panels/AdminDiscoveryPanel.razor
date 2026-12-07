@@ -64,6 +64,11 @@ else
                                        Title="@L["SeriesTitle"]"
                                        Description="@L["SeriesDescription"]"
                                        Active="@(section == SeriesSection)" />
+                    <K7SettingsNavItem Href="@($"{BasePath}/{MusicSection}")"
+                                       Icon="@Phosphor.MusicNotes"
+                                       Title="@L["MusicTitle"]"
+                                       Description="@L["MusicDescription"]"
+                                       Active="@(section == MusicSection)" />
                 </Index>
                 <Detail>
                     @switch (section)
@@ -91,6 +96,16 @@ else
                                                  Value="_settings.SerieQuotaDays"
                                                  ValueChanged="@(v => Update(s => s with { SerieQuotaDays = Math.Max(1, v) }))" />
                                 </K7SettingRow>
+                                <K7SettingRow Label="@L["MusicQuotaLimit"]" Hint="@L["MusicQuotaLimitHint"]">
+                                    <K7TextField TValue="int" aria-label="@L["MusicQuotaLimit"]" Type="number" min="0"
+                                                 Value="_settings.MusicQuotaLimit"
+                                                 ValueChanged="@(v => Update(s => s with { MusicQuotaLimit = Math.Max(0, v) }))" />
+                                </K7SettingRow>
+                                <K7SettingRow Label="@L["MusicQuotaDays"]" Hint="@L["QuotaDaysHint"]">
+                                    <K7TextField TValue="int" aria-label="@L["MusicQuotaDays"]" Type="number" min="1"
+                                                 Value="_settings.MusicQuotaDays"
+                                                 ValueChanged="@(v => Update(s => s with { MusicQuotaDays = Math.Max(1, v) }))" />
+                                </K7SettingRow>
                             </div>
                             break;
 
@@ -113,6 +128,18 @@ else
                                                     Services="_settings.Services"
                                                     Value="_settings.SerieRoute"
                                                     ValueChanged="@(v => Update(s => s with { SerieRoute = v }))" />
+                            </div>
+                            break;
+
+                        case MusicSection:
+                            <div class="discovery-settings__group">
+                                <p class="settings-field-hint">@L["MusicDescription"]</p>
+                                <MediaRouteSettings @key="MusicSection"
+                                                    MediaType="MediaType.MusicAlbum"
+                                                    Services="_settings.Services"
+                                                    Value="_settings.MusicRoute"
+                                                    ValueChanged="@(v => Update(s => s with { MusicRoute = v }))" />
+                                <p class="settings-field-hint">@L["MusicHint"]</p>
                             </div>
                             break;
 

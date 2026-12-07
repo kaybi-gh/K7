@@ -21,6 +21,13 @@ public sealed record DiscoverySettingsDto
     public int SerieQuotaLimit { get; init; }
     public int SerieQuotaDays { get; init; } = 7;
 
+    /// <summary>
+    /// Music requests one user may send in <see cref="MusicQuotaDays"/> days: an album and a
+    /// whole artist count for one each. 0 means no limit.
+    /// </summary>
+    public int MusicQuotaLimit { get; init; }
+    public int MusicQuotaDays { get; init; } = 7;
+
     /// <summary>The services that can fetch a title, each set up once.</summary>
     public List<MediaServiceDto> Services { get; init; } = [];
 
@@ -29,6 +36,9 @@ public sealed record DiscoverySettingsDto
 
     /// <summary>Which service receives the approved series requests, and how.</summary>
     public MediaServiceRouteDto SerieRoute { get; init; } = new();
+
+    /// <summary>Which service receives the approved album requests, and how.</summary>
+    public MediaServiceRouteDto MusicRoute { get; init; } = new();
 
     /// <summary>How long a list read at the provider is kept, in hours. One of <see cref="DiscoveryCacheRules.Choices"/>.</summary>
     public int CatalogCacheHours { get; init; } = DiscoveryCacheRules.DefaultHours;
@@ -67,6 +77,9 @@ public sealed record MediaServiceRouteDto
     public string? ServiceId { get; init; }
     public int QualityProfileId { get; init; }
     public string RootFolderPath { get; init; } = "";
+
+    /// <summary>Only for a kind of service that has metadata profiles (<see cref="MediaServiceKinds.NeedsMetadataProfile"/>).</summary>
+    public int MetadataProfileId { get; init; }
 }
 
 /// <summary>The kinds of service K7 can hand a request to.</summary>
@@ -74,24 +87,30 @@ public static class MediaServiceKinds
 {
     public const string Radarr = "radarr";
     public const string Sonarr = "sonarr";
+    public const string Lidarr = "lidarr";
     public const int MaxIdLength = 50;
     public const int MaxNameLength = 100;
 
-    public static IReadOnlyList<string> All { get; } = [Radarr, Sonarr];
+    public static IReadOnlyList<string> All { get; } = [Radarr, Sonarr, Lidarr];
 
     /// <summary>The kinds of title a kind of service can fetch.</summary>
     public static bool Supports(string? kind, MediaType mediaType) => kind switch
     {
         Radarr => mediaType == MediaType.Movie,
         Sonarr => mediaType == MediaType.Serie,
+        Lidarr => mediaType is MediaType.MusicAlbum or MediaType.MusicArtist,
         _ => false
     };
+
+    /// <summary>The kind asks for a metadata profile besides the quality profile.</summary>
+    public static bool NeedsMetadataProfile(string? kind) => kind == Lidarr;
 
     /// <summary>Product name, shown as is.</summary>
     public static string DisplayName(string? kind) => kind switch
     {
         Radarr => "Radarr",
         Sonarr => "Sonarr",
+        Lidarr => "Lidarr",
         _ => kind ?? ""
     };
 
@@ -100,6 +119,7 @@ public static class MediaServiceKinds
     {
         Radarr => "http://radarr:7878",
         Sonarr => "http://sonarr:8989",
+        Lidarr => "http://lidarr:8686",
         _ => ""
     };
 
@@ -133,13 +153,24 @@ public sealed record DiscoveryAvailabilityDto
     public bool RequestsEnabled { get; init; }
 }
 
-/// <summary>A movie or a series as the metadata provider lists it, in the catalog or not.</summary>
+/// <summary>
+/// A movie, a series, an artist or an album as the metadata provider lists it, in the catalog or not.
+/// </summary>
 public record ExternalTitleDto
 {
     public required MediaType MediaType { get; init; }
     public required string ExternalId { get; init; }
     public required string Title { get; init; }
     public int? ReleaseYear { get; init; }
+
+    /// <summary>The artist of an album.</summary>
+    public string? Subtitle { get; init; }
+
+    /// <summary>For an album, one of <see cref="MusicReleaseKinds"/>.</summary>
+    public string? ReleaseKind { get; init; }
+
+    /// <summary>Identifier of the artist of an album, to open its page.</summary>
+    public string? ArtistExternalId { get; init; }
     public string? PosterUrl { get; init; }
     public string? BackdropUrl { get; init; }
     public string? Overview { get; init; }
@@ -163,13 +194,69 @@ public sealed record ExternalTitleDetailsDto : ExternalTitleDto
 
     /// <summary>Trailers and teasers of the provider, to watch before the server has the title.</summary>
     public IReadOnlyList<TrailerDto> Trailers { get; init; } = [];
+
+    /// <summary>The tracks of an album, as the provider lists them.</summary>
+    public IReadOnlyList<ExternalTrackDto> Tracks { get; init; } = [];
+
+    /// <summary>What an artist released, latest first, each with what the server knows about it.</summary>
+    public IReadOnlyList<ExternalTitleDto> Releases { get; init; } = [];
     public MediaRequestDto? Request { get; init; }
 
     /// <summary>The account may send a request for this title now.</summary>
     public bool CanRequest { get; init; }
 
+    /// <summary>For an artist: its new releases are asked for, and the account may stop that.</summary>
+    public bool CanUnfollow { get; init; }
+
     /// <summary>Requests left in the current quota period. Null when there is no limit.</summary>
     public int? QuotaRemaining { get; init; }
+}
+
+public sealed record ExternalTrackDto
+{
+    public required int Position { get; init; }
+    public required string Title { get; init; }
+    public int? DurationSeconds { get; init; }
+}
+
+/// <summary>What an artist releases, as a request for a whole artist chooses it.</summary>
+public static class MusicReleaseKinds
+{
+    public const string Album = "Album";
+    public const string Ep = "EP";
+    public const string Single = "Single";
+
+    /// <summary>Live albums, compilations, soundtracks and the like: asked for one by one, never with a whole artist.</summary>
+    public const string Other = "Other";
+
+    /// <summary>The kinds a request for a whole artist may include, in the order they are shown.</summary>
+    public static IReadOnlyList<string> Requestable { get; } = [Album, Ep, Single];
+
+    /// <summary>The known kinds among <paramref name="kinds"/>, each once, in order. Albums when none is named.</summary>
+    public static List<string> Normalize(IEnumerable<string>? kinds)
+    {
+        var asked = (kinds ?? []).Where(k => k is not null).Select(k => k.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var kept = Requestable.Where(asked.Contains).ToList();
+        return kept.Count == 0 ? [Album] : kept;
+    }
+
+    public static string Join(IEnumerable<string>? kinds) => string.Join(',', Normalize(kinds));
+
+    public static List<string> Split(string? kinds) =>
+        Normalize((kinds ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+}
+
+/// <summary>What a request for a whole artist asks. Ignored for any other kind of title.</summary>
+public sealed record MediaRequestOptions
+{
+    /// <summary>Among <see cref="MusicReleaseKinds.Requestable"/>. Albums when empty.</summary>
+    public List<string> ReleaseKinds { get; init; } = [];
+
+    /// <summary>Also ask for what the artist releases from now on.</summary>
+    public bool FollowNewReleases { get; init; }
+
+    /// <summary>With <see cref="FollowNewReleases"/>: leave what is already out alone.</summary>
+    public bool SkipBackCatalog { get; init; }
 }
 
 /// <summary>One carousel of the discovery page: titles that share one reason to be proposed.</summary>
@@ -192,6 +279,32 @@ public static class DiscoveryRowKinds
     public const string Trending = "Trending";
     public const string Upcoming = "Upcoming";
     public const string Trakt = "Trakt";
+
+    /// <summary>What the artists the account listens to released lately.</summary>
+    public const string MusicFromYourArtists = "MusicFromYourArtists";
+
+    /// <summary>Artists close to one the account listens to. The subject is that artist.</summary>
+    public const string MusicSimilarArtists = "MusicSimilarArtists";
+
+    /// <summary>Albums the server misses from artists the account listens to and the server has several albums of.</summary>
+    public const string MusicGaps = "MusicGaps";
+
+    public const string MusicNewReleases = "MusicNewReleases";
+    public const string MusicTrendingAlbums = "MusicTrendingAlbums";
+    public const string MusicTrendingArtists = "MusicTrendingArtists";
+
+    /// <summary>The rows of artists and albums, in the order the page shows them when nothing was chosen.</summary>
+    public static IReadOnlyList<string> Music { get; } =
+    [
+        MusicFromYourArtists,
+        MusicSimilarArtists,
+        MusicGaps,
+        MusicNewReleases,
+        MusicTrendingAlbums,
+        MusicTrendingArtists
+    ];
+
+    public static bool IsMusic(string? kind) => kind is not null && Music.Contains(kind);
 }
 
 /// <summary>What the Browse view of Discover asks: one kind of title, narrowed and ordered.</summary>
@@ -306,7 +419,8 @@ public static class DiscoveryPreferencesRules
         DiscoveryRowKinds.BecauseYouLike,
         DiscoveryRowKinds.Trending,
         DiscoveryRowKinds.Upcoming,
-        DiscoveryRowKinds.Trakt
+        DiscoveryRowKinds.Trakt,
+        .. DiscoveryRowKinds.Music
     ];
 
     /// <summary>
@@ -378,6 +492,32 @@ public sealed record MediaRequestDto
     public required string Title { get; init; }
     public int? ReleaseYear { get; init; }
     public string? PosterUrl { get; init; }
+
+    /// <summary>The artist of an album.</summary>
+    public string? Subtitle { get; init; }
+
+    /// <summary>For an album, one of <see cref="MusicReleaseKinds"/>.</summary>
+    public string? ReleaseKind { get; init; }
+
+    /// <summary>For a whole artist: the kinds of release asked for.</summary>
+    public IReadOnlyList<string> ReleaseKinds { get; init; } = [];
+
+    /// <summary>For a whole artist: what it releases from now on is asked for too.</summary>
+    public bool FollowNewReleases { get; init; }
+
+    /// <summary>For a whole artist: what is already out was left alone.</summary>
+    public bool SkipBackCatalog { get; init; }
+
+    /// <summary>For a whole artist: the request was accepted and its new releases are asked for.</summary>
+    public bool IsFollowing =>
+        FollowNewReleases && Status is MediaRequestStatus.Approved or MediaRequestStatus.Available or MediaRequestStatus.Failed;
+
+    /// <summary>For a whole artist: the albums the request asked for.</summary>
+    public int AlbumCount { get; init; }
+
+    /// <summary>For a whole artist: the ones among them the server has now.</summary>
+    public int AvailableAlbumCount { get; init; }
+
     public required MediaRequestStatus Status { get; init; }
     public required Guid RequestedByUserId { get; init; }
     public string? RequestedByName { get; init; }
@@ -420,6 +560,9 @@ public sealed record WatchlistItemDto
     public required string Title { get; init; }
     public int? ReleaseYear { get; init; }
     public string? PosterUrl { get; init; }
+
+    /// <summary>The artist of an album.</summary>
+    public string? Subtitle { get; init; }
     public required DateTimeOffset AddedAt { get; init; }
     public Guid? CatalogMediaId { get; init; }
     public MediaRequestStatus? RequestStatus { get; init; }
@@ -441,6 +584,7 @@ public sealed record WatchlistDemandDto
     public required string Title { get; init; }
     public int? ReleaseYear { get; init; }
     public string? PosterUrl { get; init; }
+    public string? Subtitle { get; init; }
     public required int UserCount { get; init; }
     public MediaRequestStatus? RequestStatus { get; init; }
 }
@@ -450,11 +594,14 @@ public sealed record DeclineMediaRequestRequest
     public string? Reason { get; init; }
 }
 
-/// <summary>What a Radarr or Sonarr instance offers, read with the address and key being edited.</summary>
+/// <summary>What a Radarr, Sonarr or Lidarr instance offers, read with the address and key being edited.</summary>
 public sealed record ArrConnectionRequest
 {
     public string BaseUrl { get; init; } = "";
     public string ApiKey { get; init; } = "";
+
+    /// <summary>One of <see cref="MediaServiceKinds"/>. The kinds do not all speak the same version of the API.</summary>
+    public string Kind { get; init; } = "";
 }
 
 public sealed record ArrConnectionResultDto
@@ -464,6 +611,9 @@ public sealed record ArrConnectionResultDto
     public string? Version { get; init; }
     public IReadOnlyList<ArrQualityProfileDto> QualityProfiles { get; init; } = [];
     public IReadOnlyList<string> RootFolders { get; init; } = [];
+
+    /// <summary>Empty for a kind of service without metadata profiles.</summary>
+    public IReadOnlyList<ArrQualityProfileDto> MetadataProfiles { get; init; } = [];
 }
 
 public sealed record ArrQualityProfileDto

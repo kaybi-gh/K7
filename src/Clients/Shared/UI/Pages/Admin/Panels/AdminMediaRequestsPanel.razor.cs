@@ -149,8 +149,13 @@ public partial class AdminMediaRequestsPanel
     private static string FormatDay(DateTimeOffset value) =>
         value.ToLocalTime().ToString("d", CultureInfo.CurrentCulture);
 
-    private static string GetTypeIcon(MediaType mediaType) =>
-        mediaType == MediaType.Serie ? Phosphor.Television : Phosphor.FilmSlate;
+    private static string GetTypeIcon(MediaType mediaType) => mediaType switch
+    {
+        MediaType.Serie => Phosphor.Television,
+        MediaType.MusicAlbum => Phosphor.VinylRecord,
+        MediaType.MusicArtist => Phosphor.MicrophoneStage,
+        _ => Phosphor.FilmSlate
+    };
 
     private static string GetHref(Entry entry) => $"{BasePath}/{Uri.EscapeDataString(entry.Key)}";
 
@@ -176,6 +181,7 @@ public partial class AdminMediaRequestsPanel
                 request.ExternalId,
                 request.Title,
                 request.ReleaseYear,
+                request.Subtitle,
                 request.PosterUrl ?? demand.GetValueOrDefault(title)?.PosterUrl,
                 request,
                 demand.GetValueOrDefault(title)?.UserCount ?? 0,
@@ -193,6 +199,7 @@ public partial class AdminMediaRequestsPanel
                 item.ExternalId,
                 item.Title,
                 item.ReleaseYear,
+                item.Subtitle,
                 item.PosterUrl,
                 null,
                 item.UserCount,
@@ -220,8 +227,18 @@ public partial class AdminMediaRequestsPanel
     {
         MediaType.Movie => L["TypeMovie"],
         MediaType.Serie => L["TypeSerie"],
+        MediaType.MusicAlbum => L["TypeAlbum"],
+        MediaType.MusicArtist => L["TypeArtist"],
         _ => mediaType.ToString()
     };
+
+    private string GetReleaseKindsLabel(MediaRequestDto request) =>
+        string.Join(", ", request.ReleaseKinds.Select(kind => kind switch
+        {
+            MusicReleaseKinds.Ep => L["KindEps"].Value,
+            MusicReleaseKinds.Single => L["KindSingles"].Value,
+            _ => L["KindAlbums"].Value
+        }));
 
     private string GetRequesterName(MediaRequestDto request) =>
         string.IsNullOrWhiteSpace(request.RequestedByName) ? L["UnknownUser"] : request.RequestedByName;
@@ -333,6 +350,9 @@ public partial class AdminMediaRequestsPanel
             L["Declined"]);
     }
 
+    private Task UnfollowAsync(MediaRequestDto request) =>
+        RunAsync(request, () => Discovery.UnfollowArtistAsync(request.Id), L["Unfollowed"]);
+
     private async Task DeleteAsync(MediaRequestDto request)
     {
         var confirmed = await DialogService.ShowMessageBoxAsync(
@@ -384,6 +404,7 @@ public partial class AdminMediaRequestsPanel
         string ExternalId,
         string Title,
         int? ReleaseYear,
+        string? Subtitle,
         string? PosterUrl,
         MediaRequestDto? Request,
         int WatchlistCount,

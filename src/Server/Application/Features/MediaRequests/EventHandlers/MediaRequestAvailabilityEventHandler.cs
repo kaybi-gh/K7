@@ -18,7 +18,7 @@ public class MediaRequestAvailabilityEventHandler(
 {
     public async Task Handle(MediaMetadataRefreshedEvent notification, CancellationToken cancellationToken)
     {
-        if (notification.Media is not (Movie or Serie or SerieEpisode))
+        if (notification.Media is not (Movie or Serie or SerieEpisode or MusicAlbum or MusicArtist))
             return;
 
         // Only the watchlist entries about this title are read here: a scan refreshes many

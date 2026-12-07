@@ -9,7 +9,10 @@ public sealed record FulfillmentTarget(
     int? ReleaseYear,
     string? TmdbId,
     string? TvdbId,
-    string? ImdbId);
+    string? ImdbId,
+    string? MusicBrainzArtistId = null,
+    string? MusicBrainzReleaseGroupId = null,
+    string? ArtistName = null);
 
 /// <param name="State">One of <c>MediaRequestProgressStates</c>.</param>
 /// <param name="Percent">From 0 to 100. Null when the service gives no figure.</param>

@@ -186,10 +186,35 @@ public partial class MySpaceWatchlistPage : IAsyncDisposable
         StateHasChanged();
     }
 
-    private static string? RequestSubtitle(MediaRequestDto request) =>
-        request.Status == MediaRequestStatus.Declined && !string.IsNullOrWhiteSpace(request.DeclineReason)
-            ? request.DeclineReason
-            : null;
+    private async Task UnfollowAsync(MediaRequestDto request)
+    {
+        try
+        {
+            await DiscoveryService.UnfollowArtistAsync(request.Id, _disposal.Token);
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add(L["ActionFailed"], K7Severity.Error);
+            return;
+        }
+
+        Snackbar.Add(L["Unfollowed"], K7Severity.Success);
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    // The reason of a refusal first, then how far a whole artist is or that it is followed,
+    // else the artist of an album.
+    private string? RequestSubtitle(MediaRequestDto request)
+    {
+        if (request.Status == MediaRequestStatus.Declined && !string.IsNullOrWhiteSpace(request.DeclineReason))
+            return request.DeclineReason;
+
+        if (request.MediaType == MediaType.MusicArtist && request.AlbumCount > 0)
+            return string.Format(L["AlbumsProgress"], request.AvailableAlbumCount, request.AlbumCount);
+
+        return request.IsFollowing ? L["Following"] : request.Subtitle;
+    }
 
     // The menu of a card calls this from outside the page: the page has to render itself.
     private void EnterSelectionMode(Guid? firstId)

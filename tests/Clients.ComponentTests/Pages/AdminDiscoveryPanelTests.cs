@@ -130,7 +130,8 @@ public class AdminDiscoveryPanelTests
             "/admin/discovery/features",
             "/admin/discovery/quotas",
             "/admin/discovery/movies",
-            "/admin/discovery/series");
+            "/admin/discovery/series",
+            "/admin/discovery/music");
     }
 
     [Test]
@@ -358,5 +359,36 @@ public class AdminDiscoveryPanelTests
         cut.FindAll("[data-testid='route-serie-service']").Should().BeEmpty();
         cut.Find("[data-testid='route-serie'] a").GetAttribute("href").Should().Be("/admin/media-services");
         _discovery.DidNotReceive().GetArrConnectionOptionsAsync(Arg.Any<ArrConnectionRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Route_ShouldAskLidarrForAMetadataProfile_AndSaveItWithTheMusicRoute()
+    {
+        var settings = Settings();
+        settings = settings with
+        {
+            Services =
+            [
+                .. settings.Services,
+                new MediaServiceDto { Id = "lidarr", Kind = MediaServiceKinds.Lidarr, Name = "Lidarr", BaseUrl = "http://lidarr:8686", ApiKey = "lidarr-test-key" }
+            ],
+            MusicRoute = new MediaServiceRouteDto { ServiceId = "lidarr", QualityProfileId = 4, RootFolderPath = "/media/movies" }
+        };
+        using var ctx = CreateContext(settings);
+        _discovery.GetArrConnectionOptionsAsync(Arg.Any<ArrConnectionRequest>(), Arg.Any<CancellationToken>())
+            .Returns(Choices() with { MetadataProfiles = [new ArrQualityProfileDto { Id = 2, Name = "Standard" }] });
+        var cut = RenderSection(ctx, AdminDiscoveryPanel.MusicSection);
+
+        _discovery.Received().GetArrConnectionOptionsAsync(
+            Arg.Is<ArrConnectionRequest>(request => request.Kind == MediaServiceKinds.Lidarr), Arg.Any<CancellationToken>());
+        Options(cut, "route-music-service").Should().Contain("Lidarr").And.NotContain("Radarr");
+        cut.Markup.Should().Contain("IncompleteMusic", "the route has no metadata profile yet");
+
+        Pick(cut, "route-music-metadata", "Standard");
+        cut.Find(SaveButton).Click();
+
+        _discovery.Received(1).UpdateDiscoverySettingsAsync(
+            Arg.Is<DiscoverySettingsDto>(saved => saved.MusicRoute.ServiceId == "lidarr" && saved.MusicRoute.MetadataProfileId == 2),
+            Arg.Any<CancellationToken>());
     }
 }

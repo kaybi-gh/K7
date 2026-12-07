@@ -1,8 +1,6 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Services;
-using K7.Server.Application.Helpers;
 using K7.Server.Domain.Entities.Discovery;
-using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 
@@ -25,13 +23,18 @@ public sealed record ExternalTitleStates(
     public Guid? GetAccessibleMediaId(ExternalTitleKey key) =>
         CatalogMediaIds.TryGetValue(key, out var mediaId) && AccessibleMediaIds.Contains(mediaId) ? mediaId : null;
 
-    /// <summary>A request whose title reached the catalog reads as available, even before the row is updated.</summary>
+    /// <summary>
+    /// A request whose title reached the catalog reads as available, even before the row is
+    /// updated. An artist the catalog has says nothing about a request for its albums.
+    /// </summary>
     public MediaRequestStatus? GetRequestStatus(ExternalTitleKey key)
     {
         if (!Requests.TryGetValue(key, out var request))
             return null;
 
-        return request.IsOpen && IsInCatalog(key) ? MediaRequestStatus.Available : request.Status;
+        return request.IsOpen && key.MediaType != MediaType.MusicArtist && IsInCatalog(key)
+            ? MediaRequestStatus.Available
+            : request.Status;
     }
 }
 
@@ -60,30 +63,11 @@ public sealed class ExternalTitleStateResolver(IApplicationDbContext context, Me
         {
             var values = chunk.ToList();
 
-            // The same number can be a movie and a show at the provider: the kind is part of the key.
-            var medias = context.Medias
-                .AsNoTracking()
-                .Where(m => m is Movie || m is Serie)
-                .Where(m => m.ExternalIds.Any(e => e.ProviderName == providerName && values.Contains(e.Value)));
-            medias = CatalogMediaAvailabilityHelper.WhereHasPlayableFiles(medias);
-
-            var matches = await medias
-                .Select(m => new
-                {
-                    m.Id,
-                    IsShow = m is Serie,
-                    Values = m.ExternalIds.Where(e => e.ProviderName == providerName).Select(e => e.Value).ToList()
-                })
-                .ToListAsync(cancellationToken);
-
-            foreach (var match in matches)
+            foreach (var match in await ExternalCatalogMatcher.FindAsync(context, providerName, values, cancellationToken))
             {
-                foreach (var value in match.Values)
-                {
-                    var key = new ExternalTitleKey(match.IsShow ? MediaType.Serie : MediaType.Movie, value);
-                    if (wanted.Contains(key))
-                        catalog.TryAdd(key, match.Id);
-                }
+                var key = new ExternalTitleKey(match.MediaType, match.Value);
+                if (wanted.Contains(key))
+                    catalog.TryAdd(key, match.MediaId);
             }
 
             var watchlistRows = await context.WatchlistItems
@@ -140,6 +124,9 @@ public sealed class ExternalTitleStateResolver(IApplicationDbContext context, Me
             ExternalId = title.ExternalId,
             Title = title.Title,
             ReleaseYear = title.ReleaseYear,
+            Subtitle = title.Subtitle,
+            ReleaseKind = title.ReleaseKind,
+            ArtistExternalId = title.ParentExternalId,
             PosterUrl = title.PosterUrl,
             BackdropUrl = title.BackdropUrl,
             Overview = title.Overview,

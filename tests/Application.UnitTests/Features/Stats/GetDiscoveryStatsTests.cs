@@ -25,6 +25,27 @@ public class GetDiscoveryStatsTests
     private DateTimeOffset Ago(TimeSpan span) => _bed.Time.GetUtcNow() - span;
 
     [Test]
+    public async Task Handle_ShouldCountAnArtistRequestOnce_AndTheAlbumsAFollowAskedForApart()
+    {
+        var artist = _bed.AddRequest(MediaType.MusicArtist, "artist-1", MediaRequestStatus.Available);
+        artist.FollowNewReleases = true;
+        _bed.AddRequest(MediaType.MusicAlbum, "album-1", MediaRequestStatus.Approved).ParentRequestId = artist.Id;
+        var fresh = _bed.AddRequest(MediaType.MusicAlbum, "album-2", MediaRequestStatus.Approved);
+        fresh.ParentRequestId = artist.Id;
+        fresh.FromFollow = true;
+        _bed.AddRequest(MediaType.MusicAlbum, "album-3");
+        _bed.AddRequest(MediaType.MusicArtist, "artist-2").FollowNewReleases = true;
+        await _bed.SaveAsync();
+
+        var stats = await Run(new GetDiscoveryStatsQuery());
+
+        stats.TotalRequests.Should().Be(4);
+        stats.ArtistRequests.Should().Be(2);
+        stats.AlbumRequests.Should().Be(2);
+        stats.FollowedArtists.Should().Be(1, "a follow nobody accepted yet follows nothing");
+    }
+
+    [Test]
     public async Task Handle_ShouldCountRequestsByStatusAndType_WithTheTitlesTheServerNowHasAsAvailable()
     {
         _bed.AddCatalogMovie("Here", "2");

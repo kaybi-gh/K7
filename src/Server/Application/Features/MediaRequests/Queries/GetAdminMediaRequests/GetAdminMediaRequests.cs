@@ -3,6 +3,7 @@ using K7.Server.Application.Common.Mappings;
 using K7.Server.Application.Common.Security;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Domain.Constants;
+using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Features.MediaRequests.Queries.GetAdminMediaRequests;
@@ -32,9 +33,12 @@ public class GetAdminMediaRequestsQueryHandler(
         var requests = await context.MediaRequests
             .AsNoTracking()
             .Include(r => r.User)
+            .Where(r => r.ParentRequestId == null)
             .OrderByDescending(r => r.RequestedAt)
             .Take(MaxRequests)
             .ToListAsync(cancellationToken);
+        var albums = await context.CountAlbumsAsync(
+            requests.Where(r => r.MediaType == MediaType.MusicArtist).Select(r => r.Id).ToList(), cancellationToken);
 
         var demandRows = await context.WatchlistItems
             .AsNoTracking()
@@ -47,7 +51,8 @@ public class GetAdminMediaRequestsQueryHandler(
                 UserCount = g.Count(),
                 Title = g.Min(i => i.Title),
                 ReleaseYear = g.Max(i => i.ReleaseYear),
-                PosterUrl = g.Max(i => i.PosterUrl)
+                PosterUrl = g.Max(i => i.PosterUrl),
+                Subtitle = g.Max(i => i.Subtitle)
             })
             .OrderByDescending(g => g.UserCount)
             .Take(MaxDemandScan)
@@ -74,7 +79,10 @@ public class GetAdminMediaRequestsQueryHandler(
             {
                 var key = new ExternalTitleKey(mediaRequest.MediaType, mediaRequest.ExternalId);
                 requestDtos.Add(mediaRequest.ToDto(
-                    mediaRequest.User.DisplayName, states.GetAccessibleMediaId(key), states.IsInCatalog(key)));
+                    mediaRequest.User.DisplayName,
+                    states.GetAccessibleMediaId(key),
+                    states.IsInCatalog(key),
+                    albums: albums.GetValueOrDefault(mediaRequest.Id)));
             }
 
             foreach (var row in providerDemand)
@@ -90,6 +98,7 @@ public class GetAdminMediaRequestsQueryHandler(
                     Title = row.Title ?? string.Empty,
                     ReleaseYear = row.ReleaseYear,
                     PosterUrl = row.PosterUrl,
+                    Subtitle = row.Subtitle,
                     UserCount = row.UserCount,
                     RequestStatus = states.GetRequestStatus(key)
                 });

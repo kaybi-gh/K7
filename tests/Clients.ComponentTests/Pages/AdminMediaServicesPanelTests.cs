@@ -281,7 +281,7 @@ public class AdminMediaServicesPanelTests
         var cut = RenderOpen(ctx, AdminMediaServicesPanel.NewKey);
 
         var kinds = cut.FindAll("[data-testid='media-service-kind'] .k7-select-option");
-        kinds.Select(kind => kind.TextContent.Trim()).Should().Equal("Radarr", "Sonarr");
+        kinds.Select(kind => kind.TextContent.Trim()).Should().Equal("Radarr", "Sonarr", "Lidarr");
         kinds[1].Click();
         cut.Find(Url).GetAttribute("placeholder").Should().Be("http://sonarr:8989");
         cut.Find(Url).Input("http://sonarr:8989");

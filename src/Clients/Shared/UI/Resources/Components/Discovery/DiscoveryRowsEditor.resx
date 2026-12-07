@@ -38,4 +38,16 @@
   <data name="DisabledSubtitle" xml:space="preserve"><value>Cette page est désactivée sur ce serveur ou pour votre compte.</value></data>
   <data name="KindUpcoming" xml:space="preserve"><value>Prochaines sorties</value></data>
   <data name="KindUpcomingHint" xml:space="preserve"><value>Les films et les séries les plus attendus</value></data>
+  <data name="KindMusicFromYourArtists" xml:space="preserve"><value>Nouveautés de vos artistes</value></data>
+  <data name="KindMusicFromYourArtistsHint" xml:space="preserve"><value>Ce que les artistes que vous écoutez ont sorti ces dernières semaines.</value></data>
+  <data name="KindMusicSimilarArtists" xml:space="preserve"><value>Artistes proches</value></data>
+  <data name="KindMusicSimilarArtistsHint" xml:space="preserve"><value>Des artistes dans l'esprit de ceux que vous écoutez le plus.</value></data>
+  <data name="KindMusicGaps" xml:space="preserve"><value>Discographies à compléter</value></data>
+  <data name="KindMusicGapsHint" xml:space="preserve"><value>Les albums qui manquent au serveur chez les artistes que vous écoutez.</value></data>
+  <data name="KindMusicNewReleases" xml:space="preserve"><value>Sorties récentes</value></data>
+  <data name="KindMusicNewReleasesHint" xml:space="preserve"><value>Les albums et EP sortis ces dernières semaines.</value></data>
+  <data name="KindMusicTrendingAlbums" xml:space="preserve"><value>Albums du moment</value></data>
+  <data name="KindMusicTrendingAlbumsHint" xml:space="preserve"><value>Les albums les plus écoutés cette semaine.</value></data>
+  <data name="KindMusicTrendingArtists" xml:space="preserve"><value>Artistes du moment</value></data>
+  <data name="KindMusicTrendingArtistsHint" xml:space="preserve"><value>Les artistes les plus écoutés cette semaine.</value></data>
 </root>

@@ -20,7 +20,7 @@ public class GetArrConnectionOptionsEndpoint : IEndpoint
             [FromBody] ArrConnectionRequest body,
             [FromServices] ISender sender,
             CancellationToken cancellationToken) =>
-            Results.Ok(await sender.Send(new GetArrConnectionOptionsQuery(body.BaseUrl, body.ApiKey), cancellationToken)))
+            Results.Ok(await sender.Send(new GetArrConnectionOptionsQuery(body.BaseUrl, body.ApiKey, body.Kind), cancellationToken)))
         .RequireAuthorization(Policies.AdminOnly)
         .WithName(type.Name)
         .WithTags(groupName);
@@ -28,7 +28,7 @@ public class GetArrConnectionOptionsEndpoint : IEndpoint
 }
 
 /// <summary>
-/// Target of the "On Import" webhook of Radarr and Sonarr, called with an administrator API key
+/// Target of the "On Import" webhook of Radarr, Sonarr and Lidarr, called with an administrator API key
 /// in the X-Api-Key header. Both services send their own payload: only the imported paths are
 /// read, and every other event is accepted and ignored so their connection test passes.
 /// </summary>

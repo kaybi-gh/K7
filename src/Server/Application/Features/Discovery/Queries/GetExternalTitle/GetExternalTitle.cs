@@ -11,8 +11,9 @@ using K7.Shared.Dtos.Discovery;
 namespace K7.Server.Application.Features.Discovery.Queries.GetExternalTitle;
 
 /// <summary>
-/// The page of a movie or a series as the provider knows it, with what the server knows about
-/// it: in the catalog or not, in the watchlist, requested and how far the request is.
+/// The page of a movie, a series, an artist or an album as the provider knows it, with what
+/// the server knows about it: in the catalog or not, in the watchlist, requested and how far
+/// the request is. An artist comes with what it released, each release with its own state.
 /// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
 public record GetExternalTitleQuery(MediaType MediaType, string ExternalId) : IRequest<ExternalTitleDetailsDto>;
@@ -22,6 +23,7 @@ public class GetExternalTitleQueryHandler(
     IUser currentUser,
     IDiscoveryAccessService accessService,
     ExternalCatalogService catalog,
+    ExternalMusicCatalogService music,
     ExternalTitleStateResolver stateResolver,
     MediaRequestQuotaService quotaService,
     MediaRequestProgressReader progressReader)
@@ -32,24 +34,41 @@ public class GetExternalTitleQueryHandler(
         if (currentUser.Id is not { } userId)
             throw new ForbiddenAccessException();
 
-        if (request.MediaType is not (MediaType.Movie or MediaType.Serie) || string.IsNullOrWhiteSpace(request.ExternalId))
+        if (request.MediaType is not (MediaType.Movie or MediaType.Serie or MediaType.MusicAlbum or MediaType.MusicArtist)
+            || string.IsNullOrWhiteSpace(request.ExternalId))
             throw new NotFoundException(request.ExternalId ?? string.Empty, nameof(ExternalTitle));
 
         var access = await accessService.GetAsync(cancellationToken);
         if (!access.CanBrowse)
             throw new ForbiddenAccessException();
 
-        var details = await catalog.GetDetailsAsync(request.MediaType, request.ExternalId, cancellationToken)
-            ?? throw new NotFoundException(request.ExternalId, nameof(ExternalTitle));
+        var details = await catalog.GetDetailsAsync(request.MediaType, request.ExternalId, cancellationToken);
+        if (details is null)
+        {
+            // A source that did not answer is not a title that does not exist: the page says
+            // the service is away, and asking again a moment later gets the title.
+            if (ExternalMusicCatalogService.IsMusic(request.MediaType) && music.CouldNotRead(request.MediaType, request.ExternalId))
+                throw new HttpRequestException($"The music provider did not answer for {request.MediaType} {request.ExternalId}.");
+
+            throw new NotFoundException(request.ExternalId, nameof(ExternalTitle));
+        }
 
         if (!catalog.IsAllowed(details, access.AgeGate))
             throw new ForbiddenAccessException();
 
+        var isArtist = request.MediaType == MediaType.MusicArtist;
+        var releases = isArtist
+            ? await music.GetArtistReleasesAsync(request.ExternalId, cancellationToken: cancellationToken)
+            : [];
+
         var key = new ExternalTitleKey(request.MediaType, request.ExternalId);
+        var keys = releases.Select(r => new ExternalTitleKey(r.MediaType, r.ExternalId)).Append(key).Distinct().ToList();
         var states = await stateResolver.ResolveAsync(
-            catalog.ProviderName, [key], userId, currentUser.SharedProfileId, cancellationToken);
+            catalog.GetProviderName(request.MediaType), keys, userId, currentUser.SharedProfileId, cancellationToken);
         var summary = ExternalTitleStateResolver.ToDto(details.Title, states);
-        var inCatalog = states.IsInCatalog(key);
+
+        // The server having an artist does not close a request for its albums, nor forbid one.
+        var inCatalog = !isArtist && states.IsInCatalog(key);
 
         MediaRequestDto? requestDto = null;
         if (states.Requests.TryGetValue(key, out var mediaRequest))
@@ -61,7 +80,10 @@ public class GetExternalTitleQueryHandler(
                 .FirstOrDefaultAsync(cancellationToken);
 
             var progress = inCatalog ? null : await progressReader.GetAsync(mediaRequest, cancellationToken);
-            requestDto = mediaRequest.ToDto(requesterName, summary.CatalogMediaId, inCatalog, progress);
+            var albums = isArtist
+                ? (await context.CountAlbumsAsync([mediaRequest.Id], cancellationToken)).GetValueOrDefault(mediaRequest.Id)
+                : default;
+            requestDto = mediaRequest.ToDto(requesterName, summary.CatalogMediaId, inCatalog, progress, albums);
         }
 
         var quotaRemaining = access.Requests
@@ -71,6 +93,7 @@ public class GetExternalTitleQueryHandler(
         var canRequest = access.Requests
             && !inCatalog
             && mediaRequest is not { IsOpen: true }
+            && mediaRequest is not { IsFollowing: true }
             && quotaRemaining is not 0;
 
         return new ExternalTitleDetailsDto
@@ -79,6 +102,9 @@ public class GetExternalTitleQueryHandler(
             ExternalId = summary.ExternalId,
             Title = summary.Title,
             ReleaseYear = summary.ReleaseYear,
+            Subtitle = summary.Subtitle,
+            ReleaseKind = summary.ReleaseKind,
+            ArtistExternalId = summary.ArtistExternalId,
             PosterUrl = summary.PosterUrl,
             BackdropUrl = summary.BackdropUrl,
             Overview = summary.Overview,
@@ -91,8 +117,19 @@ public class GetExternalTitleQueryHandler(
             RuntimeMinutes = details.RuntimeMinutes,
             Tagline = details.Tagline,
             Trailers = details.Trailers?.Select(trailer => trailer.ToTrailerDto()).ToList() ?? [],
+            Tracks = details.Tracks?
+                .Select(track => new ExternalTrackDto
+                {
+                    Position = track.Position,
+                    Title = track.Title,
+                    DurationSeconds = track.DurationSeconds
+                })
+                .ToList() ?? [],
+            Releases = releases.Select(release => ExternalTitleStateResolver.ToDto(release, states)).ToList(),
             Request = requestDto,
             CanRequest = canRequest,
+            CanUnfollow = mediaRequest is { IsFollowing: true }
+                && (mediaRequest.UserId == userId || currentUser.IsInRole(Roles.Administrator)),
             QuotaRemaining = quotaRemaining
         };
     }

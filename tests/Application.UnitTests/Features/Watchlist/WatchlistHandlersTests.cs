@@ -173,11 +173,13 @@ public class WatchlistHandlersTests
         items.Should().BeEmpty();
     }
 
-    [TestCase(MediaType.MusicAlbum, "10", false)]
+    [TestCase(MediaType.MusicTrack, "10", false)]
     [TestCase(MediaType.Movie, "", false)]
     [TestCase(MediaType.Movie, "10", true)]
     [TestCase(MediaType.Serie, "10", true)]
-    public void Validator_ShouldOnlyTakeAMovieOrASeriesWithAnIdentifier(MediaType mediaType, string externalId, bool expected)
+    [TestCase(MediaType.MusicAlbum, "10", true)]
+    [TestCase(MediaType.MusicArtist, "10", true)]
+    public void Validator_ShouldOnlyTakeATitleThatCanBeKeptWithAnIdentifier(MediaType mediaType, string externalId, bool expected)
     {
         var result = new AddWatchlistItemCommandValidator().Validate(new AddWatchlistItemCommand(mediaType, externalId));
 

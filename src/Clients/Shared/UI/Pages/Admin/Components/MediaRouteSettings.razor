@@ -57,6 +57,23 @@
                 </div>
             </K7SettingRow>
 
+            @if (NeedsMetadataProfile)
+            {
+                <K7SettingRow Label="@L["MetadataProfile"]" Hint="@L["MetadataProfileHint"]">
+                    <div data-testid="@($"route-{TestId}-metadata")">
+                        <K7Select TValue="int"
+                                  Value="Value.MetadataProfileId"
+                                  ValueChanged="@(id => UpdateAsync(Value with { MetadataProfileId = id }))">
+                            <K7SelectItem TValue="int" Value="0" Text="@L["NotSelected"]">@L["NotSelected"]</K7SelectItem>
+                            @foreach (var profile in MetadataProfiles)
+                            {
+                                <K7SelectItem @key="profile.Id" TValue="int" Value="profile.Id" Text="@profile.Name">@profile.Name</K7SelectItem>
+                            }
+                        </K7Select>
+                    </div>
+                </K7SettingRow>
+            }
+
             <K7SettingRow Label="@L["RootFolder"]" Hint="@L["RootFolderHint"]">
                 <div data-testid="@($"route-{TestId}-folder")">
                     <K7Select TValue="string"
@@ -74,7 +91,7 @@
             @if (!IsComplete)
             {
                 <K7Alert Severity="K7Severity.Warning" Variant="outlined">
-                    <span data-testid="@($"route-{TestId}-incomplete")">@L["Incomplete"]</span>
+                    <span data-testid="@($"route-{TestId}-incomplete")">@(NeedsMetadataProfile ? L["IncompleteMusic"] : L["Incomplete"])</span>
                 </K7Alert>
             }
         }

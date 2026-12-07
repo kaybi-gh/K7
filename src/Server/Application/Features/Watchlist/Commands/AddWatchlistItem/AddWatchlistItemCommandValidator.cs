@@ -6,7 +6,8 @@ public class AddWatchlistItemCommandValidator : AbstractValidator<AddWatchlistIt
 {
     public AddWatchlistItemCommandValidator()
     {
-        RuleFor(x => x.MediaType).Must(t => t is MediaType.Movie or MediaType.Serie);
+        RuleFor(x => x.MediaType)
+            .Must(t => t is MediaType.Movie or MediaType.Serie or MediaType.MusicAlbum or MediaType.MusicArtist);
         RuleFor(x => x.ExternalId).NotEmpty().MaximumLength(64);
     }
 }

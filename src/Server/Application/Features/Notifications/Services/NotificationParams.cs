@@ -66,11 +66,14 @@ public static class NotificationParams
             .Select(v => new RuleFieldOptionDto { Value = v.ToString(), Label = v.ToString() })
             .ToList();
 
-    // A request or a watchlist entry is a movie or a series, never an episode or a track.
+    // A request or a watchlist entry is a movie, a series, an album or an artist, never an
+    // episode or a track.
     public static readonly IReadOnlyList<RuleFieldOptionDto> RequestMediaTypeOptions =
     [
         new RuleFieldOptionDto { Value = nameof(Domain.Enums.MediaType.Movie), Label = nameof(Domain.Enums.MediaType.Movie) },
-        new RuleFieldOptionDto { Value = nameof(Domain.Enums.MediaType.Serie), Label = nameof(Domain.Enums.MediaType.Serie) }
+        new RuleFieldOptionDto { Value = nameof(Domain.Enums.MediaType.Serie), Label = nameof(Domain.Enums.MediaType.Serie) },
+        new RuleFieldOptionDto { Value = nameof(Domain.Enums.MediaType.MusicAlbum), Label = nameof(Domain.Enums.MediaType.MusicAlbum) },
+        new RuleFieldOptionDto { Value = nameof(Domain.Enums.MediaType.MusicArtist), Label = nameof(Domain.Enums.MediaType.MusicArtist) }
     ];
 
     public static readonly IReadOnlyList<RuleFieldOptionDto> PlaybackStateOptions =
@@ -564,6 +567,12 @@ public static class NotificationParams
 
     public static readonly NotificationParameterInfo RequestMediaType =
         Select("MediaType", NotificationParameterGroup.Request, "Movie", RequestMediaTypeOptions);
+
+    public static readonly NotificationParameterInfo RequestArtistName =
+        Search("ArtistName", NotificationParameterGroup.Request, "Daft Punk");
+
+    public static readonly NotificationParameterInfo RequestFromFollow =
+        Bool("FromFollow", NotificationParameterGroup.Request, "false");
 
     public static readonly NotificationParameterInfo RequestUserName =
         Search("UserName", NotificationParameterGroup.Request, "alice");

@@ -16,9 +16,13 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.CreateMediaReque
 /// user sees who asked instead of asking again. The request is accepted at once when the
 /// server approves automatically or when an administrator asks. The notification rules learn
 /// which of the two happened.
+/// An artist can be asked for even when the server has some of its albums: the request brings
+/// the others. Following what an artist releases keeps fetching without anyone asking again,
+/// so it always waits for an administrator, whatever the server approves on its own.
 /// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
-public record CreateMediaRequestCommand(MediaType MediaType, string ExternalId) : IRequest<MediaRequestDto>;
+public record CreateMediaRequestCommand(MediaType MediaType, string ExternalId, MediaRequestOptions? Options = null)
+    : IRequest<MediaRequestDto>;
 
 public class CreateMediaRequestCommandHandler(
     IApplicationDbContext context,
@@ -51,14 +55,17 @@ public class CreateMediaRequestCommandHandler(
         if (!catalog.IsAllowed(details, access.AgeGate))
             throw new ForbiddenAccessException();
 
+        var isArtist = command.MediaType == MediaType.MusicArtist;
+        var providerName = catalog.GetProviderName(command.MediaType);
         var key = new ExternalTitleKey(command.MediaType, command.ExternalId);
         var states = await stateResolver.ResolveAsync(
-            catalog.ProviderName, [key], userId, currentUser.SharedProfileId, cancellationToken);
+            providerName, [key], userId, currentUser.SharedProfileId, cancellationToken);
 
-        if (states.IsInCatalog(key))
+        if (!isArtist && states.IsInCatalog(key))
             throw new UnprocessableEntityException(AlreadyInCatalog);
 
-        if (states.Requests.TryGetValue(key, out var existing) && existing.IsOpen)
+        // An artist that is followed already brings what it releases: nothing more to ask.
+        if (states.Requests.TryGetValue(key, out var existing) && (existing.IsOpen || existing.IsFollowing))
             throw new UnprocessableEntityException(AlreadyRequested);
 
         if (await quotaService.GetRemainingAsync(userId, command.MediaType, access, cancellationToken) is 0)
@@ -69,19 +76,31 @@ public class CreateMediaRequestCommandHandler(
             Id = Guid.NewGuid(),
             UserId = userId,
             MediaType = command.MediaType,
-            ProviderName = catalog.ProviderName,
+            ProviderName = providerName,
             ExternalId = command.ExternalId,
             Title = details.Title.Title,
             ReleaseYear = details.Title.ReleaseYear,
             PosterUrl = details.Title.PosterUrl,
+            Subtitle = details.Title.Subtitle,
+            ReleaseKind = details.Title.ReleaseKind,
+            ArtistExternalId = details.Title.ParentExternalId,
             Status = MediaRequestStatus.Pending,
             RequestedAt = timeProvider.GetUtcNow()
         };
 
-        if (access.Settings.AutoApproveRequests || access.IsAdministrator)
+        if (isArtist)
+        {
+            var follow = command.Options?.FollowNewReleases ?? false;
+            request.ReleaseKinds = MusicReleaseKinds.Join(command.Options?.ReleaseKinds);
+            request.FollowNewReleases = follow;
+            request.SkipBackCatalog = follow && (command.Options?.SkipBackCatalog ?? false);
+        }
+
+        // The albums an approved artist request brings are saved with it.
+        context.MediaRequests.Add(request);
+        if (access.IsAdministrator || (access.Settings.AutoApproveRequests && !request.FollowNewReleases))
             await processor.ApproveAsync(request, userId, cancellationToken);
 
-        context.MediaRequests.Add(request);
         await context.SaveChangesAsync(cancellationToken);
         await events.PublishAsync(request, cancellationToken);
 
@@ -91,6 +110,9 @@ public class CreateMediaRequestCommandHandler(
             .Select(u => u.DisplayName)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return request.ToDto(requesterName);
+        var albums = isArtist
+            ? (await context.CountAlbumsAsync([request.Id], cancellationToken)).GetValueOrDefault(request.Id)
+            : default;
+        return request.ToDto(requesterName, albums: albums);
     }
 }

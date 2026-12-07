@@ -40,4 +40,8 @@
   <data name="NoRequestsTitle" xml:space="preserve"><value>Aucune demande</value></data>
   <data name="NoRequestsSubtitle" xml:space="preserve"><value>Les titres que vous demandez au serveur apparaissent ici.</value></data>
   <data name="Remove" xml:space="preserve"><value>Retirer de mes envies</value></data>
+  <data name="AlbumsProgress" xml:space="preserve"><value>{0} sur {1} albums</value></data>
+  <data name="Following" xml:space="preserve"><value>Nouvelles sorties suivies</value></data>
+  <data name="Unfollow" xml:space="preserve"><value>Ne plus suivre</value></data>
+  <data name="Unfollowed" xml:space="preserve"><value>Suivi arrêté</value></data>
 </root>

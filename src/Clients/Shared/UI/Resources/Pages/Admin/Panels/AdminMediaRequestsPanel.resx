@@ -58,4 +58,18 @@
   <data name="Approved" xml:space="preserve"><value>Demande approuvée</value></data>
   <data name="Declined" xml:space="preserve"><value>Demande refusée</value></data>
   <data name="Deleted" xml:space="preserve"><value>Demande supprimée</value></data>
+  <data name="TypeAlbum" xml:space="preserve"><value>Album</value></data>
+  <data name="TypeArtist" xml:space="preserve"><value>Artiste</value></data>
+  <data name="FieldArtist" xml:space="preserve"><value>Artiste</value></data>
+  <data name="FieldReleaseKinds" xml:space="preserve"><value>Sorties demandées</value></data>
+  <data name="FieldAlbums" xml:space="preserve"><value>Avancement</value></data>
+  <data name="AlbumsProgress" xml:space="preserve"><value>{0} sur {1} albums sur le serveur</value></data>
+  <data name="KindAlbums" xml:space="preserve"><value>Albums</value></data>
+  <data name="KindEps" xml:space="preserve"><value>EP</value></data>
+  <data name="KindSingles" xml:space="preserve"><value>Singles</value></data>
+  <data name="FieldFollow" xml:space="preserve"><value>Nouvelles sorties</value></data>
+  <data name="FollowOn" xml:space="preserve"><value>Suivies</value></data>
+  <data name="FollowUpcomingOnly" xml:space="preserve"><value>Suivies, sans les sorties existantes</value></data>
+  <data name="Unfollow" xml:space="preserve"><value>Arrêter le suivi</value></data>
+  <data name="Unfollowed" xml:space="preserve"><value>Suivi arrêté</value></data>
 </root>

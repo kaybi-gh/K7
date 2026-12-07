@@ -7,14 +7,18 @@ using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Features.Discovery.Queries.SearchExternalTitles;
 
-/// <summary>Searches movies and series at the provider, the ones the server has included.</summary>
+/// <summary>
+/// Searches movies and series at their provider, or artists and albums at the music one when
+/// <paramref name="Music"/> is set. The titles the server has are included.
+/// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
-public record SearchExternalTitlesQuery(string Query) : IRequest<IReadOnlyList<ExternalTitleDto>>;
+public record SearchExternalTitlesQuery(string Query, bool Music = false) : IRequest<IReadOnlyList<ExternalTitleDto>>;
 
 public class SearchExternalTitlesQueryHandler(
     IUser currentUser,
     IDiscoveryAccessService accessService,
     ExternalCatalogService catalog,
+    ExternalMusicCatalogService music,
     ExternalTitleStateResolver stateResolver)
     : IRequestHandler<SearchExternalTitlesQuery, IReadOnlyList<ExternalTitleDto>>
 {
@@ -38,9 +42,15 @@ public class SearchExternalTitlesQueryHandler(
         if (query.Length > MaxQueryLength)
             query = query[..MaxQueryLength];
 
-        var found = await catalog.SearchAsync(query, cancellationToken);
+        var found = request.Music
+            ? await music.SearchAsync(query, cancellationToken)
+            : await catalog.SearchAsync(query, cancellationToken);
         var allowed = await catalog.FilterAsync(found, access.AgeGate, MaxResults, cancellationToken);
         return await stateResolver.ToDtosAsync(
-            catalog.ProviderName, allowed, userId, currentUser.SharedProfileId, cancellationToken);
+            request.Music ? music.ProviderName : catalog.ProviderName,
+            allowed,
+            userId,
+            currentUser.SharedProfileId,
+            cancellationToken);
     }
 }

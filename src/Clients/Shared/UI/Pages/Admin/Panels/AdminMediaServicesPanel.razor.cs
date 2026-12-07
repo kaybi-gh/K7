@@ -78,21 +78,29 @@ public partial class AdminMediaServicesPanel
 
     private static string GetHref(MediaServiceDto service) => $"{BasePath}/{Uri.EscapeDataString(service.Id)}";
 
-    private static string GetKindIcon(string kind) =>
-        MediaServiceKinds.Supports(kind, MediaType.Serie) && !MediaServiceKinds.Supports(kind, MediaType.Movie)
-            ? Phosphor.Television
-            : MediaServiceKinds.Supports(kind, MediaType.Movie) && !MediaServiceKinds.Supports(kind, MediaType.Serie)
-                ? Phosphor.FilmSlate
-                : Phosphor.HardDrives;
+    private static string GetKindIcon(string kind)
+    {
+        var kinds = new[]
+        {
+            (Supported: MediaServiceKinds.Supports(kind, MediaType.Movie), Icon: Phosphor.FilmSlate),
+            (Supported: MediaServiceKinds.Supports(kind, MediaType.Serie), Icon: Phosphor.Television),
+            (Supported: MediaServiceKinds.Supports(kind, MediaType.MusicAlbum), Icon: Phosphor.MusicNotes)
+        };
+
+        // A kind that fetches one kind of title has its icon; any other is a plain service.
+        return kinds.Count(k => k.Supported) == 1 ? kinds.First(k => k.Supported).Icon : Phosphor.HardDrives;
+    }
 
     /// <summary>The kinds of title the discovery settings send to this service.</summary>
     private List<string> GetUses(MediaServiceDto service)
     {
-        var uses = new List<string>(2);
+        var uses = new List<string>(3);
         if (_settings?.MovieRoute.ServiceId == service.Id)
             uses.Add(L["TypeMovies"]);
         if (_settings?.SerieRoute.ServiceId == service.Id)
             uses.Add(L["TypeSeries"]);
+        if (_settings?.MusicRoute.ServiceId == service.Id)
+            uses.Add(L["TypeMusic"]);
         return uses;
     }
 
@@ -157,9 +165,15 @@ public partial class AdminMediaServicesPanel
             UpdateDraft(_draft with { Kind = kind });
     }
 
-    private void OpenRoute(MediaServiceDto service) =>
-        Navigation.NavigateTo(
-            $"{AdminDiscoveryPanel.BasePath}/{(MediaServiceKinds.Supports(service.Kind, MediaType.Movie) ? AdminDiscoveryPanel.MoviesSection : AdminDiscoveryPanel.SeriesSection)}");
+    private void OpenRoute(MediaServiceDto service)
+    {
+        var section = MediaServiceKinds.Supports(service.Kind, MediaType.Movie)
+            ? AdminDiscoveryPanel.MoviesSection
+            : MediaServiceKinds.Supports(service.Kind, MediaType.MusicAlbum)
+                ? AdminDiscoveryPanel.MusicSection
+                : AdminDiscoveryPanel.SeriesSection;
+        Navigation.NavigateTo($"{AdminDiscoveryPanel.BasePath}/{section}");
+    }
 
     private async Task TestConnectionAsync()
     {
@@ -172,7 +186,8 @@ public partial class AdminMediaServicesPanel
             _result = await Discovery.GetArrConnectionOptionsAsync(new ArrConnectionRequest
             {
                 BaseUrl = _draft.BaseUrl.Trim(),
-                ApiKey = _draft.ApiKey.Trim()
+                ApiKey = _draft.ApiKey.Trim(),
+                Kind = _draft.Kind
             });
         }
         catch (Exception ex)
@@ -232,7 +247,8 @@ public partial class AdminMediaServicesPanel
         {
             Services = [.. _settings.Services.Where(s => s.Id != service.Id)],
             MovieRoute = _settings.MovieRoute.ServiceId == service.Id ? new MediaServiceRouteDto() : _settings.MovieRoute,
-            SerieRoute = _settings.SerieRoute.ServiceId == service.Id ? new MediaServiceRouteDto() : _settings.SerieRoute
+            SerieRoute = _settings.SerieRoute.ServiceId == service.Id ? new MediaServiceRouteDto() : _settings.SerieRoute,
+            MusicRoute = _settings.MusicRoute.ServiceId == service.Id ? new MediaServiceRouteDto() : _settings.MusicRoute
         };
         if (!await SaveSettingsAsync(updated, L["DeleteSuccess"]))
             return;

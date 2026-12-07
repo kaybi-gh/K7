@@ -80,7 +80,8 @@ public sealed class SecurityHeadersMiddleware(
             "style-src 'self' 'unsafe-inline'",
             // Metadata picker previews: TMDb, TVDB, Cover Art Archive (often redirects to archive.org apex
             // or ia*.archive.org), plus Wikimedia Commons (Special:FilePath -> upload.wikimedia.org).
-            "img-src 'self' data: blob: https://image.tmdb.org https://artworks.thetvdb.com https://coverartarchive.org https://archive.org https://*.archive.org https://commons.wikimedia.org https://upload.wikimedia.org",
+            // fanart.tv and TheAudioDB hold the pictures of the artists the server does not have.
+            "img-src 'self' data: blob: https://image.tmdb.org https://artworks.thetvdb.com https://coverartarchive.org https://archive.org https://*.archive.org https://commons.wikimedia.org https://upload.wikimedia.org https://assets.fanart.tv https://r2.theaudiodb.com https://www.theaudiodb.com",
             "font-src 'self' data:",
             $"connect-src {string.Join(' ', connectSources)}",
             "media-src 'self' blob:",

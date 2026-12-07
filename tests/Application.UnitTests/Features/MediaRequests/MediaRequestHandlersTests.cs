@@ -419,10 +419,13 @@ public class MediaRequestHandlersTests
         result.Demand.Single(d => d.ExternalId == "10").RequestStatus.Should().Be(MediaRequestStatus.Pending);
     }
 
-    [TestCase(MediaType.MusicAlbum, "10", false)]
+    [TestCase(MediaType.MusicTrack, "10", false)]
+    [TestCase(MediaType.SerieEpisode, "10", false)]
     [TestCase(MediaType.Movie, "", false)]
     [TestCase(MediaType.Serie, "10", true)]
-    public void Validator_ShouldOnlyTakeAMovieOrASeriesWithAnIdentifier(MediaType mediaType, string externalId, bool expected)
+    [TestCase(MediaType.MusicAlbum, "10", true)]
+    [TestCase(MediaType.MusicArtist, "10", true)]
+    public void Validator_ShouldOnlyTakeATitleThatCanBeAskedForWithAnIdentifier(MediaType mediaType, string externalId, bool expected)
     {
         var result = new CreateMediaRequestCommandValidator().Validate(new CreateMediaRequestCommand(mediaType, externalId));
 

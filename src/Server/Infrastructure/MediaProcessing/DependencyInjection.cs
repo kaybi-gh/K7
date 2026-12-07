@@ -36,6 +36,15 @@ public static class DependencyInjection
         services.AddHostedService<TmdbClientConfigurationHostedService>();
         services.AddSingleton<IExternalTrendingProvider, TmdbTrendingProvider>();
         services.AddSingleton<IExternalCatalogProvider, TmdbExternalCatalogProvider>();
+
+        // MusicBrainz, ListenBrainz and Wikidata, for the music the server does not have. The
+        // list of new releases is several megabytes long: it gets more time than a lookup.
+        services.AddHttpClient<IExternalMusicCatalogProvider, MusicBrainzExternalCatalogProvider>(client =>
+            client.Timeout = TimeSpan.FromSeconds(60));
+
+        // The copy of MusicBrainz that Lidarr asks. It answers at once or not at all: a short
+        // wait, then MusicBrainz is asked.
+        services.AddHttpClient<LidarrMetadataMirror>(client => client.Timeout = TimeSpan.FromSeconds(8));
         services.AddHttpClient<TvdbAuthenticationService>();
         services.AddScoped<TMDbMetadataProvider>();
         services.AddScoped<IMetadataProvider<ExternalMovieMetadata>>(sp => sp.GetRequiredService<TMDbMetadataProvider>());

@@ -91,6 +91,8 @@
                                 <K7SelectItem TValue="string" Value="@("")" Text="@L["AllTypes"]" />
                                 <K7SelectItem TValue="string" Value="@MediaType.Movie.ToString()" Text="@L["TypeMovie"]" />
                                 <K7SelectItem TValue="string" Value="@MediaType.Serie.ToString()" Text="@L["TypeSerie"]" />
+                                <K7SelectItem TValue="string" Value="@MediaType.MusicAlbum.ToString()" Text="@L["TypeAlbum"]" />
+                                <K7SelectItem TValue="string" Value="@MediaType.MusicArtist.ToString()" Text="@L["TypeArtist"]" />
                             </K7Select>
                         </div>
                         <div data-testid="media-requests-filter-requester">
@@ -225,6 +227,34 @@
                         </div>
 
                         <div>
+                            @if (!string.IsNullOrWhiteSpace(selected.Subtitle))
+                            {
+                                <K7SettingRow Label="@L["FieldArtist"]">
+                                    <span class="media-request-sheet__value">@selected.Subtitle</span>
+                                </K7SettingRow>
+                            }
+                            @if (request is { MediaType: MediaType.MusicArtist })
+                            {
+                                <K7SettingRow Label="@L["FieldReleaseKinds"]">
+                                    <span class="media-request-sheet__value" data-testid="media-request-kinds">@GetReleaseKindsLabel(request)</span>
+                                </K7SettingRow>
+                                @if (request.FollowNewReleases)
+                                {
+                                    <K7SettingRow Label="@L["FieldFollow"]">
+                                        <span class="media-request-sheet__value" data-testid="media-request-follow">
+                                            @(request.SkipBackCatalog ? L["FollowUpcomingOnly"] : L["FollowOn"])
+                                        </span>
+                                    </K7SettingRow>
+                                }
+                                @if (request.AlbumCount > 0)
+                                {
+                                    <K7SettingRow Label="@L["FieldAlbums"]">
+                                        <span class="media-request-sheet__value" data-testid="media-request-albums">
+                                            @string.Format(L["AlbumsProgress"], request.AvailableAlbumCount, request.AlbumCount)
+                                        </span>
+                                    </K7SettingRow>
+                                }
+                            }
                             @if (request is not null)
                             {
                                 <K7SettingRow Label="@L["FieldRequestedBy"]">
@@ -268,6 +298,14 @@
                                                Disabled="busy"
                                                Class="media-request-decline"
                                                OnClick="@(() => DeclineAsync(request))" />
+                            }
+                            @if (request is { IsFollowing: true })
+                            {
+                                <K7SheetAction Icon="@Phosphor.BellSlash"
+                                               Label="@L["Unfollow"]"
+                                               Disabled="busy"
+                                               Class="media-request-unfollow"
+                                               OnClick="@(() => UnfollowAsync(request))" />
                             }
                             <K7SheetAction Icon="@Phosphor.ArrowSquareOut"
                                            Label="@L["OpenTitle"]"

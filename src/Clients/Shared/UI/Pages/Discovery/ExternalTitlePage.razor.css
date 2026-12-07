@@ -183,7 +183,110 @@
     padding: var(--space-4) var(--space-5);
 }
 
+.external-title__artist {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.external-title__options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-width: 560px;
+}
+
+.external-title__follow,
+.external-title__follow-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.external-title__follow-state {
+    font-size: var(--text-sm);
+}
+
+.external-title__options-title {
+    font-weight: var(--font-semibold);
+}
+
+.external-title__options-kinds,
+.external-title__options-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+}
+
+::deep .movie-page-content {
+    z-index: 1;
+}
+
+.movie-page-sections {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.movie-page-sections ::deep .carousel-wrapper {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.external-title__tracks {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-inline: var(--space-3);
+    max-width: 900px;
+}
+
+.external-title__section-title {
+    font-size: var(--text-xl);
+    font-weight: var(--font-semibold);
+}
+
+.external-title__track-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.external-title__track {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.external-title__track-position {
+    flex: 0 0 2ch;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.6;
+}
+
+.external-title__track-title {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.external-title__track-duration {
+    flex: 0 0 auto;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.6;
+}
+
 @media (min-width: 600px) {
+    .external-title__tracks {
+        padding-inline: var(--space-10);
+    }
+
     .media-hero.movie-hero {
         padding: var(--space-10);
         gap: var(--space-6);
@@ -281,8 +384,15 @@
         text-align: center;
     }
 
-    .external-title__request {
+    .external-title__request,
+    .external-title__options {
         max-width: none;
+    }
+
+    .external-title__follow,
+    .external-title__options-kinds,
+    .external-title__options-actions {
+        justify-content: center;
     }
 
     .external-title-missing {

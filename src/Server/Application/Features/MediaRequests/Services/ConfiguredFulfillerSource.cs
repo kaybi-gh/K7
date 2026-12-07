@@ -35,7 +35,7 @@ public sealed class ConfiguredFulfillerSource(IDiscoverySettingsService settings
             return null;
 
         // Reading a progress needs the connection only: the route of the service, if it still has one, comes along.
-        var route = new[] { settings.MovieRoute, settings.SerieRoute }.FirstOrDefault(r => r.ServiceId == service.Id)
+        var route = new[] { settings.MovieRoute, settings.SerieRoute, settings.MusicRoute }.FirstOrDefault(r => r.ServiceId == service.Id)
             ?? new MediaServiceRouteDto();
         return new ConfiguredFulfiller(driver, service, route);
     }
@@ -44,6 +44,7 @@ public sealed class ConfiguredFulfillerSource(IDiscoverySettingsService settings
     {
         MediaType.Movie => settings.MovieRoute,
         MediaType.Serie => settings.SerieRoute,
+        MediaType.MusicAlbum or MediaType.MusicArtist => settings.MusicRoute,
         _ => null
     };
 

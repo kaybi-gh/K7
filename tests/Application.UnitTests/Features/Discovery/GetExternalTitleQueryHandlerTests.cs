@@ -20,7 +20,7 @@ public class GetExternalTitleQueryHandlerTests
     {
         _bed = new DiscoveryTestBed();
         _handler = new GetExternalTitleQueryHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Progress);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Progress);
     }
 
     [TearDown]
@@ -220,7 +220,7 @@ public class GetExternalTitleQueryHandlerTests
         var mediaId = _bed.AddCatalogMovie("Dune", "10");
         _bed.AddWatchlistItem(MediaType.Movie, "11");
         await _bed.SaveAsync();
-        var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States);
+        var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States);
 
         var results = await handler.Handle(new SearchExternalTitlesQuery(" villeneuve "), CancellationToken.None);
 
@@ -232,7 +232,7 @@ public class GetExternalTitleQueryHandlerTests
     [Test]
     public async Task Search_ShouldReturnNothing_WhenTheQueryIsTooShort()
     {
-        var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States);
+        var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States);
 
         var results = await handler.Handle(new SearchExternalTitlesQuery("a"), CancellationToken.None);
 
@@ -244,7 +244,7 @@ public class GetExternalTitleQueryHandlerTests
     public async Task Search_ShouldRefuse_WhenTheAccountMayNeitherDiscoverNorRequest()
     {
         _bed.Settings = new DiscoverySettingsDto { WatchlistEnabled = true, DiscoverEnabled = false, RequestsEnabled = false };
-        var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States);
+        var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States);
 
         var act = () => handler.Handle(new SearchExternalTitlesQuery("dune"), CancellationToken.None);
 

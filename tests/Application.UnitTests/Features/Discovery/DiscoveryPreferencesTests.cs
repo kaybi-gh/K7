@@ -94,12 +94,15 @@ public class DiscoveryPreferencesTests
         var rows = DiscoveryPreferencesRules.Normalize(preferences).Rows;
 
         rows.Select(r => (r.Kind, r.Enabled)).Should().Equal(
+        [
             (DiscoveryRowKinds.Trakt, true),
             (DiscoveryRowKinds.Trending, false),
             (DiscoveryRowKinds.BecauseYouWatched, true),
             (DiscoveryRowKinds.MoreFromPerson, true),
             (DiscoveryRowKinds.BecauseYouLike, true),
-            (DiscoveryRowKinds.Upcoming, true));
+            (DiscoveryRowKinds.Upcoming, true),
+            .. DiscoveryRowKinds.Music.Select(kind => (kind, true))
+        ]);
         DiscoveryPreferencesRules.IsBuiltIn(preferences).Should().BeFalse();
     }
 

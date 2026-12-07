@@ -20,6 +20,13 @@ public sealed record DiscoveryStatsDto
 
     public int MovieRequests { get; init; }
     public int SerieRequests { get; init; }
+    public int AlbumRequests { get; init; }
+
+    /// <summary>Requests for a whole artist. The albums each one brought are not counted apart.</summary>
+    public int ArtistRequests { get; init; }
+
+    /// <summary>Artists whose new releases are asked for now, whatever the period.</summary>
+    public int FollowedArtists { get; init; }
 
     /// <summary>Requests whose title reached the catalog.</summary>
     public int AvailableRequests { get; init; }

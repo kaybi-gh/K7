@@ -12,6 +12,8 @@ public partial class ExternalTitleCard
     private MediaCardViewModel _model = default!;
     private RenderFragment _menu = default!;
     private string _href = "";
+    private string? _placeholderIcon;
+    private bool _isMusic;
     private bool _inWatchlist;
     private bool? _inWatchlistParameter;
 
@@ -73,6 +75,14 @@ public partial class ExternalTitleCard
             _inWatchlist = InWatchlist;
         }
 
+        // Music shows as a square cover, with its own picture when it has none.
+        _isMusic = ExternalTitleRoutes.IsMusic(MediaType);
+        _placeholderIcon = MediaType switch
+        {
+            MediaType.MusicArtist => Phosphor.MicrophoneStage,
+            MediaType.MusicAlbum => Phosphor.VinylRecord,
+            _ => null
+        };
         _href = ExternalTitleRoutes.Href(MediaType, ExternalId, CatalogMediaId);
         _model = new MediaCardViewModel
         {

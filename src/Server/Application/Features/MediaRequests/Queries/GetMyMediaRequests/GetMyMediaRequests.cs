@@ -3,11 +3,15 @@ using K7.Server.Application.Common.Mappings;
 using K7.Server.Application.Common.Security;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Domain.Constants;
+using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Features.MediaRequests.Queries.GetMyMediaRequests;
 
-/// <summary>The requests of the user, latest first.</summary>
+/// <summary>
+/// The requests of the user, latest first. A request for an artist shows as one line, with how
+/// many of its albums arrived: the albums it brought are not listed.
+/// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
 public record GetMyMediaRequestsQuery : IRequest<IReadOnlyList<MediaRequestDto>>;
 
@@ -27,10 +31,12 @@ public class GetMyMediaRequestsQueryHandler(
         var requests = await context.MediaRequests
             .AsNoTracking()
             .Include(r => r.User)
-            .Where(r => r.UserId == userId)
+            .Where(r => r.UserId == userId && r.ParentRequestId == null)
             .OrderByDescending(r => r.RequestedAt)
             .Take(MaxItems)
             .ToListAsync(cancellationToken);
+        var albums = await context.CountAlbumsAsync(
+            requests.Where(r => r.MediaType == MediaType.MusicArtist).Select(r => r.Id).ToList(), cancellationToken);
 
         var result = new List<MediaRequestDto>(requests.Count);
         foreach (var group in requests.GroupBy(r => r.ProviderName))
@@ -41,7 +47,10 @@ public class GetMyMediaRequestsQueryHandler(
             {
                 var key = new ExternalTitleKey(mediaRequest.MediaType, mediaRequest.ExternalId);
                 result.Add(mediaRequest.ToDto(
-                    mediaRequest.User.DisplayName, states.GetAccessibleMediaId(key), states.IsInCatalog(key)));
+                    mediaRequest.User.DisplayName,
+                    states.GetAccessibleMediaId(key),
+                    states.IsInCatalog(key),
+                    albums: albums.GetValueOrDefault(mediaRequest.Id)));
             }
         }
 

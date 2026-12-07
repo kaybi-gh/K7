@@ -13,10 +13,13 @@ namespace K7.Server.Application.Features.Discovery.Services;
 /// <summary>
 /// Reads titles at the metadata provider for every feature that shows something outside the
 /// catalog. It keeps the answers, so a page of carousels costs a few calls the first time and
-/// none after, and it applies the age restriction of the viewer.
+/// none after, and it applies the age restriction of the viewer. Movies and series come from
+/// one provider, artists and albums from another (<see cref="ExternalMusicCatalogService"/>):
+/// a title is read at the one of its kind.
 /// </summary>
 public sealed class ExternalCatalogService(
     IExternalCatalogProvider provider,
+    ExternalMusicCatalogService music,
     IServerSettingsService serverSettings,
     IDiscoverySettingsService discoverySettings,
     IBoundedMemoryCache cache,
@@ -36,11 +39,19 @@ public sealed class ExternalCatalogService(
     // A failed read is retried sooner than a good answer is refreshed.
     private static readonly TimeSpan _failureCacheDuration = TimeSpan.FromMinutes(5);
 
+    /// <summary>The provider of the movies and the series.</summary>
     public string ProviderName => provider.ProviderName;
+
+    /// <summary>The provider whose identifiers name the titles of one kind.</summary>
+    public string GetProviderName(MediaType mediaType) =>
+        ExternalMusicCatalogService.IsMusic(mediaType) ? music.ProviderName : provider.ProviderName;
 
     public async Task<ExternalTitleDetails?> GetDetailsAsync(
         MediaType mediaType, string externalId, CancellationToken cancellationToken = default)
     {
+        if (ExternalMusicCatalogService.IsMusic(mediaType))
+            return await music.GetDetailsAsync(mediaType, externalId, cancellationToken);
+
         var language = await GetLanguageAsync(cancellationToken);
         var cacheKey = $"external-title|{provider.ProviderName}|{mediaType}|{externalId}|{language}";
         if (cache.TryGetValue(cacheKey, out var cached) && cached is DetailsEntry entry)
@@ -222,6 +233,11 @@ public sealed class ExternalCatalogService(
         var candidates = titles.Where(t => !t.Adult).ToList();
         if (ageGate is null)
             return candidates.Take(limit).ToList();
+
+        // An artist or an album has no certification: under an age restriction it is unrated,
+        // which is known without asking the provider.
+        if (candidates.Count > 0 && candidates.All(t => ExternalMusicCatalogService.IsMusic(t.MediaType)))
+            return ageGate.HideUnratedTitles ? [] : candidates.Take(limit).ToList();
 
         var allowed = new List<ExternalTitle>(limit);
         foreach (var chunk in candidates.Chunk(DetailsParallelism))

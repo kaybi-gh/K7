@@ -95,7 +95,13 @@ public partial class DiscoveryStatsSection : IDisposable
             .Select(s => new StatsRankRow(StatusL[$"Status{s.Status}"], Count(s.Count)))
             .ToList();
 
-        _typeRows = new[] { (Label: L["Movies"].Value, Count: stats.MovieRequests), (Label: L["Series"].Value, Count: stats.SerieRequests) }
+        _typeRows = new[]
+            {
+                (Label: L["Movies"].Value, Count: stats.MovieRequests),
+                (Label: L["Series"].Value, Count: stats.SerieRequests),
+                (Label: L["Albums"].Value, Count: stats.AlbumRequests),
+                (Label: L["Artists"].Value, Count: stats.ArtistRequests)
+            }
             .Where(t => t.Count > 0)
             .OrderByDescending(t => t.Count)
             .Select(t => new StatsRankRow(t.Label, Count(t.Count)))
