@@ -1,0 +1,37 @@
+@page "/settings/interface/discover"
+@layout SettingsLayout
+@using K7.Clients.Shared.UI.Components.Discovery
+@inject IStringLocalizer<DiscoveryRowsEditor> L
+@inject IStringLocalizer<SharedResource> S
+
+<PageTitle>@L["PageTitle"]</PageTitle>
+
+<div class="settings-form-page settings-form-page--section-actions">
+    <div class="settings-form-page__body">
+        <InterfaceSettingsSplit Section="@InterfaceSettingsSections.Discover">
+            @if (!_loaded)
+            {
+                <K7ProgressBar Indeterminate="true" />
+            }
+            else if (!_enabled)
+            {
+                <K7EmptyState Icon="@Phosphor.Prohibit" Title="@L["DisabledTitle"]" Subtitle="@L["DisabledSubtitle"]" Compact="true" />
+            }
+            else
+            {
+                <p class="settings-field-hint">@L["Description"]</p>
+                <DiscoveryRowsEditor Rows="_preferences.Rows" OnChanged="OnRowsChanged" />
+                <DiscoveryContentEditor Preferences="_preferences" OnChanged="OnRowsChanged" />
+            }
+        </InterfaceSettingsSplit>
+    </div>
+
+    @if (_loaded && _enabled)
+    {
+        <K7SettingsActionBar AutoSave="true"
+                             SaveState="SaveState"
+                             IsSaving="IsBusy"
+                             ResetDisabled="@(!_hasOwnChoice)"
+                             OnResetToDefaults="ResetAsync" />
+    }
+</div>

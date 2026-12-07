@@ -43,4 +43,8 @@
   <data name="SharesDesc" xml:space="preserve"><value>Liens publics temporaires vers vos médias</value></data>
   <data name="Retrospective" xml:space="preserve"><value>Rétrospective</value></data>
   <data name="RetrospectiveDesc" xml:space="preserve"><value>Votre année de lectures, à garder ou à partager</value></data>
+  <data name="Discover" xml:space="preserve"><value>Découverte</value></data>
+  <data name="DiscoverDesc" xml:space="preserve"><value>Des titres à votre goût, pas encore sur le serveur</value></data>
+  <data name="Watchlist" xml:space="preserve"><value>Mes envies</value></data>
+  <data name="WatchlistDesc" xml:space="preserve"><value>Vos titres à voir et vos demandes</value></data>
 </root>

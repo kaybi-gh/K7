@@ -39,6 +39,14 @@
                                Description="@L["HomeDescription"]"
                                Active="@(Section == InterfaceSettingsSections.Home)" />
         }
+        @if (_discoverShown)
+        {
+            <K7SettingsNavItem Href="@($"{BasePath}/{InterfaceSettingsSections.Discover}")"
+                               Icon="@Phosphor.Compass"
+                               Title="@L["Discover"]"
+                               Description="@L["DiscoverDescription"]"
+                               Active="@(Section == InterfaceSettingsSections.Discover)" />
+        }
         <K7SettingsNavItem Href="@($"{BasePath}/{InterfaceSettingsSections.MediaPages}")"
                            Icon="@Phosphor.Layout"
                            Title="@L["MediaPages"]"

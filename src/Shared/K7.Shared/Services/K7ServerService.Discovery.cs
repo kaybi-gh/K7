@@ -1,0 +1,189 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Discovery;
+using K7.Shared.Interfaces;
+
+namespace K7.Shared.Services;
+
+public partial class K7ServerService
+{
+    public async Task<DiscoveryAvailabilityDto> GetDiscoveryAvailabilityAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.GetAsync("api/discovery/availability", cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            return new DiscoveryAvailabilityDto();
+
+        return await response.Content.ReadFromJsonAsync<DiscoveryAvailabilityDto>(_serializerOptions, cancellationToken)
+            ?? new DiscoveryAvailabilityDto();
+    }
+
+    public async Task<IReadOnlyList<DiscoveryRowDto>> GetDiscoveryRowsAsync(CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromJsonAsync<List<DiscoveryRowDto>>("api/discovery/rows", _serializerOptions, cancellationToken) ?? [];
+
+    public async Task<IReadOnlyList<ExternalTitleDto>> SearchExternalTitlesAsync(string query, CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromJsonAsync<List<ExternalTitleDto>>(
+            $"api/discovery/search?q={Uri.EscapeDataString(query)}", _serializerOptions, cancellationToken) ?? [];
+
+    public async Task<ExternalBrowsePageDto> BrowseExternalTitlesAsync(ExternalBrowseRequest request, CancellationToken cancellationToken = default)
+    {
+        var query = new List<string>
+        {
+            $"period={request.Period}",
+            $"sort={request.Sort}",
+            $"descending={(request.Descending ? "true" : "false")}",
+            $"page={request.Page.ToString(CultureInfo.InvariantCulture)}"
+        };
+        if (!string.IsNullOrWhiteSpace(request.GenreId))
+            query.Add($"genre={Uri.EscapeDataString(request.GenreId)}");
+        if (request.Year is { } year)
+            query.Add($"year={year.ToString(CultureInfo.InvariantCulture)}");
+
+        return await HttpClient.GetFromJsonAsync<ExternalBrowsePageDto>(
+            $"api/discovery/browse/{request.MediaType}?{string.Join('&', query)}", _serializerOptions, cancellationToken)
+            ?? new ExternalBrowsePageDto { Page = request.Page };
+    }
+
+    public async Task<IReadOnlyList<ExternalGenreDto>> GetExternalGenresAsync(MediaType mediaType, CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromJsonAsync<List<ExternalGenreDto>>($"api/discovery/genres/{mediaType}", _serializerOptions, cancellationToken) ?? [];
+
+    public async Task<ExternalTitleDetailsDto?> GetExternalTitleAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.GetAsync(TitlePath("api/discovery/titles", mediaType, externalId), cancellationToken);
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
+            return null;
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<ExternalTitleDetailsDto>(_serializerOptions, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<WatchlistItemDto>> GetMyWatchlistAsync(CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromJsonAsync<List<WatchlistItemDto>>("api/users/me/watchlist", _serializerOptions, cancellationToken) ?? [];
+
+    public async Task AddToWatchlistAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PutAsync(TitlePath("api/users/me/watchlist", mediaType, externalId), content: null, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task RemoveFromWatchlistAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.DeleteAsync(TitlePath("api/users/me/watchlist", mediaType, externalId), cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<IReadOnlyList<MediaRequestDto>> GetMyMediaRequestsAsync(CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromJsonAsync<List<MediaRequestDto>>("api/users/me/media-requests", _serializerOptions, cancellationToken) ?? [];
+
+    public async Task<MediaRequestResult> CreateMediaRequestAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsync(TitlePath("api/media-requests", mediaType, externalId), content: null, cancellationToken);
+        if (response.StatusCode is HttpStatusCode.UnprocessableEntity or HttpStatusCode.Forbidden)
+            return new MediaRequestResult(null, await ReadProblemDetailAsync(response, cancellationToken));
+
+        response.EnsureSuccessStatusCode();
+        return new MediaRequestResult(
+            await response.Content.ReadFromJsonAsync<MediaRequestDto>(_serializerOptions, cancellationToken), null);
+    }
+
+    public async Task DeleteMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.DeleteAsync($"api/media-requests/{requestId}", cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<AdminMediaRequestsDto> GetAdminMediaRequestsAsync(CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromJsonAsync<AdminMediaRequestsDto>("api/admin/media-requests", _serializerOptions, cancellationToken)
+            ?? new AdminMediaRequestsDto();
+
+    public async Task ApproveMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsync($"api/admin/media-requests/{requestId}/approve", content: null, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task DeclineMediaRequestAsync(Guid requestId, string? reason, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsJsonAsync(
+            $"api/admin/media-requests/{requestId}/decline",
+            new DeclineMediaRequestRequest { Reason = reason },
+            _serializerOptions,
+            cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<DiscoverySettingsDto> GetDiscoverySettingsAsync(CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromJsonAsync<DiscoverySettingsDto>("api/admin/discovery", _serializerOptions, cancellationToken)
+            ?? new DiscoverySettingsDto();
+
+    public async Task UpdateDiscoverySettingsAsync(DiscoverySettingsDto settings, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PutAsJsonAsync("api/admin/discovery", settings, _serializerOptions, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<ArrConnectionResultDto> GetArrConnectionOptionsAsync(ArrConnectionRequest request, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsJsonAsync("api/admin/discovery/arr-options", request, _serializerOptions, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<ArrConnectionResultDto>(_serializerOptions, cancellationToken)
+            ?? new ArrConnectionResultDto { Success = false };
+    }
+
+    public Task<DiscoveryPreferencesDto> GetDiscoveryPreferencesAsync(CancellationToken cancellationToken = default) =>
+        GetDiscoveryPreferencesAsync("api/discovery/preferences", cancellationToken);
+
+    public Task UpdateDiscoveryPreferencesAsync(DiscoveryPreferencesDto preferences, CancellationToken cancellationToken = default) =>
+        PutDiscoveryPreferencesAsync("api/discovery/preferences", preferences, cancellationToken);
+
+    public Task ResetDiscoveryPreferencesAsync(CancellationToken cancellationToken = default) =>
+        DeleteDiscoveryPreferencesAsync("api/discovery/preferences", cancellationToken);
+
+    public Task<DiscoveryPreferencesDto> GetDefaultDiscoveryPreferencesAsync(CancellationToken cancellationToken = default) =>
+        GetDiscoveryPreferencesAsync("api/admin/discovery/preferences", cancellationToken);
+
+    public Task UpdateDefaultDiscoveryPreferencesAsync(DiscoveryPreferencesDto preferences, CancellationToken cancellationToken = default) =>
+        PutDiscoveryPreferencesAsync("api/admin/discovery/preferences", preferences, cancellationToken);
+
+    public Task ResetDefaultDiscoveryPreferencesAsync(CancellationToken cancellationToken = default) =>
+        DeleteDiscoveryPreferencesAsync("api/admin/discovery/preferences", cancellationToken);
+
+    private async Task<DiscoveryPreferencesDto> GetDiscoveryPreferencesAsync(string path, CancellationToken cancellationToken) =>
+        DiscoveryPreferencesRules.Normalize(
+            await HttpClient.GetFromJsonAsync<DiscoveryPreferencesDto>(path, _serializerOptions, cancellationToken));
+
+    private async Task PutDiscoveryPreferencesAsync(string path, DiscoveryPreferencesDto preferences, CancellationToken cancellationToken)
+    {
+        var response = await HttpClient.PutAsJsonAsync(path, preferences, _serializerOptions, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    private async Task DeleteDiscoveryPreferencesAsync(string path, CancellationToken cancellationToken)
+    {
+        var response = await HttpClient.DeleteAsync(path, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    private static string TitlePath(string prefix, MediaType mediaType, string externalId) =>
+        $"{prefix}/{mediaType}/{Uri.EscapeDataString(externalId)}";
+
+    // The server puts its error code in the detail of the problem it answers with.
+    private static async Task<string?> ReadProblemDetailAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var problem = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+            return problem.RootElement.ValueKind == JsonValueKind.Object
+                && problem.RootElement.TryGetProperty("detail", out var detail)
+                ? detail.GetString()
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+}

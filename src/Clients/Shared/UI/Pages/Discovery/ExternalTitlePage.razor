@@ -1,0 +1,168 @@
+@page "/discover/{Kind}/{ExternalId}"
+@using K7.Clients.Shared.UI.Components.Discovery
+@using K7.Server.Domain.Enums
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<ExternalTitlePage> L
+@inject IStringLocalizer<SharedResource> S
+
+<PageTitle>@(_title?.Title ?? L["PageTitle"])</PageTitle>
+
+@* The page of a title the server does not have, laid out like the page it will get once it
+   is there: backdrop, hero, then what the account can do about it (watch the trailer, keep it
+   in its watchlist, ask for it, follow the request). *@
+@if (_isLoading)
+{
+    <div class="movie-page external-title-page" aria-busy="true">
+        <MediaHeroSkeleton DetailLayout="true" ShowCast="false" />
+    </div>
+}
+else if (_title is null)
+{
+    <div class="external-title-missing page-scrollable">
+        <K7BackButton />
+        <K7EmptyState Icon="@Phosphor.FilmSlate" Title="@L["NotFoundTitle"]" Subtitle="@L["NotFoundSubtitle"]" />
+    </div>
+}
+else
+{
+    <div class="movie-page external-title-page">
+        <MediaPageBackdrop ImageUrl="@(_title.BackdropUrl ?? _title.PosterUrl)" ScrollTarget="@_scrollRoot" />
+        <div @ref="_scrollRoot" class="movie-page-scroll media-page-scroll">
+            <div class="movie-main media-hero-main">
+                <K7BackButton />
+                <div class="media-hero movie-hero">
+                    <MediaHeroPoster Src="@_title.PosterUrl" />
+                    <div class="media-hero-backdrop-zone">
+                        <h1 class="media-logo-title media-hero-title external-title__name">@_title.Title</h1>
+                    </div>
+                    <div class="media-hero-body">
+                        <div class="movie-hero-copy">
+                            <div class="movie-meta">
+                                <div class="movie-meta-chips">
+                                    <div class="movie-ratings">
+                                        @if (_title.Rating is { } rating and > 0)
+                                        {
+                                            <K7Chip Size="sm" Icon="star" Color="primary" Variant="filled">@rating.ToString("N1")</K7Chip>
+                                        }
+                                        @if (!string.IsNullOrEmpty(_title.ContentRating))
+                                        {
+                                            <K7Chip Variant="outlined" Size="sm">@_title.ContentRating</K7Chip>
+                                        }
+                                    </div>
+                                    @foreach (var genre in _title.Genres.Take(3))
+                                    {
+                                        <K7Chip Variant="text" Size="sm">@genre</K7Chip>
+                                    }
+                                </div>
+                                <div class="movie-meta-details">
+                                    <span class="external-title__fact">@(_title.MediaType == MediaType.Serie ? L["KindSerie"] : L["KindMovie"])</span>
+                                    @if (_title.ReleaseYear is { } year)
+                                    {
+                                        <span class="external-title__separator" aria-hidden="true">&bull;</span>
+                                        <span class="external-title__fact">@year</span>
+                                    }
+                                    @if (_title.RuntimeMinutes is { } minutes and > 0)
+                                    {
+                                        <span class="external-title__separator" aria-hidden="true">&bull;</span>
+                                        <span class="external-title__fact">@string.Format(L["Runtime"], minutes / 60, (minutes % 60).ToString("00"))</span>
+                                    }
+                                </div>
+                            </div>
+
+                            @if (_title.CatalogMediaId is null)
+                            {
+                                <p class="external-title__state">
+                                    <K7Icon Icon="@Phosphor.CloudSlash" />
+                                    @L["NotOnServer"]
+                                </p>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(_title.Tagline))
+                            {
+                                <p class="movie-tagline">@_title.Tagline</p>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(_title.Overview))
+                            {
+                                <p class="movie-overview">@_title.Overview</p>
+                            }
+
+                            <div class="movie-actions">
+                                @if (_title.CatalogMediaId is not null)
+                                {
+                                    <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Play" Size="lg" Class="movie-actions-play" Href="@CatalogHref">@L["OpenInCatalog"]</K7Button>
+                                }
+                                else if (_title.CanRequest)
+                                {
+                                    <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.PaperPlaneTilt" Size="lg" Class="movie-actions-play" Disabled="_busy" OnClick="RequestAsync">@L["Request"]</K7Button>
+                                }
+
+                                @if (_title.Trailers.Count > 0)
+                                {
+                                    <K7Button Variant="outlined" Size="lg" StartIcon="@Phosphor.FilmSlate" Class="external-title__action" OnClick="OpenTrailerAsync">@L["Trailer"]</K7Button>
+                                }
+
+                                @if (_watchlistEnabled && _title.CatalogMediaId is null)
+                                {
+                                    <K7Button Variant="outlined"
+                                              Color="@(_title.InWatchlist ? "error" : "primary")"
+                                              Size="lg"
+                                              StartIcon="@(_title.InWatchlist ? Phosphor.MinusCircle : Phosphor.BookmarkSimple)"
+                                              Class="external-title__action"
+                                              Disabled="_busy"
+                                              OnClick="ToggleWatchlistAsync">
+                                        @(_title.InWatchlist ? L["RemoveFromWatchlist"] : L["AddToWatchlist"])
+                                    </K7Button>
+                                }
+                            </div>
+
+                            @if (_title.CanRequest && _title.QuotaRemaining is { } remaining)
+                            {
+                                <p class="external-title__hint">@string.Format(L["QuotaRemaining"], remaining)</p>
+                            }
+
+                            @if (_title.Request is { } request && _title.CatalogMediaId is null)
+                            {
+                                <section class="external-title__request" aria-label="@L["RequestSection"]">
+                                    <div class="external-title__request-head">
+                                        <MediaRequestStatusChip Status="request.Status" />
+                                        @if (!string.IsNullOrEmpty(request.RequestedByName))
+                                        {
+                                            <span class="external-title__hint">@string.Format(L["RequestedBy"], request.RequestedByName)</span>
+                                        }
+                                    </div>
+
+                                    @if (request.Status == MediaRequestStatus.Approved)
+                                    {
+                                        @if (request.Progress is { } progress)
+                                        {
+                                            <MediaRequestProgress Progress="progress" />
+                                        }
+                                        else
+                                        {
+                                            <p class="external-title__hint">@L["ApprovedNoProgress"]</p>
+                                        }
+                                    }
+                                    else if (request.Status == MediaRequestStatus.Pending)
+                                    {
+                                        <p class="external-title__hint">@L["PendingHint"]</p>
+                                    }
+                                    else if (request.Status == MediaRequestStatus.Declined)
+                                    {
+                                        <p class="external-title__hint">
+                                            @(string.IsNullOrWhiteSpace(request.DeclineReason) ? L["DeclinedHint"] : string.Format(L["DeclinedReason"], request.DeclineReason))
+                                        </p>
+                                    }
+                                    else if (request.Status == MediaRequestStatus.Failed)
+                                    {
+                                        <p class="external-title__hint">@L["FailedHint"]</p>
+                                    }
+                                </section>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}

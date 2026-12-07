@@ -1,0 +1,19 @@
+.discover-browse-off {
+    padding: var(--space-4) var(--space-5);
+}
+
+/* The filters sit side by side and wrap: none of them needs the full width. */
+::deep .discover-browse__select {
+    min-width: 150px;
+}
+
+@media (max-width: 599.98px) {
+    .discover-browse-off {
+        padding: var(--space-3);
+    }
+
+    ::deep .discover-browse__select {
+        flex: 1 1 40%;
+        min-width: 0;
+    }
+}

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Demandes et envies</value></data>
+  <data name="Requests" xml:space="preserve"><value>Demandes</value></data>
+  <data name="RequestsAvailable" xml:space="preserve"><value>Arrivées sur le serveur</value></data>
+  <data name="AverageDelay" xml:space="preserve"><value>Délai moyen jusqu'à la disponibilité</value></data>
+  <data name="DelayHours" xml:space="preserve"><value>{0} h</value></data>
+  <data name="DelayDays" xml:space="preserve"><value>{0} j</value></data>
+  <data name="WatchlistTitles" xml:space="preserve"><value>Titres dans Mes envies</value></data>
+  <data name="WatchlistTitlesServer" xml:space="preserve"><value>Titres dans les envies des comptes</value></data>
+  <data name="WatchlistInCatalog" xml:space="preserve"><value>Envies déjà sur le serveur</value></data>
+  <data name="RequestsOverTime" xml:space="preserve"><value>Demandes dans le temps</value></data>
+  <data name="ByStatus" xml:space="preserve"><value>Demandes par état</value></data>
+  <data name="ByType" xml:space="preserve"><value>Demandes par type</value></data>
+  <data name="Movies" xml:space="preserve"><value>Films</value></data>
+  <data name="Series" xml:space="preserve"><value>Séries</value></data>
+  <data name="ByHandling" xml:space="preserve"><value>Prise en charge</value></data>
+  <data name="HandledAutomatically" xml:space="preserve"><value>Par Radarr ou Sonarr</value></data>
+  <data name="HandledByHand" xml:space="preserve"><value>À la main</value></data>
+  <data name="TopRequesters" xml:space="preserve"><value>Comptes qui demandent le plus</value></data>
+  <data name="MostWanted" xml:space="preserve"><value>Titres les plus attendus</value></data>
+  <data name="UnknownUser" xml:space="preserve"><value>Compte inconnu</value></data>
+</root>

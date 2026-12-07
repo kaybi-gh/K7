@@ -1,7 +1,9 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Services;
+using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Features.Persons.Queries.GetPersonKnownFor;
 using K7.Server.Domain.Entities;
+using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Entities.Metadatas;
 using K7.Server.Domain.Entities.Restrictions;
 using K7.Server.Domain.Entities.Users;
@@ -73,7 +75,8 @@ public class GetPersonKnownForQueryHandlerTests
             _context,
             _creditsProvider,
             _currentUser,
-            new MediaAccessFilter(_context));
+            new MediaAccessFilter(_context),
+            new ExternalTitleStateResolver(_context, new MediaAccessFilter(_context)));
     }
 
     [TearDown]
@@ -91,6 +94,48 @@ public class GetPersonKnownForQueryHandlerTests
             CancellationToken.None);
 
         result.Should().ContainSingle(c => c.Title == "Sensitive Title");
+    }
+
+    [Test]
+    public async Task Handle_ShouldSayWhatTheAccountDidWithATitle()
+    {
+        _creditsProvider.GetPersonCreditsAsync("99", Arg.Any<CancellationToken>())
+            .Returns([
+                Credit("1", "Kept movie", "movie"),
+                Credit("1", "Show with the same number", "tv"),
+                Credit("2", "Requested show", "tv"),
+                Credit("3", "Untouched", "movie")
+            ]);
+        _context.WatchlistItems.Add(new WatchlistItem
+        {
+            UserId = _userId,
+            MediaType = MediaType.Movie,
+            ProviderName = "tmdb",
+            ExternalId = "1",
+            Title = "Kept movie",
+            AddedAt = DateTimeOffset.UtcNow
+        });
+        _context.MediaRequests.Add(new MediaRequest
+        {
+            UserId = _userId,
+            MediaType = MediaType.Serie,
+            ProviderName = "tmdb",
+            ExternalId = "2",
+            Title = "Requested show",
+            Status = MediaRequestStatus.Approved,
+            RequestedAt = DateTimeOffset.UtcNow
+        });
+        await _context.SaveChangesAsync();
+
+        var result = await _handler.Handle(
+            new GetPersonKnownForQuery { PersonId = _personId },
+            CancellationToken.None);
+
+        result.Select(c => (c.Title, c.InWatchlist, c.RequestStatus)).Should().Equal(
+            ("Kept movie", true, null),
+            ("Show with the same number", false, null),
+            ("Requested show", false, MediaRequestStatus.Approved),
+            ("Untouched", false, null));
     }
 
     [Test]
@@ -157,6 +202,9 @@ public class GetPersonKnownForQueryHandlerTests
 
         result.Should().ContainSingle(c => c.Title == "Sensitive Title");
     }
+
+    private static ExternalPersonCredit Credit(string externalId, string title, string mediaType) =>
+        new() { ExternalId = externalId, Title = title, Year = 2020, MediaType = mediaType, Popularity = 10 };
 
     private static ContentRestrictionProfile CreateRestrictionProfile(string name) =>
         new()

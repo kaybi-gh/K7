@@ -1,4 +1,5 @@
 using K7.Shared.Dtos;
+using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Dtos.SharedProfiles;
 using K7.Shared.Theming;
@@ -29,4 +30,10 @@ public interface IServerInfoService
     Task<ServerMetricsHistoryDto?> GetServerMetricsAsync(CancellationToken cancellationToken = default);
     Task<PlaybackHistoryPageDto?> GetAdminPlaybackHistoryAsync(int page = 1, int pageSize = 25, string? mediaType = null, Guid? userId = null, string period = "all", DateTime? from = null, DateTime? to = null, string? q = null, CancellationToken cancellationToken = default);
     Task<WatchStatsDto?> GetAdminWatchStatsAsync(string? mediaType = null, string period = "month", Guid? userId = null, DateTime? from = null, DateTime? to = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Requests and watchlist figures of the signed-in account. Null when it may not read them.</summary>
+    Task<DiscoveryStatsDto?> GetDiscoveryStatsAsync(string period = "month", DateTime? from = null, DateTime? to = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Requests and watchlist figures of the whole server, or of one account when <paramref name="userId"/> is given.</summary>
+    Task<DiscoveryStatsDto?> GetAdminDiscoveryStatsAsync(string period = "month", Guid? userId = null, DateTime? from = null, DateTime? to = null, CancellationToken cancellationToken = default);
 }

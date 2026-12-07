@@ -11,6 +11,7 @@ public static class UserPreferenceKeys
     public const string VideoPlayerSettings = "VideoPlayerSettings";
     public const string VideoPlaybackPolicy = "VideoPlaybackPolicy";
     public const string TrackSelectionPreferences = "TrackSelectionPreferences";
+    public const string DiscoveryPreferences = "DiscoveryPreferences";
 
     public static string TrackSelectionForLibrary(Guid libraryId) =>
         $"TrackSelectionPreferences:Library:{libraryId}";

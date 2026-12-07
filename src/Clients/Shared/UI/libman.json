@@ -119,6 +119,12 @@
         "flags/4x3/hu.svg",
         "flags/4x3/ro.svg",
         "flags/4x3/id.svg",
+        "flags/4x3/pt.svg",
+        "flags/4x3/be.svg",
+        "flags/4x3/ch.svg",
+        "flags/4x3/ca.svg",
+        "flags/4x3/us.svg",
+        "flags/4x3/au.svg",
         "flags/1x1/fr.svg",
         "flags/1x1/gb.svg",
         "flags/1x1/de.svg",
@@ -146,7 +152,13 @@
         "flags/1x1/cz.svg",
         "flags/1x1/hu.svg",
         "flags/1x1/ro.svg",
-        "flags/1x1/id.svg"
+        "flags/1x1/id.svg",
+        "flags/1x1/pt.svg",
+        "flags/1x1/be.svg",
+        "flags/1x1/ch.svg",
+        "flags/1x1/ca.svg",
+        "flags/1x1/us.svg",
+        "flags/1x1/au.svg"
       ]
     }
   ]

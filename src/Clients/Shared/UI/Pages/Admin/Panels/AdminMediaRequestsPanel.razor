@@ -1,0 +1,312 @@
+@page "/admin/media-requests"
+@page "/admin/media-requests/{ItemKey}"
+@layout AdminLayout
+@using K7.Clients.Shared.UI.Components.Discovery
+@using K7.Server.Domain.Enums
+@using K7.Shared.Dtos.Discovery
+@implements IDisposable
+@inject IStringLocalizer<AdminMediaRequestsPanel> L
+@inject IStringLocalizer<SharedResource> S
+
+<PageTitle>@L["Title"]</PageTitle>
+
+@* One list for the titles users asked for and the titles they only keep in their watchlist, the
+   sheet of the selected title on the right (same shell as the libraries). Deciding works without
+   Radarr or Sonarr: an approved request then waits for the title to reach a library. *@
+<div class="media-requests-page" aria-live="polite">
+    @if (_loading)
+    {
+        <div class="admin-page-intro">
+            <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
+        </div>
+        <K7ProgressBar Indeterminate="true" />
+    }
+    else if (_entries.Count == 0)
+    {
+        <div class="admin-page-intro">
+            <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
+                <Actions>
+                    @HeaderLinks
+                </Actions>
+            </AdminPageHeader>
+        </div>
+        <div data-testid="media-requests-empty">
+            <K7EmptyState Icon="@Phosphor.Tray" Title="@L["Empty"]" Subtitle="@L["EmptyHint"]" />
+        </div>
+    }
+    else
+    {
+        var filtered = FilteredEntries;
+        var selected = GetSelected(filtered);
+
+        <K7SettingsSplit IndexLabel="@L["Title"]"
+                         WideIndex="true"
+                         DetailTitle="@(selected is null ? "" : FormatTitle(selected.Title, selected.ReleaseYear))"
+                         BackHref="@BasePath"
+                         DetailOpen="IsItemOpen">
+            <Header>
+                <div class="admin-page-intro">
+                    <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
+                        <Actions>
+                            <K7ResultCount Count="filtered.Count" />
+                            @HeaderLinks
+                        </Actions>
+                    </AdminPageHeader>
+                </div>
+            </Header>
+            <Index>
+                <div class="media-requests-search">
+                    <K7TextField TValue="string"
+                                 Value="@_search"
+                                 ValueChanged="@(value => _search = value ?? "")"
+                                 Immediate="true"
+                                 Placeholder="@L["SearchPlaceholder"]"
+                                 AdornmentIcon="@Phosphor.MagnifyingGlass"
+                                 data-testid="media-requests-search" />
+                    <K7IconButton Icon="@Phosphor.Funnel"
+                                  Color="@(HasActiveFilter ? "primary" : "")"
+                                  OnClick="@(() => _filtersOpen = !_filtersOpen)"
+                                  AriaLabel="@L["Filters"]"
+                                  aria-expanded="@(_filtersOpen ? "true" : "false")"
+                                  data-testid="media-requests-filters-toggle" />
+                </div>
+
+                @if (_filtersOpen)
+                {
+                    <div class="media-requests-filters" data-testid="media-requests-filters">
+                        <div data-testid="media-requests-filter-status">
+                            <K7Select TValue="string" Label="@L["FilterStatus"]" Value="@_statusFilter"
+                                      ValueChanged="@(value => _statusFilter = value ?? "")">
+                                <K7SelectItem TValue="string" Value="@("")" Text="@L["AllStatuses"]" />
+                                @foreach (var status in _statuses)
+                                {
+                                    <K7SelectItem TValue="string" Value="@status.ToString()" Text="@GetStatusLabel(status)" />
+                                }
+                                <K7SelectItem TValue="string" Value="@WatchlistOnlyFilter" Text="@L["WatchlistOnly"]" />
+                            </K7Select>
+                        </div>
+                        <div data-testid="media-requests-filter-type">
+                            <K7Select TValue="string" Label="@L["FilterType"]" Value="@_typeFilter"
+                                      ValueChanged="@(value => _typeFilter = value ?? "")">
+                                <K7SelectItem TValue="string" Value="@("")" Text="@L["AllTypes"]" />
+                                <K7SelectItem TValue="string" Value="@MediaType.Movie.ToString()" Text="@L["TypeMovie"]" />
+                                <K7SelectItem TValue="string" Value="@MediaType.Serie.ToString()" Text="@L["TypeSerie"]" />
+                            </K7Select>
+                        </div>
+                        <div data-testid="media-requests-filter-requester">
+                            <K7Select TValue="string" Label="@L["FilterRequester"]" Value="@_requesterFilter"
+                                      ValueChanged="@(value => _requesterFilter = value ?? "")">
+                                <K7SelectItem TValue="string" Value="@("")" Text="@L["AllRequesters"]" />
+                                @foreach (var requester in _requesters)
+                                {
+                                    <K7SelectItem TValue="string" Value="@requester.Key" Text="@requester.Value" />
+                                }
+                            </K7Select>
+                        </div>
+                        <div data-testid="media-requests-filter-period">
+                            <K7Select TValue="int" Label="@L["FilterPeriod"]" Value="@_periodDays"
+                                      ValueChanged="@(value => _periodDays = value)">
+                                <K7SelectItem TValue="int" Value="0" Text="@L["AllTime"]" />
+                                @foreach (var days in _periods)
+                                {
+                                    <K7SelectItem TValue="int" Value="@days" Text="@string.Format(L["PeriodDays"], days)" />
+                                }
+                            </K7Select>
+                        </div>
+                        <div class="media-requests-filters__wide" data-testid="media-requests-sort">
+                            <K7Select TValue="string" Label="@L["Sort"]" Value="@_sort"
+                                      ValueChanged="@(value => _sort = value ?? SortNewest)">
+                                <K7SelectItem TValue="string" Value="@SortNewest" Text="@L["SortNewest"]" />
+                                <K7SelectItem TValue="string" Value="@SortOldest" Text="@L["SortOldest"]" />
+                                <K7SelectItem TValue="string" Value="@SortMostWanted" Text="@L["SortMostWanted"]" />
+                                <K7SelectItem TValue="string" Value="@SortTitle" Text="@L["SortTitle"]" />
+                            </K7Select>
+                        </div>
+                        @if (HasActiveFilter)
+                        {
+                            <div class="media-requests-filters__wide">
+                                <K7Button Variant="text" Size="sm" StartIcon="@Phosphor.X" OnClick="ResetFilters"
+                                          data-testid="media-requests-filters-reset">
+                                    @L["ResetFilters"]
+                                </K7Button>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (filtered.Count == 0)
+                {
+                    <p class="media-requests-list-empty" data-testid="media-requests-no-match">@L["NoMatch"]</p>
+                }
+
+                @foreach (var entry in filtered)
+                {
+                    <div @key="entry.Key" data-testid="media-request">
+                        <K7EntityRow Id="@($"media-request-{entry.Key}")"
+                                     Title="@FormatTitle(entry.Title, entry.ReleaseYear)"
+                                     Subtitle="@GetRowSubtitle(entry)"
+                                     Href="@GetHref(entry)"
+                                     Active="@(entry.Key == selected?.Key)">
+                            <Leading>
+                                @if (string.IsNullOrEmpty(entry.PosterUrl))
+                                {
+                                    <K7Icon Icon="@GetTypeIcon(entry.MediaType)" IconSize="@K7IconSize.Md" />
+                                }
+                                else
+                                {
+                                    <img class="media-request-row__poster" src="@entry.PosterUrl" alt="" loading="lazy" />
+                                }
+                            </Leading>
+                            <Trailing>
+                                @if (entry.Request is not null && entry.WatchlistCount > 0)
+                                {
+                                    <K7Chip Size="sm" Color="default" Icon="bookmark-simple">@entry.WatchlistCount</K7Chip>
+                                }
+                                @if (entry.Status is { } status)
+                                {
+                                    <MediaRequestStatusChip Status="status" />
+                                }
+                                else
+                                {
+                                    <K7Chip Size="sm" Variant="outlined" Icon="bookmark-simple">@L["WatchlistOnly"]</K7Chip>
+                                }
+                            </Trailing>
+                        </K7EntityRow>
+                    </div>
+                }
+            </Index>
+            <Detail>
+                @if (selected is not null)
+                {
+                    var request = selected.Request;
+                    var busy = _busyId is not null;
+
+                    <div class="media-request-sheet" data-testid="media-request-sheet">
+                        <div class="media-request-sheet__identity">
+                            @if (!string.IsNullOrEmpty(selected.PosterUrl))
+                            {
+                                <img class="media-request-sheet__poster" src="@selected.PosterUrl" alt="" />
+                            }
+                            <div class="media-request-sheet__identity-text">
+                                <div class="media-request-sheet__chips">
+                                    @if (selected.Status is { } status)
+                                    {
+                                        <MediaRequestStatusChip Status="status" />
+                                    }
+                                    else
+                                    {
+                                        <K7Chip Size="sm" Variant="outlined" Icon="bookmark-simple">@L["WatchlistOnly"]</K7Chip>
+                                    }
+                                    <K7Chip Size="sm" Color="default">@GetTypeLabel(selected.MediaType)</K7Chip>
+                                </div>
+                                @if (request is null)
+                                {
+                                    <span class="media-request-sheet__note">@L["WatchlistOnlyHint"]</span>
+                                }
+                                @if (request is { Status: MediaRequestStatus.Declined } && !string.IsNullOrWhiteSpace(request.DeclineReason))
+                                {
+                                    <span class="media-request-sheet__note" data-testid="media-request-decline-reason">
+                                        @string.Format(L["DeclineReason"], request.DeclineReason)
+                                    </span>
+                                }
+                                @if (request is { Status: MediaRequestStatus.Failed } && !string.IsNullOrWhiteSpace(request.FailureReason))
+                                {
+                                    <span class="media-request-sheet__note media-request-sheet__note--error" data-testid="media-request-failure-reason">
+                                        @string.Format(L["FailureReason"], request.FailureReason)
+                                    </span>
+                                }
+                                @if (request?.Progress is { } progress)
+                                {
+                                    <div class="media-request-sheet__progress" data-testid="media-request-progress">
+                                        <MediaRequestProgress Progress="progress" />
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <div>
+                            @if (request is not null)
+                            {
+                                <K7SettingRow Label="@L["FieldRequestedBy"]">
+                                    <span class="media-request-sheet__value">@GetRequesterName(request)</span>
+                                </K7SettingRow>
+                                <K7SettingRow Label="@L["FieldRequestedOn"]">
+                                    <span class="media-request-sheet__value">@FormatDate(request.Created)</span>
+                                </K7SettingRow>
+                                @if (request.DecidedAt is { } decidedAt)
+                                {
+                                    <K7SettingRow Label="@L["FieldDecidedOn"]">
+                                        <span class="media-request-sheet__value">@FormatDate(decidedAt)</span>
+                                    </K7SettingRow>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(request.Fulfiller))
+                                {
+                                    <K7SettingRow Label="@L["FieldService"]">
+                                        <span class="media-request-sheet__value">@request.Fulfiller</span>
+                                    </K7SettingRow>
+                                }
+                            }
+                            <K7SettingRow Label="@L["FieldWatchlist"]">
+                                <span class="media-request-sheet__value" data-testid="media-request-watchlist-count">@GetUserCountLabel(selected.WatchlistCount)</span>
+                            </K7SettingRow>
+                        </div>
+
+                        <h6 class="media-request-sheet__heading">@L["SectionActions"]</h6>
+                        <div class="media-request-sheet__actions">
+                            @if (request is not null && CanApprove(request))
+                            {
+                                <K7SheetAction Icon="@Phosphor.Check"
+                                               Label="@(request.Status == MediaRequestStatus.Failed ? L["Retry"] : L["Approve"])"
+                                               Disabled="busy"
+                                               Class="media-request-approve"
+                                               OnClick="@(() => ApproveAsync(request))" />
+                            }
+                            @if (request is not null && CanDecline(request))
+                            {
+                                <K7SheetAction Icon="@Phosphor.Prohibit"
+                                               Label="@L["Decline"]"
+                                               Disabled="busy"
+                                               Class="media-request-decline"
+                                               OnClick="@(() => DeclineAsync(request))" />
+                            }
+                            <K7SheetAction Icon="@Phosphor.ArrowSquareOut"
+                                           Label="@L["OpenTitle"]"
+                                           Class="media-request-open"
+                                           OnClick="@(() => OpenTitle(selected))" />
+                            @if (request is not null)
+                            {
+                                <K7SheetAction Icon="@Phosphor.Trash"
+                                               Label="@L["Delete"]"
+                                               Danger="true"
+                                               Disabled="busy"
+                                               Class="media-request-delete"
+                                               OnClick="@(() => DeleteAsync(request))" />
+                            }
+                        </div>
+                    </div>
+                }
+            </Detail>
+        </K7SettingsSplit>
+    }
+</div>
+
+@code {
+    // The list of the administrator's own watchlist is one click away, like the personal page
+    // of a server setting.
+    private RenderFragment HeaderLinks => __builder =>
+    {
+        <K7Button Variant="text"
+                  Color="secondary"
+                  Href="@WatchlistPath"
+                  EndIcon="@Phosphor.ArrowRight"
+                  Class="settings-mirror-link"
+                  data-testid="media-requests-watchlist-link">
+            @L["WatchlistShortcut"]
+        </K7Button>
+        <K7IconButton Icon="@Phosphor.ArrowsClockwise"
+                      OnClick="RefreshAsync"
+                      Disabled="@(_loading || _refreshing)"
+                      AriaLabel="@L["Refresh"]"
+                      data-testid="media-requests-refresh" />
+    };
+}

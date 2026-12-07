@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Browse</value></data>
+  <data name="Back" xml:space="preserve"><value>Discover</value></data>
+  <data name="MediaType" xml:space="preserve"><value>Media type</value></data>
+  <data name="Movies" xml:space="preserve"><value>Movies</value></data>
+  <data name="Series" xml:space="preserve"><value>Series</value></data>
+  <data name="AllGenres" xml:space="preserve"><value>All genres</value></data>
+  <data name="PeriodAny" xml:space="preserve"><value>Any release</value></data>
+  <data name="PeriodReleased" xml:space="preserve"><value>Already released</value></data>
+  <data name="PeriodUpcoming" xml:space="preserve"><value>Upcoming</value></data>
+  <data name="AllYears" xml:space="preserve"><value>All years</value></data>
+  <data name="EmptyTitle" xml:space="preserve"><value>No title for these filters</value></data>
+  <data name="EmptySubtitle" xml:space="preserve"><value>Try another genre, another year or another period.</value></data>
+  <data name="DisabledTitle" xml:space="preserve"><value>Discover is unavailable</value></data>
+  <data name="DisabledSubtitle" xml:space="preserve"><value>This page is turned off on this server or for your account.</value></data>
+  <data name="Sort" xml:space="preserve"><value>Sort</value></data>
+  <data name="SortPopularityDesc" xml:space="preserve"><value>Most popular</value></data>
+  <data name="SortPopularityAsc" xml:space="preserve"><value>Least popular</value></data>
+  <data name="SortRatingDesc" xml:space="preserve"><value>Top rated</value></data>
+  <data name="SortRatingAsc" xml:space="preserve"><value>Lowest rated</value></data>
+  <data name="SortReleaseDateDesc" xml:space="preserve"><value>Newest releases first</value></data>
+  <data name="SortReleaseDateAsc" xml:space="preserve"><value>Oldest releases first</value></data>
+</root>

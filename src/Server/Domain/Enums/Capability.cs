@@ -17,5 +17,7 @@ public enum Capability
     CanDeleteHistory,
     CanReassignHistory,
     CanScrobble,
-    CanShareMedia
+    CanShareMedia,
+    CanDiscover,
+    CanRequestMedia
 }

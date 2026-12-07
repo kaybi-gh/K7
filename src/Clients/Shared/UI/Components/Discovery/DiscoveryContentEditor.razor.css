@@ -1,0 +1,22 @@
+.discovery-content-editor {
+    display: flex;
+    flex-direction: column;
+    margin-top: var(--space-6);
+}
+
+.discovery-content-editor__heading {
+    font-size: var(--text-base);
+    font-weight: var(--font-semibold);
+    margin-bottom: var(--space-2);
+}
+
+.discovery-content-editor ::deep .discovery-content-editor__languages {
+    width: 100%;
+}
+
+.discovery-content-editor__picked {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-end: var(--space-3);
+}

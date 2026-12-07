@@ -1,0 +1,9 @@
+.discovery-stats {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.discovery-stats__caption {
+    color: var(--color-text-muted);
+}

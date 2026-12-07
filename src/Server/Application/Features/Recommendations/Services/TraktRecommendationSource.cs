@@ -8,6 +8,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace K7.Server.Application.Features.Recommendations.Services;
 
+/// <summary>What Trakt recommends to an account, best first. Empty when Trakt is not linked.</summary>
+public interface ITraktRecommendationReader
+{
+    Task<IReadOnlyList<TraktRecommendation>> GetUserRecommendationsAsync(Guid userId, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Proposes the titles of the catalog that Trakt recommends to the user. Only used when the
 /// administrator configured Trakt and the user linked an account that is enabled: otherwise it
@@ -17,7 +23,7 @@ public sealed class TraktRecommendationSource(
     IApplicationDbContext context,
     TraktClient traktClient,
     IScrobbleConfigProtector protector,
-    IBoundedMemoryCache cache) : IRecommendationSource
+    IBoundedMemoryCache cache) : IRecommendationSource, ITraktRecommendationReader
 {
     private const int MaxRecommendations = 50;
 
@@ -32,7 +38,7 @@ public sealed class TraktRecommendationSource(
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        var recommendations = await GetRecommendationsAsync(userId, cancellationToken);
+        var recommendations = await GetUserRecommendationsAsync(userId, cancellationToken);
         if (recommendations.Count == 0)
             return [];
 
@@ -70,7 +76,7 @@ public sealed class TraktRecommendationSource(
         return candidates;
     }
 
-    private async Task<IReadOnlyList<TraktRecommendation>> GetRecommendationsAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<TraktRecommendation>> GetUserRecommendationsAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         var cacheKey = $"trakt-recommendations|u:{userId}";
         if (cache.TryGetValue(cacheKey, out var cached) && cached is IReadOnlyList<TraktRecommendation> cachedList)

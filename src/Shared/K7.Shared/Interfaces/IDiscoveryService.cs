@@ -1,0 +1,73 @@
+using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Discovery;
+
+namespace K7.Shared.Interfaces;
+
+/// <summary>
+/// Titles the server does not have: the Discover page, the watchlist and the requests of the
+/// signed-in account, and what an administrator does with them.
+/// </summary>
+public interface IDiscoveryService
+{
+    /// <summary>What the signed-in account may use. Everything is off when the call fails.</summary>
+    Task<DiscoveryAvailabilityDto> GetDiscoveryAvailabilityAsync(CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<DiscoveryRowDto>> GetDiscoveryRowsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The rows the signed-in account sees: its own choice, or the default of the server.</summary>
+    Task<DiscoveryPreferencesDto> GetDiscoveryPreferencesAsync(CancellationToken cancellationToken = default);
+
+    Task UpdateDiscoveryPreferencesAsync(DiscoveryPreferencesDto preferences, CancellationToken cancellationToken = default);
+
+    /// <summary>Forgets the choice of the account, which follows the default of the server again.</summary>
+    Task ResetDiscoveryPreferencesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The rows an account sees when it chose nothing.</summary>
+    Task<DiscoveryPreferencesDto> GetDefaultDiscoveryPreferencesAsync(CancellationToken cancellationToken = default);
+
+    Task UpdateDefaultDiscoveryPreferencesAsync(DiscoveryPreferencesDto preferences, CancellationToken cancellationToken = default);
+
+    Task ResetDefaultDiscoveryPreferencesAsync(CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ExternalTitleDto>> SearchExternalTitlesAsync(string query, CancellationToken cancellationToken = default);
+
+    /// <summary>One page of the movies or of the series of the provider, the ones the server has included.</summary>
+    Task<ExternalBrowsePageDto> BrowseExternalTitlesAsync(ExternalBrowseRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>The genres of the movies or of the series at the provider.</summary>
+    Task<IReadOnlyList<ExternalGenreDto>> GetExternalGenresAsync(MediaType mediaType, CancellationToken cancellationToken = default);
+
+    /// <summary>Null when the provider does not know the title or the account may not see it.</summary>
+    Task<ExternalTitleDetailsDto?> GetExternalTitleAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<WatchlistItemDto>> GetMyWatchlistAsync(CancellationToken cancellationToken = default);
+
+    Task AddToWatchlistAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default);
+
+    Task RemoveFromWatchlistAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<MediaRequestDto>> GetMyMediaRequestsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Asks for a title. On a refusal the result carries the code the server gave and no request.</summary>
+    Task<MediaRequestResult> CreateMediaRequestAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default);
+
+    Task DeleteMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default);
+
+    Task<AdminMediaRequestsDto> GetAdminMediaRequestsAsync(CancellationToken cancellationToken = default);
+
+    Task ApproveMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default);
+
+    Task DeclineMediaRequestAsync(Guid requestId, string? reason, CancellationToken cancellationToken = default);
+
+    Task<DiscoverySettingsDto> GetDiscoverySettingsAsync(CancellationToken cancellationToken = default);
+
+    Task UpdateDiscoverySettingsAsync(DiscoverySettingsDto settings, CancellationToken cancellationToken = default);
+
+    /// <summary>Tests an address and a key, and lists the profiles and folders to choose from.</summary>
+    Task<ArrConnectionResultDto> GetArrConnectionOptionsAsync(ArrConnectionRequest request, CancellationToken cancellationToken = default);
+}
+
+public sealed record MediaRequestResult(MediaRequestDto? Request, string? ErrorCode)
+{
+    public bool Succeeded => Request is not null;
+}

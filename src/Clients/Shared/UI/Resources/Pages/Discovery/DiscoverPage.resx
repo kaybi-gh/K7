@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Découverte</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Des films et des séries qui ne sont pas encore sur le serveur, choisis d'après ce que vous regardez.</value></data>
+  <data name="SearchHint" xml:space="preserve"><value>Chercher un film ou une série</value></data>
+  <data name="NoResults" xml:space="preserve"><value>Aucun résultat pour « {0} »</value></data>
+  <data name="DisabledTitle" xml:space="preserve"><value>Découverte indisponible</value></data>
+  <data name="DisabledSubtitle" xml:space="preserve"><value>Cette page est désactivée sur ce serveur ou pour votre compte.</value></data>
+  <data name="EmptyTitle" xml:space="preserve"><value>Rien à proposer pour l'instant</value></data>
+  <data name="EmptySubtitle" xml:space="preserve"><value>Regardez quelques titres, cherchez-en un ci-dessus ou parcourez tout le catalogue.</value></data>
+  <data name="RowBecauseYouWatched" xml:space="preserve"><value>Parce que vous avez regardé {0}</value></data>
+  <data name="RowMoreFromPerson" xml:space="preserve"><value>Plus de {0}</value></data>
+  <data name="RowBecauseYouLike" xml:space="preserve"><value>Parce que vous aimez : {0}</value></data>
+  <data name="RowTrending" xml:space="preserve"><value>Tendances absentes du serveur</value></data>
+  <data name="RowTrakt" xml:space="preserve"><value>Recommandé par Trakt</value></data>
+  <data name="TabAll" xml:space="preserve"><value>Tout</value></data>
+  <data name="TabMovies" xml:space="preserve"><value>Films</value></data>
+  <data name="TabSeries" xml:space="preserve"><value>Séries</value></data>
+  <data name="Customize" xml:space="preserve"><value>Personnaliser</value></data>
+  <data name="EmptyFilterTitle" xml:space="preserve"><value>Rien à proposer dans cette catégorie</value></data>
+  <data name="SuggestionsTitle" xml:space="preserve"><value>Suggestions pour vous</value></data>
+  <data name="Browse" xml:space="preserve"><value>Parcourir</value></data>
+  <data name="SeeAll" xml:space="preserve"><value>Voir tout</value></data>
+  <data name="RowUpcoming" xml:space="preserve"><value>Prochaines sorties</value></data>
+  <data name="MediaFilter" xml:space="preserve"><value>Type de média</value></data>
+</root>

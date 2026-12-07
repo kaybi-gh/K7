@@ -66,6 +66,13 @@ public static class NotificationParams
             .Select(v => new RuleFieldOptionDto { Value = v.ToString(), Label = v.ToString() })
             .ToList();
 
+    // A request or a watchlist entry is a movie or a series, never an episode or a track.
+    public static readonly IReadOnlyList<RuleFieldOptionDto> RequestMediaTypeOptions =
+    [
+        new RuleFieldOptionDto { Value = nameof(Domain.Enums.MediaType.Movie), Label = nameof(Domain.Enums.MediaType.Movie) },
+        new RuleFieldOptionDto { Value = nameof(Domain.Enums.MediaType.Serie), Label = nameof(Domain.Enums.MediaType.Serie) }
+    ];
+
     public static readonly IReadOnlyList<RuleFieldOptionDto> PlaybackStateOptions =
         Enum.GetValues<Domain.Enums.PlaybackState>()
             .Where(v => v is not Domain.Enums.PlaybackState.Unknown)
@@ -548,6 +555,33 @@ public static class NotificationParams
 
     public static readonly NotificationParameterInfo ClientErrorUserName =
         Text("UserName", NotificationParameterGroup.Health, "anonymous");
+
+    public static readonly NotificationParameterInfo RequestMediaTitle =
+        Search("MediaTitle", NotificationParameterGroup.Request, "Interstellar");
+
+    public static readonly NotificationParameterInfo RequestMediaYear =
+        Number("MediaYear", NotificationParameterGroup.Request, "2014");
+
+    public static readonly NotificationParameterInfo RequestMediaType =
+        Select("MediaType", NotificationParameterGroup.Request, "Movie", RequestMediaTypeOptions);
+
+    public static readonly NotificationParameterInfo RequestUserName =
+        Search("UserName", NotificationParameterGroup.Request, "alice");
+
+    public static readonly NotificationParameterInfo RequestReason =
+        Text("Reason", NotificationParameterGroup.Request, "Already planned for next month");
+
+    public static readonly NotificationParameterInfo RequestFulfillerName =
+        Text("FulfillerName", NotificationParameterGroup.Request, "radarr");
+
+    public static readonly NotificationParameterInfo RequestProviderName =
+        Text("ProviderName", NotificationParameterGroup.Request, "tmdb");
+
+    public static readonly NotificationParameterInfo RequestExternalId =
+        Text("ExternalId", NotificationParameterGroup.Request, "157336");
+
+    public static readonly NotificationParameterInfo RequestId =
+        Text("RequestId", NotificationParameterGroup.Request, "a1b2c3d4-e5f6-7890-abcd-ef1234567890");
 
     public static readonly IReadOnlyList<NotificationParameterInfo> Globals =
     [

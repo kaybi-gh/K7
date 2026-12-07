@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Découverte</value></data>
+  <data name="Description" xml:space="preserve"><value>Choisissez les lignes de la page Découverte et leur ordre. Sans réglage de votre part, la page suit le choix de l'administrateur.</value></data>
+  <data name="DescriptionAdmin" xml:space="preserve"><value>Lignes de la page Découverte proposées par défaut à tous les comptes. Chacun peut ensuite choisir les siennes.</value></data>
+  <data name="DefaultSaved" xml:space="preserve"><value>Lignes de Découverte par défaut enregistrées.</value></data>
+  <data name="DefaultReset" xml:space="preserve"><value>Lignes de Découverte par défaut réinitialisées.</value></data>
+  <data name="KindBecauseYouWatched" xml:space="preserve"><value>Parce que vous avez regardé</value></data>
+  <data name="KindBecauseYouWatchedHint" xml:space="preserve"><value>Titres proches de ce que vous avez vu récemment</value></data>
+  <data name="KindMoreFromPerson" xml:space="preserve"><value>Réalisateurs et acteurs</value></data>
+  <data name="KindMoreFromPersonHint" xml:space="preserve"><value>D'autres titres des personnes que vous suivez le plus</value></data>
+  <data name="KindBecauseYouLike" xml:space="preserve"><value>Genres</value></data>
+  <data name="KindBecauseYouLikeHint" xml:space="preserve"><value>Titres des genres que vous préférez</value></data>
+  <data name="KindTrending" xml:space="preserve"><value>Tendances</value></data>
+  <data name="KindTrendingHint" xml:space="preserve"><value>Ce qui est le plus regardé en ce moment</value></data>
+  <data name="KindTrakt" xml:space="preserve"><value>Recommandé par Trakt</value></data>
+  <data name="KindTraktHint" xml:space="preserve"><value>Demande un compte Trakt lié</value></data>
+  <data name="DisabledTitle" xml:space="preserve"><value>Découverte indisponible</value></data>
+  <data name="DisabledSubtitle" xml:space="preserve"><value>Cette page est désactivée sur ce serveur ou pour votre compte.</value></data>
+  <data name="KindUpcoming" xml:space="preserve"><value>Prochaines sorties</value></data>
+  <data name="KindUpcomingHint" xml:space="preserve"><value>Les films et les séries les plus attendus</value></data>
+</root>

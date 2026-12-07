@@ -336,6 +336,42 @@ Pasted in a chat, a public link previews with the title "2025 retrospective of A
 
 What others see is the same story told about you ("Ada watched 38 movies"), with less in it: no devices, no server names, no way to open a media from it, no sound, no rank against the other members of the server, and nothing about your ratings and reviews. Viewers on another server and visitors of a public link do not get the artwork either.
 
+## Discover, watchlist and requests
+
+K7 can show you movies and series the server does not have yet. Each part is an option of the server: you only see what the administrator turned on and what your account may use.
+
+**Discover** (My Space -> Discover) starts with **Picked for you**: titles chosen from what you watch, in rows that each say why: because you watched a title, more from a director or an actor you follow, because you like a genre, what is trending and not on the server, what comes out soon, and what Trakt recommends when you linked your Trakt account. A search field finds any movie or series. Titles the server already has are left out of the rows; in search results they open their usual page.
+
+Opening a title shows its page, laid out like the page of a movie or a series of the server: artwork, year, duration, genres and overview. **Trailer** plays the trailer when the provider has one. Two more actions follow.
+
+- **Add to watchlist** keeps the title in your watchlist. It is free and unlimited, and it asks nobody for anything.
+- **Request** asks the server for the title. The administrator may limit the number of requests over a period (the page shows what you have left) and may review each request before it goes on.
+
+A request is **Pending** until an administrator approves it, unless requests are approved automatically. Once **Approved**, the page shows where it stands when the server can tell: searching, downloading with a percentage and the time left, importing. It becomes **Available** when the title is on the server, and its page then leads to the regular one. A **Declined** request shows the reason the administrator gave.
+
+A right click on a card (a long press on a touch screen) opens a menu that adds the title to your list or removes it, without opening its page.
+
+Your statistics page (**My Space -> Statistics**) also sums up your requests and your watchlist: how many titles you asked for over the period and where they stand, how many reached the server and how long it took on average, how many titles your watchlist holds and how many of them the server now has.
+
+Your administrator can set up notifications that tell when a request is approved, declined or available, or when a title of your watchlist arrives on the server. They go to the channel the administrator chose (Discord or Telegram for example); your account has no setting for them.
+
+**My Space -> Watchlist** has two views: the titles you kept, and your requests with their status. The menu of a card removes the title from the list, or cancels a request while it is still pending. To remove several titles at once, choose **Select** in the menu or in the toolbar, tick the titles, then **Remove from watchlist**.
+
+The **All / Movies / Series** selector at the top of Discover keeps one kind of title, in the rows and in the search. **Customize** (or **Settings -> Interface -> Discover**) chooses which rows the page shows and in which order: drag a row to move it, switch it off to hide it. Until you change something, the page follows the choice of the administrator; **Reset to defaults** goes back to it.
+
+The same page has **Suggested titles**, which narrows what Discover proposes:
+
+- **Original languages:** open the list and tick the languages you watch, and the general rows (trending, upcoming, because you watched or like) and the Browse view only keep titles made in one of them. With none ticked, every language is kept. The search always finds everything, and so do the rows about a person or from Trakt.
+- **Release country:** the release date of a movie in this country says whether it is already released or upcoming in the Browse view.
+- **Hide available titles:** the Browse view no longer lists what the server already has.
+- **Hide requested titles:** titles a member already requested are no longer proposed.
+
+On the page of a person, the **Known for** row lists titles the server does not have. Their cards open the page of the title and carry the same menu, as long as the watchlist, Discover or requests are on for your account.
+
+**Browse** (the button next to the search at the top of Discover, or **See all** on a row) lists every movie or every series, in the same grid as a library: scroll down and more titles load. Choose **Movies** or **Series**, then narrow by genre, by year, or to titles that are **Already released** or **Upcoming**, and pick the order in the last list: most or least popular, top or lowest rated, newest or oldest releases first. Titles the server already has are listed too, marked **Available**: their card opens the usual page. The address keeps the filters, so a filtered view can be bookmarked.
+
+An age restriction on your account hides the titles above your age, as in the catalog. An account under a restriction profile has no Discover page and cannot request titles.
+
 ## Offline downloads
 
 **Native apps only** (not the web app). Download from movies, episodes, albums, artists, or playlists; manage under **My Space -> Downloads**.

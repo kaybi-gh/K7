@@ -1,0 +1,246 @@
+using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Features.Recommendations.Services;
+using K7.Server.Application.Features.Restrictions.Services;
+using K7.Server.Domain.Entities.Medias;
+using K7.Server.Domain.Enums;
+using K7.Shared.Dtos;
+using K7.Shared.Dtos.Discovery;
+
+namespace K7.Server.Application.Features.Discovery.Services;
+
+/// <summary>
+/// Builds the carousels of the Discover page: titles the server does not have, each row with
+/// the reason it is shown. The reasons come from what the account watched and from its taste
+/// profile, which is what a request manager outside K7 cannot know.
+/// </summary>
+public sealed class DiscoveryRowsService(
+    IApplicationDbContext context,
+    RecommendationSeedProvider seedProvider,
+    ITasteProfileService tasteProfileService,
+    ITraktRecommendationReader traktReader,
+    ExternalCatalogService catalog,
+    ExternalTitleStateResolver stateResolver)
+{
+    public const int RowSize = 20;
+
+    // A row with a couple of titles looks broken in a carousel: it is left out.
+    public const int MinRowSize = 3;
+
+    private const int WatchedRows = 3;
+    private const int PersonRows = 2;
+    private const int GenreRows = 2;
+    private const int TraktTitles = 30;
+
+    public async Task<IReadOnlyList<DiscoveryRowDto>> GetRowsAsync(
+        Guid userId,
+        Guid? sharedProfileId,
+        AgeRestrictionGate? ageGate,
+        DiscoveryPreferencesDto? preferences = null,
+        CancellationToken cancellationToken = default)
+    {
+        // The kinds the account wants, in its order. A kind it turned off is not even asked
+        // to the provider.
+        var chosen = DiscoveryPreferencesRules.Normalize(preferences);
+        var kinds = chosen.Rows
+            .Where(r => r.Enabled)
+            .Select(r => r.Kind)
+            .ToList();
+        if (kinds.Count == 0)
+            return [];
+
+        var people = kinds.Contains(DiscoveryRowKinds.MoreFromPerson);
+        var genres = kinds.Contains(DiscoveryRowKinds.BecauseYouLike);
+
+        var plans = new List<RowPlan>();
+        if (kinds.Contains(DiscoveryRowKinds.BecauseYouWatched))
+            plans.AddRange(await PlanWatchedRowsAsync(userId, cancellationToken));
+        if (people || genres)
+            plans.AddRange(await PlanTasteRowsAsync(userId, people, genres, cancellationToken));
+        if (kinds.Contains(DiscoveryRowKinds.Trending))
+            plans.Add(new RowPlan(DiscoveryRowKinds.Trending, null, await catalog.GetTrendingAsync(chosen, cancellationToken)));
+        if (kinds.Contains(DiscoveryRowKinds.Upcoming))
+            plans.Add(new RowPlan(DiscoveryRowKinds.Upcoming, null, await catalog.GetUpcomingAsync(chosen, cancellationToken)));
+        if (kinds.Contains(DiscoveryRowKinds.Trakt) && await PlanTraktRowAsync(userId, cancellationToken) is { } traktRow)
+            plans.Add(traktRow);
+
+        // The rows of each reason come in turn, so that one reason does not fill the page.
+        plans = Interleave(plans, kinds);
+
+        var keys = plans
+            .SelectMany(p => p.Titles)
+            .Select(t => new ExternalTitleKey(t.MediaType, t.ExternalId))
+            .Distinct()
+            .ToList();
+        var states = await stateResolver.ResolveAsync(catalog.ProviderName, keys, userId, sharedProfileId, cancellationToken);
+
+        var rows = new List<DiscoveryRowDto>();
+        var shown = new HashSet<ExternalTitleKey>();
+        foreach (var plan in plans)
+        {
+            // A title shows once on the page, and never when the server has it.
+            var candidates = plan.Titles
+                .Where(t => !states.IsInCatalog(new ExternalTitleKey(t.MediaType, t.ExternalId)))
+                .Where(t => !chosen.HideRequested || states.GetRequestStatus(new ExternalTitleKey(t.MediaType, t.ExternalId)) is null)
+                .Where(t => !IsNarrowedByLanguage(plan.Kind) || SpeaksOneOf(t, chosen.Languages))
+                .Where(t => !shown.Contains(new ExternalTitleKey(t.MediaType, t.ExternalId)))
+                .DistinctBy(t => new ExternalTitleKey(t.MediaType, t.ExternalId));
+
+            var allowed = await catalog.FilterAsync(candidates, ageGate, RowSize, cancellationToken);
+            if (allowed.Count < MinRowSize)
+                continue;
+
+            shown.UnionWith(allowed.Select(t => new ExternalTitleKey(t.MediaType, t.ExternalId)));
+            rows.Add(new DiscoveryRowDto
+            {
+                Kind = plan.Kind,
+                Subject = plan.Subject,
+                Items = allowed.Select(t => ExternalTitleStateResolver.ToDto(t, states)).ToList()
+            });
+        }
+
+        return rows;
+    }
+
+    private async Task<List<RowPlan>> PlanWatchedRowsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var seeds = await seedProvider.GetSeedsAsync(userId, cancellationToken);
+        if (seeds.Count == 0)
+            return [];
+
+        // Liked titles first, then the most recent: the provider orders seeds by recency.
+        var seedIds = seeds
+            .Select((seed, index) => (seed, index))
+            .OrderByDescending(s => s.seed.Weight)
+            .ThenBy(s => s.index)
+            .Select(s => s.seed.MediaId)
+            .ToList();
+
+        var providerName = catalog.ProviderName;
+        var medias = await context.Medias
+            .AsNoTracking()
+            .Where(m => seedIds.Contains(m.Id) && (m is Movie || m is Serie))
+            .Select(m => new
+            {
+                m.Id,
+                m.Title,
+                IsShow = m is Serie,
+                ExternalId = m.ExternalIds.Where(e => e.ProviderName == providerName).Select(e => e.Value).FirstOrDefault()
+            })
+            .ToListAsync(cancellationToken);
+        var mediaById = medias.ToDictionary(m => m.Id);
+
+        var plans = new List<RowPlan>();
+        foreach (var seedId in seedIds)
+        {
+            if (plans.Count >= WatchedRows)
+                break;
+
+            if (!mediaById.TryGetValue(seedId, out var media) || media.ExternalId is null || string.IsNullOrWhiteSpace(media.Title))
+                continue;
+
+            var titles = await catalog.GetRecommendationsAsync(
+                media.IsShow ? MediaType.Serie : MediaType.Movie, media.ExternalId, cancellationToken);
+            plans.Add(new RowPlan(DiscoveryRowKinds.BecauseYouWatched, media.Title, titles));
+        }
+
+        return plans;
+    }
+
+    private async Task<List<RowPlan>> PlanTasteRowsAsync(
+        Guid userId, bool withPeople, bool withGenres, CancellationToken cancellationToken)
+    {
+        var profile = await tasteProfileService.GetAsync(userId, cancellationToken);
+        var liked = profile.Affinities
+            .Where(a => a.Domain == TasteDomain.Video && a.Weight > 0)
+            .OrderByDescending(a => a.Weight)
+            .ToList();
+
+        var plans = new List<RowPlan>();
+
+        var people = liked
+            .Where(a => a.Kind is TasteAffinityKind.Director or TasteAffinityKind.Actor && a.EntityId is not null)
+            .DistinctBy(a => a.EntityId)
+            .Take(withPeople ? PersonRows * 2 : 0)
+            .ToList();
+        if (people.Count > 0)
+        {
+            var personIds = people.Select(a => a.EntityId!.Value).ToList();
+            var providerName = catalog.ProviderName;
+            var externalIds = await context.ExternalIds
+                .AsNoTracking()
+                .Where(e => e.PersonId != null && personIds.Contains(e.PersonId.Value) && e.ProviderName == providerName)
+                .Select(e => new { PersonId = e.PersonId!.Value, e.Value })
+                .ToListAsync(cancellationToken);
+            var externalIdByPerson = externalIds.GroupBy(e => e.PersonId).ToDictionary(g => g.Key, g => g.First().Value);
+
+            foreach (var person in people)
+            {
+                if (plans.Count >= PersonRows)
+                    break;
+
+                if (!externalIdByPerson.TryGetValue(person.EntityId!.Value, out var externalId))
+                    continue;
+
+                var titles = await catalog.GetPersonTitlesAsync(externalId, cancellationToken);
+                plans.Add(new RowPlan(DiscoveryRowKinds.MoreFromPerson, person.DisplayName, titles));
+            }
+        }
+
+        foreach (var genre in liked.Where(a => a.Kind == TasteAffinityKind.Genre).Take(withGenres ? GenreRows : 0))
+        {
+            var titles = await catalog.GetGenreTitlesAsync(genre.DisplayName, cancellationToken);
+            plans.Add(new RowPlan(DiscoveryRowKinds.BecauseYouLike, genre.DisplayName, titles));
+        }
+
+        return plans;
+    }
+
+    private async Task<RowPlan?> PlanTraktRowAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        // Trakt gives identifiers only: this row is for a provider whose identifiers it lists.
+        if (!string.Equals(catalog.ProviderName, "tmdb", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var recommendations = await traktReader.GetUserRecommendationsAsync(userId, cancellationToken);
+        var wanted = recommendations.Where(r => !string.IsNullOrEmpty(r.Tmdb)).Take(TraktTitles).ToList();
+        if (wanted.Count == 0)
+            return null;
+
+        var titles = new List<ExternalTitle>(wanted.Count);
+        foreach (var recommendation in wanted)
+        {
+            var details = await catalog.GetDetailsAsync(
+                recommendation.IsShow ? MediaType.Serie : MediaType.Movie, recommendation.Tmdb!, cancellationToken);
+            if (details is not null)
+                titles.Add(details.Title);
+        }
+
+        return new RowPlan(DiscoveryRowKinds.Trakt, null, titles);
+    }
+
+    // A row about a person, and what Trakt recommends, are about the account itself: the
+    // languages it chose narrow the general suggestions only.
+    private static bool IsNarrowedByLanguage(string kind) =>
+        kind is DiscoveryRowKinds.BecauseYouWatched or DiscoveryRowKinds.BecauseYouLike
+            or DiscoveryRowKinds.Trending or DiscoveryRowKinds.Upcoming;
+
+    // A title whose language the provider did not give is kept.
+    private static bool SpeaksOneOf(ExternalTitle title, List<string> languages) =>
+        languages.Count == 0
+        || string.IsNullOrEmpty(title.OriginalLanguage)
+        || languages.Contains(title.OriginalLanguage.ToLowerInvariant());
+
+    // First row of each reason, then the second of each, and so on. Reasons follow the order
+    // the account chose.
+    private static List<RowPlan> Interleave(List<RowPlan> plans, List<string> kinds)
+    {
+        var groups = plans.GroupBy(p => p.Kind).OrderBy(g => kinds.IndexOf(g.Key)).Select(g => g.ToList()).ToList();
+        var result = new List<RowPlan>(plans.Count);
+        for (var i = 0; groups.Any(g => i < g.Count); i++)
+            result.AddRange(groups.Where(g => i < g.Count).Select(g => g[i]));
+
+        return result;
+    }
+
+    private sealed record RowPlan(string Kind, string? Subject, IReadOnlyList<ExternalTitle> Titles);
+}

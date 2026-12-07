@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Demandes</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Films et séries que les utilisateurs demandent ou gardent dans Mes envies.</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Actualiser</value></data>
+  <data name="WatchlistShortcut" xml:space="preserve"><value>Mes envies</value></data>
+  <data name="Empty" xml:space="preserve"><value>Aucune demande</value></data>
+  <data name="EmptyHint" xml:space="preserve"><value>Les demandes des utilisateurs et les titres gardés dans Mes envies apparaîtront ici.</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Rechercher un titre ou un utilisateur</value></data>
+  <data name="Filters" xml:space="preserve"><value>Filtres et tri</value></data>
+  <data name="ResetFilters" xml:space="preserve"><value>Réinitialiser les filtres</value></data>
+  <data name="NoMatch" xml:space="preserve"><value>Aucun titre ne correspond.</value></data>
+  <data name="FilterStatus" xml:space="preserve"><value>État</value></data>
+  <data name="FilterType" xml:space="preserve"><value>Type</value></data>
+  <data name="FilterRequester" xml:space="preserve"><value>Demandeur</value></data>
+  <data name="FilterPeriod" xml:space="preserve"><value>Date de la demande</value></data>
+  <data name="Sort" xml:space="preserve"><value>Tri</value></data>
+  <data name="AllStatuses" xml:space="preserve"><value>Tous les états</value></data>
+  <data name="AllTypes" xml:space="preserve"><value>Films et séries</value></data>
+  <data name="AllRequesters" xml:space="preserve"><value>Tous les demandeurs</value></data>
+  <data name="AllTime" xml:space="preserve"><value>Toutes les dates</value></data>
+  <data name="PeriodDays" xml:space="preserve"><value>{0} derniers jours</value></data>
+  <data name="SortNewest" xml:space="preserve"><value>Demandes récentes d'abord</value></data>
+  <data name="SortOldest" xml:space="preserve"><value>Demandes anciennes d'abord</value></data>
+  <data name="SortMostWanted" xml:space="preserve"><value>Les plus attendus d'abord</value></data>
+  <data name="SortTitle" xml:space="preserve"><value>Titre (A-Z)</value></data>
+  <data name="StatusPending" xml:space="preserve"><value>En attente</value></data>
+  <data name="StatusApproved" xml:space="preserve"><value>Approuvée</value></data>
+  <data name="StatusDeclined" xml:space="preserve"><value>Refusée</value></data>
+  <data name="StatusAvailable" xml:space="preserve"><value>Disponible</value></data>
+  <data name="StatusFailed" xml:space="preserve"><value>Échec</value></data>
+  <data name="WatchlistOnly" xml:space="preserve"><value>Mes envies seulement</value></data>
+  <data name="WatchlistOnlyHint" xml:space="preserve"><value>Personne n'a demandé ce titre : il est seulement gardé dans Mes envies.</value></data>
+  <data name="TypeMovie" xml:space="preserve"><value>Film</value></data>
+  <data name="TypeSerie" xml:space="preserve"><value>Série</value></data>
+  <data name="UnknownUser" xml:space="preserve"><value>Utilisateur inconnu</value></data>
+  <data name="FieldRequestedBy" xml:space="preserve"><value>Demandé par</value></data>
+  <data name="FieldRequestedOn" xml:space="preserve"><value>Demandé le</value></data>
+  <data name="FieldDecidedOn" xml:space="preserve"><value>Décision le</value></data>
+  <data name="FieldService" xml:space="preserve"><value>Service</value></data>
+  <data name="FieldWatchlist" xml:space="preserve"><value>Dans Mes envies</value></data>
+  <data name="WatchlistCountNone" xml:space="preserve"><value>Aucun compte</value></data>
+  <data name="WatchlistCountOne" xml:space="preserve"><value>1 compte</value></data>
+  <data name="WatchlistCount" xml:space="preserve"><value>{0} comptes</value></data>
+  <data name="DeclineReason" xml:space="preserve"><value>Motif du refus : {0}</value></data>
+  <data name="FailureReason" xml:space="preserve"><value>Échec : {0}</value></data>
+  <data name="SectionActions" xml:space="preserve"><value>Actions</value></data>
+  <data name="Approve" xml:space="preserve"><value>Approuver</value></data>
+  <data name="Retry" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="Decline" xml:space="preserve"><value>Refuser</value></data>
+  <data name="OpenTitle" xml:space="preserve"><value>Ouvrir la page du titre</value></data>
+  <data name="Delete" xml:space="preserve"><value>Supprimer la demande</value></data>
+  <data name="DeclineTitle" xml:space="preserve"><value>Refuser la demande</value></data>
+  <data name="DeleteTitle" xml:space="preserve"><value>Supprimer la demande</value></data>
+  <data name="DeleteMessage" xml:space="preserve"><value>Supprimer la demande pour "{0}" ? Rien n'est retiré de Radarr ni de Sonarr.</value></data>
+  <data name="Approved" xml:space="preserve"><value>Demande approuvée</value></data>
+  <data name="Declined" xml:space="preserve"><value>Demande refusée</value></data>
+  <data name="Deleted" xml:space="preserve"><value>Demande supprimée</value></data>
+</root>

@@ -1,6 +1,7 @@
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Collections;
 using K7.Server.Domain.Entities.Devices;
+using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Entities.Federation;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Entities.Metadatas;
@@ -79,6 +80,10 @@ public interface IApplicationDbContext // How to put this into domain?
     DbSet<PeerRequest> PeerRequests { get; }
     DbSet<RemoteIndexedFile> RemoteIndexedFiles { get; }
     DbSet<MediaReview> MediaReviews { get; }
+
+    DbSet<WatchlistItem> WatchlistItems { get; }
+
+    DbSet<MediaRequest> MediaRequests { get; }
     DbSet<VisibilityGrant> VisibilityGrants { get; }
     DbSet<MetadataTag> MetadataTags { get; }
     DbSet<MediaMetadataTag> MediaMetadataTags { get; }

@@ -1,0 +1,593 @@
+using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Models;
+using K7.Clients.Shared.Services;
+using K7.Clients.Shared.UI;
+using K7.Clients.Shared.UI.Components.Discovery;
+using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
+using K7.Clients.Shared.UI.Pages.Admin.Panels;
+using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Discovery;
+using K7.Shared.Interfaces;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace K7.Clients.ComponentTests.Pages;
+
+[TestFixture]
+public class AdminMediaRequestsPanelTests
+{
+    private const string Row = "[data-testid='media-request']";
+    private const string Sheet = "[data-testid='media-request-sheet']";
+    private const string Approve = ".media-request-approve";
+    private const string Decline = ".media-request-decline";
+    private const string Delete = ".media-request-delete";
+    private const string FiltersToggle = "[data-testid='media-requests-filters-toggle']";
+
+    private IDiscoveryService _discovery = null!;
+    private IK7DialogService _dialogs = null!;
+    private IK7Snackbar _snackbar = null!;
+
+    private BunitContext CreateContext(AdminMediaRequestsDto data)
+    {
+        var ctx = new BunitContext();
+
+        _discovery = Substitute.For<IDiscoveryService>();
+        _discovery.GetAdminMediaRequestsAsync(Arg.Any<CancellationToken>()).Returns(data);
+        ctx.Services.AddSingleton(_discovery);
+
+        _dialogs = Substitute.For<IK7DialogService>();
+        ctx.Services.AddSingleton(_dialogs);
+
+        _snackbar = Substitute.For<IK7Snackbar>();
+        ctx.Services.AddSingleton(_snackbar);
+
+        ctx.Services.AddSingleton(new K7HubClient(NullLogger<K7HubClient>.Instance));
+        ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
+        AddLocalizer<AdminMediaRequestsPanel>(ctx);
+        AddLocalizer<MediaRequestStatusChip>(ctx);
+        AddLocalizer<MediaRequestProgress>(ctx);
+        AddLocalizer<SharedResource>(ctx);
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        return ctx;
+    }
+
+    /// <summary>Each key is its own text, followed by its first argument so a formatted value stays visible.</summary>
+    private static void AddLocalizer<T>(BunitContext ctx)
+    {
+        var localizer = Substitute.For<IStringLocalizer<T>>();
+        localizer[Arg.Any<string>()].Returns(call =>
+            new LocalizedString(call.Arg<string>(), $"{call.Arg<string>()} {{0}}"));
+        ctx.Services.AddSingleton(localizer);
+    }
+
+    private static MediaRequestDto Request(
+        MediaRequestStatus status,
+        string title = "Dune",
+        string? requestedBy = "Alice",
+        string externalId = "438631",
+        MediaType mediaType = MediaType.Movie,
+        Guid? userId = null,
+        DateTimeOffset? created = null) => new()
+        {
+            Id = Guid.NewGuid(),
+            MediaType = mediaType,
+            ExternalId = externalId,
+            Title = title,
+            ReleaseYear = 2021,
+            Status = status,
+            RequestedByUserId = userId ?? Guid.NewGuid(),
+            RequestedByName = requestedBy,
+            Created = created ?? new DateTimeOffset(2026, 11, 2, 10, 0, 0, TimeSpan.Zero)
+        };
+
+    private static WatchlistDemandDto Demand(
+        string title,
+        string externalId,
+        int userCount,
+        MediaType mediaType = MediaType.Serie,
+        MediaRequestStatus? status = null) => new()
+        {
+            MediaType = mediaType,
+            ExternalId = externalId,
+            Title = title,
+            ReleaseYear = 2022,
+            UserCount = userCount,
+            RequestStatus = status
+        };
+
+    private static string Key(MediaRequestDto request) => request.Id.ToString("N");
+
+    private static IRenderedComponent<AdminMediaRequestsPanel> RenderOpen(BunitContext ctx, string itemKey) =>
+        ctx.Render<AdminMediaRequestsPanel>(p => p.Add(c => c.ItemKey, itemKey));
+
+    private static List<string> RowTitles(IRenderedComponent<AdminMediaRequestsPanel> cut) =>
+        [.. cut.FindAll($"{Row} .k7-entity-row__title").Select(title => title.TextContent.Trim())];
+
+    /// <summary>Opens the filters when they are closed, then picks the option of one select whose text holds <paramref name="option"/>.</summary>
+    private static void Pick(IRenderedComponent<AdminMediaRequestsPanel> cut, string select, string option)
+    {
+        if (cut.FindAll("[data-testid='media-requests-filters']").Count == 0)
+            cut.Find(FiltersToggle).Click();
+
+        cut.FindAll($"[data-testid='{select}'] .k7-select-option")
+            .Single(o => o.TextContent.Trim().StartsWith(option, StringComparison.Ordinal))
+            .Click();
+    }
+
+    private void DialogReturns<TDialog>(K7DialogResult result)
+        where TDialog : ComponentBase
+    {
+        var reference = Substitute.For<IK7DialogReference>();
+        reference.Result.Returns(Task.FromResult(result));
+        _dialogs.ShowAsync<TDialog>(Arg.Any<string>(), Arg.Any<K7DialogParameters?>(), Arg.Any<K7DialogOptions?>())
+            .Returns(reference);
+    }
+
+    [Test]
+    public void Render_ShouldShowTitleRequesterAndStatus_WhenThereAreRequests()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests = [Request(MediaRequestStatus.Pending)]
+        });
+
+        var row = ctx.Render<AdminMediaRequestsPanel>().Find(Row);
+
+        row.TextContent.Should().Contain("Dune (2021)");
+        row.TextContent.Should().Contain("Alice");
+        row.TextContent.Should().Contain("StatusPending");
+        row.TextContent.Should().Contain("TypeMovie");
+    }
+
+    [Test]
+    public void Render_ShouldShowAnEmptyState_WhenThereIsNothing()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto());
+
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        cut.FindAll(Row).Should().BeEmpty();
+        cut.Find("[data-testid='media-requests-empty']").TextContent.Should().Contain("Empty");
+        cut.FindAll(".k7-settings-split").Should().BeEmpty();
+    }
+
+    [Test]
+    public void Render_ShouldLinkToTheWatchlistOfTheAdministrator_WhenThereIsAListOrNot()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto());
+        var empty = ctx.Render<AdminMediaRequestsPanel>();
+        empty.Find(".settings-mirror-link").GetAttribute("href").Should().Be("/my-space/watchlist");
+        empty.Find(".settings-mirror-link").TextContent.Should().Contain("WatchlistShortcut");
+
+        using var filled = CreateContext(new AdminMediaRequestsDto { Requests = [Request(MediaRequestStatus.Pending)] });
+        filled.Render<AdminMediaRequestsPanel>()
+            .Find(".settings-mirror-link").GetAttribute("href").Should().Be("/my-space/watchlist");
+    }
+
+    [Test]
+    public void Render_ShouldMixRequestsAndWatchlistTitlesInOneList_WhenBothExist()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests = [Request(MediaRequestStatus.Pending)],
+            Demand =
+            [
+                Demand("Dune", "438631", userCount: 2, mediaType: MediaType.Movie, status: MediaRequestStatus.Pending),
+                Demand("Severance", "1396", userCount: 3)
+            ]
+        });
+
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        // The requested title is one line, with the number of accounts that keep it.
+        var rows = cut.FindAll(Row);
+        rows.Count.Should().Be(2);
+        rows[0].TextContent.Should().Contain("Dune (2021)");
+        rows[0].TextContent.Should().Contain("StatusPending");
+        rows[0].QuerySelector(".k7-entity-row__trailing")!.TextContent.Should().Contain("2");
+        rows[1].TextContent.Should().Contain("Severance (2022)");
+        rows[1].TextContent.Should().Contain("WatchlistOnly");
+        rows[1].TextContent.Should().Contain("WatchlistCount 3");
+        rows[1].TextContent.Should().Contain("TypeSerie");
+        cut.FindAll("[data-testid='watchlist-demand']").Should().BeEmpty();
+    }
+
+    [Test]
+    public void Render_ShouldLinkEachLineToItsSheet_WhenTheListIsShown()
+    {
+        var request = Request(MediaRequestStatus.Pending);
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests = [request],
+            Demand = [Demand("Severance", "1396", userCount: 3)]
+        });
+
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        var links = cut.FindAll($"{Row} a").Select(a => a.GetAttribute("href"));
+        links.Should().Equal($"/admin/media-requests/{Key(request)}", "/admin/media-requests/series-1396");
+        cut.Find(".k7-settings-split").ClassList.Should().NotContain("k7-settings-split--detail-open");
+    }
+
+    [Test]
+    public void Sheet_ShouldShowTheFirstTitle_WhenTheAddressNamesNone()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests =
+            [
+                Request(MediaRequestStatus.Pending, title: "Old", created: DateTimeOffset.UtcNow.AddDays(-5)),
+                Request(MediaRequestStatus.Pending, title: "Recent", created: DateTimeOffset.UtcNow.AddDays(-1))
+            ]
+        });
+
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        cut.Find(".k7-settings-split__title").TextContent.Should().Contain("Recent");
+    }
+
+    [Test]
+    public void Sheet_ShouldShowWhoAskedAndHowManyKeepTheTitle_WhenARequestIsOpen()
+    {
+        var request = Request(MediaRequestStatus.Approved) with { Fulfiller = "Radarr" };
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests = [request, Request(MediaRequestStatus.Pending, title: "Arrival", externalId: "329865")],
+            Demand = [Demand("Dune", "438631", userCount: 4, mediaType: MediaType.Movie)]
+        });
+
+        var cut = RenderOpen(ctx, Key(request));
+
+        cut.Find(".k7-settings-split").ClassList.Should().Contain("k7-settings-split--detail-open");
+        cut.Find(".k7-settings-split__title").TextContent.Should().Contain("Dune (2021)");
+        var sheet = cut.Find(Sheet).TextContent;
+        sheet.Should().Contain("Alice");
+        sheet.Should().Contain("Radarr");
+        sheet.Should().Contain("StatusApproved");
+        cut.Find("[data-testid='media-request-watchlist-count']").TextContent.Should().Contain("WatchlistCount 4");
+    }
+
+    [Test]
+    public void Sheet_ShouldShowReasonsAndProgress_WhenTheRequestHasThem()
+    {
+        var declined = Request(MediaRequestStatus.Declined) with { DeclineReason = "Too long" };
+        var failed = Request(MediaRequestStatus.Failed) with { FailureReason = "No release found" };
+        var downloading = Request(MediaRequestStatus.Approved) with
+        {
+            Fulfiller = "Radarr",
+            Progress = new MediaRequestProgressDto { State = MediaRequestProgressStates.Downloading, Percent = 42 }
+        };
+        var data = new AdminMediaRequestsDto { Requests = [declined, failed, downloading] };
+
+        using (var ctx = CreateContext(data))
+        {
+            RenderOpen(ctx, Key(declined))
+                .Find("[data-testid='media-request-decline-reason']").TextContent.Should().Contain("Too long");
+        }
+
+        using (var ctx = CreateContext(data))
+        {
+            RenderOpen(ctx, Key(failed))
+                .Find("[data-testid='media-request-failure-reason']").TextContent.Should().Contain("No release found");
+        }
+
+        using (var ctx = CreateContext(data))
+        {
+            RenderOpen(ctx, Key(downloading))
+                .Find("[data-testid='media-request-progress']").TextContent.Should().Contain("DownloadingPercent 42");
+        }
+    }
+
+    [TestCase(MediaRequestStatus.Pending, true, true)]
+    [TestCase(MediaRequestStatus.Failed, true, true)]
+    [TestCase(MediaRequestStatus.Approved, false, true)]
+    [TestCase(MediaRequestStatus.Declined, false, false)]
+    [TestCase(MediaRequestStatus.Available, false, false)]
+    public void Sheet_ShouldOfferTheDecisionsTheStatusAllows_WhenARequestIsOpen(
+        MediaRequestStatus status, bool approve, bool decline)
+    {
+        var request = Request(status);
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+
+        var cut = RenderOpen(ctx, Key(request));
+
+        cut.FindAll(Approve).Count.Should().Be(approve ? 1 : 0);
+        cut.FindAll(Decline).Count.Should().Be(decline ? 1 : 0);
+        cut.FindAll(Delete).Count.Should().Be(1);
+    }
+
+    [Test]
+    public void Sheet_ShouldOfferNoDecision_WhenTheTitleIsOnlyInWatchlists()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Demand = [Demand("Severance", "1396", userCount: 1)]
+        });
+
+        var cut = RenderOpen(ctx, "series-1396");
+
+        cut.Find(Sheet).TextContent.Should().Contain("WatchlistOnly");
+        cut.Find("[data-testid='media-request-watchlist-count']").TextContent.Should().Contain("WatchlistCountOne");
+        cut.FindAll(Approve).Should().BeEmpty();
+        cut.FindAll(Decline).Should().BeEmpty();
+        cut.FindAll(Delete).Should().BeEmpty();
+
+        cut.Find(".media-request-open").Click();
+
+        ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/discover/series/1396");
+    }
+
+    [Test]
+    public void Filter_ShouldKeepOneStatus_WhenAStatusIsPicked()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests =
+            [
+                Request(MediaRequestStatus.Pending, title: "Waiting"),
+                Request(MediaRequestStatus.Declined, title: "Refused")
+            ],
+            Demand = [Demand("Severance", "1396", userCount: 3)]
+        });
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        Pick(cut, "media-requests-filter-status", "StatusDeclined");
+
+        RowTitles(cut).Should().Equal("Refused (2021)");
+    }
+
+    [Test]
+    public void Filter_ShouldKeepTheTitlesNobodyAskedFor_WhenWatchlistOnlyIsPicked()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests = [Request(MediaRequestStatus.Pending)],
+            Demand =
+            [
+                Demand("Dune", "438631", userCount: 2, mediaType: MediaType.Movie, status: MediaRequestStatus.Pending),
+                Demand("Severance", "1396", userCount: 3)
+            ]
+        });
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        Pick(cut, "media-requests-filter-status", "WatchlistOnly");
+
+        RowTitles(cut).Should().Equal("Severance (2022)");
+    }
+
+    [Test]
+    public void Filter_ShouldKeepOneMediaType_WhenATypeIsPicked()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests =
+            [
+                Request(MediaRequestStatus.Pending, title: "Dune"),
+                Request(MediaRequestStatus.Pending, title: "Dark", externalId: "70523", mediaType: MediaType.Serie)
+            ],
+            Demand = [Demand("Severance", "1396", userCount: 3)]
+        });
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        Pick(cut, "media-requests-filter-type", "TypeMovie");
+
+        RowTitles(cut).Should().Equal("Dune (2021)");
+    }
+
+    [Test]
+    public void Filter_ShouldKeepTheRequestsOfOneMember_WhenARequesterIsPicked()
+    {
+        var alice = Guid.NewGuid();
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests =
+            [
+                Request(MediaRequestStatus.Pending, title: "Dune", requestedBy: "Alice", userId: alice),
+                Request(MediaRequestStatus.Approved, title: "Arrival", requestedBy: "Alice", userId: alice, externalId: "329865"),
+                Request(MediaRequestStatus.Pending, title: "Tenet", requestedBy: "Bob", externalId: "577922")
+            ],
+            Demand = [Demand("Severance", "1396", userCount: 3)]
+        });
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        // One entry per member, however many requests they made.
+        cut.Find(FiltersToggle).Click();
+        cut.FindAll("[data-testid='media-requests-filter-requester'] .k7-select-option")
+            .Select(o => o.TextContent.Trim()).Should().Equal("AllRequesters {0}", "Alice", "Bob");
+
+        Pick(cut, "media-requests-filter-requester", "Alice");
+
+        RowTitles(cut).Should().BeEquivalentTo("Dune (2021)", "Arrival (2021)");
+    }
+
+    [Test]
+    public void Filter_ShouldKeepTheRecentRequests_WhenAPeriodIsPicked()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests =
+            [
+                Request(MediaRequestStatus.Pending, title: "Recent", created: DateTimeOffset.UtcNow.AddDays(-2)),
+                Request(MediaRequestStatus.Pending, title: "Old", created: DateTimeOffset.UtcNow.AddDays(-20))
+            ],
+            Demand = [Demand("Severance", "1396", userCount: 3)]
+        });
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        Pick(cut, "media-requests-filter-period", "PeriodDays 7");
+        RowTitles(cut).Should().Equal("Recent (2021)");
+
+        Pick(cut, "media-requests-filter-period", "PeriodDays 30");
+        RowTitles(cut).Should().Equal("Recent (2021)", "Old (2021)");
+    }
+
+    [Test]
+    public void Filter_ShouldShowEverythingAgain_WhenTheFiltersAreReset()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests = [Request(MediaRequestStatus.Pending), Request(MediaRequestStatus.Declined, title: "Refused")]
+        });
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+        cut.Find(FiltersToggle).Click();
+        cut.FindAll("[data-testid='media-requests-filters-reset']").Should().BeEmpty();
+        Pick(cut, "media-requests-filter-status", "StatusAvailable");
+        cut.FindAll(Row).Should().BeEmpty();
+        cut.Find("[data-testid='media-requests-no-match']").TextContent.Should().Contain("NoMatch");
+
+        cut.Find("[data-testid='media-requests-filters-reset']").Click();
+
+        cut.FindAll(Row).Count.Should().Be(2);
+    }
+
+    [Test]
+    public void Search_ShouldMatchTheTitleOrTheRequester_WhenTextIsTyped()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests =
+            [
+                Request(MediaRequestStatus.Pending, title: "Dune", requestedBy: "Alice"),
+                Request(MediaRequestStatus.Pending, title: "Tenet", requestedBy: "Bob", externalId: "577922")
+            ],
+            Demand = [Demand("Severance", "1396", userCount: 3)]
+        });
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        cut.Find("[data-testid='media-requests-search']").Input("sever");
+        RowTitles(cut).Should().Equal("Severance (2022)");
+
+        cut.Find("[data-testid='media-requests-search']").Input("bob");
+        RowTitles(cut).Should().Equal("Tenet (2021)");
+    }
+
+    [Test]
+    public void Sort_ShouldOrderTheList_WhenAnOrderIsPicked()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests =
+            [
+                Request(MediaRequestStatus.Pending, title: "Old", externalId: "1", created: DateTimeOffset.UtcNow.AddDays(-9)),
+                Request(MediaRequestStatus.Pending, title: "Recent", externalId: "2", created: DateTimeOffset.UtcNow.AddDays(-1))
+            ],
+            Demand =
+            [
+                Demand("Awaited", "3", userCount: 5),
+                Demand("Old", "1", userCount: 2, mediaType: MediaType.Movie)
+            ]
+        });
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        // Newest request first, the titles nobody asked for last.
+        RowTitles(cut).Should().Equal("Recent (2021)", "Old (2021)", "Awaited (2022)");
+
+        Pick(cut, "media-requests-sort", "SortOldest");
+        RowTitles(cut).Should().Equal("Old (2021)", "Recent (2021)", "Awaited (2022)");
+
+        Pick(cut, "media-requests-sort", "SortMostWanted");
+        RowTitles(cut).Should().Equal("Awaited (2022)", "Old (2021)", "Recent (2021)");
+
+        Pick(cut, "media-requests-sort", "SortTitle");
+        RowTitles(cut).Should().Equal("Awaited (2022)", "Old (2021)", "Recent (2021)");
+    }
+
+    [Test]
+    public void Approve_ShouldCallTheServiceAndReload_WhenTheRequestIsPending()
+    {
+        var request = Request(MediaRequestStatus.Pending);
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        cut.Find(Approve).Click();
+
+        _discovery.Received(1).ApproveMediaRequestAsync(request.Id, Arg.Any<CancellationToken>());
+        _discovery.Received(2).GetAdminMediaRequestsAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Approve_ShouldShowAnError_WhenTheServiceFails()
+    {
+        var request = Request(MediaRequestStatus.Pending);
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+        _discovery.ApproveMediaRequestAsync(request.Id, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new InvalidOperationException("boom")));
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        cut.Find(Approve).Click();
+
+        _snackbar.Received(1).Add(Arg.Is<string>(message => message.Contains("boom")), K7Severity.Error, Arg.Any<string?>());
+        cut.FindAll(Row).Count.Should().Be(1);
+    }
+
+    [Test]
+    public void Decline_ShouldSendTheReason_WhenTheDialogIsConfirmed()
+    {
+        var request = Request(MediaRequestStatus.Pending);
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+        DialogReturns<DeclineMediaRequestDialog>(K7DialogResult.Ok("Already on another service"));
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        cut.Find(Decline).Click();
+
+        _discovery.Received(1).DeclineMediaRequestAsync(request.Id, "Already on another service", Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Decline_ShouldSendNoReason_WhenTheReasonIsLeftEmpty()
+    {
+        var request = Request(MediaRequestStatus.Pending);
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+        DialogReturns<DeclineMediaRequestDialog>(K7DialogResult.Ok(""));
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        cut.Find(Decline).Click();
+
+        _discovery.Received(1).DeclineMediaRequestAsync(request.Id, null, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Decline_ShouldNotCallTheService_WhenTheDialogIsCanceled()
+    {
+        var request = Request(MediaRequestStatus.Pending);
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+        DialogReturns<DeclineMediaRequestDialog>(K7DialogResult.Cancel());
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        cut.Find(Decline).Click();
+
+        _discovery.DidNotReceive().DeclineMediaRequestAsync(Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Delete_ShouldCallTheServiceAndGoBackToTheList_WhenTheConfirmationIsAccepted()
+    {
+        var request = Request(MediaRequestStatus.Available);
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+        DialogReturns<K7.Clients.Shared.UI.Components.Dialogs.K7MessageBoxDialog>(K7DialogResult.Ok<bool?>(true));
+        var cut = RenderOpen(ctx, Key(request));
+
+        cut.Find(Delete).Click();
+
+        _discovery.Received(1).DeleteMediaRequestAsync(request.Id, Arg.Any<CancellationToken>());
+        ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/admin/media-requests");
+    }
+
+    [Test]
+    public void Refresh_ShouldReadTheListAgain_WhenTheButtonIsClicked()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto());
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+        _discovery.GetAdminMediaRequestsAsync(Arg.Any<CancellationToken>()).Returns(new AdminMediaRequestsDto
+        {
+            Requests = [Request(MediaRequestStatus.Pending, title: "Arrival", requestedBy: "Bob")]
+        });
+
+        cut.Find("[data-testid='media-requests-refresh']").Click();
+
+        cut.Find(Row).TextContent.Should().Contain("Arrival");
+        cut.Find(Row).TextContent.Should().Contain("Bob");
+    }
+}

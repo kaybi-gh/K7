@@ -94,6 +94,14 @@ public static class DependencyInjection
                 options.Retry.Delay = TimeSpan.FromMilliseconds(400);
             });
 
+        // Radarr and Sonarr. No retry: adding a title is not idempotent, and a failed request
+        // is shown to the administrator, who can approve it again.
+        services.AddHttpClient(K7.Server.Application.DependencyInjection.MediaRequestHttpClient, client =>
+        {
+            client.DefaultRequestHeaders.UserAgent.ParseAdd($"K7/{scrobbleVersion}");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+
         services.AddScoped<IPeerApplicationManager, PeerApplicationManager>();
 
         services.AddSingleton<IScrobbleQueue, ScrobbleChannelQueue>();

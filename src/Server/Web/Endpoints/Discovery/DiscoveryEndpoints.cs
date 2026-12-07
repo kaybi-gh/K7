@@ -1,0 +1,298 @@
+using K7.Server.Application.Features.Discovery.Commands.DeleteDefaultDiscoveryPreferences;
+using K7.Server.Application.Features.Discovery.Commands.DeleteDiscoveryPreferences;
+using K7.Server.Application.Features.Discovery.Commands.UpdateDefaultDiscoveryPreferences;
+using K7.Server.Application.Features.Discovery.Commands.UpdateDiscoveryPreferences;
+using K7.Server.Application.Features.Discovery.Commands.UpdateDiscoverySettings;
+using K7.Server.Application.Features.Discovery.Queries.BrowseExternalTitles;
+using K7.Server.Application.Features.Discovery.Queries.GetDefaultDiscoveryPreferences;
+using K7.Server.Application.Features.Discovery.Queries.GetDiscoveryAvailability;
+using K7.Server.Application.Features.Discovery.Queries.GetDiscoveryPreferences;
+using K7.Server.Application.Features.Discovery.Queries.GetDiscoveryRows;
+using K7.Server.Application.Features.Discovery.Queries.GetDiscoverySettings;
+using K7.Server.Application.Features.Discovery.Queries.GetExternalGenres;
+using K7.Server.Application.Features.Discovery.Queries.GetExternalTitle;
+using K7.Server.Application.Features.Discovery.Queries.SearchExternalTitles;
+using K7.Server.Domain.Constants;
+using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Discovery;
+using Microsoft.AspNetCore.Mvc;
+
+namespace K7.Server.Web.Endpoints.Discovery;
+
+public class GetDiscoveryAvailabilityEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/discovery/availability", async (
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetDiscoveryAvailabilityQuery(), cancellationToken)))
+        .RequireAuthorization(Policies.GuestOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class GetExternalTitleEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/discovery/titles/{mediaType}/{externalId}", async (
+            MediaType mediaType,
+            string externalId,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetExternalTitleQuery(mediaType, externalId), cancellationToken)))
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class SearchExternalTitlesEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/discovery/search", async (
+            [FromQuery] string? q,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new SearchExternalTitlesQuery(q ?? string.Empty), cancellationToken)))
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class BrowseExternalTitlesEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/discovery/browse/{mediaType}", async (
+            MediaType mediaType,
+            [FromQuery] string? genre,
+            [FromQuery] ExternalBrowsePeriod? period,
+            [FromQuery] int? year,
+            [FromQuery] ExternalBrowseSort? sort,
+            [FromQuery] bool? descending,
+            [FromQuery] int? page,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(
+                new BrowseExternalTitlesQuery(new ExternalBrowseRequest
+                {
+                    MediaType = mediaType,
+                    GenreId = genre,
+                    Period = period ?? ExternalBrowsePeriod.Any,
+                    Year = year,
+                    Sort = sort ?? ExternalBrowseSort.Popularity,
+                    Descending = descending ?? true,
+                    Page = page ?? 1
+                }),
+                cancellationToken)))
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class GetExternalGenresEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/discovery/genres/{mediaType}", async (
+            MediaType mediaType,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetExternalGenresQuery(mediaType), cancellationToken)))
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class GetDiscoveryRowsEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/discovery/rows", async (
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetDiscoveryRowsQuery(), cancellationToken)))
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class GetDiscoverySettingsEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/admin/discovery", async (
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetDiscoverySettingsQuery(), cancellationToken)))
+        .RequireAuthorization(Policies.AdminOnly)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class UpdateDiscoverySettingsEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapPut("/api/admin/discovery", async (
+            [FromBody] DiscoverySettingsDto settings,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            await sender.Send(new UpdateDiscoverySettingsCommand(settings), cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization(Policies.AdminOnly)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class GetDiscoveryPreferencesEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/discovery/preferences", async (
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetDiscoveryPreferencesQuery(), cancellationToken)))
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class UpdateDiscoveryPreferencesEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapPut("/api/discovery/preferences", async (
+            [FromBody] DiscoveryPreferencesDto preferences,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            await sender.Send(new UpdateDiscoveryPreferencesCommand { Preferences = preferences }, cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class DeleteDiscoveryPreferencesEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapDelete("/api/discovery/preferences", async (
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            await sender.Send(new DeleteDiscoveryPreferencesCommand(), cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class GetDefaultDiscoveryPreferencesEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/admin/discovery/preferences", async (
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetDefaultDiscoveryPreferencesQuery(), cancellationToken)))
+        .RequireAuthorization(Policies.AdminOnly)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class UpdateDefaultDiscoveryPreferencesEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapPut("/api/admin/discovery/preferences", async (
+            [FromBody] DiscoveryPreferencesDto preferences,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            await sender.Send(new UpdateDefaultDiscoveryPreferencesCommand { Preferences = preferences }, cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization(Policies.AdminOnly)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class DeleteDefaultDiscoveryPreferencesEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapDelete("/api/admin/discovery/preferences", async (
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            await sender.Send(new DeleteDefaultDiscoveryPreferencesCommand(), cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization(Policies.AdminOnly)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}

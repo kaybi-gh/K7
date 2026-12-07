@@ -1,0 +1,148 @@
+using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Services;
+using K7.Clients.Shared.UI.Components;
+using K7.Clients.Shared.UI.Components.Discovery;
+using K7.Clients.Shared.UI.Pages.MySpace;
+using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Discovery;
+using K7.Shared.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace K7.Clients.ComponentTests.Discovery;
+
+/// <summary>What the discovery pages need to render in a test: the service, and texts that read as their keys.</summary>
+internal static class DiscoveryTestSetup
+{
+    public static BunitContext CreateContext(IDiscoveryService discovery, IK7Snackbar? snackbar = null)
+    {
+        var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddSingleton(discovery);
+        ctx.Services.AddSingleton(snackbar ?? Substitute.For<IK7Snackbar>());
+        ctx.Services.AddSingleton(new K7HubClient(NullLogger<K7HubClient>.Instance));
+        ctx.Services.AddSingleton(Substitute.For<IK7ServerService>());
+        ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
+        ctx.Services.AddSingleton(Substitute.For<IDeviceService>());
+        ctx.Services.AddSingleton(Substitute.For<IExternalLinkService>());
+        ctx.Services.AddSingleton(Substitute.For<IK7DialogService>());
+        ctx.Services.AddSingleton(Substitute.For<IAmbientThemeService>());
+        ctx.Services.AddSingleton(Substitute.For<IUserPreferencesService>());
+        ctx.Services.AddSingleton(typeof(IStringLocalizer<>), typeof(EchoLocalizer<>));
+
+        // The card, the carousel, the grid and the hero frame have their own tests: here they
+        // only show what they were given.
+        ctx.ComponentFactories.Add<MediaCard, MediaCardStub>();
+        ctx.ComponentFactories.Add<Carousel, CarouselStub>();
+        ctx.ComponentFactories.Add<CarouselItem, CarouselItemStub>();
+        ctx.ComponentFactories.Add<K7VirtualGrid<WatchlistBrowseItem>, VirtualGridStub>();
+        ctx.ComponentFactories.Add<K7VirtualGrid<ExternalTitleDto>, BrowseGridStub>();
+        ctx.ComponentFactories.AddStub<MediaPageBackdrop>();
+        ctx.ComponentFactories.AddStub<MediaHeroPoster>();
+        ctx.ComponentFactories.AddStub<MediaHeroSkeleton>();
+        return ctx;
+    }
+
+    public static IDiscoveryService CreateService(
+        bool watchlist = true, bool discover = true, bool requests = true)
+    {
+        var service = Substitute.For<IDiscoveryService>();
+        service.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>()).Returns(new DiscoveryAvailabilityDto
+        {
+            WatchlistEnabled = watchlist,
+            DiscoverEnabled = discover,
+            RequestsEnabled = requests
+        });
+        service.GetDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)[]);
+        service.GetExternalGenresAsync(Arg.Any<MediaType>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<ExternalGenreDto>)[]);
+        service.BrowseExternalTitlesAsync(Arg.Any<ExternalBrowseRequest>(), Arg.Any<CancellationToken>())
+            .Returns(call => new ExternalBrowsePageDto { Page = call.Arg<ExternalBrowseRequest>().Page });
+        service.GetMyWatchlistAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<WatchlistItemDto>)[]);
+        service.GetMyMediaRequestsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<MediaRequestDto>)[]);
+        return service;
+    }
+
+    public static ExternalTitleDto Title(string id, string title, MediaRequestStatus? status = null, bool inWatchlist = false) =>
+        new()
+        {
+            MediaType = MediaType.Movie,
+            ExternalId = id,
+            Title = title,
+            ReleaseYear = 2024,
+            RequestStatus = status,
+            InWatchlist = inWatchlist
+        };
+
+    public static WatchlistItemDto WatchlistItem(string id, string title, MediaType mediaType = MediaType.Movie) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            MediaType = mediaType,
+            ExternalId = id,
+            Title = title,
+            AddedAt = DateTimeOffset.UtcNow
+        };
+
+    public static MediaRequestDto Request(
+        string id, string title, MediaRequestStatus status, MediaRequestProgressDto? progress = null, string? declineReason = null) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            MediaType = MediaType.Movie,
+            ExternalId = id,
+            Title = title,
+            Status = status,
+            RequestedByUserId = Guid.NewGuid(),
+            RequestedByName = "Camille",
+            Created = DateTimeOffset.UtcNow,
+            Progress = progress,
+            DeclineReason = declineReason
+        };
+
+    /// <summary>Presses the item of a context menu, which the card stub lays out under the card.</summary>
+    public static void ClickMenuItem<TComponent>(this IRenderedComponent<TComponent> cut, string text, int cardIndex = 0)
+        where TComponent : Microsoft.AspNetCore.Components.IComponent =>
+        cut.FindAll(".stub-menu")[cardIndex]
+            .QuerySelectorAll("button")
+            .First(button => button.TextContent.Trim() == text)
+            .Click();
+
+    public static IReadOnlyList<string> MenuItems<TComponent>(this IRenderedComponent<TComponent> cut, int cardIndex = 0)
+        where TComponent : Microsoft.AspNetCore.Components.IComponent =>
+        [.. cut.FindAll(".stub-menu")[cardIndex].QuerySelectorAll("button").Select(button => button.TextContent.Trim())];
+}
+
+/// <summary>Gives every text as its key. A text that takes values shows them after the key.</summary>
+internal sealed class EchoLocalizer<T> : IStringLocalizer<T>
+{
+    private static readonly Dictionary<string, int> _valueCounts = new()
+    {
+        ["DownloadingPercent"] = 1,
+        ["SearchingPercent"] = 1,
+        ["EtaMinutes"] = 1,
+        ["EtaHours"] = 2,
+        ["Runtime"] = 2,
+        ["RowBecauseYouWatched"] = 1,
+        ["RowMoreFromPerson"] = 1,
+        ["RowBecauseYouLike"] = 1,
+        ["NoResults"] = 1,
+        ["QuotaRemaining"] = 1,
+        ["RequestedBy"] = 1,
+        ["DeclinedReason"] = 1,
+        ["SelectedCount"] = 1,
+        ["RemoveSelectedSuccess"] = 1,
+        ["RemoveSelectedPartial"] = 2
+    };
+
+    public LocalizedString this[string name] => new(
+        name,
+        _valueCounts.TryGetValue(name, out var count)
+            ? $"{name}({string.Join(",", Enumerable.Range(0, count).Select(i => $"{{{i}}}"))})"
+            : name);
+
+    public LocalizedString this[string name, params object[] arguments] =>
+        new(name, $"{name}({string.Join(",", arguments)})");
+
+    public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => [];
+}

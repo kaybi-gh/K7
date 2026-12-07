@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Title outside the catalog</value></data>
+  <data name="NotFoundTitle" xml:space="preserve"><value>Title not found</value></data>
+  <data name="NotFoundSubtitle" xml:space="preserve"><value>This title does not exist or your account may not see it.</value></data>
+  <data name="KindMovie" xml:space="preserve"><value>Movie</value></data>
+  <data name="KindSerie" xml:space="preserve"><value>Series</value></data>
+  <data name="NotOnServer" xml:space="preserve"><value>Not on the server yet</value></data>
+  <data name="Runtime" xml:space="preserve"><value>{0} h {1}</value></data>
+  <data name="OpenInCatalog" xml:space="preserve"><value>Open on the server</value></data>
+  <data name="Request" xml:space="preserve"><value>Request</value></data>
+  <data name="AddToWatchlist" xml:space="preserve"><value>Add to watchlist</value></data>
+  <data name="RemoveFromWatchlist" xml:space="preserve"><value>Remove from watchlist</value></data>
+  <data name="QuotaRemaining" xml:space="preserve"><value>Requests left for the period: {0}</value></data>
+  <data name="RequestSection" xml:space="preserve"><value>Request</value></data>
+  <data name="RequestedBy" xml:space="preserve"><value>Requested by {0}</value></data>
+  <data name="ApprovedNoProgress" xml:space="preserve"><value>Request approved. The title will show up once the server has it.</value></data>
+  <data name="PendingHint" xml:space="preserve"><value>Waiting for an administrator to approve it.</value></data>
+  <data name="DeclinedHint" xml:space="preserve"><value>This request was declined.</value></data>
+  <data name="DeclinedReason" xml:space="preserve"><value>Request declined: {0}</value></data>
+  <data name="FailedHint" xml:space="preserve"><value>The request could not be handed over. An administrator can retry it.</value></data>
+  <data name="RequestSent" xml:space="preserve"><value>Request sent</value></data>
+  <data name="RequestSentPending" xml:space="preserve"><value>Request sent, waiting for approval</value></data>
+  <data name="ActionFailed" xml:space="preserve"><value>That did not work. Try again.</value></data>
+  <data name="ErrorAlreadyInCatalog" xml:space="preserve"><value>The server already has this title.</value></data>
+  <data name="ErrorAlreadyRequested" xml:space="preserve"><value>This title was already requested.</value></data>
+  <data name="ErrorQuotaExceeded" xml:space="preserve"><value>You reached your number of requests for the period.</value></data>
+  <data name="ErrorNotAllowed" xml:space="preserve"><value>You may not request this title.</value></data>
+  <data name="Trailer" xml:space="preserve"><value>Trailer</value></data>
+</root>

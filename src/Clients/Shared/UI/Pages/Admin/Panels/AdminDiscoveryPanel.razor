@@ -1,0 +1,161 @@
+@page "/admin/discovery"
+@page "/admin/discovery/{Section}"
+@layout AdminLayout
+@using K7.Server.Domain.Enums
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<AdminDiscoveryPanel> L
+@inject IStringLocalizer<SharedResource> S
+
+<PageTitle>@L["Title"]</PageTitle>
+
+@* Index on the left, one group of settings on the right. Every group edits the same settings,
+   saved together with the action bar: moving between groups keeps what was changed. *@
+@if (_loading)
+{
+    <div class="admin-page-intro">
+        <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
+    </div>
+    <K7ProgressBar Indeterminate="true" />
+}
+else if (_settings is null)
+{
+    <div class="admin-page-intro">
+        <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
+    </div>
+    <K7EmptyState Icon="@Phosphor.Compass" Title="@L["LoadFailed"]">
+        <ActionContent>
+            <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowsClockwise" OnClick="LoadAsync">@L["Retry"]</K7Button>
+        </ActionContent>
+    </K7EmptyState>
+}
+else
+{
+    var section = ActiveSection;
+
+    <div class="settings-form-page settings-form-page--section-actions">
+        <div class="settings-form-page__body">
+            <K7SettingsSplit IndexLabel="@L["Title"]"
+                             DetailTitle="@GetSectionTitle(section)"
+                             BackHref="@BasePath"
+                             DetailOpen="IsSectionOpen">
+                <Header>
+                    <div class="admin-page-intro">
+                        <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
+                    </div>
+                </Header>
+                <Index>
+                    <K7SettingsNavItem Href="@($"{BasePath}/{FeaturesSection}")"
+                                       Icon="@Phosphor.ToggleRight"
+                                       Title="@L["FeaturesTitle"]"
+                                       Description="@L["FeaturesDescription"]"
+                                       Active="@(section == FeaturesSection)" />
+                    <K7SettingsNavItem Href="@($"{BasePath}/{QuotasSection}")"
+                                       Icon="@Phosphor.Gauge"
+                                       Title="@L["QuotasTitle"]"
+                                       Description="@L["QuotasDescription"]"
+                                       Active="@(section == QuotasSection)" />
+                    <K7SettingsNavItem Href="@($"{BasePath}/{MoviesSection}")"
+                                       Icon="@Phosphor.FilmSlate"
+                                       Title="@L["MoviesTitle"]"
+                                       Description="@L["MoviesDescription"]"
+                                       Active="@(section == MoviesSection)" />
+                    <K7SettingsNavItem Href="@($"{BasePath}/{SeriesSection}")"
+                                       Icon="@Phosphor.Television"
+                                       Title="@L["SeriesTitle"]"
+                                       Description="@L["SeriesDescription"]"
+                                       Active="@(section == SeriesSection)" />
+                </Index>
+                <Detail>
+                    @switch (section)
+                    {
+                        case QuotasSection:
+                            <p class="settings-field-hint">@L["QuotasHint"]</p>
+                            <div>
+                                <K7SettingRow Label="@L["MovieQuotaLimit"]" Hint="@L["QuotaLimitHint"]">
+                                    <K7TextField TValue="int" aria-label="@L["MovieQuotaLimit"]" Type="number" min="0"
+                                                 Value="_settings.MovieQuotaLimit"
+                                                 ValueChanged="@(v => Update(s => s with { MovieQuotaLimit = Math.Max(0, v) }))" />
+                                </K7SettingRow>
+                                <K7SettingRow Label="@L["MovieQuotaDays"]" Hint="@L["QuotaDaysHint"]">
+                                    <K7TextField TValue="int" aria-label="@L["MovieQuotaDays"]" Type="number" min="1"
+                                                 Value="_settings.MovieQuotaDays"
+                                                 ValueChanged="@(v => Update(s => s with { MovieQuotaDays = Math.Max(1, v) }))" />
+                                </K7SettingRow>
+                                <K7SettingRow Label="@L["SerieQuotaLimit"]" Hint="@L["QuotaLimitHint"]">
+                                    <K7TextField TValue="int" aria-label="@L["SerieQuotaLimit"]" Type="number" min="0"
+                                                 Value="_settings.SerieQuotaLimit"
+                                                 ValueChanged="@(v => Update(s => s with { SerieQuotaLimit = Math.Max(0, v) }))" />
+                                </K7SettingRow>
+                                <K7SettingRow Label="@L["SerieQuotaDays"]" Hint="@L["QuotaDaysHint"]">
+                                    <K7TextField TValue="int" aria-label="@L["SerieQuotaDays"]" Type="number" min="1"
+                                                 Value="_settings.SerieQuotaDays"
+                                                 ValueChanged="@(v => Update(s => s with { SerieQuotaDays = Math.Max(1, v) }))" />
+                                </K7SettingRow>
+                            </div>
+                            break;
+
+                        case MoviesSection:
+                            <div class="discovery-settings__group">
+                                <p class="settings-field-hint">@L["MoviesDescription"]</p>
+                                <MediaRouteSettings @key="MoviesSection"
+                                                    MediaType="MediaType.Movie"
+                                                    Services="_settings.Services"
+                                                    Value="_settings.MovieRoute"
+                                                    ValueChanged="@(v => Update(s => s with { MovieRoute = v }))" />
+                            </div>
+                            break;
+
+                        case SeriesSection:
+                            <div class="discovery-settings__group">
+                                <p class="settings-field-hint">@L["SeriesDescription"]</p>
+                                <MediaRouteSettings @key="SeriesSection"
+                                                    MediaType="MediaType.Serie"
+                                                    Services="_settings.Services"
+                                                    Value="_settings.SerieRoute"
+                                                    ValueChanged="@(v => Update(s => s with { SerieRoute = v }))" />
+                            </div>
+                            break;
+
+                        default:
+                            <div>
+                                <K7SettingRow Label="@L["WatchlistEnabled"]" Hint="@L["WatchlistEnabledHint"]">
+                                    <K7Switch AriaLabel="@L["WatchlistEnabled"]" Value="_settings.WatchlistEnabled"
+                                              ValueChanged="@(v => Update(s => s with { WatchlistEnabled = v }))" />
+                                </K7SettingRow>
+                                <K7SettingRow Label="@L["DiscoverEnabled"]" Hint="@L["DiscoverEnabledHint"]">
+                                    <K7Switch AriaLabel="@L["DiscoverEnabled"]" Value="_settings.DiscoverEnabled"
+                                              ValueChanged="@(v => Update(s => s with { DiscoverEnabled = v }))" />
+                                </K7SettingRow>
+                                <K7SettingRow Label="@L["RequestsEnabled"]" Hint="@L["RequestsEnabledHint"]">
+                                    <K7Switch AriaLabel="@L["RequestsEnabled"]" Value="_settings.RequestsEnabled"
+                                              ValueChanged="@(v => Update(s => s with { RequestsEnabled = v }))" />
+                                </K7SettingRow>
+                                <K7SettingRow Label="@L["AutoApproveRequests"]" Hint="@L["AutoApproveRequestsHint"]">
+                                    <K7Switch AriaLabel="@L["AutoApproveRequests"]" Value="_settings.AutoApproveRequests"
+                                              ValueChanged="@(v => Update(s => s with { AutoApproveRequests = v }))" />
+                                </K7SettingRow>
+                                <K7SettingRow Label="@L["CatalogCache"]" Hint="@L["CatalogCacheHint"]">
+                                    <K7Select TValue="int"
+                                              Value="DiscoveryCacheRules.Normalize(_settings.CatalogCacheHours)"
+                                              ValueChanged="@(v => Update(s => s with { CatalogCacheHours = v }))">
+                                        @foreach (var hours in DiscoveryCacheRules.Choices)
+                                        {
+                                            var label = CacheLabel(hours);
+                                            <K7SelectItem Value="hours" Text="@label">@label</K7SelectItem>
+                                        }
+                                    </K7Select>
+                                </K7SettingRow>
+                            </div>
+                            break;
+                    }
+                </Detail>
+            </K7SettingsSplit>
+        </div>
+
+        <K7SettingsActionBar IsDirty="IsDirty"
+                             IsSaving="_saving"
+                             ShowResetToDefaults="false"
+                             OnSave="SaveAsync"
+                             OnCancel="CancelChanges" />
+    </div>
+}

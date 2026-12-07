@@ -1,0 +1,133 @@
+@page "/discover"
+@using K7.Clients.Shared.UI.Components.Discovery
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<DiscoverPage> L
+
+<PageTitle>@L["PageTitle"]</PageTitle>
+
+@* Titles the server does not have: one bar with the kind, a search and the way into the Browse
+   view, which lists everything, then the carousels picked for the account, each with the
+   reason it is shown. *@
+<div class="discover-page page-scrollable">
+    <header class="discover-page__header">
+        <div class="discover-page__heading">
+            <h1 class="discover-page__title">@L["PageTitle"]</h1>
+            <p class="discover-page__subtitle">@L["Subtitle"]</p>
+        </div>
+        @if (_enabled)
+        {
+            <div class="discover-page__actions">
+                <K7ButtonGroup TValue="MediaType?"
+                               Options="MediaOptions"
+                               Value="_mediaFilter"
+                               ValueChanged="OnMediaFilterChanged"
+                               AriaLabel="@L["MediaFilter"]" />
+                <K7TextField @bind-Value="_query"
+                             Placeholder="@L["SearchHint"]"
+                             Variant="outlined"
+                             Clearable="true"
+                             Class="discover-page__input"
+                             DebounceInterval="400"
+                             OnDebounceIntervalElapsed="@((string? value) => OnQueryDebouncedAsync(value))" />
+                <K7Button Variant="outlined" Href="@BrowseHref()" StartIcon="@Phosphor.SquaresFour">@L["Browse"]</K7Button>
+                <K7Button Variant="text" Color="secondary" Href="/settings/interface/discover" StartIcon="@Phosphor.SlidersHorizontal">@L["Customize"]</K7Button>
+            </div>
+        }
+    </header>
+
+    @if (_isLoading)
+    {
+        <div aria-busy="true">
+            @for (var row = 0; row < 3; row++)
+            {
+                <Carousel Skeleton="true">
+                    @for (var i = 0; i < 8; i++)
+                    {
+                        <CarouselItem>
+                            <MediaCard Skeleton="true" FooterVisible="true" />
+                        </CarouselItem>
+                    }
+                </Carousel>
+            }
+        </div>
+    }
+    else if (!_enabled)
+    {
+        <K7EmptyState Icon="@Phosphor.Prohibit" Title="@L["DisabledTitle"]" Subtitle="@L["DisabledSubtitle"]" />
+    }
+    else
+    {
+        @if (IsSearching)
+        {
+            @if (_searchLoading)
+            {
+                <div class="discover-page__state">
+                    <K7Spinner />
+                </div>
+            }
+            else if (_visibleResults.Count == 0)
+            {
+                <K7EmptyState Icon="@Phosphor.SmileyMeh" Title="@string.Format(L["NoResults"], _query)" Compact="true" />
+            }
+            else
+            {
+                <div class="discover-page__grid">
+                    @foreach (var title in _visibleResults)
+                    {
+                        <ExternalTitleCard @key="@Key(title)"
+                                           MediaType="title.MediaType"
+                                           ExternalId="@title.ExternalId"
+                                           Title="@title.Title"
+                                           ReleaseYear="title.ReleaseYear"
+                                           PosterUrl="@title.PosterUrl"
+                                           CatalogMediaId="title.CatalogMediaId"
+                                           InWatchlist="title.InWatchlist"
+                                           WatchlistMenuEnabled="_watchlistEnabled"
+                                           RequestStatus="title.RequestStatus" />
+                    }
+                </div>
+            }
+        }
+        else
+        {
+            <section class="discover-page__section" aria-label="@L["SuggestionsTitle"]">
+                @if (_rows.Count == 0)
+                {
+                    <K7EmptyState Icon="@Phosphor.Compass" Title="@L["EmptyTitle"]" Subtitle="@L["EmptySubtitle"]" Compact="true" />
+                }
+                else if (_visibleRows.Count == 0)
+                {
+                    <K7EmptyState Icon="@Phosphor.Compass" Title="@L["EmptyFilterTitle"]" Compact="true" />
+                }
+            @foreach (var row in _visibleRows)
+            {
+                var seeAll = SeeAllHref(row);
+                <Carousel Title="@RowTitle(row)" ShowLoopBack="false">
+                    <HeaderActions>
+                        @if (seeAll is not null)
+                        {
+                            <K7Button Variant="text" Color="secondary" Size="sm" Href="@seeAll" EndIcon="@Phosphor.ArrowRight">@L["SeeAll"]</K7Button>
+                        }
+                    </HeaderActions>
+                    <ChildContent>
+                    @foreach (var title in row.Items)
+                    {
+                        <CarouselItem @key="@Key(title)">
+                            <ExternalTitleCard MediaType="title.MediaType"
+                                               ExternalId="@title.ExternalId"
+                                               Title="@title.Title"
+                                               ReleaseYear="title.ReleaseYear"
+                                               PosterUrl="@title.PosterUrl"
+                                               CatalogMediaId="title.CatalogMediaId"
+                                               InWatchlist="title.InWatchlist"
+                                               WatchlistMenuEnabled="_watchlistEnabled"
+                                               RequestStatus="title.RequestStatus" />
+                        </CarouselItem>
+                    }
+                    </ChildContent>
+                </Carousel>
+            }
+            </section>
+        }
+    }
+</div>

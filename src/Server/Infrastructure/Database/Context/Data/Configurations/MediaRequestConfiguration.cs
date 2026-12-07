@@ -1,0 +1,35 @@
+using K7.Server.Domain.Entities.Discovery;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace K7.Server.Infrastructure.Database.Context.Data.Configurations;
+
+public class MediaRequestConfiguration : IEntityTypeConfiguration<MediaRequest>
+{
+    public void Configure(EntityTypeBuilder<MediaRequest> builder)
+    {
+        builder.Property(r => r.ProviderName).HasMaxLength(50).IsRequired();
+        builder.Property(r => r.ExternalId).HasMaxLength(64).IsRequired();
+        builder.Property(r => r.Title).HasMaxLength(500).IsRequired();
+        builder.Property(r => r.PosterUrl).HasMaxLength(1000);
+        builder.Property(r => r.DeclineReason).HasMaxLength(1000);
+        builder.Property(r => r.FailureReason).HasMaxLength(1000);
+        builder.Property(r => r.FulfillerName).HasMaxLength(50);
+        builder.Property(r => r.FulfillerReference).HasMaxLength(100);
+        builder.Ignore(r => r.IsOpen);
+
+        builder.HasIndex(r => new { r.ProviderName, r.ExternalId, r.MediaType })
+            .HasDatabaseName("IX_MediaRequests_Title");
+
+        builder.HasIndex(r => new { r.UserId, r.MediaType, r.RequestedAt })
+            .HasDatabaseName("IX_MediaRequests_UserId_MediaType_RequestedAt");
+
+        builder.HasIndex(r => r.Status)
+            .HasDatabaseName("IX_MediaRequests_Status");
+
+        builder.HasOne(r => r.User)
+            .WithMany()
+            .HasForeignKey(r => r.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}

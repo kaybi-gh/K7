@@ -1,0 +1,83 @@
+.discover-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-5);
+}
+
+.discover-page__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.discover-page__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.discover-page__actions ::deep .discover-page__input {
+    flex: 1 1 240px;
+    max-width: 360px;
+    min-width: 0;
+}
+
+.discover-page__heading {
+    flex: 0 1 auto;
+}
+
+.discover-page__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.discover-page__title {
+    font-family: var(--font-heading);
+    font-size: var(--text-2xl);
+    font-weight: var(--font-bold);
+}
+
+.discover-page__subtitle {
+    font-size: var(--text-sm);
+    opacity: 0.7;
+}
+
+.discover-page__state {
+    display: flex;
+    justify-content: center;
+    padding: var(--space-8);
+}
+
+.discover-page__grid {
+    display: grid;
+    /* The token only exists on small screens: larger ones use the fallback. */
+    grid-template-columns: repeat(auto-fill, minmax(var(--media-card-grid-column-min-poster, 160px), 1fr));
+    gap: var(--space-4);
+}
+
+@media (max-width: 599.98px) {
+    .discover-page {
+        padding: var(--space-3);
+    }
+
+    .discover-page__header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .discover-page__actions {
+        justify-content: flex-start;
+    }
+
+    .discover-page__actions ::deep .discover-page__input {
+        flex-basis: 100%;
+        max-width: none;
+    }
+}

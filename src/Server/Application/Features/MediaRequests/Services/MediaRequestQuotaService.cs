@@ -1,0 +1,41 @@
+using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Features.Discovery.Services;
+using K7.Server.Domain.Enums;
+
+namespace K7.Server.Application.Features.MediaRequests.Services;
+
+/// <summary>
+/// Counts what a user asked for lately. Adding a title to the watchlist is free: only requests
+/// count, a refused one aside. Administrators have no limit.
+/// </summary>
+public sealed class MediaRequestQuotaService(IApplicationDbContext context, TimeProvider timeProvider)
+{
+    /// <summary>Requests of this kind the user may still send. Null when there is no limit.</summary>
+    public async Task<int?> GetRemainingAsync(
+        Guid userId,
+        MediaType mediaType,
+        DiscoveryAccess access,
+        CancellationToken cancellationToken = default)
+    {
+        if (access.IsAdministrator)
+            return null;
+
+        var (limit, days) = mediaType == MediaType.Serie
+            ? (access.Settings.SerieQuotaLimit, access.Settings.SerieQuotaDays)
+            : (access.Settings.MovieQuotaLimit, access.Settings.MovieQuotaDays);
+
+        if (limit <= 0)
+            return null;
+
+        // Dates are compared in memory: a user has few requests, and Sqlite stores them as text.
+        var requestedAt = await context.MediaRequests
+            .AsNoTracking()
+            .Where(r => r.UserId == userId && r.MediaType == mediaType && r.Status != MediaRequestStatus.Declined)
+            .Select(r => r.RequestedAt)
+            .ToListAsync(cancellationToken);
+
+        var since = timeProvider.GetUtcNow().AddDays(-Math.Max(1, days));
+        var used = requestedAt.Count(d => d >= since);
+        return Math.Max(0, limit - used);
+    }
+}

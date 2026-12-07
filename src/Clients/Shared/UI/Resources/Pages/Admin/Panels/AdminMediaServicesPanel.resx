@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Services média</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Services qui récupèrent les titres demandés, comme Radarr ou Sonarr.</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>Impossible de charger les services</value></data>
+  <data name="Retry" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="Empty" xml:space="preserve"><value>Aucun service</value></data>
+  <data name="EmptyHint" xml:space="preserve"><value>Sans service, une demande approuvée attend que le titre arrive dans une bibliothèque.</value></data>
+  <data name="Add" xml:space="preserve"><value>Ajouter un service</value></data>
+  <data name="NewTitle" xml:space="preserve"><value>Nouveau service</value></data>
+  <data name="Create" xml:space="preserve"><value>Ajouter</value></data>
+  <data name="Kind" xml:space="preserve"><value>Type de service</value></data>
+  <data name="Name" xml:space="preserve"><value>Nom</value></data>
+  <data name="NameHint" xml:space="preserve"><value>Pour le reconnaître quand vous choisissez le service des films ou des séries.</value></data>
+  <data name="BaseUrl" xml:space="preserve"><value>Adresse</value></data>
+  <data name="ApiKey" xml:space="preserve"><value>Clé API</value></data>
+  <data name="ApiKeyHint" xml:space="preserve"><value>Dans {0} : Settings, General, Security.</value></data>
+  <data name="TestConnection" xml:space="preserve"><value>Tester la connexion</value></data>
+  <data name="TestSuccess" xml:space="preserve"><value>Connexion à {0} réussie.</value></data>
+  <data name="TestSuccessVersion" xml:space="preserve"><value>Connexion à {0} réussie (version {1}).</value></data>
+  <data name="TestFailed" xml:space="preserve"><value>Connexion impossible : {0}</value></data>
+  <data name="UnknownError" xml:space="preserve"><value>erreur inconnue</value></data>
+  <data name="UsedFor" xml:space="preserve"><value>Utilisé pour</value></data>
+  <data name="UsedForHint" xml:space="preserve"><value>Se choisit dans Contenu, Découverte.</value></data>
+  <data name="Unused" xml:space="preserve"><value>Non utilisé</value></data>
+  <data name="TypeMovies" xml:space="preserve"><value>Films</value></data>
+  <data name="TypeSeries" xml:space="preserve"><value>Séries</value></data>
+  <data name="SectionActions" xml:space="preserve"><value>Actions</value></data>
+  <data name="ChooseUse" xml:space="preserve"><value>Choisir les demandes qu'il reçoit</value></data>
+  <data name="Delete" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="DeleteTitle" xml:space="preserve"><value>Supprimer le service</value></data>
+  <data name="DeleteMessage" xml:space="preserve"><value>Supprimer {0} ? Les demandes déjà envoyées ne seront plus suivies.</value></data>
+  <data name="DeleteMessageUsed" xml:space="preserve"><value>Supprimer {0} ? Il ne recevra plus les demandes ({1}), et celles déjà envoyées ne seront plus suivies.</value></data>
+  <data name="SaveSuccess" xml:space="preserve"><value>Service enregistré</value></data>
+  <data name="DeleteSuccess" xml:space="preserve"><value>Service supprimé</value></data>
+  <data name="WebhookTitle" xml:space="preserve"><value>Notification d'import</value></data>
+  <data name="WebhookHint" xml:space="preserve"><value>Dans {0}, ajoutez une connexion Webhook déclenchée par "On Import", en méthode POST vers cette adresse. K7 marque alors la demande comme disponible dès l'import.</value></data>
+  <data name="WebhookUrl" xml:space="preserve"><value>Adresse du webhook (POST)</value></data>
+  <data name="WebhookHeader" xml:space="preserve"><value>En-tête à ajouter</value></data>
+  <data name="WebhookHeaderHint" xml:space="preserve"><value>Créez la clé dans Administration, Intégrations, Clés API, avec la portée Admin.</value></data>
+  <data name="WebhookApiKeyPlaceholder" xml:space="preserve"><value>clé API d'un administrateur</value></data>
+  <data name="SamePathNote" xml:space="preserve"><value>{0} et K7 doivent voir les fichiers sous le même chemin : montez les mêmes dossiers au même endroit dans chaque conteneur.</value></data>
+</root>

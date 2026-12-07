@@ -1,0 +1,94 @@
+@namespace K7.Clients.Shared.UI.Components.Discovery
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<DiscoveryContentEditor> L
+
+@* Which titles the suggestions and the Browse view of Discover keep: original languages, the
+   country whose release dates count, and whether available or requested titles show. *@
+<div class="discovery-content-editor">
+    <h3 class="discovery-content-editor__heading">@L["Heading"]</h3>
+
+    <K7SettingRow Label="@L["Languages"]" Hint="@L["LanguagesHint"]" Stacked="true">
+        <K7Select TValue="string"
+                  Multiple="true"
+                  Clearable="true"
+                  Class="discovery-content-editor__languages"
+                  Values="Preferences.Languages"
+                  ValuesChanged="SetLanguagesAsync"
+                  Placeholder="@L["LanguagesAny"]"
+                  Disabled="Disabled">
+            <SelectedContent>
+                @if (Preferences.Languages.Count == 0)
+                {
+                    @L["LanguagesAny"]
+                }
+                else
+                {
+                    @foreach (var language in Preferences.Languages)
+                    {
+                        <span class="discovery-content-editor__picked">
+                            @if (LanguageFlag(language) is { } flag)
+                            {
+                                <span class="fi fi-@flag"></span>
+                            }
+                            @LanguageName(language)
+                        </span>
+                    }
+                }
+            </SelectedContent>
+            <ChildContent>
+                @foreach (var language in ShownLanguages)
+                {
+                    var name = LanguageName(language);
+                    <K7SelectItem TValue="string" Value="@language" Text="@name">
+                        @if (LanguageFlag(language) is { } flag)
+                        {
+                            <span class="fi fi-@flag"></span>
+                        }
+                        @name
+                    </K7SelectItem>
+                }
+            </ChildContent>
+        </K7Select>
+    </K7SettingRow>
+
+    <K7SettingRow Label="@L["Region"]" Hint="@L["RegionHint"]">
+        <K7Select TValue="string" Value="@(Preferences.Region ?? AnyRegion)" ValueChanged="SetRegionAsync" Disabled="Disabled">
+            <SelectedContent>
+                @if (Preferences.Region is { } picked)
+                {
+                    <span class="fi fi-@picked.ToLowerInvariant()"></span>
+                    @RegionName(picked)
+                }
+                else
+                {
+                    @L["RegionAny"]
+                }
+            </SelectedContent>
+            <ChildContent>
+                <K7SelectItem TValue="string" Value="@AnyRegion" Text="@L["RegionAny"]">@L["RegionAny"]</K7SelectItem>
+                @foreach (var region in ShownRegions)
+                {
+                    var name = RegionName(region);
+                    <K7SelectItem TValue="string" Value="@region" Text="@name">
+                        <span class="fi fi-@region.ToLowerInvariant()"></span>
+                        @name
+                    </K7SelectItem>
+                }
+            </ChildContent>
+        </K7Select>
+    </K7SettingRow>
+
+    <K7SettingRow Label="@L["HideAvailable"]" Hint="@L["HideAvailableHint"]">
+        <K7Switch AriaLabel="@L["HideAvailable"]"
+                  Value="Preferences.HideAvailable"
+                  ValueChanged="SetHideAvailableAsync"
+                  Disabled="Disabled" />
+    </K7SettingRow>
+
+    <K7SettingRow Label="@L["HideRequested"]" Hint="@L["HideRequestedHint"]">
+        <K7Switch AriaLabel="@L["HideRequested"]"
+                  Value="Preferences.HideRequested"
+                  ValueChanged="SetHideRequestedAsync"
+                  Disabled="Disabled" />
+    </K7SettingRow>
+</div>

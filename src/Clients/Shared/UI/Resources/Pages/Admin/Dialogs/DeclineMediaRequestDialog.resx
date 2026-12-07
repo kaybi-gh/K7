@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Message" xml:space="preserve"><value>Refuser la demande pour "{0}" ? Le titre pourra être redemandé plus tard.</value></data>
+  <data name="Reason" xml:space="preserve"><value>Motif (facultatif)</value></data>
+  <data name="ReasonHint" xml:space="preserve"><value>Affiché à la personne qui a fait la demande.</value></data>
+  <data name="Decline" xml:space="preserve"><value>Refuser</value></data>
+</root>

@@ -1,0 +1,22 @@
+.media-request-progress {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.media-request-progress__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+}
+
+.media-request-progress__state {
+    font-weight: var(--font-semibold);
+}
+
+.media-request-progress__eta {
+    opacity: 0.7;
+}

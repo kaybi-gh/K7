@@ -15,6 +15,7 @@ public partial class MySpacePage
     [Inject] private ILibraryService LibraryService { get; set; } = default!;
     [Inject] private IMediaSharingAccess SharingAccess { get; set; } = default!;
     [Inject] private IRetrospectiveService RetrospectiveService { get; set; } = default!;
+    [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
     [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
 
     private int _playlistCount;
@@ -23,6 +24,8 @@ public partial class MySpacePage
     private bool _hasMusicLibrary;
     private bool _canShare;
     private bool _hasRetrospective;
+    private bool _hasDiscover;
+    private bool _hasWatchlist;
 
     private string PlaylistDescription =>
         _playlistCount > 0 ? string.Format(L["PlaylistsCount"], _playlistCount) : L["PlaylistsDesc"];
@@ -48,7 +51,8 @@ public partial class MySpacePage
             LoadCollectionsCountAsync(),
             LoadHasMusicLibraryAsync(),
             LoadCanShareAsync(),
-            LoadHasRetrospectiveAsync());
+            LoadHasRetrospectiveAsync(),
+            LoadDiscoveryAsync());
 
         PersistSnapshot(userId);
     }
@@ -71,6 +75,21 @@ public partial class MySpacePage
         try
         {
             _hasRetrospective = (await RetrospectiveService.GetRetrospectiveAvailabilityAsync()).Enabled;
+        }
+        catch
+        {
+        }
+    }
+
+    // Two entries, each behind its own server switch. The watchlist entry also holds the
+    // requests of the account, so it stays while either is on.
+    private async Task LoadDiscoveryAsync()
+    {
+        try
+        {
+            var availability = await DiscoveryService.GetDiscoveryAvailabilityAsync();
+            _hasDiscover = availability.DiscoverEnabled;
+            _hasWatchlist = availability.WatchlistEnabled || availability.RequestsEnabled;
         }
         catch
         {
@@ -158,6 +177,8 @@ public partial class MySpacePage
         _hasMusicLibrary = snapshot.HasMusicLibrary;
         _canShare = snapshot.CanShare;
         _hasRetrospective = snapshot.HasRetrospective;
+        _hasDiscover = snapshot.HasDiscover;
+        _hasWatchlist = snapshot.HasWatchlist;
     }
 
     private void PersistSnapshot(string? userId)
@@ -175,7 +196,9 @@ public partial class MySpacePage
                 CanRate = _canRate,
                 HasMusicLibrary = _hasMusicLibrary,
                 CanShare = _canShare,
-                HasRetrospective = _hasRetrospective
+                HasRetrospective = _hasRetrospective,
+                HasDiscover = _hasDiscover,
+                HasWatchlist = _hasWatchlist
             }));
         }
         catch
@@ -193,5 +216,7 @@ public partial class MySpacePage
         public bool HasMusicLibrary { get; set; }
         public bool CanShare { get; set; }
         public bool HasRetrospective { get; set; }
+        public bool HasDiscover { get; set; }
+        public bool HasWatchlist { get; set; }
     }
 }

@@ -1,0 +1,19 @@
+@inject IStringLocalizer<DeclineMediaRequestDialog> L
+@inject IStringLocalizer<SharedResource> S
+
+<div class="k7-dialog-content">
+    <div class="d-flex flex-col gap-3">
+        <p>@string.Format(L["Message"], Title)</p>
+        <K7TextField TValue="string"
+                     @bind-Value="_reason"
+                     Label="@L["Reason"]"
+                     HelperText="@L["ReasonHint"]"
+                     Lines="3"
+                     MaxLength="MaxReasonLength"
+                     Immediate="true" />
+    </div>
+</div>
+<div class="k7-dialog-actions">
+    <K7Button Variant="text" OnClick="Cancel">@S["Cancel"]</K7Button>
+    <K7Button Color="error" Variant="filled" OnClick="Submit">@L["Decline"]</K7Button>
+</div>

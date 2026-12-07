@@ -1,0 +1,184 @@
+using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Common.Services;
+using K7.Server.Application.Features.Discovery.Services;
+using K7.Server.Application.Features.MediaRequests.Services;
+using K7.Server.Application.UnitTests.Features.Recommendations;
+using K7.Server.Domain.Constants;
+using K7.Server.Domain.Entities.Discovery;
+using K7.Server.Domain.Enums;
+using K7.Server.Domain.Settings;
+using K7.Server.Infrastructure.Database.Context.Data;
+using K7.Shared.Dtos.Discovery;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace K7.Server.Application.UnitTests.Features.Discovery;
+
+/// <summary>
+/// The catalog of <see cref="RecommendationTestBed"/> with the watchlist, discovery and media
+/// request services wired as in the application. The metadata provider, the signed-in user and
+/// the clock are test doubles.
+/// </summary>
+internal sealed class DiscoveryTestBed : IDisposable
+{
+    private string _role = Roles.User;
+
+    public DiscoveryTestBed()
+    {
+        Catalog = new RecommendationTestBed();
+
+        CurrentUser = Substitute.For<IUser>();
+        CurrentUser.Id.Returns(Catalog.UserId);
+        CurrentUser.IdentityId.Returns("ident");
+        CurrentUser.IsInRole(Arg.Any<string>()).Returns(call => call.Arg<string>() == _role);
+
+        Identity = Substitute.For<IIdentityService>();
+        Identity.GetRolesAsync(Arg.Any<string>()).Returns(_ => Task.FromResult<IList<string>>([_role]));
+
+        SettingsService = Substitute.For<IDiscoverySettingsService>();
+        SettingsService.GetAsync(Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(Settings));
+
+        var serverSettings = Substitute.For<IServerSettingsService>();
+        serverSettings.GetAsync(ServerSettingKeys.DefaultLanguage, Arg.Any<CancellationToken>()).Returns("fr");
+
+        Provider = Substitute.For<IExternalCatalogProvider>();
+        Provider.ProviderName.Returns("tmdb");
+
+        // A provider with nothing to list answers an empty page, never null.
+        Provider.BrowseAsync(Arg.Any<ExternalBrowseRequest>(), Arg.Any<ExternalBrowseScope>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(ExternalTitlePage.Empty);
+
+        Time = new TestTimeProvider(new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero));
+        Notifier = Substitute.For<IMediaRequestNotifier>();
+
+        var accessFilter = new MediaAccessFilter(Context);
+        ExternalCatalog = new ExternalCatalogService(
+            Provider, serverSettings, SettingsService, Catalog.Cache, Time, NullLogger<ExternalCatalogService>.Instance);
+        Access = new DiscoveryAccessService(Context, CurrentUser, Identity, accessFilter, SettingsService);
+        States = new ExternalTitleStateResolver(Context, accessFilter);
+        Quota = new MediaRequestQuotaService(Context, Time);
+        Processor = new MediaRequestProcessor(
+            Context, new ListedFulfillers(Fulfillers), ExternalCatalog, Notifier, Time, NullLogger<MediaRequestProcessor>.Instance);
+        Progress = new MediaRequestProgressReader(new ListedFulfillers(Fulfillers), Catalog.Cache, NullLogger<MediaRequestProgressReader>.Instance);
+        Availability = new MediaRequestAvailabilityService(Context, Processor, Time);
+    }
+
+    public RecommendationTestBed Catalog { get; }
+    public ApplicationDbContext Context => Catalog.Context;
+    public Guid UserId => Catalog.UserId;
+
+    /// <summary>Requests are on here, unlike the server default, so most tests need no setup.</summary>
+    public DiscoverySettingsDto Settings { get; set; } = new() { RequestsEnabled = true };
+
+    public IUser CurrentUser { get; }
+    public IIdentityService Identity { get; }
+    public IDiscoverySettingsService SettingsService { get; }
+    public IExternalCatalogProvider Provider { get; }
+    public IMediaRequestNotifier Notifier { get; }
+    public TestTimeProvider Time { get; }
+
+    /// <summary>The services a test declares, in place of the ones read from the settings.</summary>
+    public List<IMediaRequestFulfiller> Fulfillers { get; } = [];
+
+    public ExternalCatalogService ExternalCatalog { get; }
+    public DiscoveryAccessService Access { get; }
+    public ExternalTitleStateResolver States { get; }
+    public MediaRequestQuotaService Quota { get; }
+    public MediaRequestProcessor Processor { get; }
+    public MediaRequestProgressReader Progress { get; }
+    public MediaRequestAvailabilityService Availability { get; }
+
+    public void SetRole(string role) => _role = role;
+
+    /// <summary>Signs another account in. It must exist in the catalog.</summary>
+    public void SignInAs(Guid userId, string role = Roles.User)
+    {
+        CurrentUser.Id.Returns(userId);
+        _role = role;
+    }
+
+    /// <summary>Makes the provider know a title, with its certification when given.</summary>
+    public ExternalTitle AddTitle(
+        MediaType mediaType, string externalId, string title, string? contentRating = null, bool adult = false, string? tvdbId = null)
+    {
+        var summary = new ExternalTitle(mediaType, externalId, title, 2024, $"https://img/{externalId}.jpg", null, null, 7.5, adult);
+        Provider.GetDetailsAsync(mediaType, externalId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new ExternalTitleDetails(summary, ["Drama"], contentRating, 100, null, tvdbId, null));
+        return summary;
+    }
+
+    /// <summary>Adds a playable movie the provider knows under <paramref name="externalId"/>.</summary>
+    public Guid AddCatalogMovie(string title, string externalId)
+    {
+        var mediaId = Catalog.AddMovie(title);
+        Catalog.AddExternalId(mediaId, "tmdb", externalId);
+        return mediaId;
+    }
+
+    public MediaRequest AddRequest(
+        MediaType mediaType,
+        string externalId,
+        MediaRequestStatus status = MediaRequestStatus.Pending,
+        Guid? userId = null,
+        DateTimeOffset? requestedAt = null)
+    {
+        var request = new MediaRequest
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId ?? UserId,
+            MediaType = mediaType,
+            ProviderName = "tmdb",
+            ExternalId = externalId,
+            Title = $"Title {externalId}",
+            Status = status,
+            RequestedAt = requestedAt ?? Time.GetUtcNow()
+        };
+        Context.MediaRequests.Add(request);
+        return request;
+    }
+
+    public WatchlistItem AddWatchlistItem(MediaType mediaType, string externalId, Guid? userId = null)
+    {
+        var item = new WatchlistItem
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId ?? UserId,
+            MediaType = mediaType,
+            ProviderName = "tmdb",
+            ExternalId = externalId,
+            Title = $"Title {externalId}",
+            AddedAt = Time.GetUtcNow()
+        };
+        Context.WatchlistItems.Add(item);
+        return item;
+    }
+
+    public Task SaveAsync() => Context.SaveChangesAsync();
+
+    public void Dispose() => Catalog.Dispose();
+
+    private sealed class ListedFulfillers(List<IMediaRequestFulfiller> fulfillers) : IMediaRequestFulfillerSource
+    {
+        public async Task<IMediaRequestFulfiller?> FindForAsync(MediaType mediaType, CancellationToken cancellationToken = default)
+        {
+            foreach (var fulfiller in fulfillers)
+            {
+                if (fulfiller.Supports(mediaType) && await fulfiller.IsConfiguredAsync(cancellationToken))
+                    return fulfiller;
+            }
+
+            return null;
+        }
+
+        public Task<IMediaRequestFulfiller?> FindByNameAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.FromResult(fulfillers.FirstOrDefault(fulfiller => fulfiller.Name == name));
+    }
+}
+
+internal sealed class TestTimeProvider(DateTimeOffset now) : TimeProvider
+{
+    private DateTimeOffset _now = now;
+
+    public override DateTimeOffset GetUtcNow() => _now;
+
+    public void Advance(TimeSpan by) => _now += by;
+}

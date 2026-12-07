@@ -1,0 +1,4 @@
+@namespace K7.Clients.Shared.UI.Components.Discovery
+@inject IStringLocalizer<MediaRequestStatusChip> L
+
+<K7Chip Size="sm" Variant="filled" Color="@ChipColor" Icon="@ChipIcon" Class="media-request-status-chip">@L[$"Status{Status}"]</K7Chip>

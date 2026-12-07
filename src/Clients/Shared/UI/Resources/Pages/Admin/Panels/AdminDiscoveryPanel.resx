@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Découverte</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Mes envies, page Découverte et demandes de titres absents du serveur.</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>Impossible de charger les réglages</value></data>
+  <data name="Retry" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="FeaturesTitle" xml:space="preserve"><value>Fonctionnalités</value></data>
+  <data name="WatchlistEnabled" xml:space="preserve"><value>Mes envies</value></data>
+  <data name="WatchlistEnabledHint" xml:space="preserve"><value>Les utilisateurs gardent de côté des titres absents du serveur.</value></data>
+  <data name="DiscoverEnabled" xml:space="preserve"><value>Page Découverte</value></data>
+  <data name="DiscoverEnabledHint" xml:space="preserve"><value>Propose des titres d'après l'historique et les goûts de chacun.</value></data>
+  <data name="RequestsEnabled" xml:space="preserve"><value>Demandes</value></data>
+  <data name="RequestsEnabledHint" xml:space="preserve"><value>Les utilisateurs demandent l'ajout d'un film ou d'une série.</value></data>
+  <data name="AutoApproveRequests" xml:space="preserve"><value>Approuver automatiquement</value></data>
+  <data name="AutoApproveRequestsHint" xml:space="preserve"><value>Désactivé, chaque demande attend la décision d'un administrateur.</value></data>
+  <data name="QuotasTitle" xml:space="preserve"><value>Quotas</value></data>
+  <data name="QuotasHint" xml:space="preserve"><value>Nombre de demandes qu'un utilisateur peut faire sur une période. Une limite à 0 signifie illimité.</value></data>
+  <data name="MovieQuotaLimit" xml:space="preserve"><value>Films par période</value></data>
+  <data name="MovieQuotaDays" xml:space="preserve"><value>Période pour les films (jours)</value></data>
+  <data name="SerieQuotaLimit" xml:space="preserve"><value>Séries par période</value></data>
+  <data name="SerieQuotaDays" xml:space="preserve"><value>Période pour les séries (jours)</value></data>
+  <data name="QuotaLimitHint" xml:space="preserve"><value>0 = illimité</value></data>
+  <data name="QuotaDaysHint" xml:space="preserve"><value>Durée de la période, en jours.</value></data>
+  <data name="SaveSuccess" xml:space="preserve"><value>Réglages enregistrés</value></data>
+  <data name="FeaturesDescription" xml:space="preserve"><value>Mes envies, page Découverte, demandes et approbation.</value></data>
+  <data name="QuotasDescription" xml:space="preserve"><value>Nombre de demandes par utilisateur et par période.</value></data>
+  <data name="CatalogCache" xml:space="preserve"><value>Durée du cache</value></data>
+  <data name="CatalogCacheHint" xml:space="preserve"><value>Durée pendant laquelle les listes lues chez le fournisseur (suggestions, Parcourir) sont gardées. Plus courte : plus à jour, mais plus d'appels.</value></data>
+  <data name="CatalogCacheHour" xml:space="preserve"><value>1 heure</value></data>
+  <data name="CatalogCacheHours" xml:space="preserve"><value>{0} heures</value></data>
+  <data name="CatalogCacheDay" xml:space="preserve"><value>1 jour</value></data>
+  <data name="CatalogCacheDays" xml:space="preserve"><value>{0} jours</value></data>
+  <data name="MoviesTitle" xml:space="preserve"><value>Films</value></data>
+  <data name="MoviesDescription" xml:space="preserve"><value>Service qui reçoit les demandes de films approuvées.</value></data>
+  <data name="SeriesTitle" xml:space="preserve"><value>Séries</value></data>
+  <data name="SeriesDescription" xml:space="preserve"><value>Service qui reçoit les demandes de séries approuvées.</value></data>
+</root>

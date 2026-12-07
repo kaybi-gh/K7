@@ -97,6 +97,10 @@ public partial class AdminStatsPanel
     };
 
     private bool IsMusicOnly => _selectedMediaType == "MusicTrack";
+
+    // The requests and watchlist figures follow the same custom period as the rest of the page.
+    private DateTime? DiscoveryFrom => _selectedPeriod == "custom" ? _fromDate.ToDateTime(TimeOnly.MinValue) : null;
+    private DateTime? DiscoveryTo => _selectedPeriod == "custom" ? _toDate.ToDateTime(TimeOnly.MaxValue) : null;
     private bool ShowMusicRankings => _selectedMediaType is "" or "MusicTrack";
     private bool ShowShowRankings => _selectedMediaType is "" or "SerieEpisode";
 

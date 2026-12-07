@@ -1,0 +1,35 @@
+@page "/admin/interface/discover"
+@layout AdminLayout
+@using K7.Clients.Shared.UI.Components.Discovery
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<DiscoveryRowsEditor> L
+@inject IStringLocalizer<SharedResource> S
+
+<PageTitle>@L["PageTitle"]</PageTitle>
+
+<div class="settings-form-page settings-form-page--section-actions">
+    <div class="settings-form-page__body">
+        <InterfaceSettingsSplit Section="@InterfaceSettingsSections.Discover" Admin="true">
+            @if (_isLoading)
+            {
+                <K7ProgressBar Indeterminate="true" />
+            }
+            else
+            {
+                <p class="settings-field-hint">@L["DescriptionAdmin"]</p>
+                <DiscoveryRowsEditor Rows="_preferences.Rows" Disabled="_saving" OnChanged="StateHasChanged" />
+                <DiscoveryContentEditor Preferences="_preferences" Disabled="_saving" OnChanged="StateHasChanged" />
+            }
+        </InterfaceSettingsSplit>
+    </div>
+
+    @if (!_isLoading)
+    {
+        <K7SettingsActionBar IsDirty="IsDirty"
+                             IsSaving="_saving"
+                             ResetDisabled="@(!IsDirty && DiscoveryPreferencesRules.IsBuiltIn(_preferences))"
+                             OnSave="SaveAsync"
+                             OnCancel="CancelChanges"
+                             OnResetToDefaults="ResetAsync" />
+    }
+</div>

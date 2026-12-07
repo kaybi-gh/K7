@@ -1,0 +1,109 @@
+using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Common.Mappings;
+using K7.Server.Application.Common.Security;
+using K7.Server.Application.Features.Discovery.Services;
+using K7.Server.Domain.Constants;
+using K7.Shared.Dtos.Discovery;
+
+namespace K7.Server.Application.Features.MediaRequests.Queries.GetAdminMediaRequests;
+
+/// <summary>
+/// One place for an administrator to see what users want: their requests, and the titles kept
+/// in watchlists that the server does not have, with how many users keep each.
+/// </summary>
+[Authorize(Roles = Roles.Administrator)]
+public record GetAdminMediaRequestsQuery : IRequest<AdminMediaRequestsDto>;
+
+public class GetAdminMediaRequestsQueryHandler(
+    IApplicationDbContext context,
+    IUser currentUser,
+    ExternalTitleStateResolver stateResolver)
+    : IRequestHandler<GetAdminMediaRequestsQuery, AdminMediaRequestsDto>
+{
+    private const int MaxRequests = 500;
+    private const int MaxDemandScan = 300;
+    private const int MaxDemand = 100;
+
+    public async Task<AdminMediaRequestsDto> Handle(GetAdminMediaRequestsQuery request, CancellationToken cancellationToken)
+    {
+        if (currentUser.Id is not { } userId)
+            return new AdminMediaRequestsDto();
+
+        var requests = await context.MediaRequests
+            .AsNoTracking()
+            .Include(r => r.User)
+            .OrderByDescending(r => r.RequestedAt)
+            .Take(MaxRequests)
+            .ToListAsync(cancellationToken);
+
+        var demandRows = await context.WatchlistItems
+            .AsNoTracking()
+            .GroupBy(i => new { i.ProviderName, i.MediaType, i.ExternalId })
+            .Select(g => new
+            {
+                g.Key.ProviderName,
+                g.Key.MediaType,
+                g.Key.ExternalId,
+                UserCount = g.Count(),
+                Title = g.Min(i => i.Title),
+                ReleaseYear = g.Max(i => i.ReleaseYear),
+                PosterUrl = g.Max(i => i.PosterUrl)
+            })
+            .OrderByDescending(g => g.UserCount)
+            .Take(MaxDemandScan)
+            .ToListAsync(cancellationToken);
+
+        var requestDtos = new List<MediaRequestDto>(requests.Count);
+        var demand = new List<WatchlistDemandDto>();
+        var providerNames = requests.Select(r => r.ProviderName)
+            .Concat(demandRows.Select(d => d.ProviderName))
+            .Distinct()
+            .ToList();
+
+        foreach (var providerName in providerNames)
+        {
+            var providerRequests = requests.Where(r => r.ProviderName == providerName).ToList();
+            var providerDemand = demandRows.Where(d => d.ProviderName == providerName).ToList();
+            var keys = providerRequests.Select(r => new ExternalTitleKey(r.MediaType, r.ExternalId))
+                .Concat(providerDemand.Select(d => new ExternalTitleKey(d.MediaType, d.ExternalId)))
+                .Distinct()
+                .ToList();
+            var states = await stateResolver.ResolveAsync(providerName, keys, userId, sharedProfileId: null, cancellationToken);
+
+            foreach (var mediaRequest in providerRequests)
+            {
+                var key = new ExternalTitleKey(mediaRequest.MediaType, mediaRequest.ExternalId);
+                requestDtos.Add(mediaRequest.ToDto(
+                    mediaRequest.User.DisplayName, states.GetAccessibleMediaId(key), states.IsInCatalog(key)));
+            }
+
+            foreach (var row in providerDemand)
+            {
+                var key = new ExternalTitleKey(row.MediaType, row.ExternalId);
+                if (states.IsInCatalog(key))
+                    continue;
+
+                demand.Add(new WatchlistDemandDto
+                {
+                    MediaType = row.MediaType,
+                    ExternalId = row.ExternalId,
+                    Title = row.Title ?? string.Empty,
+                    ReleaseYear = row.ReleaseYear,
+                    PosterUrl = row.PosterUrl,
+                    UserCount = row.UserCount,
+                    RequestStatus = states.GetRequestStatus(key)
+                });
+            }
+        }
+
+        return new AdminMediaRequestsDto
+        {
+            Requests = requestDtos.OrderByDescending(r => r.Created).ToList(),
+            Demand = demand
+                .OrderByDescending(d => d.UserCount)
+                .ThenBy(d => d.Title, StringComparer.OrdinalIgnoreCase)
+                .Take(MaxDemand)
+                .ToList()
+        };
+    }
+}

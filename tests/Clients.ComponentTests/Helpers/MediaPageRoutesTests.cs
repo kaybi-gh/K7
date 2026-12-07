@@ -12,6 +12,8 @@ public class MediaPageRoutesTests
     [TestCase("series/42/seasons/1", MediaPageKind.Season)]
     [TestCase("series/42/seasons/1/episodes/3", MediaPageKind.Episode)]
     [TestCase("persons/42", MediaPageKind.Person)]
+    [TestCase("discover/movies/603", MediaPageKind.Movie)]
+    [TestCase("discover/Series/95396", MediaPageKind.Series)]
     public void KindOf_ShouldTellTheKindOfAMediaPage(string path, MediaPageKind expected)
     {
         MediaPageRoutes.KindOf(path).Should().Be(expected);
@@ -22,6 +24,10 @@ public class MediaPageRoutesTests
     [TestCase("series/42/seasons")]
     [TestCase("settings/interface/media-pages")]
     [TestCase("movies/42/extra")]
+    [TestCase("discover")]
+    [TestCase("discover/album/1")]
+    [TestCase("discover/movie/603")]
+    [TestCase("discover/movies/603/extra")]
     public void KindOf_ShouldBeNull_ForAnyOtherPage(string path)
     {
         MediaPageRoutes.KindOf(path).Should().BeNull();

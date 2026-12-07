@@ -145,6 +145,7 @@ public static class DependencyInjection
         services.AddSingleton<INowPlayingNotifier, NowPlayingNotifier>();
         services.AddSingleton<IMusicSessionNotifier, MusicSessionNotifier>();
         services.AddSingleton<IUserRatingNotifier, UserRatingNotifier>();
+        services.AddSingleton<IMediaRequestNotifier, MediaRequestNotifier>();
         services.AddSingleton<IUserVideoPlayerSettingsNotifier, UserVideoPlayerSettingsNotifier>();
         services.AddSingleton<IUserCustomNavNotifier, UserCustomNavNotifier>();
         services.AddSingleton<IUserAppearanceNotifier, UserAppearanceNotifier>();

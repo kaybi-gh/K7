@@ -1,0 +1,492 @@
+using System.Globalization;
+using K7.Server.Application.Common.Interfaces;
+using K7.Server.Domain.Entities.Metadatas;
+using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Discovery;
+using TMDbLib.Client;
+using TMDbLib.Objects.Discover;
+using TMDbLib.Objects.General;
+using TMDbLib.Objects.Movies;
+using TMDbLib.Objects.Search;
+using TMDbLib.Objects.Trending;
+using TMDbLib.Objects.TvShows;
+using MediaType = K7.Server.Domain.Enums.MediaType;
+
+namespace K7.Server.Infrastructure.MediaProcessing.MetadataProvider;
+
+/// <summary>
+/// Reads movies and shows at TMDb for the features that show titles the server does not have.
+/// Lists come with a poster and a summary, so a carousel needs one call. The certification is
+/// only on the details of a title.
+/// </summary>
+internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternalCatalogProvider
+{
+    private const string PosterSize = "w342";
+    private const string BackdropSize = "w1280";
+    private const int PersonTitleLimit = 40;
+    private const string FallbackVideoLanguage = "en";
+
+    // A title a handful of people rated can have a perfect average: it is left out of the
+    // order by rating.
+    private const int RatingSortMinVotes = 200;
+
+    public string ProviderName => "tmdb";
+
+    public async Task<ExternalTitleDetails?> GetDetailsAsync(
+        MediaType mediaType, string externalId, string language, CancellationToken cancellationToken = default)
+    {
+        if (!int.TryParse(externalId, NumberStyles.None, CultureInfo.InvariantCulture, out var tmdbId))
+            return null;
+
+        await TmdbClientConfiguration.EnsureConfiguredAsync(client, cancellationToken);
+
+        if (mediaType == MediaType.Serie)
+        {
+            var show = await client.GetTvShowAsync(
+                tmdbId,
+                language: language,
+                extraMethods: TvShowMethods.ContentRatings | TvShowMethods.ExternalIds | TvShowMethods.Videos,
+                cancellationToken: cancellationToken);
+            if (show is null)
+                return null;
+
+            var showTitle = new ExternalTitle(
+                MediaType.Serie,
+                externalId,
+                FirstNonEmpty(show.Name, show.OriginalName) ?? externalId,
+                show.FirstAirDate?.Year,
+                ImageUrl(PosterSize, show.PosterPath),
+                ImageUrl(BackdropSize, show.BackdropPath),
+                NullIfEmpty(show.Overview),
+                show.VoteCount > 0 ? show.VoteAverage : null,
+                show.Adult,
+                NullIfEmpty(show.OriginalLanguage));
+
+            return new ExternalTitleDetails(
+                showTitle,
+                GenreNames(show.Genres),
+                ShowCertification(show.ContentRatings, language),
+                show.EpisodeRunTime?.FirstOrDefault() is > 0 and var runtime ? runtime : null,
+                NullIfEmpty(show.Tagline),
+                TmdbLibCompat.FormatTvdbId(show.ExternalIds?.TvdbId),
+                NullIfEmpty(show.ExternalIds?.ImdbId),
+                await ShowTrailersAsync(tmdbId, show.Videos?.Results, cancellationToken));
+        }
+
+        var movie = await client.GetMovieAsync(
+            tmdbId,
+            language,
+            extraMethods: MovieMethods.ReleaseDates | MovieMethods.ExternalIds | MovieMethods.Videos,
+            cancellationToken: cancellationToken);
+        if (movie is null)
+            return null;
+
+        var movieTitle = new ExternalTitle(
+            MediaType.Movie,
+            externalId,
+            FirstNonEmpty(movie.Title, movie.OriginalTitle) ?? externalId,
+            movie.ReleaseDate?.Year,
+            ImageUrl(PosterSize, movie.PosterPath),
+            ImageUrl(BackdropSize, movie.BackdropPath),
+            NullIfEmpty(movie.Overview),
+            movie.VoteCount > 0 ? movie.VoteAverage : null,
+            movie.Adult,
+            NullIfEmpty(movie.OriginalLanguage));
+
+        return new ExternalTitleDetails(
+            movieTitle,
+            GenreNames(movie.Genres),
+            MovieCertification(movie.ReleaseDates, language),
+            movie.Runtime is > 0 ? movie.Runtime : null,
+            NullIfEmpty(movie.Tagline),
+            TvdbId: null,
+            NullIfEmpty(movie.ImdbId),
+            await MovieTrailersAsync(tmdbId, movie.Videos?.Results, cancellationToken));
+    }
+
+    // Videos come in the language of the request. Many titles only have trailers in English:
+    // they are read again in English when the first answer has none.
+    private async Task<IReadOnlyList<TrailerInfo>> MovieTrailersAsync(
+        int tmdbId, IEnumerable<Video>? videos, CancellationToken cancellationToken)
+    {
+        var trailers = TmdbLibCompat.MapYoutubeTrailers(videos);
+        if (trailers.Count > 0)
+            return trailers;
+
+        var fallback = await client.GetMovieVideosAsync(tmdbId, FallbackVideoLanguage, cancellationToken);
+        return TmdbLibCompat.MapYoutubeTrailers(fallback?.Results);
+    }
+
+    private async Task<IReadOnlyList<TrailerInfo>> ShowTrailersAsync(
+        int tmdbId, IEnumerable<Video>? videos, CancellationToken cancellationToken)
+    {
+        var trailers = TmdbLibCompat.MapYoutubeTrailers(videos);
+        if (trailers.Count > 0)
+            return trailers;
+
+        var fallback = await client.GetTvShowVideosAsync(tmdbId, FallbackVideoLanguage, cancellationToken);
+        return TmdbLibCompat.MapYoutubeTrailers(fallback?.Results);
+    }
+
+    public async Task<IReadOnlyList<ExternalTitle>> GetRecommendationsAsync(
+        MediaType mediaType, string externalId, string language, CancellationToken cancellationToken = default)
+    {
+        if (!int.TryParse(externalId, NumberStyles.None, CultureInfo.InvariantCulture, out var tmdbId))
+            return [];
+
+        await TmdbClientConfiguration.EnsureConfiguredAsync(client, cancellationToken);
+
+        if (mediaType == MediaType.Serie)
+        {
+            var shows = await client.GetTvShowRecommendationsAsync(tmdbId, language, cancellationToken: cancellationToken);
+            return (shows?.Results ?? []).Select(Map).ToList();
+        }
+
+        var movies = await client.GetMovieRecommendationsAsync(tmdbId, language, cancellationToken: cancellationToken);
+        return (movies?.Results ?? []).Select(Map).ToList();
+    }
+
+    public async Task<IReadOnlyList<ExternalTitle>> GetTrendingAsync(string language, CancellationToken cancellationToken = default)
+    {
+        await TmdbClientConfiguration.EnsureConfiguredAsync(client, cancellationToken);
+
+        var movies = await client.GetTrendingMoviesAsync(TimeWindow.Week, language: language, cancellationToken: cancellationToken);
+        var shows = await client.GetTrendingTvAsync(TimeWindow.Week, language: language, cancellationToken: cancellationToken);
+
+        // Movies and shows are two separate rankings: alternate them so neither comes last.
+        return Interleave(
+            (movies?.Results ?? []).Select(Map).ToList(),
+            (shows?.Results ?? []).Select(Map).ToList());
+    }
+
+    public async Task<IReadOnlyList<ExternalTitle>> SearchAsync(string query, string language, CancellationToken cancellationToken = default)
+    {
+        await TmdbClientConfiguration.EnsureConfiguredAsync(client, cancellationToken);
+
+        var movies = await client.SearchMovieAsync(query, language, cancellationToken: cancellationToken);
+        var shows = await client.SearchTvShowAsync(query, language, cancellationToken: cancellationToken);
+
+        return (movies?.Results ?? []).Select(m => (Title: Map(m), m.Popularity))
+            .Concat((shows?.Results ?? []).Select(s => (Title: Map(s), s.Popularity)))
+            .OrderByDescending(x => x.Popularity)
+            .Select(x => x.Title)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<ExternalTitle>> GetPersonTitlesAsync(
+        string personExternalId, string language, CancellationToken cancellationToken = default)
+    {
+        if (!int.TryParse(personExternalId, NumberStyles.None, CultureInfo.InvariantCulture, out var personId))
+            return [];
+
+        await TmdbClientConfiguration.EnsureConfiguredAsync(client, cancellationToken);
+
+        var movieCredits = await client.GetPersonMovieCreditsAsync(personId, language, cancellationToken);
+        var showCredits = await client.GetPersonTvCreditsAsync(personId, language, cancellationToken);
+
+        var titles = new List<(ExternalTitle Title, double Popularity)>();
+        foreach (var role in movieCredits?.Cast ?? [])
+        {
+            titles.Add((new ExternalTitle(
+                MediaType.Movie,
+                role.Id.ToString(CultureInfo.InvariantCulture),
+                FirstNonEmpty(role.Title, role.OriginalTitle) ?? string.Empty,
+                role.ReleaseDate?.Year,
+                ImageUrl(PosterSize, role.PosterPath),
+                ImageUrl(BackdropSize, role.BackdropPath),
+                NullIfEmpty(role.Overview),
+                role.VoteCount > 0 ? role.VoteAverage : null,
+                role.Adult), role.Popularity));
+        }
+
+        foreach (var job in movieCredits?.Crew ?? [])
+        {
+            if (!string.Equals(job.Job, "Director", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            titles.Add((new ExternalTitle(
+                MediaType.Movie,
+                job.Id.ToString(CultureInfo.InvariantCulture),
+                FirstNonEmpty(job.Title, job.OriginalTitle) ?? string.Empty,
+                job.ReleaseDate?.Year,
+                ImageUrl(PosterSize, job.PosterPath),
+                BackdropUrl: null,
+                Overview: null,
+                Rating: null,
+                job.Adult), job.Popularity));
+        }
+
+        foreach (var role in showCredits?.Cast ?? [])
+        {
+            titles.Add((new ExternalTitle(
+                MediaType.Serie,
+                role.Id.ToString(CultureInfo.InvariantCulture),
+                FirstNonEmpty(role.Name, role.OriginalName) ?? string.Empty,
+                role.FirstAirDate?.Year,
+                ImageUrl(PosterSize, role.PosterPath),
+                BackdropUrl: null,
+                Overview: null,
+                Rating: null), role.Popularity));
+        }
+
+        // A person can have several roles on one title.
+        return titles
+            .Where(t => t.Title.Title.Length > 0)
+            .OrderByDescending(t => t.Popularity)
+            .Select(t => t.Title)
+            .DistinctBy(t => (t.MediaType, t.ExternalId))
+            .Take(PersonTitleLimit)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<ExternalTitle>> GetGenreTitlesAsync(
+        string genreName, string language, CancellationToken cancellationToken = default)
+    {
+        await TmdbClientConfiguration.EnsureConfiguredAsync(client, cancellationToken);
+
+        var movies = new List<ExternalTitle>();
+        var movieGenreId = await FindGenreIdAsync(genreName, language, movie: true, cancellationToken);
+        if (movieGenreId is { } movieGenre)
+        {
+            var page = await client.DiscoverMoviesAsync()
+                .IncludeWithAllOfGenre([movieGenre])
+                .Query(language, cancellationToken: cancellationToken);
+            movies.AddRange((page?.Results ?? []).Select(Map));
+        }
+
+        var shows = new List<ExternalTitle>();
+        var showGenreId = await FindGenreIdAsync(genreName, language, movie: false, cancellationToken);
+        if (showGenreId is { } showGenre)
+        {
+            var page = await client.DiscoverTvShowsAsync()
+                .WhereGenresInclude([showGenre])
+                .Query(language, cancellationToken: cancellationToken);
+            shows.AddRange((page?.Results ?? []).Select(Map));
+        }
+
+        return Interleave(movies, shows);
+    }
+
+    public async Task<ExternalTitlePage> BrowseAsync(
+        ExternalBrowseRequest request, ExternalBrowseScope scope, string language, CancellationToken cancellationToken = default)
+    {
+        await TmdbClientConfiguration.EnsureConfiguredAsync(client, cancellationToken);
+
+        int? genreId = null;
+        if (!string.IsNullOrWhiteSpace(request.GenreId))
+        {
+            // A genre that is not one of the provider matches nothing, rather than everything.
+            if (!int.TryParse(request.GenreId, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed))
+                return ExternalTitlePage.Empty;
+
+            genreId = parsed;
+        }
+
+        var day = scope.Today.ToDateTime(TimeOnly.MinValue);
+
+        // The provider reads several languages as "one of them" when a bar separates them.
+        var languages = scope.OriginalLanguages.Count > 0 ? string.Join('|', scope.OriginalLanguages) : null;
+
+        if (request.MediaType == MediaType.Serie)
+        {
+            var shows = client.DiscoverTvShowsAsync().OrderBy(ShowSort(request));
+            if (genreId is { } showGenre)
+                shows = shows.WhereGenresInclude([showGenre]);
+            if (request.Year is { } showYear)
+                shows = shows.WhereFirstAirDateIsInYear(showYear);
+            if (request.Period == ExternalBrowsePeriod.Upcoming)
+                shows = shows.WhereFirstAirDateIsAfter(day);
+            else if (request.Period == ExternalBrowsePeriod.Released)
+                shows = shows.WhereFirstAirDateIsBefore(day);
+            if (request.Sort == ExternalBrowseSort.Rating)
+                shows = shows.WhereVoteCountIsAtLeast(RatingSortMinVotes);
+            if (languages is not null)
+                shows = shows.WhereOriginalLanguageIs(languages);
+
+            var showPage = await shows.Query(language, request.Page, cancellationToken);
+            return new ExternalTitlePage(
+                (showPage?.Results ?? []).Select(Map).ToList(),
+                showPage is not null && showPage.Page < showPage.TotalPages);
+        }
+
+        var movies = client.DiscoverMoviesAsync().OrderBy(MovieSort(request));
+        if (genreId is { } movieGenre)
+            movies = movies.IncludeWithAllOfGenre([movieGenre]);
+        if (request.Year is { } movieYear)
+            movies = movies.WherePrimaryReleaseIsInYear(movieYear);
+        if (request.Period != ExternalBrowsePeriod.Any && scope.Region is { } region)
+        {
+            // With a country, the date that counts is the release there, not the first one anywhere.
+            movies = movies.WhereReleaseDateIsInRegion(region);
+            movies = request.Period == ExternalBrowsePeriod.Upcoming
+                ? movies.WhereReleaseDateIsAfter(day)
+                : movies.WhereReleaseDateIsBefore(day);
+        }
+        else if (request.Period == ExternalBrowsePeriod.Upcoming)
+        {
+            movies = movies.WherePrimaryReleaseDateIsAfter(day);
+        }
+        else if (request.Period == ExternalBrowsePeriod.Released)
+        {
+            movies = movies.WherePrimaryReleaseDateIsBefore(day);
+        }
+
+        if (request.Sort == ExternalBrowseSort.Rating)
+            movies = movies.WhereVoteCountIsAtLeast(RatingSortMinVotes);
+        if (languages is not null)
+            movies = movies.WhereOriginalLanguageIs(languages);
+
+        var moviePage = await movies.Query(language, request.Page, cancellationToken);
+        return new ExternalTitlePage(
+            (moviePage?.Results ?? []).Select(Map).ToList(),
+            moviePage is not null && moviePage.Page < moviePage.TotalPages);
+    }
+
+    public async Task<IReadOnlyList<ExternalGenre>> GetGenresAsync(
+        MediaType mediaType, string language, CancellationToken cancellationToken = default)
+    {
+        await TmdbClientConfiguration.EnsureConfiguredAsync(client, cancellationToken);
+
+        var genres = mediaType == MediaType.Serie
+            ? await client.GetTvGenresAsync(language, cancellationToken)
+            : await client.GetMovieGenresAsync(language, cancellationToken);
+
+        return (genres ?? [])
+            .Where(g => !string.IsNullOrWhiteSpace(g.Name))
+            .Select(g => new ExternalGenre(g.Id.ToString(CultureInfo.InvariantCulture), g.Name!))
+            .ToList();
+    }
+
+    private static DiscoverMovieSortBy MovieSort(ExternalBrowseRequest request) => (request.Sort, request.Descending) switch
+    {
+        (ExternalBrowseSort.Rating, true) => DiscoverMovieSortBy.VoteAverageDesc,
+        (ExternalBrowseSort.Rating, false) => DiscoverMovieSortBy.VoteAverage,
+        (ExternalBrowseSort.ReleaseDate, true) => DiscoverMovieSortBy.PrimaryReleaseDateDesc,
+        (ExternalBrowseSort.ReleaseDate, false) => DiscoverMovieSortBy.PrimaryReleaseDate,
+        (_, false) => DiscoverMovieSortBy.Popularity,
+        _ => DiscoverMovieSortBy.PopularityDesc
+    };
+
+    private static DiscoverTvShowSortBy ShowSort(ExternalBrowseRequest request) => (request.Sort, request.Descending) switch
+    {
+        (ExternalBrowseSort.Rating, true) => DiscoverTvShowSortBy.VoteAverageDesc,
+        (ExternalBrowseSort.Rating, false) => DiscoverTvShowSortBy.VoteAverage,
+        (ExternalBrowseSort.ReleaseDate, true) => DiscoverTvShowSortBy.FirstAirDateDesc,
+        (ExternalBrowseSort.ReleaseDate, false) => DiscoverTvShowSortBy.FirstAirDate,
+        (_, false) => DiscoverTvShowSortBy.Popularity,
+        _ => DiscoverTvShowSortBy.PopularityDesc
+    };
+
+    // The catalog stores a genre under the name the provider gave in the language of the
+    // library: it is looked up in the requested language first, then in English.
+    private async Task<int?> FindGenreIdAsync(string genreName, string language, bool movie, CancellationToken cancellationToken)
+    {
+        foreach (var candidate in new[] { language, "en" }.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var genres = movie
+                ? await client.GetMovieGenresAsync(candidate, cancellationToken)
+                : await client.GetTvGenresAsync(candidate, cancellationToken);
+
+            var match = genres?.FirstOrDefault(g => string.Equals(g.Name, genreName, StringComparison.OrdinalIgnoreCase));
+            if (match is not null)
+                return match.Id;
+        }
+
+        return null;
+    }
+
+    private ExternalTitle Map(SearchMovie movie) =>
+        new(
+            MediaType.Movie,
+            movie.Id.ToString(CultureInfo.InvariantCulture),
+            FirstNonEmpty(movie.Title, movie.OriginalTitle) ?? string.Empty,
+            movie.ReleaseDate?.Year,
+            ImageUrl(PosterSize, movie.PosterPath),
+            ImageUrl(BackdropSize, movie.BackdropPath),
+            NullIfEmpty(movie.Overview),
+            movie.VoteCount > 0 ? movie.VoteAverage : null,
+            movie.Adult,
+            NullIfEmpty(movie.OriginalLanguage));
+
+    private ExternalTitle Map(SearchTv show) =>
+        new(
+            MediaType.Serie,
+            show.Id.ToString(CultureInfo.InvariantCulture),
+            FirstNonEmpty(show.Name, show.OriginalName) ?? string.Empty,
+            show.FirstAirDate?.Year,
+            ImageUrl(PosterSize, show.PosterPath),
+            ImageUrl(BackdropSize, show.BackdropPath),
+            NullIfEmpty(show.Overview),
+            show.VoteCount > 0 ? show.VoteAverage : null,
+            OriginalLanguage: NullIfEmpty(show.OriginalLanguage));
+
+    private string? ImageUrl(string size, string? path) =>
+        string.IsNullOrEmpty(path) ? null : client.GetImageUrl(size, path, true)?.ToString();
+
+    private static List<ExternalTitle> Interleave(List<ExternalTitle> first, List<ExternalTitle> second)
+    {
+        var result = new List<ExternalTitle>(first.Count + second.Count);
+        for (var i = 0; i < Math.Max(first.Count, second.Count); i++)
+        {
+            if (i < first.Count)
+                result.Add(first[i]);
+            if (i < second.Count)
+                result.Add(second[i]);
+        }
+
+        return result;
+    }
+
+    private static List<string> GenreNames(IEnumerable<Genre>? genres) =>
+        [.. TmdbLibCompat.NonEmptyNames(genres?.Select(g => g.Name))];
+
+    private static string? MovieCertification(ResultContainer<ReleaseDatesContainer>? releaseDates, string language)
+    {
+        if (releaseDates?.Results is null)
+            return null;
+
+        foreach (var iso in Countries(language))
+        {
+            var certification = releaseDates.Results
+                .FirstOrDefault(r => string.Equals(r.Iso_3166_1, iso, StringComparison.OrdinalIgnoreCase))
+                ?.ReleaseDates?
+                .Select(r => r.Certification)
+                .FirstOrDefault(c => !string.IsNullOrWhiteSpace(c));
+            if (certification is not null)
+                return certification;
+        }
+
+        return null;
+    }
+
+    private static string? ShowCertification(ResultContainer<ContentRating>? contentRatings, string language)
+    {
+        if (contentRatings?.Results is null)
+            return null;
+
+        foreach (var iso in Countries(language))
+        {
+            var rating = contentRatings.Results
+                .FirstOrDefault(r => string.Equals(r.Iso_3166_1, iso, StringComparison.OrdinalIgnoreCase))
+                ?.Rating;
+            if (!string.IsNullOrWhiteSpace(rating))
+                return rating;
+        }
+
+        return null;
+    }
+
+    // The country of the language first, then the United States. A certification of any other
+    // country is not read: its scale may not be known to the age restriction.
+    private static string[] Countries(string language)
+    {
+        var country = language.Length >= 2 ? language[..2].ToUpperInvariant() : language.ToUpperInvariant();
+        return [.. new[] { country, "US" }.Distinct()];
+    }
+
+    private static string? FirstNonEmpty(params string?[] values) =>
+        values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+
+    private static string? NullIfEmpty(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value;
+}

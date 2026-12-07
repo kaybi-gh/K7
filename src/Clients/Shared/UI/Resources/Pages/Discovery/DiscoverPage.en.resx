@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Discover</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Movies and series the server does not have yet, picked from what you watch.</value></data>
+  <data name="SearchHint" xml:space="preserve"><value>Search for a movie or a series</value></data>
+  <data name="NoResults" xml:space="preserve"><value>No results for "{0}"</value></data>
+  <data name="DisabledTitle" xml:space="preserve"><value>Discover is unavailable</value></data>
+  <data name="DisabledSubtitle" xml:space="preserve"><value>This page is turned off on this server or for your account.</value></data>
+  <data name="EmptyTitle" xml:space="preserve"><value>Nothing to suggest yet</value></data>
+  <data name="EmptySubtitle" xml:space="preserve"><value>Watch a few titles, search for one above or browse everything.</value></data>
+  <data name="RowBecauseYouWatched" xml:space="preserve"><value>Because you watched {0}</value></data>
+  <data name="RowMoreFromPerson" xml:space="preserve"><value>More from {0}</value></data>
+  <data name="RowBecauseYouLike" xml:space="preserve"><value>Because you like {0}</value></data>
+  <data name="RowTrending" xml:space="preserve"><value>Trending, not on the server</value></data>
+  <data name="RowTrakt" xml:space="preserve"><value>Recommended by Trakt</value></data>
+  <data name="TabAll" xml:space="preserve"><value>All</value></data>
+  <data name="TabMovies" xml:space="preserve"><value>Movies</value></data>
+  <data name="TabSeries" xml:space="preserve"><value>Series</value></data>
+  <data name="Customize" xml:space="preserve"><value>Customize</value></data>
+  <data name="EmptyFilterTitle" xml:space="preserve"><value>Nothing to suggest in this category</value></data>
+  <data name="SuggestionsTitle" xml:space="preserve"><value>Picked for you</value></data>
+  <data name="Browse" xml:space="preserve"><value>Browse</value></data>
+  <data name="SeeAll" xml:space="preserve"><value>See all</value></data>
+  <data name="RowUpcoming" xml:space="preserve"><value>Coming soon</value></data>
+  <data name="MediaFilter" xml:space="preserve"><value>Media type</value></data>
+</root>

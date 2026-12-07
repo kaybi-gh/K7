@@ -341,6 +341,7 @@ public partial class EditNotificationRuleDialog
         "Health" => Phosphor.Heartbeat,
         "User" => Phosphor.User,
         "Security" => Phosphor.Shield,
+        "Request" => Phosphor.Bookmarks,
         _ => Phosphor.Bell
     };
 
@@ -357,6 +358,7 @@ public partial class EditNotificationRuleDialog
         "Health" => L["CategoryHealth"],
         "User" => L["CategoryUser"],
         "Security" => L["CategorySecurity"],
+        "Request" => L["CategoryRequest"],
         _ => category
     };
 

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Parcourir</value></data>
+  <data name="Back" xml:space="preserve"><value>Découverte</value></data>
+  <data name="MediaType" xml:space="preserve"><value>Type de média</value></data>
+  <data name="Movies" xml:space="preserve"><value>Films</value></data>
+  <data name="Series" xml:space="preserve"><value>Séries</value></data>
+  <data name="AllGenres" xml:space="preserve"><value>Tous les genres</value></data>
+  <data name="PeriodAny" xml:space="preserve"><value>Toutes les sorties</value></data>
+  <data name="PeriodReleased" xml:space="preserve"><value>Déjà sortis</value></data>
+  <data name="PeriodUpcoming" xml:space="preserve"><value>À venir</value></data>
+  <data name="AllYears" xml:space="preserve"><value>Toutes les années</value></data>
+  <data name="EmptyTitle" xml:space="preserve"><value>Aucun titre pour ces filtres</value></data>
+  <data name="EmptySubtitle" xml:space="preserve"><value>Essayez un autre genre, une autre année ou une autre période.</value></data>
+  <data name="DisabledTitle" xml:space="preserve"><value>Découverte indisponible</value></data>
+  <data name="DisabledSubtitle" xml:space="preserve"><value>Cette page est désactivée sur ce serveur ou pour votre compte.</value></data>
+  <data name="Sort" xml:space="preserve"><value>Tri</value></data>
+  <data name="SortPopularityDesc" xml:space="preserve"><value>Les plus populaires</value></data>
+  <data name="SortPopularityAsc" xml:space="preserve"><value>Les moins populaires</value></data>
+  <data name="SortRatingDesc" xml:space="preserve"><value>Les mieux notés</value></data>
+  <data name="SortRatingAsc" xml:space="preserve"><value>Les moins bien notés</value></data>
+  <data name="SortReleaseDateDesc" xml:space="preserve"><value>Sorties récentes d'abord</value></data>
+  <data name="SortReleaseDateAsc" xml:space="preserve"><value>Sorties anciennes d'abord</value></data>
+</root>

@@ -11,6 +11,7 @@ public static class InterfaceSettingsSections
 
     public const string Appearance = "appearance";
     public const string Home = "home";
+    public const string Discover = "discover";
     public const string Cards = "cards";
     public const string MediaPages = "media-pages";
     public const string AudioPlayer = "music-player";
@@ -22,7 +23,7 @@ public static class InterfaceSettingsSections
     public static string? Current(NavigationManager navigation)
     {
         var path = CustomNavPath.From(navigation);
-        foreach (var section in (string[])[Appearance, Home, Cards, MediaPages, AudioPlayer, VideoPlayer, Navigation, ThemeSongs])
+        foreach (var section in (string[])[Appearance, Home, Discover, Cards, MediaPages, AudioPlayer, VideoPlayer, Navigation, ThemeSongs])
         {
             if (path.EndsWith("/" + section, StringComparison.OrdinalIgnoreCase))
                 return section;

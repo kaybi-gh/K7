@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206152008_AddRetrospectiveLinks";
+    public override string LastMigrationId => "20261206223118_AddWatchlistAndMediaRequests";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -403,6 +403,164 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("Devices");
+            });
+
+        modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.MediaRequest", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("AvailableAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Created")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CreatedBy")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("DecidedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("DecidedByUserId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("DeclineReason")
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ExternalId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("FailureReason")
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("FulfillerName")
+                    .HasMaxLength(50)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("FulfillerReference")
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("LastModified")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("LastModifiedBy")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("MediaType")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("PosterUrl")
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ProviderName")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("ReleaseYear")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("RequestedAt")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Status")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Status")
+                    .HasDatabaseName("IX_MediaRequests_Status");
+
+                b.HasIndex("ProviderName", "ExternalId", "MediaType")
+                    .HasDatabaseName("IX_MediaRequests_Title");
+
+                b.HasIndex("UserId", "MediaType", "RequestedAt")
+                    .HasDatabaseName("IX_MediaRequests_UserId_MediaType_RequestedAt");
+
+                b.ToTable("MediaRequests");
+            });
+
+        modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.WatchlistItem", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("AddedAt")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Created")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CreatedBy")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ExternalId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("LastModified")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("LastModifiedBy")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("MediaType")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("PosterUrl")
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ProviderName")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("ReleaseYear")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProviderName", "ExternalId", "MediaType")
+                    .HasDatabaseName("IX_WatchlistItems_Title");
+
+                b.HasIndex("UserId", "ProviderName", "ExternalId", "MediaType")
+                    .IsUnique()
+                    .HasDatabaseName("IX_WatchlistItems_UserId_Title");
+
+                b.ToTable("WatchlistItems");
             });
 
         modelBuilder.Entity("K7.Server.Domain.Entities.Download", b =>
@@ -4490,6 +4648,28 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("WebDeviceDetails");
+            });
+
+        modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.MediaRequest", b =>
+            {
+                b.HasOne("K7.Server.Domain.Entities.Users.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.WatchlistItem", b =>
+            {
+                b.HasOne("K7.Server.Domain.Entities.Users.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("K7.Server.Domain.Entities.Download", b =>

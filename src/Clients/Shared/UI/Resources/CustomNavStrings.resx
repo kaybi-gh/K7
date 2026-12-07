@@ -28,6 +28,10 @@
   <data name="RouteStats" xml:space="preserve"><value>Statistiques</value></data>
   <data name="RouteHitParade" xml:space="preserve"><value>Hit-parade</value></data>
   <data name="RouteRetrospective" xml:space="preserve"><value>Rétrospective</value></data>
+  <data name="RouteDiscover" xml:space="preserve"><value>Découverte</value></data>
+  <data name="RouteWatchlist" xml:space="preserve"><value>Mes envies</value></data>
+  <data name="RouteAdminMediaRequests" xml:space="preserve"><value>Demandes de médias</value></data>
+  <data name="RouteAdminDiscovery" xml:space="preserve"><value>Réglages Découverte</value></data>
   <data name="RouteHistory" xml:space="preserve"><value>Historique</value></data>
   <data name="RouteReviews" xml:space="preserve"><value>Critiques</value></data>
   <data name="RouteDownloads" xml:space="preserve"><value>Téléchargements</value></data>
@@ -60,4 +64,5 @@
   <data name="RouteAdminScrobbling" xml:space="preserve"><value>Scrobbling</value></data>
   <data name="RouteAdminApiKeys" xml:space="preserve"><value>Clés API</value></data>
   <data name="RouteAdminMusicIntelligence" xml:space="preserve"><value>Intelligence musicale</value></data>
+  <data name="RouteAdminMediaServices" xml:space="preserve"><value>Services média</value></data>
 </root>

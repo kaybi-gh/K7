@@ -5,6 +5,7 @@ using K7.Clients.Shared.UI.Pages.MySpace;
 using K7.Server.Domain.Enums;
 using K7.Shared;
 using K7.Shared.Dtos;
+using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -19,6 +20,7 @@ public class MySpacePageTests
     private IDeviceStorageService _storage = null!;
     private IRetrospectiveService _retrospectives = null!;
     private IFeatureAccessService _features = null!;
+    private IDiscoveryService _discovery = null!;
 
     private BunitContext CreateContext()
     {
@@ -29,6 +31,8 @@ public class MySpacePageTests
         _storage.Get(PreferenceKeys.LAST_ACTIVE_USER_ID).Returns(UserId);
         _retrospectives = Substitute.For<IRetrospectiveService>();
         _features = Substitute.For<IFeatureAccessService>();
+        _discovery = Substitute.For<IDiscoveryService>();
+        _discovery.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>()).Returns(new DiscoveryAvailabilityDto());
 
         var localizer = Substitute.For<IStringLocalizer<MySpacePage>>();
         localizer[Arg.Any<string>()].Returns(call =>
@@ -38,6 +42,7 @@ public class MySpacePageTests
         ctx.Services.AddSingleton(_storage);
         ctx.Services.AddSingleton(_retrospectives);
         ctx.Services.AddSingleton(_features);
+        ctx.Services.AddSingleton(_discovery);
         ctx.Services.AddSingleton(Substitute.For<IPlaylistService>());
         ctx.Services.AddSingleton(Substitute.For<ICollectionService>());
         ctx.Services.AddSingleton(Substitute.For<ILibraryService>());
@@ -121,5 +126,28 @@ public class MySpacePageTests
 
         cut.WaitForAssertion(() => _storage.Received(1).Set(PreferenceKeys.MY_SPACE_CACHE, Arg.Any<string>()));
         cut.Markup.Should().Contain("RetrospectiveDesc");
+    }
+
+    [Test]
+    public void Render_ShouldShowTheDiscoverAndWatchlistEntries_WhenTheServerAllowsThem()
+    {
+        using var ctx = CreateContext();
+        _discovery.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>())
+            .Returns(new DiscoveryAvailabilityDto { DiscoverEnabled = true, RequestsEnabled = true });
+
+        var cut = ctx.Render<MySpacePage>();
+
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("DiscoverDesc").And.Contain("WatchlistDesc"));
+    }
+
+    [Test]
+    public void Render_ShouldHideTheDiscoverAndWatchlistEntries_WhenTheServerTurnedThemOff()
+    {
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<MySpacePage>();
+
+        cut.WaitForAssertion(() => _storage.Received(1).Set(PreferenceKeys.MY_SPACE_CACHE, Arg.Any<string>()));
+        cut.Markup.Should().NotContain("DiscoverDesc").And.NotContain("WatchlistDesc");
     }
 }

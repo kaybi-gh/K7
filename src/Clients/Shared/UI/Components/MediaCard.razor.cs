@@ -43,6 +43,9 @@ public partial class MediaCard : IDisposable
     [Parameter] public EventCallback OnActivated { get; set; }
     [Parameter] public string? ElementId { get; set; }
     [Parameter] public RenderFragment? CoverContent { get; set; }
+
+    /// <summary>Items of the context menu, in place of the ones of a catalog media.</summary>
+    [Parameter] public RenderFragment? ContextMenuContent { get; set; }
     [Parameter] public string? PlaceholderIcon { get; set; }
     /// <summary>Optional top-right type badge icon (e.g. sparkle for dynamic playlists).</summary>
     [Parameter] public string? TypeBadgeIcon { get; set; }
@@ -152,7 +155,7 @@ public partial class MediaCard : IDisposable
 
     private bool LongPressEnabled =>
         ContextMenuEnabled
-        && (OverlayEnabled || ExcludeMenuEnabled || ContinueWatchingMenuEnabled || _watchStateMenuVisible || _showRating || _showReview || _showPlaylist || _showCollection);
+        && (ContextMenuContent is not null || OverlayEnabled || ExcludeMenuEnabled || ContinueWatchingMenuEnabled || _watchStateMenuVisible || _showRating || _showReview || _showPlaylist || _showCollection);
 
     private string GetRootClass()
     {
@@ -248,6 +251,8 @@ public partial class MediaCard : IDisposable
         TypeBadgeIcon,
         ImageLoading,
         CardStyles,
+        // The items are drawn by the menu host when it opens: only their presence matters here.
+        ContextMenuContent is not null,
         OnActivated.HasDelegate,
         OnFocused.HasDelegate,
         OnWatchStateChanged.HasDelegate,
@@ -277,6 +282,7 @@ public partial class MediaCard : IDisposable
         string? TypeBadgeIcon,
         string ImageLoading,
         MediaCardStyleContext? CardStyles,
+        bool ContextMenuContent,
         bool HasActivated,
         bool HasFocused,
         bool HasWatchStateChanged,
@@ -439,6 +445,7 @@ public partial class MediaCard : IDisposable
             AnchorKind = MediaCardContextMenuAnchorKind.Card,
             Href = Href,
             Title = Model.Title,
+            Content = ContextMenuContent,
             ShowPlay = OverlayEnabled && !string.IsNullOrEmpty(Href),
             ShowRating = _showRating,
             ShowReview = _showReview,

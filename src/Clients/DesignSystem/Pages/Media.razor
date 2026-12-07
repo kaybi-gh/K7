@@ -1,5 +1,8 @@
 @page "/media"
 @using K7.Shared.Dtos.Shares
+@using K7.Shared.Dtos.Discovery
+@using K7.Clients.Shared.UI.Components.Discovery
+@using K7.Clients.DesignSystem.Mocks
 
 <PageTitle>Media - K7 Design System</PageTitle>
 
@@ -105,6 +108,23 @@
                         <MediaCard Model="card" Variant="MediaCardVariant.Poster" />
                     </CarouselItem>
                 }
+            </Carousel>
+        </div>
+        <h3 class="ds-sub-heading">With a header action</h3>
+        <p class="ds-description"><code>HeaderActions</code> sits at the end of the title line, for a link to the whole list.</p>
+        <div class="ds-preview ds-preview--block">
+            <Carousel Title="Trending" ShowLoopBack="false">
+                <HeaderActions>
+                    <K7Button Variant="text" Color="secondary" Size="sm" Href="/media#carousel" EndIcon="@Phosphor.ArrowRight">See all</K7Button>
+                </HeaderActions>
+                <ChildContent>
+                    @foreach (var card in _posterCards)
+                    {
+                        <CarouselItem>
+                            <MediaCard Model="card" Variant="MediaCardVariant.Poster" />
+                        </CarouselItem>
+                    }
+                </ChildContent>
             </Carousel>
         </div>
     </section>
@@ -272,6 +292,75 @@
         </div>
     </section>
 
+    <section id="discovery" class="ds-section">
+        <h2>Outside the catalog</h2>
+        <p class="ds-description">Titles the server does not have. <code>ExternalTitleCard</code> is a poster card with a badge for what the account did with the title. A right click or a long press opens its menu: open the page, add to the watchlist or remove from it, plus the items the page adds with <code>MenuContent</code>; <code>MediaRequestStatusChip</code> and <code>MediaRequestProgress</code> follow a request; <code>DiscoveryRowsEditor</code> picks the rows of the Discover page and <code>DiscoveryContentEditor</code> which titles they keep.</p>
+        <h3 class="ds-sub-heading">ExternalTitleCard</h3>
+        <div class="ds-preview">
+            @foreach (var title in MockDiscoveryService.SampleTitles)
+            {
+                <div class="ds-card-slot">
+                    <ExternalTitleCard MediaType="title.MediaType"
+                                       ExternalId="@title.ExternalId"
+                                       Title="@title.Title"
+                                       ReleaseYear="title.ReleaseYear"
+                                       PosterUrl="@title.PosterUrl"
+                                       InWatchlist="title.InWatchlist"
+                                       WatchlistMenuEnabled="true"
+                                       RequestStatus="title.RequestStatus" />
+                </div>
+            }
+        </div>
+        <h3 class="ds-sub-heading">In a carousel</h3>
+        <div class="ds-preview ds-preview--block">
+            <Carousel Title="Because you watched Dune" ShowLoopBack="false">
+                @foreach (var title in MockDiscoveryService.SampleTitles)
+                {
+                    <CarouselItem>
+                        <ExternalTitleCard MediaType="title.MediaType"
+                                           ExternalId="@title.ExternalId"
+                                           Title="@title.Title"
+                                           ReleaseYear="title.ReleaseYear"
+                                           PosterUrl="@title.PosterUrl"
+                                           InWatchlist="title.InWatchlist"
+                                           RequestStatus="title.RequestStatus" />
+                    </CarouselItem>
+                }
+            </Carousel>
+        </div>
+        <h3 class="ds-sub-heading">MediaRequestStatusChip</h3>
+        <div class="ds-preview">
+            @foreach (var status in Enum.GetValues<MediaRequestStatus>())
+            {
+                <MediaRequestStatusChip Status="status" />
+            }
+        </div>
+        <h3 class="ds-sub-heading">MediaRequestProgress</h3>
+        <div class="ds-preview ds-preview--block ds-preview--narrow">
+            <MediaRequestProgress Progress="@(new MediaRequestProgressDto { State = MediaRequestProgressStates.Searching })" />
+            <MediaRequestProgress Progress="@(new MediaRequestProgressDto { State = MediaRequestProgressStates.Downloading, Percent = 42, EstimatedCompletion = DateTimeOffset.UtcNow.AddMinutes(25) })" />
+            <MediaRequestProgress Progress="@(new MediaRequestProgressDto { State = MediaRequestProgressStates.Importing, Percent = 100 })" />
+        </div>
+        <h3 class="ds-sub-heading">DiscoveryRowsEditor</h3>
+        <p class="ds-description">The kinds of rows of the Discover page: drag to order them, switch one off to hide it. The same editor serves the personal settings and the default of the server.</p>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <DiscoveryRowsEditor Rows="_discoveryRows" />
+        </div>
+        <h3 class="ds-sub-heading">DiscoveryRowsEditor, disabled</h3>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <DiscoveryRowsEditor Rows="_discoveryRowsDisabled" Disabled="true" />
+        </div>
+        <h3 class="ds-sub-heading">DiscoveryContentEditor</h3>
+        <p class="ds-description">Which titles the suggestions and the Browse view keep: the original languages (none picked means all), the country whose release dates count, and whether available or requested titles show. It changes the choices in place and tells the page with <code>OnChanged</code>.</p>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <DiscoveryContentEditor Preferences="_discoveryContent" />
+        </div>
+        <h3 class="ds-sub-heading">DiscoveryContentEditor, disabled</h3>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <DiscoveryContentEditor Preferences="_discoveryContent" Disabled="true" />
+        </div>
+    </section>
+
     <section id="custom-nav-preview" class="ds-section">
         <h2>CustomNavPreview</h2>
         <p class="ds-description">Sketch of custom navigation as a bar or as a row of tiles.</p>
@@ -298,6 +387,13 @@
 
 @code {
     private readonly MediaCardPreferencesDto _cardPreferences = new() { Default = new() };
+
+    private readonly List<DiscoveryRowPreferenceDto> _discoveryRows = DiscoveryPreferencesRules.Normalize(null).Rows;
+
+    private readonly List<DiscoveryRowPreferenceDto> _discoveryRowsDisabled = DiscoveryPreferencesRules.Normalize(
+        new DiscoveryPreferencesDto { Rows = [new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Trakt, Enabled = false }] }).Rows;
+
+    private readonly DiscoveryPreferencesDto _discoveryContent = new() { Languages = ["fr", "en"], Region = "FR", HideRequested = true };
 
     private RuleGroupDto _browseFilter = MediaBrowseFilterPresets.Empty;
 

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Components.Routing;
 namespace K7.Clients.Shared.UI.Components;
 
 /// <summary>
-/// Shell of the Interface settings: one index (appearance, navigation, home layout, media pages,
+/// Shell of the Interface settings: one index (appearance, navigation, home layout, Discover rows, media pages,
 /// media cards, music player, video player) shared by the pages that edit them, the same for
 /// the personal settings and for the server defaults. Theme songs have no entry: they are a
 /// second panel of the media pages. Each page renders its own form as <see cref="ChildContent"/>.
@@ -14,6 +14,7 @@ namespace K7.Clients.Shared.UI.Components;
 public partial class InterfaceSettingsSplit
 {
     private bool _isGuest;
+    private bool _discoverShown;
 
     /// <summary>Sub-page being rendered, one of <see cref="InterfaceSettingsSections"/>.</summary>
     [Parameter, EditorRequired] public string Section { get; set; } = InterfaceSettingsSections.Appearance;
@@ -33,11 +34,14 @@ public partial class InterfaceSettingsSplit
 
     [Inject] private IUserAdminService UserService { get; set; } = default!;
 
+    [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
+
     private string BasePath => Admin ? InterfaceSettingsSections.AdminBasePath : InterfaceSettingsSections.SettingsBasePath;
 
     private string ActiveTitle => Section switch
     {
         InterfaceSettingsSections.Home => L["Home"],
+        InterfaceSettingsSections.Discover => L["Discover"],
         InterfaceSettingsSections.Cards => L["Cards"],
         InterfaceSettingsSections.MediaPages => L["MediaPages"],
         InterfaceSettingsSections.AudioPlayer => L["AudioPlayer"],
@@ -56,8 +60,22 @@ public partial class InterfaceSettingsSplit
     {
         Navigation.LocationChanged += OnLocationChanged;
 
+        // The default of the server can be prepared before the page is turned on.
         if (Admin)
+        {
+            _discoverShown = true;
             return;
+        }
+
+        // The rows of a page the account does not have are not offered.
+        try
+        {
+            _discoverShown = (await DiscoveryService.GetDiscoveryAvailabilityAsync()).DiscoverEnabled;
+        }
+        catch (HttpRequestException)
+        {
+            _discoverShown = false;
+        }
 
         // Guests have no home layout or navigation of their own.
         try

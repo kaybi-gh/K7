@@ -11,6 +11,10 @@
                 else
                 {
                     <h6>@Title</h6>
+                    @if (HeaderActions is not null)
+                    {
+                        <div class="carousel-header__actions">@HeaderActions</div>
+                    }
                 }
             </div>
         }

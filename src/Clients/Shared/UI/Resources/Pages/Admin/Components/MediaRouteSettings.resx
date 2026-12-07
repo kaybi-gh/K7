@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Service" xml:space="preserve"><value>Service</value></data>
+  <data name="ServiceHint" xml:space="preserve"><value>Sans service, une demande approuvée attend que le titre arrive dans une bibliothèque.</value></data>
+  <data name="NoneSelected" xml:space="preserve"><value>Aucun</value></data>
+  <data name="NoService" xml:space="preserve"><value>Aucun service configuré ne gère ce type de titre. Une demande approuvée attend que le titre arrive dans une bibliothèque.</value></data>
+  <data name="ManageServices" xml:space="preserve"><value>Configurer les services média</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>Impossible de lire les choix de {0} : {1}</value></data>
+  <data name="UnknownError" xml:space="preserve"><value>erreur inconnue</value></data>
+  <data name="Retry" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="QualityProfile" xml:space="preserve"><value>Profil de qualité</value></data>
+  <data name="RootFolder" xml:space="preserve"><value>Dossier racine</value></data>
+  <data name="RootFolderHint" xml:space="preserve"><value>Dossier où les fichiers sont rangés. K7 doit voir ce même chemin dans une bibliothèque.</value></data>
+  <data name="NotSelected" xml:space="preserve"><value>Non choisi</value></data>
+  <data name="ProfileById" xml:space="preserve"><value>Profil n. {0}</value></data>
+  <data name="Incomplete" xml:space="preserve"><value>Choisissez un profil de qualité et un dossier racine pour pouvoir enregistrer.</value></data>
+</root>

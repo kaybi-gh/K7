@@ -1,0 +1,20 @@
+.discovery-rows-editor__info {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.discovery-rows-editor__info--off {
+    opacity: 0.55;
+}
+
+.discovery-rows-editor__name {
+    font-size: var(--text-sm);
+    font-weight: var(--font-semibold);
+}
+
+.discovery-rows-editor__hint {
+    font-size: var(--text-xs);
+    opacity: 0.7;
+}

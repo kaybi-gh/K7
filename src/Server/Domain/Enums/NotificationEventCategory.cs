@@ -12,5 +12,6 @@ public enum NotificationEventCategory
     Federation,
     Health,
     User,
-    Security
+    Security,
+    Request
 }

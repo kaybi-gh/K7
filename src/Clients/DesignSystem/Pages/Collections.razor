@@ -240,7 +240,47 @@
             <K7JumpIndex Labels="_jumpLabels" OnJumpRequested="OnJumpDemoRequested" />
         </div>
     </section>
+
+    <section id="discovery-stats-section" class="ds-section">
+        <h2>DiscoveryStatsSection</h2>
+        <p class="ds-description">Requests and watchlist figures, under the playback figures of a statistics page. It loads its own figures and shows nothing when neither feature is on. The layout classes come from the statistics page around it; this page repeats them.</p>
+        <h3 class="ds-sub-heading">Whole server</h3>
+        <div class="ds-stage ds-stats-demo">
+            <DiscoveryStatsSection Admin="true" />
+        </div>
+        <h3 class="ds-sub-heading">One account</h3>
+        <div class="ds-stage ds-stats-demo">
+            <DiscoveryStatsSection />
+        </div>
+    </section>
 </div>
+
+<style>
+    .ds-stats-demo {
+        display: block;
+    }
+
+    .ds-stats-demo .stats-kpi-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: var(--space-3);
+    }
+
+    .ds-stats-demo .stats-kpi-card {
+        padding: var(--space-4);
+        text-align: center;
+    }
+
+    .ds-stats-demo .stats-chart-card {
+        padding: var(--space-4);
+    }
+
+    .ds-stats-demo .stats-top-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: var(--space-3);
+    }
+</style>
 
 @code {
     private static readonly IReadOnlyList<string> _checkboxListItems =

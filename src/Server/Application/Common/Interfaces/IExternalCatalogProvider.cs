@@ -1,0 +1,82 @@
+using K7.Server.Domain.Entities.Metadatas;
+using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Discovery;
+
+namespace K7.Server.Application.Common.Interfaces;
+
+/// <summary>A movie or a series as a metadata provider lists it. The server may not have it.</summary>
+public sealed record ExternalTitle(
+    MediaType MediaType,
+    string ExternalId,
+    string Title,
+    int? ReleaseYear,
+    string? PosterUrl,
+    string? BackdropUrl,
+    string? Overview,
+    double? Rating,
+    bool Adult = false,
+    string? OriginalLanguage = null);
+
+public sealed record ExternalTitleDetails(
+    ExternalTitle Title,
+    IReadOnlyList<string> Genres,
+    string? ContentRating,
+    int? RuntimeMinutes,
+    string? Tagline,
+    string? TvdbId,
+    string? ImdbId,
+    IReadOnlyList<TrailerInfo>? Trailers = null);
+
+/// <summary>One page of a list the provider serves in pages.</summary>
+public sealed record ExternalTitlePage(IReadOnlyList<ExternalTitle> Titles, bool HasMore)
+{
+    public static ExternalTitlePage Empty { get; } = new([], false);
+}
+
+/// <summary>What narrows a browse beyond what the visitor chose on the page.</summary>
+/// <param name="Today">The day that separates the released titles from the upcoming ones.</param>
+/// <param name="OriginalLanguages">ISO 639-1 codes to keep. Empty for every language.</param>
+/// <param name="Region">ISO 3166-1 country whose release dates count for a movie. Null for the first release anywhere.</param>
+public sealed record ExternalBrowseScope(DateOnly Today, IReadOnlyList<string> OriginalLanguages, string? Region)
+{
+    public ExternalBrowseScope(DateOnly today)
+        : this(today, [], null)
+    {
+    }
+}
+
+/// <summary>A genre as the provider names it for one kind of title.</summary>
+public sealed record ExternalGenre(string Id, string Name);
+
+/// <summary>
+/// Reads movies and series at a metadata provider without creating anything in the catalog.
+/// Implementations do not cache and may throw: <c>ExternalCatalogService</c> handles both.
+/// </summary>
+public interface IExternalCatalogProvider
+{
+    /// <summary>Name stored on <c>ExternalId</c>, used to find the titles in the catalog.</summary>
+    string ProviderName { get; }
+
+    Task<ExternalTitleDetails?> GetDetailsAsync(MediaType mediaType, string externalId, string language, CancellationToken cancellationToken = default);
+
+    /// <summary>Titles the provider recommends to the viewers of one title, best first.</summary>
+    Task<IReadOnlyList<ExternalTitle>> GetRecommendationsAsync(MediaType mediaType, string externalId, string language, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ExternalTitle>> GetTrendingAsync(string language, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ExternalTitle>> SearchAsync(string query, string language, CancellationToken cancellationToken = default);
+
+    /// <summary>Movies and series a person directed, created or played in, most popular first.</summary>
+    Task<IReadOnlyList<ExternalTitle>> GetPersonTitlesAsync(string personExternalId, string language, CancellationToken cancellationToken = default);
+
+    /// <summary>Popular movies and series of one genre, given by its display name. Empty when the provider has no such genre.</summary>
+    Task<IReadOnlyList<ExternalTitle>> GetGenreTitlesAsync(string genreName, string language, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// One page of the movies or of the series of the provider, narrowed and ordered as asked.
+    /// </summary>
+    Task<ExternalTitlePage> BrowseAsync(ExternalBrowseRequest request, ExternalBrowseScope scope, string language, CancellationToken cancellationToken = default);
+
+    /// <summary>The genres of the movies or of the series, in the order the provider lists them.</summary>
+    Task<IReadOnlyList<ExternalGenre>> GetGenresAsync(MediaType mediaType, string language, CancellationToken cancellationToken = default);
+}

@@ -37,6 +37,7 @@ public sealed class K7HubClient(ILogger<K7HubClient> logger) : IAsyncDisposable,
     public event Action? UserContextChanged;
     public event Action<Guid, double, bool, MediaType>? ProgressUpdated;
     public event Action<Guid, int>? UserRatingUpdated;
+    public event Action<MediaType, string, MediaRequestStatus>? MediaRequestUpdated;
     public event Action<VideoPlayerSettingsDto>? VideoPlayerSettingsUpdated;
     public event Action<CustomNavLayoutDto>? CustomNavLayoutUpdated;
 
@@ -171,6 +172,11 @@ public sealed class K7HubClient(ILogger<K7HubClient> logger) : IAsyncDisposable,
             _hubConnection.On<Guid, int>("ReceiveUserRatingUpdated", (mediaId, value) =>
             {
                 UserRatingUpdated?.Invoke(mediaId, value);
+            });
+
+            _hubConnection.On<MediaType, string, MediaRequestStatus>("ReceiveMediaRequestUpdated", (mediaType, externalId, status) =>
+            {
+                MediaRequestUpdated?.Invoke(mediaType, externalId, status);
             });
 
             _hubConnection.On<VideoPlayerSettingsDto>("ReceiveVideoPlayerSettingsUpdated", settings =>

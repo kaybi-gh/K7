@@ -29,4 +29,6 @@
   <data name="GroupAdmin" xml:space="preserve"><value>Administration</value></data>
   <data name="GroupOther" xml:space="preserve"><value>Autres</value></data>
   <data name="CapCanShareMedia" xml:space="preserve"><value>Partager des médias par lien public</value></data>
+  <data name="CapCanDiscover" xml:space="preserve"><value>Voir la page Découverte et Mes envies</value></data>
+  <data name="CapCanRequestMedia" xml:space="preserve"><value>Demander des films et des séries</value></data>
 </root>

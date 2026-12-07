@@ -4,6 +4,7 @@ using K7.Server.Application.Common.Interfaces;
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Collections;
 using K7.Server.Domain.Entities.Devices;
+using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Entities.Federation;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Entities.Metadatas;
@@ -96,6 +97,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<PeerRequest> PeerRequests => Set<PeerRequest>();
     public DbSet<RemoteIndexedFile> RemoteIndexedFiles => Set<RemoteIndexedFile>();
     public DbSet<MediaReview> MediaReviews => Set<MediaReview>();
+
+    public DbSet<WatchlistItem> WatchlistItems => Set<WatchlistItem>();
+
+    public DbSet<MediaRequest> MediaRequests => Set<MediaRequest>();
     public DbSet<VisibilityGrant> VisibilityGrants => Set<VisibilityGrant>();
     public DbSet<MetadataTag> MetadataTags => Set<MetadataTag>();
     public DbSet<MediaMetadataTag> MediaMetadataTags => Set<MediaMetadataTag>();

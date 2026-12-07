@@ -19,5 +19,6 @@ public enum NotificationParameterGroup
     Security,
     Review,
     Rating,
-    Hidden
+    Hidden,
+    Request
 }

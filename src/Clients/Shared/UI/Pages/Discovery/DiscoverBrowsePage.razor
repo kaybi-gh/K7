@@ -1,0 +1,81 @@
+@page "/discover/browse"
+@using K7.Clients.Shared.UI.Components.Discovery
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<DiscoverBrowsePage> L
+
+<PageTitle>@L["PageTitle"]</PageTitle>
+
+@* Every movie or series of the provider, the ones the server has included: the same grid as
+   a library, loaded page after page while scrolling. *@
+@if (!_enabled && !_isLoading)
+{
+    <div class="discover-browse-off page-scrollable">
+        <K7EmptyState Icon="@Phosphor.Prohibit" Title="@L["DisabledTitle"]" Subtitle="@L["DisabledSubtitle"]" />
+    </div>
+}
+else
+{
+    <BrowseView TItem="ExternalTitleDto"
+                Items="_items"
+                Loading="_isLoading"
+                HasMore="_hasMore"
+                OnLoadMore="LoadMoreAsync"
+                PersistenceKey="discover-browse"
+                Class="discover-browse"
+                DefaultItemWidth="160"
+                DefaultSpacing="24"
+                @ref="_browseView">
+        <ToolbarContent>
+            <K7Button Variant="text" Color="secondary" Href="/discover" StartIcon="@Phosphor.ArrowLeft">@L["Back"]</K7Button>
+            <K7ButtonGroup TValue="MediaType"
+                           Options="_mediaTypeOptions"
+                           Value="_mediaType"
+                           ValueChanged="OnMediaTypeChangedAsync"
+                           AriaLabel="@L["MediaType"]" />
+            <K7Select TValue="string" Class="discover-browse__select" Value="_genreId" ValueChanged="OnGenreChangedAsync">
+                <K7SelectItem TValue="string" Value="@NoGenre" Text="@L["AllGenres"]">@L["AllGenres"]</K7SelectItem>
+                @foreach (var genre in _genres)
+                {
+                    <K7SelectItem TValue="string" Value="@genre.Id" Text="@genre.Name">@genre.Name</K7SelectItem>
+                }
+            </K7Select>
+            <K7Select TValue="ExternalBrowsePeriod" Class="discover-browse__select" Value="_period" ValueChanged="OnPeriodChangedAsync">
+                <K7SelectItem Value="ExternalBrowsePeriod.Any" Text="@L["PeriodAny"]">@L["PeriodAny"]</K7SelectItem>
+                <K7SelectItem Value="ExternalBrowsePeriod.Released" Text="@L["PeriodReleased"]">@L["PeriodReleased"]</K7SelectItem>
+                <K7SelectItem Value="ExternalBrowsePeriod.Upcoming" Text="@L["PeriodUpcoming"]">@L["PeriodUpcoming"]</K7SelectItem>
+            </K7Select>
+            <K7Select TValue="int" Class="discover-browse__select" Value="_year" ValueChanged="OnYearChangedAsync">
+                <K7SelectItem Value="NoYear" Text="@L["AllYears"]">@L["AllYears"]</K7SelectItem>
+                @foreach (var year in _years)
+                {
+                    var label = year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    <K7SelectItem Value="year" Text="@label">@label</K7SelectItem>
+                }
+            </K7Select>
+            <K7Select TValue="DiscoverBrowseSortChoice"
+                      Class="discover-browse__select"
+                      Value="new DiscoverBrowseSortChoice(_sort, _descending)"
+                      ValueChanged="OnSortChangedAsync">
+                @foreach (var choice in DiscoverBrowseSortChoice.All)
+                {
+                    var label = L[$"Sort{choice.Sort}{(choice.Descending ? "Desc" : "Asc")}"];
+                    <K7SelectItem Value="choice" Text="@label">@label</K7SelectItem>
+                }
+            </K7Select>
+        </ToolbarContent>
+        <EmptyContent>
+            <K7EmptyState Icon="@Phosphor.Compass" Title="@L["EmptyTitle"]" Subtitle="@L["EmptySubtitle"]" />
+        </EmptyContent>
+        <GridTemplate Context="title">
+            <ExternalTitleCard MediaType="title.MediaType"
+                               ExternalId="@title.ExternalId"
+                               Title="@title.Title"
+                               ReleaseYear="title.ReleaseYear"
+                               PosterUrl="@title.PosterUrl"
+                               CatalogMediaId="title.CatalogMediaId"
+                               InWatchlist="title.InWatchlist"
+                               WatchlistMenuEnabled="_watchlistEnabled"
+                               RequestStatus="@Status(title)" />
+        </GridTemplate>
+    </BrowseView>
+}

@@ -1,0 +1,83 @@
+@namespace K7.Clients.Shared.UI.Components
+@using ApexCharts
+@using K7.Clients.Shared.UI.Components.Discovery
+@inject IStringLocalizer<DiscoveryStatsSection> L
+@inject IStringLocalizer<MediaRequestStatusChip> StatusL
+
+@* Requests and watchlist figures, under the playback figures of a statistics page. Nothing
+   shows when neither feature is on for the server or the account. It uses the classes of the
+   page it sits in (stats-kpi-row, stats-top-grid, stats-chart-card). *@
+@if (_stats is { } stats && (stats.RequestsShown || stats.WatchlistShown))
+{
+    <section class="discovery-stats" data-testid="discovery-stats">
+        <h6 class="stats-section-title focusable" tabindex="0">@L["Title"]</h6>
+
+        <div class="stats-kpi-row">
+            @if (stats.RequestsShown)
+            {
+                <K7Paper Outlined="true" Elevation="0" Class="stats-kpi-card admin-surface-card focusable" tabindex="0" data-testid="discovery-stats-requests">
+                    <h4>@stats.TotalRequests</h4>
+                    <span class="text-caption discovery-stats__caption">@L["Requests"]</span>
+                </K7Paper>
+                <K7Paper Outlined="true" Elevation="0" Class="stats-kpi-card admin-surface-card focusable" tabindex="0" data-testid="discovery-stats-available">
+                    <h4>@stats.AvailableRequests</h4>
+                    <span class="text-caption discovery-stats__caption">@L["RequestsAvailable"]</span>
+                </K7Paper>
+                @if (stats.AverageHoursToAvailable is { } hours)
+                {
+                    <K7Paper Outlined="true" Elevation="0" Class="stats-kpi-card admin-surface-card focusable" tabindex="0" data-testid="discovery-stats-delay">
+                        <h4>@FormatDelay(hours)</h4>
+                        <span class="text-caption discovery-stats__caption">@L["AverageDelay"]</span>
+                    </K7Paper>
+                }
+            }
+            @if (stats.WatchlistShown)
+            {
+                <K7Paper Outlined="true" Elevation="0" Class="stats-kpi-card admin-surface-card focusable" tabindex="0" data-testid="discovery-stats-watchlist">
+                    <h4>@stats.WatchlistTitles</h4>
+                    <span class="text-caption discovery-stats__caption">@(Admin ? L["WatchlistTitlesServer"] : L["WatchlistTitles"])</span>
+                </K7Paper>
+                <K7Paper Outlined="true" Elevation="0" Class="stats-kpi-card admin-surface-card focusable" tabindex="0" data-testid="discovery-stats-watchlist-available">
+                    <h4>@stats.WatchlistInCatalog</h4>
+                    <span class="text-caption discovery-stats__caption">@L["WatchlistInCatalog"]</span>
+                </K7Paper>
+            }
+        </div>
+
+        @if (stats.RequestsShown && _timeline.Count > 1 && _timeline.Any(p => p.Value > 0))
+        {
+            <div class="stats-chart-focus focusable" tabindex="0">
+                <K7Paper Outlined="true" Elevation="0" Class="stats-chart-card admin-surface-card">
+                    <h6>@L["RequestsOverTime"]</h6>
+                    <ApexChart TItem="ChartDataPoint" Options="_areaChartOptions" Height="160">
+                        <ApexPointSeries TItem="ChartDataPoint"
+                                         Items="_timeline"
+                                         SeriesType="SeriesType.Area"
+                                         XValue="@(p => p.Label)"
+                                         YValue="@(p => p.Value)" />
+                    </ApexChart>
+                </K7Paper>
+            </div>
+        }
+
+        @if (stats.RequestsShown)
+        {
+            <div class="stats-top-grid">
+                <StatsRankedTable Title="@L["ByStatus"]" Rows="_statusRows" />
+                <StatsRankedTable Title="@L["ByType"]" Rows="_typeRows" />
+                @if (Admin)
+                {
+                    <StatsRankedTable Title="@L["ByHandling"]" Rows="_handlingRows" />
+                    <StatsRankedTable Title="@L["TopRequesters"]" Rows="_requesterRows" />
+                }
+            </div>
+        }
+
+        @if (Admin && _wantedRows.Count > 0)
+        {
+            <div class="stats-top-grid">
+                <StatsRankedTable Title="@L["MostWanted"]" Rows="_wantedRows" />
+            </div>
+        }
+    </section>
+}

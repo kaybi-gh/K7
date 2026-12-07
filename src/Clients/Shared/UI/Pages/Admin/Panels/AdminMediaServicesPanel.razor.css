@@ -1,0 +1,40 @@
+.media-services-page {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.media-service-sheet {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.media-service-sheet__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.media-service-sheet__value {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+}
+
+.media-service-sheet__heading {
+    margin: var(--space-5) 0 var(--space-2);
+}
+
+.media-service-sheet__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.media-service-sheet__webhook {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+}

@@ -24,4 +24,6 @@
   <data name="AudioPlayerDescription" xml:space="preserve"><value>Fond, pochette et progression du lecteur plein écran</value></data>
   <data name="VideoPlayer" xml:space="preserve"><value>Lecteur vidéo</value></data>
   <data name="VideoPlayerDescription" xml:space="preserve"><value>Contrôles, affiche, logo et couleur de la progression</value></data>
+  <data name="Discover" xml:space="preserve"><value>Découverte</value></data>
+  <data name="DiscoverDescription" xml:space="preserve"><value>Lignes affichées sur la page Découverte et leur ordre</value></data>
 </root>

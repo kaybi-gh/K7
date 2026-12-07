@@ -1,0 +1,155 @@
+# Discovery, watchlist and media requests
+
+K7 shows titles the server does not have, lets a user keep them in a watchlist and ask for them, and hands approved requests to Radarr or Sonarr. This page explains how the pieces fit. User and admin views: [user guide](../user/guide.md#discover-watchlist-and-requests), [operating](../admin/operating.md#discover-watchlist-and-media-requests).
+
+## No ghost media
+
+A title outside the catalog is never a `BaseMedia`. It is read at the metadata provider (`IExternalCatalogProvider`, implemented on TMDb by `TmdbExternalCatalogProvider`) and identified by `(MediaType, ExternalId)`. Only movies and series are covered.
+
+Two tables hold what users did with those titles:
+
+| Table | Row | Notes |
+|---|---|---|
+| `WatchlistItems` | one title kept by one user | unique on user, provider, external id and media type. Title, year and poster are copied on the row so the list reads without the provider |
+| `MediaRequests` | one request of one user | `Status` is `Pending`, `Approved`, `Declined`, `Available` or `Failed`. `FulfillerName` and `FulfillerReference` name the service that took it and its id there |
+
+`ExternalCatalogService` wraps the provider: it keeps answers in `IBoundedMemoryCache` (lists for `DiscoverySettingsDto.CatalogCacheHours`, one of `DiscoveryCacheRules.Choices` and 12 hours by default; details and genres for the longer of that and 24 hours; searches 10 minutes, failures 5 minutes) and filters what a viewer may see. `ExternalTitleStateResolver` tells, for a set of titles and one account, which ones the catalog has (matched on `ExternalIds`, with a playable file), which are in the watchlist and which have a request.
+
+## Access
+
+`IDiscoveryAccessService.GetAsync` gives a `DiscoveryAccess` for the signed-in account:
+
+- Settings (`ServerSettingKeys.Discovery`, `DiscoverySettingsDto`): `WatchlistEnabled`, `DiscoverEnabled`, `RequestsEnabled`. The first two are on by default, requests are off.
+- Capabilities: `CanDiscover` for the Discover page, `CanRequestMedia` for requests. Both are in the default set of User and Administrator. Guests get nothing.
+- An **age restriction** filters titles by the certification of the provider, with the same rule as the catalog (`ContentRatingAgeMap`, `HideUnratedTitles`). Adult titles are always dropped.
+- A **restriction profile** is made of rules on catalog fields that cannot be checked on a title the server does not have. An account under a profile with rules is kept out of the Discover page, the page of a title and requests. It still reads its watchlist.
+
+## Discover rows
+
+`DiscoveryRowsService.GetRowsAsync` builds the carousels of `GET /api/discovery/rows`. Each row has a kind (`DiscoveryRowKinds`) and the subject it is about:
+
+| Kind | Source |
+|---|---|
+| `BecauseYouWatched` | seeds of `RecommendationSeedProvider` (liked first, then most recent), asked to the provider as recommendations of that title |
+| `MoreFromPerson` | highest positive Director or Actor affinities of the taste profile whose person has an identifier at the provider |
+| `BecauseYouLike` | highest positive video Genre affinities |
+| `Trending` | trending list of the provider |
+| `Upcoming` | first page of the upcoming movies and of the upcoming series of the Browse view, alternated |
+| `Trakt` | what Trakt recommends to the account (`ITraktRecommendationReader`), only with a linked account |
+
+Rows are interleaved by kind, titles the catalog has are removed, a title shows in one row only, the age gate applies, and a row with fewer than three titles is dropped.
+
+## Requests
+
+`CreateMediaRequestCommand` refuses with 422 and a code in the problem detail (`MediaRequestErrorCodes`): `AlreadyInCatalog`, `AlreadyRequested`, `QuotaExceeded`. A quota is a number of requests per media type over a number of days (`MediaRequestQuotaService`). Declined requests do not count, a limit of 0 means no limit, and administrators have none.
+
+A request is approved at once when `AutoApproveRequests` is on or the requester is an administrator. Otherwise it waits in `GET /api/admin/media-requests`, which also returns the watchlist demand (titles by number of users who keep them), so the list is useful with no service configured.
+
+`MediaRequestProcessor.ApproveAsync` asks `IMediaRequestFulfillerSource.FindForAsync` for the service that takes the media type, and calls `SubmitAsync`. With none, the request stays `Approved` for the administrator to handle by hand. A failure of the service sets `Failed` with `FailureReason`; approving again retries.
+
+### Media services
+
+The settings separate the connection from its use. `DiscoverySettingsDto.Services` lists the services, each set up once (`MediaServiceDto`: `Id`, `Kind`, `Name`, `BaseUrl`, `ApiKey`). `MovieRoute` and `SerieRoute` (`MediaServiceRouteDto`) each name the service that receives that kind of title, with the quality profile and the root folder to send. A route without a service sends nothing. Several services may have the same kind; a route names one of them.
+
+`MediaServiceKinds` holds what is known of each kind: the media types it can fetch (`Supports`), its product name, an example address, and `NewId`, which gives a new service a short readable id (`radarr`, then `radarr-2`). That id is what a request stores in `FulfillerName`, so it never changes once given.
+
+`IMediaServiceDriver` talks to one kind of service: `Kind`, `IsReady(service, route)`, `SubmitAsync(service, route, target)` (returns the reference of the title at the service) and `GetProgressAsync(service, reference)`. A driver holds no settings: it is given the service and the route on each call.
+
+| Driver | Service | Identifier | Notes |
+|---|---|---|---|
+| `RadarrFulfiller` | Radarr API v3 | TMDb id | adds the movie with the chosen quality profile and root folder and starts a search. A movie Radarr already follows is searched again |
+| `SonarrFulfiller` | Sonarr API v3 | TVDB id | adds the whole series, all seasons monitored. A series without a TVDB id fails |
+
+`ConfiguredFulfillerSource` joins the two. `FindForAsync(mediaType)` reads the route of the type, finds its service, checks that the kind supports the type and that a driver of that kind says it is ready, and returns an `IMediaRequestFulfiller` bound to that service and route. `FindByNameAsync(id)` finds the service that took a request, to read its progress, even when no route names it anymore.
+
+To add a kind of service: write an `IMediaServiceDriver`, register it in `DependencyInjection.cs`, and add the kind to `MediaServiceKinds` (`All`, `Supports`, `DisplayName`, `ExampleUrl`). The settings, the validator and both admin pages follow from `MediaServiceKinds`. `POST /api/admin/discovery/arr-options`, which lists the quality profiles and root folders for a route, speaks the API shared by Radarr and Sonarr: a service with another API needs its own way to list them.
+
+`UpdateDiscoverySettingsCommandValidator` refuses a service without a valid id, a known kind, an http(s) address or a key, two services with the same id, and a route that names a missing service, a service of a kind that cannot fetch that type, or no profile or folder. `DiscoverySettingsService.GetAsync` reads settings saved before services were listed (one `radarr` and one `sonarr` block) and turns each block into a service whose id is its kind, with its route when it was switched on (`Upgrade`); the next save writes the new form.
+
+Both go through `ArrApiClient` (named `HttpClient`, `X-Api-Key` header). Progress is read on demand from `queue/details` and cached 10 seconds by `MediaRequestProgressReader`: state (`MediaRequestProgressStates`), percent from size and size left, and the latest estimated completion time.
+
+### Reaching the catalog
+
+A request becomes `Available` when its title is in the catalog with a playable file. `MediaRequestAvailabilityService.SyncAsync` runs on `MediaMetadataRefreshedEvent` and `LibraryScanCompletedEvent`, and DTOs already read an open request as available as soon as the catalog has the title.
+
+`POST /api/media-requests/import-notifications` is the target of the "On Import" webhook of Radarr and Sonarr (administrator API key in `X-Api-Key`). `ArrImportPayload.ReadImportedPaths` reads the imported paths, and `NotifyMediaImportedCommand` queues an `IndexLibraryPathsCommand` for each library whose root holds one. Other events are accepted and ignored so the connection test of the service passes. The service and K7 must see files under the same path.
+
+Status changes are pushed to the requester with `IMediaRequestClient.ReceiveMediaRequestUpdated` (SignalR). Progress is not pushed: the page of the title reads it again every 15 seconds while the request is approved.
+
+## Client
+
+### Row preferences
+
+`DiscoveryPreferencesDto` lists the kinds of rows in the order to show them, each on or off. `DiscoveryPreferencesService.GetEffectiveAsync` gives the choice of the account (`UserSettingKeys.DiscoveryPreferences`), else the default of the server (`ServerSettingKeys.DiscoveryPreferences`), else every kind in the built-in order. `DiscoveryPreferencesRules.Normalize` lists every kind once: it drops a kind it does not know and adds a missing one last, shown, so a kind added later appears without a migration.
+
+`GetDiscoveryRowsQueryHandler` hands the effective preferences to `DiscoveryRowsService`, which does not ask the provider for a kind that is off and interleaves the rows in the chosen order.
+
+| Endpoint | Role |
+|---|---|
+| `GET`, `PUT`, `DELETE /api/discovery/preferences` | The effective rows of the account, its own choice, and back to the default |
+| `GET`, `PUT`, `DELETE /api/admin/discovery/preferences` | The default of the server (administrators) |
+
+`DiscoveryRowsEditor` edits the list for both `SettingsDiscoverPage` (`/settings/interface/discover`, saves on its own) and `AdminDiscoverRowsPanel` (`/admin/interface/discover`, saved with the action bar). Both sit in `InterfaceSettingsSplit`, so the link between the personal page and the server default comes from `SettingsMirror`.
+
+The Discover entry of the personal Interface settings shows only when `DiscoverEnabled` is true for the account; the admin side always has it, so the default can be prepared first.
+
+### Notifications
+
+The steps of a request and the arrivals of the watchlist reach the notification rules through `MediaRequestEventPublisher`. The create, approve and decline commands call `PublishAsync(request)` after the save: it maps the status to `MediaRequestPendingEvent`, `MediaRequestApprovedEvent`, `MediaRequestDeclinedEvent`, `MediaRequestFailedEvent` or `MediaRequestAvailableEvent` and publishes through `IDomainEventPublisher`. `MediaRequestAvailabilityEventHandler` publishes the requests `CloseArrivedAsync` closed, then calls `AnnounceWatchlistArrivalsAsync`, which raises `WatchlistTitleAvailableEvent` once per watchlist entry. At a metadata refresh it passes the movie or the series, and only the entries about that title are read; the end of a library scan checks every watchlist once and forgets the entries that were removed. The ids already announced are kept in the server setting `AnnouncedWatchlistItems`, so no table changes; the first check only records. A delivery that fails is logged and never fails the request.
+
+The properties of an event are flat, so `NotificationEventDataSerializer` exposes them as rule parameters. A new event needs a descriptor, its registration and the one of its `OutboundNotificationEventHandler<T>` in `DependencyInjection.cs`, and the `Event...` keys in the texts of `EditNotificationRuleDialog`.
+
+### Statistics
+
+`GetDiscoveryStatsQuery` (`Features/Stats/Queries/GetDiscoveryStats`) feeds `GET /api/stats/discovery` (own figures) and `GET /api/admin/stats/discovery` (whole server or one account, administrators only). It reads `MediaRequests` and `WatchlistItems` with `AsNoTracking()`, aggregates in memory so both database providers behave the same, and tells what the catalog has with `ExternalTitleStateResolver`. `RequestsShown` and `WatchlistShown` follow `IDiscoveryAccessService`; requests stay shown when the feature is off but some exist. `DiscoveryStatsSection` renders them in `AdminStatsPanel` and `WatchStats`.
+
+### Suggested titles
+
+`DiscoveryPreferencesDto` also carries what the suggestions keep, stored and resolved with the rows (the choice of the account, else the default of the server): `Languages` (original languages, ISO 639-1, empty for all), `Region` (ISO 3166-1), `HideAvailable` and `HideRequested`. `DiscoveryPreferencesRules.Normalize` cleans them.
+
+- `DiscoveryRowsService` drops the candidates in another original language (`ExternalTitle.OriginalLanguage`; a title without one is kept) from the `Trending`, `Upcoming`, `BecauseYouWatched` and `BecauseYouLike` rows. The person rows, the Trakt row and the search are left alone. `ExternalCatalogService.GetTrendingAsync` completes a trending list that the languages left under 20 titles with the most popular movies and series in those languages, read through `BrowseAsync`. `HideRequested` drops the titles the account already sees a request for.
+- `BrowseExternalTitlesQueryHandler` passes the preferences to `ExternalCatalogService.BrowseAsync`, which sends them to the provider in an `ExternalBrowseScope` (they are part of the cache key). TMDb takes the languages as `with_original_language` and, for a movie with a period, reads the release dates of the region. The handler then applies `HideAvailable` and `HideRequested` to the page, and says in `ExternalBrowsePageDto.Hidden` how many titles of the provider page it left out (the age gate included).
+
+`DiscoveryContentEditor` edits them in `SettingsDiscoverPage` and `AdminDiscoverRowsPanel`, under the rows. The languages are one `K7Select` in `Multiple` mode and the country a plain one, each entry with its flag (`flag-icons`). Both lists are fixed (`Languages`, `Regions`), each with a name in its texts; a saved code outside the list stays shown, without a flag, so it can be taken out.
+
+### Browse view
+
+`GET /api/discovery/browse/{mediaType}` (`BrowseExternalTitlesQuery`) serves one page of the movies or of the series of the provider. `ExternalBrowseRequest` carries the filters: a genre of the provider (`GET /api/discovery/genres/{mediaType}`, the two kinds have their own list), a period (`Any`, `Upcoming`, `Released`), a year, a sort (`Popularity`, `Rating`, `ReleaseDate`) and its direction (one list on the page, `DiscoverBrowseSortChoice.All`). `BrowseExternalTitlesQueryHandler.Normalize` brings every value in range and refuses a page after `ExternalBrowseRules.MaxPage`, the last one the provider serves.
+
+`IExternalCatalogProvider.BrowseAsync` and `GetGenresAsync` are the provider side; `TmdbExternalCatalogProvider` maps them to the discover endpoints of TMDb and asks for a minimum number of votes when ordering by rating. `ExternalCatalogService.BrowseAsync` keeps each page like the other lists, with the day in the key when the period depends on it.
+
+Unlike the rows, a page keeps the titles the server has: `ExternalTitleDto.CatalogMediaId` is set and the card leads to the catalog. The age gate and the hidden titles filter each page, so a page can be shorter than the provider sent it; `HasMore` still follows the provider.
+
+`DiscoverBrowsePage` (`/discover/browse`) is a `BrowseView` of `ExternalTitleDto`. It reads three pages at first, so the grid scrolls on a wide window, then one more each time the grid says its end is near (`OnLoadMore`). When pages come back with `Hidden` titles, it reads up to five more pages in the same go to make up for them, so hidden titles do not leave the grid too short to scroll. `DiscoverBrowseRoutes` writes the filters in the query string and reads them back, so a filtered view can be linked: `DiscoverPage` uses it for the **See all** link of the `Trending`, `Upcoming` and `BecauseYouLike` rows (`Carousel.HeaderActions`) and for its **Browse** button. A link that only knows the name of a genre passes `genreName`, which the page looks up in the genres of the provider.
+
+`Person` shows its Known for row with `ExternalTitleCard` when one of the three features is on for the account, which is when `GetExternalTitle` answers. `GetPersonKnownFor` fills `InWatchlist` and `RequestStatus` of each item with `ExternalTitleStateResolver`.
+
+The kind selector of `DiscoverPage` (a `K7ButtonGroup` next to the search) filters what the server sent, on the client: a filtered row with fewer than three titles is left out.
+
+`IDiscoveryService` (`K7ServerService.Discovery.cs`) is the client side of every endpoint.
+
+| Page | Route |
+|---|---|
+| `DiscoverPage` | `/discover` |
+| `DiscoverBrowsePage` | `/discover/browse` |
+| `ExternalTitlePage` | `/discover/{movies or series}/{externalId}` |
+| `MySpaceWatchlistPage` | `/my-space/watchlist` |
+| `AdminMediaRequestsPanel` | `/admin/media-requests/{ItemKey}` |
+| `AdminDiscoveryPanel` | `/admin/discovery/{Section}` |
+| `AdminMediaServicesPanel` | `/admin/media-services/{ItemKey}` |
+
+`AdminDiscoveryPanel` is one page behind `/admin/discovery/{Section}` (`features`, `quotas`, `movies`, `series`) in a `K7SettingsSplit`: every section edits the same `DiscoverySettingsDto`, tracked by one `SettingsFormTracker` and saved together by the action bar. It sits in the Content group of the admin navigation. The `movies` and `series` sections are a `MediaRouteSettings` each: a select of the services whose kind supports the type, then the profile and the folder, read from the chosen service when it is chosen. `AdminMediaServicesPanel`, in the Integrations group, lists `DiscoverySettingsDto.Services` in the shell of the libraries: the sheet edits a copy of the selected service (`new` in the address opens an empty one), tests the connection, shows the address of the import webhook, and saves the whole settings with the list changed. Deleting a service also empties the routes that named it. `AdminMediaRequestsPanel` uses the same shell as the libraries: it merges `AdminMediaRequestsDto.Requests` and `Demand` into one list of entries (a demand entry for a requested title becomes the watchlist count of that request, the others are "watchlist only" lines), with search, filters and sort applied on the client. The sheet on the right carries the decisions. Its header links to `/my-space/watchlist`.
+
+`ExternalTitleCard`, `MediaRequestStatusChip` and `MediaRequestProgress` (`Components/Discovery`) are demoed in the DesignSystem under Media -> Outside the catalog. `ExternalTitleRoutes.Href` sends a card to the catalog page when the account can open the title there.
+
+`ExternalTitlePage` reuses the frame of the catalog pages: `MediaPageBackdrop` with the backdrop of the provider (the poster when there is none), `MediaHeroPoster`, and the `movie-page` and `media-hero` classes that `media-hero.css` styles. `MediaPageRoutes.KindOf` maps `/discover/movies/...` to `Movie` and `/discover/series/...` to `Series`, so the appearance settings of media pages apply to it. The trailers of the provider come in `ExternalTitleDetailsDto.Trailers` (`TmdbExternalCatalogProvider` reads the videos in the language of the viewer, then in English when there is none) and open with `TrailerDialogHelper`, like on a catalog page.
+
+The context menu of `ExternalTitleCard` goes through `MediaCard.ContextMenuContent`, which replaces the items of a catalog media. The card adds or removes the title itself when `WatchlistMenuEnabled` is set and raises `OnWatchlistChanged`; a page adds its own items with `MenuContent`.
+
+`MySpaceWatchlistPage` is a `BrowseView` of `WatchlistBrowseItem` with two views, the watchlist and the requests. Selection follows the collections page (`SelectionModeKeyboardBinder`, `my-space-select-item`).
+
+## Not covered
+
+- Music.
+- A driver for a service that is not Radarr or Sonarr (the seam is `IMediaServiceDriver`).
+- Adding a title of the catalog to the watchlist.

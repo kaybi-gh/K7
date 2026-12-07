@@ -8,6 +8,7 @@ public static class UserSettingKeys
     public static readonly SettingKey<string> HomeLayout = new("HomeLayout");
     public static readonly SettingKey<string> CustomNavLayout = new("CustomNavLayout");
     public static readonly SettingKey<string> VideoPlayerSettings = new("VideoPlayerSettings");
+    public static readonly SettingKey<string> DiscoveryPreferences = new("DiscoveryPreferences");
     public static readonly SettingKey<string> AudioPlayerSettings = new("AudioPlayerSettings");
     public static readonly SettingKey<string> VideoPlaybackPolicy = new("VideoPlaybackPolicy");
     public static readonly SettingKey<string> AudioPlaybackPolicy = new("AudioPlaybackPolicy");

@@ -41,6 +41,9 @@ public partial class Carousel : IAsyncDisposable
     [Parameter] public string Title { get; set; } = "";
     [Parameter] public string? Style { get; set; }
     [Parameter] public bool ShowLoopBack { get; set; } = true;
+
+    /// <summary>Shown at the end of the title line: a link to the whole list, for instance.</summary>
+    [Parameter] public RenderFragment? HeaderActions { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>

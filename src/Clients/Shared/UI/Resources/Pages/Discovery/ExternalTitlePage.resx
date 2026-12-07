@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Titre hors catalogue</value></data>
+  <data name="NotFoundTitle" xml:space="preserve"><value>Titre introuvable</value></data>
+  <data name="NotFoundSubtitle" xml:space="preserve"><value>Ce titre n'existe pas ou n'est pas accessible avec votre compte.</value></data>
+  <data name="KindMovie" xml:space="preserve"><value>Film</value></data>
+  <data name="KindSerie" xml:space="preserve"><value>Série</value></data>
+  <data name="NotOnServer" xml:space="preserve"><value>Pas encore sur le serveur</value></data>
+  <data name="Runtime" xml:space="preserve"><value>{0} h {1}</value></data>
+  <data name="OpenInCatalog" xml:space="preserve"><value>Voir sur le serveur</value></data>
+  <data name="Request" xml:space="preserve"><value>Demander</value></data>
+  <data name="AddToWatchlist" xml:space="preserve"><value>Ajouter à mes envies</value></data>
+  <data name="RemoveFromWatchlist" xml:space="preserve"><value>Retirer de mes envies</value></data>
+  <data name="QuotaRemaining" xml:space="preserve"><value>Demandes restantes sur la période : {0}</value></data>
+  <data name="RequestSection" xml:space="preserve"><value>Demande</value></data>
+  <data name="RequestedBy" xml:space="preserve"><value>Demandé par {0}</value></data>
+  <data name="ApprovedNoProgress" xml:space="preserve"><value>Demande acceptée. Le titre apparaîtra dès qu'il sera sur le serveur.</value></data>
+  <data name="PendingHint" xml:space="preserve"><value>En attente de validation par un administrateur.</value></data>
+  <data name="DeclinedHint" xml:space="preserve"><value>Cette demande a été refusée.</value></data>
+  <data name="DeclinedReason" xml:space="preserve"><value>Demande refusée : {0}</value></data>
+  <data name="FailedHint" xml:space="preserve"><value>La demande n'a pas pu être transmise. Un administrateur peut la relancer.</value></data>
+  <data name="RequestSent" xml:space="preserve"><value>Demande envoyée</value></data>
+  <data name="RequestSentPending" xml:space="preserve"><value>Demande envoyée, en attente de validation</value></data>
+  <data name="ActionFailed" xml:space="preserve"><value>L'action n'a pas abouti. Réessayez.</value></data>
+  <data name="ErrorAlreadyInCatalog" xml:space="preserve"><value>Ce titre est déjà sur le serveur.</value></data>
+  <data name="ErrorAlreadyRequested" xml:space="preserve"><value>Ce titre a déjà été demandé.</value></data>
+  <data name="ErrorQuotaExceeded" xml:space="preserve"><value>Vous avez atteint votre nombre de demandes pour la période.</value></data>
+  <data name="ErrorNotAllowed" xml:space="preserve"><value>Vous ne pouvez pas demander ce titre.</value></data>
+  <data name="Trailer" xml:space="preserve"><value>Bande-annonce</value></data>
+</root>

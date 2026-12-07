@@ -963,6 +963,8 @@ public sealed class MockServerInfoService : IServerInfoService
     }
     public Task<PlaybackHistoryPageDto?> GetAdminPlaybackHistoryAsync(int page = 1, int pageSize = 25, string? mediaType = null, Guid? userId = null, string period = "all", DateTime? from = null, DateTime? to = null, string? q = null, CancellationToken cancellationToken = default) => Task.FromResult<PlaybackHistoryPageDto?>(null);
     public Task<WatchStatsDto?> GetAdminWatchStatsAsync(string? mediaType = null, string period = "month", Guid? userId = null, DateTime? from = null, DateTime? to = null, CancellationToken cancellationToken = default) => Task.FromResult<WatchStatsDto?>(null);
+    public Task<K7.Shared.Dtos.Discovery.DiscoveryStatsDto?> GetDiscoveryStatsAsync(string period = "month", DateTime? from = null, DateTime? to = null, CancellationToken cancellationToken = default) => Task.FromResult<K7.Shared.Dtos.Discovery.DiscoveryStatsDto?>(MockDiscoveryStats.Own());
+    public Task<K7.Shared.Dtos.Discovery.DiscoveryStatsDto?> GetAdminDiscoveryStatsAsync(string period = "month", Guid? userId = null, DateTime? from = null, DateTime? to = null, CancellationToken cancellationToken = default) => Task.FromResult<K7.Shared.Dtos.Discovery.DiscoveryStatsDto?>(MockDiscoveryStats.Server());
 }
 
 public sealed class MockUserPreferencesService : IUserPreferencesService

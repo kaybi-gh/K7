@@ -1,0 +1,431 @@
+using Ardalis.GuardClauses;
+using K7.Server.Application.Common.Exceptions;
+using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Features.MediaRequests.Commands.ApproveMediaRequest;
+using K7.Server.Application.Features.MediaRequests.Commands.CreateMediaRequest;
+using K7.Server.Application.Features.MediaRequests.Commands.DeclineMediaRequest;
+using K7.Server.Application.Features.MediaRequests.Commands.DeleteMediaRequest;
+using K7.Server.Application.Features.MediaRequests.Queries.GetAdminMediaRequests;
+using K7.Server.Application.Features.MediaRequests.Queries.GetMyMediaRequests;
+using K7.Server.Application.Features.MediaRequests.Services;
+using K7.Server.Application.UnitTests.Features.Discovery;
+using K7.Server.Domain.Constants;
+using K7.Server.Domain.Enums;
+using K7.Server.Domain.Events;
+using K7.Shared.Dtos.Discovery;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace K7.Server.Application.UnitTests.Features.MediaRequests;
+
+[TestFixture]
+public class MediaRequestHandlersTests
+{
+    private DiscoveryTestBed _bed = null!;
+    private IDomainEventPublisher _published = null!;
+    private MediaRequestEventPublisher _events = null!;
+    private CreateMediaRequestCommandHandler _create = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _bed = new DiscoveryTestBed();
+        _published = Substitute.For<IDomainEventPublisher>();
+        _events = new MediaRequestEventPublisher(
+            _bed.Context, _published, Substitute.For<IServerSettingsService>(), NullLogger<MediaRequestEventPublisher>.Instance);
+        _create = new CreateMediaRequestCommandHandler(
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Processor, _events, _bed.Time);
+    }
+
+    [TearDown]
+    public void TearDown() => _bed.Dispose();
+
+    private IMediaRequestFulfiller AddFulfiller(string name, MediaType mediaType, bool configured = true)
+    {
+        var fulfiller = Substitute.For<IMediaRequestFulfiller>();
+        fulfiller.Name.Returns(name);
+        fulfiller.Supports(Arg.Any<MediaType>()).Returns(call => call.Arg<MediaType>() == mediaType);
+        fulfiller.IsConfiguredAsync(Arg.Any<CancellationToken>()).Returns(configured);
+        fulfiller.SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>()).Returns("42");
+        _bed.Fulfillers.Add(fulfiller);
+        return fulfiller;
+    }
+
+    [Test]
+    public async Task Create_ShouldWaitForAnAdministrator_ByDefault()
+    {
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        var fulfiller = AddFulfiller("radarr", MediaType.Movie);
+
+        var dto = await _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Pending);
+        dto.Title.Should().Be("Dune");
+        dto.RequestedByName.Should().Be("viewer");
+        var request = await _bed.Context.MediaRequests.SingleAsync();
+        request.UserId.Should().Be(_bed.UserId);
+        request.RequestedAt.Should().Be(_bed.Time.GetUtcNow());
+        await fulfiller.DidNotReceive().SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>());
+        await _published.Received(1).PublishAsync(
+            Arg.Is<MediaRequestPendingEvent>(e => e.MediaTitle == "Dune" && e.UserName == "viewer" && e.RequestId == request.Id),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Create_ShouldHandTheTitleOver_WhenTheServerApprovesAutomatically()
+    {
+        _bed.Settings = _bed.Settings with { AutoApproveRequests = true };
+        _bed.AddTitle(MediaType.Serie, "10", "Severance", tvdbId: "371980");
+        AddFulfiller("radarr", MediaType.Movie);
+        var sonarr = AddFulfiller("sonarr", MediaType.Serie);
+
+        var dto = await _create.Handle(new CreateMediaRequestCommand(MediaType.Serie, "10"), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Approved);
+        dto.Fulfiller.Should().Be("sonarr");
+        var request = await _bed.Context.MediaRequests.SingleAsync();
+        request.FulfillerReference.Should().Be("42");
+        request.DecidedByUserId.Should().Be(_bed.UserId);
+        await sonarr.Received(1).SubmitAsync(
+            Arg.Is<FulfillmentTarget>(t => t.MediaType == MediaType.Serie && t.TmdbId == "10" && t.TvdbId == "371980" && t.Title == "Severance"),
+            Arg.Any<CancellationToken>());
+        await _published.Received(1).PublishAsync(
+            Arg.Is<MediaRequestApprovedEvent>(e => e.FulfillerName == "sonarr" && e.MediaType == MediaType.Serie),
+            Arg.Any<CancellationToken>());
+        await _published.DidNotReceive().PublishAsync(Arg.Any<MediaRequestPendingEvent>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Create_ShouldApproveAtOnce_WhenAnAdministratorAsks()
+    {
+        _bed.SetRole(Roles.Administrator);
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+
+        var dto = await _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Approved);
+        dto.Fulfiller.Should().BeNull("no service is configured: an administrator adds the title");
+    }
+
+    [Test]
+    public async Task Create_ShouldSkipAServiceThatIsNotConfigured()
+    {
+        _bed.Settings = _bed.Settings with { AutoApproveRequests = true };
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        var radarr = AddFulfiller("radarr", MediaType.Movie, configured: false);
+
+        var dto = await _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Approved);
+        dto.Fulfiller.Should().BeNull();
+        await radarr.DidNotReceive().SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Create_ShouldKeepTheRequestAsFailed_WhenTheServiceRefuses()
+    {
+        _bed.Settings = _bed.Settings with { AutoApproveRequests = true };
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        var radarr = AddFulfiller("radarr", MediaType.Movie);
+        radarr.SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>())
+            .Returns<Task<string>>(_ => throw new InvalidOperationException("Radarr HTTP 401"));
+
+        var dto = await _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Failed);
+        dto.FailureReason.Should().Be("Radarr HTTP 401");
+        await _published.Received(1).PublishAsync(
+            Arg.Is<MediaRequestFailedEvent>(e => e.Reason == "Radarr HTTP 401"),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Create_ShouldRefuse_WhenTheServerHasTheTitle()
+    {
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        _bed.AddCatalogMovie("Dune", "10");
+        await _bed.SaveAsync();
+
+        var act = () => _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        (await act.Should().ThrowAsync<UnprocessableEntityException>())
+            .WithMessage(CreateMediaRequestCommandHandler.AlreadyInCatalog);
+        await _published.DidNotReceiveWithAnyArgs().PublishAsync(default!, default);
+    }
+
+    [TestCase(MediaRequestStatus.Pending)]
+    [TestCase(MediaRequestStatus.Approved)]
+    [TestCase(MediaRequestStatus.Failed)]
+    public async Task Create_ShouldRefuse_WhenSomeoneAlreadyAsked(MediaRequestStatus existing)
+    {
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        _bed.AddRequest(MediaType.Movie, "10", existing, _bed.Catalog.AddOtherUser());
+        await _bed.SaveAsync();
+
+        var act = () => _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        (await act.Should().ThrowAsync<UnprocessableEntityException>())
+            .WithMessage(CreateMediaRequestCommandHandler.AlreadyRequested);
+    }
+
+    [Test]
+    public async Task Create_ShouldAccept_WhenTheEarlierRequestWasRefused()
+    {
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Declined);
+        await _bed.SaveAsync();
+
+        var dto = await _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Pending);
+        (await _bed.Context.MediaRequests.CountAsync()).Should().Be(2);
+    }
+
+    [Test]
+    public async Task Create_ShouldRefuse_WhenTheQuotaIsUsedUp()
+    {
+        _bed.Settings = _bed.Settings with { MovieQuotaLimit = 2, MovieQuotaDays = 7 };
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        _bed.AddRequest(MediaType.Movie, "20");
+        _bed.AddRequest(MediaType.Movie, "21", MediaRequestStatus.Available);
+        await _bed.SaveAsync();
+
+        var act = () => _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        (await act.Should().ThrowAsync<UnprocessableEntityException>())
+            .WithMessage(CreateMediaRequestCommandHandler.QuotaExceeded);
+    }
+
+    [Test]
+    public async Task Create_ShouldNotCountOldRefusedOrOtherKindsOfRequests_InTheQuota()
+    {
+        _bed.Settings = _bed.Settings with { MovieQuotaLimit = 2, MovieQuotaDays = 7, SerieQuotaLimit = 1 };
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        _bed.AddRequest(MediaType.Movie, "20");
+        _bed.AddRequest(MediaType.Movie, "21", requestedAt: _bed.Time.GetUtcNow().AddDays(-8));
+        _bed.AddRequest(MediaType.Movie, "22", MediaRequestStatus.Declined);
+        _bed.AddRequest(MediaType.Serie, "23");
+        _bed.AddRequest(MediaType.Movie, "24", userId: _bed.Catalog.AddOtherUser());
+        await _bed.SaveAsync();
+
+        var dto = await _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Pending);
+    }
+
+    [Test]
+    public async Task Create_ShouldNotLimitAnAdministrator()
+    {
+        _bed.SetRole(Roles.Administrator);
+        _bed.Settings = _bed.Settings with { MovieQuotaLimit = 1 };
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        _bed.AddRequest(MediaType.Movie, "20");
+        await _bed.SaveAsync();
+
+        var dto = await _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Approved);
+    }
+
+    [Test]
+    public async Task Create_ShouldRefuse_WhenRequestsAreSwitchedOff()
+    {
+        _bed.Settings = new DiscoverySettingsDto { RequestsEnabled = false };
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+
+        var act = () => _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
+    }
+
+    [Test]
+    public async Task Create_ShouldRefuse_WhenTheTitleIsAboveTheAgeOfTheViewer()
+    {
+        _bed.AddTitle(MediaType.Movie, "10", "Horror", contentRating: "R");
+        var user = await _bed.Context.Users.FindAsync(_bed.UserId);
+        user!.AgeRestrictionEnabled = true;
+        user.DateOfBirth = new DateOnly(2014, 1, 1);
+        await _bed.SaveAsync();
+
+        var act = () => _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
+    }
+
+    [Test]
+    public async Task Approve_ShouldHandTheTitleOverAndTellTheRequester()
+    {
+        var requester = _bed.Catalog.AddOtherUser();
+        var request = _bed.AddRequest(MediaType.Movie, "10", userId: requester);
+        await _bed.SaveAsync();
+        _bed.SetRole(Roles.Administrator);
+        var radarr = AddFulfiller("radarr", MediaType.Movie);
+        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events);
+
+        var dto = await handler.Handle(new ApproveMediaRequestCommand(request.Id), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Approved);
+        dto.Fulfiller.Should().Be("radarr");
+        dto.DecidedAt.Should().Be(_bed.Time.GetUtcNow());
+        await radarr.Received(1).SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>());
+        await _bed.Notifier.Received(1).NotifyMediaRequestUpdatedAsync(
+            $"ident-{requester}", MediaType.Movie, "10", MediaRequestStatus.Approved, Arg.Any<CancellationToken>());
+        await _published.Received(1).PublishAsync(
+            Arg.Is<MediaRequestApprovedEvent>(e => e.RequestId == request.Id && e.FulfillerName == "radarr"),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Approve_ShouldTryAgain_WhenTheRequestFailed()
+    {
+        var request = _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Failed);
+        request.FailureReason = "Radarr HTTP 401";
+        await _bed.SaveAsync();
+        AddFulfiller("radarr", MediaType.Movie);
+        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events);
+
+        var dto = await handler.Handle(new ApproveMediaRequestCommand(request.Id), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Approved);
+        dto.FailureReason.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Approve_ShouldThrowNotFound_WhenTheRequestDoesNotExist()
+    {
+        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events);
+
+        var act = () => handler.Handle(new ApproveMediaRequestCommand(Guid.NewGuid()), CancellationToken.None);
+
+        await act.Should().ThrowAsync<NotFoundException>();
+    }
+
+    [Test]
+    public async Task Decline_ShouldKeepTheReasonAndTellTheRequester()
+    {
+        var request = _bed.AddRequest(MediaType.Movie, "10");
+        await _bed.SaveAsync();
+        var handler = new DeclineMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events);
+
+        var dto = await handler.Handle(new DeclineMediaRequestCommand(request.Id, "  Not for this server  "), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Declined);
+        dto.DeclineReason.Should().Be("Not for this server");
+        await _bed.Notifier.Received(1).NotifyMediaRequestUpdatedAsync(
+            "ident", MediaType.Movie, "10", MediaRequestStatus.Declined, Arg.Any<CancellationToken>());
+        await _published.Received(1).PublishAsync(
+            Arg.Is<MediaRequestDeclinedEvent>(e => e.Reason == "Not for this server" && e.UserName == "viewer"),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Decline_ShouldRefuse_WhenTheTitleIsAlreadyAvailable()
+    {
+        var request = _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Available);
+        await _bed.SaveAsync();
+        var handler = new DeclineMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events);
+
+        var act = () => handler.Handle(new DeclineMediaRequestCommand(request.Id, null), CancellationToken.None);
+
+        await act.Should().ThrowAsync<UnprocessableEntityException>();
+        await _published.DidNotReceiveWithAnyArgs().PublishAsync(default!, default);
+    }
+
+    [Test]
+    public async Task Delete_ShouldLetTheAuthorTakeBackAPendingRequest()
+    {
+        var request = _bed.AddRequest(MediaType.Movie, "10");
+        await _bed.SaveAsync();
+        var handler = new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser);
+
+        await handler.Handle(new DeleteMediaRequestCommand(request.Id), CancellationToken.None);
+
+        (await _bed.Context.MediaRequests.AnyAsync()).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Delete_ShouldRefuseTheAuthor_WhenSomeoneDecided()
+    {
+        var request = _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Approved);
+        await _bed.SaveAsync();
+        var handler = new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser);
+
+        var act = () => handler.Handle(new DeleteMediaRequestCommand(request.Id), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
+    }
+
+    [Test]
+    public async Task Delete_ShouldHideTheRequestOfSomeoneElse()
+    {
+        var request = _bed.AddRequest(MediaType.Movie, "10", userId: _bed.Catalog.AddOtherUser());
+        await _bed.SaveAsync();
+        var handler = new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser);
+
+        var act = () => handler.Handle(new DeleteMediaRequestCommand(request.Id), CancellationToken.None);
+
+        await act.Should().ThrowAsync<NotFoundException>();
+    }
+
+    [Test]
+    public async Task Delete_ShouldLetAnAdministratorRemoveAnyRequest()
+    {
+        var request = _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Approved, _bed.Catalog.AddOtherUser());
+        await _bed.SaveAsync();
+        _bed.SetRole(Roles.Administrator);
+        var handler = new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser);
+
+        await handler.Handle(new DeleteMediaRequestCommand(request.Id), CancellationToken.None);
+
+        (await _bed.Context.MediaRequests.AnyAsync()).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task GetMine_ShouldOnlyListTheRequestsOfTheUser_LatestFirst()
+    {
+        _bed.AddRequest(MediaType.Movie, "10");
+        _bed.AddRequest(MediaType.Movie, "11", requestedAt: _bed.Time.GetUtcNow().AddHours(1));
+        _bed.AddRequest(MediaType.Movie, "12", userId: _bed.Catalog.AddOtherUser());
+        await _bed.SaveAsync();
+        var handler = new GetMyMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States);
+
+        var requests = await handler.Handle(new GetMyMediaRequestsQuery(), CancellationToken.None);
+
+        requests.Select(r => r.ExternalId).Should().Equal("11", "10");
+    }
+
+    [Test]
+    public async Task GetAdmin_ShouldListEveryRequestAndWhatWatchlistsAskFor()
+    {
+        var second = _bed.Catalog.AddOtherUser();
+        var third = _bed.Catalog.AddOtherUser();
+        _bed.AddRequest(MediaType.Movie, "10", userId: second);
+        _bed.AddWatchlistItem(MediaType.Movie, "20");
+        _bed.AddWatchlistItem(MediaType.Movie, "20", second);
+        _bed.AddWatchlistItem(MediaType.Movie, "20", third);
+        _bed.AddWatchlistItem(MediaType.Serie, "21", second);
+        _bed.AddWatchlistItem(MediaType.Movie, "10", third);
+        // A title the server has is no longer something to add.
+        _bed.AddWatchlistItem(MediaType.Movie, "30");
+        _bed.AddCatalogMovie("Owned", "30");
+        await _bed.SaveAsync();
+        _bed.SetRole(Roles.Administrator);
+        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States);
+
+        var result = await handler.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None);
+
+        result.Requests.Should().ContainSingle().Which.RequestedByName.Should().Be($"user-{second}");
+        result.Demand.Select(d => (d.ExternalId, d.UserCount)).Should().Equal(("20", 3), ("10", 1), ("21", 1));
+        result.Demand.Single(d => d.ExternalId == "10").RequestStatus.Should().Be(MediaRequestStatus.Pending);
+    }
+
+    [TestCase(MediaType.MusicAlbum, "10", false)]
+    [TestCase(MediaType.Movie, "", false)]
+    [TestCase(MediaType.Serie, "10", true)]
+    public void Validator_ShouldOnlyTakeAMovieOrASeriesWithAnIdentifier(MediaType mediaType, string externalId, bool expected)
+    {
+        var result = new CreateMediaRequestCommandValidator().Validate(new CreateMediaRequestCommand(mediaType, externalId));
+
+        result.IsValid.Should().Be(expected);
+    }
+}

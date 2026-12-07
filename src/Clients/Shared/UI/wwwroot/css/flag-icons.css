@@ -1,4 +1,4 @@
-/* flag-icons - minimal subset (28 flags) */
+/* flag-icons - minimal subset (34 flags) */
 /* Source: https://github.com/lipis/flag-icons - MIT License */
 
 .fi {
@@ -77,3 +77,15 @@
 .fi-ro.fis { background-image: url(../dist/flag-icons/flags/1x1/ro.svg); }
 .fi-id { background-image: url(../dist/flag-icons/flags/4x3/id.svg); }
 .fi-id.fis { background-image: url(../dist/flag-icons/flags/1x1/id.svg); }
+.fi-pt { background-image: url(../dist/flag-icons/flags/4x3/pt.svg); }
+.fi-pt.fis { background-image: url(../dist/flag-icons/flags/1x1/pt.svg); }
+.fi-be { background-image: url(../dist/flag-icons/flags/4x3/be.svg); }
+.fi-be.fis { background-image: url(../dist/flag-icons/flags/1x1/be.svg); }
+.fi-ch { background-image: url(../dist/flag-icons/flags/4x3/ch.svg); }
+.fi-ch.fis { background-image: url(../dist/flag-icons/flags/1x1/ch.svg); }
+.fi-ca { background-image: url(../dist/flag-icons/flags/4x3/ca.svg); }
+.fi-ca.fis { background-image: url(../dist/flag-icons/flags/1x1/ca.svg); }
+.fi-us { background-image: url(../dist/flag-icons/flags/4x3/us.svg); }
+.fi-us.fis { background-image: url(../dist/flag-icons/flags/1x1/us.svg); }
+.fi-au { background-image: url(../dist/flag-icons/flags/4x3/au.svg); }
+.fi-au.fis { background-image: url(../dist/flag-icons/flags/1x1/au.svg); }

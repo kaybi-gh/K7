@@ -1,0 +1,44 @@
+@namespace K7.Clients.Shared.UI.Components.Discovery
+@inject IStringLocalizer<ExternalTitleCard> L
+
+@* A title the server may not have. The card opens its page; the badge tells what the account
+   already did with it; a right click or a long press keeps it in the watchlist without
+   opening the page. *@
+<div class="external-title-card">
+    <MediaCard Model="_model"
+               Href="@(LinkDisabled ? null : _href)"
+               OverlayEnabled="@(!LinkDisabled)"
+               HoverOverlayEnabled="LinkDisabled"
+               Selected="Selected"
+               FooterVisible="true"
+               ContextMenuEnabled="@MenuShown"
+               ContextMenuContent="@(MenuShown ? _menu : null)" />
+    @if (RequestStatus is { } status)
+    {
+        <div class="external-title-card__badge">
+            <MediaRequestStatusChip Status="status" />
+        </div>
+    }
+    else if (_inWatchlist && !WatchlistBadgeHidden)
+    {
+        <div class="external-title-card__badge">
+            <K7Chip Size="sm" Variant="filled" Icon="bookmark-simple">@L["InWatchlist"]</K7Chip>
+        </div>
+    }
+</div>
+
+@code {
+    private RenderFragment MenuItems => @<K7MenuSection>
+        <K7MenuItem Icon="arrow-right" OnClick="Open">@L["Open"]</K7MenuItem>
+        @if (WatchlistMenuEnabled && CatalogMediaId is null)
+        {
+            <K7MenuItem Icon="@(_inWatchlist ? "minus-circle" : "bookmark-simple")"
+                        Primary="@(!_inWatchlist)"
+                        Danger="_inWatchlist"
+                        OnClick="ToggleWatchlistAsync">
+                @(_inWatchlist ? L["RemoveFromWatchlist"] : L["AddToWatchlist"])
+            </K7MenuItem>
+        }
+        @MenuContent
+    </K7MenuSection>;
+}

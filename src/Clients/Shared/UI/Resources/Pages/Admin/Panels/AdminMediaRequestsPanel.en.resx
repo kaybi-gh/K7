@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Media requests</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Movies and series users ask for or keep in their watchlist.</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="WatchlistShortcut" xml:space="preserve"><value>Watchlist</value></data>
+  <data name="Empty" xml:space="preserve"><value>No requests</value></data>
+  <data name="EmptyHint" xml:space="preserve"><value>User requests and the titles kept in watchlists will appear here.</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Search a title or a user</value></data>
+  <data name="Filters" xml:space="preserve"><value>Filters and sort</value></data>
+  <data name="ResetFilters" xml:space="preserve"><value>Reset filters</value></data>
+  <data name="NoMatch" xml:space="preserve"><value>No title matches.</value></data>
+  <data name="FilterStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="FilterType" xml:space="preserve"><value>Type</value></data>
+  <data name="FilterRequester" xml:space="preserve"><value>Requester</value></data>
+  <data name="FilterPeriod" xml:space="preserve"><value>Request date</value></data>
+  <data name="Sort" xml:space="preserve"><value>Sort</value></data>
+  <data name="AllStatuses" xml:space="preserve"><value>All statuses</value></data>
+  <data name="AllTypes" xml:space="preserve"><value>Movies and series</value></data>
+  <data name="AllRequesters" xml:space="preserve"><value>All requesters</value></data>
+  <data name="AllTime" xml:space="preserve"><value>Any date</value></data>
+  <data name="PeriodDays" xml:space="preserve"><value>Last {0} days</value></data>
+  <data name="SortNewest" xml:space="preserve"><value>Newest requests first</value></data>
+  <data name="SortOldest" xml:space="preserve"><value>Oldest requests first</value></data>
+  <data name="SortMostWanted" xml:space="preserve"><value>Most wanted first</value></data>
+  <data name="SortTitle" xml:space="preserve"><value>Title (A-Z)</value></data>
+  <data name="StatusPending" xml:space="preserve"><value>Pending</value></data>
+  <data name="StatusApproved" xml:space="preserve"><value>Approved</value></data>
+  <data name="StatusDeclined" xml:space="preserve"><value>Declined</value></data>
+  <data name="StatusAvailable" xml:space="preserve"><value>Available</value></data>
+  <data name="StatusFailed" xml:space="preserve"><value>Failed</value></data>
+  <data name="WatchlistOnly" xml:space="preserve"><value>Watchlist only</value></data>
+  <data name="WatchlistOnlyHint" xml:space="preserve"><value>Nobody requested this title: it is only kept in watchlists.</value></data>
+  <data name="TypeMovie" xml:space="preserve"><value>Movie</value></data>
+  <data name="TypeSerie" xml:space="preserve"><value>Series</value></data>
+  <data name="UnknownUser" xml:space="preserve"><value>Unknown user</value></data>
+  <data name="FieldRequestedBy" xml:space="preserve"><value>Requested by</value></data>
+  <data name="FieldRequestedOn" xml:space="preserve"><value>Requested on</value></data>
+  <data name="FieldDecidedOn" xml:space="preserve"><value>Decided on</value></data>
+  <data name="FieldService" xml:space="preserve"><value>Service</value></data>
+  <data name="FieldWatchlist" xml:space="preserve"><value>In watchlists</value></data>
+  <data name="WatchlistCountNone" xml:space="preserve"><value>No account</value></data>
+  <data name="WatchlistCountOne" xml:space="preserve"><value>1 account</value></data>
+  <data name="WatchlistCount" xml:space="preserve"><value>{0} accounts</value></data>
+  <data name="DeclineReason" xml:space="preserve"><value>Decline reason: {0}</value></data>
+  <data name="FailureReason" xml:space="preserve"><value>Failure: {0}</value></data>
+  <data name="SectionActions" xml:space="preserve"><value>Actions</value></data>
+  <data name="Approve" xml:space="preserve"><value>Approve</value></data>
+  <data name="Retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="Decline" xml:space="preserve"><value>Decline</value></data>
+  <data name="OpenTitle" xml:space="preserve"><value>Open the title page</value></data>
+  <data name="Delete" xml:space="preserve"><value>Delete the request</value></data>
+  <data name="DeclineTitle" xml:space="preserve"><value>Decline the request</value></data>
+  <data name="DeleteTitle" xml:space="preserve"><value>Delete the request</value></data>
+  <data name="DeleteMessage" xml:space="preserve"><value>Delete the request for "{0}"? Nothing is removed from Radarr or Sonarr.</value></data>
+  <data name="Approved" xml:space="preserve"><value>Request approved</value></data>
+  <data name="Declined" xml:space="preserve"><value>Request declined</value></data>
+  <data name="Deleted" xml:space="preserve"><value>Request deleted</value></data>
+</root>

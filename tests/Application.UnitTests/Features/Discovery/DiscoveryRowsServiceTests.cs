@@ -1,0 +1,395 @@
+using System.Text.Json;
+using K7.Server.Application.Common.Exceptions;
+using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Features.Discovery.Queries.GetDiscoveryRows;
+using K7.Server.Application.Features.Discovery.Services;
+using K7.Server.Application.Features.Recommendations.Services;
+using K7.Server.Application.Features.Restrictions.Services;
+using K7.Server.Application.Features.Scrobbling.Services;
+using K7.Server.Domain.Entities;
+using K7.Server.Domain.Enums;
+using K7.Server.Domain.Settings;
+using K7.Shared.Dtos;
+using K7.Shared.Dtos.Discovery;
+
+namespace K7.Server.Application.UnitTests.Features.Discovery;
+
+[TestFixture]
+public class DiscoveryRowsServiceTests
+{
+    private DiscoveryTestBed _bed = null!;
+    private ITasteProfileService _taste = null!;
+    private ITraktRecommendationReader _trakt = null!;
+    private DiscoveryRowsService _service = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _bed = new DiscoveryTestBed();
+        _taste = Substitute.For<ITasteProfileService>();
+        _taste.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(TasteProfile.Empty);
+        _trakt = Substitute.For<ITraktRecommendationReader>();
+        _trakt.GetUserRecommendationsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<TraktRecommendation>)[]);
+
+        _bed.Provider.GetTrendingAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<ExternalTitle>)[]);
+
+        _service = new DiscoveryRowsService(
+            _bed.Context, _bed.Catalog.SeedProvider, _taste, _trakt, _bed.ExternalCatalog, _bed.States);
+    }
+
+    [TearDown]
+    public void TearDown() => _bed.Dispose();
+
+    private IReadOnlyList<ExternalTitle> Titles(string prefix, int count, MediaType mediaType = MediaType.Movie) =>
+        Enumerable.Range(1, count).Select(i => _bed.AddTitle(mediaType, $"{prefix}{i}", $"Title {prefix}{i}")).ToList();
+
+    private void SetTrending(IReadOnlyList<ExternalTitle> titles) =>
+        _bed.Provider.GetTrendingAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(titles);
+
+    private void SetAffinities(params TasteAffinity[] affinities) =>
+        _taste.GetAsync(_bed.UserId, Arg.Any<CancellationToken>())
+            .Returns(new TasteProfile(affinities, new HashSet<Guid>(), affinities.Length, DateTimeOffset.UtcNow));
+
+    private Task<IReadOnlyList<DiscoveryRowDto>> GetRowsAsync(
+        AgeRestrictionGate? ageGate = null, DiscoveryPreferencesDto? preferences = null) =>
+        _service.GetRowsAsync(_bed.UserId, null, ageGate, preferences);
+
+    private static DiscoveryPreferencesDto Preferences(params (string Kind, bool Enabled)[] rows) =>
+        new() { Rows = [.. rows.Select(r => new DiscoveryRowPreferenceDto { Kind = r.Kind, Enabled = r.Enabled })] };
+
+    private GetDiscoveryRowsQueryHandler CreateHandler(DiscoveryPreferencesDto? own = null)
+    {
+        var userSettings = Substitute.For<IUserSettingsService>();
+        if (own is not null)
+        {
+            userSettings.GetAsync(_bed.UserId, UserSettingKeys.DiscoveryPreferences, Arg.Any<CancellationToken>())
+                .Returns(JsonSerializer.Serialize(own));
+        }
+
+        var preferences = new DiscoveryPreferencesService(userSettings, Substitute.For<IServerSettingsService>());
+        return new GetDiscoveryRowsQueryHandler(_bed.CurrentUser, _bed.Access, _service, preferences);
+    }
+
+    [Test]
+    public async Task GetRows_ShouldReturnNothing_WhenNoSourceHasTitles()
+    {
+        (await GetRowsAsync()).Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task GetRows_ShouldExplainARowByTheTitleTheAccountWatched()
+    {
+        var watched = _bed.AddCatalogMovie("Dune", "438631");
+        _bed.Catalog.AddCompletedSession(watched, DateTime.UtcNow.AddDays(-1));
+        await _bed.SaveAsync();
+        var recommended = Titles("90", 4);
+        _bed.Provider.GetRecommendationsAsync(MediaType.Movie, "438631", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(recommended);
+
+        var rows = await GetRowsAsync();
+
+        var row = rows.Should().ContainSingle().Subject;
+        row.Kind.Should().Be(DiscoveryRowKinds.BecauseYouWatched);
+        row.Subject.Should().Be("Dune");
+        row.Items.Select(i => i.ExternalId).Should().Equal("901", "902", "903", "904");
+    }
+
+    [Test]
+    public async Task GetRows_ShouldAskTheSerie_WhenTheAccountWatchedAnEpisode()
+    {
+        var (serieId, episodeIds) = _bed.Catalog.AddSerie("Severance");
+        _bed.Catalog.AddExternalId(serieId, "tmdb", "95396");
+        _bed.Catalog.AddCompletedSession(episodeIds[0], DateTime.UtcNow.AddDays(-1));
+        await _bed.SaveAsync();
+        var recommended = Titles("70", 3, MediaType.Serie);
+        _bed.Provider.GetRecommendationsAsync(MediaType.Serie, "95396", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(recommended);
+
+        var rows = await GetRowsAsync();
+
+        rows.Should().ContainSingle().Which.Subject.Should().Be("Severance");
+    }
+
+    [Test]
+    public async Task GetRows_ShouldLeaveOutTitlesTheServerAlreadyHas()
+    {
+        _bed.AddCatalogMovie("Already here", "2");
+        await _bed.SaveAsync();
+        SetTrending(Titles("", 5));
+
+        var rows = await GetRowsAsync();
+
+        rows.Single().Items.Select(i => i.ExternalId).Should().Equal("1", "3", "4", "5");
+    }
+
+    [Test]
+    public async Task GetRows_ShouldDropARowTooShortForACarousel()
+    {
+        SetTrending(Titles("", 2));
+
+        (await GetRowsAsync()).Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task GetRows_ShouldShowATitleOnlyOnce()
+    {
+        var shared = Titles("", 4);
+        SetAffinities(new TasteAffinity(TasteAffinityKind.Genre, Guid.NewGuid(), "drama", "Drama", 2, 5));
+        _bed.Provider.GetGenreTitlesAsync("Drama", Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(shared);
+        SetTrending([.. shared, .. Titles("5", 3)]);
+
+        var rows = await GetRowsAsync();
+
+        rows.Select(r => r.Kind).Should().Equal(DiscoveryRowKinds.BecauseYouLike, DiscoveryRowKinds.Trending);
+        rows[0].Subject.Should().Be("Drama");
+        rows[1].Items.Select(i => i.ExternalId).Should().Equal("51", "52", "53");
+    }
+
+    [Test]
+    public async Task GetRows_ShouldIgnoreDislikedAndMusicAffinities()
+    {
+        SetAffinities(
+            new TasteAffinity(TasteAffinityKind.Genre, Guid.NewGuid(), "horror", "Horror", -3, 5),
+            new TasteAffinity(TasteAffinityKind.Genre, Guid.NewGuid(), "rock", "Rock", 4, 5, TasteDomain.Music));
+
+        await GetRowsAsync();
+
+        await _bed.Provider.DidNotReceive().GetGenreTitlesAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task GetRows_ShouldProposeMoreFromAPersonTheAccountFollows()
+    {
+        var personId = _bed.Catalog.AddPerson("Denis Villeneuve");
+        _bed.Context.ExternalIds.Add(new ExternalId { Id = Guid.NewGuid(), PersonId = personId, ProviderName = "tmdb", Value = "137427" });
+        var unknownPerson = _bed.Catalog.AddPerson("No identifier");
+        await _bed.SaveAsync();
+        SetAffinities(
+            new TasteAffinity(TasteAffinityKind.Director, unknownPerson, unknownPerson.ToString(), "No identifier", 9, 3),
+            new TasteAffinity(TasteAffinityKind.Director, personId, personId.ToString(), "Denis Villeneuve", 5, 3));
+        var directed = Titles("30", 3);
+        _bed.Provider.GetPersonTitlesAsync("137427", Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(directed);
+
+        var rows = await GetRowsAsync();
+
+        var row = rows.Should().ContainSingle().Subject;
+        row.Kind.Should().Be(DiscoveryRowKinds.MoreFromPerson);
+        row.Subject.Should().Be("Denis Villeneuve");
+    }
+
+    [Test]
+    public async Task GetRows_ShouldAddATraktRow_WhenTheAccountLinkedTrakt()
+    {
+        Titles("80", 3);
+        _bed.AddTitle(MediaType.Serie, "804", "A show");
+        _trakt.GetUserRecommendationsAsync(_bed.UserId, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<TraktRecommendation>)
+        [
+            new TraktRecommendation(false, "801", null, null),
+            new TraktRecommendation(false, null, "tt1", null),
+            new TraktRecommendation(false, "802", null, null),
+            new TraktRecommendation(true, "804", null, null),
+            new TraktRecommendation(false, "999", null, null)
+        ]);
+
+        var rows = await GetRowsAsync();
+
+        var row = rows.Should().ContainSingle().Subject;
+        row.Kind.Should().Be(DiscoveryRowKinds.Trakt);
+        row.Items.Select(i => (i.MediaType, i.ExternalId)).Should().Equal(
+            (MediaType.Movie, "801"), (MediaType.Movie, "802"), (MediaType.Serie, "804"));
+    }
+
+    [Test]
+    public async Task GetRows_ShouldAddARowOfUpcomingTitles_MoviesAndSeriesInTurn()
+    {
+        var movies = Titles("60", 3);
+        var shows = Titles("61", 3, MediaType.Serie);
+        _bed.Provider.BrowseAsync(
+                Arg.Is<ExternalBrowseRequest>(r => r.MediaType == MediaType.Movie && r.Period == ExternalBrowsePeriod.Upcoming),
+                Arg.Any<ExternalBrowseScope>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new ExternalTitlePage(movies, true));
+        _bed.Provider.BrowseAsync(
+                Arg.Is<ExternalBrowseRequest>(r => r.MediaType == MediaType.Serie && r.Period == ExternalBrowsePeriod.Upcoming),
+                Arg.Any<ExternalBrowseScope>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new ExternalTitlePage(shows, true));
+
+        var rows = await GetRowsAsync();
+
+        var row = rows.Single();
+        row.Kind.Should().Be(DiscoveryRowKinds.Upcoming);
+        row.Items.Select(i => (i.MediaType, i.ExternalId)).Should().Equal(
+            (MediaType.Movie, "601"), (MediaType.Serie, "611"),
+            (MediaType.Movie, "602"), (MediaType.Serie, "612"),
+            (MediaType.Movie, "603"), (MediaType.Serie, "613"));
+    }
+
+    [Test]
+    public async Task GetRows_ShouldKeepTheLanguagesTheAccountChose_InGeneralSuggestions()
+    {
+        SetTrending(
+        [
+            _bed.AddTitle(MediaType.Movie, "1", "French") with { OriginalLanguage = "fr" },
+            _bed.AddTitle(MediaType.Movie, "2", "Hindi") with { OriginalLanguage = "hi" },
+            _bed.AddTitle(MediaType.Movie, "3", "English") with { OriginalLanguage = "en" },
+            _bed.AddTitle(MediaType.Movie, "4", "Unknown"),
+            _bed.AddTitle(MediaType.Movie, "5", "Telugu") with { OriginalLanguage = "te" }
+        ]);
+
+        var rows = await GetRowsAsync(preferences: new DiscoveryPreferencesDto { Languages = ["fr", "en"] });
+
+        rows.Single().Items.Select(i => i.ExternalId).Should().Equal("1", "3", "4");
+    }
+
+    [Test]
+    public async Task GetRows_ShouldCompleteTrending_WithPopularTitlesInTheChosenLanguages()
+    {
+        SetTrending(
+        [
+            _bed.AddTitle(MediaType.Movie, "1", "French") with { OriginalLanguage = "fr" },
+            _bed.AddTitle(MediaType.Movie, "2", "Hindi") with { OriginalLanguage = "hi" }
+        ]);
+        var popular = new ExternalTitlePage(
+            [
+                _bed.AddTitle(MediaType.Movie, "1", "French") with { OriginalLanguage = "fr" },
+                _bed.AddTitle(MediaType.Movie, "30", "Popular A") with { OriginalLanguage = "fr" },
+                _bed.AddTitle(MediaType.Movie, "31", "Popular B") with { OriginalLanguage = "fr" }
+            ],
+            true);
+        _bed.Provider.BrowseAsync(
+                Arg.Is<ExternalBrowseRequest>(r => r.MediaType == MediaType.Movie && r.Period == ExternalBrowsePeriod.Any),
+                Arg.Is<ExternalBrowseScope>(s => s.OriginalLanguages.SequenceEqual(new[] { "fr" })),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>())
+            .Returns(popular);
+
+        var rows = await GetRowsAsync(preferences: new DiscoveryPreferencesDto
+        {
+            Rows = [new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Trending }],
+            Languages = ["fr"]
+        });
+
+        rows.Single(r => r.Kind == DiscoveryRowKinds.Trending).Items.Select(i => i.ExternalId).Should().Equal("1", "30", "31");
+    }
+
+    [Test]
+    public async Task GetRows_ShouldLeaveOutRequestedTitles_WhenTheAccountHidesThem()
+    {
+        SetTrending(Titles("", 4));
+        _bed.AddRequest(MediaType.Movie, "2");
+        await _bed.SaveAsync();
+
+        var rows = await GetRowsAsync(preferences: new DiscoveryPreferencesDto { HideRequested = true });
+
+        rows.Single().Items.Select(i => i.ExternalId).Should().Equal("1", "3", "4");
+    }
+
+    [Test]
+    public async Task GetRows_ShouldHideTitlesAboveTheAgeOfTheViewer()
+    {
+        SetTrending(
+        [
+            _bed.AddTitle(MediaType.Movie, "1", "For all", "G"),
+            _bed.AddTitle(MediaType.Movie, "2", "Adults", "R"),
+            _bed.AddTitle(MediaType.Movie, "3", "Kids", "G"),
+            _bed.AddTitle(MediaType.Movie, "4", "Family", "PG"),
+            _bed.AddTitle(MediaType.Movie, "5", "Unrated")
+        ]);
+        var tenYearsOld = new AgeRestrictionGate(DateOnly.FromDateTime(_bed.Time.GetUtcNow().UtcDateTime).AddYears(-10), true);
+
+        var rows = await GetRowsAsync(tenYearsOld);
+
+        rows.Single().Items.Select(i => i.ExternalId).Should().Equal("1", "3", "4");
+    }
+
+    [Test]
+    public async Task GetRows_ShouldCarryWatchlistAndRequestState()
+    {
+        SetTrending(Titles("", 3));
+        _bed.AddWatchlistItem(MediaType.Movie, "1");
+        _bed.AddRequest(MediaType.Movie, "2", MediaRequestStatus.Approved);
+        await _bed.SaveAsync();
+
+        var items = (await GetRowsAsync()).Single().Items;
+
+        items[0].InWatchlist.Should().BeTrue();
+        items[1].RequestStatus.Should().Be(MediaRequestStatus.Approved);
+        items[2].InWatchlist.Should().BeFalse();
+        items[2].RequestStatus.Should().BeNull();
+    }
+
+    [Test]
+    public async Task GetRows_ShouldFollowTheOrderTheAccountChose()
+    {
+        SetAffinities(new TasteAffinity(TasteAffinityKind.Genre, Guid.NewGuid(), "drama", "Drama", 2, 5));
+        var drama = Titles("4", 3);
+        _bed.Provider.GetGenreTitlesAsync("Drama", Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(drama);
+        SetTrending(Titles("5", 3));
+
+        var rows = await GetRowsAsync(preferences: Preferences(
+            (DiscoveryRowKinds.Trending, true), (DiscoveryRowKinds.BecauseYouLike, true)));
+
+        rows.Select(r => r.Kind).Should().Equal(DiscoveryRowKinds.Trending, DiscoveryRowKinds.BecauseYouLike);
+    }
+
+    [Test]
+    public async Task GetRows_ShouldNotAskTheProvider_ForAKindTheAccountTurnedOff()
+    {
+        SetAffinities(new TasteAffinity(TasteAffinityKind.Genre, Guid.NewGuid(), "drama", "Drama", 2, 5));
+        var drama = Titles("4", 3);
+        _bed.Provider.GetGenreTitlesAsync("Drama", Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(drama);
+        SetTrending(Titles("5", 3));
+
+        var rows = await GetRowsAsync(preferences: Preferences(
+            (DiscoveryRowKinds.Trending, false), (DiscoveryRowKinds.Trakt, false)));
+
+        rows.Should().ContainSingle().Which.Kind.Should().Be(DiscoveryRowKinds.BecauseYouLike);
+        await _bed.Provider.DidNotReceive().GetTrendingAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _trakt.DidNotReceive().GetUserRecommendationsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task GetRows_ShouldReturnNothing_WhenEveryKindIsTurnedOff()
+    {
+        SetTrending(Titles("5", 3));
+
+        var rows = await GetRowsAsync(preferences: Preferences(
+            [.. DiscoveryPreferencesRules.Kinds.Select(kind => (kind, false))]));
+
+        rows.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Handle_ShouldApplyTheChoiceOfTheAccount()
+    {
+        SetTrending(Titles("", 3));
+        var handler = CreateHandler(Preferences((DiscoveryRowKinds.Trending, false)));
+
+        var rows = await handler.Handle(new GetDiscoveryRowsQuery(), CancellationToken.None);
+
+        rows.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Handle_ShouldRefuse_WhenThePageIsTurnedOff()
+    {
+        _bed.Settings = new DiscoverySettingsDto { DiscoverEnabled = false };
+        var handler = CreateHandler();
+
+        var act = () => handler.Handle(new GetDiscoveryRowsQuery(), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
+    }
+
+    [Test]
+    public async Task Handle_ShouldReturnTheRowsOfTheAccount()
+    {
+        SetTrending(Titles("", 3));
+        var handler = CreateHandler();
+
+        var rows = await handler.Handle(new GetDiscoveryRowsQuery(), CancellationToken.None);
+
+        rows.Should().ContainSingle().Which.Kind.Should().Be(DiscoveryRowKinds.Trending);
+    }
+}

@@ -28,6 +28,12 @@ else if (_stats is null)
         <K7Icon Name="chart-bar" Style="font-size: 48px;" />
         <span class="text-sm">@L["NoData"]</span>
     </div>
+    @if (!IsMusicOnly)
+    {
+        <div class="watch-stats-discovery">
+            <DiscoveryStatsSection Period="@_selectedPeriod" From="DiscoveryFrom" To="DiscoveryTo" />
+        </div>
+    }
 }
 else
 {
@@ -232,12 +238,21 @@ else
                 </div>
             }
         }
+
+        @if (!IsMusicOnly)
+        {
+            <DiscoveryStatsSection Period="@_selectedPeriod" From="DiscoveryFrom" To="DiscoveryTo" />
+        }
     </div>
 }
 
 <style>
     .watch-stats-toolbar {
         padding: var(--space-3) var(--space-4);
+    }
+
+    .watch-stats-discovery {
+        padding: 0 var(--space-4) max(var(--space-8), var(--k7-safe-bottom, 0px));
     }
 
     .stats-kpi-row {

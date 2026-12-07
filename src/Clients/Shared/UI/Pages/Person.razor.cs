@@ -10,6 +10,7 @@ using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Dtos.Entities.PersonRoles;
 using K7.Shared.Dtos.Entities.Persons;
+using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
@@ -29,6 +30,9 @@ public partial class Person : IAsyncDisposable
     private readonly List<MediaCardViewModel> _medias = [];
     private readonly List<MediaCardViewModel> _discography = [];
     private List<MediaCardViewModel> _knownForCards = [];
+    private Dictionary<string, PersonKnownForItemDto> _knownFor = [];
+    private bool _externalTitlesOpen;
+    private bool _watchlistEnabled;
     private bool _loading = true;
     private int _activeBackdropIndex;
     private Timer? _backdropTimer;
@@ -51,6 +55,8 @@ public partial class Person : IAsyncDisposable
     private string? ActiveDominantColor => _backdrops.Count > 0 ? _backdrops[_activeBackdropIndex].DominantColor : null;
 
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
+
+    [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
 
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
 
@@ -186,13 +192,20 @@ public partial class Person : IAsyncDisposable
         try
         {
             var knownFor = await k7ServerService.GetPersonKnownForAsync(_person.Id);
-            _knownForCards = knownFor
-                .Select(item => new MediaCardViewModel
+            if (knownFor.Count > 0)
+                await LoadDiscoveryAvailabilityAsync();
+
+            // A movie and a show can share a number at the provider: the kind is part of the key.
+            _knownFor = knownFor
+                .DistinctBy(KnownForKey)
+                .ToDictionary(KnownForKey);
+            _knownForCards = _knownFor
+                .Select(entry => new MediaCardViewModel
                 {
-                    Id = item.ExternalId,
-                    Title = item.Title,
-                    PictureUrl = item.PosterUrl,
-                    AdditionalInformations = item.Year?.ToString()
+                    Id = entry.Key,
+                    Title = entry.Value.Title,
+                    PictureUrl = entry.Value.PosterUrl,
+                    AdditionalInformations = entry.Value.Year?.ToString()
                 })
                 .ToList();
             await InvokeAsync(StateHasChanged);
@@ -202,6 +215,29 @@ public partial class Person : IAsyncDisposable
             // Non-critical
         }
     }
+
+    // The page of a title the server does not have answers as soon as one of the three
+    // features is on for the account. Without any, the cards stay plain posters.
+    private async Task LoadDiscoveryAvailabilityAsync()
+    {
+        try
+        {
+            var availability = await DiscoveryService.GetDiscoveryAvailabilityAsync();
+            _watchlistEnabled = availability.WatchlistEnabled;
+            _externalTitlesOpen = availability.WatchlistEnabled || availability.DiscoverEnabled || availability.RequestsEnabled;
+        }
+        catch (HttpRequestException)
+        {
+            _watchlistEnabled = false;
+            _externalTitlesOpen = false;
+        }
+    }
+
+    private static string KnownForKey(PersonKnownForItemDto item) =>
+        $"{ExternalTitleRoutes.ToKind(KnownForMediaType(item))}-{item.ExternalId}";
+
+    private static MediaType KnownForMediaType(PersonKnownForItemDto item) =>
+        PersonKnownForMediaTypes.IsShow(item.MediaType) ? MediaType.Serie : MediaType.Movie;
 
     private Task OpenBioDialogAsync()
     {

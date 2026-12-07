@@ -25,6 +25,11 @@ public static class MediaPageRoutes
         return segments[0].ToLowerInvariant() switch
         {
             "movies" when segments.Length == 2 => MediaPageKind.Movie,
+            // The page of a title the server does not have looks like the page it will get.
+            "discover" when segments.Length == 3
+                && string.Equals(segments[1], "movies", StringComparison.OrdinalIgnoreCase) => MediaPageKind.Movie,
+            "discover" when segments.Length == 3
+                && string.Equals(segments[1], "series", StringComparison.OrdinalIgnoreCase) => MediaPageKind.Series,
             "persons" when segments.Length == 2 => MediaPageKind.Person,
             "series" when segments.Length == 2 => MediaPageKind.Series,
             "series" when segments.Length == 4

@@ -3,7 +3,9 @@ using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Models;
 using K7.Server.Application.Common.Security;
 using K7.Server.Application.Common.Services;
+using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Domain.Constants;
+using K7.Server.Domain.Enums;
 using K7.Server.Domain.Interfaces;
 using K7.Shared.Dtos.Entities.Persons;
 using Microsoft.EntityFrameworkCore;
@@ -21,7 +23,8 @@ public class GetPersonKnownForQueryHandler(
     IApplicationDbContext context,
     IPersonCreditsProvider creditsProvider,
     IUser currentUser,
-    MediaAccessFilter mediaAccessFilter)
+    MediaAccessFilter mediaAccessFilter,
+    ExternalTitleStateResolver stateResolver)
     : IRequestHandler<GetPersonKnownForQuery, List<PersonKnownForItemDto>>
 {
     public async Task<List<PersonKnownForItemDto>> Handle(
@@ -64,20 +67,38 @@ public class GetPersonKnownForQueryHandler(
             localIdSet.UnionWith(localExternalIds);
         }
 
-        return allCredits
+        var credits = allCredits
             .Where(c => !localIdSet.Contains(c.ExternalId))
             .DistinctBy(c => (c.ExternalId, c.MediaType))
             .Take(request.PageSize)
+            .ToList();
+
+        // What the account already did with these titles, so the card can say it and offer the rest.
+        var states = currentUser.Id is { } userId && credits.Count > 0
+            ? await stateResolver.ResolveAsync(
+                MetadataProviderNames.Tmdb,
+                credits.Select(ToKey).ToList(),
+                userId,
+                await currentUser.GetSharedProfileIdAsync(cancellationToken),
+                cancellationToken)
+            : null;
+
+        return credits
             .Select(c => new PersonKnownForItemDto
             {
                 ExternalId = c.ExternalId,
                 Title = c.Title,
                 Year = c.Year,
                 MediaType = c.MediaType,
-                PosterUrl = c.PosterPath
+                PosterUrl = c.PosterPath,
+                InWatchlist = states?.Watchlist.Contains(ToKey(c)) ?? false,
+                RequestStatus = states?.GetRequestStatus(ToKey(c))
             })
             .ToList();
     }
+
+    private static ExternalTitleKey ToKey(ExternalPersonCredit credit) =>
+        new(PersonKnownForMediaTypes.IsShow(credit.MediaType) ? MediaType.Serie : MediaType.Movie, credit.ExternalId);
 
     private async Task<bool> HasActiveRestrictionProfileAsync(CancellationToken cancellationToken)
     {

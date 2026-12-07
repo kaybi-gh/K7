@@ -1,0 +1,237 @@
+@page "/admin/media-services"
+@page "/admin/media-services/{ItemKey}"
+@layout AdminLayout
+@using K7.Server.Domain.Enums
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<AdminMediaServicesPanel> L
+@inject IStringLocalizer<SharedResource> S
+
+<PageTitle>@L["Title"]</PageTitle>
+
+@* The services that fetch a requested title (a Radarr, a Sonarr...), each set up once: the list
+   on the left, the sheet of the selected one on the right (same shell as the libraries). Which
+   service takes the movies or the series is chosen in the discovery settings. *@
+<div class="media-services-page">
+    @if (_loading)
+    {
+        <div class="admin-page-intro">
+            <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
+        </div>
+        <K7ProgressBar Indeterminate="true" />
+    }
+    else if (_settings is null)
+    {
+        <div class="admin-page-intro">
+            <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
+        </div>
+        <K7EmptyState Icon="@Phosphor.HardDrives" Title="@L["LoadFailed"]">
+            <ActionContent>
+                <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowsClockwise" OnClick="LoadAsync">@L["Retry"]</K7Button>
+            </ActionContent>
+        </K7EmptyState>
+    }
+    else if (_settings.Services.Count == 0 && !IsNew)
+    {
+        <div class="admin-page-intro">
+            <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
+        </div>
+        <div data-testid="media-services-empty">
+            <K7EmptyState Icon="@Phosphor.HardDrives" Title="@L["Empty"]" Subtitle="@L["EmptyHint"]">
+                <ActionContent>
+                    <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Plus" Href="@NewHref" data-testid="media-services-add">@L["Add"]</K7Button>
+                </ActionContent>
+            </K7EmptyState>
+        </div>
+    }
+    else
+    {
+        var selected = Selected;
+
+        <K7SettingsSplit IndexLabel="@L["Title"]"
+                         WideIndex="true"
+                         DetailTitle="@(IsNew ? L["NewTitle"] : selected?.Name ?? "")"
+                         BackHref="@BasePath"
+                         DetailOpen="IsItemOpen">
+            <Header>
+                <div class="admin-page-intro">
+                    <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
+                        <Actions>
+                            <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Plus" Href="@NewHref" data-testid="media-services-add">@L["Add"]</K7Button>
+                        </Actions>
+                    </AdminPageHeader>
+                </div>
+            </Header>
+            <Index>
+                @foreach (var service in _settings.Services)
+                {
+                    var uses = GetUses(service);
+                    <div @key="service.Id" data-testid="media-service">
+                        <K7EntityRow Id="@($"media-service-{service.Id}")"
+                                     Title="@service.Name"
+                                     Subtitle="@($"{MediaServiceKinds.DisplayName(service.Kind)} - {service.BaseUrl}")"
+                                     Href="@GetHref(service)"
+                                     Active="@(!IsNew && service.Id == selected?.Id)">
+                            <Leading>
+                                <K7Icon Icon="@GetKindIcon(service.Kind)" IconSize="@K7IconSize.Md" />
+                            </Leading>
+                            <Trailing>
+                                @if (uses.Count == 0)
+                                {
+                                    <K7Chip Size="sm" Variant="outlined">@L["Unused"]</K7Chip>
+                                }
+                                @foreach (var use in uses)
+                                {
+                                    <K7Chip @key="use" Size="sm" Color="primary">@use</K7Chip>
+                                }
+                            </Trailing>
+                        </K7EntityRow>
+                    </div>
+                }
+            </Index>
+            <Detail>
+                @if (_draft is not null && (IsNew || selected is not null))
+                {
+                    var kindName = MediaServiceKinds.DisplayName(_draft.Kind);
+
+                    <div class="media-service-sheet" data-testid="media-service-sheet">
+                        <div class="settings-field-group">
+                            @if (IsNew)
+                            {
+                                <div data-testid="media-service-kind">
+                                    <K7Select TValue="string" Label="@L["Kind"]" Value="@_draft.Kind" ValueChanged="SetKind">
+                                        @foreach (var kind in MediaServiceKinds.All)
+                                        {
+                                            var name = MediaServiceKinds.DisplayName(kind);
+                                            <K7SelectItem @key="kind" TValue="string" Value="@kind" Text="@name">@name</K7SelectItem>
+                                        }
+                                    </K7Select>
+                                </div>
+                            }
+                            <K7TextField TValue="string"
+                                         Label="@L["Name"]"
+                                         HelperText="@L["NameHint"]"
+                                         Placeholder="@kindName"
+                                         maxlength="@MediaServiceKinds.MaxNameLength"
+                                         Value="_draft.Name"
+                                         ValueChanged="@(name => UpdateDraft(_draft with { Name = name ?? "" }))"
+                                         Immediate="true"
+                                         data-testid="media-service-name" />
+                            <K7TextField TValue="string"
+                                         Label="@L["BaseUrl"]"
+                                         Placeholder="@MediaServiceKinds.ExampleUrl(_draft.Kind)"
+                                         Value="_draft.BaseUrl"
+                                         ValueChanged="@(url => UpdateDraft(_draft with { BaseUrl = url ?? "" }))"
+                                         Immediate="true"
+                                         data-testid="media-service-url" />
+                            <K7TextField TValue="string"
+                                         Label="@L["ApiKey"]"
+                                         HelperText="@string.Format(L["ApiKeyHint"], kindName)"
+                                         Type="password"
+                                         Value="_draft.ApiKey"
+                                         ValueChanged="@(key => UpdateDraft(_draft with { ApiKey = key ?? "" }))"
+                                         Immediate="true"
+                                         autocomplete="off"
+                                         data-testid="media-service-key" />
+
+                            <div class="media-service-sheet__buttons">
+                                <K7Button Variant="outlined"
+                                          StartIcon="@Phosphor.PlugsConnected"
+                                          OnClick="TestConnectionAsync"
+                                          Disabled="@(_testing || !HasConnection)"
+                                          data-testid="media-service-test">
+                                    @L["TestConnection"]
+                                </K7Button>
+                                @if (_testing)
+                                {
+                                    <K7Spinner Size="sm" />
+                                }
+                            </div>
+
+                            <div>
+                                @if (_result is { Success: true })
+                                {
+                                    <K7Alert Severity="K7Severity.Success" Variant="outlined">
+                                        <span data-testid="media-service-result">@SuccessMessage(kindName)</span>
+                                    </K7Alert>
+                                }
+                                else if (_result is not null)
+                                {
+                                    <K7Alert Severity="K7Severity.Error" Variant="outlined">
+                                        <span data-testid="media-service-result">@string.Format(L["TestFailed"], _result.Error ?? L["UnknownError"])</span>
+                                    </K7Alert>
+                                }
+                            </div>
+
+                            <div class="media-service-sheet__buttons">
+                                <K7Button Variant="filled"
+                                          Color="primary"
+                                          StartIcon="@Phosphor.FloppyDisk"
+                                          OnClick="SaveAsync"
+                                          Disabled="@(!CanSave)"
+                                          data-testid="media-service-save">
+                                    @(IsNew ? L["Create"] : S["Save"])
+                                </K7Button>
+                                @if (IsNew)
+                                {
+                                    <K7Button Variant="text" Href="@BasePath">@S["Cancel"]</K7Button>
+                                }
+                                else if (IsDirty)
+                                {
+                                    <K7Button Variant="text" OnClick="ResetDraft" data-testid="media-service-reset">@S["Cancel"]</K7Button>
+                                }
+                            </div>
+                        </div>
+
+                        @if (!IsNew && selected is not null)
+                        {
+                            var uses = GetUses(selected);
+
+                            <div>
+                                <K7SettingRow Label="@L["Kind"]">
+                                    <span class="media-service-sheet__value">@kindName</span>
+                                </K7SettingRow>
+                                <K7SettingRow Label="@L["UsedFor"]" Hint="@L["UsedForHint"]">
+                                    <span class="media-service-sheet__value" data-testid="media-service-uses">
+                                        @(uses.Count == 0 ? L["Unused"] : string.Join(", ", uses))
+                                    </span>
+                                </K7SettingRow>
+                            </div>
+
+                            <h6 class="media-service-sheet__heading">@L["SectionActions"]</h6>
+                            <div class="media-service-sheet__actions">
+                                <K7SheetAction Icon="@Phosphor.ArrowsSplit"
+                                               Label="@L["ChooseUse"]"
+                                               Class="media-service-route"
+                                               OnClick="@(() => OpenRoute(selected))" />
+                                <K7SheetAction Icon="@Phosphor.Trash"
+                                               Label="@L["Delete"]"
+                                               Danger="true"
+                                               Disabled="_saving"
+                                               Class="media-service-delete"
+                                               OnClick="@(() => DeleteAsync(selected))" />
+                            </div>
+
+                            <h6 class="media-service-sheet__heading">@L["WebhookTitle"]</h6>
+                            <div class="media-service-sheet__webhook" data-testid="media-service-webhook">
+                                <p class="settings-field-hint">@string.Format(L["WebhookHint"], kindName)</p>
+                                <K7TextField TValue="string"
+                                             Label="@L["WebhookUrl"]"
+                                             Value="@WebhookUrl"
+                                             ReadOnly="true"
+                                             AdornmentIcon="@Phosphor.Clipboard"
+                                             OnAdornmentClick="CopyWebhookUrlAsync"
+                                             data-testid="media-service-webhook-url" />
+                                <K7TextField TValue="string"
+                                             Label="@L["WebhookHeader"]"
+                                             HelperText="@L["WebhookHeaderHint"]"
+                                             Value="@WebhookHeader"
+                                             ReadOnly="true" />
+                                <K7Alert Severity="K7Severity.Info" Variant="outlined">@string.Format(L["SamePathNote"], kindName)</K7Alert>
+                            </div>
+                        }
+                    </div>
+                }
+            </Detail>
+        </K7SettingsSplit>
+    }
+</div>

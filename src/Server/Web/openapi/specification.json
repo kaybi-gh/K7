@@ -49,6 +49,79 @@
         }
       }
     },
+    "/api/users/me/watchlist": {
+      "get": {
+        "tags": [
+          "Watchlist"
+        ],
+        "operationId": "GetMyWatchlistEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/users/me/watchlist/{mediaType}/{externalId}": {
+      "put": {
+        "tags": [
+          "Watchlist"
+        ],
+        "operationId": "AddWatchlistItemEndpoint",
+        "parameters": [
+          {
+            "name": "mediaType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MediaType"
+            }
+          },
+          {
+            "name": "externalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Watchlist"
+        ],
+        "operationId": "RemoveWatchlistItemEndpoint",
+        "parameters": [
+          {
+            "name": "mediaType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MediaType"
+            }
+          },
+          {
+            "name": "externalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/users/me/two-factor/setup": {
       "post": {
         "tags": [
@@ -2339,6 +2412,52 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/stats/discovery": {
+      "get": {
+        "tags": [
+          "Stats"
+        ],
+        "operationId": "GetDiscoveryStats",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "month"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryStatsDto"
+                }
+              }
+            }
           }
         }
       }
@@ -7110,6 +7229,197 @@
         }
       }
     },
+    "/api/media-requests/{mediaType}/{externalId}": {
+      "post": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "CreateMediaRequestEndpoint",
+        "parameters": [
+          {
+            "name": "mediaType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MediaType"
+            }
+          },
+          {
+            "name": "externalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/users/me/media-requests": {
+      "get": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "GetMyMediaRequestsEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/media-requests/{id}": {
+      "delete": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "DeleteMediaRequestEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/media-requests": {
+      "get": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "GetAdminMediaRequestsEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/media-requests/{id}/approve": {
+      "post": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "ApproveMediaRequestEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/media-requests/{id}/decline": {
+      "post": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "DeclineMediaRequestEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeclineMediaRequestRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/discovery/arr-options": {
+      "post": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "GetArrConnectionOptionsEndpoint",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArrConnectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/media-requests/import-notifications": {
+      "post": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "NotifyMediaImportedEndpoint",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/libraries": {
       "post": {
         "tags": [
@@ -10377,6 +10687,307 @@
         }
       }
     },
+    "/api/discovery/availability": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "GetDiscoveryAvailabilityEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/discovery/titles/{mediaType}/{externalId}": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "GetExternalTitleEndpoint",
+        "parameters": [
+          {
+            "name": "mediaType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MediaType"
+            }
+          },
+          {
+            "name": "externalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/discovery/search": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "SearchExternalTitlesEndpoint",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/discovery/browse/{mediaType}": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "BrowseExternalTitlesEndpoint",
+        "parameters": [
+          {
+            "name": "mediaType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MediaType"
+            }
+          },
+          {
+            "name": "genre",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ExternalBrowsePeriod"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ExternalBrowseSort"
+            }
+          },
+          {
+            "name": "descending",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/discovery/genres/{mediaType}": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "GetExternalGenresEndpoint",
+        "parameters": [
+          {
+            "name": "mediaType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MediaType"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/discovery/rows": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "GetDiscoveryRowsEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/discovery": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "GetDiscoverySettingsEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "UpdateDiscoverySettingsEndpoint",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscoverySettingsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/discovery/preferences": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "GetDiscoveryPreferencesEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "UpdateDiscoveryPreferencesEndpoint",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscoveryPreferencesDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "DeleteDiscoveryPreferencesEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/discovery/preferences": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "GetDefaultDiscoveryPreferencesEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "UpdateDefaultDiscoveryPreferencesEndpoint",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscoveryPreferencesDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "DeleteDefaultDiscoveryPreferencesEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/diagnostics/redaction-key": {
       "get": {
         "tags": [
@@ -12235,6 +12846,60 @@
         }
       }
     },
+    "/api/admin/stats/discovery": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "GetAdminDiscoveryStats",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "month"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryStatsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/stats/history": {
       "get": {
         "tags": [
@@ -13471,6 +14136,17 @@
       },
       "AppearanceTextSize": {
         "type": "integer"
+      },
+      "ArrConnectionRequest": {
+        "type": "object",
+        "properties": {
+          "baseUrl": {
+            "type": "string"
+          },
+          "apiKey": {
+            "type": "string"
+          }
+        }
       },
       "ArtistLinkItem": {
         "required": [
@@ -15731,6 +16407,17 @@
           }
         }
       },
+      "DeclineMediaRequestRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "DeleteAccountRequest": {
         "type": "object",
         "properties": {
@@ -16028,6 +16715,326 @@
       "DiagnosticSeverity": {
         "type": "integer"
       },
+      "DiscoveryPreferencesDto": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryRowPreferenceDto"
+            }
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "region": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hideAvailable": {
+            "type": "boolean"
+          },
+          "hideRequested": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DiscoveryRequesterCountDto": {
+        "required": [
+          "userId",
+          "name",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DiscoveryRowPreferenceDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DiscoverySettingsDto": {
+        "type": "object",
+        "properties": {
+          "watchlistEnabled": {
+            "type": "boolean"
+          },
+          "discoverEnabled": {
+            "type": "boolean"
+          },
+          "requestsEnabled": {
+            "type": "boolean"
+          },
+          "autoApproveRequests": {
+            "type": "boolean"
+          },
+          "movieQuotaLimit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "movieQuotaDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "serieQuotaLimit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "serieQuotaDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaServiceDto"
+            }
+          },
+          "movieRoute": {
+            "$ref": "#/components/schemas/MediaServiceRouteDto"
+          },
+          "serieRoute": {
+            "$ref": "#/components/schemas/MediaServiceRouteDto"
+          },
+          "catalogCacheHours": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DiscoveryStatsDto": {
+        "type": "object",
+        "properties": {
+          "requestsShown": {
+            "type": "boolean"
+          },
+          "watchlistShown": {
+            "type": "boolean"
+          },
+          "totalRequests": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "requestsByStatus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryStatusCountDto"
+            }
+          },
+          "movieRequests": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "serieRequests": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "availableRequests": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "automaticRequests": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "manualRequests": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "averageHoursToAvailable": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "requestsOverTime": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryStatsPointDto"
+            }
+          },
+          "topRequesters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryRequesterCountDto"
+            }
+          },
+          "mostWanted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryWantedTitleDto"
+            }
+          },
+          "watchlistTitles": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "watchlistInCatalog": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DiscoveryStatsPointDto": {
+        "required": [
+          "date",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DiscoveryStatusCountDto": {
+        "required": [
+          "status",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/MediaRequestStatus"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DiscoveryWantedTitleDto": {
+        "required": [
+          "mediaType",
+          "externalId",
+          "title",
+          "userCount"
+        ],
+        "type": "object",
+        "properties": {
+          "mediaType": {
+            "$ref": "#/components/schemas/MediaType"
+          },
+          "externalId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "releaseYear": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "userCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "DownloadDto": {
         "required": [
           "id",
@@ -16178,6 +17185,12 @@
         "type": "integer"
       },
       "ExploreTapAction": {
+        "type": "integer"
+      },
+      "ExternalBrowsePeriod": {
+        "type": "integer"
+      },
+      "ExternalBrowseSort": {
         "type": "integer"
       },
       "ExternalIdDto": {
@@ -16880,6 +17893,7 @@
       "IntroSkipBehavior": {
         "type": "integer"
       },
+      "JsonElement": { },
       "LabelCountDto": {
         "required": [
           "label"
@@ -21214,6 +22228,9 @@
       "MediaProvenance": {
         "type": "integer"
       },
+      "MediaRequestStatus": {
+        "type": "integer"
+      },
       "MediaSegmentDto": {
         "required": [
           "type",
@@ -21245,6 +22262,48 @@
       },
       "MediaSegmentType": {
         "type": "integer"
+      },
+      "MediaServiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "baseUrl": {
+            "type": "string"
+          },
+          "apiKey": {
+            "type": "string"
+          }
+        }
+      },
+      "MediaServiceRouteDto": {
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "qualityProfileId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "rootFolderPath": {
+            "type": "string"
+          }
+        }
       },
       "MediaStateItem": {
         "required": [
@@ -27142,6 +28201,9 @@
       "name": "Diagnostics"
     },
     {
+      "name": "Discovery"
+    },
+    {
       "name": "Downloads"
     },
     {
@@ -27161,6 +28223,9 @@
     },
     {
       "name": "Libraries"
+    },
+    {
+      "name": "MediaRequests"
     },
     {
       "name": "Medias"
@@ -27230,6 +28295,9 @@
     },
     {
       "name": "Users"
+    },
+    {
+      "name": "Watchlist"
     }
   ]
 }

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Heading" xml:space="preserve"><value>Titres proposés</value></data>
+  <data name="Languages" xml:space="preserve"><value>Langues d'origine</value></data>
+  <data name="LanguagesHint" xml:space="preserve"><value>Les suggestions et la vue Parcourir ne gardent que les titres tournés dans ces langues. La recherche trouve toujours tout.</value></data>
+  <data name="Region" xml:space="preserve"><value>Pays des sorties</value></data>
+  <data name="RegionHint" xml:space="preserve"><value>La date de sortie d'un film dans ce pays dit s'il est déjà sorti ou à venir.</value></data>
+  <data name="RegionAny" xml:space="preserve"><value>Première sortie, tous pays</value></data>
+  <data name="HideAvailable" xml:space="preserve"><value>Masquer les titres disponibles</value></data>
+  <data name="HideAvailableHint" xml:space="preserve"><value>La vue Parcourir ne liste plus ce que le serveur a déjà. Les suggestions ne le montrent jamais.</value></data>
+  <data name="HideRequested" xml:space="preserve"><value>Masquer les titres déjà demandés</value></data>
+  <data name="HideRequestedHint" xml:space="preserve"><value>Les titres qu'un membre a déjà demandés ne sont plus proposés.</value></data>
+  <data name="Language_fr" xml:space="preserve"><value>Français</value></data>
+  <data name="Language_en" xml:space="preserve"><value>Anglais</value></data>
+  <data name="Language_es" xml:space="preserve"><value>Espagnol</value></data>
+  <data name="Language_de" xml:space="preserve"><value>Allemand</value></data>
+  <data name="Language_it" xml:space="preserve"><value>Italien</value></data>
+  <data name="Language_pt" xml:space="preserve"><value>Portugais</value></data>
+  <data name="Language_nl" xml:space="preserve"><value>Néerlandais</value></data>
+  <data name="Language_sv" xml:space="preserve"><value>Suédois</value></data>
+  <data name="Language_da" xml:space="preserve"><value>Danois</value></data>
+  <data name="Language_no" xml:space="preserve"><value>Norvégien</value></data>
+  <data name="Language_fi" xml:space="preserve"><value>Finnois</value></data>
+  <data name="Language_pl" xml:space="preserve"><value>Polonais</value></data>
+  <data name="Language_ru" xml:space="preserve"><value>Russe</value></data>
+  <data name="Language_tr" xml:space="preserve"><value>Turc</value></data>
+  <data name="Language_ja" xml:space="preserve"><value>Japonais</value></data>
+  <data name="Language_ko" xml:space="preserve"><value>Coréen</value></data>
+  <data name="Language_zh" xml:space="preserve"><value>Chinois</value></data>
+  <data name="Language_hi" xml:space="preserve"><value>Hindi</value></data>
+  <data name="Language_ar" xml:space="preserve"><value>Arabe</value></data>
+  <data name="Region_FR" xml:space="preserve"><value>France</value></data>
+  <data name="Region_BE" xml:space="preserve"><value>Belgique</value></data>
+  <data name="Region_CH" xml:space="preserve"><value>Suisse</value></data>
+  <data name="Region_CA" xml:space="preserve"><value>Canada</value></data>
+  <data name="Region_US" xml:space="preserve"><value>États-Unis</value></data>
+  <data name="Region_GB" xml:space="preserve"><value>Royaume-Uni</value></data>
+  <data name="Region_DE" xml:space="preserve"><value>Allemagne</value></data>
+  <data name="Region_ES" xml:space="preserve"><value>Espagne</value></data>
+  <data name="Region_IT" xml:space="preserve"><value>Italie</value></data>
+  <data name="Region_PT" xml:space="preserve"><value>Portugal</value></data>
+  <data name="Region_NL" xml:space="preserve"><value>Pays-Bas</value></data>
+  <data name="Region_JP" xml:space="preserve"><value>Japon</value></data>
+  <data name="Region_KR" xml:space="preserve"><value>Corée du Sud</value></data>
+  <data name="Region_AU" xml:space="preserve"><value>Australie</value></data>
+  <data name="LanguagesAny" xml:space="preserve"><value>Toutes les langues</value></data>
+</root>

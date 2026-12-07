@@ -15,7 +15,9 @@ public static class DefaultCapabilities
         Capability.CanModifySettings,
         Capability.CanReportPlaybackProgress,
         Capability.CanTranscode,
-        Capability.CanScrobble
+        Capability.CanScrobble,
+        Capability.CanDiscover,
+        Capability.CanRequestMedia
     ];
 
     private static readonly HashSet<Capability> AdminCapabilities =

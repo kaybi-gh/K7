@@ -1,0 +1,82 @@
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<MediaRouteSettings> L
+
+<div class="media-route" data-testid="@($"route-{TestId}")">
+    @if (Candidates.Count == 0)
+    {
+        <K7Alert Severity="K7Severity.Info" Variant="outlined">
+            <span data-testid="@($"route-{TestId}-none")">@L["NoService"]</span>
+        </K7Alert>
+        <div class="media-route__link">
+            <K7Button Variant="outlined" Href="@ServicesHref" EndIcon="@Phosphor.ArrowRight">@L["ManageServices"]</K7Button>
+        </div>
+    }
+    else
+    {
+        <K7SettingRow Label="@L["Service"]" Hint="@L["ServiceHint"]">
+            <div data-testid="@($"route-{TestId}-service")">
+                <K7Select TValue="string"
+                          Value="@(Selected?.Id ?? "")"
+                          ValueChanged="SetServiceAsync">
+                    <K7SelectItem TValue="string" Value="@("")" Text="@L["NoneSelected"]">@L["NoneSelected"]</K7SelectItem>
+                    @foreach (var service in Candidates)
+                    {
+                        <K7SelectItem @key="service.Id" TValue="string" Value="service.Id" Text="@service.Name">@service.Name</K7SelectItem>
+                    }
+                </K7Select>
+            </div>
+        </K7SettingRow>
+
+        @if (Selected is not null)
+        {
+            @if (_loading)
+            {
+                <K7ProgressBar Indeterminate="true" />
+            }
+            else if (_result is { Success: false })
+            {
+                <div class="media-route__error">
+                    <K7Alert Severity="K7Severity.Error" Variant="outlined">
+                        <span data-testid="@($"route-{TestId}-error")">@string.Format(L["LoadFailed"], Selected.Name, _result.Error ?? L["UnknownError"])</span>
+                    </K7Alert>
+                    <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowsClockwise" OnClick="LoadChoicesAsync">@L["Retry"]</K7Button>
+                </div>
+            }
+
+            <K7SettingRow Label="@L["QualityProfile"]">
+                <div data-testid="@($"route-{TestId}-profile")">
+                    <K7Select TValue="int"
+                              Value="Value.QualityProfileId"
+                              ValueChanged="@(id => UpdateAsync(Value with { QualityProfileId = id }))">
+                        <K7SelectItem TValue="int" Value="0" Text="@L["NotSelected"]">@L["NotSelected"]</K7SelectItem>
+                        @foreach (var profile in Profiles)
+                        {
+                            <K7SelectItem @key="profile.Id" TValue="int" Value="profile.Id" Text="@profile.Name">@profile.Name</K7SelectItem>
+                        }
+                    </K7Select>
+                </div>
+            </K7SettingRow>
+
+            <K7SettingRow Label="@L["RootFolder"]" Hint="@L["RootFolderHint"]">
+                <div data-testid="@($"route-{TestId}-folder")">
+                    <K7Select TValue="string"
+                              Value="Value.RootFolderPath"
+                              ValueChanged="@(path => UpdateAsync(Value with { RootFolderPath = path ?? "" }))">
+                        <K7SelectItem TValue="string" Value="@("")" Text="@L["NotSelected"]">@L["NotSelected"]</K7SelectItem>
+                        @foreach (var folder in RootFolders)
+                        {
+                            <K7SelectItem @key="folder" TValue="string" Value="folder" Text="@folder">@folder</K7SelectItem>
+                        }
+                    </K7Select>
+                </div>
+            </K7SettingRow>
+
+            @if (!IsComplete)
+            {
+                <K7Alert Severity="K7Severity.Warning" Variant="outlined">
+                    <span data-testid="@($"route-{TestId}-incomplete")">@L["Incomplete"]</span>
+                </K7Alert>
+            }
+        }
+    }
+</div>

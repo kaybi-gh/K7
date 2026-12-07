@@ -23,6 +23,74 @@ public class K7SelectTests
         select.ClassList.Should().Contain("focusable");
     }
 
+    private static RenderFragment Items(params (int Value, string Text)[] items) => builder =>
+    {
+        foreach (var (value, text) in items)
+        {
+            builder.OpenComponent<K7SelectItem<int>>(0);
+            builder.SetKey(value);
+            builder.AddAttribute(1, nameof(K7SelectItem<int>.Value), value);
+            builder.AddAttribute(2, nameof(K7SelectItem<int>.Text), text);
+            builder.CloseComponent();
+        }
+    };
+
+    // The page that hosts the select holds the list: it is changed in place.
+    private static void Replace(List<int> values, IReadOnlyList<int> changed)
+    {
+        var copy = changed.ToList();
+        values.Clear();
+        values.AddRange(copy);
+    }
+
+    [Test]
+    public void Multiple_ShouldTickAndUntick_InTheOrderOfTheItems_AndStayOpen()
+    {
+        using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
+        List<int> values = [3];
+        var cut = ctx.Render<K7Select<int>>(parameters => parameters
+            .Add(select => select.Multiple, true)
+            .Add(select => select.Values, values)
+            .Add(select => select.ValuesChanged, changed => Replace(values, changed))
+            .Add(select => select.ChildContent, Items((1, "One"), (2, "Two"), (3, "Three"))));
+        cut.Find("button.k7-select").Click();
+
+        cut.FindAll(".k7-select-option")[0].Click();
+
+        cut.WaitForAssertion(() => values.Should().Equal(1, 3));
+        cut.WaitForAssertion(() => cut.Find(".k7-select-text").TextContent.Should().Be("One, Three"));
+        cut.FindAll(".k7-select-option--selected").Should().HaveCount(2);
+        cut.Find("[role=listbox]").HasAttribute("aria-multiselectable").Should().BeTrue();
+        cut.FindAll(".k7-select-wrap--open").Should().ContainSingle();
+
+        cut.FindAll(".k7-select-option")[2].Click();
+
+        cut.WaitForAssertion(() => values.Should().Equal(1));
+    }
+
+    [Test]
+    public void Multiple_ShouldShowThePlaceholder_AndClearEveryValue()
+    {
+        using var ctx = new BunitContext();
+        ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
+        List<int> values = [1, 2];
+        var cut = ctx.Render<K7Select<int>>(parameters => parameters
+            .Add(select => select.Multiple, true)
+            .Add(select => select.Clearable, true)
+            .Add(select => select.Placeholder, "Any")
+            .Add(select => select.Values, values)
+            .Add(select => select.ValuesChanged, changed => Replace(values, changed))
+            .Add(select => select.ChildContent, Items((1, "One"), (2, "Two"))));
+
+        cut.Find(".k7-select-clear").Click();
+
+        values.Should().BeEmpty();
+        cut.Find(".k7-select-text").TextContent.Should().Be("Any");
+        cut.FindAll(".k7-select-clear").Should().BeEmpty();
+    }
+
     [Test]
     public void Render_ShouldDisplayItemText_NotValue_OnFirstRender()
     {

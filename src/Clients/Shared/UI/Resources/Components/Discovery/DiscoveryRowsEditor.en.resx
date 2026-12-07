@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Discover</value></data>
+  <data name="Description" xml:space="preserve"><value>Choose the rows of the Discover page and their order. Until you change something, the page follows the choice of the administrator.</value></data>
+  <data name="DescriptionAdmin" xml:space="preserve"><value>Rows of the Discover page offered by default to every account. Each account can then pick its own.</value></data>
+  <data name="DefaultSaved" xml:space="preserve"><value>Default Discover rows saved.</value></data>
+  <data name="DefaultReset" xml:space="preserve"><value>Default Discover rows reset.</value></data>
+  <data name="KindBecauseYouWatched" xml:space="preserve"><value>Because you watched</value></data>
+  <data name="KindBecauseYouWatchedHint" xml:space="preserve"><value>Titles close to what you watched recently</value></data>
+  <data name="KindMoreFromPerson" xml:space="preserve"><value>Directors and actors</value></data>
+  <data name="KindMoreFromPersonHint" xml:space="preserve"><value>More titles from the people you watch the most</value></data>
+  <data name="KindBecauseYouLike" xml:space="preserve"><value>Genres</value></data>
+  <data name="KindBecauseYouLikeHint" xml:space="preserve"><value>Titles of the genres you like best</value></data>
+  <data name="KindTrending" xml:space="preserve"><value>Trending</value></data>
+  <data name="KindTrendingHint" xml:space="preserve"><value>What is watched the most right now</value></data>
+  <data name="KindTrakt" xml:space="preserve"><value>Recommended by Trakt</value></data>
+  <data name="KindTraktHint" xml:space="preserve"><value>Needs a linked Trakt account</value></data>
+  <data name="DisabledTitle" xml:space="preserve"><value>Discover is unavailable</value></data>
+  <data name="DisabledSubtitle" xml:space="preserve"><value>This page is turned off on this server or for your account.</value></data>
+  <data name="KindUpcoming" xml:space="preserve"><value>Coming soon</value></data>
+  <data name="KindUpcomingHint" xml:space="preserve"><value>The most awaited movies and series</value></data>
+</root>

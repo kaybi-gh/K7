@@ -1,0 +1,50 @@
+using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Common.Mappings;
+using K7.Server.Application.Common.Security;
+using K7.Server.Application.Features.Discovery.Services;
+using K7.Server.Domain.Constants;
+using K7.Shared.Dtos.Discovery;
+
+namespace K7.Server.Application.Features.MediaRequests.Queries.GetMyMediaRequests;
+
+/// <summary>The requests of the user, latest first.</summary>
+[Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
+public record GetMyMediaRequestsQuery : IRequest<IReadOnlyList<MediaRequestDto>>;
+
+public class GetMyMediaRequestsQueryHandler(
+    IApplicationDbContext context,
+    IUser currentUser,
+    ExternalTitleStateResolver stateResolver)
+    : IRequestHandler<GetMyMediaRequestsQuery, IReadOnlyList<MediaRequestDto>>
+{
+    private const int MaxItems = 500;
+
+    public async Task<IReadOnlyList<MediaRequestDto>> Handle(GetMyMediaRequestsQuery request, CancellationToken cancellationToken)
+    {
+        if (currentUser.Id is not { } userId)
+            return [];
+
+        var requests = await context.MediaRequests
+            .AsNoTracking()
+            .Include(r => r.User)
+            .Where(r => r.UserId == userId)
+            .OrderByDescending(r => r.RequestedAt)
+            .Take(MaxItems)
+            .ToListAsync(cancellationToken);
+
+        var result = new List<MediaRequestDto>(requests.Count);
+        foreach (var group in requests.GroupBy(r => r.ProviderName))
+        {
+            var keys = group.Select(r => new ExternalTitleKey(r.MediaType, r.ExternalId)).ToList();
+            var states = await stateResolver.ResolveAsync(group.Key, keys, userId, currentUser.SharedProfileId, cancellationToken);
+            foreach (var mediaRequest in group)
+            {
+                var key = new ExternalTitleKey(mediaRequest.MediaType, mediaRequest.ExternalId);
+                result.Add(mediaRequest.ToDto(
+                    mediaRequest.User.DisplayName, states.GetAccessibleMediaId(key), states.IsInCatalog(key)));
+            }
+        }
+
+        return result.OrderByDescending(r => r.Created).ToList();
+    }
+}

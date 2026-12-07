@@ -22,7 +22,7 @@
 
     <section id="k7-select" class="ds-section">
         <h2>K7Select</h2>
-        <p class="ds-description">Options are <code>K7SelectItem</code> children. Clearable selects can return to an empty value.</p>
+        <p class="ds-description">Options are <code>K7SelectItem</code> children. Clearable selects can return to an empty value. With <code>Multiple</code> the list stays open, several items can be ticked, and <code>Values</code> / <code>ValuesChanged</code> replace <code>Value</code>; an item can carry a flag (<code>fi fi-xx</code>).</p>
         <div class="ds-preview ds-preview--column ds-preview--narrow">
             <K7Select TValue="string" Label="Genre" @bind-Value="_genre">
                 <K7SelectItem Value="@("action")" Text="Action">Action</K7SelectItem>
@@ -33,6 +33,12 @@
             <K7Select TValue="string" Label="Clearable" Clearable="true" @bind-Value="_genre2">
                 <K7SelectItem Value="@("a")" Text="Option A">Option A</K7SelectItem>
                 <K7SelectItem Value="@("b")" Text="Option B">Option B</K7SelectItem>
+            </K7Select>
+            <K7Select TValue="string" Label="Multiple" Multiple="true" Clearable="true" Placeholder="Every language" Values="_languages" ValuesChanged="@(values => _languages = values)">
+                <K7SelectItem Value="@("fr")" Text="French"><span class="fi fi-fr"></span> French</K7SelectItem>
+                <K7SelectItem Value="@("en")" Text="English"><span class="fi fi-gb"></span> English</K7SelectItem>
+                <K7SelectItem Value="@("ja")" Text="Japanese"><span class="fi fi-jp"></span> Japanese</K7SelectItem>
+                <K7SelectItem Value="@("ko")" Text="Korean"><span class="fi fi-kr"></span> Korean</K7SelectItem>
             </K7Select>
             <K7Select TValue="string" Label="Disabled" Disabled="true">
                 <K7SelectItem Value="@("x")" Text="Disabled option">Disabled option</K7SelectItem>
@@ -168,6 +174,7 @@
     private string? _textClearable;
     private string? _genre;
     private string? _genre2;
+    private IReadOnlyList<string> _languages = ["fr", "en"];
     private string? _search;
     private DateOnly? _dateFrom;
     private DateOnly? _dateTo;

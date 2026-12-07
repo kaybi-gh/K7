@@ -261,6 +261,11 @@
             }
         </div>
     }
+
+    @if (!_loading && !IsMusicOnly)
+    {
+        <DiscoveryStatsSection Admin="true" Period="@_selectedPeriod" UserId="_selectedUserId" From="DiscoveryFrom" To="DiscoveryTo" />
+    }
 </div>
 
 <style>

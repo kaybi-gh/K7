@@ -20,7 +20,14 @@ public partial class AdminUserCapabilitiesDialog
             Capability.CanTranscode,
             Capability.CanScrobble
         ]),
-        ("GroupContent", [Capability.CanRate, Capability.CanCreatePlaylist, Capability.CanShareMedia]),
+        ("GroupContent",
+        [
+            Capability.CanRate,
+            Capability.CanCreatePlaylist,
+            Capability.CanShareMedia,
+            Capability.CanDiscover,
+            Capability.CanRequestMedia
+        ]),
         ("GroupHistory",
         [
             Capability.CanViewHistory,
@@ -103,6 +110,8 @@ public partial class AdminUserCapabilitiesDialog
         Capability.CanTranscode => L["CapCanTranscode"],
         Capability.CanScrobble => L["CapCanScrobble"],
         Capability.CanShareMedia => L["CapCanShareMedia"],
+        Capability.CanDiscover => L["CapCanDiscover"],
+        Capability.CanRequestMedia => L["CapCanRequestMedia"],
         _ => cap.ToString()
     };
 }

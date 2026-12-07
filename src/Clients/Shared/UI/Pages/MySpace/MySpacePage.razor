@@ -41,6 +41,28 @@
                             OnClick="@(() => NavigationManager.NavigateTo("/my-space/retrospective"))" />
         }
 
+        @if (_hasDiscover)
+        {
+            <K7CategoryCard Title="@L["Discover"]"
+                            Description="@L["DiscoverDesc"]"
+                            Icon="compass"
+                            GradientStart="rgba(70,40,100,0.85)"
+                            IconColor="rgba(120,70,170,0.6)"
+                            Class="k7-category-card--lg"
+                            OnClick="@(() => NavigationManager.NavigateTo("/discover"))" />
+        }
+
+        @if (_hasWatchlist)
+        {
+            <K7CategoryCard Title="@L["Watchlist"]"
+                            Description="@L["WatchlistDesc"]"
+                            Icon="bookmark-simple"
+                            GradientStart="rgba(90,60,30,0.85)"
+                            IconColor="rgba(160,110,50,0.6)"
+                            Class="k7-category-card--lg"
+                            OnClick="@(() => NavigationManager.NavigateTo("/my-space/watchlist"))" />
+        }
+
         @if (_hasMusicLibrary)
         {
             <K7CategoryCard Title="@L["HitParade"]"

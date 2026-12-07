@@ -4,6 +4,7 @@
 @using K7.Shared.Dtos.Entities.Persons
 @using K7.Shared.Dtos.Entities.PersonRoles
 @using K7.Clients.Shared.UI.Components.Dialogs
+@using K7.Clients.Shared.UI.Components.Discovery
 @using Microsoft.AspNetCore.Components.Authorization
 @implements IAsyncDisposable
 @inject IMediaService k7ServerService
@@ -223,10 +224,26 @@ else if (_person is not null)
                         @foreach (var item in _knownForCards)
                         {
                             <CarouselItem @key="item.Id">
-                            <MediaCard Model="item"
-                                       FooterVisible="true"
-                                       OverlayEnabled="true"
-                                       ContextMenuEnabled="false" />
+                            @if (_externalTitlesOpen && _knownFor.TryGetValue(item.Id, out var title))
+                            {
+                                @* Titles the server does not have: the card opens their page and its
+                                   menu keeps them in the watchlist, as on the Discover page. *@
+                                <ExternalTitleCard MediaType="KnownForMediaType(title)"
+                                                   ExternalId="@title.ExternalId"
+                                                   Title="@title.Title"
+                                                   ReleaseYear="title.Year"
+                                                   PosterUrl="@title.PosterUrl"
+                                                   InWatchlist="title.InWatchlist"
+                                                   RequestStatus="title.RequestStatus"
+                                                   WatchlistMenuEnabled="_watchlistEnabled" />
+                            }
+                            else
+                            {
+                                <MediaCard Model="item"
+                                           FooterVisible="true"
+                                           OverlayEnabled="true"
+                                           ContextMenuEnabled="false" />
+                            }
                             </CarouselItem>
                         }
                     </Carousel>

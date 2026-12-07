@@ -14,6 +14,15 @@ public partial class K7Select<TValue> : IAsyncDisposable
     [Parameter] public TValue? Value { get; set; }
     [Parameter] public EventCallback<TValue?> ValueChanged { get; set; }
     [Parameter] public Func<TValue?, string>? ToStringFunc { get; set; }
+
+    /// <summary>
+    /// Several items can be ticked: the list stays open, <see cref="Values"/> holds the ticked
+    /// ones and <see cref="ValuesChanged"/> gives the new list, in the order of the items.
+    /// <see cref="Value"/> is not used then.
+    /// </summary>
+    [Parameter] public bool Multiple { get; set; }
+    [Parameter] public IReadOnlyCollection<TValue>? Values { get; set; }
+    [Parameter] public EventCallback<IReadOnlyList<TValue>> ValuesChanged { get; set; }
     [Parameter] public string Label { get; set; } = "";
     [Parameter] public string Placeholder { get; set; } = "";
     [Parameter] public string? HelperText { get; set; }
@@ -38,6 +47,12 @@ public partial class K7Select<TValue> : IAsyncDisposable
     {
         get
         {
+            if (Multiple)
+            {
+                var ticked = _items.Where(i => IsSelected(i.Value)).Select(i => i.DisplayText).ToList();
+                return ticked.Count == 0 ? Placeholder : string.Join(", ", ticked);
+            }
+
             if (ToStringFunc is not null)
                 return ToStringFunc(Value) ?? "";
 
@@ -61,7 +76,7 @@ public partial class K7Select<TValue> : IAsyncDisposable
     /// such as an id.
     /// </summary>
     private RenderFragment? SelectedItemContent =>
-        ToStringFunc is null && SelectedItem is { HasText: false, Content: { } content } ? content : null;
+        !Multiple && ToStringFunc is null && SelectedItem is { HasText: false, Content: { } content } ? content : null;
 
     internal void RegisterItem(SelectItemRegistration<TValue> item)
     {
@@ -74,20 +89,44 @@ public partial class K7Select<TValue> : IAsyncDisposable
         _items.Remove(item);
     }
 
+    private bool HasValue => Multiple ? Values is { Count: > 0 } : Value is not null;
+
     internal bool IsSelected(TValue? value)
     {
+        if (Multiple)
+            return value is not null && Values is not null && Values.Contains(value);
+
         return EqualityComparer<TValue>.Default.Equals(Value, value);
     }
 
     internal async Task SelectValueAsync(TValue? value)
     {
+        if (Multiple)
+        {
+            if (value is null)
+                return;
+
+            // The ticked values keep the order of the items; one that has no item stays last.
+            var ticked = new List<TValue>(Values ?? []);
+            if (!ticked.Remove(value))
+                ticked.Add(value);
+            var order = _items.Select(i => i.Value).ToList();
+            await ValuesChanged.InvokeAsync(
+                [.. ticked.OrderBy(v => order.IndexOf(v) is var index and >= 0 ? index : int.MaxValue)]);
+            StateHasChanged();
+            return;
+        }
+
         await ValueChanged.InvokeAsync(value);
         await CloseAsync();
     }
 
     private async Task ClearAsync()
     {
-        await ValueChanged.InvokeAsync(default);
+        if (Multiple)
+            await ValuesChanged.InvokeAsync([]);
+        else
+            await ValueChanged.InvokeAsync(default);
     }
 
     private async Task Toggle()

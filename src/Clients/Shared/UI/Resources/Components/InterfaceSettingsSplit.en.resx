@@ -24,4 +24,6 @@
   <data name="AudioPlayerDescription" xml:space="preserve"><value>Background, cover and progress of the full screen player</value></data>
   <data name="VideoPlayer" xml:space="preserve"><value>Video player</value></data>
   <data name="VideoPlayerDescription" xml:space="preserve"><value>Controls, poster, logo and color of the progress</value></data>
+  <data name="Discover" xml:space="preserve"><value>Discover</value></data>
+  <data name="DiscoverDescription" xml:space="preserve"><value>Rows shown on the Discover page and their order</value></data>
 </root>

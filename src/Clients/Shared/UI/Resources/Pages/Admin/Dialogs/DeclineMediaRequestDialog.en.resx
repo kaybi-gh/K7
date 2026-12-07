@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Message" xml:space="preserve"><value>Decline the request for "{0}"? The title can be requested again later.</value></data>
+  <data name="Reason" xml:space="preserve"><value>Reason (optional)</value></data>
+  <data name="ReasonHint" xml:space="preserve"><value>Shown to the person who made the request.</value></data>
+  <data name="Decline" xml:space="preserve"><value>Decline</value></data>
+</root>

@@ -1,0 +1,115 @@
+.media-requests-page {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* ---- Search, filters and sort above the list ---- */
+
+.media-requests-search {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+}
+
+.media-requests-search ::deep .k7-field {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.media-requests-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+}
+
+.media-requests-filters__wide {
+    grid-column: 1 / -1;
+}
+
+.media-requests-list-empty {
+    margin: 0;
+    padding: var(--space-4) var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.media-request-row__poster {
+    display: block;
+    width: 2rem;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+}
+
+/* ---- Sheet of the selected title ---- */
+
+.media-request-sheet__identity {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding-bottom: var(--space-3);
+}
+
+.media-request-sheet__poster {
+    flex: 0 0 auto;
+    width: 6rem;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+}
+
+.media-request-sheet__identity-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.media-request-sheet__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.media-request-sheet__note {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.media-request-sheet__note--error {
+    color: var(--color-error);
+}
+
+.media-request-sheet__progress {
+    max-width: 24rem;
+}
+
+.media-request-sheet__value {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+}
+
+.media-request-sheet__heading {
+    margin: var(--space-5) 0 var(--space-2);
+}
+
+.media-request-sheet__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+@media (max-width: 599.98px) {
+    .media-requests-filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .media-request-sheet__poster {
+        width: 4.5rem;
+    }
+}

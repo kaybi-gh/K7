@@ -91,4 +91,9 @@
   <data name="ParamErrorMessage" xml:space="preserve"><value>Error message</value></data>
   <data name="ParamReason" xml:space="preserve"><value>Reason</value></data>
   <data name="ParamIndexedFileId" xml:space="preserve"><value>Indexed file id</value></data>
+  <data name="GroupRequest" xml:space="preserve"><value>Request</value></data>
+  <data name="ParamFulfillerName" xml:space="preserve"><value>Fulfilment service</value></data>
+  <data name="ParamProviderName" xml:space="preserve"><value>Metadata provider</value></data>
+  <data name="ParamExternalId" xml:space="preserve"><value>Identifier at the provider</value></data>
+  <data name="ParamRequestId" xml:space="preserve"><value>Request id</value></data>
 </root>

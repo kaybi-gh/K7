@@ -154,4 +154,11 @@
   <data name="EventMediaReviewUpsertedEvent" xml:space="preserve"><value>Critique mise a jour</value></data>
   <data name="EventMediaReviewDeletedEvent" xml:space="preserve"><value>Critique supprimee</value></data>
   <data name="EventMediaHiddenChangedEvent" xml:space="preserve"><value>Visibilite media changee</value></data>
+  <data name="CategoryRequest" xml:space="preserve"><value>Demandes et envies</value></data>
+  <data name="EventMediaRequestPendingEvent" xml:space="preserve"><value>Demande en attente de validation</value></data>
+  <data name="EventMediaRequestApprovedEvent" xml:space="preserve"><value>Demande acceptée</value></data>
+  <data name="EventMediaRequestDeclinedEvent" xml:space="preserve"><value>Demande refusée</value></data>
+  <data name="EventMediaRequestFailedEvent" xml:space="preserve"><value>Demande en échec</value></data>
+  <data name="EventMediaRequestAvailableEvent" xml:space="preserve"><value>Titre demandé disponible</value></data>
+  <data name="EventWatchlistTitleAvailableEvent" xml:space="preserve"><value>Titre de Mes envies disponible</value></data>
 </root>
