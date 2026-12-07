@@ -45,11 +45,6 @@ public static class ServerSettingKeys
     /// <summary>JSON of the rows the Discover page shows to an account that chose nothing.</summary>
     public static readonly SettingKey<string> DiscoveryPreferences = new("DiscoveryPreferences");
 
-    /// <summary>
-    /// JSON list of the watchlist entries whose arrival in the catalog was already announced
-    /// to the notification rules. Absent until the first check, which announces nothing.
-    /// </summary>
-    public static readonly SettingKey<string> AnnouncedWatchlistItems = new("AnnouncedWatchlistItems");
     public static readonly SettingKey<string> Scrobbling = new("Scrobbling");
     public static readonly SettingKey<string> TranscodeSettings = new("TranscodeSettings");
     public static readonly SettingKey<string> FederationSocialPolicy = new("FederationSocialPolicy");

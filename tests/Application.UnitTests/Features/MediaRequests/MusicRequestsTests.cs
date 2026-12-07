@@ -38,10 +38,10 @@ public class MusicRequestsTests
         var events = new MediaRequestEventPublisher(
             _bed.Context,
             Substitute.For<IDomainEventPublisher>(),
-            Substitute.For<IServerSettingsService>(),
+            _bed.Time,
             NullLogger<MediaRequestEventPublisher>.Instance);
         _create = new CreateMediaRequestCommandHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Processor, events, _bed.Time);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Processor, _bed.Gate, _bed.Submissions, events, _bed.Time);
     }
 
     [TearDown]
@@ -140,6 +140,7 @@ public class MusicRequestsTests
                 Artist,
                 new MediaRequestOptions { ReleaseKinds = [MusicReleaseKinds.Ep, MusicReleaseKinds.Album] }),
             CancellationToken.None);
+        await _bed.HandOverAsync();
 
         dto.Status.Should().Be(MediaRequestStatus.Approved);
         dto.ReleaseKinds.Should().Equal(MusicReleaseKinds.Album, MusicReleaseKinds.Ep);
@@ -319,6 +320,8 @@ public class MusicRequestsTests
         await _bed.SaveAsync();
 
         var added = await _bed.Processor.AddNewReleasesAsync(parent, new DateOnly(2026, 5, 1));
+        await _bed.SaveAsync();
+        await _bed.HandOverAsync();
 
         added.Select(r => r.ExternalId).Should().Equal(Homework);
         added[0].FromFollow.Should().BeTrue();

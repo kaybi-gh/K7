@@ -20,30 +20,16 @@ public class MediaRequestEventPublisherTests
 {
     private DiscoveryTestBed _bed = null!;
     private IDomainEventPublisher _published = null!;
-    private IServerSettingsService _settings = null!;
     private MediaRequestEventPublisher _events = null!;
-    private string? _announced;
 
     [SetUp]
     public void SetUp()
     {
         _bed = new DiscoveryTestBed();
         _published = Substitute.For<IDomainEventPublisher>();
-        _announced = null;
-
-        // The setting behaves as a stored value: what is saved is what the next check reads.
-        _settings = Substitute.For<IServerSettingsService>();
-        _settings.GetAsync(ServerSettingKeys.AnnouncedWatchlistItems, Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult(_announced));
-        _settings.SetAsync(ServerSettingKeys.AnnouncedWatchlistItems, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                _announced = call.ArgAt<string>(1);
-                return Task.CompletedTask;
-            });
 
         _events = new MediaRequestEventPublisher(
-            _bed.Context, _published, _settings, NullLogger<MediaRequestEventPublisher>.Instance);
+            _bed.Context, _published, _bed.Time, NullLogger<MediaRequestEventPublisher>.Instance);
     }
 
     [TearDown]
@@ -203,71 +189,59 @@ public class MediaRequestEventPublisherTests
     }
 
     [Test]
-    public async Task AnnounceWatchlistArrivals_ShouldStaySilent_OnTheFirstCheck()
-    {
-        var item = _bed.AddWatchlistItem(MediaType.Movie, "10");
-        _bed.AddCatalogMovie("Dune", "10");
-        await _bed.SaveAsync();
-
-        var announced = await _events.AnnounceWatchlistArrivalsAsync();
-
-        announced.Should().Be(0);
-        await _published.DidNotReceiveWithAnyArgs().PublishAsync(default!, default);
-        JsonSerializer.Deserialize<List<Guid>>(_announced!).Should().Equal(item.Id);
-    }
-
-    [Test]
     public async Task AnnounceWatchlistArrivals_ShouldTellEachAccountOnce_WhenATitleArrives()
     {
         var other = _bed.Catalog.AddOtherUser();
         var mine = _bed.AddWatchlistItem(MediaType.Movie, "10");
         var theirs = _bed.AddWatchlistItem(MediaType.Movie, "10", other);
-        _bed.AddWatchlistItem(MediaType.Movie, "11");
+        var awaited = _bed.AddWatchlistItem(MediaType.Movie, "11");
         _bed.AddWatchlistItem(MediaType.Serie, "10");
         await _bed.SaveAsync();
-        await _events.AnnounceWatchlistArrivalsAsync();
+        var before = await _events.AnnounceWatchlistArrivalsAsync();
 
         _bed.AddCatalogMovie("Dune", "10");
         await _bed.SaveAsync();
         var first = await _events.AnnounceWatchlistArrivalsAsync();
         var second = await _events.AnnounceWatchlistArrivalsAsync();
 
+        before.Should().Be(0);
         first.Should().Be(2);
         second.Should().Be(0);
         await _published.Received(2).PublishAsync(Arg.Any<WatchlistTitleAvailableEvent>(), Arg.Any<CancellationToken>());
         await _published.Received(1).PublishAsync(
             Arg.Is<WatchlistTitleAvailableEvent>(e => e.UserName == "viewer" && e.MediaTitle == "Title 10" && e.MediaType == MediaType.Movie),
             Arg.Any<CancellationToken>());
-        JsonSerializer.Deserialize<List<Guid>>(_announced!).Should().BeEquivalentTo([mine.Id, theirs.Id]);
+        mine.AnnouncedAt.Should().Be(_bed.Time.GetUtcNow());
+        theirs.AnnouncedAt.Should().Be(_bed.Time.GetUtcNow());
+        awaited.AnnouncedAt.Should().BeNull();
     }
 
     [Test]
-    public async Task AnnounceWatchlistArrivals_ShouldForgetAnEntryThatWasRemoved()
+    public async Task AnnounceWatchlistArrivals_ShouldRememberTheArrival_EvenWhenARuleCannotBeTold()
     {
         var item = _bed.AddWatchlistItem(MediaType.Movie, "10");
         _bed.AddCatalogMovie("Dune", "10");
         await _bed.SaveAsync();
-        await _events.AnnounceWatchlistArrivalsAsync();
+        _published.PublishAsync(Arg.Any<WatchlistTitleAvailableEvent>(), Arg.Any<CancellationToken>())
+            .Returns(_ => throw new InvalidOperationException("rule down"));
 
-        _bed.Context.WatchlistItems.Remove(item);
-        await _bed.SaveAsync();
         await _events.AnnounceWatchlistArrivalsAsync();
+        var again = await _events.AnnounceWatchlistArrivalsAsync();
 
-        JsonSerializer.Deserialize<List<Guid>>(_announced!).Should().BeEmpty();
+        again.Should().Be(0);
+        item.AnnouncedAt.Should().NotBeNull();
     }
 
     [Test]
     public async Task AnnounceWatchlistArrivals_ShouldTellAboutOneTitleOnly_WhenItsMetadataIsRefreshed()
     {
         var mine = _bed.AddWatchlistItem(MediaType.Movie, "10");
-        _bed.AddWatchlistItem(MediaType.Movie, "11");
-        await _bed.SaveAsync();
-        await _events.AnnounceWatchlistArrivalsAsync();
-
+        var other = _bed.AddWatchlistItem(MediaType.Movie, "11");
         var duneId = _bed.AddCatalogMovie("Dune", "10");
         _bed.AddCatalogMovie("Other", "11");
         await _bed.SaveAsync();
         var dune = await _bed.Context.Medias.Include(m => m.ExternalIds).SingleAsync(m => m.Id == duneId);
+
         var first = await _events.AnnounceWatchlistArrivalsAsync(dune);
         var second = await _events.AnnounceWatchlistArrivalsAsync(dune);
 
@@ -275,26 +249,12 @@ public class MediaRequestEventPublisherTests
         second.Should().Be(0);
         await _published.Received(1).PublishAsync(
             Arg.Is<WatchlistTitleAvailableEvent>(e => e.ExternalId == "10"), Arg.Any<CancellationToken>());
-        JsonSerializer.Deserialize<List<Guid>>(_announced!).Should().Equal(mine.Id);
+        mine.AnnouncedAt.Should().NotBeNull();
+        other.AnnouncedAt.Should().BeNull("the check of one title leaves the others to the check of the whole catalog");
     }
 
     [Test]
-    public async Task AnnounceWatchlistArrivals_ShouldStaySilent_WhenATitleIsRefreshedBeforeTheFirstCheck()
-    {
-        _bed.AddWatchlistItem(MediaType.Movie, "10");
-        var duneId = _bed.AddCatalogMovie("Dune", "10");
-        await _bed.SaveAsync();
-        var dune = await _bed.Context.Medias.Include(m => m.ExternalIds).SingleAsync(m => m.Id == duneId);
-
-        var announced = await _events.AnnounceWatchlistArrivalsAsync(dune);
-
-        announced.Should().Be(0);
-        await _published.DidNotReceiveWithAnyArgs().PublishAsync(default!, default);
-        _announced.Should().NotBeNull();
-    }
-
-    [Test]
-    public async Task AnnounceWatchlistArrivals_ShouldNotReadTheRecord_WhenNoWatchlistHasTheRefreshedTitle()
+    public async Task AnnounceWatchlistArrivals_ShouldSayNothing_WhenNoWatchlistHasTheRefreshedTitle()
     {
         _bed.AddWatchlistItem(MediaType.Serie, "10");
         var duneId = _bed.AddCatalogMovie("Dune", "10");
@@ -304,7 +264,7 @@ public class MediaRequestEventPublisherTests
         var announced = await _events.AnnounceWatchlistArrivalsAsync(dune);
 
         announced.Should().Be(0);
-        await _settings.DidNotReceiveWithAnyArgs().GetAsync(default!, default);
+        await _published.DidNotReceiveWithAnyArgs().PublishAsync(default!, default);
     }
 
     [Test]

@@ -1,4 +1,5 @@
 using K7.Server.Domain.Entities.Discovery;
+using K7.Server.Domain.Entities.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -26,6 +27,12 @@ public class MediaRequestConfiguration : IEntityTypeConfiguration<MediaRequest>
         builder.HasIndex(r => new { r.ProviderName, r.ExternalId, r.MediaType })
             .HasDatabaseName("IX_MediaRequests_Title");
 
+        // One title has one request at a time: pending (1), approved (2) or failed (5). Two
+        // accounts asking at the same instant cannot both be written.
+        builder.HasIndex(r => new { r.ProviderName, r.ExternalId, r.MediaType }, "IX_MediaRequests_OpenTitle")
+            .IsUnique()
+            .HasFilter("\"Status\" IN (1, 2, 5)");
+
         builder.HasIndex(r => new { r.UserId, r.MediaType, r.RequestedAt })
             .HasDatabaseName("IX_MediaRequests_UserId_MediaType_RequestedAt");
 
@@ -45,5 +52,11 @@ public class MediaRequestConfiguration : IEntityTypeConfiguration<MediaRequest>
             .WithMany()
             .HasForeignKey(r => r.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // The request outlives the account that decided it.
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(r => r.DecidedByUserId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

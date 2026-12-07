@@ -31,4 +31,10 @@ public class WatchlistItem : BaseAuditableEntity
     public string? Subtitle { get; set; }
 
     public DateTimeOffset AddedAt { get; set; }
+
+    /// <summary>
+    /// When the notification rules were told the title reached the catalog. It is told once:
+    /// a title that leaves the catalog and comes back says nothing more.
+    /// </summary>
+    public DateTimeOffset? AnnouncedAt { get; set; }
 }

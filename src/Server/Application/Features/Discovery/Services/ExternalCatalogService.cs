@@ -1,3 +1,4 @@
+using System.Globalization;
 using K7.Server.Application.Common.Extensions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Medias.Services;
@@ -46,11 +47,24 @@ public sealed class ExternalCatalogService(
     public string GetProviderName(MediaType mediaType) =>
         ExternalMusicCatalogService.IsMusic(mediaType) ? music.ProviderName : provider.ProviderName;
 
+    /// <summary>
+    /// True for the one spelling of the identifier of a movie or a series. "0550" names the
+    /// same title as "550" at the provider: taken as it comes, it would pass for a title
+    /// nobody asked for and the server does not have.
+    /// </summary>
+    public static bool IsIdentifier(string? externalId) =>
+        int.TryParse(externalId, NumberStyles.None, CultureInfo.InvariantCulture, out var id)
+        && id > 0
+        && string.Equals(id.ToString(CultureInfo.InvariantCulture), externalId, StringComparison.Ordinal);
+
     public async Task<ExternalTitleDetails?> GetDetailsAsync(
         MediaType mediaType, string externalId, CancellationToken cancellationToken = default)
     {
         if (ExternalMusicCatalogService.IsMusic(mediaType))
             return await music.GetDetailsAsync(mediaType, externalId, cancellationToken);
+
+        if (!IsIdentifier(externalId))
+            return null;
 
         var language = await GetLanguageAsync(cancellationToken);
         var cacheKey = $"external-title|{provider.ProviderName}|{mediaType}|{externalId}|{language}";

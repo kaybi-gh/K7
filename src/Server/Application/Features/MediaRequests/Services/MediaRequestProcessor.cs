@@ -9,7 +9,8 @@ namespace K7.Server.Application.Features.MediaRequests.Services;
 
 /// <summary>
 /// Moves a request from one state to the next. Callers save: the processor only changes the
-/// entities and talks to the service that fetches the title.
+/// entities and talks to the service that fetches the title. Accepting and handing over are
+/// two steps, so a request is saved before its service hears about it.
 /// </summary>
 public sealed class MediaRequestProcessor(
     IApplicationDbContext context,
@@ -23,13 +24,17 @@ public sealed class MediaRequestProcessor(
     /// <summary>The albums one request for an artist may ask for.</summary>
     public const int MaxArtistAlbums = 300;
 
+    /// <summary>What a request says when its service did not answer in time.</summary>
+    public const string TimedOut = "The service did not answer in time.";
+
     private const int MaxReasonLength = 1000;
+    private const int MaxTitleLength = 500;
+    private const int MaxPosterUrlLength = 1000;
 
     /// <summary>
-    /// Accepts the request and hands it to the service chosen for its kind of title. Without
-    /// one the request stays approved, for an administrator to add the title.
-    /// A service that refuses leaves the request failed, so it can be approved again.
-    /// A request for an artist becomes one request per album, each handed over on its own.
+    /// Accepts the request, without telling any service: <see cref="SubmitAsync"/> does, once
+    /// the request is saved. A request for an artist becomes one request per album, each
+    /// handed over on its own later.
     /// </summary>
     public async Task ApproveAsync(MediaRequest request, Guid decidedByUserId, CancellationToken cancellationToken = default)
     {
@@ -39,54 +44,96 @@ public sealed class MediaRequestProcessor(
         request.DeclineReason = null;
         request.FailureReason = null;
 
-        var fulfiller = await fulfillers.FindForAsync(request.MediaType, cancellationToken);
         if (request.MediaType == MediaType.MusicArtist)
+            await ApproveArtistAsync(request, cancellationToken);
+    }
+
+    /// <summary>
+    /// Hands an accepted request to the service chosen for its kind of title. Returns false
+    /// when there is none: the request stays approved, for an administrator to add the title
+    /// or for a service set up later. A service that refuses, or that does not answer in time,
+    /// leaves the request failed, so it can be approved again. A request for an artist is
+    /// never handed over: its albums are.
+    /// </summary>
+    public async Task<bool> SubmitAsync(MediaRequest request, CancellationToken cancellationToken = default)
+    {
+        if (request.MediaType == MediaType.MusicArtist)
+            return false;
+
+        var fulfiller = await fulfillers.FindForAsync(request.MediaType, cancellationToken);
+        if (fulfiller is null)
+            return false;
+
+        try
         {
-            await ApproveArtistAsync(request, fulfiller, cancellationToken);
-            return;
+            request.FulfillerReference = await fulfiller.SubmitAsync(await BuildTargetAsync(request, cancellationToken), cancellationToken);
+            request.FulfillerName = fulfiller.Name;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            // A timeout of the HTTP client is a cancellation nobody asked for: the service may
+            // have taken the title, so the request must say what happened instead of vanishing.
+            logger.LogWarning(ex, "Request {RequestId} was refused by {Fulfiller}", request.Id, fulfiller.Name);
+            request.Status = MediaRequestStatus.Failed;
+            request.FulfillerName = fulfiller.Name;
+            request.FailureReason = ex is OperationCanceledException ? TimedOut : Truncate(ex.Message);
         }
 
-        if (fulfiller is not null)
-            await SubmitAsync(request, fulfiller, cancellationToken);
+        return true;
     }
 
     /// <summary>
     /// Asks for the albums of a followed artist that came out since <paramref name="since"/>
-    /// and that nobody has or asked for. Returns the requests it added, already handed over.
-    /// Throws when the provider cannot list what the artist released.
+    /// and that nobody has or asked for. Returns the requests it added, accepted and waiting
+    /// to be handed over. Throws when the provider cannot list what the artist released.
     /// </summary>
     public async Task<IReadOnlyList<MediaRequest>> AddNewReleasesAsync(
         MediaRequest artistRequest, DateOnly since, CancellationToken cancellationToken = default)
     {
         var releases = await music.ReadArtistReleasesAsync(artistRequest.ExternalId, cancellationToken);
-        var fulfiller = await fulfillers.FindForAsync(MediaType.MusicAlbum, cancellationToken);
-        var added = await AddAlbumsAsync(
+        return await AddAlbumsAsync(
             artistRequest,
             releases.Where(r => r.ReleaseDate is { } date && date >= since),
-            fulfiller,
             fromFollow: true,
             cancellationToken);
-        return added;
     }
 
-    public void Decline(MediaRequest request, Guid decidedByUserId, string? reason)
+    /// <summary>
+    /// Refuses a request. Refusing an artist refuses with it the albums it brought that are
+    /// still awaited, and ends the follow: nothing of the artist is asked for any more.
+    /// </summary>
+    public async Task DeclineAsync(
+        MediaRequest request, Guid decidedByUserId, string? reason, CancellationToken cancellationToken = default)
     {
-        request.Status = MediaRequestStatus.Declined;
-        request.DecidedAt = timeProvider.GetUtcNow();
-        request.DecidedByUserId = decidedByUserId;
-        request.DeclineReason = string.IsNullOrWhiteSpace(reason) ? null : Truncate(reason.Trim());
+        var now = timeProvider.GetUtcNow();
+        var declineReason = string.IsNullOrWhiteSpace(reason) ? null : Truncate(reason.Trim());
+        Decline(request, decidedByUserId, declineReason, now);
+
+        if (request.MediaType != MediaType.MusicArtist)
+            return;
+
+        var children = await context.MediaRequests
+            .Where(r => r.ParentRequestId == request.Id)
+            .Where(r => r.Status == MediaRequestStatus.Pending
+                || r.Status == MediaRequestStatus.Approved
+                || r.Status == MediaRequestStatus.Failed)
+            .ToListAsync(cancellationToken);
+        foreach (var child in children)
+            Decline(child, decidedByUserId, declineReason, now);
     }
 
     /// <summary>Hands again to its service an album request the service refused.</summary>
     public async Task RetryAsync(MediaRequest request, CancellationToken cancellationToken = default)
     {
-        var fulfiller = await fulfillers.FindForAsync(request.MediaType, cancellationToken);
-        if (fulfiller is null)
-            return;
-
+        var failureReason = request.FailureReason;
         request.Status = MediaRequestStatus.Approved;
         request.FailureReason = null;
-        await SubmitAsync(request, fulfiller, cancellationToken);
+        if (await SubmitAsync(request, cancellationToken))
+            return;
+
+        // No service any more: the request stays as it was.
+        request.Status = MediaRequestStatus.Failed;
+        request.FailureReason = failureReason;
     }
 
     /// <summary>Tells the clients of the requester, when the account still signs in.</summary>
@@ -112,10 +159,9 @@ public sealed class MediaRequestProcessor(
         }
     }
 
-    private async Task ApproveArtistAsync(
-        MediaRequest request, IMediaRequestFulfiller? fulfiller, CancellationToken cancellationToken)
+    private async Task ApproveArtistAsync(MediaRequest request, CancellationToken cancellationToken)
     {
-        request.FulfillerName = fulfiller?.Name;
+        request.FulfillerName = (await fulfillers.FindForAsync(request.MediaType, cancellationToken))?.Name;
 
         // Only what comes out from now on was asked for: the request is done, the follow goes on.
         if (request is { FollowNewReleases: true, SkipBackCatalog: true })
@@ -137,21 +183,18 @@ public sealed class MediaRequestProcessor(
             return;
         }
 
-        // Albums of this request the service refused the last time are handed over again.
+        // Albums of this request the service refused the last time wait to be handed over again.
         var failed = await context.MediaRequests
             .Where(r => r.ParentRequestId == request.Id && r.Status == MediaRequestStatus.Failed)
             .ToListAsync(cancellationToken);
-        if (fulfiller is not null)
+        foreach (var child in failed)
         {
-            foreach (var child in failed)
-            {
-                child.Status = MediaRequestStatus.Approved;
-                child.FailureReason = null;
-                await SubmitAsync(child, fulfiller, cancellationToken);
-            }
+            child.Status = MediaRequestStatus.Approved;
+            child.FailureReason = null;
+            child.FulfillerReference = null;
         }
 
-        var added = await AddAlbumsAsync(request, releases, fulfiller, fromFollow: false, cancellationToken);
+        var added = await AddAlbumsAsync(request, releases, fromFollow: false, cancellationToken);
 
         // Nothing to fetch: the server has everything that was asked for.
         var hasAlbums = added.Count > 0
@@ -163,7 +206,6 @@ public sealed class MediaRequestProcessor(
     private async Task<List<MediaRequest>> AddAlbumsAsync(
         MediaRequest artistRequest,
         IEnumerable<ExternalTitle> releases,
-        IMediaRequestFulfiller? fulfiller,
         bool fromFollow,
         CancellationToken cancellationToken)
     {
@@ -187,11 +229,15 @@ public sealed class MediaRequestProcessor(
             .Select(m => m.Value)
             .ToHashSet();
 
-        // An album someone already asked for is not asked twice, a refused request aside.
+        // An album someone already asked for is not asked twice. A refused request does not
+        // count, unless it is this artist that brought the album: what an administrator
+        // refused is not asked again behind their back. A follow asks nobody, so for it any
+        // refusal of the album stands.
+        var artistRequestId = artistRequest.Id;
         var requested = (await context.MediaRequests
                 .AsNoTracking()
                 .Where(r => r.ProviderName == providerName && r.MediaType == MediaType.MusicAlbum && ids.Contains(r.ExternalId))
-                .Where(r => r.Status != MediaRequestStatus.Declined)
+                .Where(r => r.Status != MediaRequestStatus.Declined || fromFollow || r.ParentRequestId == artistRequestId)
                 .Select(r => r.ExternalId)
                 .ToListAsync(cancellationToken))
             .ToHashSet();
@@ -206,9 +252,9 @@ public sealed class MediaRequestProcessor(
                 MediaType = MediaType.MusicAlbum,
                 ProviderName = providerName,
                 ExternalId = release.ExternalId,
-                Title = release.Title,
+                Title = FitTitle(release.Title),
                 ReleaseYear = release.ReleaseYear,
-                PosterUrl = release.PosterUrl,
+                PosterUrl = FitPosterUrl(release.PosterUrl),
                 Subtitle = artistRequest.Title,
                 ReleaseKind = release.ReleaseKind,
                 ArtistExternalId = artistRequest.ExternalId,
@@ -221,27 +267,25 @@ public sealed class MediaRequestProcessor(
             };
             context.MediaRequests.Add(child);
             added.Add(child);
-
-            if (fulfiller is not null)
-                await SubmitAsync(child, fulfiller, cancellationToken);
         }
 
         return added;
     }
 
-    private async Task SubmitAsync(MediaRequest request, IMediaRequestFulfiller fulfiller, CancellationToken cancellationToken)
+    /// <summary>The name of a title, cut to what a request keeps: a provider has longer ones.</summary>
+    public static string FitTitle(string title) =>
+        title.Length <= MaxTitleLength ? title : title[..MaxTitleLength];
+
+    /// <summary>The address of a picture, dropped when it is longer than what a request keeps.</summary>
+    public static string? FitPosterUrl(string? url) =>
+        url is null || url.Length <= MaxPosterUrlLength ? url : null;
+
+    private void Decline(MediaRequest request, Guid decidedByUserId, string? reason, DateTimeOffset now)
     {
-        try
-        {
-            request.FulfillerReference = await fulfiller.SubmitAsync(await BuildTargetAsync(request, cancellationToken), cancellationToken);
-            request.FulfillerName = fulfiller.Name;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogWarning(ex, "Request {RequestId} was refused by {Fulfiller}", request.Id, fulfiller.Name);
-            request.Status = MediaRequestStatus.Failed;
-            request.FailureReason = Truncate(ex.Message);
-        }
+        request.Status = MediaRequestStatus.Declined;
+        request.DecidedAt = now;
+        request.DecidedByUserId = decidedByUserId;
+        request.DeclineReason = reason;
     }
 
     // An album carries what its service needs: the provider is not asked again, which matters

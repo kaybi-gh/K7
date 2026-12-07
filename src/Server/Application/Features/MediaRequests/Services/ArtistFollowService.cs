@@ -13,6 +13,8 @@ namespace K7.Server.Application.Features.MediaRequests.Services;
 public sealed class ArtistFollowService(
     IApplicationDbContext context,
     MediaRequestProcessor processor,
+    MediaRequestGate gate,
+    MediaRequestSubmissionSignal submissions,
     MediaRequestEventPublisher events,
     TimeProvider timeProvider,
     ILogger<ArtistFollowService> logger)
@@ -48,20 +50,28 @@ public sealed class ArtistFollowService(
         // What was out when the request was accepted belongs to the request, not to the follow.
         var since = DateOnly.FromDateTime((follow.DecidedAt ?? follow.RequestedAt).UtcDateTime);
 
-        IReadOnlyList<MediaRequest> added;
+        IReadOnlyList<MediaRequest> added = [];
         try
         {
-            added = await processor.AddNewReleasesAsync(follow, since, cancellationToken);
-            if (added.Count == 0)
-                return 0;
+            using (await gate.EnterAsync(cancellationToken))
+            {
+                added = await processor.AddNewReleasesAsync(follow, since, cancellationToken);
+                if (added.Count == 0)
+                    return 0;
 
-            await context.SaveChangesAsync(cancellationToken);
+                await context.SaveChangesAsync(cancellationToken);
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            // What could not be saved is let go, or it would fail the save of the next artist too.
+            context.MediaRequests.RemoveRange(added);
             logger.LogWarning(ex, "The new releases of followed artist {ExternalId} could not be checked", follow.ExternalId);
             return 0;
         }
+
+        // Saved: the service that fetches them hears about them next.
+        submissions.Notify();
 
         foreach (var album in added)
         {

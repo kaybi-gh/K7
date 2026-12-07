@@ -36,10 +36,10 @@ public class ArtistFollowTests
         var events = new MediaRequestEventPublisher(
             _bed.Context,
             _published,
-            Substitute.For<IServerSettingsService>(),
+            _bed.Time,
             NullLogger<MediaRequestEventPublisher>.Instance);
         _service = new ArtistFollowService(
-            _bed.Context, _bed.Processor, events, _bed.Time, NullLogger<ArtistFollowService>.Instance);
+            _bed.Context, _bed.Processor, _bed.Gate, _bed.Submissions, events, _bed.Time, NullLogger<ArtistFollowService>.Instance);
     }
 
     [TearDown]
@@ -89,6 +89,7 @@ public class ArtistFollowTests
         await _bed.SaveAsync();
 
         var count = await _service.CheckAsync();
+        await _bed.HandOverAsync();
 
         count.Should().Be(1);
         var album = await _bed.Context.MediaRequests.SingleAsync(r => r.MediaType == MediaType.MusicAlbum);

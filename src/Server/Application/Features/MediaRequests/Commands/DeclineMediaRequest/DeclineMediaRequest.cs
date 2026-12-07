@@ -10,7 +10,10 @@ using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Features.MediaRequests.Commands.DeclineMediaRequest;
 
-/// <summary>Refuses a request. The title may be asked again later, and the refusal does not count in a quota.</summary>
+/// <summary>
+/// Refuses a request. The title may be asked again later, and the refusal does not count in a
+/// quota. Refusing an artist refuses the albums it brought that are still awaited.
+/// </summary>
 [Authorize(Roles = Roles.Administrator)]
 public record DeclineMediaRequestCommand(Guid Id, string? Reason) : IRequest<MediaRequestDto>;
 
@@ -36,7 +39,7 @@ public class DeclineMediaRequestCommandHandler(
         if (request.Status == MediaRequestStatus.Available)
             throw new UnprocessableEntityException(AlreadyAvailable);
 
-        processor.Decline(request, userId, command.Reason);
+        await processor.DeclineAsync(request, userId, command.Reason, cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         await processor.NotifyAsync(request, cancellationToken);
         await events.PublishAsync(request, cancellationToken);

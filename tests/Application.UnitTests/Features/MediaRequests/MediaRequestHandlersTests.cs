@@ -32,9 +32,9 @@ public class MediaRequestHandlersTests
         _bed = new DiscoveryTestBed();
         _published = Substitute.For<IDomainEventPublisher>();
         _events = new MediaRequestEventPublisher(
-            _bed.Context, _published, Substitute.For<IServerSettingsService>(), NullLogger<MediaRequestEventPublisher>.Instance);
+            _bed.Context, _published, _bed.Time, NullLogger<MediaRequestEventPublisher>.Instance);
         _create = new CreateMediaRequestCommandHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Processor, _events, _bed.Time);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Time);
     }
 
     [TearDown]
@@ -260,7 +260,7 @@ public class MediaRequestHandlersTests
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
         var radarr = AddFulfiller("radarr", MediaType.Movie);
-        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events);
+        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events);
 
         var dto = await handler.Handle(new ApproveMediaRequestCommand(request.Id), CancellationToken.None);
 
@@ -282,7 +282,7 @@ public class MediaRequestHandlersTests
         request.FailureReason = "Radarr HTTP 401";
         await _bed.SaveAsync();
         AddFulfiller("radarr", MediaType.Movie);
-        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events);
+        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events);
 
         var dto = await handler.Handle(new ApproveMediaRequestCommand(request.Id), CancellationToken.None);
 
@@ -293,7 +293,7 @@ public class MediaRequestHandlersTests
     [Test]
     public async Task Approve_ShouldThrowNotFound_WhenTheRequestDoesNotExist()
     {
-        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events);
+        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events);
 
         var act = () => handler.Handle(new ApproveMediaRequestCommand(Guid.NewGuid()), CancellationToken.None);
 
@@ -430,5 +430,142 @@ public class MediaRequestHandlersTests
         var result = new CreateMediaRequestCommandValidator().Validate(new CreateMediaRequestCommand(mediaType, externalId));
 
         result.IsValid.Should().Be(expected);
+    }
+
+    [Test]
+    public async Task Create_ShouldSaveTheRequest_BeforeItsServiceHearsAboutIt()
+    {
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        _bed.SetRole(Roles.Administrator);
+        var radarr = AddFulfiller("radarr", MediaType.Movie);
+        var savedWhenAsked = false;
+        radarr.SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            savedWhenAsked = _bed.Context.MediaRequests.AsNoTracking().Any(r => r.Status == MediaRequestStatus.Approved);
+            return "42";
+        });
+
+        await _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        savedWhenAsked.Should().BeTrue("a service must never fetch a title the server does not know it asked for");
+    }
+
+    [Test]
+    public async Task Create_ShouldKeepTheRequestAsFailed_WhenItsServiceDoesNotAnswerInTime()
+    {
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        _bed.SetRole(Roles.Administrator);
+        var radarr = AddFulfiller("radarr", MediaType.Movie);
+        radarr.SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>())
+            .Returns<string>(_ => throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout"));
+
+        var dto = await _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Failed);
+        dto.FailureReason.Should().Be(MediaRequestProcessor.TimedOut);
+        var request = await _bed.Context.MediaRequests.AsNoTracking().SingleAsync();
+        request.Status.Should().Be(MediaRequestStatus.Failed);
+        request.FulfillerName.Should().Be("radarr");
+    }
+
+    [Test]
+    public async Task Create_ShouldStop_WhenTheCallerGaveUp()
+    {
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        _bed.SetRole(Roles.Administrator);
+        var radarr = AddFulfiller("radarr", MediaType.Movie);
+        using var gaveUp = new CancellationTokenSource();
+        radarr.SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>()).Returns<string>(_ =>
+        {
+            gaveUp.Cancel();
+            throw new OperationCanceledException(gaveUp.Token);
+        });
+
+        var act = () => _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), gaveUp.Token);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        var request = await _bed.Context.MediaRequests.AsNoTracking().SingleAsync();
+        request.Status.Should().Be(MediaRequestStatus.Approved, "the request was saved before its service was told, and is handed over again later");
+    }
+
+    [TestCase("010")]
+    [TestCase("+10")]
+    [TestCase(" 10")]
+    public async Task Create_ShouldNotKnowTheTitle_WhenItsIdentifierIsSpelledAnotherWay(string externalId)
+    {
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+
+        var act = () => _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, externalId), CancellationToken.None);
+
+        await act.Should().ThrowAsync<NotFoundException>();
+        (await _bed.Context.MediaRequests.AnyAsync()).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Save_ShouldRefuseASecondOpenRequestOfATitle()
+    {
+        var other = _bed.Catalog.AddOtherUser();
+        _bed.AddRequest(MediaType.Movie, "10");
+        await _bed.SaveAsync();
+        _bed.AddRequest(MediaType.Movie, "10", userId: other);
+
+        var act = () => _bed.SaveAsync();
+
+        await act.Should().ThrowAsync<DbUpdateException>();
+    }
+
+    [Test]
+    public async Task Save_ShouldLetATitleBeAskedAgain_WhenItsRequestWasRefused()
+    {
+        _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Declined);
+        await _bed.SaveAsync();
+        _bed.AddRequest(MediaType.Movie, "10");
+
+        var act = () => _bed.SaveAsync();
+
+        await act.Should().NotThrowAsync();
+    }
+
+    [Test]
+    public async Task Approve_ShouldNotTellTheServiceTwice_WhenItAlreadyTookTheTitle()
+    {
+        var request = _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Approved);
+        request.FulfillerName = "radarr";
+        request.FulfillerReference = "42";
+        await _bed.SaveAsync();
+        _bed.SetRole(Roles.Administrator);
+        var radarr = AddFulfiller("radarr", MediaType.Movie);
+        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events);
+
+        var dto = await handler.Handle(new ApproveMediaRequestCommand(request.Id), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Approved);
+        await radarr.DidNotReceive().SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>());
+        await _published.DidNotReceive().PublishAsync(Arg.Any<MediaRequestApprovedEvent>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Decline_ShouldRefuseTheAwaitedAlbumsOfAnArtist_AndLeaveTheOnesThatArrived()
+    {
+        const string artist = "056e4f3e-d505-4dad-8ec1-d04f521cbb56";
+        var parent = _bed.AddRequest(MediaType.MusicArtist, artist, MediaRequestStatus.Approved);
+        parent.FollowNewReleases = true;
+        var awaited = _bed.AddRequest(MediaType.MusicAlbum, "00054665-89fb-3cdb-8f1c-f8d1c3f7a5a1", MediaRequestStatus.Approved);
+        var refusedByService = _bed.AddRequest(MediaType.MusicAlbum, "11154665-89fb-3cdb-8f1c-f8d1c3f7a5a1", MediaRequestStatus.Failed);
+        var arrived = _bed.AddRequest(MediaType.MusicAlbum, "22254665-89fb-3cdb-8f1c-f8d1c3f7a5a1", MediaRequestStatus.Available);
+        foreach (var child in new[] { awaited, refusedByService, arrived })
+            child.ParentRequestId = parent.Id;
+        await _bed.SaveAsync();
+        _bed.SetRole(Roles.Administrator);
+        var handler = new DeclineMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events);
+
+        await handler.Handle(new DeclineMediaRequestCommand(parent.Id, "Too much"), CancellationToken.None);
+
+        parent.Status.Should().Be(MediaRequestStatus.Declined);
+        parent.IsFollowing.Should().BeFalse();
+        awaited.Status.Should().Be(MediaRequestStatus.Declined);
+        awaited.DeclineReason.Should().Be("Too much");
+        refusedByService.Status.Should().Be(MediaRequestStatus.Declined);
+        arrived.Status.Should().Be(MediaRequestStatus.Available);
     }
 }

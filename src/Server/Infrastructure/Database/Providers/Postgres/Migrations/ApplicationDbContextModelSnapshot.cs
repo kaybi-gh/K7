@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207231340_AddMusicRequests";
+    public override string LastMigrationId => "20261208171308_TightenMediaRequests";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -508,6 +508,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("DecidedByUserId");
+
                 b.HasIndex("ParentRequestId")
                     .HasDatabaseName("IX_MediaRequests_ParentRequestId");
 
@@ -520,6 +522,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId", "MediaType", "RequestedAt")
                     .HasDatabaseName("IX_MediaRequests_UserId_MediaType_RequestedAt");
 
+                b.HasIndex(new[] { "ProviderName", "ExternalId", "MediaType" }, "IX_MediaRequests_OpenTitle")
+                    .IsUnique()
+                    .HasFilter("\"Status\" IN (1, 2, 5)");
+
                 b.ToTable("MediaRequests");
             });
 
@@ -530,6 +536,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid");
 
                 b.Property<DateTimeOffset>("AddedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("AnnouncedAt")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTimeOffset>("Created")
@@ -4628,6 +4637,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.MediaRequest", b =>
             {
+                b.HasOne("K7.Server.Domain.Entities.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("DecidedByUserId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("K7.Server.Domain.Entities.Discovery.MediaRequest", "ParentRequest")
                     .WithMany("ChildRequests")
                     .HasForeignKey("ParentRequestId")

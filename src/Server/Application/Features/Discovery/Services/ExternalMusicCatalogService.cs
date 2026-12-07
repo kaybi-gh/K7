@@ -126,7 +126,10 @@ public sealed class ExternalMusicCatalogService(
                 cancellationToken);
 
     /// <summary>The provider names everything by a GUID: anything else is not asked.</summary>
-    public static bool IsIdentifier(string? externalId) => Guid.TryParseExact(externalId, "D", out _);
+    // One spelling only: an identifier written in capitals names the same title, and would
+    // pass for another one wherever identifiers are compared as text.
+    public static bool IsIdentifier(string? externalId) =>
+        Guid.TryParseExact(externalId, "D", out var id) && string.Equals(id.ToString("D"), externalId, StringComparison.Ordinal);
 
     private string ListCacheKey(string key) => $"external-music-list|{provider.ProviderName}|{key}";
 

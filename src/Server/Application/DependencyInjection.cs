@@ -100,6 +100,7 @@ public static class DependencyInjection
         services.AddHostedService<MetadataRefreshSchedulerService>();
         services.AddHostedService<PeerSyncSchedulerService>();
         services.AddHostedService<ArtistFollowSchedulerService>();
+        services.AddHostedService<MediaRequestSubmissionService>();
         services.AddHostedService<MusicDiscoveryWarmupService>();
         services.AddHostedService<LibraryScanSchedulerService>();
         services.AddSingleton<LibraryFolderWatcherService>();
@@ -197,6 +198,9 @@ public static class DependencyInjection
         services.AddScoped<ExternalMusicCatalogService>();
         services.AddScoped<ExternalTitleStateResolver>();
         services.AddScoped<MediaRequestProcessor>();
+        services.AddScoped<MediaRequestSubmitter>();
+        services.AddSingleton<MediaRequestGate>();
+        services.AddSingleton<MediaRequestSubmissionSignal>();
         services.AddScoped<MediaRequestQuotaService>();
         services.AddScoped<MediaRequestProgressReader>();
         services.AddScoped<MediaRequestAvailabilityService>();

@@ -97,6 +97,24 @@ internal sealed class DiscoveryTestBed : IDisposable
     public ExternalTitleStateResolver States { get; }
     public MediaRequestQuotaService Quota { get; }
     public MediaRequestProcessor Processor { get; }
+    public MediaRequestGate Gate { get; } = new();
+    public MediaRequestSubmissionSignal Submissions { get; } = new();
+
+    /// <summary>
+    /// Does what the service that hands the accepted requests over does on its own: tells the
+    /// services about the albums an artist request or a follow brought.
+    /// </summary>
+    public Task<int> HandOverAsync(IDomainEventPublisher? published = null) =>
+        new MediaRequestSubmitter(
+            Context,
+            Processor,
+            new MediaRequestEventPublisher(
+                Context,
+                published ?? Substitute.For<IDomainEventPublisher>(),
+                Time,
+                NullLogger<MediaRequestEventPublisher>.Instance),
+            Time,
+            NullLogger<MediaRequestSubmitter>.Instance).SubmitWaitingAsync();
     public MediaRequestProgressReader Progress { get; }
     public MediaRequestAvailabilityService Availability { get; }
 

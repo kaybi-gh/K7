@@ -12,7 +12,8 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.ApproveMediaRequ
 
 /// <summary>
 /// Accepts a request and hands it to the configured service. Approving a failed or a refused
-/// request tries again.
+/// request tries again. Approving a title its service already took changes nothing: the
+/// service is not told twice.
 /// </summary>
 [Authorize(Roles = Roles.Administrator)]
 public record ApproveMediaRequestCommand(Guid Id) : IRequest<MediaRequestDto>;
@@ -21,6 +22,8 @@ public class ApproveMediaRequestCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
     MediaRequestProcessor processor,
+    MediaRequestGate gate,
+    MediaRequestSubmissionSignal submissions,
     MediaRequestEventPublisher events)
     : IRequestHandler<ApproveMediaRequestCommand, MediaRequestDto>
 {
@@ -37,8 +40,23 @@ public class ApproveMediaRequestCommandHandler(
         if (request.Status == MediaRequestStatus.Available)
             return request.ToDto(request.User.DisplayName);
 
-        await processor.ApproveAsync(request, userId, cancellationToken);
-        await context.SaveChangesAsync(cancellationToken);
+        var isArtist = request.MediaType == MediaType.MusicArtist;
+        if (!isArtist && request is { Status: MediaRequestStatus.Approved, FulfillerReference: not null })
+            return request.ToDto(request.User.DisplayName);
+
+        // Saved before its service hears about it. The albums of an artist are handed over
+        // after this answer.
+        using (await gate.EnterAsync(cancellationToken))
+        {
+            await processor.ApproveAsync(request, userId, cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
+        if (isArtist)
+            submissions.Notify();
+        else if (await processor.SubmitAsync(request, cancellationToken))
+            await context.SaveChangesAsync(cancellationToken);
+
         await processor.NotifyAsync(request, cancellationToken);
         await events.PublishAsync(request, cancellationToken);
 
