@@ -693,4 +693,38 @@ public class DiscoveryPagesTests
 
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("DisabledTitle"));
     }
+
+    [Test]
+    public void Discover_ShouldOnlyOfferTheKindsOfTitleTheServerSuggests()
+    {
+        _service.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>()).Returns(new DiscoveryAvailabilityDto
+        {
+            DiscoverEnabled = true,
+            MovieDiscoverEnabled = true,
+            SerieDiscoverEnabled = true
+        });
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<DiscoverPage>();
+
+        cut.FindAll(".k7-button-group-item").Select(item => item.TextContent.Trim()).Should().Equal("TabAll", "TabMovies", "TabSeries");
+        _service.DidNotReceive().GetMusicDiscoveryRowsAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Discover_ShouldHaveNoSelector_WhenOneKindOfTitleIsSuggested()
+    {
+        _service.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>()).Returns(new DiscoveryAvailabilityDto
+        {
+            DiscoverEnabled = true,
+            MusicDiscoverEnabled = true
+        });
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<DiscoverPage>();
+
+        cut.FindAll(".k7-button-group-item").Should().BeEmpty();
+        _service.DidNotReceive().GetDiscoveryRowsAsync(Arg.Any<CancellationToken>());
+        _service.Received(1).GetMusicDiscoveryRowsAsync(Arg.Any<CancellationToken>());
+    }
 }

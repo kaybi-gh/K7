@@ -125,7 +125,8 @@
                                          data-testid="media-service-url" />
                             <K7TextField TValue="string"
                                          Label="@L["ApiKey"]"
-                                         HelperText="@string.Format(L["ApiKeyHint"], kindName)"
+                                         HelperText="@ApiKeyHelper"
+                                         Placeholder="@ApiKeyPlaceholder"
                                          Type="password"
                                          Value="_draft.ApiKey"
                                          ValueChanged="@(key => UpdateDraft(_draft with { ApiKey = key ?? "" }))"

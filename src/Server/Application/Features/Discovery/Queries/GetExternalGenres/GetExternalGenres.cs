@@ -20,7 +20,7 @@ public class GetExternalGenresQueryHandler(IDiscoveryAccessService accessService
         if (!access.Discover)
             throw new ForbiddenAccessException();
 
-        if (request.MediaType is not (MediaType.Movie or MediaType.Serie))
+        if (request.MediaType is not (MediaType.Movie or MediaType.Serie) || !access.CanDiscover(request.MediaType))
             return [];
 
         var genres = await catalog.GetGenresAsync(request.MediaType, cancellationToken);

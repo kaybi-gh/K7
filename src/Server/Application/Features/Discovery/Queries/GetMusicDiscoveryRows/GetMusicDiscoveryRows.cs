@@ -3,6 +3,7 @@ using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Security;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Domain.Constants;
+using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Features.Discovery.Queries.GetMusicDiscoveryRows;
@@ -28,7 +29,7 @@ public class GetMusicDiscoveryRowsQueryHandler(
             throw new ForbiddenAccessException();
 
         var access = await accessService.GetAsync(cancellationToken);
-        if (!access.Discover)
+        if (!access.CanDiscover(MediaType.MusicAlbum))
             throw new ForbiddenAccessException();
 
         var preferences = await preferencesService.GetEffectiveAsync(userId, cancellationToken);

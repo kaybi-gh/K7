@@ -43,4 +43,7 @@
   <data name="WebhookApiKeyPlaceholder" xml:space="preserve"><value>an administrator API key</value></data>
   <data name="SamePathNote" xml:space="preserve"><value>{0} and K7 must see the files under the same path: mount the same folders at the same place in each container.</value></data>
   <data name="TypeMusic" xml:space="preserve"><value>Music</value></data>
+  <data name="ApiKeyKept" xml:space="preserve"><value>A key is saved on the server. Leave empty to keep it, or type another one.</value></data>
+  <data name="ApiKeyAgain" xml:space="preserve"><value>The address changed: type the key of this service again.</value></data>
+  <data name="ApiKeyKeptPlaceholder" xml:space="preserve"><value>Saved key</value></data>
 </root>

@@ -20,7 +20,7 @@ public class GetArrConnectionOptionsEndpoint : IEndpoint
             [FromBody] ArrConnectionRequest body,
             [FromServices] ISender sender,
             CancellationToken cancellationToken) =>
-            Results.Ok(await sender.Send(new GetArrConnectionOptionsQuery(body.BaseUrl, body.ApiKey, body.Kind), cancellationToken)))
+            Results.Ok(await sender.Send(new GetArrConnectionOptionsQuery(body.BaseUrl, body.ApiKey, body.Kind, body.ServiceId), cancellationToken)))
         .RequireAuthorization(Policies.AdminOnly)
         .WithName(type.Name)
         .WithTags(groupName);

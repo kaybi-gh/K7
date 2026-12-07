@@ -133,7 +133,8 @@ public class MediaRequestHandlersTests
         var dto = await _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
 
         dto.Status.Should().Be(MediaRequestStatus.Failed);
-        dto.FailureReason.Should().Be("Radarr HTTP 401");
+        dto.FailureReason.Should().BeNull("what the service answered can name an address of the server: it is for administrators");
+        (await _bed.Context.MediaRequests.AsNoTracking().SingleAsync()).FailureReason.Should().Be("Radarr HTTP 401");
         await _published.Received(1).PublishAsync(
             Arg.Is<MediaRequestFailedEvent>(e => e.Reason == "Radarr HTTP 401"),
             Arg.Any<CancellationToken>());
@@ -567,5 +568,19 @@ public class MediaRequestHandlersTests
         awaited.DeclineReason.Should().Be("Too much");
         refusedByService.Status.Should().Be(MediaRequestStatus.Declined);
         arrived.Status.Should().Be(MediaRequestStatus.Available);
+    }
+
+    [Test]
+    public async Task Create_ShouldRefuse_WhenTitlesOfThatKindCannotBeAskedFor()
+    {
+        _bed.Settings = _bed.Settings with { MovieRequestsEnabled = false };
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        _bed.AddTitle(MediaType.Serie, "20", "Severance");
+
+        var movie = () => _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+        var serie = await _create.Handle(new CreateMediaRequestCommand(MediaType.Serie, "20"), CancellationToken.None);
+
+        await movie.Should().ThrowAsync<ForbiddenAccessException>();
+        serie.Status.Should().Be(MediaRequestStatus.Pending);
     }
 }

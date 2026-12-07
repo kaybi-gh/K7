@@ -23,6 +23,7 @@ public partial class DiscoverPage : IDisposable
     private IReadOnlyList<ExternalTitleDto> _visibleResults = [];
     private IReadOnlyList<ResultSection> _resultSections = [];
     private MediaType? _mediaFilter;
+    private DiscoveryAvailabilityDto _availability = new();
     private string? _query;
     private bool _isLoading = true;
     private bool _enabled;
@@ -34,13 +35,26 @@ public partial class DiscoverPage : IDisposable
 
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
 
-    private IReadOnlyList<ButtonGroupOption<MediaType?>> MediaOptions =>
-    [
-        new(null, L["TabAll"]),
-        new(MediaType.Movie, L["TabMovies"]),
-        new(MediaType.Serie, L["TabSeries"]),
-        new(MediaType.MusicAlbum, L["TabMusic"])
-    ];
+    /// <summary>The kinds of title suggested to this account. A kind the server switched off has no entry.</summary>
+    private IReadOnlyList<ButtonGroupOption<MediaType?>> MediaOptions
+    {
+        get
+        {
+            var options = new List<ButtonGroupOption<MediaType?>>(4) { new(null, L["TabAll"]) };
+            if (_availability.MovieDiscoverEnabled)
+                options.Add(new(MediaType.Movie, L["TabMovies"]));
+            if (_availability.SerieDiscoverEnabled)
+                options.Add(new(MediaType.Serie, L["TabSeries"]));
+            if (_availability.MusicDiscoverEnabled)
+                options.Add(new(MediaType.MusicAlbum, L["TabMusic"]));
+            return options;
+        }
+    }
+
+    // With one kind only there is nothing to choose between.
+    private bool ShowsMediaFilter => MediaOptions.Count > 2;
+
+    private bool HasVideoRows => _availability.MovieDiscoverEnabled || _availability.SerieDiscoverEnabled;
 
     // The selector has one entry for music: it stands for the artists and for their albums.
     private bool MusicOnly => _mediaFilter == MediaType.MusicAlbum;
@@ -52,9 +66,10 @@ public partial class DiscoverPage : IDisposable
         try
         {
             var availability = await DiscoveryService.GetDiscoveryAvailabilityAsync(_disposal.Token);
+            _availability = availability;
             _enabled = availability.DiscoverEnabled;
             _watchlistEnabled = availability.WatchlistEnabled;
-            if (_enabled)
+            if (_enabled && HasVideoRows)
                 _rows = await DiscoveryService.GetDiscoveryRowsAsync(_disposal.Token);
         }
         catch (OperationCanceledException)
@@ -72,7 +87,7 @@ public partial class DiscoverPage : IDisposable
         PerfTrace.Mark("Discover", "ready");
 
         // The sources of music are slower: the page shows without them and adds them when they answer.
-        if (_enabled)
+        if (_enabled && _availability.MusicDiscoverEnabled)
         {
             _musicRowsLoading = true;
             LoadMusicRowsAsync().FireAndForget();

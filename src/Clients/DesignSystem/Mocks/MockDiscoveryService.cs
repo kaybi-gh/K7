@@ -13,9 +13,9 @@ public sealed class MockDiscoveryService : IDiscoveryService
         RequestsEnabled = true,
         Services =
         [
-            new MediaServiceDto { Id = "radarr", Kind = MediaServiceKinds.Radarr, Name = "Radarr", BaseUrl = "http://radarr:7878", ApiKey = "sample-key" },
-            new MediaServiceDto { Id = "radarr-2", Kind = MediaServiceKinds.Radarr, Name = "Radarr 4K", BaseUrl = "http://radarr-4k:7878", ApiKey = "sample-key" },
-            new MediaServiceDto { Id = "sonarr", Kind = MediaServiceKinds.Sonarr, Name = "Sonarr", BaseUrl = "http://sonarr:8989", ApiKey = "sample-key" }
+            new MediaServiceDto { Id = "radarr", Kind = MediaServiceKinds.Radarr, Name = "Radarr", BaseUrl = "http://radarr:7878", HasApiKey = true },
+            new MediaServiceDto { Id = "radarr-2", Kind = MediaServiceKinds.Radarr, Name = "Radarr 4K", BaseUrl = "http://radarr-4k:7878", HasApiKey = true },
+            new MediaServiceDto { Id = "sonarr", Kind = MediaServiceKinds.Sonarr, Name = "Sonarr", BaseUrl = "http://sonarr:8989", HasApiKey = true }
         ],
         MovieRoute = new MediaServiceRouteDto { ServiceId = "radarr", QualityProfileId = 1, RootFolderPath = "/media" }
     };
@@ -31,7 +31,15 @@ public sealed class MockDiscoveryService : IDiscoveryService
     ];
 
     public Task<DiscoveryAvailabilityDto> GetDiscoveryAvailabilityAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(new DiscoveryAvailabilityDto { WatchlistEnabled = true, DiscoverEnabled = true, RequestsEnabled = true });
+        Task.FromResult(new DiscoveryAvailabilityDto
+        {
+            WatchlistEnabled = true,
+            DiscoverEnabled = true,
+            RequestsEnabled = true,
+            MovieDiscoverEnabled = true,
+            SerieDiscoverEnabled = true,
+            MusicDiscoverEnabled = true
+        });
 
     public Task<IReadOnlyList<DiscoveryRowDto>> GetDiscoveryRowsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<DiscoveryRowDto>>(
@@ -274,7 +282,8 @@ public sealed class MockDiscoveryService : IDiscoveryService
 
     public Task UpdateDiscoverySettingsAsync(DiscoverySettingsDto settings, CancellationToken cancellationToken = default)
     {
-        _settings = settings;
+        // Like the server: the keys are kept and never sent back.
+        _settings = settings with { Services = [.. settings.Services.Select(service => service with { ApiKey = string.Empty, HasApiKey = true })] };
         return Task.CompletedTask;
     }
 

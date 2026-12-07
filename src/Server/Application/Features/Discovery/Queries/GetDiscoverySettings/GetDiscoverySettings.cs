@@ -5,12 +5,16 @@ using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Features.Discovery.Queries.GetDiscoverySettings;
 
+/// <summary>
+/// The settings, for the page of an administrator. The keys of the services stay on the
+/// server: a page has no use for them, and what a browser holds can leak.
+/// </summary>
 [Authorize(Roles = Roles.Administrator)]
 public record GetDiscoverySettingsQuery : IRequest<DiscoverySettingsDto>;
 
 public class GetDiscoverySettingsQueryHandler(IDiscoverySettingsService settingsService)
     : IRequestHandler<GetDiscoverySettingsQuery, DiscoverySettingsDto>
 {
-    public Task<DiscoverySettingsDto> Handle(GetDiscoverySettingsQuery request, CancellationToken cancellationToken) =>
-        settingsService.GetAsync(cancellationToken);
+    public async Task<DiscoverySettingsDto> Handle(GetDiscoverySettingsQuery request, CancellationToken cancellationToken) =>
+        DiscoverySettingsService.WithoutKeys(await settingsService.GetAsync(cancellationToken));
 }

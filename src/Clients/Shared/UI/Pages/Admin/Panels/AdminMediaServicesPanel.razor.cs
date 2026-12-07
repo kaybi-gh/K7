@@ -49,11 +49,37 @@ public partial class AdminMediaServicesPanel
 
     private bool IsDirty => _draft is not null && (IsNew || _draft != Selected);
 
+    /// <summary>
+    /// The server keeps the key of a saved service and never sends it back. It still uses it
+    /// for the sheet as long as the address is the saved one: a key belongs to an address.
+    /// </summary>
+    private bool KeepsKey =>
+        !IsNew
+        && _draft is { HasApiKey: true }
+        && Selected is { } saved
+        && string.Equals(Address(_draft.BaseUrl), Address(saved.BaseUrl), StringComparison.OrdinalIgnoreCase);
+
+    private bool HasTypedKey => !string.IsNullOrWhiteSpace(_draft?.ApiKey);
+
     private bool HasConnection =>
         _draft is not null
         && Uri.TryCreate(_draft.BaseUrl.Trim(), UriKind.Absolute, out var uri)
         && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
-        && !string.IsNullOrWhiteSpace(_draft.ApiKey);
+        && (HasTypedKey || KeepsKey);
+
+    private string? ApiKeyPlaceholder => KeepsKey ? L["ApiKeyKeptPlaceholder"].Value : null;
+
+    private string ApiKeyHelper
+    {
+        get
+        {
+            var kindName = MediaServiceKinds.DisplayName(_draft?.Kind ?? string.Empty);
+            if (HasTypedKey || _draft is not { HasApiKey: true } || IsNew)
+                return string.Format(L["ApiKeyHint"], kindName);
+
+            return KeepsKey ? L["ApiKeyKept"] : L["ApiKeyAgain"];
+        }
+    }
 
     private bool CanSave => IsDirty && HasConnection && !_saving;
 
@@ -75,6 +101,8 @@ public partial class AdminMediaServicesPanel
     protected override Task OnInitializedAsync() => LoadAsync();
 
     protected override void OnParametersSet() => SyncDraft();
+
+    private static string Address(string? baseUrl) => (baseUrl ?? string.Empty).Trim().TrimEnd('/');
 
     private static string GetHref(MediaServiceDto service) => $"{BasePath}/{Uri.EscapeDataString(service.Id)}";
 
@@ -187,7 +215,8 @@ public partial class AdminMediaServicesPanel
             {
                 BaseUrl = _draft.BaseUrl.Trim(),
                 ApiKey = _draft.ApiKey.Trim(),
-                Kind = _draft.Kind
+                Kind = _draft.Kind,
+                ServiceId = IsNew ? null : _draft.Id
             });
         }
         catch (Exception ex)
@@ -211,17 +240,25 @@ public partial class AdminMediaServicesPanel
             Id = creating ? MediaServiceKinds.NewId(_draft.Kind, _settings.Services.Select(s => s.Id)) : _draft.Id,
             Name = string.IsNullOrWhiteSpace(_draft.Name) ? MediaServiceKinds.DisplayName(_draft.Kind) : _draft.Name.Trim(),
             BaseUrl = _draft.BaseUrl.Trim().TrimEnd('/'),
-            ApiKey = _draft.ApiKey.Trim()
+            ApiKey = _draft.ApiKey.Trim(),
+            HasApiKey = true
         };
-        List<MediaServiceDto> services = creating
-            ? [.. _settings.Services, service]
-            : [.. _settings.Services.Select(s => s.Id == service.Id ? service : s)];
 
-        if (!await SaveSettingsAsync(_settings with { Services = services }, L["SaveSuccess"]))
+        var saved = await SaveSettingsAsync(
+            latest => latest with
+            {
+                Services = creating || latest.Services.All(s => s.Id != service.Id)
+                    ? [.. latest.Services, service]
+                    : [.. latest.Services.Select(s => s.Id == service.Id ? service : s)]
+            },
+            L["SaveSuccess"]);
+        if (!saved)
             return;
 
-        _draft = service;
+        // The key stays on the server: the sheet goes back to "a key is kept".
+        _draft = _settings.Services.FirstOrDefault(s => s.Id == service.Id) ?? service with { ApiKey = string.Empty };
         _draftKey = service.Id;
+        _result = null;
         if (creating)
             Navigation.NavigateTo(GetHref(service), replace: true);
     }
@@ -243,27 +280,33 @@ public partial class AdminMediaServicesPanel
             return;
 
         // The kinds of title this service took go back to "no service".
-        var updated = _settings with
-        {
-            Services = [.. _settings.Services.Where(s => s.Id != service.Id)],
-            MovieRoute = _settings.MovieRoute.ServiceId == service.Id ? new MediaServiceRouteDto() : _settings.MovieRoute,
-            SerieRoute = _settings.SerieRoute.ServiceId == service.Id ? new MediaServiceRouteDto() : _settings.SerieRoute,
-            MusicRoute = _settings.MusicRoute.ServiceId == service.Id ? new MediaServiceRouteDto() : _settings.MusicRoute
-        };
-        if (!await SaveSettingsAsync(updated, L["DeleteSuccess"]))
+        var deleted = await SaveSettingsAsync(
+            latest => latest with
+            {
+                Services = [.. latest.Services.Where(s => s.Id != service.Id)],
+                MovieRoute = latest.MovieRoute.ServiceId == service.Id ? new MediaServiceRouteDto() : latest.MovieRoute,
+                SerieRoute = latest.SerieRoute.ServiceId == service.Id ? new MediaServiceRouteDto() : latest.SerieRoute,
+                MusicRoute = latest.MusicRoute.ServiceId == service.Id ? new MediaServiceRouteDto() : latest.MusicRoute
+            },
+            L["DeleteSuccess"]);
+        if (!deleted)
             return;
 
         _draftKey = null;
         Navigation.NavigateTo(BasePath, replace: true);
     }
 
-    private async Task<bool> SaveSettingsAsync(DiscoverySettingsDto updated, string message)
+    /// <summary>
+    /// Applies a change to the settings as the server has them now, not as this page read them:
+    /// the discovery settings are edited on another page, and saving an old copy would undo it.
+    /// </summary>
+    private async Task<bool> SaveSettingsAsync(Func<DiscoverySettingsDto, DiscoverySettingsDto> change, string message)
     {
         _saving = true;
         try
         {
-            await Discovery.UpdateDiscoverySettingsAsync(updated);
-            _settings = updated;
+            await Discovery.UpdateDiscoverySettingsAsync(change(await Discovery.GetDiscoverySettingsAsync()));
+            _settings = await Discovery.GetDiscoverySettingsAsync();
             Snackbar.Add(message, K7Severity.Success);
             return true;
         }

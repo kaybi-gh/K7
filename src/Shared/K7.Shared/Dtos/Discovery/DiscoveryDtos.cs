@@ -10,6 +10,24 @@ public sealed record DiscoverySettingsDto
     public bool DiscoverEnabled { get; init; } = true;
     public bool RequestsEnabled { get; init; }
 
+    /// <summary>Movies are suggested on the Discover page. Only read when <see cref="DiscoverEnabled"/> is on.</summary>
+    public bool MovieDiscoverEnabled { get; init; } = true;
+
+    /// <summary>Series are suggested on the Discover page.</summary>
+    public bool SerieDiscoverEnabled { get; init; } = true;
+
+    /// <summary>Artists and albums are suggested on the Discover page.</summary>
+    public bool MusicDiscoverEnabled { get; init; } = true;
+
+    /// <summary>Movies can be asked for. Only read when <see cref="RequestsEnabled"/> is on.</summary>
+    public bool MovieRequestsEnabled { get; init; } = true;
+
+    /// <summary>Series can be asked for.</summary>
+    public bool SerieRequestsEnabled { get; init; } = true;
+
+    /// <summary>Albums and artists can be asked for.</summary>
+    public bool MusicRequestsEnabled { get; init; } = true;
+
     /// <summary>When false, a request waits for an administrator.</summary>
     public bool AutoApproveRequests { get; init; }
 
@@ -21,12 +39,16 @@ public sealed record DiscoverySettingsDto
     public int SerieQuotaLimit { get; init; }
     public int SerieQuotaDays { get; init; } = 7;
 
-    /// <summary>
-    /// Music requests one user may send in <see cref="MusicQuotaDays"/> days: an album and a
-    /// whole artist count for one each. 0 means no limit.
-    /// </summary>
+    /// <summary>Albums one user may request in <see cref="MusicQuotaDays"/> days. 0 means no limit.</summary>
     public int MusicQuotaLimit { get; init; }
     public int MusicQuotaDays { get; init; } = 7;
+
+    /// <summary>
+    /// Artists one user may request in <see cref="ArtistQuotaDays"/> days. An artist brings many
+    /// albums at once, so it has a quota of its own. 0 means no limit.
+    /// </summary>
+    public int ArtistQuotaLimit { get; init; }
+    public int ArtistQuotaDays { get; init; } = 7;
 
     /// <summary>The services that can fetch a title, each set up once.</summary>
     public List<MediaServiceDto> Services { get; init; } = [];
@@ -48,6 +70,24 @@ public sealed record DiscoverySettingsDto
     /// from another service than the album, by the names of the artist and of the album.
     /// </summary>
     public bool MusicPreviewsEnabled { get; init; } = true;
+
+    /// <summary>True when titles of this kind are suggested, the main switch aside.</summary>
+    public bool Discovers(MediaType mediaType) => mediaType switch
+    {
+        MediaType.Movie => MovieDiscoverEnabled,
+        MediaType.Serie => SerieDiscoverEnabled,
+        MediaType.MusicAlbum or MediaType.MusicArtist => MusicDiscoverEnabled,
+        _ => false
+    };
+
+    /// <summary>True when titles of this kind can be asked for, the main switch aside.</summary>
+    public bool Requests(MediaType mediaType) => mediaType switch
+    {
+        MediaType.Movie => MovieRequestsEnabled,
+        MediaType.Serie => SerieRequestsEnabled,
+        MediaType.MusicAlbum or MediaType.MusicArtist => MusicRequestsEnabled,
+        _ => false
+    };
 }
 
 public static class DiscoveryCacheRules
@@ -73,7 +113,16 @@ public sealed record MediaServiceDto
     /// <summary>What the administrator calls it.</summary>
     public string Name { get; init; } = "";
     public string BaseUrl { get; init; } = "";
+
+    /// <summary>
+    /// The key, when an administrator types one. The server never sends it back: what it
+    /// returns is empty, and <see cref="HasApiKey"/> says a key is kept. Sent back empty, the
+    /// kept key stays, as long as the address did not change.
+    /// </summary>
     public string ApiKey { get; init; } = "";
+
+    /// <summary>The server keeps a key for this service.</summary>
+    public bool HasApiKey { get; init; }
 }
 
 /// <summary>The service one kind of title is sent to, with what the service needs for that kind.</summary>
@@ -155,8 +204,16 @@ public static class MediaServiceKinds
 public sealed record DiscoveryAvailabilityDto
 {
     public bool WatchlistEnabled { get; init; }
+
+    /// <summary>The account may open the Discover page: at least one kind of title is suggested to it.</summary>
     public bool DiscoverEnabled { get; init; }
+
+    /// <summary>The account may ask for a title of one kind at least.</summary>
     public bool RequestsEnabled { get; init; }
+
+    public bool MovieDiscoverEnabled { get; init; }
+    public bool SerieDiscoverEnabled { get; init; }
+    public bool MusicDiscoverEnabled { get; init; }
 }
 
 /// <summary>
@@ -667,10 +724,15 @@ public sealed record DeclineMediaRequestRequest
 public sealed record ArrConnectionRequest
 {
     public string BaseUrl { get; init; } = "";
+
+    /// <summary>The key being typed. Empty when the form has none: <see cref="ServiceId"/> then names whose key to use.</summary>
     public string ApiKey { get; init; } = "";
 
     /// <summary>One of <see cref="MediaServiceKinds"/>. The kinds do not all speak the same version of the API.</summary>
     public string Kind { get; init; } = "";
+
+    /// <summary>A saved service: the server uses the key it keeps for it, when the address is still the saved one.</summary>
+    public string? ServiceId { get; init; }
 }
 
 public sealed record ArrConnectionResultDto

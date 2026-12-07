@@ -53,6 +53,9 @@ internal static class DiscoveryTestSetup
         {
             WatchlistEnabled = watchlist,
             DiscoverEnabled = discover,
+            MovieDiscoverEnabled = discover,
+            SerieDiscoverEnabled = discover,
+            MusicDiscoverEnabled = discover,
             RequestsEnabled = requests
         });
         service.GetDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)[]);

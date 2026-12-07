@@ -49,6 +49,13 @@ public static class DiscoveryMappings
         };
 
     /// <summary>
+    /// What an account that is not an administrator reads: that the service refused, not what
+    /// it answered, which can name an address of the network of the server.
+    /// </summary>
+    public static MediaRequestDto WithoutFailureDetail(this MediaRequestDto request) =>
+        request with { FailureReason = null };
+
+    /// <summary>
     /// For each artist request of <paramref name="requestIds"/>: how many albums it asked for,
     /// and how many of them the server has now.
     /// </summary>

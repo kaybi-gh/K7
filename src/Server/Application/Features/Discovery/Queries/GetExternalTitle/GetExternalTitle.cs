@@ -84,13 +84,16 @@ public class GetExternalTitleQueryHandler(
                 ? (await context.CountAlbumsAsync([mediaRequest.Id], cancellationToken)).GetValueOrDefault(mediaRequest.Id)
                 : default;
             requestDto = mediaRequest.ToDto(requesterName, summary.CatalogMediaId, inCatalog, progress, albums);
+            if (!access.IsAdministrator)
+                requestDto = requestDto.WithoutFailureDetail();
         }
 
-        var quotaRemaining = access.Requests
+        var mayRequest = access.CanRequest(request.MediaType);
+        var quotaRemaining = mayRequest
             ? await quotaService.GetRemainingAsync(userId, request.MediaType, access, cancellationToken)
             : null;
 
-        var canRequest = access.Requests
+        var canRequest = mayRequest
             && !inCatalog
             && mediaRequest is not { IsOpen: true }
             && mediaRequest is not { IsFollowing: true }

@@ -21,12 +21,24 @@ public sealed record DiscoveryAccess(
     DiscoverySettingsDto Settings)
 {
     public static DiscoveryAccess None { get; } = new(false, false, false, false, false, null, new DiscoverySettingsDto());
+
+    /// <summary>Titles of this kind are suggested to the account.</summary>
+    public bool CanDiscover(MediaType mediaType) => Discover && Settings.Discovers(mediaType);
+
+    /// <summary>The account may ask for a title of this kind.</summary>
+    public bool CanRequest(MediaType mediaType) => Requests && Settings.Requests(mediaType);
 }
 
 public interface IDiscoveryAccessService
 {
     /// <summary>Access of the signed-in account. Everything is off when nobody is signed in.</summary>
     Task<DiscoveryAccess> GetAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Access of an account that is not the one signed in: what a background check needs
+    /// before it asks for a title in the name of an account.
+    /// </summary>
+    Task<DiscoveryAccess> GetForAsync(Guid userId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -42,24 +54,31 @@ public sealed class DiscoveryAccessService(
     MediaAccessFilter mediaAccessFilter,
     IDiscoverySettingsService settingsService) : IDiscoveryAccessService
 {
-    public async Task<DiscoveryAccess> GetAsync(CancellationToken cancellationToken = default)
-    {
-        if (currentUser.Id is not { } userId)
-            return DiscoveryAccess.None;
+    public Task<DiscoveryAccess> GetAsync(CancellationToken cancellationToken = default) =>
+        currentUser.Id is { } userId
+            ? GetAsync(userId, currentUser.SharedProfileId, cancellationToken)
+            : Task.FromResult(DiscoveryAccess.None);
 
+    public Task<DiscoveryAccess> GetForAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        GetAsync(userId, sharedProfileId: null, cancellationToken);
+
+    private async Task<DiscoveryAccess> GetAsync(Guid userId, Guid? sharedProfileId, CancellationToken cancellationToken)
+    {
         var settings = await settingsService.GetAsync(cancellationToken);
         var role = await UserCapabilityEvaluator.GetRoleAsync(context, identityService, userId, cancellationToken);
         if (role is not (Roles.User or Roles.Administrator))
             return DiscoveryAccess.None with { Settings = settings };
 
-        var gates = await mediaAccessFilter.GetContentGatesAsync(userId, currentUser.SharedProfileId, cancellationToken);
+        var gates = await mediaAccessFilter.GetContentGatesAsync(userId, sharedProfileId, cancellationToken);
         var underProfile = gates.RestrictionProfile is { RuleFilter.Items.Count: > 0 };
 
         var watchlist = settings.WatchlistEnabled;
         var discover = settings.DiscoverEnabled
+            && (settings.MovieDiscoverEnabled || settings.SerieDiscoverEnabled || settings.MusicDiscoverEnabled)
             && !underProfile
             && await UserCapabilityEvaluator.HasForRoleAsync(context, userId, role, Capability.CanDiscover, cancellationToken);
         var requests = settings.RequestsEnabled
+            && (settings.MovieRequestsEnabled || settings.SerieRequestsEnabled || settings.MusicRequestsEnabled)
             && !underProfile
             && await UserCapabilityEvaluator.HasForRoleAsync(context, userId, role, Capability.CanRequestMedia, cancellationToken);
 

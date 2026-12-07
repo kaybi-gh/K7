@@ -46,11 +46,14 @@ public class GetMyMediaRequestsQueryHandler(
             foreach (var mediaRequest in group)
             {
                 var key = new ExternalTitleKey(mediaRequest.MediaType, mediaRequest.ExternalId);
-                result.Add(mediaRequest.ToDto(
-                    mediaRequest.User.DisplayName,
-                    states.GetAccessibleMediaId(key),
-                    states.IsInCatalog(key),
-                    albums: albums.GetValueOrDefault(mediaRequest.Id)));
+                // The answer of the service is for the page of the administrators.
+                result.Add(mediaRequest
+                    .ToDto(
+                        mediaRequest.User.DisplayName,
+                        states.GetAccessibleMediaId(key),
+                        states.IsInCatalog(key),
+                        albums: albums.GetValueOrDefault(mediaRequest.Id))
+                    .WithoutFailureDetail());
             }
         }
 

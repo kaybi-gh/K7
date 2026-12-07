@@ -1,4 +1,5 @@
 using K7.Server.Application.Features.Discovery.Services;
+using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Features.Discovery.Queries.GetDiscoveryAvailability;
@@ -16,7 +17,10 @@ public class GetDiscoveryAvailabilityQueryHandler(IDiscoveryAccessService access
         {
             WatchlistEnabled = access.Watchlist,
             DiscoverEnabled = access.Discover,
-            RequestsEnabled = access.Requests
+            RequestsEnabled = access.Requests,
+            MovieDiscoverEnabled = access.CanDiscover(MediaType.Movie),
+            SerieDiscoverEnabled = access.CanDiscover(MediaType.Serie),
+            MusicDiscoverEnabled = access.CanDiscover(MediaType.MusicAlbum)
         };
     }
 }

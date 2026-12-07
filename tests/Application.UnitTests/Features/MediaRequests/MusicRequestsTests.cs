@@ -252,9 +252,9 @@ public class MusicRequestsTests
     }
 
     [Test]
-    public async Task Quota_ShouldCountAnArtistOnce_AndKeepMusicApartFromMovies()
+    public async Task Quota_ShouldCountAnArtistOnItsOwn_AndNotTheAlbumsItBrought()
     {
-        _bed.Settings = _bed.Settings with { MusicQuotaLimit = 3, MusicQuotaDays = 7, MovieQuotaLimit = 5 };
+        _bed.Settings = _bed.Settings with { MusicQuotaLimit = 3, MusicQuotaDays = 7, ArtistQuotaLimit = 2, MovieQuotaLimit = 5 };
         var parent = _bed.AddRequest(MediaType.MusicArtist, Artist, MediaRequestStatus.Approved);
         AddChild(parent, Discovery);
         AddChild(parent, Homework);
@@ -263,7 +263,7 @@ public class MusicRequestsTests
         await _bed.SaveAsync();
         var access = await _bed.Access.GetAsync();
 
-        (await _bed.Quota.GetRemainingAsync(_bed.UserId, MediaType.MusicAlbum, access)).Should().Be(1);
+        (await _bed.Quota.GetRemainingAsync(_bed.UserId, MediaType.MusicAlbum, access)).Should().Be(2, "one album asked on its own, the two an artist brought aside");
         (await _bed.Quota.GetRemainingAsync(_bed.UserId, MediaType.MusicArtist, access)).Should().Be(1);
         (await _bed.Quota.GetRemainingAsync(_bed.UserId, MediaType.Movie, access)).Should().Be(4);
     }

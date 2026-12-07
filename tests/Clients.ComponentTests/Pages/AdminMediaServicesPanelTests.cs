@@ -31,8 +31,16 @@ public class AdminMediaServicesPanelTests
 
         _saved = null;
         _discovery = Substitute.For<IDiscoveryService>();
-        _discovery.GetDiscoverySettingsAsync(Arg.Any<CancellationToken>()).Returns(settings);
-        _discovery.UpdateDiscoverySettingsAsync(Arg.Do<DiscoverySettingsDto>(saved => _saved = saved), Arg.Any<CancellationToken>())
+        // Like the server: what is saved is what is read next, and no key comes back.
+        var current = settings;
+        _discovery.GetDiscoverySettingsAsync(Arg.Any<CancellationToken>()).Returns(_ => current);
+        _discovery.UpdateDiscoverySettingsAsync(
+                Arg.Do<DiscoverySettingsDto>(saved =>
+                {
+                    _saved = saved;
+                    current = saved with { Services = [.. saved.Services.Select(service => service with { ApiKey = "", HasApiKey = true })] };
+                }),
+                Arg.Any<CancellationToken>())
             .Returns(Task.CompletedTask);
         ctx.Services.AddSingleton(_discovery);
 
@@ -64,7 +72,7 @@ public class AdminMediaServicesPanelTests
     }
 
     private static MediaServiceDto Service(string id, string kind, string name, string baseUrl) =>
-        new() { Id = id, Kind = kind, Name = name, BaseUrl = baseUrl, ApiKey = $"{id}-key" };
+        new() { Id = id, Kind = kind, Name = name, BaseUrl = baseUrl, HasApiKey = true };
 
     private static DiscoverySettingsDto Settings() => new()
     {
@@ -188,11 +196,12 @@ public class AdminMediaServicesPanelTests
 
         cut.Find("[data-testid='media-service-name']").Input("  Main  ");
         cut.Find(Url).Input(" http://radarr.lan:7878/ ");
+        cut.Find(ApiKey).Input(" new-key ");
         cut.Find(Save).Click();
 
         _saved.Should().NotBeNull();
         _saved!.Services.Should().Equal(
-            new MediaServiceDto { Id = "radarr", Kind = MediaServiceKinds.Radarr, Name = "Main", BaseUrl = "http://radarr.lan:7878", ApiKey = "radarr-key" },
+            new MediaServiceDto { Id = "radarr", Kind = MediaServiceKinds.Radarr, Name = "Main", BaseUrl = "http://radarr.lan:7878", ApiKey = "new-key", HasApiKey = true },
             Settings().Services[1],
             Settings().Services[2]);
         _saved.MovieRoute.Should().Be(Settings().MovieRoute);
@@ -204,7 +213,7 @@ public class AdminMediaServicesPanelTests
 
     [TestCase("ftp://radarr", "key")]
     [TestCase("radarr", "key")]
-    [TestCase("http://radarr:7878", " ")]
+    [TestCase("http://radarr.lan:7878", " ")]
     public void Save_ShouldBeDisabled_WhenTheAddressIsNotHttpOrTheKeyIsMissing(string url, string key)
     {
         using var ctx = CreateContext(Settings());
@@ -226,9 +235,11 @@ public class AdminMediaServicesPanelTests
         var cut = RenderOpen(ctx, "radarr");
 
         cut.Find(Url).Input("http://radarr.lan:7878");
+        cut.Find(ApiKey).Input("new-key");
         cut.Find(Save).Click();
 
         cut.Find(Url).GetAttribute("value").Should().Be("http://radarr.lan:7878");
+        cut.Find(ApiKey).GetAttribute("value").Should().Be("new-key");
         cut.Find(Save).HasAttribute("disabled").Should().BeFalse();
         cut.FindAll(Row)[0].QuerySelector(".k7-entity-row__subtitle")!.TextContent.Should().Contain("http://radarr:7878");
         _snackbar.Received(1).Add(Arg.Is<string>(message => message.Contains("refused")), K7Severity.Error, Arg.Any<string?>());
@@ -268,7 +279,8 @@ public class AdminMediaServicesPanelTests
             Kind = MediaServiceKinds.Radarr,
             Name = "Radarr",
             BaseUrl = "http://radarr-kids:7878",
-            ApiKey = "kids-key"
+            ApiKey = "kids-key",
+            HasApiKey = true
         });
         _saved.MovieRoute.Should().Be(Settings().MovieRoute, "a new service takes nothing until it is chosen");
         ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/admin/media-services/radarr-3");
@@ -289,7 +301,7 @@ public class AdminMediaServicesPanelTests
         cut.Find(Save).Click();
 
         _saved!.Services.Should().ContainSingle().Which.Should().Be(
-            new MediaServiceDto { Id = "sonarr", Kind = MediaServiceKinds.Sonarr, Name = "Sonarr", BaseUrl = "http://sonarr:8989", ApiKey = "key" });
+            new MediaServiceDto { Id = "sonarr", Kind = MediaServiceKinds.Sonarr, Name = "Sonarr", BaseUrl = "http://sonarr:8989", ApiKey = "key", HasApiKey = true });
     }
 
     [Test]
@@ -300,11 +312,12 @@ public class AdminMediaServicesPanelTests
             .Returns(new ArrConnectionResultDto { Success = true, Version = "5.14.0" });
         var cut = RenderOpen(ctx, "radarr");
         cut.Find(Url).Input("http://radarr.lan:7878");
+        cut.Find(ApiKey).Input("new-key");
 
         cut.Find(Test).Click();
 
         _discovery.Received(1).GetArrConnectionOptionsAsync(
-            Arg.Is<ArrConnectionRequest>(request => request.BaseUrl == "http://radarr.lan:7878" && request.ApiKey == "radarr-key"),
+            Arg.Is<ArrConnectionRequest>(request => request.BaseUrl == "http://radarr.lan:7878" && request.ApiKey == "new-key"),
             Arg.Any<CancellationToken>());
         cut.Find("[data-testid='media-service-result']").TextContent.Should().Contain("TestSuccessVersion Radarr 5.14.0");
         _saved.Should().BeNull("a test saves nothing");
@@ -365,5 +378,77 @@ public class AdminMediaServicesPanelTests
         cut.Find(".media-service-route").Click();
 
         ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/admin/discovery/series");
+    }
+
+    [Test]
+    public void Sheet_ShouldNeverHoldTheKeyOfASavedService_AndSayOneIsKept()
+    {
+        using var ctx = CreateContext(Settings());
+
+        var cut = RenderOpen(ctx, "radarr");
+
+        cut.Find(ApiKey).GetAttribute("value").Should().BeNullOrEmpty();
+        cut.Find(ApiKey).GetAttribute("placeholder").Should().Contain("ApiKeyKeptPlaceholder");
+        cut.Markup.Should().Contain("ApiKeyKept");
+        cut.Find(Test).HasAttribute("disabled").Should().BeFalse("the server tests with the key it keeps");
+    }
+
+    [Test]
+    public void Save_ShouldLeaveTheKeyToTheServer_WhenTheAddressIsTheSame()
+    {
+        using var ctx = CreateContext(Settings());
+        var cut = RenderOpen(ctx, "radarr");
+
+        cut.Find("[data-testid='media-service-name']").Input("Main");
+        cut.Find(Save).Click();
+
+        _saved!.Services[0].Should().Be(
+            new MediaServiceDto { Id = "radarr", Kind = MediaServiceKinds.Radarr, Name = "Main", BaseUrl = "http://radarr:7878", HasApiKey = true });
+    }
+
+    [Test]
+    public void Sheet_ShouldAskForTheKeyAgain_WhenTheAddressChanges()
+    {
+        using var ctx = CreateContext(Settings());
+        var cut = RenderOpen(ctx, "radarr");
+
+        cut.Find(Url).Input("http://elsewhere:7878");
+
+        cut.Find(Save).HasAttribute("disabled").Should().BeTrue("a kept key is not handed to another address");
+        cut.Find(Test).HasAttribute("disabled").Should().BeTrue();
+        cut.Markup.Should().Contain("ApiKeyAgain");
+
+        cut.Find(ApiKey).Input("typed");
+        cut.Find(Save).HasAttribute("disabled").Should().BeFalse();
+    }
+
+    [Test]
+    public void TestConnection_ShouldNameTheService_WhenItsKeyStaysOnTheServer()
+    {
+        using var ctx = CreateContext(Settings());
+        _discovery.GetArrConnectionOptionsAsync(Arg.Any<ArrConnectionRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new ArrConnectionResultDto { Success = true });
+        var cut = RenderOpen(ctx, "radarr");
+
+        cut.Find(Test).Click();
+
+        _discovery.Received(1).GetArrConnectionOptionsAsync(
+            Arg.Is<ArrConnectionRequest>(request =>
+                request.BaseUrl == "http://radarr:7878" && request.ApiKey == "" && request.ServiceId == "radarr"),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Save_ShouldKeepWhatAnotherPageSavedMeanwhile()
+    {
+        using var ctx = CreateContext(Settings());
+        var cut = RenderOpen(ctx, "radarr");
+        _discovery.GetDiscoverySettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings() with { MovieQuotaLimit = 9 });
+
+        cut.Find("[data-testid='media-service-name']").Input("Main");
+        cut.Find(Save).Click();
+
+        _saved!.MovieQuotaLimit.Should().Be(9, "the change applies to the settings the server has now");
+        _saved.Services[0].Name.Should().Be("Main");
     }
 }

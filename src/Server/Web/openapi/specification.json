@@ -14254,6 +14254,12 @@
           },
           "kind": {
             "type": "string"
+          },
+          "serviceId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -16901,6 +16907,24 @@
           "requestsEnabled": {
             "type": "boolean"
           },
+          "movieDiscoverEnabled": {
+            "type": "boolean"
+          },
+          "serieDiscoverEnabled": {
+            "type": "boolean"
+          },
+          "musicDiscoverEnabled": {
+            "type": "boolean"
+          },
+          "movieRequestsEnabled": {
+            "type": "boolean"
+          },
+          "serieRequestsEnabled": {
+            "type": "boolean"
+          },
+          "musicRequestsEnabled": {
+            "type": "boolean"
+          },
           "autoApproveRequests": {
             "type": "boolean"
           },
@@ -16945,6 +16969,22 @@
             "format": "int32"
           },
           "musicQuotaDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "artistQuotaLimit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "artistQuotaDays": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -22452,6 +22492,9 @@
           },
           "apiKey": {
             "type": "string"
+          },
+          "hasApiKey": {
+            "type": "boolean"
           }
         }
       },

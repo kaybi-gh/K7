@@ -61,9 +61,9 @@ public class AdminDiscoveryPanelTests
         SerieQuotaDays = 30,
         Services =
         [
-            new MediaServiceDto { Id = "radarr", Kind = MediaServiceKinds.Radarr, Name = "Radarr", BaseUrl = "http://radarr:7878", ApiKey = "radarr-test-key" },
-            new MediaServiceDto { Id = "radarr-2", Kind = MediaServiceKinds.Radarr, Name = "Radarr 4K", BaseUrl = "http://radarr-4k:7878", ApiKey = "second-key" },
-            new MediaServiceDto { Id = "sonarr", Kind = MediaServiceKinds.Sonarr, Name = "Sonarr", BaseUrl = "http://sonarr:8989", ApiKey = "sonarr-test-key" }
+            new MediaServiceDto { Id = "radarr", Kind = MediaServiceKinds.Radarr, Name = "Radarr", BaseUrl = "http://radarr:7878", HasApiKey = true },
+            new MediaServiceDto { Id = "radarr-2", Kind = MediaServiceKinds.Radarr, Name = "Radarr 4K", BaseUrl = "http://radarr-4k:7878", HasApiKey = true },
+            new MediaServiceDto { Id = "sonarr", Kind = MediaServiceKinds.Sonarr, Name = "Sonarr", BaseUrl = "http://sonarr:8989", HasApiKey = true }
         ],
         MovieRoute = new MediaServiceRouteDto { ServiceId = "radarr", QualityProfileId = 4, RootFolderPath = "/media/movies" }
     };
@@ -250,7 +250,7 @@ public class AdminDiscoveryPanelTests
                 && saved.SerieRoute == new MediaServiceRouteDto { ServiceId = "sonarr", QualityProfileId = 6, RootFolderPath = "/media/movies-4k" }
                 && saved.MovieRoute == Settings().MovieRoute
                 && saved.Services.Count == 3
-                && saved.Services[0].ApiKey == "radarr-test-key"),
+                && saved.Services[0].HasApiKey),
             Arg.Any<CancellationToken>());
         cut.Find(SaveButton).HasAttribute("disabled").Should().BeTrue();
     }
@@ -278,7 +278,7 @@ public class AdminDiscoveryPanelTests
 
         _discovery.Received(1).GetArrConnectionOptionsAsync(
             Arg.Is<ArrConnectionRequest>(request =>
-                request.BaseUrl == "http://radarr:7878" && request.ApiKey == "radarr-test-key"),
+                request.BaseUrl == "http://radarr:7878" && request.ApiKey == "" && request.ServiceId == "radarr"),
             Arg.Any<CancellationToken>());
         Options(cut, "route-movie-profile").Should().Contain(["HD-1080p", "Ultra-HD"]);
         cut.Find("[data-testid='route-movie-profile'] .k7-select-text").TextContent.Should().Contain("HD-1080p");
@@ -323,7 +323,7 @@ public class AdminDiscoveryPanelTests
         Pick(cut, "route-movie-service", "Radarr 4K");
 
         _discovery.Received(1).GetArrConnectionOptionsAsync(
-            Arg.Is<ArrConnectionRequest>(request => request.BaseUrl == "http://radarr-4k:7878" && request.ApiKey == "second-key"),
+            Arg.Is<ArrConnectionRequest>(request => request.BaseUrl == "http://radarr-4k:7878" && request.ApiKey == "" && request.ServiceId == "radarr-2"),
             Arg.Any<CancellationToken>());
         cut.Find("[data-testid='route-movie-profile'] .k7-select-text").TextContent.Should().Contain("NotSelected");
         cut.FindAll("[data-testid='route-movie-incomplete']").Should().ContainSingle();
@@ -389,6 +389,65 @@ public class AdminDiscoveryPanelTests
 
         _discovery.Received(1).UpdateDiscoverySettingsAsync(
             Arg.Is<DiscoverySettingsDto>(saved => saved.MusicRoute.ServiceId == "lidarr" && saved.MusicRoute.MetadataProfileId == 2),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Features_ShouldOfferOneSwitchPerKindOfMedia_OnlyUnderAFeatureThatIsOn()
+    {
+        using var ctx = CreateContext(Settings());
+
+        var cut = RenderSection(ctx, AdminDiscoveryPanel.FeaturesSection);
+
+        IsChecked(cut, "MovieDiscoverEnabled").Should().BeTrue();
+        cut.FindAll("[aria-label^='MusicRequestsEnabled']").Should().BeEmpty("requests are off as a whole");
+
+        cut.Find("[aria-label^='RequestsEnabled'] input").Change(true);
+        cut.Find("[aria-label^='MusicRequestsEnabled'] input").Change(false);
+        cut.Find("[aria-label^='SerieDiscoverEnabled'] input").Change(false);
+        cut.Find(SaveButton).Click();
+
+        _discovery.Received(1).UpdateDiscoverySettingsAsync(
+            Arg.Is<DiscoverySettingsDto>(saved =>
+                saved.RequestsEnabled
+                && saved.MovieRequestsEnabled
+                && !saved.MusicRequestsEnabled
+                && saved.MovieDiscoverEnabled
+                && !saved.SerieDiscoverEnabled),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Quotas_ShouldCountArtistsApartFromAlbums_AndStayWithinTheBoundsOfTheServer()
+    {
+        using var ctx = CreateContext(Settings());
+        var cut = RenderSection(ctx, AdminDiscoveryPanel.QuotasSection);
+
+        cut.Find("[aria-label^='ArtistQuotaLimit']").Change("3");
+        cut.Find("[aria-label^='MusicQuotaLimit']").Change("5000");
+        cut.Find("[aria-label^='ArtistQuotaDays']").Change("0");
+        cut.Find(SaveButton).Click();
+
+        _discovery.Received(1).UpdateDiscoverySettingsAsync(
+            Arg.Is<DiscoverySettingsDto>(saved =>
+                saved.ArtistQuotaLimit == 3 && saved.MusicQuotaLimit == 1000 && saved.ArtistQuotaDays == 1),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Save_ShouldKeepAServiceAddedOnItsOwnPageMeanwhile()
+    {
+        using var ctx = CreateContext(Settings());
+        var cut = RenderSection(ctx, AdminDiscoveryPanel.FeaturesSection);
+        var added = new MediaServiceDto { Id = "lidarr", Kind = MediaServiceKinds.Lidarr, Name = "Lidarr", BaseUrl = "http://lidarr:8686", HasApiKey = true };
+        _discovery.GetDiscoverySettingsAsync(Arg.Any<CancellationToken>())
+            .Returns(Settings() with { Services = [.. Settings().Services, added] });
+
+        cut.Find("[aria-label^='RequestsEnabled'] input").Change(true);
+        cut.Find(SaveButton).Click();
+
+        _discovery.Received(1).UpdateDiscoverySettingsAsync(
+            Arg.Is<DiscoverySettingsDto>(saved => saved.RequestsEnabled && saved.Services.Count == 4 && saved.Services[3] == added),
             Arg.Any<CancellationToken>());
     }
 }

@@ -20,6 +20,8 @@ public class UpdateDiscoverySettingsCommandValidator : AbstractValidator<UpdateD
             RuleFor(x => x.Settings.SerieQuotaDays).InclusiveBetween(1, MaxQuotaDays);
             RuleFor(x => x.Settings.MusicQuotaLimit).InclusiveBetween(0, MaxQuotaLimit);
             RuleFor(x => x.Settings.MusicQuotaDays).InclusiveBetween(1, MaxQuotaDays);
+            RuleFor(x => x.Settings.ArtistQuotaLimit).InclusiveBetween(0, MaxQuotaLimit);
+            RuleFor(x => x.Settings.ArtistQuotaDays).InclusiveBetween(1, MaxQuotaDays);
             RuleFor(x => x.Settings.CatalogCacheHours)
                 .Must(hours => DiscoveryCacheRules.Choices.Contains(hours))
                 .WithMessage("Unknown cache duration.");
@@ -54,7 +56,7 @@ public class UpdateDiscoverySettingsCommandValidator : AbstractValidator<UpdateD
         && service.Name is { Length: <= MediaServiceKinds.MaxNameLength }
         && Uri.TryCreate(service.BaseUrl?.Trim(), UriKind.Absolute, out var uri)
         && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
-        && !string.IsNullOrWhiteSpace(service.ApiKey);
+        && (!string.IsNullOrWhiteSpace(service.ApiKey) || service.HasApiKey);
 
     // No service chosen is a valid choice: an administrator then adds the titles.
     private static bool BeUsable(MediaServiceRouteDto route, MediaType mediaType, List<MediaServiceDto> services)

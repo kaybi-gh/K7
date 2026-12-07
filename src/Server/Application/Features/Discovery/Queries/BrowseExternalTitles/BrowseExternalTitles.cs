@@ -37,6 +37,9 @@ public class BrowseExternalTitlesQueryHandler(
         if (asked is null)
             return new ExternalBrowsePageDto { Page = Math.Max(1, request.Request.Page) };
 
+        if (!access.CanDiscover(asked.MediaType))
+            throw new ForbiddenAccessException();
+
         var preferences = await preferencesService.GetEffectiveAsync(userId, cancellationToken);
         var page = await catalog.BrowseAsync(asked, preferences, cancellationToken);
 

@@ -137,8 +137,8 @@ public partial class MediaRouteSettings
             _result = await Discovery.GetArrConnectionOptionsAsync(new ArrConnectionRequest
             {
                 BaseUrl = service.BaseUrl,
-                ApiKey = service.ApiKey,
-                Kind = service.Kind
+                Kind = service.Kind,
+                ServiceId = service.Id
             });
         }
         catch (Exception ex)

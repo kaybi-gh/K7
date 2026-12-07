@@ -1,4 +1,5 @@
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Enums;
 using Microsoft.Extensions.Logging;
@@ -8,11 +9,14 @@ namespace K7.Server.Application.Features.MediaRequests.Services;
 /// <summary>
 /// Keeps the followed artists up to date: asks for what they released since their request was
 /// accepted, and hands again to its service an album that was refused not long ago. An artist
-/// that cannot be checked never stops the others.
+/// that cannot be checked never stops the others. A follow asks in the name of an account:
+/// nothing is asked while music requests are switched off, nor for an account that may no
+/// longer ask. The follow is kept, and resumes when the account may ask again.
 /// </summary>
 public sealed class ArtistFollowService(
     IApplicationDbContext context,
     MediaRequestProcessor processor,
+    IDiscoveryAccessService accessService,
     MediaRequestGate gate,
     MediaRequestSubmissionSignal submissions,
     MediaRequestEventPublisher events,
@@ -36,8 +40,18 @@ public sealed class ArtistFollowService(
             .ToListAsync(cancellationToken);
 
         var total = 0;
+        var mayAsk = new Dictionary<Guid, bool>();
         foreach (var follow in follows)
-            total += await CheckArtistAsync(follow, cancellationToken);
+        {
+            if (!mayAsk.TryGetValue(follow.UserId, out var allowed))
+            {
+                allowed = (await accessService.GetForAsync(follow.UserId, cancellationToken)).CanRequest(MediaType.MusicArtist);
+                mayAsk[follow.UserId] = allowed;
+            }
+
+            if (allowed)
+                total += await CheckArtistAsync(follow, cancellationToken);
+        }
 
         if (total > 0)
             logger.LogInformation("{Count} new releases of followed artists were asked for", total);

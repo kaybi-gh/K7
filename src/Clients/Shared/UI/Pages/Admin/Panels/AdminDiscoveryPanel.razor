@@ -77,34 +77,44 @@ else
                             <p class="settings-field-hint">@L["QuotasHint"]</p>
                             <div>
                                 <K7SettingRow Label="@L["MovieQuotaLimit"]" Hint="@L["QuotaLimitHint"]">
-                                    <K7TextField TValue="int" aria-label="@L["MovieQuotaLimit"]" Type="number" min="0"
+                                    <K7TextField TValue="int" aria-label="@L["MovieQuotaLimit"]" Type="number" min="0" max="@MaxQuotaLimit"
                                                  Value="_settings.MovieQuotaLimit"
-                                                 ValueChanged="@(v => Update(s => s with { MovieQuotaLimit = Math.Max(0, v) }))" />
+                                                 ValueChanged="@(v => Update(s => s with { MovieQuotaLimit = Limit(v) }))" />
                                 </K7SettingRow>
                                 <K7SettingRow Label="@L["MovieQuotaDays"]" Hint="@L["QuotaDaysHint"]">
-                                    <K7TextField TValue="int" aria-label="@L["MovieQuotaDays"]" Type="number" min="1"
+                                    <K7TextField TValue="int" aria-label="@L["MovieQuotaDays"]" Type="number" min="1" max="@MaxQuotaDays"
                                                  Value="_settings.MovieQuotaDays"
-                                                 ValueChanged="@(v => Update(s => s with { MovieQuotaDays = Math.Max(1, v) }))" />
+                                                 ValueChanged="@(v => Update(s => s with { MovieQuotaDays = Days(v) }))" />
                                 </K7SettingRow>
                                 <K7SettingRow Label="@L["SerieQuotaLimit"]" Hint="@L["QuotaLimitHint"]">
-                                    <K7TextField TValue="int" aria-label="@L["SerieQuotaLimit"]" Type="number" min="0"
+                                    <K7TextField TValue="int" aria-label="@L["SerieQuotaLimit"]" Type="number" min="0" max="@MaxQuotaLimit"
                                                  Value="_settings.SerieQuotaLimit"
-                                                 ValueChanged="@(v => Update(s => s with { SerieQuotaLimit = Math.Max(0, v) }))" />
+                                                 ValueChanged="@(v => Update(s => s with { SerieQuotaLimit = Limit(v) }))" />
                                 </K7SettingRow>
                                 <K7SettingRow Label="@L["SerieQuotaDays"]" Hint="@L["QuotaDaysHint"]">
-                                    <K7TextField TValue="int" aria-label="@L["SerieQuotaDays"]" Type="number" min="1"
+                                    <K7TextField TValue="int" aria-label="@L["SerieQuotaDays"]" Type="number" min="1" max="@MaxQuotaDays"
                                                  Value="_settings.SerieQuotaDays"
-                                                 ValueChanged="@(v => Update(s => s with { SerieQuotaDays = Math.Max(1, v) }))" />
+                                                 ValueChanged="@(v => Update(s => s with { SerieQuotaDays = Days(v) }))" />
                                 </K7SettingRow>
                                 <K7SettingRow Label="@L["MusicQuotaLimit"]" Hint="@L["MusicQuotaLimitHint"]">
-                                    <K7TextField TValue="int" aria-label="@L["MusicQuotaLimit"]" Type="number" min="0"
+                                    <K7TextField TValue="int" aria-label="@L["MusicQuotaLimit"]" Type="number" min="0" max="@MaxQuotaLimit"
                                                  Value="_settings.MusicQuotaLimit"
-                                                 ValueChanged="@(v => Update(s => s with { MusicQuotaLimit = Math.Max(0, v) }))" />
+                                                 ValueChanged="@(v => Update(s => s with { MusicQuotaLimit = Limit(v) }))" />
                                 </K7SettingRow>
                                 <K7SettingRow Label="@L["MusicQuotaDays"]" Hint="@L["QuotaDaysHint"]">
-                                    <K7TextField TValue="int" aria-label="@L["MusicQuotaDays"]" Type="number" min="1"
+                                    <K7TextField TValue="int" aria-label="@L["MusicQuotaDays"]" Type="number" min="1" max="@MaxQuotaDays"
                                                  Value="_settings.MusicQuotaDays"
-                                                 ValueChanged="@(v => Update(s => s with { MusicQuotaDays = Math.Max(1, v) }))" />
+                                                 ValueChanged="@(v => Update(s => s with { MusicQuotaDays = Days(v) }))" />
+                                </K7SettingRow>
+                                <K7SettingRow Label="@L["ArtistQuotaLimit"]" Hint="@L["ArtistQuotaLimitHint"]">
+                                    <K7TextField TValue="int" aria-label="@L["ArtistQuotaLimit"]" Type="number" min="0" max="@MaxQuotaLimit"
+                                                 Value="_settings.ArtistQuotaLimit"
+                                                 ValueChanged="@(v => Update(s => s with { ArtistQuotaLimit = Limit(v) }))" />
+                                </K7SettingRow>
+                                <K7SettingRow Label="@L["ArtistQuotaDays"]" Hint="@L["QuotaDaysHint"]">
+                                    <K7TextField TValue="int" aria-label="@L["ArtistQuotaDays"]" Type="number" min="1" max="@MaxQuotaDays"
+                                                 Value="_settings.ArtistQuotaDays"
+                                                 ValueChanged="@(v => Update(s => s with { ArtistQuotaDays = Days(v) }))" />
                                 </K7SettingRow>
                             </div>
                             break;
@@ -153,10 +163,40 @@ else
                                     <K7Switch AriaLabel="@L["DiscoverEnabled"]" Value="_settings.DiscoverEnabled"
                                               ValueChanged="@(v => Update(s => s with { DiscoverEnabled = v }))" />
                                 </K7SettingRow>
+                                @if (_settings.DiscoverEnabled)
+                                {
+                                    <K7SettingRow Label="@L["MovieDiscoverEnabled"]">
+                                        <K7Switch AriaLabel="@L["MovieDiscoverEnabled"]" Value="_settings.MovieDiscoverEnabled"
+                                                  ValueChanged="@(v => Update(s => s with { MovieDiscoverEnabled = v }))" />
+                                    </K7SettingRow>
+                                    <K7SettingRow Label="@L["SerieDiscoverEnabled"]">
+                                        <K7Switch AriaLabel="@L["SerieDiscoverEnabled"]" Value="_settings.SerieDiscoverEnabled"
+                                                  ValueChanged="@(v => Update(s => s with { SerieDiscoverEnabled = v }))" />
+                                    </K7SettingRow>
+                                    <K7SettingRow Label="@L["MusicDiscoverEnabled"]">
+                                        <K7Switch AriaLabel="@L["MusicDiscoverEnabled"]" Value="_settings.MusicDiscoverEnabled"
+                                                  ValueChanged="@(v => Update(s => s with { MusicDiscoverEnabled = v }))" />
+                                    </K7SettingRow>
+                                }
                                 <K7SettingRow Label="@L["RequestsEnabled"]" Hint="@L["RequestsEnabledHint"]">
                                     <K7Switch AriaLabel="@L["RequestsEnabled"]" Value="_settings.RequestsEnabled"
                                               ValueChanged="@(v => Update(s => s with { RequestsEnabled = v }))" />
                                 </K7SettingRow>
+                                @if (_settings.RequestsEnabled)
+                                {
+                                    <K7SettingRow Label="@L["MovieRequestsEnabled"]">
+                                        <K7Switch AriaLabel="@L["MovieRequestsEnabled"]" Value="_settings.MovieRequestsEnabled"
+                                                  ValueChanged="@(v => Update(s => s with { MovieRequestsEnabled = v }))" />
+                                    </K7SettingRow>
+                                    <K7SettingRow Label="@L["SerieRequestsEnabled"]">
+                                        <K7Switch AriaLabel="@L["SerieRequestsEnabled"]" Value="_settings.SerieRequestsEnabled"
+                                                  ValueChanged="@(v => Update(s => s with { SerieRequestsEnabled = v }))" />
+                                    </K7SettingRow>
+                                    <K7SettingRow Label="@L["MusicRequestsEnabled"]" Hint="@L["MusicRequestsEnabledHint"]">
+                                        <K7Switch AriaLabel="@L["MusicRequestsEnabled"]" Value="_settings.MusicRequestsEnabled"
+                                                  ValueChanged="@(v => Update(s => s with { MusicRequestsEnabled = v }))" />
+                                    </K7SettingRow>
+                                }
                                 <K7SettingRow Label="@L["AutoApproveRequests"]" Hint="@L["AutoApproveRequestsHint"]">
                                     <K7Switch AriaLabel="@L["AutoApproveRequests"]" Value="_settings.AutoApproveRequests"
                                               ValueChanged="@(v => Update(s => s with { AutoApproveRequests = v }))" />

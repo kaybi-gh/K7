@@ -8,8 +8,8 @@ using K7.Server.Infrastructure.Configuration;
 using K7.Server.Infrastructure.Database.Context.Data;
 using K7.Server.Infrastructure.Database.Context.Data.Interceptors;
 using K7.Server.Infrastructure.Database.Context.Identity;
-using K7.Server.Infrastructure.Database.Context.Oidc;
 using K7.Server.Infrastructure.Database.Context.Notifications;
+using K7.Server.Infrastructure.Database.Context.Oidc;
 using K7.Server.Infrastructure.Database.Context.Services;
 using K7.Shared.Security;
 using Microsoft.AspNetCore.Identity;
@@ -21,8 +21,8 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using OpenIddict.Abstractions;
-using OpenIddict.Validation;
 using OpenIddict.Client;
+using OpenIddict.Validation;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 using static OpenIddict.Server.OpenIddictServerEvents;
 
@@ -235,6 +235,7 @@ public static class DependencyInjection
         services.AddScoped<IApiKeyService, ApiKeyService>();
         services.AddSingleton<IClientAppPasswordService, ClientAppPasswordService>();
         services.AddSingleton<IScrobbleConfigProtector, ScrobbleConfigProtector>();
+        services.AddSingleton<ISecretProtector, SecretProtector>();
         services.AddSingleton<IDatabaseCapabilities, DatabaseCapabilities>();
 
         // Notification providers

@@ -1,5 +1,6 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Discovery.Commands.UpdateDiscoverySettings;
+using K7.Server.Application.Features.Discovery.Queries.GetDiscoverySettings;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.UnitTests.Features.Discovery;
 using K7.Server.Domain.Enums;
@@ -226,62 +227,121 @@ public class MediaRequestServicesTests
             CancellationToken.None);
 
         saved!.Services.Should().ContainSingle().Which.Should().Be(
-            new MediaServiceDto { Id = "radarr", Kind = MediaServiceKinds.Radarr, Name = "Radarr", BaseUrl = "http://radarr:7878", ApiKey = "key" });
+            new MediaServiceDto { Id = "radarr", Kind = MediaServiceKinds.Radarr, Name = "Radarr", BaseUrl = "http://radarr:7878", ApiKey = "key", HasApiKey = true });
         saved.MovieRoute.Should().Be(new MediaServiceRouteDto { ServiceId = "radarr", QualityProfileId = 4, RootFolderPath = "/movies" });
         saved.SerieRoute.Should().Be(new MediaServiceRouteDto());
     }
 
-    private static async Task<DiscoverySettingsDto> ReadSavedAsync(string json)
+    // Stands for the encryption of the server: what it protected reads "sealed:...".
+    private sealed class Sealer : ISecretProtector
     {
+        public string Protect(string secret) => secret.Length == 0 ? secret : $"sealed:{secret}";
+
+        public string Unprotect(string protectedSecret) =>
+            protectedSecret.StartsWith("sealed:", StringComparison.Ordinal) ? protectedSecret["sealed:".Length..] : protectedSecret;
+    }
+
+    private static (DiscoverySettingsService Service, Func<string?> Stored) SettingsStore(string? json = null)
+    {
+        var stored = json;
         var store = Substitute.For<IServerSettingsService>();
-        store.GetAsync(ServerSettingKeys.Discovery, Arg.Any<CancellationToken>()).Returns(json);
-        return await new DiscoverySettingsService(store).GetAsync();
+        store.GetAsync(ServerSettingKeys.Discovery, Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(stored));
+        store.SetAsync(ServerSettingKeys.Discovery, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            stored = call.ArgAt<string>(1);
+            return Task.CompletedTask;
+        });
+        return (new DiscoverySettingsService(store, new Sealer()), () => stored);
     }
 
     [Test]
-    public async Task Settings_ShouldTurnTheFormerRadarrAndSonarrBlocksIntoServices()
+    public async Task Settings_ShouldKeepTheKeysOfTheServicesEncrypted_AndReadThemBack()
     {
-        var settings = await ReadSavedAsync("""
-            {
-              "requestsEnabled": true,
-              "movieQuotaLimit": 3,
-              "radarr": { "enabled": true, "baseUrl": "http://radarr:7878", "apiKey": "movie-key", "qualityProfileId": 4, "rootFolderPath": "/movies" },
-              "sonarr": { "enabled": false, "baseUrl": "http://sonarr:8989", "apiKey": "serie-key", "qualityProfileId": 6, "rootFolderPath": "/tv" }
-            }
+        var (service, stored) = SettingsStore();
+
+        await service.SetAsync(new DiscoverySettingsDto { Services = [Service() with { ApiKey = "movie-key" }] });
+        var read = await service.GetAsync();
+
+        stored().Should().Contain("sealed:movie-key").And.NotContain("\"movie-key\"");
+        read.Services.Should().ContainSingle().Which.ApiKey.Should().Be("movie-key");
+        read.Services[0].HasApiKey.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Settings_ShouldReadAKeySavedBeforeKeysWereEncrypted()
+    {
+        var (service, _) = SettingsStore("""
+            { "services": [{ "id": "radarr", "kind": "radarr", "name": "Radarr", "baseUrl": "http://radarr:7878", "apiKey": "plain" }] }
             """);
 
-        settings.RequestsEnabled.Should().BeTrue();
-        settings.MovieQuotaLimit.Should().Be(3);
-        settings.Services.Should().Equal(
-            new MediaServiceDto { Id = "radarr", Kind = "radarr", Name = "Radarr", BaseUrl = "http://radarr:7878", ApiKey = "movie-key" },
-            new MediaServiceDto { Id = "sonarr", Kind = "sonarr", Name = "Sonarr", BaseUrl = "http://sonarr:8989", ApiKey = "serie-key" });
-        settings.MovieRoute.Should().Be(new MediaServiceRouteDto { ServiceId = "radarr", QualityProfileId = 4, RootFolderPath = "/movies" });
-        settings.SerieRoute.ServiceId.Should().BeNull("Sonarr was switched off: it is kept, but takes nothing");
-        IsValid(settings with { SerieRoute = new MediaServiceRouteDto() }).Should().BeTrue();
+        var read = await service.GetAsync();
+
+        read.Services.Should().ContainSingle().Which.ApiKey.Should().Be("plain");
     }
 
     [Test]
-    public async Task Settings_ShouldKeepNoService_WhenTheFormerBlocksWereEmpty()
+    public async Task GetSettings_ShouldNeverSendAKey()
     {
-        var settings = await ReadSavedAsync("""{"radarr":{"enabled":false,"baseUrl":"","apiKey":""},"sonarr":{}}""");
+        _bed.Settings = new DiscoverySettingsDto
+        {
+            Services = [Service() with { ApiKey = "movie-key" }, Service() with { Id = "sonarr", Kind = MediaServiceKinds.Sonarr, ApiKey = "" }]
+        };
 
-        settings.Services.Should().BeEmpty();
-        settings.MovieRoute.Should().Be(new MediaServiceRouteDto());
+        var sent = await new GetDiscoverySettingsQueryHandler(_bed.SettingsService).Handle(new GetDiscoverySettingsQuery(), CancellationToken.None);
+
+        sent.Services.Should().OnlyContain(service => service.ApiKey == string.Empty);
+        sent.Services.Select(service => service.HasApiKey).Should().Equal(true, false);
     }
 
     [Test]
-    public async Task Settings_ShouldReadTheServicesAsSaved_WhenTheyAreAlreadyListed()
+    public async Task UpdateSettings_ShouldKeepTheKeyOfAService_WhenItComesBackWithoutOne()
     {
-        var settings = await ReadSavedAsync("""
+        _bed.Settings = new DiscoverySettingsDto { Services = [Service() with { ApiKey = "movie-key" }] };
+        DiscoverySettingsDto? saved = null;
+        await _bed.SettingsService.SetAsync(Arg.Do<DiscoverySettingsDto>(settings => saved = settings), Arg.Any<CancellationToken>());
+        var handler = new UpdateDiscoverySettingsCommandHandler(_bed.SettingsService);
+
+        await handler.Handle(
+            new UpdateDiscoverySettingsCommand(new DiscoverySettingsDto
             {
-              "services": [{ "id": "radarr-2", "kind": "radarr", "name": "4K", "baseUrl": "http://radarr-4k", "apiKey": "key" }],
-              "movieRoute": { "serviceId": "radarr-2", "qualityProfileId": 9, "rootFolderPath": "/movies-4k" },
-              "radarr": { "enabled": true, "baseUrl": "http://old", "apiKey": "old" }
-            }
-            """);
+                MovieQuotaLimit = 2,
+                Services = [Service() with { Name = "Films", ApiKey = "", HasApiKey = true }]
+            }),
+            CancellationToken.None);
 
-        settings.Services.Should().ContainSingle().Which.Id.Should().Be("radarr-2");
-        settings.MovieRoute.ServiceId.Should().Be("radarr-2");
+        saved!.MovieQuotaLimit.Should().Be(2);
+        saved.Services.Should().ContainSingle().Which.ApiKey.Should().Be("movie-key");
+        saved.Services[0].Name.Should().Be("Films");
+    }
+
+    [Test]
+    public async Task UpdateSettings_ShouldAskForTheKeyAgain_WhenTheAddressOfTheServiceChanged()
+    {
+        _bed.Settings = new DiscoverySettingsDto { Services = [Service() with { ApiKey = "movie-key" }] };
+        var handler = new UpdateDiscoverySettingsCommandHandler(_bed.SettingsService);
+
+        var act = () => handler.Handle(
+            new UpdateDiscoverySettingsCommand(new DiscoverySettingsDto
+            {
+                Services = [Service() with { BaseUrl = "http://elsewhere:7878", ApiKey = "", HasApiKey = true }]
+            }),
+            CancellationToken.None);
+
+        var refused = await act.Should().ThrowAsync<K7.Server.Application.Common.Exceptions.ValidationException>();
+        refused.Which.Errors.Should().ContainKey("Settings.Services[0].ApiKey");
+        await _bed.SettingsService.DidNotReceive().SetAsync(Arg.Any<DiscoverySettingsDto>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void WithKeptKey_ShouldNotGiveTheKeyOfAServiceToAnotherAddress()
+    {
+        var kept = new[] { Service() with { ApiKey = "movie-key" } };
+
+        DiscoverySettingsService.WithKeptKey(Service() with { ApiKey = "" }, kept).ApiKey.Should().Be("movie-key");
+        DiscoverySettingsService.WithKeptKey(Service() with { ApiKey = "", BaseUrl = Service().BaseUrl + "/" }, kept).ApiKey.Should().Be("movie-key");
+        DiscoverySettingsService.WithKeptKey(Service() with { ApiKey = "", BaseUrl = "http://attacker.test" }, kept).ApiKey.Should().BeEmpty();
+        DiscoverySettingsService.WithKeptKey(Service() with { Id = "other", ApiKey = "" }, kept).ApiKey.Should().BeEmpty();
+        DiscoverySettingsService.WithKeptKey(Service() with { ApiKey = "typed" }, kept).ApiKey.Should().Be("typed");
     }
 
     [TestCase(-1, 7)]
@@ -295,5 +355,51 @@ public class MediaRequestServicesTests
         var result = new UpdateDiscoverySettingsCommandValidator().Validate(new UpdateDiscoverySettingsCommand(settings));
 
         result.IsValid.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Quota_ShouldCountArtistsApartFromAlbums()
+    {
+        _bed.Settings = new DiscoverySettingsDto { RequestsEnabled = true, MusicQuotaLimit = 2, ArtistQuotaLimit = 1 };
+        _bed.AddRequest(MediaType.MusicArtist, "056e4f3e-d505-4dad-8ec1-d04f521cbb56");
+        await _bed.SaveAsync();
+        var access = await _bed.Access.GetAsync();
+
+        (await _bed.Quota.GetRemainingAsync(_bed.UserId, MediaType.MusicArtist, access)).Should().Be(0);
+        (await _bed.Quota.GetRemainingAsync(_bed.UserId, MediaType.MusicAlbum, access)).Should().Be(2);
+    }
+
+    [Test]
+    public async Task Access_ShouldFollowTheSwitchOfEachKindOfTitle()
+    {
+        _bed.Settings = new DiscoverySettingsDto
+        {
+            RequestsEnabled = true,
+            DiscoverEnabled = true,
+            SerieRequestsEnabled = false,
+            MusicDiscoverEnabled = false
+        };
+
+        var access = await _bed.Access.GetAsync();
+
+        access.CanRequest(MediaType.Movie).Should().BeTrue();
+        access.CanRequest(MediaType.Serie).Should().BeFalse();
+        access.CanRequest(MediaType.MusicArtist).Should().BeTrue();
+        access.CanDiscover(MediaType.Serie).Should().BeTrue();
+        access.CanDiscover(MediaType.MusicAlbum).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Access_ShouldBeOff_WhenEveryKindOfTitleIsSwitchedOff()
+    {
+        _bed.Settings = new DiscoverySettingsDto
+        {
+            RequestsEnabled = true,
+            MovieRequestsEnabled = false,
+            SerieRequestsEnabled = false,
+            MusicRequestsEnabled = false
+        };
+
+        (await _bed.Access.GetAsync()).Requests.Should().BeFalse();
     }
 }

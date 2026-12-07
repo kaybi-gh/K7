@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
+using K7.Shared.Extensions;
 using K7.Shared.Interfaces;
 
 namespace K7.Shared.Services;
@@ -62,7 +63,7 @@ public partial class K7ServerService
         if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
             return null;
 
-        response.EnsureSuccessStatusCode();
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
         return await response.Content.ReadFromJsonAsync<ExternalTitleDetailsDto>(_serializerOptions, cancellationToken);
     }
 
@@ -72,7 +73,7 @@ public partial class K7ServerService
         if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
             return null;
 
-        response.EnsureSuccessStatusCode();
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
         return await response.Content.ReadFromJsonAsync<ExternalPersonDto>(_serializerOptions, cancellationToken);
     }
 
@@ -87,13 +88,13 @@ public partial class K7ServerService
     public async Task AddToWatchlistAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PutAsync(TitlePath("api/users/me/watchlist", mediaType, externalId), content: null, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
     public async Task RemoveFromWatchlistAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.DeleteAsync(TitlePath("api/users/me/watchlist", mediaType, externalId), cancellationToken);
-        response.EnsureSuccessStatusCode();
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<MediaRequestDto>> GetMyMediaRequestsAsync(CancellationToken cancellationToken = default) =>
@@ -115,13 +116,13 @@ public partial class K7ServerService
     public async Task DeleteMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.DeleteAsync($"api/media-requests/{requestId}", cancellationToken);
-        response.EnsureSuccessStatusCode();
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
     public async Task UnfollowArtistAsync(Guid requestId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.DeleteAsync($"api/media-requests/{requestId}/follow", cancellationToken);
-        response.EnsureSuccessStatusCode();
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
     public async Task<AdminMediaRequestsDto> GetAdminMediaRequestsAsync(CancellationToken cancellationToken = default) =>
@@ -131,7 +132,7 @@ public partial class K7ServerService
     public async Task ApproveMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsync($"api/admin/media-requests/{requestId}/approve", content: null, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
     public async Task DeclineMediaRequestAsync(Guid requestId, string? reason, CancellationToken cancellationToken = default)
@@ -141,7 +142,7 @@ public partial class K7ServerService
             new DeclineMediaRequestRequest { Reason = reason },
             _serializerOptions,
             cancellationToken);
-        response.EnsureSuccessStatusCode();
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
     public async Task<DiscoverySettingsDto> GetDiscoverySettingsAsync(CancellationToken cancellationToken = default) =>
@@ -151,13 +152,13 @@ public partial class K7ServerService
     public async Task UpdateDiscoverySettingsAsync(DiscoverySettingsDto settings, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PutAsJsonAsync("api/admin/discovery", settings, _serializerOptions, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
     public async Task<ArrConnectionResultDto> GetArrConnectionOptionsAsync(ArrConnectionRequest request, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsJsonAsync("api/admin/discovery/arr-options", request, _serializerOptions, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
         return await response.Content.ReadFromJsonAsync<ArrConnectionResultDto>(_serializerOptions, cancellationToken)
             ?? new ArrConnectionResultDto { Success = false };
     }
@@ -187,13 +188,13 @@ public partial class K7ServerService
     private async Task PutDiscoveryPreferencesAsync(string path, DiscoveryPreferencesDto preferences, CancellationToken cancellationToken)
     {
         var response = await HttpClient.PutAsJsonAsync(path, preferences, _serializerOptions, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
     private async Task DeleteDiscoveryPreferencesAsync(string path, CancellationToken cancellationToken)
     {
         var response = await HttpClient.DeleteAsync(path, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
     private async Task<MediaRequestResult> ReadMediaRequestResultAsync(HttpResponseMessage response, CancellationToken cancellationToken)
@@ -201,7 +202,7 @@ public partial class K7ServerService
         if (response.StatusCode is HttpStatusCode.UnprocessableEntity or HttpStatusCode.Forbidden)
             return new MediaRequestResult(null, await ReadProblemDetailAsync(response, cancellationToken));
 
-        response.EnsureSuccessStatusCode();
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
         return new MediaRequestResult(
             await response.Content.ReadFromJsonAsync<MediaRequestDto>(_serializerOptions, cancellationToken), null);
     }

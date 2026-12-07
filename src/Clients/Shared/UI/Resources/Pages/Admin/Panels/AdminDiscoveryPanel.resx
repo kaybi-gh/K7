@@ -10,13 +10,13 @@
   <data name="WatchlistEnabled" xml:space="preserve"><value>Mes envies</value></data>
   <data name="WatchlistEnabledHint" xml:space="preserve"><value>Les utilisateurs gardent de côté des titres absents du serveur.</value></data>
   <data name="DiscoverEnabled" xml:space="preserve"><value>Page Découverte</value></data>
-  <data name="DiscoverEnabledHint" xml:space="preserve"><value>Propose des titres d'après l'historique et les goûts de chacun.</value></data>
+  <data name="DiscoverEnabledHint" xml:space="preserve"><value>Propose des titres d'après l'historique et les goûts de chacun. Chaque type de média se coupe séparément.</value></data>
   <data name="RequestsEnabled" xml:space="preserve"><value>Demandes</value></data>
-  <data name="RequestsEnabledHint" xml:space="preserve"><value>Les utilisateurs demandent l'ajout d'un film ou d'une série.</value></data>
+  <data name="RequestsEnabledHint" xml:space="preserve"><value>Les utilisateurs demandent l'ajout d'un titre. Chaque type de média se coupe séparément.</value></data>
   <data name="AutoApproveRequests" xml:space="preserve"><value>Approuver automatiquement</value></data>
   <data name="AutoApproveRequestsHint" xml:space="preserve"><value>Désactivé, chaque demande attend la décision d'un administrateur.</value></data>
   <data name="QuotasTitle" xml:space="preserve"><value>Quotas</value></data>
-  <data name="QuotasHint" xml:space="preserve"><value>Nombre de demandes qu'un utilisateur peut faire sur une période. Une limite à 0 signifie illimité.</value></data>
+  <data name="QuotasHint" xml:space="preserve"><value>Nombre de demandes qu'un utilisateur peut faire sur une période, pour chaque type de média. Une limite à 0 signifie illimité.</value></data>
   <data name="MovieQuotaLimit" xml:space="preserve"><value>Films par période</value></data>
   <data name="MovieQuotaDays" xml:space="preserve"><value>Période pour les films (jours)</value></data>
   <data name="SerieQuotaLimit" xml:space="preserve"><value>Séries par période</value></data>
@@ -41,7 +41,17 @@
   <data name="MusicTitle" xml:space="preserve"><value>Musique</value></data>
   <data name="MusicDescription" xml:space="preserve"><value>Service qui reçoit les demandes d'albums approuvées.</value></data>
   <data name="MusicHint" xml:space="preserve"><value>Une demande d'artiste devient une demande par album : K7 liste lui-même ce que l'artiste a sorti et envoie chaque album au service.</value></data>
-  <data name="MusicQuotaLimit" xml:space="preserve"><value>Demandes musicales par période</value></data>
-  <data name="MusicQuotaLimitHint" xml:space="preserve"><value>0 pour illimité. Un album compte pour une demande, un artiste entier aussi.</value></data>
-  <data name="MusicQuotaDays" xml:space="preserve"><value>Période pour la musique (jours)</value></data>
+  <data name="MusicQuotaLimit" xml:space="preserve"><value>Albums par période</value></data>
+  <data name="MusicQuotaLimitHint" xml:space="preserve"><value>0 = illimité. Les albums qu'un artiste demandé apporte ne comptent pas.</value></data>
+  <data name="MusicQuotaDays" xml:space="preserve"><value>Période pour les albums (jours)</value></data>
+  <data name="MovieDiscoverEnabled" xml:space="preserve"><value>Suggérer des films</value></data>
+  <data name="SerieDiscoverEnabled" xml:space="preserve"><value>Suggérer des séries</value></data>
+  <data name="MusicDiscoverEnabled" xml:space="preserve"><value>Suggérer de la musique</value></data>
+  <data name="MovieRequestsEnabled" xml:space="preserve"><value>Demandes de films</value></data>
+  <data name="SerieRequestsEnabled" xml:space="preserve"><value>Demandes de séries</value></data>
+  <data name="MusicRequestsEnabled" xml:space="preserve"><value>Demandes de musique</value></data>
+  <data name="MusicRequestsEnabledHint" xml:space="preserve"><value>Albums et artistes. Désactivé, les artistes suivis ne demandent plus leurs nouveautés.</value></data>
+  <data name="ArtistQuotaLimit" xml:space="preserve"><value>Artistes par période</value></data>
+  <data name="ArtistQuotaLimitHint" xml:space="preserve"><value>0 = illimité. Un artiste entier compte pour une demande.</value></data>
+  <data name="ArtistQuotaDays" xml:space="preserve"><value>Période pour les artistes (jours)</value></data>
 </root>

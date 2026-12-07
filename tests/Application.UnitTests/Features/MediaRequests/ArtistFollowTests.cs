@@ -39,7 +39,7 @@ public class ArtistFollowTests
             _bed.Time,
             NullLogger<MediaRequestEventPublisher>.Instance);
         _service = new ArtistFollowService(
-            _bed.Context, _bed.Processor, _bed.Gate, _bed.Submissions, events, _bed.Time, NullLogger<ArtistFollowService>.Instance);
+            _bed.Context, _bed.Processor, _bed.Access, _bed.Gate, _bed.Submissions, events, _bed.Time, NullLogger<ArtistFollowService>.Instance);
     }
 
     [TearDown]
@@ -230,5 +230,34 @@ public class ArtistFollowTests
         dto.CanUnfollow.Should().BeTrue();
         dto.CanRequest.Should().BeFalse();
         dto.Request!.IsFollowing.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Check_ShouldAskForNothing_WhenMusicCanNoLongerBeAskedFor()
+    {
+        AddLidarr();
+        AddFollow();
+        SetReleases();
+        await _bed.SaveAsync();
+        _bed.Settings = _bed.Settings with { MusicRequestsEnabled = false };
+
+        var count = await _service.CheckAsync();
+
+        count.Should().Be(0);
+        (await _bed.Context.MediaRequests.CountAsync(r => r.MediaType == MediaType.MusicAlbum)).Should().Be(0);
+    }
+
+    [Test]
+    public async Task Check_ShouldNotAskAgain_ForAnAlbumThatWasRefused()
+    {
+        AddLidarr();
+        AddFollow();
+        SetReleases();
+        _bed.AddRequest(MediaType.MusicAlbum, Fresh, MediaRequestStatus.Declined);
+        await _bed.SaveAsync();
+
+        var count = await _service.CheckAsync();
+
+        count.Should().Be(0, "what an administrator refused is not asked again behind their back");
     }
 }

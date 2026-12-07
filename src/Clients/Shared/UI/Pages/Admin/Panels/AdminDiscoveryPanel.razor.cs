@@ -14,6 +14,10 @@ public partial class AdminDiscoveryPanel
     public const string SeriesSection = "series";
     public const string MusicSection = "music";
 
+    // Same bounds as the server.
+    private const int MaxQuotaLimit = 1000;
+    private const int MaxQuotaDays = 365;
+
     private readonly SettingsFormTracker<DiscoverySettingsDto> _formTracker = new();
     private DiscoverySettingsDto? _settings;
     private bool _loading = true;
@@ -78,6 +82,10 @@ public partial class AdminDiscoveryPanel
         }
     }
 
+    private static int Limit(int value) => Math.Clamp(value, 0, MaxQuotaLimit);
+
+    private static int Days(int value) => Math.Clamp(value, 1, MaxQuotaDays);
+
     private void Update(Func<DiscoverySettingsDto, DiscoverySettingsDto> update)
     {
         if (_settings is null)
@@ -102,8 +110,12 @@ public partial class AdminDiscoveryPanel
         _saving = true;
         try
         {
-            var saved = _settings;
+            // The services are edited on their own page: the ones the server has now are kept,
+            // so a service added there meanwhile is not removed by this save.
+            var latest = await Discovery.GetDiscoverySettingsAsync();
+            var saved = _settings with { Services = latest.Services };
             await Discovery.UpdateDiscoverySettingsAsync(saved);
+            _settings = saved;
             _formTracker.Capture(saved);
             Snackbar.Add(L["SaveSuccess"], K7Severity.Success);
         }

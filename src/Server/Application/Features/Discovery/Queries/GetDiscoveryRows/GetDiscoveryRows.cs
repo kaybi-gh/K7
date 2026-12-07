@@ -3,6 +3,7 @@ using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Security;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Domain.Constants;
+using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Features.Discovery.Queries.GetDiscoveryRows;
@@ -24,11 +25,21 @@ public class GetDiscoveryRowsQueryHandler(
             throw new ForbiddenAccessException();
 
         var access = await accessService.GetAsync(cancellationToken);
-        if (!access.Discover)
+        var movies = access.CanDiscover(MediaType.Movie);
+        var series = access.CanDiscover(MediaType.Serie);
+        if (!movies && !series)
             throw new ForbiddenAccessException();
 
         var preferences = await preferencesService.GetEffectiveAsync(userId, cancellationToken);
-        return await rowsService.GetRowsAsync(
+        var rows = await rowsService.GetRowsAsync(
             userId, currentUser.SharedProfileId, access.AgeGate, preferences, cancellationToken);
+        if (movies && series)
+            return rows;
+
+        // One of the two kinds is switched off: its titles leave the rows, and a row left empty goes.
+        return rows
+            .Select(row => row with { Items = [.. row.Items.Where(item => access.CanDiscover(item.MediaType))] })
+            .Where(row => row.Items.Count > 0)
+            .ToList();
     }
 }

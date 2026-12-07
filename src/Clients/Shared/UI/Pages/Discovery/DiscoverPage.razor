@@ -17,11 +17,14 @@
         @if (_enabled)
         {
             <div class="discover-page__actions">
-                <K7ButtonGroup TValue="MediaType?"
-                               Options="MediaOptions"
-                               Value="_mediaFilter"
-                               ValueChanged="OnMediaFilterChangedAsync"
-                               AriaLabel="@L["MediaFilter"]" />
+                @if (ShowsMediaFilter)
+                {
+                    <K7ButtonGroup TValue="MediaType?"
+                                   Options="MediaOptions"
+                                   Value="_mediaFilter"
+                                   ValueChanged="OnMediaFilterChangedAsync"
+                                   AriaLabel="@L["MediaFilter"]" />
+                }
                 <K7TextField @bind-Value="_query"
                              Placeholder="@L["SearchHint"]"
                              Variant="outlined"

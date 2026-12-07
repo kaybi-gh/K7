@@ -49,7 +49,7 @@ public class CreateMediaRequestCommandHandler(
             throw new ForbiddenAccessException();
 
         var access = await accessService.GetAsync(cancellationToken);
-        if (!access.Requests)
+        if (!access.CanRequest(command.MediaType))
             throw new ForbiddenAccessException();
 
         var details = await catalog.GetDetailsAsync(command.MediaType, command.ExternalId, cancellationToken)
@@ -143,7 +143,8 @@ public class CreateMediaRequestCommandHandler(
         var albums = isArtist
             ? (await context.CountAlbumsAsync([request.Id], cancellationToken)).GetValueOrDefault(request.Id)
             : default;
-        return request.ToDto(requesterName, albums: albums);
+        var dto = request.ToDto(requesterName, albums: albums);
+        return access.IsAdministrator ? dto : dto.WithoutFailureDetail();
     }
 
     private Task<bool> IsRequestedAsync(string providerName, CreateMediaRequestCommand command, CancellationToken cancellationToken) =>

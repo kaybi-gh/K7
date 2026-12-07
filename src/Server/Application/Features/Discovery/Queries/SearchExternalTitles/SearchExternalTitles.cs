@@ -3,6 +3,7 @@ using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Security;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Domain.Constants;
+using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Features.Discovery.Queries.SearchExternalTitles;
@@ -42,9 +43,15 @@ public class SearchExternalTitlesQueryHandler(
         if (query.Length > MaxQueryLength)
             query = query[..MaxQueryLength];
 
+        // A kind of title is searched when it is suggested or can be asked for.
+        bool Searches(MediaType mediaType) => access.CanDiscover(mediaType) || access.CanRequest(mediaType);
+        if (request.Music ? !Searches(MediaType.MusicAlbum) : !Searches(MediaType.Movie) && !Searches(MediaType.Serie))
+            return [];
+
         var found = request.Music
             ? await music.SearchAsync(query, cancellationToken)
             : await catalog.SearchAsync(query, cancellationToken);
+        found = [.. found.Where(title => Searches(title.MediaType))];
         var allowed = await catalog.FilterAsync(found, access.AgeGate, MaxResults, cancellationToken);
         return await stateResolver.ToDtosAsync(
             request.Music ? music.ProviderName : catalog.ProviderName,
