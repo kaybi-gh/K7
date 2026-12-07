@@ -96,7 +96,7 @@
     <PackageVersion Include="OpenIddict.Server" Version="7.10.0" />
     <PackageVersion Include="OpenIddict.Server.AspNetCore" Version="7.10.0" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
-    <PackageVersion Include="Scalar.AspNetCore.Microsoft" Version="3.4.1" />
+    <PackageVersion Include="Scalar.AspNetCore.Microsoft" Version="3.4.3" />
     <PackageVersion Include="SkiaSharp" Version="4.158.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.158.0" />
     <PackageVersion Include="SourceGear.sqlite3" Version="3.53.4" />
