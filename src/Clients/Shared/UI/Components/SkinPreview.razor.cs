@@ -50,6 +50,7 @@ public partial class SkinPreview
     private const string PosterCard = "";
     private const string RoundCard = "sp-card--round";
     private const string WideCard = "sp-card--wide";
+    private const string SquareCard = "sp-card--square";
 
     private bool IsPhone => Device == DeviceType.Phone;
 
@@ -62,13 +63,14 @@ public partial class SkinPreview
     private bool SeasonGrid => SkinClasses.SeasonLayout(Settings, Device) == SeasonPageLayout.Grid;
 
     // The lists each kind of page shows first: seasons for a series, the other episodes for
-    // an episode, the cast for a movie, the works for a person.
+    // an episode, the cast for a movie, the works for a person, the albums for an artist.
     private string[] PageRows => PageKind switch
     {
         MediaPageKind.Season => [WideCard],
         MediaPageKind.Series => [PosterCard, RoundCard],
         MediaPageKind.Episode => [WideCard, RoundCard],
         MediaPageKind.Person => [PosterCard, PosterCard],
+        MediaPageKind.Artist => [SquareCard, RoundCard],
         _ => [RoundCard, PosterCard]
     };
 

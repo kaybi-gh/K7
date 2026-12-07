@@ -14,7 +14,7 @@ namespace K7.Server.Infrastructure.MediaProcessing.MetadataProvider;
 /// not ours and may be away: every method answers null when the server does not know, throws
 /// when it fails, and the caller then asks MusicBrainz.
 /// </summary>
-internal sealed class LidarrMetadataMirror
+public sealed class LidarrMetadataMirror
 {
     private const string BaseUrl = "https://api.lidarr.audio/api/v0.4";
     private const string OfficialStatus = "Official";
@@ -73,6 +73,13 @@ internal sealed class LidarrMetadataMirror
         return artist is null || ToArtist(artist) is not { } title
             ? null
             : new ExternalTitleDetails(title, ReadGenres(artist.Genres), null, null, null, null, null);
+    }
+
+    /// <summary>The wide picture of an artist, the one that goes behind its page. Null when the server has none.</summary>
+    public async Task<string?> GetArtistBackdropAsync(string id, CancellationToken cancellationToken)
+    {
+        var artist = await GetAsync<MirrorArtist>($"artist/{Uri.EscapeDataString(id)}", cancellationToken);
+        return Image(artist?.Images, "Fanart");
     }
 
     /// <summary>

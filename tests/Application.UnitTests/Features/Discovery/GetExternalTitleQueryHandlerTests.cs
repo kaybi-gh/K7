@@ -3,6 +3,7 @@ using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Discovery.Queries.GetExternalTitle;
 using K7.Server.Application.Features.Discovery.Queries.SearchExternalTitles;
+using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Metadatas;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
@@ -72,6 +73,64 @@ public class GetExternalTitleQueryHandlerTests
         var title = await _handler.Handle(new GetExternalTitleQuery(MediaType.Movie, "10"), CancellationToken.None);
 
         title.Trailers.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Handle_ShouldCreditThoseWhoMadeTheTitle_AndPointToTheOnesTheServerHas()
+    {
+        var summary = _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        var details = new ExternalTitleDetails(
+            summary,
+            ["Drama"],
+            ContentRating: null,
+            RuntimeMinutes: 155,
+            Tagline: null,
+            TvdbId: null,
+            ImdbId: null,
+            Credits:
+            [
+                new ExternalCredit("137427", "Denis Villeneuve", null, ExternalCreditJobs.Director, "https://img/denis.jpg"),
+                new ExternalCredit("1190668", "Timothee Chalamet", "Paul Atreides", null, null)
+            ]);
+        _bed.Provider.GetDetailsAsync(MediaType.Movie, "10", Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(details);
+        var catalogPersonId = _bed.Catalog.AddPerson("Timothee Chalamet");
+        _bed.Context.ExternalIds.Add(new ExternalId { Id = Guid.NewGuid(), PersonId = catalogPersonId, ProviderName = "tmdb", Value = "1190668" });
+
+        // A movie of the catalog with the number of the director is not the director.
+        _bed.AddCatalogMovie("Some movie", "137427");
+        await _bed.SaveAsync();
+
+        var title = await _handler.Handle(new GetExternalTitleQuery(MediaType.Movie, "10"), CancellationToken.None);
+
+        title.Credits.Should().BeEquivalentTo(
+            new[]
+            {
+                new ExternalCreditDto
+                {
+                    PersonExternalId = "137427",
+                    Name = "Denis Villeneuve",
+                    Job = ExternalCreditJobs.Director,
+                    PictureUrl = "https://img/denis.jpg"
+                },
+                new ExternalCreditDto
+                {
+                    PersonExternalId = "1190668",
+                    Name = "Timothee Chalamet",
+                    Character = "Paul Atreides",
+                    CatalogPersonId = catalogPersonId
+                }
+            },
+            options => options.WithStrictOrdering());
+    }
+
+    [Test]
+    public async Task Handle_ShouldCreditNobody_WhenTheProviderGivesNoCredits()
+    {
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+
+        var title = await _handler.Handle(new GetExternalTitleQuery(MediaType.Movie, "10"), CancellationToken.None);
+
+        title.Credits.Should().BeEmpty();
     }
 
     [Test]

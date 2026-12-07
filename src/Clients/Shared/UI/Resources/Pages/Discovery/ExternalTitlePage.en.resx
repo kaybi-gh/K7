@@ -56,7 +56,15 @@
   <data name="SendRequest" xml:space="preserve"><value>Send the request</value></data>
   <data name="AlbumsProgress" xml:space="preserve"><value>{0} of {1} albums on the server</value></data>
   <data name="ArtistApprovedHint" xml:space="preserve"><value>Request approved: the albums arrive one by one.</value></data>
+  <data name="CastAndCrew" xml:space="preserve"><value>Cast and crew</value></data>
+  <data name="JobDirector" xml:space="preserve"><value>Director</value></data>
+  <data name="JobCreator" xml:space="preserve"><value>Creator</value></data>
   <data name="Tracks" xml:space="preserve"><value>Tracks</value></data>
+  <data name="PlayPreview" xml:space="preserve"><value>Play a preview of {0}</value></data>
+  <data name="StopPreview" xml:space="preserve"><value>Stop the preview of {0}</value></data>
+  <data name="PreviewFailed" xml:space="preserve"><value>No preview available right now</value></data>
+  <data name="TrackCount" xml:space="preserve"><value>{0} tracks</value></data>
+  <data name="PreviewsSource" xml:space="preserve"><value>30-second previews provided by {0}</value></data>
   <data name="ReleasesAlbums" xml:space="preserve"><value>Albums</value></data>
   <data name="ReleasesEps" xml:space="preserve"><value>EPs</value></data>
   <data name="ReleasesSingles" xml:space="preserve"><value>Singles</value></data>

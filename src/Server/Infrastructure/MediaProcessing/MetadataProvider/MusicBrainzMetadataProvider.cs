@@ -39,17 +39,20 @@ public class MusicBrainzMetadataProvider : IMetadataProvider<ExternalMusicAlbumM
     private readonly HttpClient _httpClient;
     private readonly OutboundRateLimiter _rateLimiter;
     private readonly IBoundedMemoryCache _cache;
+    private readonly LidarrMetadataMirror _mirror;
     private readonly ILogger<MusicBrainzMetadataProvider> _logger;
 
     public MusicBrainzMetadataProvider(
         HttpClient httpClient,
         OutboundRateLimiter rateLimiter,
         IBoundedMemoryCache cache,
+        LidarrMetadataMirror mirror,
         ILogger<MusicBrainzMetadataProvider> logger)
     {
         _httpClient = httpClient;
         _rateLimiter = rateLimiter;
         _cache = cache;
+        _mirror = mirror;
         var version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.0.0";
         _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"K7/{version}");
         _httpClient.DefaultRequestHeaders.Accept.ParseAdd("application/json");
@@ -988,6 +991,7 @@ public class MusicBrainzMetadataProvider : IMetadataProvider<ExternalMusicAlbumM
             var imdbId = !string.IsNullOrEmpty(imdbUrl) ? ExtractImdbId(imdbUrl) : null;
 
             var imageUrl = await TryGetArtistImageUrlAsync(providerId, cancellationToken);
+            var backdropUrl = await TryGetArtistBackdropUrlAsync(providerId, cancellationToken);
 
             var members = artist.Relations?
                 .Where(r => r.Type == "member of band" && r.Direction == "backward" && r.Artist is not null)
@@ -1026,6 +1030,7 @@ public class MusicBrainzMetadataProvider : IMetadataProvider<ExternalMusicAlbumM
                 SpotifyId = spotifyId,
                 ImdbId = imdbId,
                 ImageUrl = imageUrl,
+                BackdropUrl = backdropUrl,
                 Members = members
             };
         }
@@ -1098,6 +1103,23 @@ public class MusicBrainzMetadataProvider : IMetadataProvider<ExternalMusicAlbumM
             return await TryGetCoverArtUrl($"{CoverArtBaseUrl}/release-group/{releaseGroupId}", cancellationToken);
         }
         catch
+        {
+            return null;
+        }
+    }
+
+    // MusicBrainz keeps no picture of an artist. The server Lidarr asks has the wide ones of
+    // fanart.tv under the same identifiers: without it the page keeps the portrait behind it.
+    private async Task<string?> TryGetArtistBackdropUrlAsync(string artistMbid, CancellationToken cancellationToken)
+    {
+        if (!_mirror.IsAvailable)
+            return null;
+
+        try
+        {
+            return await _mirror.GetArtistBackdropAsync(artistMbid, cancellationToken);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
         {
             return null;
         }

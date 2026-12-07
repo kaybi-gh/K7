@@ -9,7 +9,9 @@ using K7.Server.Application.Features.Discovery.Queries.GetDiscoveryAvailability;
 using K7.Server.Application.Features.Discovery.Queries.GetDiscoveryPreferences;
 using K7.Server.Application.Features.Discovery.Queries.GetDiscoveryRows;
 using K7.Server.Application.Features.Discovery.Queries.GetDiscoverySettings;
+using K7.Server.Application.Features.Discovery.Queries.GetExternalAlbumPreviews;
 using K7.Server.Application.Features.Discovery.Queries.GetExternalGenres;
+using K7.Server.Application.Features.Discovery.Queries.GetExternalPerson;
 using K7.Server.Application.Features.Discovery.Queries.GetExternalTitle;
 using K7.Server.Application.Features.Discovery.Queries.GetMusicDiscoveryRows;
 using K7.Server.Application.Features.Discovery.Queries.SearchExternalTitles;
@@ -50,6 +52,42 @@ public class GetExternalTitleEndpoint : IEndpoint
             [FromServices] ISender sender,
             CancellationToken cancellationToken) =>
             Results.Ok(await sender.Send(new GetExternalTitleQuery(mediaType, externalId), cancellationToken)))
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class GetExternalAlbumPreviewsEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/discovery/albums/{externalId}/previews", async (
+            string externalId,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetExternalAlbumPreviewsQuery(externalId), cancellationToken)))
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class GetExternalPersonEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/discovery/persons/{externalId}", async (
+            string externalId,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetExternalPersonQuery(externalId), cancellationToken)))
         .RequireAuthorization(Policies.UserOrAbove)
         .WithName(type.Name)
         .WithTags(groupName);

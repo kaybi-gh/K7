@@ -7,6 +7,9 @@ public class ExternalMusicArtistDetails
     public string? SortName { get; init; }
     public string? Biography { get; init; }
     public string? ImageUrl { get; init; }
+
+    /// <summary>A wide picture of the artist, to put behind its page.</summary>
+    public string? BackdropUrl { get; init; }
     public string? Country { get; init; }
     public DateOnly? FormedOn { get; init; }
     public string? MusicBrainzArtistId { get; init; }

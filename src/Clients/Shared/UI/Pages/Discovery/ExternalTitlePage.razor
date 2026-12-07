@@ -9,8 +9,34 @@
 
 @* The page of a title the server does not have, laid out like the page it will get once it
    is there: backdrop, hero, then what the account can do about it (watch the trailer, keep it
-   in its watchlist, ask for it, follow the request). *@
-@if (_isLoading)
+   in its watchlist, ask for it, follow the request). An album gets the header and the table
+   of tracks of the page of an album instead of a hero. *@
+@if (_isLoading && _mediaType == MediaType.MusicAlbum)
+{
+    <div class="album-detail-page album-detail-page--skeleton" aria-busy="true">
+        <div class="album-header">
+            <div class="album-header-cover">
+                <K7Skeleton Class="album-skeleton-cover" />
+            </div>
+            <div class="album-header-info">
+                <K7Skeleton Class="album-skeleton-overline" />
+                <K7Skeleton Class="album-skeleton-title" />
+                <K7Skeleton Class="album-skeleton-artist" />
+            </div>
+        </div>
+        <div class="album-tracklist">
+            @for (var i = 0; i < 8; i++)
+            {
+                <div class="album-skeleton-track">
+                    <K7Skeleton Shape="text" Width="24px" Height="14px" />
+                    <K7Skeleton Shape="text" Width="40%" Height="16px" />
+                    <K7Skeleton Shape="text" Width="48px" Height="14px" />
+                </div>
+            }
+        </div>
+    </div>
+}
+else if (_isLoading)
 {
     <div class="movie-page external-title-page" aria-busy="true">
         <MediaHeroSkeleton DetailLayout="true" ShowCast="false" />
@@ -23,12 +49,208 @@ else if (_title is null)
         <K7EmptyState Icon="@Phosphor.FilmSlate" Title="@L["NotFoundTitle"]" Subtitle="@L["NotFoundSubtitle"]" />
     </div>
 }
+else if (IsAlbum)
+{
+    @* An album is laid out like the page of an album of the catalog: the cover and what there
+       is to do about it on top, its tracks in a table under it. *@
+    <MediaPageContent Class="album-detail-wash" FullWash="true">
+        <div class="album-detail-page external-album">
+            <div class="album-chrome">
+                <K7BackButton />
+                <div class="album-header">
+                    <div class="album-header-cover">
+                        @if (!string.IsNullOrEmpty(_title.PosterUrl))
+                        {
+                            <K7Image @key="_title.PosterUrl"
+                                     Src="@_title.PosterUrl"
+                                     Alt="@_title.Title"
+                                     Class="album-detail-cover"
+                                     ObjectFit="cover"
+                                     Fluid="true" />
+                        }
+                        else
+                        {
+                            <div class="album-detail-cover-placeholder">
+                                <K7Icon Icon="@Phosphor.VinylRecord" />
+                            </div>
+                        }
+                    </div>
+
+                    <div class="album-header-info">
+                        <p class="text-overline album-type-label">@KindLabel(_title)</p>
+                        <div class="album-title-row">
+                            <h1 class="album-detail-title">
+                                @_title.Title
+                            </h1>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(_title.Subtitle))
+                        {
+                            <div class="album-artists">
+                                @if (string.IsNullOrEmpty(_title.ArtistExternalId))
+                                {
+                                    <span class="album-artist-link">@_title.Subtitle</span>
+                                }
+                                else
+                                {
+                                    <a class="album-artist-link external-title__artist focusable" href="@ExternalTitleRoutes.Href(MediaType.MusicArtist, _title.ArtistExternalId)">@_title.Subtitle</a>
+                                }
+                            </div>
+                        }
+
+                        <div class="album-meta" data-testid="external-album-meta">
+                            @foreach (var (fact, index) in AlbumFacts().Select((fact, index) => (fact, index)))
+                            {
+                                @if (index > 0)
+                                {
+                                    <span aria-hidden="true">&bull;</span>
+                                }
+                                <span>@fact</span>
+                            }
+                        </div>
+
+                        @if (_title.Genres.Count > 0)
+                        {
+                            <div class="album-genres">
+                                @foreach (var genre in _title.Genres.Take(3))
+                                {
+                                    <K7Chip Variant="text" Size="sm">@genre</K7Chip>
+                                }
+                            </div>
+                        }
+
+                        @if (_title.CatalogMediaId is null)
+                        {
+                            <p class="external-title__state">
+                                <K7Icon Icon="@Phosphor.CloudSlash" />
+                                @L["NotOnServer"]
+                            </p>
+                        }
+                    </div>
+
+                    <div class="album-actions" data-tv-scroll-zone="actions">
+                        @if (_title.CatalogMediaId is not null)
+                        {
+                            <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Play" Size="lg" Href="@CatalogHref">@L["OpenInCatalog"]</K7Button>
+                        }
+
+                        @if (_title.CanRequest)
+                        {
+                            <K7Button Variant="@(_title.CatalogMediaId is null ? "filled" : "outlined")"
+                                      Color="primary"
+                                      StartIcon="@Phosphor.PaperPlaneTilt"
+                                      Size="lg"
+                                      Disabled="_busy"
+                                      data-testid="external-title-request"
+                                      OnClick="OnRequestClickedAsync">
+                                @L["Request"]
+                            </K7Button>
+                        }
+
+                        @if (_watchlistEnabled && _title.CatalogMediaId is null)
+                        {
+                            <K7Button Variant="outlined"
+                                      Color="@(_title.InWatchlist ? "error" : "primary")"
+                                      Size="lg"
+                                      StartIcon="@(_title.InWatchlist ? Phosphor.MinusCircle : Phosphor.BookmarkSimple)"
+                                      Disabled="_busy"
+                                      OnClick="ToggleWatchlistAsync">
+                                @(_title.InWatchlist ? L["RemoveFromWatchlist"] : L["AddToWatchlist"])
+                            </K7Button>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="album-tracklist">
+                @if (HasRequestState)
+                {
+                    <div class="external-album__request">
+                        @RequestState()
+                    </div>
+                }
+
+                @if (_title.Tracks.Count > 0)
+                {
+                    <section class="external-title__tracks" aria-label="@L["Tracks"]">
+                        <K7Table Items="_title.Tracks" TItem="ExternalTrackDto">
+                            <HeaderContent>
+                                @if (_previews.Count > 0)
+                                {
+                                    <th class="col-preview"></th>
+                                }
+                                <th class="col-track-number">#</th>
+                                <th>@S["Title"]</th>
+                                <th class="col-duration">
+                                    <K7Icon Icon="@Phosphor.Clock" IconSize="@K7IconSize.Sm" />
+                                </th>
+                            </HeaderContent>
+                            <RowTemplate>
+                                @{ var playing = _previewPosition == context.Position; }
+                                @if (_previews.Count > 0)
+                                {
+                                    <td class="col-preview">
+                                        @if (_previews.ContainsKey(context.Position))
+                                        {
+                                            <K7IconButton Size="sm"
+                                                          Class="external-title__track-preview"
+                                                          Icon="@(playing ? Phosphor.Stop : Phosphor.Play)"
+                                                          AriaLabel="@string.Format(playing ? L["StopPreview"] : L["PlayPreview"], context.Title)"
+                                                          aria-pressed="@(playing ? "true" : "false")"
+                                                          data-testid="@($"track-preview-{context.Position}")"
+                                                          OnClick="@(() => TogglePreviewAsync(context.Position))" />
+                                        }
+                                    </td>
+                                }
+                                <td>
+                                    @if (playing)
+                                    {
+                                        <K7Icon Icon="@Phosphor.Equalizer" IconSize="@K7IconSize.Sm" Color="primary" />
+                                    }
+                                    else
+                                    {
+                                        <span class="track-number">@context.Position</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="external-title__track-title @(playing ? "external-title__track--playing" : "")">@context.Title</span>
+                                </td>
+                                <td class="col-duration">
+                                    @if (context.DurationSeconds is { } seconds and > 0)
+                                    {
+                                        <span class="track-duration external-title__track-duration">@FormatDuration(seconds)</span>
+                                    }
+                                </td>
+                            </RowTemplate>
+                        </K7Table>
+                        @if (_previews.Count > 0 && !string.IsNullOrEmpty(_previewSource))
+                        {
+                            <p class="external-title__hint" data-testid="track-previews-source">@string.Format(L["PreviewsSource"], _previewSource)</p>
+                        }
+                    </section>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(_title.Overview))
+                {
+                    <div class="album-overview">
+                        <p class="text-subtitle1 mb-2">@S["About"]</p>
+                        <p class="text-sm album-overview-text">@_title.Overview</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </MediaPageContent>
+}
 else
 {
     <div class="movie-page external-title-page">
         <MediaPageBackdrop ImageUrl="@(_title.BackdropUrl ?? _title.PosterUrl)" ScrollTarget="@_scrollRoot" />
-        <div @ref="_scrollRoot" class="movie-page-scroll media-page-scroll">
-            <div class="movie-main media-hero-main">
+        @* The same zones as the page of a movie: moving down from the actions with the keyboard
+           or a remote brings what is under the hero into view, moving back up returns to it. *@
+        <div @ref="_scrollRoot"
+             class="movie-page-scroll media-page-scroll"
+             data-tv-scroll="@(HasBelowContent ? string.Empty : null)">
+            <div class="movie-main media-hero-main" data-tv-scroll-zone="main">
                 <K7BackButton />
                 <div class="media-hero movie-hero">
                     <MediaHeroPoster Src="@_title.PosterUrl" />
@@ -55,18 +277,6 @@ else
                                     }
                                 </div>
                                 <div class="movie-meta-details">
-                                    @if (_title.MediaType == MediaType.MusicAlbum && !string.IsNullOrWhiteSpace(_title.Subtitle))
-                                    {
-                                        @if (string.IsNullOrEmpty(_title.ArtistExternalId))
-                                        {
-                                            <span class="external-title__fact">@_title.Subtitle</span>
-                                        }
-                                        else
-                                        {
-                                            <a class="external-title__fact external-title__artist" href="@ExternalTitleRoutes.Href(MediaType.MusicArtist, _title.ArtistExternalId)">@_title.Subtitle</a>
-                                        }
-                                        <span class="external-title__separator" aria-hidden="true">&bull;</span>
-                                    }
                                     <span class="external-title__fact">@KindLabel(_title)</span>
                                     @if (_title.ReleaseYear is { } year)
                                     {
@@ -99,7 +309,7 @@ else
                                 <p class="movie-overview">@_title.Overview</p>
                             }
 
-                            <div class="movie-actions">
+                            <div class="movie-actions" data-tv-scroll-zone="actions">
                                 @if (_title.CatalogMediaId is not null)
                                 {
                                     <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Play" Size="lg" Class="movie-actions-play" Href="@CatalogHref">@L["OpenInCatalog"]</K7Button>
@@ -186,107 +396,21 @@ else
                                 </section>
                             }
 
-                            @if (_title.CanRequest && _title.QuotaRemaining is { } remaining)
-                            {
-                                <p class="external-title__hint">@string.Format(L["QuotaRemaining"], remaining)</p>
-                            }
-
-                            @if (_title.Request is { } request && (_title.CatalogMediaId is null || IsArtist))
-                            {
-                                <section class="external-title__request" aria-label="@L["RequestSection"]">
-                                    <div class="external-title__request-head">
-                                        <MediaRequestStatusChip Status="request.Status" />
-                                        @if (!string.IsNullOrEmpty(request.RequestedByName))
-                                        {
-                                            <span class="external-title__hint">@string.Format(L["RequestedBy"], request.RequestedByName)</span>
-                                        }
-                                    </div>
-
-                                    @if (IsArtist && request.AlbumCount > 0)
-                                    {
-                                        <p class="external-title__hint" data-testid="artist-request-albums">
-                                            @string.Format(L["AlbumsProgress"], request.AvailableAlbumCount, request.AlbumCount)
-                                        </p>
-                                    }
-
-                                    @if (request.IsFollowing)
-                                    {
-                                        <div class="external-title__follow" data-testid="artist-following">
-                                            <span class="external-title__follow-state">
-                                                <K7Icon Icon="@Phosphor.BellRinging" />
-                                                @L["Following"]
-                                            </span>
-                                            @if (_title.CanUnfollow)
-                                            {
-                                                <K7Button Variant="text"
-                                                          Size="sm"
-                                                          Disabled="_busy"
-                                                          data-testid="artist-unfollow"
-                                                          OnClick="@(() => UnfollowAsync(request))">
-                                                    @L["Unfollow"]
-                                                </K7Button>
-                                            }
-                                        </div>
-                                    }
-
-                                    @if (request.Status == MediaRequestStatus.Approved && IsArtist)
-                                    {
-                                        <p class="external-title__hint">@L["ArtistApprovedHint"]</p>
-                                    }
-                                    else if (request.Status == MediaRequestStatus.Approved)
-                                    {
-                                        @if (request.Progress is { } progress)
-                                        {
-                                            <MediaRequestProgress Progress="progress" />
-                                        }
-                                        else
-                                        {
-                                            <p class="external-title__hint">@L["ApprovedNoProgress"]</p>
-                                        }
-                                    }
-                                    else if (request.Status == MediaRequestStatus.Pending)
-                                    {
-                                        <p class="external-title__hint">@L["PendingHint"]</p>
-                                    }
-                                    else if (request.Status == MediaRequestStatus.Declined)
-                                    {
-                                        <p class="external-title__hint">
-                                            @(string.IsNullOrWhiteSpace(request.DeclineReason) ? L["DeclinedHint"] : string.Format(L["DeclinedReason"], request.DeclineReason))
-                                        </p>
-                                    }
-                                    else if (request.Status == MediaRequestStatus.Failed)
-                                    {
-                                        <p class="external-title__hint">@L["FailedHint"]</p>
-                                    }
-                                </section>
-                            }
+                            @RequestState()
                         </div>
                     </div>
                 </div>
+                @if (HasBelowContent)
+                {
+                    <div class="media-hero-scroll-hint" aria-hidden="true">
+                        <K7Icon Icon="@Phosphor.CaretDown" />
+                    </div>
+                }
             </div>
-            @if (_title.Tracks.Count > 0 || _releaseGroups.Count > 0)
+            @if (HasBelowContent)
             {
                 <MediaPageContent Class="movie-page-content">
-                    <div class="movie-page-sections">
-                        @if (_title.Tracks.Count > 0)
-                        {
-                            <section class="external-title__tracks" aria-label="@L["Tracks"]">
-                                <h2 class="external-title__section-title">@L["Tracks"]</h2>
-                                <ol class="external-title__track-list">
-                                    @foreach (var track in _title.Tracks)
-                                    {
-                                        <li class="external-title__track">
-                                            <span class="external-title__track-position">@track.Position</span>
-                                            <span class="external-title__track-title">@track.Title</span>
-                                            @if (track.DurationSeconds is { } seconds and > 0)
-                                            {
-                                                <span class="external-title__track-duration">@FormatDuration(seconds)</span>
-                                            }
-                                        </li>
-                                    }
-                                </ol>
-                            </section>
-                        }
+                    <div class="movie-page-sections" data-tv-scroll-zone="below">
                         @foreach (var group in _releaseGroups)
                         {
                             <div data-testid="@($"artist-releases-{group.Kind.ToLowerInvariant()}")">
@@ -308,9 +432,113 @@ else
                                 </Carousel>
                             </div>
                         }
+                        @if (_title.Credits.Count > 0)
+                        {
+                            @* A person the server has opens on its page of the catalog, the
+                               others on what the provider knows of them. *@
+                            <div data-testid="external-title-credits">
+                                <Carousel Title="@L["CastAndCrew"]" ShowLoopBack="false">
+                                    @foreach (var credit in _title.Credits)
+                                    {
+                                        <CarouselItem @key="credit.PersonExternalId">
+                                            <PersonCard Href="@ExternalTitleRoutes.PersonHref(credit.PersonExternalId, credit.CatalogPersonId)"
+                                                        Title="@credit.Name"
+                                                        Subtitle="@CreditSubtitle(credit)"
+                                                        ImageUrl="@credit.PictureUrl"
+                                                        Alt="@credit.Name" />
+                                        </CarouselItem>
+                                    }
+                                </Carousel>
+                            </div>
+                        }
                     </div>
                 </MediaPageContent>
             }
         </div>
     </div>
+}
+
+@code {
+    // What became of the request of the title, and what is left of the quota: the same lines
+    // under the hero of a movie and under the header of an album.
+    private RenderFragment RequestState() => __builder =>
+    {
+        if (_title is null)
+            return;
+
+        if (_title.CanRequest && _title.QuotaRemaining is { } remaining)
+        {
+            <p class="external-title__hint">@string.Format(L["QuotaRemaining"], remaining)</p>
+        }
+
+        if (_title.Request is { } request && (_title.CatalogMediaId is null || IsArtist))
+        {
+            <section class="external-title__request" aria-label="@L["RequestSection"]">
+                <div class="external-title__request-head">
+                    <MediaRequestStatusChip Status="request.Status" />
+                    @if (!string.IsNullOrEmpty(request.RequestedByName))
+                    {
+                        <span class="external-title__hint">@string.Format(L["RequestedBy"], request.RequestedByName)</span>
+                    }
+                </div>
+
+                @if (IsArtist && request.AlbumCount > 0)
+                {
+                    <p class="external-title__hint" data-testid="artist-request-albums">
+                        @string.Format(L["AlbumsProgress"], request.AvailableAlbumCount, request.AlbumCount)
+                    </p>
+                }
+
+                @if (request.IsFollowing)
+                {
+                    <div class="external-title__follow" data-testid="artist-following">
+                        <span class="external-title__follow-state">
+                            <K7Icon Icon="@Phosphor.BellRinging" />
+                            @L["Following"]
+                        </span>
+                        @if (_title.CanUnfollow)
+                        {
+                            <K7Button Variant="text"
+                                      Size="sm"
+                                      Disabled="_busy"
+                                      data-testid="artist-unfollow"
+                                      OnClick="@(() => UnfollowAsync(request))">
+                                @L["Unfollow"]
+                            </K7Button>
+                        }
+                    </div>
+                }
+
+                @if (request.Status == MediaRequestStatus.Approved && IsArtist)
+                {
+                    <p class="external-title__hint">@L["ArtistApprovedHint"]</p>
+                }
+                else if (request.Status == MediaRequestStatus.Approved)
+                {
+                    @if (request.Progress is { } progress)
+                    {
+                        <MediaRequestProgress Progress="progress" />
+                    }
+                    else
+                    {
+                        <p class="external-title__hint">@L["ApprovedNoProgress"]</p>
+                    }
+                }
+                else if (request.Status == MediaRequestStatus.Pending)
+                {
+                    <p class="external-title__hint">@L["PendingHint"]</p>
+                }
+                else if (request.Status == MediaRequestStatus.Declined)
+                {
+                    <p class="external-title__hint">
+                        @(string.IsNullOrWhiteSpace(request.DeclineReason) ? L["DeclinedHint"] : string.Format(L["DeclinedReason"], request.DeclineReason))
+                    </p>
+                }
+                else if (request.Status == MediaRequestStatus.Failed)
+                {
+                    <p class="external-title__hint">@L["FailedHint"]</p>
+                }
+            </section>
+        }
+    };
 }

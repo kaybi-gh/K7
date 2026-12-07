@@ -50,6 +50,7 @@
   <data name="MediaPageKind_Season" xml:space="preserve"><value>Seasons</value></data>
   <data name="MediaPageKind_Episode" xml:space="preserve"><value>Episodes</value></data>
   <data name="MediaPageKind_Person" xml:space="preserve"><value>People</value></data>
+  <data name="MediaPageKind_Artist" xml:space="preserve"><value>Artists</value></data>
   <data name="MediaPageKindHint_All" xml:space="preserve"><value>Settings shared by the pages, seasons aside. Pick a kind of page to give it its own: series that show their seasons at once, movies on a full page.</value></data>
   <data name="MediaPageKindHint_Shared" xml:space="preserve"><value>This kind of page follows the shared settings. Change a setting below to make it differ.</value></data>
   <data name="MediaPageKindHint_Own" xml:space="preserve"><value>Settings of this kind of page only. The other pages keep theirs.</value></data>
@@ -126,6 +127,7 @@
   <data name="Preview_Season" xml:space="preserve"><value>Season 1</value></data>
   <data name="Preview_Episode" xml:space="preserve"><value>Episode title</value></data>
   <data name="Preview_Person" xml:space="preserve"><value>Person name</value></data>
+  <data name="Preview_Artist" xml:space="preserve"><value>Artist name</value></data>
   <data name="Preview_Track" xml:space="preserve"><value>Track title</value></data>
   <data name="AudioSeek_PlainRing" xml:space="preserve"><value>Ring</value></data>
   <data name="VideoControlsHint" xml:space="preserve"><value>On two lines, the progress bar goes under the buttons.</value></data>

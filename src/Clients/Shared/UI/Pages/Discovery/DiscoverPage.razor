@@ -74,22 +74,64 @@
             }
             else
             {
-                <div class="discover-page__grid">
-                    @foreach (var title in _visibleResults)
-                    {
-                        <ExternalTitleCard @key="@Key(title)"
-                                           MediaType="title.MediaType"
-                                           ExternalId="@title.ExternalId"
-                                           Title="@title.Title"
-                                           ReleaseYear="title.ReleaseYear"
-                                           Subtitle="@title.Subtitle"
-                                           PosterUrl="@title.PosterUrl"
-                                           CatalogMediaId="title.CatalogMediaId"
-                                           InWatchlist="title.InWatchlist"
-                                           WatchlistMenuEnabled="_watchlistEnabled"
-                                           RequestStatus="title.RequestStatus" />
-                    }
-                </div>
+                @* One section per kind of title, each under its name: an artist is not looked
+                   for among movies. With every kind shown, each one is a row to scroll, so the
+                   last kind is not pages below the first; a kind chosen alone shows in full. *@
+                @foreach (var section in _resultSections)
+                {
+                    <section class="discover-page__results" data-testid="@($"discover-results-{section.Key}")" aria-label="@section.Title">
+                        @if (_mediaFilter is null)
+                        {
+                            <Carousel Title="@section.Title" ShowLoopBack="false">
+                                @foreach (var title in section.Items)
+                                {
+                                    <CarouselItem @key="@Key(title)">
+                                        <ExternalTitleCard MediaType="title.MediaType"
+                                                           ExternalId="@title.ExternalId"
+                                                           Title="@title.Title"
+                                                           ReleaseYear="title.ReleaseYear"
+                                                           Subtitle="@title.Subtitle"
+                                                           PosterUrl="@title.PosterUrl"
+                                                           CatalogMediaId="title.CatalogMediaId"
+                                                           InWatchlist="title.InWatchlist"
+                                                           WatchlistMenuEnabled="_watchlistEnabled"
+                                                           RequestStatus="title.RequestStatus" />
+                                    </CarouselItem>
+                                }
+                            </Carousel>
+                        }
+                        else
+                        {
+                            <h2 class="discover-page__results-title">
+                                @section.Title
+                                <span class="discover-page__results-count">@section.Items.Count</span>
+                            </h2>
+                            <div class="discover-page__grid">
+                                @foreach (var title in section.Items)
+                                {
+                                    <ExternalTitleCard @key="@Key(title)"
+                                                       MediaType="title.MediaType"
+                                                       ExternalId="@title.ExternalId"
+                                                       Title="@title.Title"
+                                                       ReleaseYear="title.ReleaseYear"
+                                                       Subtitle="@title.Subtitle"
+                                                       PosterUrl="@title.PosterUrl"
+                                                       CatalogMediaId="title.CatalogMediaId"
+                                                       InWatchlist="title.InWatchlist"
+                                                       WatchlistMenuEnabled="_watchlistEnabled"
+                                                       RequestStatus="title.RequestStatus" />
+                                }
+                            </div>
+                        }
+                    </section>
+                }
+                @if (_searchPending)
+                {
+                    @* One source answered and shows its titles; the other is still searching. *@
+                    <div class="discover-page__state discover-page__state--more" aria-busy="true" data-testid="discover-results-pending">
+                        <K7Spinner />
+                    </div>
+                }
             }
         }
         else

@@ -27,7 +27,7 @@ public sealed class MockDiscoveryService : IDiscoveryService
         Title("103", "Low Tide", 2025, status: MediaRequestStatus.Pending),
         Title("104", "Northern Line", 2022, status: MediaRequestStatus.Approved),
         Title("105", "Glass Orchard", 2021, MediaType.Serie),
-        Title("106", "Second Wind", 2020, status: MediaRequestStatus.Available)
+        Title("106", "Second Wind", 2020, status: MediaRequestStatus.Available) with { CatalogMediaId = Guid.NewGuid() }
     ];
 
     public Task<DiscoveryAvailabilityDto> GetDiscoveryAvailabilityAsync(CancellationToken cancellationToken = default) =>
@@ -88,6 +88,41 @@ public sealed class MockDiscoveryService : IDiscoveryService
             MediaType.MusicArtist => externalId == FollowedArtistId ? FollowedArtist : SampleArtist,
             MediaType.MusicAlbum => SampleAlbum,
             _ => SampleMovie(mediaType, externalId)
+        });
+
+    public Task<ExternalPersonDto?> GetExternalPersonAsync(string externalId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<ExternalPersonDto?>(new ExternalPersonDto
+        {
+            ExternalId = externalId,
+            Name = SampleCredits.FirstOrDefault(credit => credit.PersonExternalId == externalId)?.Name ?? "Mara Lindqvist",
+            Biography = "Born in Gothenburg, she left the theatre for the screen with a first short film shot in a week. "
+                + "Three features followed, each set over a single night.",
+            Birthday = new DateOnly(1981, 3, 14),
+            BirthPlace = "Gothenburg, Sweden",
+            Titles = SampleTitles
+        });
+
+    /// <summary>Who made the sample movie and who plays in it. The second one is on the server.</summary>
+    public static IReadOnlyList<ExternalCreditDto> SampleCredits { get; } =
+    [
+        new ExternalCreditDto { PersonExternalId = "501", Name = "Mara Lindqvist", Job = ExternalCreditJobs.Director },
+        new ExternalCreditDto { PersonExternalId = "502", Name = "Idris Okafor", Character = "Sam", CatalogPersonId = Guid.NewGuid() },
+        new ExternalCreditDto { PersonExternalId = "503", Name = "Chloe Marchand", Character = "The nurse" },
+        new ExternalCreditDto { PersonExternalId = "504", Name = "Tomas Reyes", Character = "Dr. Hale" },
+        new ExternalCreditDto { PersonExternalId = "505", Name = "Anouk Vidal" }
+    ];
+
+    // Public domain recordings stand for the previews. The last track has none.
+    public Task<ExternalAlbumPreviewsDto> GetAlbumPreviewsAsync(string externalId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new ExternalAlbumPreviewsDto
+        {
+            Source = "Deezer",
+            Tracks =
+            [
+                new ExternalTrackPreviewDto { Position = 1, Url = "https://archive.org/download/musopen-chopin/Waltz%20Op.%2064%20no.%201%20in%20D%20flat%20major.mp3" },
+                new ExternalTrackPreviewDto { Position = 2, Url = "https://archive.org/download/musopen-chopin/Nocturne%20Op.%209%20no.%202%20in%20E%20flat%20major.mp3" },
+                new ExternalTrackPreviewDto { Position = 3, Url = "https://archive.org/download/musopen-chopin/Fantasie%20Impromptu%20Op.%2066.mp3" }
+            ]
         });
 
     private static ExternalTitleDetailsDto SampleArtist => new()
@@ -165,6 +200,7 @@ public sealed class MockDiscoveryService : IDiscoveryService
             Rating = 7.4,
             ContentRating = "PG-13",
             Trailers = [new TrailerDto { Key = "aqz-KE-bpKQ", Name = "Trailer", Site = "YouTube", Type = "Trailer" }],
+            Credits = SampleCredits,
             CanRequest = true
         };
 

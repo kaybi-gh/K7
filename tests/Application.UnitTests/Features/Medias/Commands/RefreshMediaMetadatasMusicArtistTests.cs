@@ -7,6 +7,7 @@ using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Entities.Metadatas;
 using K7.Server.Domain.Entities.Metadatas.External;
 using K7.Server.Domain.Entities.Metadatas.PersonRoles;
+using K7.Server.Domain.Enums;
 using K7.Server.Domain.Interfaces;
 using K7.Server.Infrastructure.Database.Context.Data;
 using MediatR;
@@ -217,6 +218,55 @@ public class RefreshMediaMetadatasMusicArtistTests
         roles.Should().ContainSingle();
         roles[0].Role.Should().Be("guitar, vocals");
     }
+
+    [Test]
+    public async Task Handle_ShouldKeepTheWidePictureOfTheArtist_ToPutBehindItsPage()
+    {
+        var artist = new MusicArtist { Title = "Daft Punk" };
+        _context.Medias.Add(artist);
+        await _context.SaveChangesAsync();
+
+        _artistProvider.FetchByProviderIdAsync("dp-mb", "en", Arg.Any<CancellationToken>())
+            .Returns(new ExternalMusicArtistDetails
+            {
+                MusicBrainzArtistId = "dp-mb",
+                ImageUrl = "https://assets.example/poster.jpg",
+                BackdropUrl = "https://assets.example/fanart.jpg"
+            });
+
+        await RefreshAsync(artist.Id, "dp-mb");
+        await RefreshAsync(artist.Id, "dp-mb");
+
+        var pictures = await _context.MetadataPictures.Where(p => p.MediaId == artist.Id).ToListAsync();
+        pictures.Should().ContainSingle(p => p.Type == MetadataPictureType.Backdrop, "a second read does not add it again")
+            .Which.OriginalRemoteUri!.ToString().Should().Be("https://assets.example/fanart.jpg");
+        pictures.Should().ContainSingle(p => p.Type == MetadataPictureType.Poster);
+    }
+
+    [Test]
+    public async Task Handle_ShouldLeaveTheArtistWithoutWidePicture_WhenNobodyHasOne()
+    {
+        var artist = new MusicArtist { Title = "Daft Punk" };
+        _context.Medias.Add(artist);
+        await _context.SaveChangesAsync();
+
+        _artistProvider.FetchByProviderIdAsync("dp-mb", "en", Arg.Any<CancellationToken>())
+            .Returns(new ExternalMusicArtistDetails { MusicBrainzArtistId = "dp-mb" });
+
+        await RefreshAsync(artist.Id, "dp-mb");
+
+        (await _context.MetadataPictures.Where(p => p.MediaId == artist.Id).ToListAsync()).Should().BeEmpty();
+    }
+
+    private Task RefreshAsync(Guid mediaId, string externalId) =>
+        _handler.Handle(new RefreshMediaMetadatasCommand
+        {
+            MediaId = mediaId,
+            MetadataProviderExternalId = externalId,
+            MetadataProviderName = "musicbrainz",
+            Language = "en",
+            FallbackLanguage = "en"
+        }, CancellationToken.None);
 
     [Test]
     public async Task ApplyForPerson_ShouldCopyBirthdayOntoTheSoloArtist()

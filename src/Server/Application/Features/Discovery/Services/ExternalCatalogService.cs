@@ -114,6 +114,31 @@ public sealed class ExternalCatalogService(
             .ToList();
     }
 
+    /// <summary>Who a person is at the provider. Null when it does not know them or did not answer.</summary>
+    public async Task<ExternalPerson?> GetPersonAsync(string personExternalId, CancellationToken cancellationToken = default)
+    {
+        var language = await GetLanguageAsync(cancellationToken);
+        var cacheKey = $"external-person|{provider.ProviderName}|{personExternalId}|{language}";
+        if (cache.TryGetValue(cacheKey, out var cached) && cached is PersonEntry entry)
+            return entry.Person;
+
+        ExternalPerson? person = null;
+        var failed = false;
+        try
+        {
+            person = await provider.GetPersonAsync(personExternalId, language, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Person {ExternalId} could not be read at {Provider}", personExternalId, provider.ProviderName);
+            failed = true;
+        }
+
+        cache.SetWithSize(
+            cacheKey, new PersonEntry(person), failed ? _failureCacheDuration : await GetDetailsDurationAsync(cancellationToken));
+        return person;
+    }
+
     public Task<IReadOnlyList<ExternalTitle>> GetPersonTitlesAsync(
         string personExternalId, CancellationToken cancellationToken = default) =>
         GetListAsync(
@@ -341,4 +366,6 @@ public sealed class ExternalCatalogService(
 
     // A title the provider does not know is kept too, so it is not asked again at once.
     private sealed record DetailsEntry(ExternalTitleDetails? Details);
+
+    private sealed record PersonEntry(ExternalPerson? Person);
 }

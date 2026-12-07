@@ -46,6 +46,18 @@ public interface IDiscoveryService
     /// <summary>Null when the provider does not know the title or the account may not see it.</summary>
     Task<ExternalTitleDetailsDto?> GetExternalTitleAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// A person at the provider of the movies and the series, with the titles they are known
+    /// for. Null when the provider does not know them or the account may not see them.
+    /// </summary>
+    Task<ExternalPersonDto?> GetExternalPersonAsync(string externalId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The tracks of an album that can be heard before the server has it. Empty when there is
+    /// none. The addresses stop working after a few minutes: ask again before playing an old one.
+    /// </summary>
+    Task<ExternalAlbumPreviewsDto> GetAlbumPreviewsAsync(string externalId, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<WatchlistItemDto>> GetMyWatchlistAsync(CancellationToken cancellationToken = default);
 
     Task AddToWatchlistAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default);

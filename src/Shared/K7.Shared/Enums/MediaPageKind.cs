@@ -15,5 +15,8 @@ public enum MediaPageKind
     /// The page of a season. It has no hero of the same kind: its one setting is
     /// <see cref="SeasonPageLayout"/>, not a set of media page settings of its own.
     /// </summary>
-    Season
+    Season,
+
+    /// <summary>The page of a music artist, in the catalog or out of it.</summary>
+    Artist
 }

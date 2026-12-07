@@ -1,8 +1,8 @@
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
-using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.Services;
+using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
@@ -13,10 +13,11 @@ using K7.Shared.Dtos.Requests;
 using K7.Shared.Enums;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace K7.Clients.Shared.UI.Pages.Music;
 
-public partial class MusicArtistDetail : IDisposable
+public partial class MusicArtistDetail : IAsyncDisposable
 {
     [Parameter]
     public required string Id { get; set; }
@@ -45,9 +46,20 @@ public partial class MusicArtistDetail : IDisposable
     [Inject]
     private K7HubClient K7HubClient { get; set; } = default!;
 
+    [Inject]
+    private IJSRuntime JSRuntime { get; set; } = default!;
+
+    [Inject]
+    private ISpatialNavService SpatialNav { get; set; } = default!;
+
     private MusicArtistDto? _artist;
     private string? _portraitUrl;
-    private string? _portraitDominantColor;
+    private string? _backdropUrl;
+    private string? _backdropHighResUrl;
+    private string? _dominantColor;
+    private ElementReference _scrollRoot;
+    private bool _scrollInitialized;
+    private bool _initialFocusApplied;
     private List<MediaCardViewModel> _albums = [];
     private List<MediaCardViewModel> _similarArtists = [];
     private List<TrackViewModel> _topTracks = [];
@@ -60,9 +72,40 @@ public partial class MusicArtistDetail : IDisposable
     private int? _artistUserRating;
     private MediaMetadataRefreshWatcher? _metadataRefreshWatcher;
 
+    private bool HasBelowContent =>
+        _albums.Count > 0 || _similarArtists.Count > 0 || _members.Count > 0 || _topTracks.Count > 0;
+
     protected override void OnInitialized()
     {
         _metadataRefreshWatcher = new MediaMetadataRefreshWatcher(K7HubClient, InvokeAsync);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_loading || _artist is null)
+            return;
+
+        // What moves the view between the hero and what is under it when the focus does, as
+        // on the page of a movie.
+        if (HasBelowContent)
+        {
+            if (!_scrollInitialized)
+                _scrollInitialized = await TvDetailScrollJs.TryInitAsync(JSRuntime, _scrollRoot);
+            else
+                await TvDetailScrollJs.TrySyncAsync(JSRuntime, _scrollRoot);
+        }
+
+        if (!_initialFocusApplied)
+        {
+            _initialFocusApplied = true;
+            try
+            {
+                await SpatialNav.FocusFirstAsync("[data-tv-scroll-zone='actions'] [data-initial-focus], [data-tv-scroll-zone='actions'] .focusable");
+            }
+            catch (InvalidOperationException)
+            {
+            }
+        }
     }
 
     protected override async Task OnParametersSetAsync()
@@ -81,7 +124,12 @@ public partial class MusicArtistDetail : IDisposable
     private async Task LoadArtistAsync(bool isBackgroundRefresh = false, bool isPicturesRefresh = false)
     {
         if (!isBackgroundRefresh && !isPicturesRefresh)
+        {
+            // The page is drawn again from its skeleton: the element that scrolls is a new one.
+            _scrollInitialized = false;
+            _initialFocusApplied = false;
             _loading = true;
+        }
 
         if (!isBackgroundRefresh && !isPicturesRefresh)
         {
@@ -99,7 +147,7 @@ public partial class MusicArtistDetail : IDisposable
             _artist = artist;
             _artistUserRating = GetUserRating(artist.Ratings);
 
-            ApplyArtistPortrait(artist, isPicturesRefresh ? DateTimeOffset.UtcNow : artist.LastMetadataRefreshedAt);
+            ApplyArtistPictures(artist, isPicturesRefresh ? DateTimeOffset.UtcNow : artist.LastMetadataRefreshedAt, isPicturesRefresh);
 
             if (isPicturesRefresh)
             {
@@ -160,12 +208,15 @@ public partial class MusicArtistDetail : IDisposable
         StateHasChanged();
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         _metadataRefreshWatcher?.Dispose();
+
+        if (_scrollInitialized)
+            await TvDetailScrollJs.TryDisposeAsync(JSRuntime, _scrollRoot);
     }
 
-    private void ApplyArtistPortrait(MusicArtistDto artist, DateTimeOffset? cacheVersion)
+    private void ApplyArtistPictures(MusicArtistDto artist, DateTimeOffset? cacheVersion, bool isPicturesRefresh)
     {
         var portraitPicture = artist.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Poster)
             ?? artist.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Cover)
@@ -173,7 +224,16 @@ public partial class MusicArtistDetail : IDisposable
         var portraitUri = apiClient.GetAbsoluteUri(
             portraitPicture?.GetUri(MetadataPictureSize.Medium)?.OriginalString)?.AbsoluteUri;
         _portraitUrl = MediaPictureUrlHelper.WithCacheBuster(portraitUri, cacheVersion);
-        _portraitDominantColor = portraitPicture?.DominantColor;
+
+        // An artist the server has no wide picture of keeps its portrait behind the page.
+        var backdropPicture = artist.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Backdrop);
+        (_backdropUrl, _backdropHighResUrl) = backdropPicture is null
+            ? (_portraitUrl, null)
+            : MetadataPictureDisplayHelper.ResolveAdaptiveBackdropUrls(
+                backdropPicture,
+                apiClient,
+                isPicturesRefresh ? cacheVersion : null);
+        _dominantColor = backdropPicture?.DominantColor ?? portraitPicture?.DominantColor;
     }
 
     private async Task LoadSimilarArtistsAsync(Guid artistId)
@@ -420,6 +480,9 @@ public partial class MusicArtistDetail : IDisposable
             if (media is MusicArtistDto artist)
             {
                 _artist = artist;
+
+                // The pictures may be among what was edited.
+                ApplyArtistPictures(artist, DateTimeOffset.UtcNow, isPicturesRefresh: true);
             }
         }
     }

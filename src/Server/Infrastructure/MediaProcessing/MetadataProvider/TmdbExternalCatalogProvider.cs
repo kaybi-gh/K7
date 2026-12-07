@@ -23,12 +23,17 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
 {
     private const string PosterSize = "w342";
     private const string BackdropSize = "w1280";
+    private const string ProfileSize = "w185";
+    private const string PortraitSize = "h632";
     private const int PersonTitleLimit = 40;
+    private const int CastLimit = 20;
     private const string FallbackVideoLanguage = "en";
 
     // A title a handful of people rated can have a perfect average: it is left out of the
     // order by rating.
     private const int RatingSortMinVotes = 200;
+
+    private static readonly string[] _selfParts = ["Self", "Himself", "Herself", "Themselves"];
 
     public string ProviderName => "tmdb";
 
@@ -45,7 +50,7 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
             var show = await client.GetTvShowAsync(
                 tmdbId,
                 language: language,
-                extraMethods: TvShowMethods.ContentRatings | TvShowMethods.ExternalIds | TvShowMethods.Videos,
+                extraMethods: TvShowMethods.ContentRatings | TvShowMethods.ExternalIds | TvShowMethods.Videos | TvShowMethods.Credits,
                 cancellationToken: cancellationToken);
             if (show is null)
                 return null;
@@ -70,13 +75,16 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
                 NullIfEmpty(show.Tagline),
                 TmdbLibCompat.FormatTvdbId(show.ExternalIds?.TvdbId),
                 NullIfEmpty(show.ExternalIds?.ImdbId),
-                await ShowTrailersAsync(tmdbId, show.Videos?.Results, cancellationToken));
+                await ShowTrailersAsync(tmdbId, show.Videos?.Results, cancellationToken),
+                Credits: Credits(
+                    (show.CreatedBy ?? []).Select(creator => (creator.Id, creator.Name, ExternalCreditJobs.Creator, creator.ProfilePath)),
+                    (show.Credits?.Cast ?? []).OrderBy(role => role.Order).Select(role => (role.Id, role.Name, role.Character, role.ProfilePath))));
         }
 
         var movie = await client.GetMovieAsync(
             tmdbId,
             language,
-            extraMethods: MovieMethods.ReleaseDates | MovieMethods.ExternalIds | MovieMethods.Videos,
+            extraMethods: MovieMethods.ReleaseDates | MovieMethods.ExternalIds | MovieMethods.Videos | MovieMethods.Credits,
             cancellationToken: cancellationToken);
         if (movie is null)
             return null;
@@ -101,7 +109,62 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
             NullIfEmpty(movie.Tagline),
             TvdbId: null,
             NullIfEmpty(movie.ImdbId),
-            await MovieTrailersAsync(tmdbId, movie.Videos?.Results, cancellationToken));
+            await MovieTrailersAsync(tmdbId, movie.Videos?.Results, cancellationToken),
+            Credits: Credits(
+                (movie.Credits?.Crew ?? [])
+                    .Where(job => string.Equals(job.Job, "Director", StringComparison.OrdinalIgnoreCase))
+                    .Select(job => (job.Id, job.Name, ExternalCreditJobs.Director, job.ProfilePath)),
+                (movie.Credits?.Cast ?? []).OrderBy(role => role.Order).Select(role => (role.Id, role.Name, role.Character, role.ProfilePath))));
+    }
+
+    // Those behind the camera first, then the cast in the order of the credits. Someone who
+    // directs and plays is listed once, behind the camera.
+    private List<ExternalCredit> Credits(
+        IEnumerable<(int Id, string? Name, string Job, string? ProfilePath)> makers,
+        IEnumerable<(int Id, string? Name, string? Character, string? ProfilePath)> cast) =>
+        [
+            .. makers
+                .Select(maker => (maker.Id, maker.Name, Character: (string?)null, Job: (string?)maker.Job, maker.ProfilePath))
+                .Concat(cast.Take(CastLimit).Select(role => (role.Id, role.Name, role.Character, Job: (string?)null, role.ProfilePath)))
+                .Where(credit => !string.IsNullOrWhiteSpace(credit.Name))
+                .DistinctBy(credit => credit.Id)
+                .Select(credit => new ExternalCredit(
+                    credit.Id.ToString(CultureInfo.InvariantCulture),
+                    credit.Name!,
+                    NullIfEmpty(credit.Character),
+                    credit.Job,
+                    ImageUrl(ProfileSize, credit.ProfilePath)))
+        ];
+
+    public async Task<ExternalPerson?> GetPersonAsync(
+        string personExternalId, string language, CancellationToken cancellationToken = default)
+    {
+        if (!int.TryParse(personExternalId, NumberStyles.None, CultureInfo.InvariantCulture, out var personId))
+            return null;
+
+        await TmdbClientConfiguration.EnsureConfiguredAsync(client, cancellationToken);
+
+        var person = await client.GetPersonAsync(personId, language, cancellationToken: cancellationToken);
+        if (person is null || string.IsNullOrWhiteSpace(person.Name))
+            return null;
+
+        // Few biographies are written in every language: the English one stands in.
+        var biography = NullIfEmpty(person.Biography);
+        if (biography is null && !language.StartsWith(FallbackVideoLanguage, StringComparison.OrdinalIgnoreCase))
+        {
+            var fallback = await client.GetPersonAsync(personId, FallbackVideoLanguage, cancellationToken: cancellationToken);
+            biography = NullIfEmpty(fallback?.Biography);
+        }
+
+        return new ExternalPerson(
+            personExternalId,
+            person.Name,
+            ImageUrl(PortraitSize, person.ProfilePath),
+            biography,
+            person.Birthday is { } birthday ? DateOnly.FromDateTime(birthday) : null,
+            person.Deathday is { } deathday ? DateOnly.FromDateTime(deathday) : null,
+            NullIfEmpty(person.PlaceOfBirth),
+            person.Adult);
     }
 
     // Videos come in the language of the request. Many titles only have trailers in English:
@@ -218,6 +281,11 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
 
         foreach (var role in showCredits?.Cast ?? [])
         {
+            // Talk shows and ceremonies are watched a lot and would come before the work of
+            // the person: a show they only visit as themselves is not one of theirs.
+            if (IsAppearanceAsSelf(role.Character))
+                continue;
+
             titles.Add((new ExternalTitle(
                 MediaType.Serie,
                 role.Id.ToString(CultureInfo.InvariantCulture),
@@ -237,6 +305,21 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
             .DistinctBy(t => (t.MediaType, t.ExternalId))
             .Take(PersonTitleLimit)
             .ToList();
+    }
+
+    /// <summary>
+    /// True for a part the provider names after the person themselves ("Self", "Self - Guest",
+    /// "Himself", "Herself (archive footage)"), or does not name at all.
+    /// </summary>
+    internal static bool IsAppearanceAsSelf(string? character)
+    {
+        if (string.IsNullOrWhiteSpace(character))
+            return true;
+
+        var part = character.TrimStart();
+        return _selfParts.Any(self =>
+            part.StartsWith(self, StringComparison.OrdinalIgnoreCase)
+            && (part.Length == self.Length || !char.IsLetter(part[self.Length])));
     }
 
     public async Task<IReadOnlyList<ExternalTitle>> GetGenreTitlesAsync(

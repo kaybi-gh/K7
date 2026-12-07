@@ -42,6 +42,12 @@ public sealed record DiscoverySettingsDto
 
     /// <summary>How long a list read at the provider is kept, in hours. One of <see cref="DiscoveryCacheRules.Choices"/>.</summary>
     public int CatalogCacheHours { get; init; } = DiscoveryCacheRules.DefaultHours;
+
+    /// <summary>
+    /// Lets a short part of each track of an album be heard on its page. The parts are asked
+    /// from another service than the album, by the names of the artist and of the album.
+    /// </summary>
+    public bool MusicPreviewsEnabled { get; init; } = true;
 }
 
 public static class DiscoveryCacheRules
@@ -200,6 +206,9 @@ public sealed record ExternalTitleDetailsDto : ExternalTitleDto
 
     /// <summary>What an artist released, latest first, each with what the server knows about it.</summary>
     public IReadOnlyList<ExternalTitleDto> Releases { get; init; } = [];
+
+    /// <summary>Who made a movie or a series and who plays in it: those behind the camera first.</summary>
+    public IReadOnlyList<ExternalCreditDto> Credits { get; init; } = [];
     public MediaRequestDto? Request { get; init; }
 
     /// <summary>The account may send a request for this title now.</summary>
@@ -217,6 +226,66 @@ public sealed record ExternalTrackDto
     public required int Position { get; init; }
     public required string Title { get; init; }
     public int? DurationSeconds { get; init; }
+}
+
+/// <summary>Someone credited on a movie or a series the server may not have.</summary>
+public sealed record ExternalCreditDto
+{
+    public required string PersonExternalId { get; init; }
+    public required string Name { get; init; }
+
+    /// <summary>Who an actor plays. Null for someone behind the camera.</summary>
+    public string? Character { get; init; }
+
+    /// <summary>One of <see cref="ExternalCreditJobs"/> for someone behind the camera. Null for an actor.</summary>
+    public string? Job { get; init; }
+    public string? PictureUrl { get; init; }
+
+    /// <summary>The person in the catalog, when the server has them.</summary>
+    public Guid? CatalogPersonId { get; init; }
+}
+
+/// <summary>What someone behind the camera did, as <see cref="ExternalCreditDto.Job"/> gives it.</summary>
+public static class ExternalCreditJobs
+{
+    public const string Director = "director";
+    public const string Creator = "creator";
+}
+
+/// <summary>A person as the metadata provider describes them, with the titles they are known for.</summary>
+public sealed record ExternalPersonDto
+{
+    public required string ExternalId { get; init; }
+    public required string Name { get; init; }
+    public string? PictureUrl { get; init; }
+    public string? Biography { get; init; }
+    public DateOnly? Birthday { get; init; }
+    public DateOnly? Deathday { get; init; }
+    public string? BirthPlace { get; init; }
+
+    /// <summary>The person in the catalog, when the server has them.</summary>
+    public Guid? CatalogPersonId { get; init; }
+
+    /// <summary>Movies and series the person made or played in, most popular first, each with what the server knows about it.</summary>
+    public IReadOnlyList<ExternalTitleDto> Titles { get; init; } = [];
+}
+
+/// <summary>The tracks of an album that can be heard before the server has it.</summary>
+public sealed record ExternalAlbumPreviewsDto
+{
+    /// <summary>Name of the service the previews come from. Null when there is none.</summary>
+    public string? Source { get; init; }
+
+    public IReadOnlyList<ExternalTrackPreviewDto> Tracks { get; init; } = [];
+}
+
+public sealed record ExternalTrackPreviewDto
+{
+    /// <summary>The <see cref="ExternalTrackDto.Position"/> of the track.</summary>
+    public required int Position { get; init; }
+
+    /// <summary>Where the preview is played from. It stops working after a few minutes.</summary>
+    public required string Url { get; init; }
 }
 
 /// <summary>What an artist releases, as a request for a whole artist chooses it.</summary>

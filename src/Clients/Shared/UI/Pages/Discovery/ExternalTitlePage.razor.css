@@ -239,54 +239,19 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding-inline: var(--space-3);
-    max-width: 900px;
 }
 
-.external-title__section-title {
-    font-size: var(--text-xl);
-    font-weight: var(--font-semibold);
+/* The button that plays a part of the track. */
+.col-preview {
+    width: 48px;
 }
 
-.external-title__track-list {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.external-title__track {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-3);
-    padding: var(--space-2) 0;
-    border-bottom: 1px solid var(--color-border);
-}
-
-.external-title__track-position {
-    flex: 0 0 2ch;
-    text-align: end;
-    font-variant-numeric: tabular-nums;
-    opacity: 0.6;
-}
-
-.external-title__track-title {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.external-title__track-duration {
-    flex: 0 0 auto;
-    font-variant-numeric: tabular-nums;
-    opacity: 0.6;
+.external-title__track--playing,
+.col-preview ::deep .external-title__track-preview[aria-pressed="true"] {
+    color: var(--color-accent-text);
 }
 
 @media (min-width: 600px) {
-    .external-title__tracks {
-        padding-inline: var(--space-10);
-    }
-
     .media-hero.movie-hero {
         padding: var(--space-10);
         gap: var(--space-6);
@@ -397,5 +362,328 @@
 
     .external-title-missing {
         padding: var(--space-3);
+    }
+}
+
+/* An album: the header and the table of the page of an album of the catalog (see
+   MusicAlbumDetail.razor.css), which a scoped stylesheet has to repeat. */
+::deep .album-detail-wash {
+    height: 100%;
+}
+
+.album-detail-page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    container-type: inline-size;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    padding-bottom: max(var(--space-8), var(--k7-safe-bottom, 0px));
+}
+
+.album-chrome {
+    position: relative;
+    z-index: 20;
+    flex-shrink: 0;
+}
+
+.album-header {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-8);
+    row-gap: var(--space-4);
+    padding: calc(var(--space-3) + 40px) var(--space-10) var(--space-6);
+    flex-shrink: 0;
+}
+
+.album-header-cover {
+    grid-column: 1;
+    grid-row: 1;
+    width: 220px;
+    height: 220px;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+}
+
+.album-header-cover ::deep .album-detail-cover,
+.album-header-cover ::deep .k7-img-wrap,
+.album-header-cover .album-detail-cover-placeholder {
+    display: block;
+    width: 220px;
+    height: 220px;
+    border-radius: var(--radius-md);
+}
+
+.album-header-cover ::deep img {
+    width: 220px;
+    height: 220px;
+    object-fit: cover;
+}
+
+::deep .album-detail-cover {
+    box-shadow: var(--media-artwork-shadow, var(--shadow-lg));
+}
+
+.album-header-cover .album-detail-cover-placeholder {
+    background: var(--color-surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--text-5xl);
+    opacity: 0.6;
+}
+
+.album-header-info {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+}
+
+.album-type-label {
+    opacity: 0.7;
+    letter-spacing: 2px;
+    white-space: nowrap;
+}
+
+.album-detail-title {
+    font-size: var(--text-3xl);
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: var(--leading-tight);
+    min-width: 0;
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+
+.album-title-row {
+    display: flex;
+    align-items: flex-start;
+    width: 100%;
+}
+
+.album-artists {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+}
+
+.album-artist-link {
+    font-size: var(--text-base);
+    font-weight: 600;
+    opacity: 0.9;
+    color: var(--color-on-bg);
+    text-decoration: none;
+}
+
+a.album-artist-link:hover,
+a.album-artist-link:focus-visible {
+    text-decoration: underline;
+}
+
+.album-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: var(--text-sm);
+    opacity: 0.7;
+}
+
+.album-genres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-top: var(--space-2);
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.album-header-info .external-title__state {
+    margin-top: var(--space-3);
+}
+
+/* What there is to do about the album, one under the other next to its name. */
+.album-actions {
+    grid-column: 3;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    min-width: 0;
+    align-self: center;
+}
+
+.album-actions ::deep .k7-btn {
+    justify-content: center;
+    white-space: nowrap;
+}
+
+.album-tracklist {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+    min-height: 0;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: 0 var(--space-10) var(--space-4);
+}
+
+.external-album__request {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.album-tracklist ::deep .k7-table-wrap {
+    overflow-x: visible;
+}
+
+.col-track-number {
+    width: 50px;
+}
+
+.col-duration {
+    width: 100px;
+    text-align: right;
+}
+
+.track-number {
+    font-size: var(--text-sm);
+    opacity: 0.5;
+}
+
+.track-duration {
+    font-size: var(--text-sm);
+    opacity: 0.5;
+    text-align: right;
+}
+
+.album-overview {
+    padding: var(--space-4) 0 var(--space-8);
+    max-width: 800px;
+}
+
+.album-overview-text {
+    opacity: 0.7;
+    line-height: 1.6;
+}
+
+::deep .album-skeleton-cover {
+    display: block;
+    width: 220px;
+    height: 220px;
+    border-radius: var(--radius-md);
+}
+
+::deep .album-skeleton-overline {
+    display: block;
+    width: 72px;
+    height: 12px;
+    margin-bottom: var(--space-2);
+}
+
+::deep .album-skeleton-title {
+    display: block;
+    width: min(40vw, 320px);
+    height: 32px;
+    border-radius: var(--radius-md);
+}
+
+::deep .album-skeleton-artist {
+    display: block;
+    width: 160px;
+    height: 18px;
+    margin-top: var(--space-2);
+}
+
+.album-skeleton-track {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: 10px 0;
+}
+
+/* Not enough room for the buttons next to a long name: they go under it, in a line. */
+@media (max-width: 1099.98px) {
+    .album-actions {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .album-header {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        padding: var(--space-4) var(--space-4) var(--space-3);
+        gap: var(--space-3);
+    }
+
+    .album-header-cover {
+        align-self: center;
+        width: 120px;
+        height: 120px;
+    }
+
+    .album-header-cover ::deep .album-detail-cover,
+    .album-header-cover ::deep .k7-img-wrap,
+    .album-header-cover ::deep img,
+    .album-header-cover .album-detail-cover-placeholder {
+        width: 120px;
+        height: 120px;
+        min-width: 120px;
+        min-height: 120px;
+    }
+
+    .album-title-row,
+    .album-artists,
+    .album-meta,
+    .album-genres,
+    .album-header-info .external-title__state {
+        justify-content: center;
+    }
+
+    .album-detail-title {
+        width: 100%;
+        font-size: var(--text-2xl);
+        text-align: center;
+        line-height: 1.25;
+    }
+
+    .album-type-label {
+        display: none;
+    }
+
+    .album-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .album-tracklist {
+        padding: 0 var(--space-4) var(--space-4);
+    }
+
+    .album-tracklist ::deep thead {
+        display: none;
+    }
+
+    ::deep .album-skeleton-cover {
+        width: 120px;
+        height: 120px;
     }
 }

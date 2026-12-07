@@ -96,6 +96,13 @@ public class GetExternalTitleQueryHandler(
             && mediaRequest is not { IsFollowing: true }
             && quotaRemaining is not 0;
 
+        // A person the server has opens on its own page, with what the catalog holds of them.
+        var credits = details.Credits ?? [];
+        var catalogPersons = await context.FindCatalogPersonIdsAsync(
+            catalog.GetProviderName(request.MediaType),
+            credits.Select(credit => credit.PersonExternalId).Distinct().ToList(),
+            cancellationToken);
+
         return new ExternalTitleDetailsDto
         {
             MediaType = summary.MediaType,
@@ -126,6 +133,17 @@ public class GetExternalTitleQueryHandler(
                 })
                 .ToList() ?? [],
             Releases = releases.Select(release => ExternalTitleStateResolver.ToDto(release, states)).ToList(),
+            Credits = credits
+                .Select(credit => new ExternalCreditDto
+                {
+                    PersonExternalId = credit.PersonExternalId,
+                    Name = credit.Name,
+                    Character = credit.Character,
+                    Job = credit.Job,
+                    PictureUrl = credit.PictureUrl,
+                    CatalogPersonId = catalogPersons.TryGetValue(credit.PersonExternalId, out var personId) ? personId : null
+                })
+                .ToList(),
             Request = requestDto,
             CanRequest = canRequest,
             CanUnfollow = mediaRequest is { IsFollowing: true }

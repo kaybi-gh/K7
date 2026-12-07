@@ -305,6 +305,7 @@
                                        Title="@title.Title"
                                        ReleaseYear="title.ReleaseYear"
                                        PosterUrl="@title.PosterUrl"
+                                       CatalogMediaId="title.CatalogMediaId"
                                        InWatchlist="title.InWatchlist"
                                        WatchlistMenuEnabled="true"
                                        RequestStatus="title.RequestStatus" />
@@ -324,6 +325,22 @@
                                            PosterUrl="@title.PosterUrl"
                                            InWatchlist="title.InWatchlist"
                                            RequestStatus="title.RequestStatus" />
+                    </CarouselItem>
+                }
+            </Carousel>
+        </div>
+        <h3 class="ds-sub-heading">Cast and crew of a title</h3>
+        <p class="ds-description">The page of a movie or a series outside the catalog credits who made it with <code>PersonCard</code>. A person the server has opens on its page of the catalog, the others on <code>/discover/persons/{id}</code>.</p>
+        <div class="ds-preview ds-preview--block">
+            <Carousel Title="Cast and crew" ShowLoopBack="false">
+                @foreach (var credit in MockDiscoveryService.SampleCredits)
+                {
+                    <CarouselItem>
+                        <PersonCard Href="@ExternalTitleRoutes.PersonHref(credit.PersonExternalId, credit.CatalogPersonId)"
+                                    Title="@credit.Name"
+                                    Subtitle="@(credit.Job == ExternalCreditJobs.Director ? "Director" : credit.Character)"
+                                    ImageUrl="@credit.PictureUrl"
+                                    Alt="@credit.Name" />
                     </CarouselItem>
                 }
             </Carousel>
@@ -378,6 +395,7 @@
             <SkinPreview Kind="SkinPreviewKind.MediaPage" Settings="@(new AppearanceSettingsDto())" SampleTitle="Movie title" AriaLabel="Default media page" />
             <SkinPreview Kind="SkinPreviewKind.MediaPage" Settings="@(new AppearanceSettingsDto { MediaPageHeroSize = MediaHeroSize.Half, MediaPagePoster = true })" SampleTitle="Movie title" AriaLabel="Faded backdrop with the poster" />
             <SkinPreview Kind="SkinPreviewKind.MediaPage" PageKind="MediaPageKind.Person" Settings="@(new AppearanceSettingsDto())" SampleTitle="Person name" AriaLabel="Person page" />
+            <SkinPreview Kind="SkinPreviewKind.MediaPage" PageKind="MediaPageKind.Artist" Settings="@(new AppearanceSettingsDto { MediaPageHeroSize = MediaHeroSize.Half })" SampleTitle="Artist name" AriaLabel="Artist page" />
             <SkinPreview Kind="SkinPreviewKind.MediaPage" Device="DeviceType.Phone" Settings="@(new AppearanceSettingsDto { MediaPageLists = MediaListStyle.Grid })" SampleTitle="Movie title" AriaLabel="Media page on a phone" />
             <SkinPreview Kind="SkinPreviewKind.AudioPlayer" Settings="@(new AppearanceSettingsDto { AudioSeek = AudioSeekStyle.Ring, AudioLayout = AudioPlayerLayout.Centered })" SampleTitle="Track title" AriaLabel="Centered music player" />
             <SkinPreview Kind="SkinPreviewKind.VideoPlayer" Settings="@(new AppearanceSettingsDto { VideoControls = VideoControlsLayout.Stacked, VideoCenterControls = true })" SampleTitle="Movie title" AriaLabel="Stacked video controls" />

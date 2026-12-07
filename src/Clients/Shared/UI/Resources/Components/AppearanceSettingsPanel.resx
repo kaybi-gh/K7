@@ -50,6 +50,7 @@
   <data name="MediaPageKind_Season" xml:space="preserve"><value>Saisons</value></data>
   <data name="MediaPageKind_Episode" xml:space="preserve"><value>Épisodes</value></data>
   <data name="MediaPageKind_Person" xml:space="preserve"><value>Personnes</value></data>
+  <data name="MediaPageKind_Artist" xml:space="preserve"><value>Artistes</value></data>
   <data name="MediaPageKindHint_All" xml:space="preserve"><value>Réglages communs aux pages, hors saisons. Choisissez un type de page pour lui donner les siens : des séries qui montrent tout de suite leurs saisons, des films en pleine page.</value></data>
   <data name="MediaPageKindHint_Shared" xml:space="preserve"><value>Ce type de page reprend les réglages communs. Changez un réglage ci-dessous pour le différencier.</value></data>
   <data name="MediaPageKindHint_Own" xml:space="preserve"><value>Réglages propres à ce type de page. Les autres pages gardent les leurs.</value></data>
@@ -126,6 +127,7 @@
   <data name="Preview_Season" xml:space="preserve"><value>Saison 1</value></data>
   <data name="Preview_Episode" xml:space="preserve"><value>Titre de l'épisode</value></data>
   <data name="Preview_Person" xml:space="preserve"><value>Nom de la personne</value></data>
+  <data name="Preview_Artist" xml:space="preserve"><value>Nom de l'artiste</value></data>
   <data name="Preview_Track" xml:space="preserve"><value>Titre du morceau</value></data>
   <data name="AudioSeek_PlainRing" xml:space="preserve"><value>Anneau</value></data>
   <data name="VideoControlsHint" xml:space="preserve"><value>Sur deux lignes, la barre de progression passe sous les boutons.</value></data>

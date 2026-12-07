@@ -142,6 +142,11 @@ public class SkinPreviewTests
         var person = Draw(MediaPageKind.Person);
         person.FindAll(".sp-avatar").Should().ContainSingle();
         person.FindAll(".sp-poster").Should().BeEmpty();
+
+        // An artist opens on its albums, their covers square.
+        var artist = Draw(MediaPageKind.Artist);
+        artist.FindAll(".sp-row")[0].QuerySelectorAll(".sp-card--square").Should().NotBeEmpty();
+        artist.FindAll(".sp-poster").Should().ContainSingle();
     }
 
     [Test]

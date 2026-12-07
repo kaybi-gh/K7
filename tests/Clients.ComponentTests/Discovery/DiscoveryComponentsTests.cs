@@ -196,6 +196,38 @@ public class DiscoveryComponentsTests
     }
 
     [Test]
+    public void Card_ShouldSayTheServerHasTheTitle_WhenNothingWasRequested()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<ExternalTitleCard>(parameters => parameters
+            .Add(card => card.MediaType, MediaType.MusicAlbum)
+            .Add(card => card.ExternalId, "album-1")
+            .Add(card => card.Title, "Discovery")
+            .Add(card => card.CatalogMediaId, Guid.NewGuid())
+            .Add(card => card.InWatchlist, true));
+
+        cut.Find("[data-testid='external-title-card-on-server']").TextContent.Should().Contain("OnServer");
+        cut.FindAll(".external-title-card__badge").Should().ContainSingle();
+    }
+
+    [Test]
+    public void Card_ShouldKeepTheRequestStatus_WhenTheServerHasTheTitle()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<ExternalTitleCard>(parameters => parameters
+            .Add(card => card.MediaType, MediaType.MusicArtist)
+            .Add(card => card.ExternalId, "artist-1")
+            .Add(card => card.Title, "Daft Punk")
+            .Add(card => card.CatalogMediaId, Guid.NewGuid())
+            .Add(card => card.RequestStatus, MediaRequestStatus.Approved));
+
+        cut.Markup.Should().Contain("StatusApproved");
+        cut.FindAll("[data-testid='external-title-card-on-server']").Should().BeEmpty();
+    }
+
+    [Test]
     public void Card_ShouldShowNoBadge_WhenTheAccountDidNothingWithTheTitle()
     {
         using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());

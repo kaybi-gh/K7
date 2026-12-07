@@ -29,6 +29,7 @@ internal static class DiscoveryTestSetup
         ctx.Services.AddSingleton(Substitute.For<IK7DialogService>());
         ctx.Services.AddSingleton(Substitute.For<IAmbientThemeService>());
         ctx.Services.AddSingleton(Substitute.For<IUserPreferencesService>());
+        ctx.Services.AddSingleton(Substitute.For<IAudioPlayerService>());
         ctx.Services.AddSingleton(typeof(IStringLocalizer<>), typeof(EchoLocalizer<>));
 
         // The card, the carousel, the grid and the hero frame have their own tests: here they

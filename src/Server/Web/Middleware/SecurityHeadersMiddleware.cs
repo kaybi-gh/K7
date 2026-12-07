@@ -84,7 +84,8 @@ public sealed class SecurityHeadersMiddleware(
             "img-src 'self' data: blob: https://image.tmdb.org https://artworks.thetvdb.com https://coverartarchive.org https://archive.org https://*.archive.org https://commons.wikimedia.org https://upload.wikimedia.org https://assets.fanart.tv https://r2.theaudiodb.com https://www.theaudiodb.com",
             "font-src 'self' data:",
             $"connect-src {string.Join(' ', connectSources)}",
-            "media-src 'self' blob:",
+            // dzcdn.net serves the previews of the tracks of an album the server does not have.
+            "media-src 'self' blob: https://*.dzcdn.net",
             "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com",
             "frame-ancestors 'none'",
             "base-uri 'self'",

@@ -517,10 +517,33 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
                     picture.AddDomainEvent(new MetadataPictureCreatedEvent(picture));
                     artist.Pictures.Add(picture);
                 }
+
+                AddMusicArtistBackdrop(artist, mbDetails.BackdropUrl);
             }
         }
 
         await QueueEnrichMusicArtistWikidataIfNeededAsync(artist, language, cancellationToken);
+    }
+
+    // The wide picture behind the page of the artist. One that is there stays: an artist
+    // already known gets its first one the next time its metadata is read.
+    private static void AddMusicArtistBackdrop(MusicArtist artist, string? backdropUrl)
+    {
+        if (artist.IsPictureTypeLocked(MetadataPictureType.Backdrop)
+            || artist.Pictures.Any(p => p.Type == MetadataPictureType.Backdrop)
+            || !MetadataImageUrlHelper.TryCreateRemoteUri(backdropUrl, out var backdropUri))
+        {
+            return;
+        }
+
+        var picture = new MetadataPicture
+        {
+            Type = MetadataPictureType.Backdrop,
+            OriginalRemoteUri = backdropUri,
+            MediaId = artist.Id
+        };
+        picture.AddDomainEvent(new MetadataPictureCreatedEvent(picture));
+        artist.Pictures.Add(picture);
     }
 
     private async Task HandleSerieAsync(RefreshMediaMetadatasCommand request, Serie serie, CancellationToken cancellationToken)
@@ -1085,6 +1108,7 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
                 ApplyMusicArtistLocalizedNames(artist, mbDetails.Name, mbDetails.OriginalName, mbDetails.SortName);
 
                 mbImageUrl = mbDetails.ImageUrl;
+                AddMusicArtistBackdrop(artist, mbDetails.BackdropUrl);
 
                 await SyncArtistMembersAsync(artist, mbDetails.Members, language, cancellationToken);
                 await SoloArtistBirthDate.ApplyAsync(_context, artist, cancellationToken);

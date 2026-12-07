@@ -30,6 +30,22 @@ public sealed record ExternalTitle(
 /// <summary>One track of an album at the provider.</summary>
 public sealed record ExternalTrack(int Position, string Title, int? DurationSeconds);
 
+/// <summary>Someone who made or played in a movie or a series, as the provider credits them.</summary>
+/// <param name="Character">Who an actor plays. Null for someone behind the camera.</param>
+/// <param name="Job">One of <c>ExternalCreditJobs</c> for someone behind the camera. Null for an actor.</param>
+public sealed record ExternalCredit(string PersonExternalId, string Name, string? Character, string? Job, string? PictureUrl);
+
+/// <summary>A person as the provider describes them. The server may not have them.</summary>
+public sealed record ExternalPerson(
+    string ExternalId,
+    string Name,
+    string? PictureUrl,
+    string? Biography,
+    DateOnly? Birthday,
+    DateOnly? Deathday,
+    string? BirthPlace,
+    bool Adult = false);
+
 public sealed record ExternalTitleDetails(
     ExternalTitle Title,
     IReadOnlyList<string> Genres,
@@ -39,7 +55,8 @@ public sealed record ExternalTitleDetails(
     string? TvdbId,
     string? ImdbId,
     IReadOnlyList<TrailerInfo>? Trailers = null,
-    IReadOnlyList<ExternalTrack>? Tracks = null);
+    IReadOnlyList<ExternalTrack>? Tracks = null,
+    IReadOnlyList<ExternalCredit>? Credits = null);
 
 /// <summary>One page of a list the provider serves in pages.</summary>
 public sealed record ExternalTitlePage(IReadOnlyList<ExternalTitle> Titles, bool HasMore)
@@ -79,6 +96,9 @@ public interface IExternalCatalogProvider
     Task<IReadOnlyList<ExternalTitle>> GetTrendingAsync(string language, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ExternalTitle>> SearchAsync(string query, string language, CancellationToken cancellationToken = default);
+
+    /// <summary>Who a person is: name, picture, biography. Null when the provider does not know them.</summary>
+    Task<ExternalPerson?> GetPersonAsync(string personExternalId, string language, CancellationToken cancellationToken = default);
 
     /// <summary>Movies and series a person directed, created or played in, most popular first.</summary>
     Task<IReadOnlyList<ExternalTitle>> GetPersonTitlesAsync(string personExternalId, string language, CancellationToken cancellationToken = default);

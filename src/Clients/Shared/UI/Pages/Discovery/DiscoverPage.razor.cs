@@ -21,12 +21,14 @@ public partial class DiscoverPage : IDisposable
     private IReadOnlyList<DiscoveryRowDto> _visibleRows = [];
     private IReadOnlyList<ExternalTitleDto> _searchResults = [];
     private IReadOnlyList<ExternalTitleDto> _visibleResults = [];
+    private IReadOnlyList<ResultSection> _resultSections = [];
     private MediaType? _mediaFilter;
     private string? _query;
     private bool _isLoading = true;
     private bool _enabled;
     private bool _watchlistEnabled;
     private bool _searchLoading;
+    private bool _searchPending;
     private bool _musicRowsLoading;
     private int _searchVersion;
 
@@ -115,11 +117,13 @@ public partial class DiscoverPage : IDisposable
         {
             _searchResults = [];
             _searchLoading = false;
+            _searchPending = false;
             ApplyMediaFilter();
             return;
         }
 
         _searchLoading = true;
+        _searchPending = false;
         StateHasChanged();
 
         // Movies and series come from one source, music from another: each is asked only when
@@ -143,6 +147,7 @@ public partial class DiscoverPage : IDisposable
             {
                 _searchResults = await videos;
                 _searchLoading = false;
+                _searchPending = true;
                 ApplyMediaFilter();
                 StateHasChanged();
             }
@@ -155,6 +160,7 @@ public partial class DiscoverPage : IDisposable
 
             _searchResults = results;
             _searchLoading = false;
+            _searchPending = false;
             ApplyMediaFilter();
         }
         catch (OperationCanceledException)
@@ -192,15 +198,30 @@ public partial class DiscoverPage : IDisposable
         {
             _visibleRows = rows;
             _visibleResults = _searchResults;
-            return;
+        }
+        else
+        {
+            _visibleRows = rows
+                .Select(row => row with { Items = row.Items.Where(IsShown).ToList() })
+                .Where(row => row.Items.Count >= MinFilteredRowSize)
+                .ToList();
+            _visibleResults = _searchResults.Where(IsShown).ToList();
         }
 
-        _visibleRows = rows
-            .Select(row => row with { Items = row.Items.Where(IsShown).ToList() })
-            .Where(row => row.Items.Count >= MinFilteredRowSize)
-            .ToList();
-        _visibleResults = _searchResults.Where(IsShown).ToList();
+        _resultSections = ToSections(_visibleResults);
     }
+
+    // What was found, one kind after the other, each in the order its source gave.
+    private IReadOnlyList<ResultSection> ToSections(IReadOnlyList<ExternalTitleDto> results) =>
+        new[]
+            {
+                new ResultSection("movies", L["TabMovies"], results.Where(t => t.MediaType == MediaType.Movie).ToList()),
+                new ResultSection("series", L["TabSeries"], results.Where(t => t.MediaType == MediaType.Serie).ToList()),
+                new ResultSection("artists", L["SectionArtists"], results.Where(t => t.MediaType == MediaType.MusicArtist).ToList()),
+                new ResultSection("albums", L["SectionAlbums"], results.Where(t => t.MediaType == MediaType.MusicAlbum).ToList())
+            }
+            .Where(section => section.Items.Count > 0)
+            .ToList();
 
     private bool IsShown(ExternalTitleDto title) =>
         MusicOnly ? ExternalTitleRoutes.IsMusic(title.MediaType) : title.MediaType == _mediaFilter;
@@ -244,6 +265,8 @@ public partial class DiscoverPage : IDisposable
         DiscoveryRowKinds.MusicTrendingArtists => L["RowMusicTrendingArtists"],
         _ => L["RowTrending"]
     };
+
+    private sealed record ResultSection(string Key, string Title, IReadOnlyList<ExternalTitleDto> Items);
 
     private static string Key(ExternalTitleDto title) => $"{ExternalTitleRoutes.ToKind(title.MediaType)}-{title.ExternalId}";
 }

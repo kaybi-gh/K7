@@ -14,6 +14,9 @@ public class MediaPageRoutesTests
     [TestCase("persons/42", MediaPageKind.Person)]
     [TestCase("discover/movies/603", MediaPageKind.Movie)]
     [TestCase("discover/Series/95396", MediaPageKind.Series)]
+    [TestCase("music/artists/42", MediaPageKind.Artist)]
+    [TestCase("Music/Artists/42/", MediaPageKind.Artist)]
+    [TestCase("discover/artists/056e4f3e", MediaPageKind.Artist)]
     public void KindOf_ShouldTellTheKindOfAMediaPage(string path, MediaPageKind expected)
     {
         MediaPageRoutes.KindOf(path).Should().Be(expected);
@@ -25,6 +28,9 @@ public class MediaPageRoutesTests
     [TestCase("settings/interface/media-pages")]
     [TestCase("movies/42/extra")]
     [TestCase("discover")]
+    [TestCase("music/artists")]
+    [TestCase("music/albums/42")]
+    [TestCase("discover/albums/42")]
     [TestCase("discover/album/1")]
     [TestCase("discover/movie/603")]
     [TestCase("discover/movies/603/extra")]

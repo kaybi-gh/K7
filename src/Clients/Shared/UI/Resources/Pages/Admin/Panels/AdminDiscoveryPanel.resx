@@ -26,6 +26,8 @@
   <data name="SaveSuccess" xml:space="preserve"><value>Réglages enregistrés</value></data>
   <data name="FeaturesDescription" xml:space="preserve"><value>Mes envies, page Découverte, demandes et approbation.</value></data>
   <data name="QuotasDescription" xml:space="preserve"><value>Nombre de demandes par utilisateur et par période.</value></data>
+  <data name="MusicPreviewsEnabled" xml:space="preserve"><value>Extraits audio</value></data>
+  <data name="MusicPreviewsEnabledHint" xml:space="preserve"><value>La page d'un album propose d'écouter 30 secondes de chaque piste. Les extraits sont demandés à Deezer avec le nom de l'artiste et de l'album.</value></data>
   <data name="CatalogCache" xml:space="preserve"><value>Durée du cache</value></data>
   <data name="CatalogCacheHint" xml:space="preserve"><value>Durée pendant laquelle les listes lues chez le fournisseur (suggestions, Parcourir) sont gardées. Plus courte : plus à jour, mais plus d'appels.</value></data>
   <data name="CatalogCacheHour" xml:space="preserve"><value>1 heure</value></data>

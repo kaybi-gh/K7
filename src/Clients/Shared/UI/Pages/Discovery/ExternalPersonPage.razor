@@ -1,0 +1,191 @@
+@page "/discover/persons/{ExternalId}"
+@using K7.Clients.Shared.UI.Components.Discovery
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<ExternalPersonPage> L
+@inject IStringLocalizer<SharedResource> S
+
+<PageTitle>@(_person?.Name ?? L["PageTitle"])</PageTitle>
+
+@* The page of a person the server may not have, laid out like the page of a person of the
+   catalog: portrait, who they are, then the titles they made or played in, each saying what
+   the server knows about it. *@
+@if (_isLoading)
+{
+    <div class="person-page" aria-busy="true">
+        <div class="person-page-scroll media-page-scroll">
+            <div class="person-main media-hero-main">
+                <div class="person-hero media-hero">
+                    <div class="media-hero-backdrop-zone">
+                        <div class="person-portrait">
+                            <K7Skeleton Class="person-skeleton-portrait" />
+                        </div>
+                    </div>
+                    <div class="media-hero-body">
+                        <div class="person-info">
+                            <div class="person-name-row">
+                                <K7Skeleton Class="person-skeleton-name" />
+                            </div>
+                            <div class="person-skeleton-bio">
+                                <K7Skeleton Shape="text" Class="person-skeleton-line" />
+                                <K7Skeleton Shape="text" Class="person-skeleton-line person-skeleton-line--mid" />
+                                <K7Skeleton Shape="text" Class="person-skeleton-line person-skeleton-line--short" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else if (_person is null)
+{
+    <div class="external-person-missing page-scrollable">
+        <K7BackButton />
+        <K7EmptyState Icon="@Phosphor.UserCircle" Title="@L["NotFoundTitle"]" Subtitle="@L["NotFoundSubtitle"]" />
+    </div>
+}
+else
+{
+    <div class="person-page">
+        <MediaPageBackdrop ImageUrl="@BackdropUrl"
+                           ScrollTarget="@_scrollRoot"
+                           Class="media-page-backdrop--soft-still"
+                           SoftStillBlurEnabled="true" />
+
+        <div @ref="_scrollRoot"
+             class="person-page-scroll media-page-scroll"
+             data-tv-scroll="@(HasBelowContent ? string.Empty : null)">
+            <div class="person-main media-hero-main" data-tv-scroll-zone="main">
+                @if (HasHeroActions)
+                {
+                    <K7BackButton />
+                }
+                else
+                {
+                    <div class="person-hero-actions" data-tv-scroll-zone="actions" data-initial-focus>
+                        <K7BackButton />
+                    </div>
+                }
+                <div class="person-hero media-hero">
+                    <div class="media-hero-backdrop-zone">
+                        <div class="person-portrait">
+                            <K7Image Src="@(_person.PictureUrl ?? PersonPlaceholderSrc)"
+                                     Alt="@_person.Name"
+                                     Fluid="true"
+                                     ObjectFit="cover">
+                                <FallbackContent>
+                                    <K7Image Src="@PersonPlaceholderSrc"
+                                             Alt="@_person.Name"
+                                             Fluid="true"
+                                             ObjectFit="cover"
+                                             ShowLoadingState="false" />
+                                </FallbackContent>
+                            </K7Image>
+                        </div>
+                    </div>
+                    <div class="media-hero-body">
+                        <div class="person-info">
+                            <div class="person-name-row">
+                                <h3 class="person-name">@_person.Name</h3>
+                            </div>
+
+                            <div class="person-meta">
+                                @if (_person.Birthday is { } birthday)
+                                {
+                                    <div class="person-meta-item">
+                                        <K7Icon Name="cake" IconSize="@K7IconSize.Sm" Class="person-meta-icon" />
+                                        <span>@birthday.ToString("d MMMM yyyy")</span>
+                                        @if (_person.Deathday is null)
+                                        {
+                                            <span class="person-meta-secondary">(@Age(birthday) @L["YearsOld"])</span>
+                                        }
+                                    </div>
+                                }
+                                @if (_person.Deathday is { } deathday)
+                                {
+                                    <div class="person-meta-item">
+                                        <span class="person-meta-secondary">&#x2020;</span>
+                                        <span>@deathday.ToString("d MMMM yyyy")</span>
+                                    </div>
+                                }
+                                @if (!string.IsNullOrEmpty(_person.BirthPlace))
+                                {
+                                    <div class="person-meta-item">
+                                        <K7Icon Name="map-pin" IconSize="@K7IconSize.Sm" Class="person-meta-icon" />
+                                        <span>@_person.BirthPlace</span>
+                                    </div>
+                                }
+                                @if (_person.CatalogPersonId is null)
+                                {
+                                    <div class="person-meta-item" data-testid="external-person-not-on-server">
+                                        <K7Icon Icon="@Phosphor.CloudSlash" IconSize="@K7IconSize.Sm" Class="person-meta-icon" />
+                                        <span>@L["NotOnServer"]</span>
+                                    </div>
+                                }
+                            </div>
+
+                            @if (HasHeroActions)
+                            {
+                                <div class="external-person__actions" data-tv-scroll-zone="actions">
+                                    @if (!string.IsNullOrEmpty(_person.Biography))
+                                    {
+                                        <div class="person-bio overview-clickable focusable"
+                                             data-initial-focus
+                                             tabindex="0"
+                                             role="button"
+                                             @onclick="OpenBioDialogAsync">
+                                            <p class="person-bio-text">@_person.Biography</p>
+                                        </div>
+                                    }
+                                    @if (_person.CatalogPersonId is { } catalogPersonId)
+                                    {
+                                        @* The server has this person: its own page lists what the catalog holds of them. *@
+                                        <span data-initial-focus="@(string.IsNullOrEmpty(_person.Biography) ? string.Empty : null)">
+                                            <K7Button Variant="outlined"
+                                                      StartIcon="@Phosphor.UserCircle"
+                                                      Href="@ExternalTitleRoutes.PersonHref(_person.ExternalId, catalogPersonId)"
+                                                      data-testid="external-person-open-in-catalog">
+                                                @L["OpenInCatalog"]
+                                            </K7Button>
+                                        </span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                @if (HasBelowContent)
+                {
+                    <div class="media-hero-scroll-hint" aria-hidden="true">
+                        <K7Icon Icon="@Phosphor.CaretDown" />
+                    </div>
+                }
+            </div>
+
+            @if (HasBelowContent)
+            {
+                <MediaPageContent Class="person-page-content">
+                    <div class="person-content" data-tv-scroll-zone="below" data-testid="external-person-titles">
+                        <Carousel Title="@L["Titles"]" ShowLoopBack="false">
+                            @foreach (var title in _person.Titles)
+                            {
+                                <CarouselItem @key="@($"{ExternalTitleRoutes.ToKind(title.MediaType)}-{title.ExternalId}")">
+                                    <ExternalTitleCard MediaType="title.MediaType"
+                                                       ExternalId="@title.ExternalId"
+                                                       Title="@title.Title"
+                                                       ReleaseYear="title.ReleaseYear"
+                                                       PosterUrl="@title.PosterUrl"
+                                                       CatalogMediaId="title.CatalogMediaId"
+                                                       InWatchlist="title.InWatchlist"
+                                                       WatchlistMenuEnabled="_watchlistEnabled"
+                                                       RequestStatus="title.RequestStatus" />
+                                </CarouselItem>
+                            }
+                        </Carousel>
+                    </div>
+                </MediaPageContent>
+            }
+        </div>
+    </div>
+}

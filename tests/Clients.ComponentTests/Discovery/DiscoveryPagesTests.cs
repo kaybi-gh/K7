@@ -363,6 +363,51 @@ public class DiscoveryPagesTests
     }
 
     [Test]
+    public void TitlePage_ShouldCreditThoseWhoMadeTheTitle_EachLeadingToTheirPage()
+    {
+        var catalogPersonId = Guid.NewGuid();
+        SetTitle(Details() with
+        {
+            Credits =
+            [
+                new ExternalCreditDto { PersonExternalId = "9339", Name = "Lana Wachowski", Job = ExternalCreditJobs.Director },
+                new ExternalCreditDto { PersonExternalId = "6384", Name = "Keanu Reeves", Character = "Neo", CatalogPersonId = catalogPersonId },
+                new ExternalCreditDto { PersonExternalId = "2975", Name = "Laurence Fishburne", Character = "Morpheus" }
+            ]
+        });
+        using var ctx = CreateContext();
+
+        var cut = RenderTitlePage(ctx);
+
+        cut.WaitForAssertion(() => cut.FindAll("[data-testid='external-title-credits'] .personrole-item").Should().HaveCount(3));
+        var cards = cut.FindAll("[data-testid='external-title-credits'] .personrole-item");
+        cards.Select(card => card.QuerySelector(".person-title")!.TextContent)
+            .Should().Equal("Lana Wachowski", "Keanu Reeves", "Laurence Fishburne");
+        cards.Select(card => card.QuerySelector(".person-subtitle")!.TextContent)
+            .Should().Equal("JobDirector", "Neo", "Morpheus");
+
+        // The server has the second one: their card opens the page of the catalog.
+        cards.Select(card => card.GetAttribute("href"))
+            .Should().Equal("/discover/persons/9339", $"/persons/{catalogPersonId}", "/discover/persons/2975");
+
+        // The credits are under the hero: the page scrolls to them like the page of a movie.
+        cut.Find(".media-page-scroll").HasAttribute("data-tv-scroll").Should().BeTrue();
+        cut.Find("[data-tv-scroll-zone='below'] [data-testid='external-title-credits']").Should().NotBeNull();
+    }
+
+    [Test]
+    public void TitlePage_ShouldShowNoCredits_WhenTheProviderGivesNone()
+    {
+        SetTitle(Details());
+        using var ctx = CreateContext();
+
+        var cut = RenderTitlePage(ctx);
+
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("The Matrix"));
+        cut.FindAll("[data-testid='external-title-credits']").Should().BeEmpty();
+    }
+
+    [Test]
     public void Discover_ShouldOfferTheWatchlistInTheMenuOfACard()
     {
         _service.GetDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)

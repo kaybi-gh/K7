@@ -45,6 +45,10 @@ public static class DependencyInjection
         // The copy of MusicBrainz that Lidarr asks. It answers at once or not at all: a short
         // wait, then MusicBrainz is asked.
         services.AddHttpClient<LidarrMetadataMirror>(client => client.Timeout = TimeSpan.FromSeconds(8));
+
+        // Thirty seconds of each track of an album, an extra the page does without when
+        // Deezer is slow.
+        services.AddHttpClient<IMusicPreviewProvider, DeezerPreviewProvider>(client => client.Timeout = TimeSpan.FromSeconds(8));
         services.AddHttpClient<TvdbAuthenticationService>();
         services.AddScoped<TMDbMetadataProvider>();
         services.AddScoped<IMetadataProvider<ExternalMovieMetadata>>(sp => sp.GetRequiredService<TMDbMetadataProvider>());

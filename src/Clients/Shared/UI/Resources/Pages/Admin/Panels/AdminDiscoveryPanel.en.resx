@@ -26,6 +26,8 @@
   <data name="SaveSuccess" xml:space="preserve"><value>Settings saved</value></data>
   <data name="FeaturesDescription" xml:space="preserve"><value>Watchlist, Discover page, requests and approval.</value></data>
   <data name="QuotasDescription" xml:space="preserve"><value>Number of requests per user and per period.</value></data>
+  <data name="MusicPreviewsEnabled" xml:space="preserve"><value>Audio previews</value></data>
+  <data name="MusicPreviewsEnabledHint" xml:space="preserve"><value>The page of an album offers 30 seconds of each track. The previews are asked from Deezer with the names of the artist and of the album.</value></data>
   <data name="CatalogCache" xml:space="preserve"><value>Cache duration</value></data>
   <data name="CatalogCacheHint" xml:space="preserve"><value>How long the lists read at the provider (suggestions, Browse) are kept. Shorter: fresher, but more calls.</value></data>
   <data name="CatalogCacheHour" xml:space="preserve"><value>1 hour</value></data>

@@ -10771,6 +10771,52 @@
         }
       }
     },
+    "/api/discovery/albums/{externalId}/previews": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "GetExternalAlbumPreviewsEndpoint",
+        "parameters": [
+          {
+            "name": "externalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/discovery/persons/{externalId}": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "GetExternalPersonEndpoint",
+        "parameters": [
+          {
+            "name": "externalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/discovery/search": {
       "get": {
         "tags": [
@@ -16928,6 +16974,9 @@
               "string"
             ],
             "format": "int32"
+          },
+          "musicPreviewsEnabled": {
+            "type": "boolean"
           }
         }
       },

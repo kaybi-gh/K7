@@ -1,8 +1,8 @@
 @namespace K7.Clients.Shared.UI.Components.Discovery
 @inject IStringLocalizer<ExternalTitleCard> L
 
-@* A title the server may not have. The card opens its page; the badge tells what the account
-   already did with it; a right click or a long press keeps it in the watchlist without
+@* A title the server may not have. The card opens its page; the badge tells that the server
+   has it, or what the account already did with it; a right click or a long press keeps it in the watchlist without
    opening the page. *@
 <div class="external-title-card">
     <MediaCard Model="_model"
@@ -19,6 +19,15 @@
     {
         <div class="external-title-card__badge">
             <MediaRequestStatusChip Status="status" />
+        </div>
+    }
+    else if (CatalogMediaId is not null)
+    {
+        @* Nobody asked for it and the server has it: the card says so, or it looks like any
+           title to ask for. A request keeps its own state, which for an artist is not the
+           one of the server having it. *@
+        <div class="external-title-card__badge" data-testid="external-title-card-on-server">
+            <K7Chip Size="sm" Variant="filled" Color="success" Icon="check-circle">@L["OnServer"]</K7Chip>
         </div>
     }
     else if (_inWatchlist && !WatchlistBadgeHidden)

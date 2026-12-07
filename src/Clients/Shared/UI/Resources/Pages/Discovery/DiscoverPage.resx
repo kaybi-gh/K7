@@ -49,4 +49,6 @@
   <data name="RowMusicNewReleases" xml:space="preserve"><value>Sorties récentes</value></data>
   <data name="RowMusicTrendingAlbums" xml:space="preserve"><value>Albums du moment</value></data>
   <data name="RowMusicTrendingArtists" xml:space="preserve"><value>Artistes du moment</value></data>
+  <data name="SectionArtists" xml:space="preserve"><value>Artistes</value></data>
+  <data name="SectionAlbums" xml:space="preserve"><value>Albums</value></data>
 </root>

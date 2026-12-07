@@ -6,6 +6,7 @@ using K7.Clients.Shared.UI.Pages.MySpace;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace K7.Clients.ComponentTests.Discovery;
 
@@ -152,10 +153,45 @@ public class MusicDiscoveryPagesTests
         var searching = SearchAsync(cut, "matrix");
 
         cut.WaitForAssertion(() => Cards(cut).Should().Equal("The Matrix"));
+        cut.FindAll("[data-testid='discover-results-pending']").Should().HaveCount(1, "the music is still being searched");
 
         music.SetResult([Artist()]);
         await searching;
         cut.WaitForAssertion(() => Cards(cut).Should().Equal("The Matrix", "Daft Punk"));
+        cut.FindAll("[data-testid='discover-results-pending']").Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Discover_ShouldShowWhatWasFoundKindByKind_EachUnderItsName()
+    {
+        _service.SearchExternalTitlesAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<ExternalTitleDto>)
+        [
+            DiscoveryTestSetup.Title("603", "The Matrix"),
+            DiscoveryTestSetup.Title("1399", "Matrix the series") with { MediaType = MediaType.Serie },
+            DiscoveryTestSetup.Title("604", "The Matrix Reloaded")
+        ]);
+        using var ctx = CreateContext();
+        var cut = ctx.Render<DiscoverPage>();
+        cut.WaitForAssertion(() => cut.FindAll(".discover-page__actions").Should().HaveCount(1));
+
+        await SearchAsync(cut, "matrix");
+
+        cut.WaitForAssertion(() => cut.FindAll(".discover-page__results").Select(s => s.GetAttribute("data-testid")).Should().Equal(
+            "discover-results-movies", "discover-results-series", "discover-results-artists", "discover-results-albums"));
+        string[] In(string section) =>
+            [.. cut.Find($"[data-testid='discover-results-{section}']").QuerySelectorAll("a.stub-card").Select(card => card.TextContent)];
+        In("movies").Should().Equal("The Matrix", "The Matrix Reloaded");
+        In("series").Should().Equal("Matrix the series");
+        In("artists").Should().Equal("Daft Punk");
+        In("albums").Should().Equal("Discovery");
+        cut.FindAll(".discover-page__grid").Should().BeEmpty("with every kind shown, each one is a row to scroll");
+
+        // A kind chosen alone shows in full, with how many titles were found.
+        Choose(cut, "TabMusic");
+        cut.WaitForAssertion(() => cut.FindAll(".discover-page__results").Select(s => s.GetAttribute("data-testid")).Should().Equal(
+            "discover-results-artists", "discover-results-albums"));
+        cut.FindAll(".discover-page__grid").Should().HaveCount(2);
+        cut.Find("[data-testid='discover-results-albums'] .discover-page__results-count").TextContent.Should().Be("1");
     }
 
     [Test]
@@ -365,10 +401,193 @@ public class MusicDiscoveryPagesTests
         cut.FindAll(".external-title__track-title").Select(t => t.TextContent).Should().Equal("Musique", "Da Funk");
         cut.FindAll(".external-title__track-duration").Select(t => t.TextContent).Should().Equal("6:52");
 
+        // The page of an album of the catalog, not a hero: its header, then its tracks in a table.
+        cut.FindAll(".media-hero").Should().BeEmpty();
+        cut.Find(".album-header .album-detail-title").TextContent.Trim().Should().Be("Musique Vol. 1");
+        cut.Find(".album-tracklist table").Should().NotBeNull();
+        cut.FindAll("[data-testid=external-album-meta] span:not([aria-hidden])").Select(fact => fact.TextContent)
+            .Should().Equal("TrackCount", "6 min");
+
         cut.Find("[data-testid=external-title-request]").Click();
 
         cut.WaitForAssertion(() => _snackbar.Received(1).Add("RequestSentPending", K7Severity.Success, Arg.Any<string?>()));
         cut.FindAll("[data-testid=artist-options]").Should().BeEmpty();
+    }
+
+    [Test]
+    public void ArtistPage_ShouldScrollLikeAMediaPage_AndPointAtWhatIsUnderTheHero()
+    {
+        _service.GetExternalTitleAsync(MediaType.MusicArtist, ArtistId, Arg.Any<CancellationToken>()).Returns(ArtistDetails());
+        using var ctx = CreateContext();
+
+        var cut = RenderPage(ctx, "artists", ArtistId);
+
+        cut.WaitForAssertion(() => cut.Find(".media-page-scroll").HasAttribute("data-tv-scroll").Should().BeTrue());
+        cut.Find("[data-tv-scroll-zone=main] .media-hero-scroll-hint").Should().NotBeNull();
+        cut.Find("[data-tv-scroll-zone=actions] [data-testid=external-title-request]").Should().NotBeNull();
+        cut.Find("[data-tv-scroll-zone=below] [data-testid=artist-releases-album]").Should().NotBeNull();
+        ctx.JSInterop.Invocations["K7.TvDetailScroll.init"].Should().NotBeEmpty();
+        ctx.Services.GetRequiredService<ISpatialNavService>().Received(1).FocusFirstAsync("[data-tv-scroll-zone='actions'] .focusable");
+    }
+
+    [Test]
+    public void TitlePage_ShouldHaveNoScrollZoneBelow_WhenNothingIsUnderTheHero()
+    {
+        _service.GetExternalTitleAsync(MediaType.MusicArtist, ArtistId, Arg.Any<CancellationToken>())
+            .Returns(ArtistDetails() with { Releases = [] });
+        using var ctx = CreateContext();
+
+        var cut = RenderPage(ctx, "artists", ArtistId);
+
+        cut.WaitForAssertion(() => cut.FindAll("[data-tv-scroll-zone=main]").Should().ContainSingle());
+        cut.Find(".media-page-scroll").HasAttribute("data-tv-scroll").Should().BeFalse();
+        cut.FindAll(".media-hero-scroll-hint").Should().BeEmpty();
+        cut.FindAll("[data-tv-scroll-zone=below]").Should().BeEmpty();
+    }
+
+    private const string PreviewModule = "./_content/K7.Clients.Shared.UI/js/trackPreview.js";
+
+    private void SetAlbumWithPreviews(params int[] positions)
+    {
+        _service.GetExternalTitleAsync(MediaType.MusicAlbum, AlbumId, Arg.Any<CancellationToken>()).Returns(new ExternalTitleDetailsDto
+        {
+            MediaType = MediaType.MusicAlbum,
+            ExternalId = AlbumId,
+            Title = "Discovery",
+            Subtitle = "Daft Punk",
+            Tracks =
+            [
+                new ExternalTrackDto { Position = 1, Title = "One More Time" },
+                new ExternalTrackDto { Position = 2, Title = "Aerodynamic" },
+                new ExternalTrackDto { Position = 3, Title = "Digital Love" }
+            ]
+        });
+        _service.GetAlbumPreviewsAsync(AlbumId, Arg.Any<CancellationToken>()).Returns(new ExternalAlbumPreviewsDto
+        {
+            Source = "Deezer",
+            Tracks = [.. positions.Select(position => new ExternalTrackPreviewDto { Position = position, Url = $"https://preview/{position}.mp3" })]
+        });
+    }
+
+    private static BunitJSModuleInterop SetPreviewModule(BunitContext ctx, bool starts = true)
+    {
+        var module = ctx.JSInterop.SetupModule(PreviewModule);
+        module.Mode = JSRuntimeMode.Loose;
+        module.Setup<bool>("play", _ => true).SetResult(starts);
+        return module;
+    }
+
+    [Test]
+    public void AlbumPage_ShouldLetTheTracksThatHaveAPreviewBeHeard_OneAtATime()
+    {
+        SetAlbumWithPreviews(1, 3);
+        using var ctx = CreateContext();
+        var module = SetPreviewModule(ctx);
+        var player = ctx.Services.GetRequiredService<IAudioPlayerService>();
+        player.PlaybackState.Returns(PlaybackState.Playing);
+        player.Volume.Returns(0.5);
+
+        var cut = RenderPage(ctx, "albums", AlbumId);
+
+        cut.WaitForAssertion(() => cut.FindAll("[data-testid^=track-preview-]").Select(b => b.GetAttribute("data-testid"))
+            .Should().Equal("track-preview-1", "track-preview-3"));
+        cut.Find("[data-testid=track-previews-source]").TextContent.Should().Contain("PreviewsSource");
+        cut.FindAll("td.col-preview").Should().HaveCount(3, "the track without preview keeps its place in the column");
+
+        cut.Find("[data-testid=track-preview-1]").Click();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=track-preview-1]").GetAttribute("aria-pressed").Should().Be("true"));
+        var played = module.Invocations["play"].Should().ContainSingle().Subject;
+        played.Arguments[0].Should().Be("https://preview/1.mp3");
+        played.Arguments[1].Should().Be(0.5);
+        player.Received(1).Pause();
+        cut.FindAll(".external-title__track--playing").Should().ContainSingle();
+
+        // The same button stops it.
+        cut.Find("[data-testid=track-preview-1]").Click();
+
+        cut.WaitForAssertion(() => cut.FindAll(".external-title__track--playing").Should().BeEmpty());
+        module.Invocations["stop"].Should().ContainSingle();
+    }
+
+    [Test]
+    public async Task AlbumPage_ShouldPlayTheNextPreview_WhenOneEnds_AndStopAfterTheLast()
+    {
+        SetAlbumWithPreviews(1, 3);
+        using var ctx = CreateContext();
+        var module = SetPreviewModule(ctx);
+        var cut = RenderPage(ctx, "albums", AlbumId);
+        cut.WaitForAssertion(() => cut.FindAll("[data-testid^=track-preview-]").Should().HaveCount(2));
+        cut.Find("[data-testid=track-preview-1]").Click();
+        cut.WaitForAssertion(() => module.Invocations["play"].Should().ContainSingle());
+
+        await cut.Instance.OnPreviewEnded();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=track-preview-3]").GetAttribute("aria-pressed").Should().Be("true"));
+        module.Invocations["play"].Select(i => i.Arguments[0]).Should().Equal("https://preview/1.mp3", "https://preview/3.mp3");
+
+        await cut.Instance.OnPreviewEnded();
+
+        cut.WaitForAssertion(() => cut.FindAll(".external-title__track--playing").Should().BeEmpty());
+        module.Invocations["play"].Should().HaveCount(2);
+    }
+
+    [Test]
+    public void AlbumPage_ShouldAskThePreviewsAgain_BeforePlayingAnOldAddress()
+    {
+        SetAlbumWithPreviews(1);
+        using var ctx = CreateContext();
+        var module = SetPreviewModule(ctx);
+        var clock = new MovingClock();
+        var cut = ctx.Render<ExternalTitlePage>(parameters => parameters
+            .Add(page => page.Kind, "albums")
+            .Add(page => page.ExternalId, AlbumId));
+        cut.Instance.Time = clock;
+        cut.WaitForAssertion(() => cut.FindAll("[data-testid=track-preview-1]").Should().ContainSingle());
+
+        clock.Advance(ExternalTitlePage.PreviewFreshness + TimeSpan.FromHours(1));
+        cut.Find("[data-testid=track-preview-1]").Click();
+
+        cut.WaitForAssertion(() => module.Invocations["play"].Should().ContainSingle());
+        _service.Received(2).GetAlbumPreviewsAsync(AlbumId, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void AlbumPage_ShouldSayThePreviewCannotBePlayed_WhenTheSoundDoesNotStart()
+    {
+        SetAlbumWithPreviews(1);
+        using var ctx = CreateContext();
+        SetPreviewModule(ctx, starts: false);
+        var cut = RenderPage(ctx, "albums", AlbumId);
+        cut.WaitForAssertion(() => cut.FindAll("[data-testid=track-preview-1]").Should().ContainSingle());
+
+        cut.Find("[data-testid=track-preview-1]").Click();
+
+        cut.WaitForAssertion(() => _snackbar.Received(1).Add("PreviewFailed", K7Severity.Warning, Arg.Any<string?>()));
+        cut.FindAll(".external-title__track--playing").Should().BeEmpty();
+    }
+
+    [Test]
+    public void AlbumPage_ShouldShowItsTracksAsBefore_WhenThereIsNoPreview()
+    {
+        SetAlbumWithPreviews();
+        using var ctx = CreateContext();
+
+        var cut = RenderPage(ctx, "albums", AlbumId);
+
+        cut.WaitForAssertion(() => cut.FindAll(".external-title__track-title").Should().HaveCount(3));
+        cut.FindAll(".external-title__track-preview").Should().BeEmpty();
+        cut.FindAll("[data-testid=track-previews-source]").Should().BeEmpty();
+    }
+
+    private sealed class MovingClock : TimeProvider
+    {
+        // The page read the previews by the clock of the machine before it was given this one.
+        private DateTimeOffset _now = DateTimeOffset.UtcNow;
+
+        public override DateTimeOffset GetUtcNow() => _now;
+
+        public void Advance(TimeSpan by) => _now += by;
     }
 
     [Test]

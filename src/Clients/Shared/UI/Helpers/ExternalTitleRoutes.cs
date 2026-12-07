@@ -10,6 +10,9 @@ public static class ExternalTitleRoutes
     public const string ArtistKind = "artists";
     public const string AlbumKind = "albums";
 
+    /// <summary>Not a kind of title: the segment of the page of a person.</summary>
+    public const string PersonKind = "persons";
+
     /// <summary>The page of the title in the catalog when the account can open it, its page outside the catalog otherwise.</summary>
     public static string Href(MediaType mediaType, string externalId, Guid? catalogMediaId = null)
     {
@@ -29,6 +32,12 @@ public static class ExternalTitleRoutes
         MediaType.MusicArtist => $"/music/artists/{mediaId}",
         _ => $"/movies/{mediaId}"
     };
+
+    /// <summary>The page of a person in the catalog when the server has them, their page outside the catalog otherwise.</summary>
+    public static string PersonHref(string personExternalId, Guid? catalogPersonId = null) =>
+        catalogPersonId is { } personId
+            ? $"/persons/{personId}"
+            : $"/discover/{PersonKind}/{Uri.EscapeDataString(personExternalId)}";
 
     public static bool IsMusic(MediaType mediaType) => mediaType is MediaType.MusicAlbum or MediaType.MusicArtist;
 

@@ -135,7 +135,8 @@ public partial class AppearanceSettingsPanel : IDisposable
         new(MediaPageKind.Movie, L["MediaPageKind_Movie"]),
         new(MediaPageKind.Series, L["MediaPageKind_Series"]),
         .. TvScope ? [] : new[] { new ButtonGroupOption<MediaPageKind?>(MediaPageKind.Episode, L["MediaPageKind_Episode"]) },
-        new(MediaPageKind.Person, L["MediaPageKind_Person"])
+        new(MediaPageKind.Person, L["MediaPageKind_Person"]),
+        new(MediaPageKind.Artist, L["MediaPageKind_Artist"])
     ];
 
     // The page of a season takes none of the common settings, it has its own: a group of its

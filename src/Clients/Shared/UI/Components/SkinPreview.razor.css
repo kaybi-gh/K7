@@ -254,6 +254,12 @@
     border-radius: 50%;
 }
 
+/* The cover of an album. */
+.sp-card--square {
+    width: 44px;
+    height: 44px;
+}
+
 /* Episodes and stills are wide cards. */
 .sp-card--wide {
     width: 64px;
@@ -372,6 +378,11 @@
 .skin-preview--phone .sp-card {
     width: 36px;
     height: 52px;
+}
+
+.skin-preview--phone .sp-card--square {
+    width: 40px;
+    height: 40px;
 }
 
 .skin-preview--phone .sp-card--round {

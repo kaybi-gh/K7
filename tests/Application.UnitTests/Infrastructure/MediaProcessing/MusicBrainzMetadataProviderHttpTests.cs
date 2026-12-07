@@ -37,7 +37,11 @@ public class MusicBrainzMetadataProviderHttpTests
         _handler = new RecordingHandler();
         _httpClient = new HttpClient(_handler);
         _provider = new MusicBrainzMetadataProvider(
-            _httpClient, new OutboundRateLimiter(), _cache, NullLogger<MusicBrainzMetadataProvider>.Instance);
+            _httpClient,
+            new OutboundRateLimiter(),
+            _cache,
+            new LidarrMetadataMirror(new HttpClient(_handler, disposeHandler: false), TimeProvider.System),
+            NullLogger<MusicBrainzMetadataProvider>.Instance);
 
         _handler.Answer($"/ws/2/release/{ReleaseId}", ReleaseJson);
         _handler.Answer($"/ws/2/release-group/{GroupId}", $$"""{"id":"{{GroupId}}","title":"Discovery","first-release-date":"2001-03-12"}""");
@@ -84,6 +88,33 @@ public class MusicBrainzMetadataProviderHttpTests
 
         metadata.Pictures.Single().OriginalRemoteUri!.ToString().Should().Be($"https://coverartarchive.org/release-group/{GroupId}/front-500");
         _handler.PictureRead.Should().BeFalse("the address is in the headers of the answer");
+    }
+
+    [Test]
+    public async Task FetchByProviderId_ShouldReadTheWidePictureOfTheArtist_AtTheServerLidarrAsks()
+    {
+        const string artistId = "056e4f3e-d505-4dad-8ec1-d04f521cbb56";
+        _handler.Answer($"/ws/2/artist/{artistId}", $$"""{"id":"{{artistId}}","name":"Daft Punk","sort-name":"Daft Punk","type":"Group"}""");
+        _handler.Answer(
+            $"/api/v0.4/artist/{artistId}",
+            $$"""{"id":"{{artistId}}","artistname":"Daft Punk","images":[{"CoverType":"Poster","remoteUrl":"http://assets.example/poster.jpg"},{"CoverType":"Fanart","remoteUrl":"http://assets.example/fanart.jpg"}]}""");
+
+        var details = await _provider.FetchByProviderIdAsync(artistId, "en");
+
+        details!.Name.Should().Be("Daft Punk");
+        details.BackdropUrl.Should().Be("https://assets.example/fanart.jpg");
+    }
+
+    [Test]
+    public async Task FetchByProviderId_ShouldStillAnswer_WhenTheServerLidarrAsksDoesNotKnowTheArtist()
+    {
+        const string artistId = "aaaaaaaa-d505-4dad-8ec1-d04f521cbb56";
+        _handler.Answer($"/ws/2/artist/{artistId}", $$"""{"id":"{{artistId}}","name":"Unknown Band","sort-name":"Unknown Band","type":"Group"}""");
+
+        var details = await _provider.FetchByProviderIdAsync(artistId, "en");
+
+        details!.Name.Should().Be("Unknown Band");
+        details.BackdropUrl.Should().BeNull();
     }
 
     private sealed class RecordingHandler : HttpMessageHandler

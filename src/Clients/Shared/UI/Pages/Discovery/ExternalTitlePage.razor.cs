@@ -7,6 +7,7 @@ using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
+using Microsoft.JSInterop;
 
 namespace K7.Clients.Shared.UI.Pages.Discovery;
 
@@ -15,9 +16,26 @@ public partial class ExternalTitlePage : IDisposable
     /// <summary>How often the progress of an approved request is read again while the page is open.</summary>
     public static readonly TimeSpan ProgressRefreshInterval = TimeSpan.FromSeconds(15);
 
+    /// <summary>
+    /// How long the addresses of the previews are played without being asked again: their
+    /// service signs them for a quarter of an hour.
+    /// </summary>
+    public static readonly TimeSpan PreviewFreshness = TimeSpan.FromMinutes(10);
+
+    private const string PreviewModulePath = "./_content/K7.Clients.Shared.UI/js/trackPreview.js";
+
     private readonly CancellationTokenSource _disposal = new();
     private readonly HashSet<string> _artistKinds = new(StringComparer.Ordinal) { MusicReleaseKinds.Album };
     private IReadOnlyList<ReleaseGroup> _releaseGroups = [];
+    private IReadOnlyDictionary<int, string> _previews = new Dictionary<int, string>();
+    private DotNetObjectReference<ExternalTitlePage>? _previewRef;
+    private IJSObjectReference? _previewModule;
+    private DateTimeOffset _previewsReadAt;
+    private string? _previewSource;
+    private string? _previewsFor;
+    private int? _previewPosition;
+    private bool _scrollInitialized;
+    private bool _initialFocusApplied;
     private ExternalTitleDetailsDto? _title;
     private MediaType? _mediaType;
     private Timer? _progressTimer;
@@ -45,6 +63,15 @@ public partial class ExternalTitlePage : IDisposable
 
     [Inject] private IUserPreferencesService UserPreferencesService { get; set; } = default!;
 
+    [Inject] private IAudioPlayerService AudioPlayer { get; set; } = default!;
+
+    [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
+
+    [Inject] private ISpatialNavService SpatialNav { get; set; } = default!;
+
+    /// <summary>The clock that tells how old the addresses of the previews are.</summary>
+    public TimeProvider Time { get; set; } = TimeProvider.System;
+
     [Parameter] public string Kind { get; set; } = "";
 
     [Parameter] public string ExternalId { get; set; } = "";
@@ -54,7 +81,22 @@ public partial class ExternalTitlePage : IDisposable
 
     private bool IsArtist => _title?.MediaType == MediaType.MusicArtist;
 
-    protected override void OnInitialized() => HubClient.MediaRequestUpdated += OnMediaRequestUpdated;
+    // An album has no hero: its page is the one of an album of the catalog, which scrolls as a whole.
+    private bool IsAlbum => _title?.MediaType == MediaType.MusicAlbum;
+
+    // The lines about the quota and the request have something to say.
+    private bool HasRequestState =>
+        _title is { CanRequest: true, QuotaRemaining: not null }
+        || (_title is { Request: not null } title && (title.CatalogMediaId is null || IsArtist));
+
+    private bool HasBelowContent =>
+        _title is { Tracks.Count: > 0 } or { Credits.Count: > 0 } || _releaseGroups.Count > 0;
+
+    protected override void OnInitialized()
+    {
+        HubClient.MediaRequestUpdated += OnMediaRequestUpdated;
+        AudioPlayer.PlaybackStateChanged += OnPlayerStateChanged;
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -62,6 +104,14 @@ public partial class ExternalTitlePage : IDisposable
         _isLoading = true;
         _title = null;
         _releaseGroups = [];
+
+        // The page is drawn again from its skeleton: the element that scrolls is a new one.
+        _scrollInitialized = false;
+        _initialFocusApplied = false;
+        await StopPreviewAsync();
+        _previews = new Dictionary<int, string>();
+        _previewSource = null;
+        _previewsFor = null;
         _artistOptionsOpen = false;
         _artistFollow = false;
         _artistUpcomingOnly = false;
@@ -78,17 +128,219 @@ public partial class ExternalTitlePage : IDisposable
 
         _isLoading = false;
         PerfTrace.Mark("ExternalTitle", "ready");
+
+        // The previews are an extra read at another service: the page shows without them.
+        if (_title is { MediaType: MediaType.MusicAlbum, Tracks.Count: > 0 })
+            LoadPreviewsThenRenderAsync(_title.ExternalId).FireAndForget();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_isLoading || _title is null)
+            return;
+
+        // What moves the view between the hero and what is under it when the focus does, as
+        // on the page of a movie. The releases and the cast arrive with the title.
+        if (HasBelowContent && !IsAlbum)
+        {
+            if (!_scrollInitialized)
+                _scrollInitialized = await TvDetailScrollJs.TryInitAsync(JSRuntime, _scrollRoot);
+            else
+                await TvDetailScrollJs.TrySyncAsync(JSRuntime, _scrollRoot);
+        }
+
+        if (!_initialFocusApplied)
+        {
+            _initialFocusApplied = true;
+            try
+            {
+                await SpatialNav.FocusFirstAsync("[data-tv-scroll-zone='actions'] .focusable");
+            }
+            catch (InvalidOperationException)
+            {
+            }
+        }
+    }
+
+    [JSInvokable]
+    public Task OnPreviewEnded()
+    {
+        // One preview after the other plays the album through, thirty seconds a track.
+        var next = _title?.Tracks
+            .Where(track => track.Position > _previewPosition && _previews.ContainsKey(track.Position))
+            .Select(track => (int?)track.Position)
+            .FirstOrDefault();
+        _previewPosition = null;
+        return InvokeAsync(async () =>
+        {
+            if (next is { } position && !_disposal.IsCancellationRequested)
+                await PlayPreviewAsync(position);
+
+            StateHasChanged();
+        });
+    }
+
+    [JSInvokable]
+    public Task OnPreviewFailed()
+    {
+        _previewPosition = null;
+        return InvokeAsync(StateHasChanged);
     }
 
     public void Dispose()
     {
         HubClient.MediaRequestUpdated -= OnMediaRequestUpdated;
+        AudioPlayer.PlaybackStateChanged -= OnPlayerStateChanged;
         _progressTimer?.Dispose();
         _disposal.Cancel();
         _disposal.Dispose();
+
+        // Leaving the page ends the preview. The module belongs to the app and stays loaded.
+        if (_previewPosition is not null && _previewModule is { } module)
+            StopModuleAsync(module).FireAndForget();
+
+        _previewRef?.Dispose();
+
+        if (_scrollInitialized)
+            TvDetailScrollJs.TryDisposeAsync(JSRuntime, _scrollRoot).FireAndForget();
+    }
+
+    private static async Task StopModuleAsync(IJSObjectReference module)
+    {
+        try
+        {
+            await module.InvokeVoidAsync("stop");
+        }
+        catch (Exception ex) when (IsBenignJsFailure(ex))
+        {
+        }
+    }
+
+    private static bool IsBenignJsFailure(Exception ex) =>
+        ex is JSDisconnectedException or ObjectDisposedException or JSException or InvalidOperationException or OperationCanceledException;
+
+    private async Task LoadPreviewsThenRenderAsync(string externalId)
+    {
+        await LoadPreviewsAsync(externalId);
+        if (!_disposal.IsCancellationRequested)
+            StateHasChanged();
+    }
+
+    private async Task LoadPreviewsAsync(string externalId)
+    {
+        ExternalAlbumPreviewsDto? previews;
+        try
+        {
+            previews = await DiscoveryService.GetAlbumPreviewsAsync(externalId, _disposal.Token);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or ObjectDisposedException)
+        {
+            return;
+        }
+
+        // The page moved to another album while the service answered.
+        if (_title?.ExternalId != externalId)
+            return;
+
+        _previews = (previews?.Tracks ?? []).ToDictionary(track => track.Position, track => track.Url);
+        _previewSource = previews?.Source;
+        _previewsFor = externalId;
+        _previewsReadAt = Time.GetUtcNow();
+    }
+
+    private Task TogglePreviewAsync(int position) =>
+        _previewPosition == position ? StopPreviewAsync() : PlayPreviewAsync(position);
+
+    private async Task PlayPreviewAsync(int position)
+    {
+        if (_title is not { } title)
+            return;
+
+        // An address read a while ago no longer plays: the previews are asked again first.
+        if (_previewsFor != title.ExternalId || Time.GetUtcNow() - _previewsReadAt > PreviewFreshness)
+            await LoadPreviewsAsync(title.ExternalId);
+
+        if (!_previews.TryGetValue(position, out var url))
+        {
+            _previewPosition = null;
+            return;
+        }
+
+        // One sound at a time: the music of the server gives way, and takes it back when started.
+        if (AudioPlayer.PlaybackState is PlaybackState.Playing or PlaybackState.Buffering)
+            AudioPlayer.Pause();
+
+        _previewPosition = position;
+        var started = false;
+        try
+        {
+            _previewModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", _disposal.Token, PreviewModulePath);
+            _previewRef ??= DotNetObjectReference.Create(this);
+            var volume = AudioPlayer.IsMuted ? 0 : Math.Clamp(AudioPlayer.Volume, 0, 1);
+            started = _previewModule is not null
+                && await _previewModule.InvokeAsync<bool>("play", _disposal.Token, url, volume, _previewRef);
+        }
+        catch (Exception ex) when (IsBenignJsFailure(ex))
+        {
+        }
+
+        if (!started && _previewPosition == position)
+        {
+            _previewPosition = null;
+            if (!_disposal.IsCancellationRequested)
+                Snackbar.Add(L["PreviewFailed"], K7Severity.Warning);
+        }
+    }
+
+    private async Task StopPreviewAsync()
+    {
+        if (_previewPosition is null)
+            return;
+
+        _previewPosition = null;
+        if (_previewModule is { } module)
+            await StopModuleAsync(module);
+    }
+
+    private void OnPlayerStateChanged(PlaybackState state)
+    {
+        if (state == PlaybackState.Playing && _previewPosition is not null)
+            InvokeAsync(async () =>
+            {
+                await StopPreviewAsync();
+                StateHasChanged();
+            }).FireAndForget();
     }
 
     private static string FormatDuration(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
+
+    // Under the name of an album: its year, how many tracks it has and how long they last.
+    private List<string> AlbumFacts()
+    {
+        List<string> facts = [];
+        if (_title is not { } title)
+            return facts;
+
+        if (title.ReleaseYear is { } year)
+            facts.Add(year.ToString());
+
+        if (title.Tracks.Count > 0)
+            facts.Add(string.Format(L["TrackCount"], title.Tracks.Count));
+
+        var seconds = title.Tracks.Sum(track => track.DurationSeconds ?? 0);
+        if (seconds > 0)
+            facts.Add(FormatTotalDuration(seconds));
+
+        return facts;
+    }
+
+    private static string FormatTotalDuration(int totalSeconds)
+    {
+        var duration = TimeSpan.FromSeconds(totalSeconds);
+        return duration.TotalHours >= 1
+            ? $"{(int)duration.TotalHours} h {duration.Minutes:00} min"
+            : $"{Math.Max(1, duration.Minutes)} min";
+    }
 
     private async Task LoadAsync()
     {
@@ -157,6 +409,14 @@ public partial class ExternalTitlePage : IDisposable
             _ => L["KindAlbum"]
         },
         _ => L["KindMovie"]
+    };
+
+    // Under the name of an actor, who they play. Under the others, what they did.
+    private string? CreditSubtitle(ExternalCreditDto credit) => credit.Job switch
+    {
+        ExternalCreditJobs.Director => L["JobDirector"],
+        ExternalCreditJobs.Creator => L["JobCreator"],
+        _ => credit.Character
     };
 
     private void SetArtistKind(string kind, bool wanted)

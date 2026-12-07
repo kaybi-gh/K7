@@ -66,6 +66,21 @@ public partial class K7ServerService
         return await response.Content.ReadFromJsonAsync<ExternalTitleDetailsDto>(_serializerOptions, cancellationToken);
     }
 
+    public async Task<ExternalPersonDto?> GetExternalPersonAsync(string externalId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.GetAsync($"api/discovery/persons/{Uri.EscapeDataString(externalId)}", cancellationToken);
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
+            return null;
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<ExternalPersonDto>(_serializerOptions, cancellationToken);
+    }
+
+    public async Task<ExternalAlbumPreviewsDto> GetAlbumPreviewsAsync(string externalId, CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromJsonAsync<ExternalAlbumPreviewsDto>(
+            $"api/discovery/albums/{Uri.EscapeDataString(externalId)}/previews", _serializerOptions, cancellationToken)
+        ?? new ExternalAlbumPreviewsDto();
+
     public async Task<IReadOnlyList<WatchlistItemDto>> GetMyWatchlistAsync(CancellationToken cancellationToken = default) =>
         await HttpClient.GetFromJsonAsync<List<WatchlistItemDto>>("api/users/me/watchlist", _serializerOptions, cancellationToken) ?? [];
 

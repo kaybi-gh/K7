@@ -161,6 +161,10 @@ else
                                     <K7Switch AriaLabel="@L["AutoApproveRequests"]" Value="_settings.AutoApproveRequests"
                                               ValueChanged="@(v => Update(s => s with { AutoApproveRequests = v }))" />
                                 </K7SettingRow>
+                                <K7SettingRow Label="@L["MusicPreviewsEnabled"]" Hint="@L["MusicPreviewsEnabledHint"]">
+                                    <K7Switch AriaLabel="@L["MusicPreviewsEnabled"]" Value="_settings.MusicPreviewsEnabled"
+                                              ValueChanged="@(v => Update(s => s with { MusicPreviewsEnabled = v }))" />
+                                </K7SettingRow>
                                 <K7SettingRow Label="@L["CatalogCache"]" Hint="@L["CatalogCacheHint"]">
                                     <K7Select TValue="int"
                                               Value="DiscoveryCacheRules.Normalize(_settings.CatalogCacheHours)"

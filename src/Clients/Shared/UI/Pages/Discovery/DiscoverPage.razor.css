@@ -55,6 +55,32 @@
     padding: var(--space-8);
 }
 
+.discover-page__results {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.discover-page__results-title {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    font-family: var(--font-heading);
+    font-size: var(--text-lg);
+    font-weight: var(--font-semibold);
+}
+
+.discover-page__results-count {
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: var(--font-normal);
+    opacity: 0.6;
+}
+
+.discover-page__state--more {
+    padding: var(--space-4);
+}
+
 .discover-page__grid {
     display: grid;
     /* The token only exists on small screens: larger ones use the fallback. */
