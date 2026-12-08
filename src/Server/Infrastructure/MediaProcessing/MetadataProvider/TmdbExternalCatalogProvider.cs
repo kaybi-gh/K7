@@ -58,7 +58,7 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
             var showTitle = new ExternalTitle(
                 MediaType.Serie,
                 externalId,
-                FirstNonEmpty(show.Name, show.OriginalName) ?? externalId,
+                await ReadableShowNameAsync(tmdbId, show.Name, show.OriginalName, language, cancellationToken) ?? externalId,
                 show.FirstAirDate?.Year,
                 ImageUrl(PosterSize, show.PosterPath),
                 ImageUrl(BackdropSize, show.BackdropPath),
@@ -92,7 +92,7 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
         var movieTitle = new ExternalTitle(
             MediaType.Movie,
             externalId,
-            FirstNonEmpty(movie.Title, movie.OriginalTitle) ?? externalId,
+            await ReadableMovieTitleAsync(tmdbId, movie.Title, movie.OriginalTitle, language, cancellationToken) ?? externalId,
             movie.ReleaseDate?.Year,
             ImageUrl(PosterSize, movie.PosterPath),
             ImageUrl(BackdropSize, movie.BackdropPath),
@@ -191,8 +191,12 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
         return TmdbLibCompat.MapYoutubeTrailers(fallback?.Results);
     }
 
-    public async Task<IReadOnlyList<ExternalTitle>> GetRecommendationsAsync(
-        MediaType mediaType, string externalId, string language, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<ExternalTitle>> GetRecommendationsAsync(
+        MediaType mediaType, string externalId, string language, CancellationToken cancellationToken = default) =>
+        WithReadableTitlesAsync(language, asked => ReadRecommendationsAsync(mediaType, externalId, asked, cancellationToken));
+
+    private async Task<IReadOnlyList<ExternalTitle>> ReadRecommendationsAsync(
+        MediaType mediaType, string externalId, string language, CancellationToken cancellationToken)
     {
         if (!int.TryParse(externalId, NumberStyles.None, CultureInfo.InvariantCulture, out var tmdbId))
             return [];
@@ -209,7 +213,10 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
         return (movies?.Results ?? []).Select(Map).ToList();
     }
 
-    public async Task<IReadOnlyList<ExternalTitle>> GetTrendingAsync(string language, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<ExternalTitle>> GetTrendingAsync(string language, CancellationToken cancellationToken = default) =>
+        WithReadableTitlesAsync(language, asked => ReadTrendingAsync(asked, cancellationToken));
+
+    private async Task<IReadOnlyList<ExternalTitle>> ReadTrendingAsync(string language, CancellationToken cancellationToken)
     {
         await TmdbClientConfiguration.EnsureConfiguredAsync(client, cancellationToken);
 
@@ -222,7 +229,10 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
             (shows?.Results ?? []).Select(Map).ToList());
     }
 
-    public async Task<IReadOnlyList<ExternalTitle>> SearchAsync(string query, string language, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<ExternalTitle>> SearchAsync(string query, string language, CancellationToken cancellationToken = default) =>
+        WithReadableTitlesAsync(language, asked => ReadSearchAsync(query, asked, cancellationToken));
+
+    private async Task<IReadOnlyList<ExternalTitle>> ReadSearchAsync(string query, string language, CancellationToken cancellationToken)
     {
         await TmdbClientConfiguration.EnsureConfiguredAsync(client, cancellationToken);
 
@@ -236,8 +246,12 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
             .ToList();
     }
 
-    public async Task<IReadOnlyList<ExternalTitle>> GetPersonTitlesAsync(
-        string personExternalId, string language, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<ExternalTitle>> GetPersonTitlesAsync(
+        string personExternalId, string language, CancellationToken cancellationToken = default) =>
+        WithReadableTitlesAsync(language, asked => ReadPersonTitlesAsync(personExternalId, asked, cancellationToken));
+
+    private async Task<IReadOnlyList<ExternalTitle>> ReadPersonTitlesAsync(
+        string personExternalId, string language, CancellationToken cancellationToken)
     {
         if (!int.TryParse(personExternalId, NumberStyles.None, CultureInfo.InvariantCulture, out var personId))
             return [];
@@ -322,13 +336,19 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
             && (part.Length == self.Length || !char.IsLetter(part[self.Length])));
     }
 
-    public async Task<IReadOnlyList<ExternalTitle>> GetGenreTitlesAsync(
-        string genreName, string language, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<ExternalTitle>> GetGenreTitlesAsync(
+        string genreName, string language, CancellationToken cancellationToken = default) =>
+        WithReadableTitlesAsync(language, asked => ReadGenreTitlesAsync(genreName, language, asked, cancellationToken));
+
+    // The genre is looked up by its name in the language of the account, whatever language
+    // the titles are read in.
+    private async Task<IReadOnlyList<ExternalTitle>> ReadGenreTitlesAsync(
+        string genreName, string genreLanguage, string language, CancellationToken cancellationToken)
     {
         await TmdbClientConfiguration.EnsureConfiguredAsync(client, cancellationToken);
 
         var movies = new List<ExternalTitle>();
-        var movieGenreId = await FindGenreIdAsync(genreName, language, movie: true, cancellationToken);
+        var movieGenreId = await FindGenreIdAsync(genreName, genreLanguage, movie: true, cancellationToken);
         if (movieGenreId is { } movieGenre)
         {
             var page = await client.DiscoverMoviesAsync()
@@ -338,7 +358,7 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
         }
 
         var shows = new List<ExternalTitle>();
-        var showGenreId = await FindGenreIdAsync(genreName, language, movie: false, cancellationToken);
+        var showGenreId = await FindGenreIdAsync(genreName, genreLanguage, movie: false, cancellationToken);
         if (showGenreId is { } showGenre)
         {
             var page = await client.DiscoverTvShowsAsync()
@@ -352,6 +372,20 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
 
     public async Task<ExternalTitlePage> BrowseAsync(
         ExternalBrowseRequest request, ExternalBrowseScope scope, string language, CancellationToken cancellationToken = default)
+    {
+        ExternalTitlePage? page = null;
+        var titles = await WithReadableTitlesAsync(language, async asked =>
+        {
+            var read = await ReadBrowseAsync(request, scope, asked, cancellationToken);
+            page ??= read;
+            return read.Titles;
+        });
+
+        return page is null ? ExternalTitlePage.Empty : page with { Titles = titles };
+    }
+
+    private async Task<ExternalTitlePage> ReadBrowseAsync(
+        ExternalBrowseRequest request, ExternalBrowseScope scope, string language, CancellationToken cancellationToken)
     {
         await TmdbClientConfiguration.EnsureConfiguredAsync(client, cancellationToken);
 
@@ -476,6 +510,76 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
         }
 
         return null;
+    }
+
+    // The provider gives the original title when it has none in the language asked. One in
+    // Japanese or Korean cannot be read by someone who asked for French: the English title
+    // stands in, the way English trailers and biographies do. The list is read a second time
+    // in English, once, and only when a title needs it.
+    internal static async Task<IReadOnlyList<ExternalTitle>> WithReadableTitlesAsync(
+        string language, Func<string, Task<IReadOnlyList<ExternalTitle>>> read)
+    {
+        var titles = await read(language);
+        if (!ExternalTitleScripts.StandsInFor(language) || !titles.Any(t => ExternalTitleScripts.IsUnreadable(t.Title)))
+            return titles;
+
+        IReadOnlyList<ExternalTitle> english;
+        try
+        {
+            english = await read(FallbackVideoLanguage);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The list in the language asked is already there: it is shown as it came.
+            return titles;
+        }
+
+        var names = english
+            .Where(t => t.Title.Length > 0 && !ExternalTitleScripts.IsUnreadable(t.Title))
+            .DistinctBy(t => (t.MediaType, t.ExternalId))
+            .ToDictionary(t => (t.MediaType, t.ExternalId));
+
+        return titles
+            .Select(t => ExternalTitleScripts.IsUnreadable(t.Title) && names.TryGetValue((t.MediaType, t.ExternalId), out var name)
+                ? t with { Title = name.Title, Overview = t.Overview ?? name.Overview }
+                : t)
+            .ToList();
+    }
+
+    private async Task<string?> ReadableShowNameAsync(
+        int tmdbId, string? name, string? originalName, string language, CancellationToken cancellationToken)
+    {
+        var title = FirstNonEmpty(name, originalName);
+        if (title is null || !ExternalTitleScripts.StandsInFor(language) || !ExternalTitleScripts.IsUnreadable(title))
+            return title;
+
+        try
+        {
+            var english = (await client.GetTvShowAsync(tmdbId, language: FallbackVideoLanguage, cancellationToken: cancellationToken))?.Name;
+            return string.IsNullOrWhiteSpace(english) || ExternalTitleScripts.IsUnreadable(english) ? title : english;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return title;
+        }
+    }
+
+    private async Task<string?> ReadableMovieTitleAsync(
+        int tmdbId, string? name, string? originalName, string language, CancellationToken cancellationToken)
+    {
+        var title = FirstNonEmpty(name, originalName);
+        if (title is null || !ExternalTitleScripts.StandsInFor(language) || !ExternalTitleScripts.IsUnreadable(title))
+            return title;
+
+        try
+        {
+            var english = (await client.GetMovieAsync(tmdbId, FallbackVideoLanguage, cancellationToken: cancellationToken))?.Title;
+            return string.IsNullOrWhiteSpace(english) || ExternalTitleScripts.IsUnreadable(english) ? title : english;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return title;
+        }
     }
 
     private ExternalTitle Map(SearchMovie movie) =>

@@ -49,6 +49,7 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
     private const int SimilarArtistCount = 30;
     private const int BrowsePageSize = 100;
     private const int ImageBatchSize = 50;
+    private const int MaxNameLookups = 200;
     private const int ListCoverSize = 250;
     private const int PageCoverSize = 500;
     private const int ArtistImageWidth = 500;
@@ -96,13 +97,13 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
         // An artist the copy has no picture of keeps its placeholder: asking Wikidata for it
         // can take longer than the search itself.
         if (mirrored is { Count: > 0 })
-            return mirrored;
+            return await WithReadableNamesAsync(mirrored, cancellationToken);
 
         // The two searches are sent a second apart, as MusicBrainz asks, without the second
         // waiting for the answer to the first.
         var artistsTask = SearchArtistsAsync(terms, cancellationToken);
         var albumsTask = SearchAlbumsAsync(terms, cancellationToken);
-        return [.. await artistsTask, .. await albumsTask];
+        return await WithReadableNamesAsync([.. await artistsTask, .. await albumsTask], cancellationToken);
     }
 
     public async Task<IReadOnlyList<ExternalTitle>> GetArtistReleasesAsync(
@@ -113,7 +114,7 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
             () => _mirror.GetArtistReleasesAsync(artistExternalId, ListCoverSize, cancellationToken),
             cancellationToken);
         if (mirrored is not null)
-            return mirrored;
+            return await WithReadableNamesAsync(mirrored, cancellationToken);
 
         var releases = new List<ExternalTitle>();
         for (var page = 0; page < MaxReleasePages; page++)
@@ -138,10 +139,11 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
                 break;
         }
 
-        return releases
+        var ordered = releases
             .DistinctBy(r => r.ExternalId)
             .OrderByDescending(r => r.ReleaseDate ?? (r.ReleaseYear is { } year ? new DateOnly(year, 1, 1) : DateOnly.MinValue))
             .ToList();
+        return await WithReadableNamesAsync(ordered, cancellationToken);
     }
 
     public async Task<IReadOnlyList<ExternalTitle>> GetTrendingArtistsAsync(CancellationToken cancellationToken = default)
@@ -155,7 +157,8 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
                 artists.Add(Artist(id, name, null));
         }
 
-        return await WithImagesAsync(artists.DistinctBy(a => a.ExternalId).ToList(), cancellationToken);
+        var named = await WithReadableNamesAsync(artists.DistinctBy(a => a.ExternalId).ToList(), cancellationToken);
+        return await WithImagesAsync(named, cancellationToken);
     }
 
     public async Task<IReadOnlyList<ExternalTitle>> GetTrendingAlbumsAsync(CancellationToken cancellationToken = default)
@@ -182,7 +185,7 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
         }
 
         // The list repeats an album once per edition listened to.
-        return albums.DistinctBy(a => a.ExternalId).ToList();
+        return await WithReadableNamesAsync(albums.DistinctBy(a => a.ExternalId).ToList(), cancellationToken);
     }
 
     public async Task<IReadOnlyList<ExternalTitle>> GetPopularArtistsAsync(CancellationToken cancellationToken = default)
@@ -197,7 +200,7 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
                 artists.Add(Artist(id, name, null));
         }
 
-        return artists.DistinctBy(a => a.ExternalId).ToList();
+        return await WithReadableNamesAsync(artists.DistinctBy(a => a.ExternalId).ToList(), cancellationToken);
     }
 
     public async Task<IReadOnlyList<ExternalTitle>> GetFreshReleasesAsync(int days, CancellationToken cancellationToken = default)
@@ -262,9 +265,10 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
             }
         }
 
-        return await WithImagesAsync(
+        var named = await WithReadableNamesAsync(
             artists.Where(a => a.ExternalId != artistExternalId).DistinctBy(a => a.ExternalId).Take(SimilarArtistCount).ToList(),
             cancellationToken);
+        return await WithImagesAsync(named, cancellationToken);
     }
 
     /// <summary>
@@ -293,7 +297,8 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
         }
 
         var hasMore = count > 0 && offset + count < ReadInt(found.RootElement, "count");
-        return new ExternalTitlePage(albums.DistinctBy(a => a.ExternalId).ToList(), hasMore);
+        return new ExternalTitlePage(
+            await WithReadableNamesAsync(albums.DistinctBy(a => a.ExternalId).ToList(), cancellationToken), hasMore);
     }
 
     /// <summary>
@@ -474,7 +479,10 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
     {
         var mirrored = await FromMirrorAsync("artist", () => _mirror.GetArtistAsync(id, cancellationToken), cancellationToken);
         if (mirrored is not null)
-            return mirrored with { Title = (await WithMissingImagesAsync([mirrored.Title], cancellationToken))[0] };
+        {
+            var known = await WithReadableNamesAsync([mirrored.Title], cancellationToken);
+            return mirrored with { Title = (await WithMissingImagesAsync(known, cancellationToken))[0] };
+        }
 
         using var found = await GetMusicBrainzAsync($"artist/{Uri.EscapeDataString(id)}?inc=genres", cancellationToken);
         if (found is null || ReadString(found.RootElement, "name") is not { } name)
@@ -485,7 +493,7 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
             .Where(v => !string.IsNullOrWhiteSpace(v))
             .ToList();
         var artist = Artist(id, name, facts.Count > 0 ? string.Join(" - ", facts) : null);
-        var withImage = (await WithImagesAsync([artist], cancellationToken))[0];
+        var withImage = (await WithImagesAsync(await WithReadableNamesAsync([artist], cancellationToken), cancellationToken))[0];
         return new ExternalTitleDetails(withImage, ReadGenres(root), null, null, null, null, null);
     }
 
@@ -493,13 +501,14 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
     {
         var mirrored = await FromMirrorAsync("album", () => _mirror.GetAlbumAsync(id, PageCoverSize, cancellationToken), cancellationToken);
         if (mirrored is not null)
-            return mirrored;
+            return mirrored with { Title = (await WithReadableNamesAsync([mirrored.Title], cancellationToken))[0] };
 
         using var found = await GetMusicBrainzAsync(
             $"release-group/{Uri.EscapeDataString(id)}?inc=artist-credits+genres", cancellationToken);
-        if (found is null || ReadReleaseGroup(found.RootElement, null, PageCoverSize) is not { } album)
+        if (found is null || ReadReleaseGroup(found.RootElement, null, PageCoverSize) is not { } read)
             return null;
 
+        var album = (await WithReadableNamesAsync([read], cancellationToken))[0];
         return new ExternalTitleDetails(
             album, ReadGenres(found.RootElement), null, null, null, null, null, Tracks: await ReadTracksAsync(id, cancellationToken));
     }
@@ -585,6 +594,67 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
             .Select(a => images.TryGetValue(a.ExternalId, out var image) ? a with { PosterUrl = image } : a)
             .ToList();
     }
+
+    /// <summary>
+    /// MusicBrainz names an artist as the artist writes it: in Japanese, Korean or Cyrillic
+    /// for many. Those get the English name Wikidata has for them, a few dozen artists per
+    /// call; so does the artist under an album. The title of an album has no other writing
+    /// anywhere and stays. An artist Wikidata does not know, or a failure, keeps the name it came with.
+    /// </summary>
+    internal async Task<IReadOnlyList<ExternalTitle>> WithReadableNamesAsync(
+        IReadOnlyList<ExternalTitle> titles, CancellationToken cancellationToken)
+    {
+        var ids = titles
+            .Select(UnreadableArtistId)
+            .Where(id => Guid.TryParse(id, out _))
+            .Select(id => id!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(MaxNameLookups)
+            .ToList();
+        if (ids.Count == 0)
+            return titles;
+
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var batch in ids.Chunk(ImageBatchSize))
+            {
+                var values = string.Join(' ', batch.Select(id => $"\"{id}\""));
+                var sparql = $"SELECT ?mbid ?name WHERE {{ VALUES ?mbid {{ {values} }} ?item wdt:P434 ?mbid; rdfs:label ?name FILTER(LANG(?name) = \"en\") }}";
+                await _rateLimiter.WaitAsync(WikidataQueryHost, interactive: true, cancellationToken);
+                using var found = await GetAsync(
+                    $"{WikidataSparqlUrl}?format=json&query={Uri.EscapeDataString(sparql)}", cancellationToken);
+                foreach (var binding in Items(Property(found?.RootElement, "results"), "bindings"))
+                {
+                    var id = ReadString(Property(binding, "mbid"), "value");
+                    var name = ReadString(Property(binding, "name"), "value");
+                    if (id is not null && !string.IsNullOrWhiteSpace(name) && !ExternalTitleScripts.IsUnreadable(name))
+                        names.TryAdd(id, name);
+                }
+            }
+        }
+        catch (Exception ex) when (ProviderHttp.IsFailure(ex, cancellationToken))
+        {
+            _logger.LogDebug(ex, "The names of {Count} artists could not be read at Wikidata", ids.Count);
+        }
+
+        if (names.Count == 0)
+            return titles;
+
+        return titles
+            .Select(t => UnreadableArtistId(t) is { } id && names.TryGetValue(id, out var name)
+                ? t.MediaType == MediaType.MusicArtist ? t with { Title = name } : t with { Subtitle = name }
+                : t)
+            .ToList();
+    }
+
+    // The artist whose name nobody reads in Latin letters: the artist itself, or the one an album is under.
+    private static string? UnreadableArtistId(ExternalTitle title) => title.MediaType switch
+    {
+        MediaType.MusicArtist when ExternalTitleScripts.IsUnreadable(title.Title) => title.ExternalId,
+        MediaType.MusicAlbum when ExternalTitleScripts.IsUnreadable(title.Subtitle) => title.ParentExternalId,
+        _ => null
+    };
 
     // Wikimedia Commons serves a file at the width asked for from this address.
     private static string ToImageUrl(string commonsUrl) =>
