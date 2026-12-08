@@ -48,6 +48,10 @@ public partial class K7ServerService
             query.Add($"genre={Uri.EscapeDataString(request.GenreId)}");
         if (request.Year is { } year)
             query.Add($"year={year.ToString(CultureInfo.InvariantCulture)}");
+        if (!string.IsNullOrWhiteSpace(request.ReleaseKind))
+            query.Add($"kind={Uri.EscapeDataString(request.ReleaseKind)}");
+        if (request.Decade is { } decade)
+            query.Add($"decade={decade.ToString(CultureInfo.InvariantCulture)}");
 
         return await HttpClient.GetFromJsonAsync<ExternalBrowsePageDto>(
             $"api/discovery/browse/{request.MediaType}?{string.Join('&', query)}", _serializerOptions, cancellationToken)

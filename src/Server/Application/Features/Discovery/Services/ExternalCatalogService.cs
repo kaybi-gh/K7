@@ -179,10 +179,14 @@ public sealed class ExternalCatalogService(
     /// <summary>
     /// One page of the Browse view, narrowed to the languages and the country of
     /// <paramref name="preferences"/>. The day is part of what is kept: upcoming titles change with it.
+    /// Albums are read at the music provider, which has neither languages nor countries.
     /// </summary>
     public async Task<ExternalTitlePage> BrowseAsync(
         ExternalBrowseRequest request, DiscoveryPreferencesDto? preferences = null, CancellationToken cancellationToken = default)
     {
+        if (ExternalMusicCatalogService.IsMusic(request.MediaType))
+            return await music.BrowseAlbumsAsync(request, cancellationToken);
+
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         var scope = new ExternalBrowseScope(
             today,
@@ -238,6 +242,9 @@ public sealed class ExternalCatalogService(
     public async Task<IReadOnlyList<ExternalGenre>> GetGenresAsync(MediaType mediaType, CancellationToken cancellationToken = default)
     {
         var language = await GetLanguageAsync(cancellationToken);
+        if (ExternalMusicCatalogService.IsMusic(mediaType))
+            return MusicBrowseGenres.For(language);
+
         var cacheKey = $"external-genres|{provider.ProviderName}|{mediaType}|{language}";
         if (cache.TryGetValue(cacheKey, out var cached) && cached is IReadOnlyList<ExternalGenre> cachedGenres)
             return cachedGenres;

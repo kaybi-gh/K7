@@ -43,4 +43,14 @@
   <data name="SortRatingAsc" xml:space="preserve"><value>Les moins bien notés</value></data>
   <data name="SortReleaseDateDesc" xml:space="preserve"><value>Sorties récentes d'abord</value></data>
   <data name="SortReleaseDateAsc" xml:space="preserve"><value>Sorties anciennes d'abord</value></data>
+  <data name="Music" xml:space="preserve"><value>Musique</value></data>
+  <data name="ReleaseKind" xml:space="preserve"><value>Type de sortie</value></data>
+  <data name="AllReleaseKinds" xml:space="preserve"><value>Albums, EP et singles</value></data>
+  <data name="ReleaseKindAlbum" xml:space="preserve"><value>Albums</value></data>
+  <data name="ReleaseKindEP" xml:space="preserve"><value>EP</value></data>
+  <data name="ReleaseKindSingle" xml:space="preserve"><value>Singles</value></data>
+  <data name="Decade" xml:space="preserve"><value>Décennie</value></data>
+  <data name="AllDecades" xml:space="preserve"><value>Toutes les décennies</value></data>
+  <data name="DecadeLabel" xml:space="preserve"><value>Années {0}</value></data>
+  <data name="EmptyMusicSubtitle" xml:space="preserve"><value>Essayez un autre genre, un autre type de sortie ou une autre décennie.</value></data>
 </root>

@@ -125,6 +125,8 @@ public class BrowseExternalTitlesEndpoint : IEndpoint
             [FromQuery] string? genre,
             [FromQuery] ExternalBrowsePeriod? period,
             [FromQuery] int? year,
+            [FromQuery] string? kind,
+            [FromQuery] int? decade,
             [FromQuery] ExternalBrowseSort? sort,
             [FromQuery] bool? descending,
             [FromQuery] int? page,
@@ -137,6 +139,8 @@ public class BrowseExternalTitlesEndpoint : IEndpoint
                     GenreId = genre,
                     Period = period ?? ExternalBrowsePeriod.Any,
                     Year = year,
+                    ReleaseKind = kind,
+                    Decade = decade,
                     Sort = sort ?? ExternalBrowseSort.Popularity,
                     Descending = descending ?? true,
                     Page = page ?? 1

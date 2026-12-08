@@ -9,9 +9,11 @@ namespace K7.Clients.Shared.UI.Pages.Discovery;
 
 public partial class DiscoverBrowsePage : IDisposable
 {
-    // The select needs a value for "no choice": the provider has no genre and no year named so.
+    // The select needs a value for "no choice": the provider has no genre, year, kind or decade named so.
     private const string NoGenre = "";
     private const int NoYear = 0;
+    private const string NoKind = "";
+    private const int NoDecade = 0;
 
     private const int FirstYear = 1950;
 
@@ -19,14 +21,19 @@ public partial class DiscoverBrowsePage : IDisposable
     // screen to scroll, on a wide window too.
     private const int FirstLoadPages = 3;
 
+    // A page of albums holds a hundred of them, and the music provider takes one call a second.
+    private const int FirstLoadMusicPages = 1;
+
     // Pages read on top of the usual ones to make up for the titles a page left out.
     private const int MaxMakeUpPages = 5;
+    private const int MaxMakeUpMusicPages = 2;
 
     private readonly CancellationTokenSource _disposal = new();
     private List<ExternalTitleDto> _items = [];
     private IReadOnlyList<ExternalGenreDto> _genres = [];
     private List<ButtonGroupOption<MediaType>> _mediaTypeOptions = [];
     private List<int> _years = [];
+    private List<int> _decades = [];
     private BrowseView<ExternalTitleDto>? _browseView;
     private MediaType _mediaType = MediaType.Movie;
     private string _genreId = NoGenre;
@@ -34,11 +41,14 @@ public partial class DiscoverBrowsePage : IDisposable
     private ExternalBrowsePeriod _period;
     private ExternalBrowseSort _sort;
     private int _year = NoYear;
+    private string _releaseKind = NoKind;
+    private int _decade = NoDecade;
     private bool _descending = true;
     private bool _isLoading = true;
     private bool _loadFailed;
     private bool _enabled;
     private bool _watchlistEnabled;
+    private bool _musicEnabled;
     private bool _hasMore;
     private int _page;
     private int _loadVersion;
@@ -47,16 +57,23 @@ public partial class DiscoverBrowsePage : IDisposable
 
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
+    private bool IsMusic => _mediaType == MediaType.MusicAlbum;
+
+    private int FirstPages => IsMusic ? FirstLoadMusicPages : FirstLoadPages;
+
+    private int MakeUpPages => IsMusic ? MaxMakeUpMusicPages : MaxMakeUpPages;
+
+    // Albums are square, as in a music library.
+    private MediaCardVariant GridCardVariant => IsMusic ? MediaCardVariant.Cover : MediaCardVariant.Poster;
+
     protected override async Task OnInitializedAsync()
     {
-        _mediaTypeOptions =
-        [
-            new ButtonGroupOption<MediaType>(MediaType.Movie, L["Movies"]),
-            new ButtonGroupOption<MediaType>(MediaType.Serie, L["Series"])
-        ];
-
-        var lastYear = DateTime.UtcNow.Year + ExternalBrowseRules.YearsAhead;
+        var currentYear = DateTime.UtcNow.Year;
+        var lastYear = currentYear + ExternalBrowseRules.YearsAhead;
         _years = [.. Enumerable.Range(FirstYear, lastYear - FirstYear + 1).Reverse()];
+        var lastDecade = ExternalBrowseRules.DecadeOf(currentYear);
+        _decades = [.. Enumerable.Range(0, ((lastDecade - ExternalBrowseRules.MinDecade) / 10) + 1).Select(i => lastDecade - (i * 10))];
+        SetMediaTypeOptions();
 
         ReadAddress();
         await LoadAsync();
@@ -76,11 +93,18 @@ public partial class DiscoverBrowsePage : IDisposable
             var availability = await DiscoveryService.GetDiscoveryAvailabilityAsync(_disposal.Token);
             _enabled = availability.DiscoverEnabled;
             _watchlistEnabled = availability.WatchlistEnabled;
+            _musicEnabled = availability.MusicDiscoverEnabled;
             if (!_enabled)
             {
                 _isLoading = false;
                 return;
             }
+
+            SetMediaTypeOptions();
+
+            // A link to the albums opened by an account that is not suggested music.
+            if (IsMusic && !_musicEnabled)
+                SwitchFilters(MediaType.Movie);
 
             await LoadGenresAsync();
             await ReloadAsync(updateAddress: false);
@@ -94,6 +118,18 @@ public partial class DiscoverBrowsePage : IDisposable
             _loadFailed = true;
             _isLoading = false;
         }
+    }
+
+    // Music shows only when it is suggested to the account.
+    private void SetMediaTypeOptions()
+    {
+        _mediaTypeOptions =
+        [
+            new ButtonGroupOption<MediaType>(MediaType.Movie, L["Movies"]),
+            new ButtonGroupOption<MediaType>(MediaType.Serie, L["Series"])
+        ];
+        if (_musicEnabled)
+            _mediaTypeOptions.Add(new ButtonGroupOption<MediaType>(MediaType.MusicAlbum, L["Music"]));
     }
 
     public void Dispose()
@@ -113,6 +149,27 @@ public partial class DiscoverBrowsePage : IDisposable
         _year = query.Year is { } year && _years.Contains(year) ? year : NoYear;
         _genreId = query.GenreId ?? NoGenre;
         _genreName = query.GenreName;
+        _releaseKind = query.ReleaseKind ?? NoKind;
+        _decade = query.Decade is { } decade && _decades.Contains(decade) ? decade : NoDecade;
+        SwitchFilters(_mediaType);
+    }
+
+    // Each kind keeps only the filters it has: albums have no period and no year but a kind
+    // and a decade, and are ordered by date only.
+    private void SwitchFilters(MediaType mediaType)
+    {
+        _mediaType = mediaType;
+        if (IsMusic)
+        {
+            _period = ExternalBrowsePeriod.Any;
+            _year = NoYear;
+            _sort = ExternalBrowseSort.ReleaseDate;
+        }
+        else
+        {
+            _releaseKind = NoKind;
+            _decade = NoDecade;
+        }
     }
 
     private async Task LoadGenresAsync()
@@ -146,7 +203,7 @@ public partial class DiscoverBrowsePage : IDisposable
         // Movies and series do not share their genres: the same name is looked up in the other list.
         _genreName = _genres.FirstOrDefault(g => g.Id == _genreId)?.Name;
         _genreId = NoGenre;
-        _mediaType = mediaType;
+        SwitchFilters(mediaType);
         await LoadGenresAsync();
         await ReloadAsync();
     }
@@ -166,6 +223,18 @@ public partial class DiscoverBrowsePage : IDisposable
     private Task OnYearChangedAsync(int year)
     {
         _year = year;
+        return ReloadAsync();
+    }
+
+    private Task OnReleaseKindChangedAsync(string? releaseKind)
+    {
+        _releaseKind = releaseKind ?? NoKind;
+        return ReloadAsync();
+    }
+
+    private Task OnDecadeChangedAsync(int decade)
+    {
+        _decade = decade;
         return ReloadAsync();
     }
 
@@ -190,7 +259,9 @@ public partial class DiscoverBrowsePage : IDisposable
 
         var items = new List<ExternalTitleDto>();
         var missing = 0;
-        for (var i = 0; _hasMore && (i < FirstLoadPages || (missing > 0 && i < FirstLoadPages + MaxMakeUpPages)); i++)
+        var firstPages = FirstPages;
+        var makeUpPages = MakeUpPages;
+        for (var i = 0; _hasMore && (i < firstPages || (missing > 0 && i < firstPages + makeUpPages)); i++)
         {
             var page = await ReadPageAsync(_page + 1);
 
@@ -210,7 +281,7 @@ public partial class DiscoverBrowsePage : IDisposable
             Append(items, page.Items);
 
             // A page past the usual ones pays back with what it brings.
-            missing += i < FirstLoadPages ? page.Hidden : page.Hidden - (items.Count - before);
+            missing += i < firstPages ? page.Hidden : page.Hidden - (items.Count - before);
         }
 
         _items = items;
@@ -227,7 +298,8 @@ public partial class DiscoverBrowsePage : IDisposable
         var version = _loadVersion;
         var items = new List<ExternalTitleDto>(_items);
         var missing = 0;
-        for (var i = 0; _hasMore && (i == 0 || (missing > 0 && i <= MaxMakeUpPages)); i++)
+        var makeUpPages = MakeUpPages;
+        for (var i = 0; _hasMore && (i == 0 || (missing > 0 && i <= makeUpPages)); i++)
         {
             var page = await ReadPageAsync(_page + 1);
             if (version != _loadVersion)
@@ -265,6 +337,8 @@ public partial class DiscoverBrowsePage : IDisposable
                     GenreId = _genreId == NoGenre ? null : _genreId,
                     Period = _period,
                     Year = _year == NoYear ? null : _year,
+                    ReleaseKind = _releaseKind == NoKind ? null : _releaseKind,
+                    Decade = _decade == NoDecade ? null : _decade,
                     Sort = _sort,
                     Descending = _descending,
                     Page = page
@@ -294,6 +368,8 @@ public partial class DiscoverBrowsePage : IDisposable
         GenreId = _genreId == NoGenre ? null : _genreId,
         Period = _period,
         Year = _year == NoYear ? null : _year,
+        ReleaseKind = _releaseKind == NoKind ? null : _releaseKind,
+        Decade = _decade == NoDecade ? null : _decade,
         Sort = _sort,
         Descending = _descending
     };

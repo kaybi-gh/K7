@@ -99,6 +99,41 @@ public sealed class ExternalMusicCatalogService(
             "fresh-releases", GetListDurationAsync, token => provider.GetFreshReleasesAsync(FreshReleaseDays, token), cancellationToken);
 
     /// <summary>
+    /// One page of the albums of the Browse view, ordered by date as <paramref name="request"/>
+    /// asks. The provider has no order of its own to give: the page is the one it served for
+    /// the filters, ordered here, so the page is kept once whatever the direction.
+    /// </summary>
+    public async Task<ExternalTitlePage> BrowseAlbumsAsync(ExternalBrowseRequest request, CancellationToken cancellationToken = default)
+    {
+        var key = string.Join(
+            '|', "browse", request.GenreId?.Trim().ToLowerInvariant(), request.ReleaseKind, request.Decade, request.Page);
+        var page = (await GetAsync(
+            ListCacheKey(key),
+            key,
+            GetListDurationAsync,
+            token => provider.BrowseAlbumsAsync(request, token),
+            ExternalTitlePage.Empty,
+            cancellationToken)).Value;
+
+        return OrderByDate(page, request.Descending);
+    }
+
+    /// <summary>
+    /// The titles of a page by date of release, the latest first when <paramref name="descending"/>.
+    /// A title the provider gives only the year of counts as released on its first day; one
+    /// without a date comes last either way.
+    /// </summary>
+    public static ExternalTitlePage OrderByDate(ExternalTitlePage page, bool descending)
+    {
+        static DateOnly? DateOf(ExternalTitle title) =>
+            title.ReleaseDate ?? (title.ReleaseYear is { } year ? new DateOnly(year, 1, 1) : null);
+
+        var dated = page.Titles.Where(t => DateOf(t) is not null);
+        var ordered = descending ? dated.OrderByDescending(DateOf) : dated.OrderBy(DateOf);
+        return page with { Titles = [.. ordered, .. page.Titles.Where(t => DateOf(t) is null)] };
+    }
+
+    /// <summary>
     /// Reads the lists that are the same for everybody, all at once, so that they are there
     /// when somebody opens the page. A list that is still fresh is not read again.
     /// </summary>

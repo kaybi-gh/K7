@@ -289,9 +289,62 @@ public class BrowseExternalTitlesTests
     }
 
     [Test]
-    public void Normalize_ShouldRefuseAKindThatIsNotAMovieOrASeries()
+    public void Normalize_ShouldRefuseAKindThatIsNotAMovieASeriesOrAnAlbum()
     {
-        BrowseExternalTitlesQueryHandler.Normalize(new ExternalBrowseRequest { MediaType = MediaType.MusicAlbum }, 2026)
+        BrowseExternalTitlesQueryHandler.Normalize(new ExternalBrowseRequest { MediaType = MediaType.MusicArtist }, 2026)
+            .Should().BeNull();
+        BrowseExternalTitlesQueryHandler.Normalize(new ExternalBrowseRequest { MediaType = MediaType.SerieEpisode }, 2026)
+            .Should().BeNull();
+    }
+
+    [Test]
+    public void Normalize_ShouldDropTheFiltersOfAlbums_ForAMovieOrASeries()
+    {
+        var normalized = BrowseExternalTitlesQueryHandler.Normalize(
+            new ExternalBrowseRequest { MediaType = MediaType.Serie, ReleaseKind = MusicReleaseKinds.Ep, Decade = 1990 }, 2026)!;
+
+        normalized.ReleaseKind.Should().BeNull();
+        normalized.Decade.Should().BeNull();
+    }
+
+    [Test]
+    public void Normalize_ShouldKeepOnlyTheFiltersAlbumsHave_InRange()
+    {
+        var asked = new ExternalBrowseRequest
+        {
+            MediaType = MediaType.MusicAlbum,
+            GenreId = " Hip Hop ",
+            ReleaseKind = "ep",
+            Decade = 1994,
+            Period = ExternalBrowsePeriod.Upcoming,
+            Year = 2001,
+            Sort = ExternalBrowseSort.Popularity,
+            Descending = false
+        };
+
+        var normalized = BrowseExternalTitlesQueryHandler.Normalize(asked, currentYear: 2026)!;
+
+        normalized.GenreId.Should().Be("hip hop");
+        normalized.ReleaseKind.Should().Be(MusicReleaseKinds.Ep);
+        normalized.Decade.Should().Be(1990);
+        normalized.Period.Should().Be(ExternalBrowsePeriod.Any, "albums have no upcoming list");
+        normalized.Year.Should().BeNull("albums are narrowed by decade");
+        normalized.Sort.Should().Be(ExternalBrowseSort.ReleaseDate, "the music provider knows no popularity and no rating");
+        normalized.Descending.Should().BeFalse();
+
+        var odd = BrowseExternalTitlesQueryHandler.Normalize(
+            asked with { GenreId = "not a genre", ReleaseKind = MusicReleaseKinds.Other, Decade = 1200 }, 2026)!;
+        odd.GenreId.Should().BeNull();
+        odd.ReleaseKind.Should().BeNull();
+        odd.Decade.Should().Be(ExternalBrowseRules.MinDecade);
+        BrowseExternalTitlesQueryHandler.Normalize(asked with { Decade = 2999 }, 2026)!.Decade.Should().Be(2020);
+    }
+
+    [TestCase(0)]
+    [TestCase(ExternalBrowseRules.MaxMusicPage + 1)]
+    public void Normalize_ShouldRefuseAPageOfAlbumsOutOfRange(int pageNumber)
+    {
+        BrowseExternalTitlesQueryHandler.Normalize(new ExternalBrowseRequest { MediaType = MediaType.MusicAlbum, Page = pageNumber }, 2026)
             .Should().BeNull();
     }
 
@@ -307,6 +360,131 @@ public class BrowseExternalTitlesTests
 
         genres.Select(g => (g.Id, g.Name)).Should().Equal(("18", "Drame"), ("35", "Comedie"));
         await _bed.Provider.Received(1).GetGenresAsync(MediaType.Serie, "fr", Arg.Any<CancellationToken>());
+    }
+
+    private void SetAlbumPage(IReadOnlyList<ExternalTitle> albums, bool hasMore = false) =>
+        _bed.MusicProvider.BrowseAlbumsAsync(Arg.Any<ExternalBrowseRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new ExternalTitlePage(albums, hasMore));
+
+    private ExternalTitle Album(string id, DateOnly? released = null) =>
+        _bed.AddMusicAlbum(id, $"Album {id}", "056e4f3e-d505-4dad-8ec1-d04f521cbb56", releaseDate: released);
+
+    private static ExternalBrowseRequest Albums(int page = 1) => new() { MediaType = MediaType.MusicAlbum, Page = page };
+
+    [Test]
+    public async Task Handle_ShouldReadAlbumsAtTheMusicProvider_WithWhatTheAccountDidWithEach()
+    {
+        SetAlbumPage([Album("a1"), Album("a2"), Album("a3")], hasMore: true);
+        _bed.AddWatchlistItem(MediaType.MusicAlbum, "a1");
+        _bed.AddRequest(MediaType.MusicAlbum, "a2");
+        var albumId = _bed.AddCatalogAlbum("Album a3", "a3");
+        await _bed.SaveAsync();
+
+        var page = await BrowseAsync(Albums() with { GenreId = "Rock", ReleaseKind = "single", Decade = 1977 });
+
+        page.HasMore.Should().BeTrue();
+        page.Items.Select(i => i.ExternalId).Should().BeEquivalentTo("a1", "a2", "a3");
+        page.Items.Should().OnlyContain(i => i.MediaType == MediaType.MusicAlbum);
+        page.Items.Single(i => i.ExternalId == "a1").InWatchlist.Should().BeTrue();
+        page.Items.Single(i => i.ExternalId == "a2").RequestStatus.Should().Be(MediaRequestStatus.Pending);
+        page.Items.Single(i => i.ExternalId == "a3").CatalogMediaId.Should().Be(albumId);
+        await _bed.MusicProvider.Received(1).BrowseAlbumsAsync(
+            Arg.Is<ExternalBrowseRequest>(r => r.GenreId == "rock" && r.ReleaseKind == MusicReleaseKinds.Single && r.Decade == 1970),
+            Arg.Any<CancellationToken>());
+        await _bed.Provider.DidNotReceive().BrowseAsync(
+            Arg.Any<ExternalBrowseRequest>(), Arg.Any<ExternalBrowseScope>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Handle_ShouldOrderAlbumsByDate_AndAskThePageOnce_WhateverTheDirection()
+    {
+        SetAlbumPage(
+        [
+            Album("old", new DateOnly(1971, 5, 1)),
+            new ExternalTitle(MediaType.MusicAlbum, "undated", "Undated", null, null, null, null, null),
+            Album("new", new DateOnly(2024, 2, 1)),
+            Album("mid", new DateOnly(1999, 9, 9))
+        ]);
+
+        var newest = await BrowseAsync(Albums());
+        var oldest = await BrowseAsync(Albums() with { Descending = false });
+
+        newest.Items.Select(i => i.ExternalId).Should().Equal("new", "mid", "old", "undated");
+        oldest.Items.Select(i => i.ExternalId).Should().Equal("old", "mid", "new", "undated");
+        await _bed.MusicProvider.Received(1).BrowseAlbumsAsync(Arg.Any<ExternalBrowseRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Handle_ShouldLeaveOutAvailableAndRequestedAlbums_WhenTheAccountHidesThem()
+    {
+        SetAlbumPage([Album("a1"), Album("a2"), Album("a3")], hasMore: true);
+        _bed.AddCatalogAlbum("Album a1", "a1");
+        _bed.AddRequest(MediaType.MusicAlbum, "a2");
+        await _bed.SaveAsync();
+        SetPreferences(new DiscoveryPreferencesDto { HideAvailable = true, HideRequested = true });
+
+        var page = await BrowseAsync(Albums());
+
+        page.Items.Select(i => i.ExternalId).Should().Equal("a3");
+        page.Hidden.Should().Be(2);
+        page.HasMore.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Handle_ShouldRefuseAlbums_WhenMusicIsNotSuggested()
+    {
+        _bed.Settings = new DiscoverySettingsDto { MusicDiscoverEnabled = false };
+
+        var act = () => BrowseAsync(Albums());
+
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
+        await _bed.MusicProvider.DidNotReceive().BrowseAlbumsAsync(Arg.Any<ExternalBrowseRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Handle_ShouldAnswerAnEmptyPageOfAlbums_WhenTheMusicProviderFails()
+    {
+        _bed.MusicProvider.BrowseAlbumsAsync(Arg.Any<ExternalBrowseRequest>(), Arg.Any<CancellationToken>())
+            .Returns<ExternalTitlePage>(_ => throw new HttpRequestException("down"));
+
+        var page = await BrowseAsync(Albums());
+
+        page.Items.Should().BeEmpty();
+        page.HasMore.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Handle_ShouldStopAtTheLastPageOfAlbums()
+    {
+        SetAlbumPage([Album("a1")], hasMore: true);
+
+        var page = await BrowseAsync(Albums(ExternalBrowseRules.MaxMusicPage));
+
+        page.HasMore.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task GetGenres_ShouldListTheFixedGenresOfAlbums_InTheLanguageOfTheServer()
+    {
+        var handler = new GetExternalGenresQueryHandler(_bed.Access, _bed.ExternalCatalog);
+
+        var genres = await handler.Handle(new GetExternalGenresQuery(MediaType.MusicAlbum), CancellationToken.None);
+
+        genres.Select(g => g.Id).Should().BeEquivalentTo(MusicBrowseGenres.Tags);
+        genres.Should().ContainEquivalentOf(new ExternalGenreDto { Id = "classical", Name = "Musique classique" });
+        await _bed.Provider.DidNotReceive().GetGenresAsync(Arg.Any<MediaType>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        MusicBrowseGenres.For("en").Should().ContainEquivalentOf(new ExternalGenre("classical", "Classical"));
+    }
+
+    [Test]
+    public async Task GetGenres_ShouldListNothingForAlbums_WhenMusicIsNotSuggested()
+    {
+        _bed.Settings = new DiscoverySettingsDto { MusicDiscoverEnabled = false };
+        var handler = new GetExternalGenresQueryHandler(_bed.Access, _bed.ExternalCatalog);
+
+        var genres = await handler.Handle(new GetExternalGenresQuery(MediaType.MusicAlbum), CancellationToken.None);
+
+        genres.Should().BeEmpty();
     }
 
     [Test]

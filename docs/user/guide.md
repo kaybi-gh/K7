@@ -382,6 +382,8 @@ On the page of a person, the **Known for** row lists titles the server does not 
 
 **Browse** (the button next to the search at the top of Discover, or **See all** on a row) lists every movie or every series, in the same grid as a library: scroll down and more titles load. Choose **Movies** or **Series**, then narrow by genre, by year, or to titles that are **Already released** or **Upcoming**, and pick the order in the last list: most or least popular, top or lowest rated, newest or oldest releases first. Titles the server already has are listed too, marked **Available**: their card opens the usual page. The address keeps the filters, so a filtered view can be bookmarked.
 
+When music is suggested to your account, Browse also has **Music**: albums, EPs and singles from MusicBrainz, with their artist under the title. Narrow them by genre (a fixed list of common genres), by release type (albums, EPs or singles) and by decade, and choose newest or oldest releases first. MusicBrainz knows nothing of popularity or ratings and has no upcoming list, so those choices are not offered for music. It also cannot sort its search by date: each batch of a hundred albums is ordered, but a later batch can hold older albums than the one before, so pick a decade to keep the dates close. A search shows 500 albums at most: narrow it to see others. Albums take a moment longer to load than movies, since MusicBrainz answers about once a second.
+
 An age restriction on your account hides the titles above your age, as in the catalog. An account under a restriction profile has no Discover page and cannot request titles.
 
 ## Offline downloads

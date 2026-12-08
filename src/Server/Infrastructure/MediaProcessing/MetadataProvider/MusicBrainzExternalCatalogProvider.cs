@@ -30,6 +30,10 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
     private const string WikidataSparqlUrl = "https://query.wikidata.org/sparql";
     private const string WikidataQueryHost = "query.wikidata.org";
 
+    // What the Browse view leaves out: release groups that hold another release of songs out
+    // elsewhere, or no music. A soundtrack stays, it has a genre of its own.
+    private const string BrowseExcludedTypes = "compilation OR live OR remix OR \"dj-mix\" OR demo OR interview OR spokenword OR audiobook";
+
     // The data set ListenBrainz builds its similar artists from. It names it in the address.
     private const string SimilarArtistsAlgorithm =
         "session_based_days_7500_session_300_contribution_5_threshold_10_limit_100_filter_True_skip_30";
@@ -43,6 +47,7 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
     private const int TrendingAlbumCount = 80;
     private const int PopularArtistCount = 1000;
     private const int SimilarArtistCount = 30;
+    private const int BrowsePageSize = 100;
     private const int ImageBatchSize = 50;
     private const int ListCoverSize = 250;
     private const int PageCoverSize = 500;
@@ -260,6 +265,60 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
         return await WithImagesAsync(
             artists.Where(a => a.ExternalId != artistExternalId).DistinctBy(a => a.ExternalId).Take(SimilarArtistCount).ToList(),
             cancellationToken);
+    }
+
+    /// <summary>
+    /// One search of release groups per page: the Lucene query of <see cref="BrowseQuery"/>,
+    /// a hundred at a time. The copy of MusicBrainz has no search by genre, so MusicBrainz is
+    /// asked, in the lane of the pages. The cover of each album is the address of the archive
+    /// by release group, which costs no call here.
+    /// </summary>
+    public async Task<ExternalTitlePage> BrowseAlbumsAsync(ExternalBrowseRequest request, CancellationToken cancellationToken = default)
+    {
+        var offset = (Math.Max(1, request.Page) - 1) * BrowsePageSize;
+        using var found = await GetMusicBrainzAsync(
+            $"release-group?query={Uri.EscapeDataString(BrowseQuery(request))}"
+            + $"&limit={BrowsePageSize.ToString(CultureInfo.InvariantCulture)}&offset={offset.ToString(CultureInfo.InvariantCulture)}",
+            cancellationToken);
+        if (found is null)
+            return ExternalTitlePage.Empty;
+
+        var count = 0;
+        var albums = new List<ExternalTitle>();
+        foreach (var group in Items(found.RootElement, "release-groups"))
+        {
+            count++;
+            if (ReadReleaseGroup(group, null, null) is { } album)
+                albums.Add(album);
+        }
+
+        var hasMore = count > 0 && offset + count < ReadInt(found.RootElement, "count");
+        return new ExternalTitlePage(albums.DistinctBy(a => a.ExternalId).ToList(), hasMore);
+    }
+
+    /// <summary>
+    /// The search of the Browse view: the kind asked for, or the three a request can take; the
+    /// genre as a tag; the decade as a range of first release dates. Dates are compared as
+    /// text, so the range ends on the last day of the decade to keep a date with a month and a day.
+    /// </summary>
+    internal static string BrowseQuery(ExternalBrowseRequest request)
+    {
+        var kinds = request.ReleaseKind is { Length: > 0 } kind
+            ? kind.ToLowerInvariant()
+            : string.Join(" OR ", MusicReleaseKinds.Requestable.Select(k => k.ToLowerInvariant()));
+        var parts = new List<string> { $"primarytype:({kinds})" };
+        // A tag of several words is one phrase. The genres come from a fixed list: a quote in
+        // one would only end the phrase early, it is dropped all the same.
+        if (request.GenreId?.Replace("\"", string.Empty, StringComparison.Ordinal).Trim() is { Length: > 0 } tag)
+            parts.Add($"tag:\"{tag}\"");
+        if (request.Decade is { } decade)
+        {
+            var first = decade.ToString(CultureInfo.InvariantCulture);
+            var last = (decade + 9).ToString(CultureInfo.InvariantCulture);
+            parts.Add($"firstreleasedate:[{first} TO {last}-12-31]");
+        }
+
+        return $"{string.Join(" AND ", parts)} AND NOT secondarytype:({BrowseExcludedTypes})";
     }
 
     /// <summary>Album, EP or single when the release is nothing else; anything with a second type is "other".</summary>

@@ -458,16 +458,26 @@ public static class DiscoveryRowKinds
 /// <summary>What the Browse view of Discover asks: one kind of title, narrowed and ordered.</summary>
 public sealed record ExternalBrowseRequest
 {
-    /// <summary>Movies or series. The provider keeps two lists, with their own genres.</summary>
+    /// <summary>
+    /// Movies, series or albums (<see cref="MediaType.MusicAlbum"/>). Each kind has its own list
+    /// and its own genres; albums come from the music provider.
+    /// </summary>
     public MediaType MediaType { get; init; } = MediaType.Movie;
 
     /// <summary>Identifier of a genre of the provider, from the genres of the same kind of title.</summary>
     public string? GenreId { get; init; }
 
+    /// <summary>Movies and series only: albums have no upcoming list.</summary>
     public ExternalBrowsePeriod Period { get; init; }
 
-    /// <summary>Year of release. Null for every year.</summary>
+    /// <summary>Year of release of a movie or a series. Null for every year.</summary>
     public int? Year { get; init; }
+
+    /// <summary>Albums only: one of <see cref="MusicReleaseKinds.Requestable"/>. Null for the three.</summary>
+    public string? ReleaseKind { get; init; }
+
+    /// <summary>Albums only: the first year of a decade of release, 1990 for the nineties. Null for every decade.</summary>
+    public int? Decade { get; init; }
 
     public ExternalBrowseSort Sort { get; init; }
 
@@ -497,10 +507,29 @@ public static class ExternalBrowseRules
     /// <summary>The provider does not serve pages after this one.</summary>
     public const int MaxPage = 500;
 
+    /// <summary>
+    /// The last page of albums. The music provider answers five hundred results of a search
+    /// at most, whatever it counts: five pages of a hundred, and a refusal beyond.
+    /// </summary>
+    public const int MaxMusicPage = 5;
+
     public const int MinYear = 1900;
+
+    /// <summary>The first decade the decade filter of the albums offers.</summary>
+    public const int MinDecade = 1920;
 
     /// <summary>The last year the year filter offers, counted from the current one.</summary>
     public const int YearsAhead = 2;
+
+    /// <summary>Movies, series and albums are the kinds the Browse view lists.</summary>
+    public static bool IsBrowsable(MediaType mediaType) =>
+        mediaType is MediaType.Movie or MediaType.Serie or MediaType.MusicAlbum;
+
+    /// <summary>The last page served for one kind of title.</summary>
+    public static int MaxPageOf(MediaType mediaType) => mediaType == MediaType.MusicAlbum ? MaxMusicPage : MaxPage;
+
+    /// <summary>The decade of a year: 1990 for 1994.</summary>
+    public static int DecadeOf(int year) => year - (year % 10);
 }
 
 /// <summary>One page of the Browse view.</summary>

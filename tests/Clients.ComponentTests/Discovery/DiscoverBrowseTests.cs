@@ -269,6 +269,157 @@ public class DiscoverBrowseTests
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("EmptyTitle"));
     }
 
+    private void SetMusicSuggested(bool suggested) =>
+        _service.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>()).Returns(new DiscoveryAvailabilityDto
+        {
+            WatchlistEnabled = true,
+            DiscoverEnabled = true,
+            MovieDiscoverEnabled = true,
+            SerieDiscoverEnabled = true,
+            MusicDiscoverEnabled = suggested
+        });
+
+    private static IReadOnlyList<string?> Selects(IRenderedComponent<DiscoverBrowsePage> cut) =>
+        [
+            .. cut.FindComponents<K7Select<string>>().Select(s => s.Instance.AriaLabel),
+            .. cut.FindComponents<K7Select<int>>().Select(s => s.Instance.AriaLabel),
+            .. cut.FindComponents<K7Select<ExternalBrowsePeriod>>().Select(s => s.Instance.AriaLabel),
+            .. cut.FindComponents<K7Select<DiscoverBrowseSortChoice>>().Select(s => s.Instance.AriaLabel)
+        ];
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Browse_ShouldOfferMusic_OnlyWhenItIsSuggestedToTheAccount(bool suggested)
+    {
+        SetMusicSuggested(suggested);
+        SetPages(1);
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<DiscoverBrowsePage>();
+
+        cut.WaitForAssertion(() => _asked.Should().ContainSingle());
+        var kinds = cut.FindComponent<K7ButtonGroup<MediaType>>().Instance.Options.Select(o => o.Value);
+        if (suggested)
+            kinds.Should().Equal(MediaType.Movie, MediaType.Serie, MediaType.MusicAlbum);
+        else
+            kinds.Should().Equal(MediaType.Movie, MediaType.Serie);
+    }
+
+    [Test]
+    public void Browse_ShouldShowTheFiltersOfEachKind_AndHideTheOthers()
+    {
+        SetPages(1);
+        using var ctx = CreateContext("/discover/browse?type=albums");
+
+        var cut = ctx.Render<DiscoverBrowsePage>();
+
+        cut.WaitForAssertion(() => _asked.Should().ContainSingle());
+        Selects(cut).Should().BeEquivalentTo("Genre", "ReleaseKind", "Decade", "Sort");
+        Selects(cut).Should().NotContain(["Period", "Year"]);
+
+        using var movies = CreateContext("/discover/browse");
+        var moviePage = movies.Render<DiscoverBrowsePage>();
+        moviePage.WaitForAssertion(() => _asked.Should().HaveCount(2));
+        Selects(moviePage).Should().BeEquivalentTo("Genre", "Period", "Year", "Sort");
+    }
+
+    [Test]
+    public void Browse_ShouldOfferAlbumsNoOrderButTheDate()
+    {
+        SetPages(1);
+        using var ctx = CreateContext("/discover/browse?type=albums&sort=popularity");
+
+        var cut = ctx.Render<DiscoverBrowsePage>();
+
+        cut.WaitForAssertion(() => _asked.Should().ContainSingle());
+        _asked[0].Sort.Should().Be(ExternalBrowseSort.ReleaseDate, "the music provider knows no popularity");
+        var sort = cut.FindComponent<K7Select<DiscoverBrowseSortChoice>>();
+        sort.FindComponents<K7SelectItem<DiscoverBrowseSortChoice>>().Select(i => i.Instance.Value)
+            .Should().Equal(DiscoverBrowseSortChoice.Music);
+    }
+
+    [Test]
+    public void Browse_ShouldFollowTheFiltersOfAlbumsInItsAddress_AndReadOnePageFirst()
+    {
+        SetPages(10);
+        _service.GetExternalGenresAsync(MediaType.MusicAlbum, Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<ExternalGenreDto>)[new ExternalGenreDto { Id = "rock", Name = "Rock" }]);
+        using var ctx = CreateContext("/discover/browse?type=albums&genre=rock&kind=ep&decade=1990&dir=asc");
+
+        var cut = ctx.Render<DiscoverBrowsePage>();
+
+        cut.WaitForAssertion(() => Cards(cut).Should().HaveCount(2));
+        _asked.Should().ContainSingle("a page of albums is a hundred of them, from a provider that takes one call a second");
+        _asked[0].Should().BeEquivalentTo(new ExternalBrowseRequest
+        {
+            MediaType = MediaType.MusicAlbum,
+            GenreId = "rock",
+            ReleaseKind = MusicReleaseKinds.Ep,
+            Decade = 1990,
+            Sort = ExternalBrowseSort.ReleaseDate,
+            Descending = false
+        });
+    }
+
+    [Test]
+    public void Browse_ShouldListMovies_WhenAnAddressOfAlbumsIsOpenedWithoutMusic()
+    {
+        SetMusicSuggested(false);
+        SetPages(1);
+        using var ctx = CreateContext("/discover/browse?type=albums&kind=ep&decade=1990");
+
+        var cut = ctx.Render<DiscoverBrowsePage>();
+
+        cut.WaitForAssertion(() => _asked.Should().ContainSingle());
+        _asked[0].MediaType.Should().Be(MediaType.Movie);
+        _asked[0].ReleaseKind.Should().BeNull();
+        _asked[0].Decade.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Browse_ShouldDropTheFiltersOfMovies_AndWriteItsAddress_WhenSwitchingToMusic()
+    {
+        SetPages(1);
+        using var ctx = CreateContext("/discover/browse?period=upcoming&year=2025");
+        var cut = ctx.Render<DiscoverBrowsePage>();
+        cut.WaitForAssertion(() => _asked.Should().ContainSingle());
+
+        var kinds = cut.FindComponent<K7ButtonGroup<MediaType>>();
+        await cut.InvokeAsync(() => kinds.Instance.ValueChanged.InvokeAsync(MediaType.MusicAlbum));
+        cut.WaitForAssertion(() => _asked.Should().HaveCount(2));
+        var decade = cut.FindComponents<K7Select<int>>().Single(s => s.Instance.AriaLabel == "Decade");
+        await cut.InvokeAsync(() => decade.Instance.ValueChanged.InvokeAsync(1980));
+
+        cut.WaitForAssertion(() => _asked.Should().HaveCount(3));
+        _asked[^1].Should().BeEquivalentTo(new ExternalBrowseRequest
+        {
+            MediaType = MediaType.MusicAlbum,
+            Decade = 1980,
+            Sort = ExternalBrowseSort.ReleaseDate
+        });
+        ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/discover/browse?type=albums&decade=1980");
+    }
+
+    [Test]
+    public void Routes_ShouldReadBackTheFiltersOfAlbums()
+    {
+        var query = new DiscoverBrowseQuery
+        {
+            MediaType = MediaType.MusicAlbum,
+            GenreId = "hip hop",
+            ReleaseKind = MusicReleaseKinds.Single,
+            Decade = 2000,
+            Sort = ExternalBrowseSort.ReleaseDate,
+            Descending = false
+        };
+
+        var href = DiscoverBrowseRoutes.Href(query);
+
+        href.Should().Be("/discover/browse?type=albums&genre=hip%20hop&kind=single&decade=2000&dir=asc");
+        DiscoverBrowseRoutes.Parse("https://k7.test" + href).Should().BeEquivalentTo(query);
+        DiscoverBrowseRoutes.Parse("https://k7.test/discover/browse?type=artists&kind=other").Should().BeEquivalentTo(new DiscoverBrowseQuery());
+    }
+
     [Test]
     public void Routes_ShouldWriteOnlyWhatDiffersFromTheBareView()
     {

@@ -6,8 +6,8 @@
 
 <PageTitle>@L["PageTitle"]</PageTitle>
 
-@* Every movie or series of the provider, the ones the server has included: the same grid as
-   a library, loaded page after page while scrolling. *@
+@* Every movie, series or album of the providers, the ones the server has included: the same
+   grid as a library, loaded page after page while scrolling. Each kind shows only its filters. *@
 @if (_loadFailed)
 {
     <div class="discover-browse-off page-scrollable">
@@ -35,6 +35,8 @@ else
                 Class="discover-browse"
                 DefaultItemWidth="160"
                 DefaultSpacing="24"
+                GridItemAspectRatio="@MediaCardLayout.GridAspectRatio(GridCardVariant)"
+                GridCardVariant="GridCardVariant"
                 @ref="_browseView">
         <ToolbarContent>
             <K7Button Variant="text" Color="secondary" Href="/discover" StartIcon="@Phosphor.ArrowLeft">@L["Back"]</K7Button>
@@ -50,25 +52,47 @@ else
                     <K7SelectItem TValue="string" Value="@genre.Id" Text="@genre.Name">@genre.Name</K7SelectItem>
                 }
             </K7Select>
-            <K7Select TValue="ExternalBrowsePeriod" Class="discover-browse__select" AriaLabel="@L["Period"]" Value="_period" ValueChanged="OnPeriodChangedAsync">
-                <K7SelectItem Value="ExternalBrowsePeriod.Any" Text="@L["PeriodAny"]">@L["PeriodAny"]</K7SelectItem>
-                <K7SelectItem Value="ExternalBrowsePeriod.Released" Text="@L["PeriodReleased"]">@L["PeriodReleased"]</K7SelectItem>
-                <K7SelectItem Value="ExternalBrowsePeriod.Upcoming" Text="@L["PeriodUpcoming"]">@L["PeriodUpcoming"]</K7SelectItem>
-            </K7Select>
-            <K7Select TValue="int" Class="discover-browse__select" AriaLabel="@L["Year"]" Value="_year" ValueChanged="OnYearChangedAsync">
-                <K7SelectItem Value="NoYear" Text="@L["AllYears"]">@L["AllYears"]</K7SelectItem>
-                @foreach (var year in _years)
-                {
-                    var label = year.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    <K7SelectItem Value="year" Text="@label">@label</K7SelectItem>
-                }
-            </K7Select>
+            @if (IsMusic)
+            {
+                <K7Select TValue="string" Class="discover-browse__select" AriaLabel="@L["ReleaseKind"]" Value="_releaseKind" ValueChanged="OnReleaseKindChangedAsync">
+                    <K7SelectItem TValue="string" Value="@NoKind" Text="@L["AllReleaseKinds"]">@L["AllReleaseKinds"]</K7SelectItem>
+                    @foreach (var kind in MusicReleaseKinds.Requestable)
+                    {
+                        var label = L[$"ReleaseKind{kind}"];
+                        <K7SelectItem TValue="string" Value="@kind" Text="@label">@label</K7SelectItem>
+                    }
+                </K7Select>
+                <K7Select TValue="int" Class="discover-browse__select" AriaLabel="@L["Decade"]" Value="_decade" ValueChanged="OnDecadeChangedAsync">
+                    <K7SelectItem Value="NoDecade" Text="@L["AllDecades"]">@L["AllDecades"]</K7SelectItem>
+                    @foreach (var decade in _decades)
+                    {
+                        var label = L["DecadeLabel", decade.ToString(System.Globalization.CultureInfo.InvariantCulture)];
+                        <K7SelectItem Value="decade" Text="@label">@label</K7SelectItem>
+                    }
+                </K7Select>
+            }
+            else
+            {
+                <K7Select TValue="ExternalBrowsePeriod" Class="discover-browse__select" AriaLabel="@L["Period"]" Value="_period" ValueChanged="OnPeriodChangedAsync">
+                    <K7SelectItem Value="ExternalBrowsePeriod.Any" Text="@L["PeriodAny"]">@L["PeriodAny"]</K7SelectItem>
+                    <K7SelectItem Value="ExternalBrowsePeriod.Released" Text="@L["PeriodReleased"]">@L["PeriodReleased"]</K7SelectItem>
+                    <K7SelectItem Value="ExternalBrowsePeriod.Upcoming" Text="@L["PeriodUpcoming"]">@L["PeriodUpcoming"]</K7SelectItem>
+                </K7Select>
+                <K7Select TValue="int" Class="discover-browse__select" AriaLabel="@L["Year"]" Value="_year" ValueChanged="OnYearChangedAsync">
+                    <K7SelectItem Value="NoYear" Text="@L["AllYears"]">@L["AllYears"]</K7SelectItem>
+                    @foreach (var year in _years)
+                    {
+                        var label = year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        <K7SelectItem Value="year" Text="@label">@label</K7SelectItem>
+                    }
+                </K7Select>
+            }
             <K7Select TValue="DiscoverBrowseSortChoice"
                       AriaLabel="@L["Sort"]"
                       Class="discover-browse__select"
                       Value="new DiscoverBrowseSortChoice(_sort, _descending)"
                       ValueChanged="OnSortChangedAsync">
-                @foreach (var choice in DiscoverBrowseSortChoice.All)
+                @foreach (var choice in DiscoverBrowseSortChoice.For(_mediaType))
                 {
                     var label = L[$"Sort{choice.Sort}{(choice.Descending ? "Desc" : "Asc")}"];
                     <K7SelectItem Value="choice" Text="@label">@label</K7SelectItem>
@@ -76,13 +100,14 @@ else
             </K7Select>
         </ToolbarContent>
         <EmptyContent>
-            <K7EmptyState Icon="@Phosphor.Compass" Title="@L["EmptyTitle"]" Subtitle="@L["EmptySubtitle"]" />
+            <K7EmptyState Icon="@Phosphor.Compass" Title="@L["EmptyTitle"]" Subtitle="@(IsMusic ? L["EmptyMusicSubtitle"] : L["EmptySubtitle"])" />
         </EmptyContent>
         <GridTemplate Context="title">
             <ExternalTitleCard MediaType="title.MediaType"
                                ExternalId="@title.ExternalId"
                                Title="@title.Title"
                                ReleaseYear="title.ReleaseYear"
+                               Subtitle="@title.Subtitle"
                                PosterUrl="@title.PosterUrl"
                                CatalogMediaId="title.CatalogMediaId"
                                InWatchlist="title.InWatchlist"

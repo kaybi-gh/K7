@@ -1,4 +1,5 @@
 using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Common.Interfaces;
 
@@ -36,6 +37,13 @@ public interface IExternalMusicCatalogProvider
 
     /// <summary>What came out in the last <paramref name="days"/> days, every artist included, latest first.</summary>
     Task<IReadOnlyList<ExternalTitle>> GetFreshReleasesAsync(int days, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// One page of the albums, EPs and singles of the provider, narrowed by the genre, the kind
+    /// and the decade of <paramref name="request"/>. One call to the provider per page, in the
+    /// order the provider gives: it has no order by date.
+    /// </summary>
+    Task<ExternalTitlePage> BrowseAlbumsAsync(ExternalBrowseRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Artists whose listeners are the listeners of one artist, closest first.</summary>
     Task<IReadOnlyList<ExternalTitle>> GetSimilarArtistsAsync(string artistExternalId, CancellationToken cancellationToken = default);
