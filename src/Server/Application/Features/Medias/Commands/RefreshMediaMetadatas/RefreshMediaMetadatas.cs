@@ -518,7 +518,7 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
                     artist.Pictures.Add(picture);
                 }
 
-                AddMusicArtistBackdrop(artist, mbDetails.BackdropUrl);
+                await AddMusicArtistBackdropAsync(artist, mbProvider, mbDetails.MusicBrainzArtistId, cancellationToken);
             }
         }
 
@@ -526,15 +526,21 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
     }
 
     // The wide picture behind the page of the artist. One that is there stays: an artist
-    // already known gets its first one the next time its metadata is read.
-    private static void AddMusicArtistBackdrop(MusicArtist artist, string? backdropUrl)
+    // already known gets its first one the next time its metadata is read. The provider is
+    // asked only for an artist that has none and may get one.
+    private static async Task AddMusicArtistBackdropAsync(
+        MusicArtist artist, IMusicArtistMetadataProvider provider, string? providerId, CancellationToken cancellationToken)
     {
-        if (artist.IsPictureTypeLocked(MetadataPictureType.Backdrop)
-            || artist.Pictures.Any(p => p.Type == MetadataPictureType.Backdrop)
-            || !MetadataImageUrlHelper.TryCreateRemoteUri(backdropUrl, out var backdropUri))
+        if (string.IsNullOrEmpty(providerId)
+            || artist.IsPictureTypeLocked(MetadataPictureType.Backdrop)
+            || artist.Pictures.Any(p => p.Type == MetadataPictureType.Backdrop))
         {
             return;
         }
+
+        var backdropUrl = await provider.FetchBackdropUrlAsync(providerId, cancellationToken);
+        if (!MetadataImageUrlHelper.TryCreateRemoteUri(backdropUrl, out var backdropUri))
+            return;
 
         var picture = new MetadataPicture
         {
@@ -1108,7 +1114,7 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
                 ApplyMusicArtistLocalizedNames(artist, mbDetails.Name, mbDetails.OriginalName, mbDetails.SortName);
 
                 mbImageUrl = mbDetails.ImageUrl;
-                AddMusicArtistBackdrop(artist, mbDetails.BackdropUrl);
+                await AddMusicArtistBackdropAsync(artist, mbProvider, mbDetails.MusicBrainzArtistId ?? mbId, cancellationToken);
 
                 await SyncArtistMembersAsync(artist, mbDetails.Members, language, cancellationToken);
                 await SoloArtistBirthDate.ApplyAsync(_context, artist, cancellationToken);

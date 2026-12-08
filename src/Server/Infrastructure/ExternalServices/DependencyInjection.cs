@@ -100,7 +100,11 @@ public static class DependencyInjection
         {
             client.DefaultRequestHeaders.UserAgent.ParseAdd($"K7/{scrobbleVersion}");
             client.Timeout = TimeSpan.FromSeconds(30);
-        });
+        })
+
+            // A redirection is not followed: the request carries the key of the service, which
+            // would be sent again to wherever the answer points.
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
 
         services.AddScoped<IPeerApplicationManager, PeerApplicationManager>();
 

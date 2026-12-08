@@ -230,9 +230,9 @@ public class RefreshMediaMetadatasMusicArtistTests
             .Returns(new ExternalMusicArtistDetails
             {
                 MusicBrainzArtistId = "dp-mb",
-                ImageUrl = "https://assets.example/poster.jpg",
-                BackdropUrl = "https://assets.example/fanart.jpg"
+                ImageUrl = "https://assets.example/poster.jpg"
             });
+        _artistProvider.FetchBackdropUrlAsync("dp-mb", Arg.Any<CancellationToken>()).Returns("https://assets.example/fanart.jpg");
 
         await RefreshAsync(artist.Id, "dp-mb");
         await RefreshAsync(artist.Id, "dp-mb");
@@ -241,6 +241,7 @@ public class RefreshMediaMetadatasMusicArtistTests
         pictures.Should().ContainSingle(p => p.Type == MetadataPictureType.Backdrop, "a second read does not add it again")
             .Which.OriginalRemoteUri!.ToString().Should().Be("https://assets.example/fanart.jpg");
         pictures.Should().ContainSingle(p => p.Type == MetadataPictureType.Poster);
+        await _artistProvider.Received(1).FetchBackdropUrlAsync("dp-mb", Arg.Any<CancellationToken>());
     }
 
     [Test]

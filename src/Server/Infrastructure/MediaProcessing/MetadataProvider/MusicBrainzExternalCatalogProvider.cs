@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Net;
-using System.Reflection;
 using System.Text.Json;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Services;
@@ -29,6 +28,7 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
     private const string ArchiveUrl = "https://archive.org/download";
     private const string VariousArtistsId = "89ad4ac3-39f7-470e-963a-56509c546377";
     private const string WikidataSparqlUrl = "https://query.wikidata.org/sparql";
+    private const string WikidataQueryHost = "query.wikidata.org";
 
     // The data set ListenBrainz builds its similar artists from. It names it in the address.
     private const string SimilarArtistsAlgorithm =
@@ -67,9 +67,7 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
         _rateLimiter = rateLimiter;
         _logger = logger;
 
-        var version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.0.0";
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"K7/{version}");
-        _httpClient.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+        ProviderHttp.Identify(_httpClient);
     }
 
     public string ProviderName => "musicbrainz";
@@ -89,7 +87,7 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
             return [];
 
         var mirrored = await FromMirrorAsync(
-            "search", async () => await _mirror.SearchAsync(terms, ListCoverSize, cancellationToken), cancellationToken);
+            "search", async () => await _mirror.SearchAsync(query.Trim(), ListCoverSize, cancellationToken), cancellationToken);
         // An artist the copy has no picture of keeps its placeholder: asking Wikidata for it
         // can take longer than the search itself.
         if (mirrored is { Count: > 0 })
@@ -201,16 +199,22 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
     {
         var address = $"{ListenBrainzUrl}/explore/fresh-releases/?days={days.ToString(CultureInfo.InvariantCulture)}"
             + "&past=true&future=false&sort=release_date";
-        using var response = await _httpClient.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-        response.EnsureSuccessStatusCode();
-        if (response.StatusCode == HttpStatusCode.NoContent)
-            return [];
-
         // The answer lists every release of the period, several megabytes of them: it is read as
         // it comes. It does not say what is listened to (its count of listens is always zero),
         // so everything is kept, latest first, and the caller picks the artists it wants.
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        var payload = await JsonSerializer.DeserializeAsync<FreshReleasesAnswer>(stream, _freshOptions, cancellationToken);
+        var payload = await ProviderHttp.WithDeadlineAsync(
+            _httpClient,
+            async token =>
+            {
+                using var response = await _httpClient.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, token);
+                response.EnsureSuccessStatusCode();
+                if (response.StatusCode == HttpStatusCode.NoContent)
+                    return null;
+
+                await using var stream = await response.Content.ReadAsStreamAsync(token);
+                return await JsonSerializer.DeserializeAsync<FreshReleasesAnswer>(stream, _freshOptions, token);
+            },
+            cancellationToken);
 
         return (payload?.Payload?.Releases ?? [])
             .Where(r => !string.IsNullOrEmpty(r.ReleaseGroupMbid) && !string.IsNullOrEmpty(r.ReleaseName))
@@ -284,11 +288,18 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
             ? year
             : null;
 
-    /// <summary>The words of a query, without what the search syntax of MusicBrainz reads as an operator.</summary>
+    /// <summary>
+    /// The words of a query, without what the search syntax of MusicBrainz reads as an operator:
+    /// its signs, and the words AND, OR and NOT, which are words like the others in lower case.
+    /// </summary>
     internal static string EscapeLucene(string query)
     {
         var cleaned = new string(query.Select(c => char.IsLetterOrDigit(c) || c is '\'' or '.' ? c : ' ').ToArray());
-        return string.Join(' ', cleaned.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return string.Join(
+            ' ',
+            cleaned
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Select(word => word is "AND" or "OR" or "NOT" ? word.ToLowerInvariant() : word));
     }
 
     /// <summary>
@@ -379,7 +390,7 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
         {
             return await read();
         }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        catch (Exception ex) when (ProviderHttp.IsFailure(ex, cancellationToken))
         {
             _logger.LogInformation(ex, "The copy of MusicBrainz did not answer for {What}: MusicBrainz is asked instead", what);
             return null;
@@ -462,7 +473,7 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
 
             return tracks;
         }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        catch (Exception ex) when (ProviderHttp.IsFailure(ex, cancellationToken))
         {
             _logger.LogDebug(ex, "The tracks of album {ReleaseGroupId} could not be read", releaseGroupId);
             return [];
@@ -494,6 +505,7 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
             {
                 var values = string.Join(' ', batch.Select(id => $"\"{id}\""));
                 var sparql = $"SELECT ?mbid ?image WHERE {{ VALUES ?mbid {{ {values} }} ?item wdt:P434 ?mbid; wdt:P18 ?image }}";
+                await _rateLimiter.WaitAsync(WikidataQueryHost, interactive: true, cancellationToken);
                 using var found = await GetAsync(
                     $"{WikidataSparqlUrl}?format=json&query={Uri.EscapeDataString(sparql)}", cancellationToken);
                 foreach (var binding in Items(Property(found?.RootElement, "results"), "bindings"))
@@ -505,7 +517,7 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
                 }
             }
         }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        catch (Exception ex) when (ProviderHttp.IsFailure(ex, cancellationToken))
         {
             _logger.LogDebug(ex, "The pictures of {Count} artists could not be read at Wikidata", artists.Count);
         }
@@ -516,11 +528,8 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
     }
 
     // Wikimedia Commons serves a file at the width asked for from this address.
-    private static string ToImageUrl(string commonsUrl)
-    {
-        var secure = commonsUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ? $"https://{commonsUrl[7..]}" : commonsUrl;
-        return $"{secure}?width={ArtistImageWidth.ToString(CultureInfo.InvariantCulture)}";
-    }
+    private static string ToImageUrl(string commonsUrl) =>
+        $"{ProviderHttp.ToHttps(commonsUrl)}?width={ArtistImageWidth.ToString(CultureInfo.InvariantCulture)}";
 
     private static ExternalTitle Artist(string id, string name, string? about) =>
         new(MediaType.MusicArtist, id, name, null, null, null, string.IsNullOrWhiteSpace(about) ? null : about, null);
@@ -554,16 +563,20 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
     }
 
     /// <summary>Null when the service has nothing at this address (404, or 204 for a list not computed yet).</summary>
-    private async Task<JsonDocument?> GetAsync(string address, CancellationToken cancellationToken)
-    {
-        using var response = await _httpClient.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.NoContent or HttpStatusCode.BadRequest)
-            return null;
+    private Task<JsonDocument?> GetAsync(string address, CancellationToken cancellationToken) =>
+        ProviderHttp.WithDeadlineAsync(
+            _httpClient,
+            async token =>
+            {
+                using var response = await _httpClient.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, token);
+                if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.NoContent or HttpStatusCode.BadRequest)
+                    return null;
 
-        response.EnsureSuccessStatusCode();
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        return await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
-    }
+                response.EnsureSuccessStatusCode();
+                await using var stream = await response.Content.ReadAsStreamAsync(token);
+                return await JsonDocument.ParseAsync(stream, cancellationToken: token);
+            },
+            cancellationToken);
 
     private static JsonElement Property(JsonElement? element, string name) =>
         element is { ValueKind: JsonValueKind.Object } value && value.TryGetProperty(name, out var property) ? property : default;

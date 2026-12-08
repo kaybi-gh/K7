@@ -991,7 +991,6 @@ public class MusicBrainzMetadataProvider : IMetadataProvider<ExternalMusicAlbumM
             var imdbId = !string.IsNullOrEmpty(imdbUrl) ? ExtractImdbId(imdbUrl) : null;
 
             var imageUrl = await TryGetArtistImageUrlAsync(providerId, cancellationToken);
-            var backdropUrl = await TryGetArtistBackdropUrlAsync(providerId, cancellationToken);
 
             var members = artist.Relations?
                 .Where(r => r.Type == "member of band" && r.Direction == "backward" && r.Artist is not null)
@@ -1030,7 +1029,6 @@ public class MusicBrainzMetadataProvider : IMetadataProvider<ExternalMusicAlbumM
                 SpotifyId = spotifyId,
                 ImdbId = imdbId,
                 ImageUrl = imageUrl,
-                BackdropUrl = backdropUrl,
                 Members = members
             };
         }
@@ -1110,16 +1108,18 @@ public class MusicBrainzMetadataProvider : IMetadataProvider<ExternalMusicAlbumM
 
     // MusicBrainz keeps no picture of an artist. The server Lidarr asks has the wide ones of
     // fanart.tv under the same identifiers: without it the page keeps the portrait behind it.
-    private async Task<string?> TryGetArtistBackdropUrlAsync(string artistMbid, CancellationToken cancellationToken)
+    // It is asked apart from the rest of the artist, and only for an artist that has none: a
+    // scan reads every artist again and would otherwise call that server once per artist.
+    public async Task<string?> FetchBackdropUrlAsync(string providerId, CancellationToken cancellationToken = default)
     {
-        if (!_mirror.IsAvailable)
+        if (!_mirror.IsAvailable || !Guid.TryParse(providerId, out _))
             return null;
 
         try
         {
-            return await _mirror.GetArtistBackdropAsync(artistMbid, cancellationToken);
+            return await _mirror.GetArtistBackdropAsync(providerId, cancellationToken);
         }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        catch (Exception ex) when (ProviderHttp.IsFailure(ex, cancellationToken))
         {
             return null;
         }

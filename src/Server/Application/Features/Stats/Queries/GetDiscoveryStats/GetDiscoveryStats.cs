@@ -147,8 +147,8 @@ public class GetDiscoveryStatsQueryHandler(
         if (request.Period == "custom")
         {
             return (
-                request.From is { } from ? new DateTimeOffset(from.ToUniversalTime()) : null,
-                request.To is { } to ? new DateTimeOffset(to.ToUniversalTime()) : null);
+                request.From is { } from ? ToUtc(from) : null,
+                request.To is { } to ? ToUtc(to) : null);
         }
 
         DateTimeOffset? since = request.Period switch
@@ -160,6 +160,12 @@ public class GetDiscoveryStatsQueryHandler(
         };
         return (since, null);
     }
+
+    // A date that names no time zone is read as UTC, as it is everywhere else in the
+    // statistics. Reading it in the time zone of the server would shift the period by the
+    // offset of whichever machine the server runs on.
+    private static DateTimeOffset ToUtc(DateTime value) =>
+        new(value.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(value, DateTimeKind.Utc) : value.ToUniversalTime());
 
     private async Task<HashSet<TitleKey>> FindCatalogTitlesAsync(
         List<RequestRow> requests, List<WatchlistRow> watchlist, Guid userId, CancellationToken cancellationToken)

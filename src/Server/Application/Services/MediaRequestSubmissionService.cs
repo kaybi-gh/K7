@@ -30,7 +30,7 @@ public class MediaRequestSubmissionService(
 
                 await signal.WaitAsync(_sweepInterval, stoppingToken);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
                 break;
             }

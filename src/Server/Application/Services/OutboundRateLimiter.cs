@@ -5,7 +5,26 @@ namespace K7.Server.Application.Services;
 public class OutboundRateLimiter
 {
     private static readonly TimeSpan _yieldDelay = TimeSpan.FromMilliseconds(50);
+    private static readonly AsyncLocal<bool> _background = new();
     private readonly ConcurrentDictionary<string, HostRateState> _hosts = new(StringComparer.OrdinalIgnoreCase);
+    private readonly TimeProvider _timeProvider;
+
+    public OutboundRateLimiter(TimeProvider? timeProvider = null)
+    {
+        _timeProvider = timeProvider ?? TimeProvider.System;
+    }
+
+    /// <summary>
+    /// Marks the work that follows, until the result is disposed, as work nobody is waiting
+    /// for: a list read ahead, a daily check. The calls it makes are then never
+    /// <c>interactive</c>, whatever the code that sends them says, and let the pages go first.
+    /// </summary>
+    public static IDisposable BeginBackground()
+    {
+        var before = _background.Value;
+        _background.Value = true;
+        return new BackgroundScope(before);
+    }
 
     public Task WaitAsync(string host, CancellationToken cancellationToken = default) =>
         WaitAsync(host, interactive: false, cancellationToken);
@@ -22,6 +41,7 @@ public class OutboundRateLimiter
             return;
         }
 
+        interactive = interactive && !_background.Value;
         if (interactive)
         {
             Interlocked.Increment(ref state.InteractiveWaiting);
@@ -39,7 +59,7 @@ public class OutboundRateLimiter
                 }
 
                 state.Semaphore.Release();
-                await Task.Delay(_yieldDelay, cancellationToken);
+                await Task.Delay(_yieldDelay, _timeProvider, cancellationToken);
             }
         }
         catch
@@ -59,7 +79,7 @@ public class OutboundRateLimiter
                 Interlocked.Decrement(ref state.InteractiveWaiting);
             }
 
-            var now = DateTime.UtcNow;
+            var now = _timeProvider.GetUtcNow().UtcDateTime;
             var earliest = state.LastRequestTime + state.MinInterval;
 
             // If a Retry-After was received, respect it
@@ -71,10 +91,10 @@ public class OutboundRateLimiter
             var delay = earliest - now;
             if (delay > TimeSpan.Zero)
             {
-                await Task.Delay(delay, cancellationToken);
+                await Task.Delay(delay, _timeProvider, cancellationToken);
             }
 
-            state.LastRequestTime = DateTime.UtcNow;
+            state.LastRequestTime = _timeProvider.GetUtcNow().UtcDateTime;
         }
         finally
         {
@@ -86,13 +106,18 @@ public class OutboundRateLimiter
     {
         if (_hosts.TryGetValue(host, out var state))
         {
-            state.RetryAfter = DateTime.UtcNow + retryAfter;
+            state.RetryAfter = _timeProvider.GetUtcNow().UtcDateTime + retryAfter;
         }
     }
 
     public void ConfigureHost(string host, TimeSpan minInterval)
     {
         _hosts[host] = new HostRateState(minInterval);
+    }
+
+    private sealed class BackgroundScope(bool before) : IDisposable
+    {
+        public void Dispose() => _background.Value = before;
     }
 
     private sealed class HostRateState

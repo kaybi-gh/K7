@@ -44,6 +44,7 @@ public static class DependencyInjection
 
         // The copy of MusicBrainz that Lidarr asks. It answers at once or not at all: a short
         // wait, then MusicBrainz is asked.
+        services.AddSingleton<LidarrMirrorHealth>();
         services.AddHttpClient<LidarrMetadataMirror>(client => client.Timeout = TimeSpan.FromSeconds(8));
 
         // Thirty seconds of each track of an album, an extra the page does without when

@@ -277,7 +277,7 @@ public class MusicRequestsTests
         _bed.AddCatalogAlbum("Discovery", Discovery);
         await _bed.SaveAsync();
 
-        var count = await _bed.Availability.SyncAsync();
+        var count = (await _bed.Availability.CloseArrivedAsync()).Count;
 
         count.Should().Be(2);
         arrived.Status.Should().Be(MediaRequestStatus.Available);
@@ -295,7 +295,7 @@ public class MusicRequestsTests
         _bed.AddCatalogAlbum("Homework", Homework, artistId);
         await _bed.SaveAsync();
 
-        var count = await _bed.Availability.SyncAsync();
+        var count = (await _bed.Availability.CloseArrivedAsync()).Count;
 
         count.Should().Be(0);
         parent.Status.Should().Be(MediaRequestStatus.Approved);

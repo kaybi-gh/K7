@@ -26,6 +26,15 @@ public sealed class RadarrFulfiller(ArrApiClient api) : ArrFulfillerBase(api)
             var knownId = FormatId(knownMovie);
             if (knownMovie["hasFile"]?.GetValue<bool>() != true)
             {
+                // Radarr only fetches a movie it monitors: one that was added and then left
+                // aside would be searched once and never picked up again.
+                if (knownMovie["monitored"]?.GetValue<bool>() == false)
+                {
+                    var monitored = knownMovie.DeepClone().AsObject();
+                    monitored["monitored"] = true;
+                    await Api.PutAsync(connection, $"movie/{Uri.EscapeDataString(knownId)}", monitored, cancellationToken);
+                }
+
                 await Api.PostAsync(
                     connection,
                     "command",

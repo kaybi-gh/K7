@@ -97,4 +97,19 @@ public class MusicBrainzExternalCatalogProviderTests
         MusicBrainzExternalCatalogProvider.ReadReleaseGroup(JsonDocument.Parse("""{"title":"x"}""").RootElement, null, null).Should().BeNull();
         MusicBrainzExternalCatalogProvider.ReadReleaseGroup(JsonDocument.Parse("""{"id":"a","title":""}""").RootElement, null, null).Should().BeNull();
     }
+
+    [Test]
+    public void EscapeLucene_ShouldReadTheOperatorWordsAsWords()
+    {
+        MusicBrainzExternalCatalogProvider.EscapeLucene("Love AND Rockets").Should().Be("Love and Rockets");
+        MusicBrainzExternalCatalogProvider.EscapeLucene("NOT OR").Should().Be("not or");
+        MusicBrainzExternalCatalogProvider.EscapeLucene("Andy Orbison").Should().Be("Andy Orbison");
+    }
+
+    [TestCase("AC/DC", "acdc")]
+    [TestCase("ac dc", "acdc")]
+    [TestCase("  Sigur R\u00f3s ", "sigurr\u00f3s")]
+    [TestCase(null, "")]
+    public void Fold_ShouldKeepTheLettersAndDigitsOfAName(string? name, string expected) =>
+        LidarrMetadataMirror.Fold(name).Should().Be(expected);
 }

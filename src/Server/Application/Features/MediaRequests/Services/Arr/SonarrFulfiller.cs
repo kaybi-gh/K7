@@ -26,6 +26,14 @@ public sealed class SonarrFulfiller(ArrApiClient api) : ArrFulfillerBase(api)
         var existing = await Api.GetAsync(connection, $"series?tvdbId={tvdbId}", cancellationToken);
         if (existing is JsonArray { Count: > 0 } known && known[0] is { } knownSeries)
         {
+            // Sonarr only fetches a series it monitors.
+            if (knownSeries["monitored"]?.GetValue<bool>() == false)
+            {
+                var monitored = knownSeries.DeepClone().AsObject();
+                monitored["monitored"] = true;
+                await Api.PutAsync(connection, $"series/{Uri.EscapeDataString(FormatId(knownSeries))}", monitored, cancellationToken);
+            }
+
             await Api.PostAsync(
                 connection,
                 "command",

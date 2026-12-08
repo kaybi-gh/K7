@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using K7.Server.Application.Common.Extensions;
@@ -20,6 +19,7 @@ internal sealed class DeezerPreviewProvider : IMusicPreviewProvider
     private const int SearchLimit = 15;
     private const int TrackLimit = 100;
     private const long NoAlbum = 0;
+    private const int NoDataCode = 800;
 
     private static readonly TimeSpan _foundDuration = TimeSpan.FromDays(1);
     private static readonly TimeSpan _missingDuration = TimeSpan.FromHours(1);
@@ -33,9 +33,7 @@ internal sealed class DeezerPreviewProvider : IMusicPreviewProvider
         _httpClient = httpClient;
         _cache = cache;
 
-        var version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.0.0";
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"K7/{version}");
-        _httpClient.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+        ProviderHttp.Identify(_httpClient);
     }
 
     public string Name => "Deezer";
@@ -47,8 +45,8 @@ internal sealed class DeezerPreviewProvider : IMusicPreviewProvider
         if (albumId == NoAlbum)
             return [];
 
-        var tracks = await GetAsync<Page<DeezerTrack>>($"album/{albumId}/tracks?limit={TrackLimit}", cancellationToken);
-        return (tracks?.Data ?? [])
+        var tracks = await GetAsync<DeezerTrack>($"album/{albumId}/tracks?limit={TrackLimit}", cancellationToken);
+        return tracks
             .Where(t => !string.IsNullOrWhiteSpace(t.Title) && IsPlayable(t.Preview))
             .Select(t => new MusicPreviewTrack(t.DiskNumber ?? 1, t.TrackPosition ?? 0, t.Title!, t.Preview!))
             .ToList();
@@ -100,25 +98,39 @@ internal sealed class DeezerPreviewProvider : IMusicPreviewProvider
 
     private async Task<long> SearchAsync(string query, string artist, string album, int trackCount, CancellationToken cancellationToken)
     {
-        var page = await GetAsync<Page<DeezerAlbum>>($"search/album?limit={SearchLimit}&q={Uri.EscapeDataString(query)}", cancellationToken);
-        return ChooseAlbum(page?.Data ?? [], artist, album, trackCount);
+        var albums = await GetAsync<DeezerAlbum>($"search/album?limit={SearchLimit}&q={Uri.EscapeDataString(query)}", cancellationToken);
+        return ChooseAlbum(albums, artist, album, trackCount);
     }
 
     private static string Clean(string value) => value.Replace('"', ' ');
 
-    private async Task<T?> GetAsync<T>(string pathAndQuery, CancellationToken cancellationToken)
-        where T : class
+    private async Task<List<T>> GetAsync<T>(string pathAndQuery, CancellationToken cancellationToken)
     {
-        using var response = await _httpClient.GetAsync($"{BaseUrl}/{pathAndQuery}", HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-        response.EnsureSuccessStatusCode();
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        var page = await ProviderHttp.WithDeadlineAsync(
+            _httpClient,
+            async token =>
+            {
+                using var response = await _httpClient.GetAsync($"{BaseUrl}/{pathAndQuery}", HttpCompletionOption.ResponseHeadersRead, token);
+                response.EnsureSuccessStatusCode();
+                await using var stream = await response.Content.ReadAsStreamAsync(token);
+                return await JsonSerializer.DeserializeAsync<Page<T>>(stream, _options, token);
+            },
+            cancellationToken);
 
-        // Deezer answers an error with a 200 and an error object in place of the data: the
-        // list is then missing, which reads as nothing found.
-        return await JsonSerializer.DeserializeAsync<T>(stream, _options, cancellationToken);
+        // Deezer answers an error with a 200 and an error object in place of the data. "No
+        // data" is an answer: there is nothing at this address. Any other (too many calls,
+        // for one) is a failed call, not "nothing found": remembering it as an album Deezer
+        // does not have would hide its previews for an hour.
+        if (page?.Error is { ValueKind: JsonValueKind.Object } error
+            && !(error.TryGetProperty("code", out var code) && code.ValueKind == JsonValueKind.Number && code.GetInt32() == NoDataCode))
+        {
+            throw new HttpRequestException("Deezer answered with an error.");
+        }
+
+        return page?.Data ?? [];
     }
 
-    internal sealed record Page<T>(List<T>? Data);
+    internal sealed record Page<T>(List<T>? Data, JsonElement? Error = null);
 
     internal sealed record DeezerArtist(string? Name);
 

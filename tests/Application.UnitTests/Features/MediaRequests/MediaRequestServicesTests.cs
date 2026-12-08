@@ -35,7 +35,7 @@ public class MediaRequestServicesTests
         _bed.AddCatalogMovie("Refused", "13");
         await _bed.SaveAsync();
 
-        var count = await _bed.Availability.SyncAsync();
+        var count = (await _bed.Availability.CloseArrivedAsync()).Count;
 
         count.Should().Be(2);
         arrived.Status.Should().Be(MediaRequestStatus.Available);
@@ -55,7 +55,7 @@ public class MediaRequestServicesTests
         _bed.AddCatalogMovie("Dune", "10");
         await _bed.SaveAsync();
 
-        var count = await _bed.Availability.SyncAsync();
+        var count = (await _bed.Availability.CloseArrivedAsync()).Count;
 
         count.Should().Be(0);
         request.Status.Should().Be(MediaRequestStatus.Approved);
@@ -69,7 +69,7 @@ public class MediaRequestServicesTests
         _bed.Catalog.AddExternalId(mediaId, "tmdb", "10");
         await _bed.SaveAsync();
 
-        await _bed.Availability.SyncAsync();
+        await _bed.Availability.CloseArrivedAsync();
 
         request.Status.Should().Be(MediaRequestStatus.Approved);
     }
@@ -401,5 +401,32 @@ public class MediaRequestServicesTests
         };
 
         (await _bed.Access.GetAsync()).Requests.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Availability_ShouldCloseTheRequestsOfTheTitleJustRead_AndLeaveTheOthersForTheEndOfTheScan()
+    {
+        var read = _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Approved);
+        var other = _bed.AddRequest(MediaType.Movie, "11", MediaRequestStatus.Approved);
+        var readId = _bed.AddCatalogMovie("Dune", "10");
+        _bed.AddCatalogMovie("Arrival", "11");
+        await _bed.SaveAsync();
+        var media = await _bed.Context.Medias.Include(m => m.ExternalIds).SingleAsync(m => m.Id == readId);
+
+        var closed = await _bed.Availability.CloseArrivedAsync(media);
+
+        closed.Should().ContainSingle().Which.Should().BeSameAs(read);
+        other.Status.Should().Be(MediaRequestStatus.Approved, "the end of the scan looks at every request once");
+    }
+
+    [Test]
+    public async Task Availability_ShouldCloseNothing_ForATitleWithoutIdentifier()
+    {
+        _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Approved);
+        var mediaId = _bed.Catalog.AddMovie("Unknown");
+        await _bed.SaveAsync();
+        var media = await _bed.Context.Medias.Include(m => m.ExternalIds).SingleAsync(m => m.Id == mediaId);
+
+        (await _bed.Availability.CloseArrivedAsync(media)).Should().BeEmpty();
     }
 }

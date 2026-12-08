@@ -25,4 +25,19 @@ public class TmdbExternalCatalogProviderTests
     [TestCase("Bryan Cranston (voice)")]
     public void IsAppearanceAsSelf_ShouldBeFalse_WhenThePersonPlaysAPart(string character) =>
         TmdbExternalCatalogProvider.IsAppearanceAsSelf(character).Should().BeFalse();
+
+    [TestCase("fr", "FR", "US")]
+    [TestCase("fr-CA", "CA", "US")]
+    [TestCase("pt-BR", "BR", "US")]
+    [TestCase("ja", "JP", "US")]
+    [TestCase("ko", "KR", "US")]
+    [TestCase("sv", "SE", "US")]
+    [TestCase("zh-TW", "TW", "US")]
+    public void Countries_ShouldNameTheCountryOfALanguage_ThenTheUnitedStates(string language, params string[] expected) =>
+        TmdbExternalCatalogProvider.Countries(language).Should().Equal(expected);
+
+    [TestCase("en")]
+    [TestCase("en-US")]
+    public void Countries_ShouldNameTheUnitedStatesOnce_ForEnglish(string language) =>
+        TmdbExternalCatalogProvider.Countries(language).Should().Equal("US");
 }

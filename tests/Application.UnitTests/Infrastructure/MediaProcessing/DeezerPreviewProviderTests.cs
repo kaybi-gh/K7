@@ -166,6 +166,24 @@ public class DeezerPreviewProviderTests
         await act.Should().ThrowAsync<HttpRequestException>();
     }
 
+    [Test]
+    public async Task GetAlbumTracks_ShouldFail_AndRememberNothing_WhenDeezerAnswersAnErrorInA200()
+    {
+        var limited = true;
+        _handler.Answer(
+            "/search/album",
+            _ => limited ? """{"error":{"type":"Exception","message":"Quota limit exceeded","code":4}}""" : SearchJson((7, "Discovery", "Daft Punk", 14)));
+        _handler.Answer("/album/7/tracks", TracksJson);
+
+        var act = () => _provider.GetAlbumTracksAsync("Daft Punk", "Discovery", 14);
+        await act.Should().ThrowAsync<HttpRequestException>();
+
+        limited = false;
+        var tracks = await _provider.GetAlbumTracksAsync("Daft Punk", "Discovery", 14);
+
+        tracks.Should().NotBeEmpty("a refused call was not remembered as an album Deezer does not have");
+    }
+
     private sealed class RecordingHandler : HttpMessageHandler
     {
         private readonly Dictionary<string, Func<Uri, string>> _answers = [];

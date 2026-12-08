@@ -1,5 +1,6 @@
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Helpers;
+using K7.Server.Domain.Enums;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -34,7 +35,7 @@ public class MusicDiscoveryWarmupService(
 
                 await using var scope = scopeFactory.CreateAsyncScope();
                 var settings = await scope.ServiceProvider.GetRequiredService<IDiscoverySettingsService>().GetAsync(stoppingToken);
-                if (settings.DiscoverEnabled)
+                if (settings.Discovers(MediaType.MusicAlbum))
                     await scope.ServiceProvider.GetRequiredService<ExternalMusicCatalogService>().WarmAsync(stoppingToken);
             }
             catch (OperationCanceledException)

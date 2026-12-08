@@ -130,13 +130,14 @@ public static class DependencyInjection
         services.AddSingleton<MetadataProviderCooldownStore>();
         services.AddSingleton(sp =>
         {
-            var limiter = new OutboundRateLimiter();
+            var limiter = new OutboundRateLimiter(sp.GetService<TimeProvider>());
             limiter.ConfigureHost("musicbrainz.org", TimeSpan.FromMilliseconds(1100));
             limiter.ConfigureHost("api4.thetvdb.com", TimeSpan.FromMilliseconds(500));
             limiter.ConfigureHost("artworks.thetvdb.com", TimeSpan.FromMilliseconds(200));
             limiter.ConfigureHost("api.themoviedb.org", TimeSpan.FromMilliseconds(40));
             limiter.ConfigureHost("image.tmdb.org", TimeSpan.FromMilliseconds(50));
             limiter.ConfigureHost("www.wikidata.org", TimeSpan.FromSeconds(1));
+            limiter.ConfigureHost("query.wikidata.org", TimeSpan.FromSeconds(1));
             limiter.ConfigureHost("wikipedia.org", TimeSpan.FromSeconds(1));
             limiter.ConfigureHost("commons.wikimedia.org", TimeSpan.FromSeconds(2));
             limiter.ConfigureHost("upload.wikimedia.org", TimeSpan.FromSeconds(2));

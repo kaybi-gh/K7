@@ -1,5 +1,6 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Discovery.Services;
+using K7.Server.Application.Services;
 using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Enums;
 using Microsoft.Extensions.Logging;
@@ -29,6 +30,8 @@ public sealed class ArtistFollowService(
     /// <summary>Checks every followed artist. Returns the number of albums it asked for.</summary>
     public async Task<int> CheckAsync(CancellationToken cancellationToken = default)
     {
+        // A daily check nobody is waiting for: its calls go after the ones of the pages.
+        using var background = OutboundRateLimiter.BeginBackground();
         await RetryRefusedAlbumsAsync(cancellationToken);
 
         var follows = await context.MediaRequests
@@ -76,7 +79,7 @@ public sealed class ArtistFollowService(
                 await context.SaveChangesAsync(cancellationToken);
             }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             // What could not be saved is let go, or it would fail the save of the next artist too.
             context.MediaRequests.RemoveRange(added);

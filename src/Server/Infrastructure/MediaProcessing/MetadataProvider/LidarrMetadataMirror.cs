@@ -1,5 +1,4 @@
 using System.Net;
-using System.Reflection;
 using System.Text.Json;
 using K7.Server.Application.Common.Interfaces;
 using K7.Shared.Dtos.Discovery;
@@ -12,7 +11,8 @@ namespace K7.Server.Infrastructure.MediaProcessing.MetadataProvider;
 /// that answers in a tenth of a second where MusicBrainz takes several, names everything by
 /// the same identifiers, and gives an artist with everything it released in one call. It is
 /// not ours and may be away: every method answers null when the server does not know, throws
-/// when it fails, and the caller then asks MusicBrainz.
+/// when it fails, and the caller then asks MusicBrainz. <see cref="LidarrMirrorHealth"/> says
+/// when it is left alone.
 /// </summary>
 public sealed class LidarrMetadataMirror
 {
@@ -24,25 +24,25 @@ public sealed class LidarrMetadataMirror
     private const int MaxGenres = 5;
     private const int PictureParallelism = 6;
 
-    private static readonly TimeSpan _restAfterFailure = TimeSpan.FromMinutes(5);
     private static readonly JsonSerializerOptions _options = new() { PropertyNameCaseInsensitive = true };
-    private static long _restingUntilTicks;
+
+    // The pictures come from these: an address of any other host is not handed to a browser,
+    // nor fetched by the server.
+    private static readonly string[] _imageHosts =
+        ["fanart.tv", "theaudiodb.com", "coverartarchive.org", "archive.org", "wikimedia.org"];
 
     private readonly HttpClient _httpClient;
-    private readonly TimeProvider _timeProvider;
+    private readonly LidarrMirrorHealth _health;
 
-    public LidarrMetadataMirror(HttpClient httpClient, TimeProvider timeProvider)
+    public LidarrMetadataMirror(HttpClient httpClient, LidarrMirrorHealth health)
     {
         _httpClient = httpClient;
-        _timeProvider = timeProvider;
-
-        var version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.0.0";
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"K7/{version}");
-        _httpClient.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+        _health = health;
+        ProviderHttp.Identify(_httpClient);
     }
 
-    /// <summary>False for a few minutes after a failure: a server that is away is not asked on every call.</summary>
-    public bool IsAvailable => _timeProvider.GetUtcNow().UtcTicks >= Interlocked.Read(ref _restingUntilTicks);
+    /// <summary>False while the server is left alone after it failed several times in a row.</summary>
+    public bool IsAvailable => _health.IsAvailable;
 
     /// <summary>Artists first, then albums. An artist named exactly as the query brings its albums.</summary>
     public async Task<IReadOnlyList<ExternalTitle>> SearchAsync(string query, int coverSize, CancellationToken cancellationToken)
@@ -53,7 +53,9 @@ public sealed class LidarrMetadataMirror
         var artists = await artistsTask ?? [];
         var albums = await albumsTask ?? [];
 
-        var named = artists.FirstOrDefault(a => string.Equals(a.ArtistName, query, StringComparison.OrdinalIgnoreCase));
+        // "AC/DC" is found whether it was typed with its slash or without.
+        var wanted = Fold(query);
+        var named = wanted.Length == 0 ? null : artists.FirstOrDefault(a => Fold(a.ArtistName) == wanted);
         IEnumerable<ExternalTitle> theirs = named is null
             ? []
             : ToReleases(named, coverSize).Where(r => r.ReleaseKind == MusicReleaseKinds.Album).Take(ArtistAlbumsInSearch);
@@ -69,7 +71,7 @@ public sealed class LidarrMetadataMirror
 
     public async Task<ExternalTitleDetails?> GetArtistAsync(string id, CancellationToken cancellationToken)
     {
-        var artist = await GetAsync<MirrorArtist>($"artist/{Uri.EscapeDataString(id)}", cancellationToken);
+        var artist = await ReadArtistAsync(id, cancellationToken);
         return artist is null || ToArtist(artist) is not { } title
             ? null
             : new ExternalTitleDetails(title, ReadGenres(artist.Genres), null, null, null, null, null);
@@ -78,7 +80,7 @@ public sealed class LidarrMetadataMirror
     /// <summary>The wide picture of an artist, the one that goes behind its page. Null when the server has none.</summary>
     public async Task<string?> GetArtistBackdropAsync(string id, CancellationToken cancellationToken)
     {
-        var artist = await GetAsync<MirrorArtist>($"artist/{Uri.EscapeDataString(id)}", cancellationToken);
+        var artist = await ReadArtistAsync(id, cancellationToken);
         return Image(artist?.Images, "Fanart");
     }
 
@@ -100,11 +102,11 @@ public sealed class LidarrMetadataMirror
 
                 try
                 {
-                    var artist = await GetAsync<MirrorArtist>($"artist/{Uri.EscapeDataString(id)}", token);
+                    var artist = await ReadArtistAsync(id, token);
                     if (Image(artist?.Images, "Poster") is { } picture)
                         pictures[id] = picture;
                 }
-                catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException && !token.IsCancellationRequested)
+                catch (Exception ex) when (ProviderHttp.IsFailure(ex, token))
                 {
                 }
             });
@@ -115,7 +117,7 @@ public sealed class LidarrMetadataMirror
     /// <summary>Null when the server does not know the artist.</summary>
     public async Task<IReadOnlyList<ExternalTitle>?> GetArtistReleasesAsync(string id, int coverSize, CancellationToken cancellationToken)
     {
-        var artist = await GetAsync<MirrorArtist>($"artist/{Uri.EscapeDataString(id)}", cancellationToken);
+        var artist = await ReadArtistAsync(id, cancellationToken);
         return artist is null ? null : ToReleases(artist, coverSize);
     }
 
@@ -227,29 +229,72 @@ public sealed class LidarrMetadataMirror
         if (string.IsNullOrWhiteSpace(url))
             return null;
 
-        return url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ? $"https://{url[7..]}" : url;
+        var secure = ProviderHttp.ToHttps(url.Trim());
+        return IsKnownImageHost(secure) ? secure : null;
     }
+
+    internal static bool IsKnownImageHost(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri)
+        && uri.Scheme == Uri.UriSchemeHttps
+        && _imageHosts.Any(host =>
+            uri.Host.Equals(host, StringComparison.OrdinalIgnoreCase)
+            || uri.Host.EndsWith($".{host}", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>A name as it is compared: its letters and digits, whatever stands between them.</summary>
+    internal static string Fold(string? name) =>
+        new((name ?? string.Empty).Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
     private static List<string> ReadGenres(List<string>? genres) =>
         (genres ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).Take(MaxGenres).ToList();
+
+    // A page reads the same artist for its text, its releases and its pictures: one call serves them.
+    private async Task<MirrorArtist?> ReadArtistAsync(string id, CancellationToken cancellationToken)
+    {
+        var key = $"artist/{id}";
+        if (_health.Recall<MirrorArtist>(key) is { } known)
+            return known;
+
+        var artist = await GetAsync<MirrorArtist>($"artist/{Uri.EscapeDataString(id)}", cancellationToken);
+        if (artist is not null)
+            _health.Remember(key, artist);
+
+        return artist;
+    }
 
     private async Task<T?> GetAsync<T>(string pathAndQuery, CancellationToken cancellationToken)
         where T : class
     {
         try
         {
-            using var response = await _httpClient.GetAsync(
-                $"{BaseUrl}/{pathAndQuery}", HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-            if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest)
-                return null;
+            var answer = await ProviderHttp.WithDeadlineAsync(
+                _httpClient,
+                async token =>
+                {
+                    using var response = await _httpClient.GetAsync(
+                        $"{BaseUrl}/{pathAndQuery}", HttpCompletionOption.ResponseHeadersRead, token);
+                    if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest)
+                        return null;
 
-            response.EnsureSuccessStatusCode();
-            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            return await JsonSerializer.DeserializeAsync<T>(stream, _options, cancellationToken);
+                    // The server says for how long it wants to be left alone.
+                    if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                    {
+                        _health.RestFor(response.Headers.RetryAfter?.Delta);
+                        throw new HttpRequestException("The metadata server of Lidarr asked to be left alone.", null, response.StatusCode);
+                    }
+
+                    response.EnsureSuccessStatusCode();
+                    await using var stream = await response.Content.ReadAsStreamAsync(token);
+                    return await JsonSerializer.DeserializeAsync<T>(stream, _options, token);
+                },
+                cancellationToken);
+            _health.Succeeded();
+            return answer;
         }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        catch (Exception ex) when (ProviderHttp.IsFailure(ex, cancellationToken))
         {
-            Interlocked.Exchange(ref _restingUntilTicks, (_timeProvider.GetUtcNow() + _restAfterFailure).UtcTicks);
+            if (ex is not HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests })
+                _health.Failed();
+
             throw;
         }
     }

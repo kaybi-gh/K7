@@ -17,17 +17,37 @@ public sealed class MediaRequestAvailabilityService(
     MediaRequestProcessor processor,
     TimeProvider timeProvider)
 {
-    /// <summary>Returns the number of requests that became available.</summary>
-    public async Task<int> SyncAsync(CancellationToken cancellationToken = default) =>
-        (await CloseArrivedAsync(cancellationToken)).Count;
-
     /// <summary>Closes the requests whose title is in the catalog and returns them.</summary>
-    public async Task<IReadOnlyList<MediaRequest>> CloseArrivedAsync(CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<MediaRequest>> CloseArrivedAsync(CancellationToken cancellationToken = default) =>
+        CloseAsync(null, cancellationToken);
+
+    /// <summary>
+    /// Closes the requests for one title whose metadata was just read. A scan reads thousands
+    /// of titles: each looks at the requests that name it, not at every open request. An
+    /// episode stands for its series.
+    /// </summary>
+    public async Task<IReadOnlyList<MediaRequest>> CloseArrivedAsync(BaseMedia media, CancellationToken cancellationToken = default)
+    {
+        var values = media is SerieEpisode episode
+            ? await context.ExternalIds
+                .AsNoTracking()
+                .Where(e => e.MediaId == episode.SerieId)
+                .Select(e => e.Value)
+                .ToListAsync(cancellationToken)
+            : media.ExternalIds.Select(e => e.Value).ToList();
+
+        values = values.Where(v => !string.IsNullOrEmpty(v)).Distinct().ToList();
+        return values.Count == 0 ? [] : await CloseAsync(values, cancellationToken);
+    }
+
+    // The requests for an artist are always read: they close with their albums, not by name.
+    private async Task<IReadOnlyList<MediaRequest>> CloseAsync(List<string>? onlyValues, CancellationToken cancellationToken)
     {
         var open = await context.MediaRequests
             .Where(r => r.Status == MediaRequestStatus.Pending
                 || r.Status == MediaRequestStatus.Approved
                 || r.Status == MediaRequestStatus.Failed)
+            .Where(r => onlyValues == null || onlyValues.Contains(r.ExternalId) || r.MediaType == MediaType.MusicArtist)
             .ToListAsync(cancellationToken);
 
         if (open.Count == 0)
@@ -36,7 +56,10 @@ public sealed class MediaRequestAvailabilityService(
         var arrived = new List<MediaRequest>();
         foreach (var group in open.GroupBy(r => r.ProviderName))
         {
-            var values = group.Select(r => r.ExternalId).Distinct().ToList();
+            var values = group.Where(r => r.MediaType != MediaType.MusicArtist).Select(r => r.ExternalId).Distinct().ToList();
+            if (values.Count == 0)
+                continue;
+
             var inCatalog = await FindInCatalogAsync(context, group.Key, values, cancellationToken);
 
             arrived.AddRange(group.Where(r =>

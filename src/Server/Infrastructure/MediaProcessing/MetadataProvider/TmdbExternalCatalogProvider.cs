@@ -561,9 +561,38 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
 
     // The country of the language first, then the United States. A certification of any other
     // country is not read: its scale may not be known to the age restriction.
-    private static string[] Countries(string language)
+    internal static string[] Countries(string language)
     {
-        var country = language.Length >= 2 ? language[..2].ToUpperInvariant() : language.ToUpperInvariant();
+        var parts = language.Split('-', '_');
+        var spoken = parts[0].ToLowerInvariant();
+
+        // "pt-BR" names its country. A language alone has the country it is mostly spoken in,
+        // which is rarely spelled like it: "ja" is Japan (JP), "en" is not a country at all.
+        var country = parts.Length > 1 && parts[^1].Length == 2
+            ? parts[^1].ToUpperInvariant()
+            : spoken switch
+            {
+                "en" => "US",
+                "ja" => "JP",
+                "ko" => "KR",
+                "zh" => "CN",
+                "sv" => "SE",
+                "da" => "DK",
+                "nb" or "no" => "NO",
+                "cs" => "CZ",
+                "el" => "GR",
+                "he" => "IL",
+                "hi" => "IN",
+                "uk" => "UA",
+                "et" => "EE",
+                "sl" => "SI",
+                "sr" => "RS",
+                "vi" => "VN",
+                "fa" => "IR",
+                "ar" => "SA",
+                "ca" => "ES",
+                _ => spoken.ToUpperInvariant()
+            };
         return [.. new[] { country, "US" }.Distinct()];
     }
 

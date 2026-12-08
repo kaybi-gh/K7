@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using K7.Server.Application.Common.Extensions;
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Services;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 using Microsoft.Extensions.Logging;
@@ -108,12 +109,16 @@ public sealed class ExternalMusicCatalogService(
     /// Reads the lists that are the same for everybody, all at once, so that they are there
     /// when somebody opens the page. A list that is still fresh is not read again.
     /// </summary>
-    public Task WarmAsync(CancellationToken cancellationToken = default) =>
-        Task.WhenAll(
+    public async Task WarmAsync(CancellationToken cancellationToken = default)
+    {
+        // Nobody is waiting for these: their calls go after the ones of the pages.
+        using var background = OutboundRateLimiter.BeginBackground();
+        await Task.WhenAll(
             GetTrendingArtistsAsync(cancellationToken),
             GetTrendingAlbumsAsync(cancellationToken),
             GetPopularArtistsAsync(cancellationToken),
             GetFreshReleasesAsync(cancellationToken));
+    }
 
     public async Task<IReadOnlyList<ExternalTitle>> GetSimilarArtistsAsync(
         string artistExternalId, CancellationToken cancellationToken = default) =>

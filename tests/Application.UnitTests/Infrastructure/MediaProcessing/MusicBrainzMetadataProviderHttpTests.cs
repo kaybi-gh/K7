@@ -40,7 +40,7 @@ public class MusicBrainzMetadataProviderHttpTests
             _httpClient,
             new OutboundRateLimiter(),
             _cache,
-            new LidarrMetadataMirror(new HttpClient(_handler, disposeHandler: false), TimeProvider.System),
+            new LidarrMetadataMirror(new HttpClient(_handler, disposeHandler: false), new LidarrMirrorHealth(TimeProvider.System)),
             NullLogger<MusicBrainzMetadataProvider>.Instance);
 
         _handler.Answer($"/ws/2/release/{ReleaseId}", ReleaseJson);
@@ -91,18 +91,21 @@ public class MusicBrainzMetadataProviderHttpTests
     }
 
     [Test]
-    public async Task FetchByProviderId_ShouldReadTheWidePictureOfTheArtist_AtTheServerLidarrAsks()
+    public async Task FetchBackdropUrl_ShouldReadTheWidePictureOfTheArtist_AtTheServerLidarrAsks()
     {
         const string artistId = "056e4f3e-d505-4dad-8ec1-d04f521cbb56";
         _handler.Answer($"/ws/2/artist/{artistId}", $$"""{"id":"{{artistId}}","name":"Daft Punk","sort-name":"Daft Punk","type":"Group"}""");
         _handler.Answer(
             $"/api/v0.4/artist/{artistId}",
-            $$"""{"id":"{{artistId}}","artistname":"Daft Punk","images":[{"CoverType":"Poster","remoteUrl":"http://assets.example/poster.jpg"},{"CoverType":"Fanart","remoteUrl":"http://assets.example/fanart.jpg"}]}""");
+            $$"""{"id":"{{artistId}}","artistname":"Daft Punk","images":[{"CoverType":"Poster","remoteUrl":"http://assets.fanart.tv/poster.jpg"},{"CoverType":"Fanart","remoteUrl":"http://assets.fanart.tv/fanart.jpg"}]}""");
 
         var details = await _provider.FetchByProviderIdAsync(artistId, "en");
+        var asked = _handler.Paths.Count(path => path.StartsWith("/api/v0.4/", StringComparison.Ordinal));
+        var backdrop = await _provider.FetchBackdropUrlAsync(artistId);
 
         details!.Name.Should().Be("Daft Punk");
-        details.BackdropUrl.Should().Be("https://assets.example/fanart.jpg");
+        asked.Should().Be(0, "the details of an artist do not ask for its wide picture: a scan reads every artist");
+        backdrop.Should().Be("https://assets.fanart.tv/fanart.jpg");
     }
 
     [Test]
@@ -114,7 +117,7 @@ public class MusicBrainzMetadataProviderHttpTests
         var details = await _provider.FetchByProviderIdAsync(artistId, "en");
 
         details!.Name.Should().Be("Unknown Band");
-        details.BackdropUrl.Should().BeNull();
+        (await _provider.FetchBackdropUrlAsync(artistId)).Should().BeNull();
     }
 
     private sealed class RecordingHandler : HttpMessageHandler

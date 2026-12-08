@@ -211,6 +211,67 @@ public class ArrFulfillersTests
     }
 
     [Test]
+    public async Task Radarr_Submit_ShouldMonitorAgain_AMovieRadarrKnowsButLeftAside()
+    {
+        _http.Respond(HttpMethod.Get, "/api/v3/movie?tmdbId=603", """[{"id":12,"tmdbId":603,"hasFile":false,"monitored":false,"title":"The Matrix"}]""");
+        _http.Respond(HttpMethod.Put, "/api/v3/movie/12", """{"id":12}""", HttpStatusCode.Accepted);
+        _http.Respond(HttpMethod.Post, "/api/v3/command", """{"id":1}""", HttpStatusCode.Created);
+
+        await _radarr.SubmitAsync(Movie());
+
+        var update = JsonDocument.Parse(_http.Requests.Single(r => r.Method == HttpMethod.Put).Body!).RootElement;
+        update.GetProperty("monitored").GetBoolean().Should().BeTrue();
+        update.GetProperty("title").GetString().Should().Be("The Matrix", "the movie goes back as Radarr gave it");
+    }
+
+    [Test]
+    public async Task Sonarr_Submit_ShouldMonitorAgain_ASeriesSonarrKnowsButLeftAside()
+    {
+        _http.Respond(HttpMethod.Get, "/api/v3/series?tvdbId=371980", """[{"id":7,"tvdbId":371980,"monitored":false}]""");
+        _http.Respond(HttpMethod.Put, "/api/v3/series/7", """{"id":7}""", HttpStatusCode.Accepted);
+        _http.Respond(HttpMethod.Post, "/api/v3/command", """{"id":1}""", HttpStatusCode.Created);
+
+        await _sonarr.SubmitAsync(Serie());
+
+        _http.Requests.Where(r => r.Method == HttpMethod.Put).Should().ContainSingle()
+            .Which.Body.Should().Contain("\"monitored\":true");
+    }
+
+    [Test]
+    public async Task Submit_ShouldSayTheAddressIsNotTheApi_WhenAWebPageAnswers()
+    {
+        _http.Respond(HttpMethod.Get, "/api/v3/movie?tmdbId=603", "<html>Not found</html>", HttpStatusCode.NotFound, "text/html");
+
+        var act = () => _radarr.SubmitAsync(Movie());
+
+        (await act.Should().ThrowAsync<HttpRequestException>("a 404 page is not 'Radarr does not know this movie'"))
+            .Which.Message.Should().Contain("URL base");
+    }
+
+    [Test]
+    public async Task ReadOptions_ShouldSayTheAddressIsNotTheApi_WhenTheServiceAnswersItsWebPage()
+    {
+        _http.Respond(HttpMethod.Get, "/api/v3/system/status", "<html>Radarr</html>", HttpStatusCode.OK, "text/html");
+
+        var result = await _api.ReadOptionsAsync(new ArrConnection("http://radarr:7878", "radarr-key"));
+
+        result.Success.Should().BeFalse();
+        result.Error.Should().Contain("URL base");
+    }
+
+    [Test]
+    public async Task ReadOptions_ShouldNotFollowARedirection_AndSayWhereItPoints()
+    {
+        _http.Respond(HttpMethod.Get, "/api/v3/system/status", "", HttpStatusCode.Redirect, location: "https://elsewhere.example/login");
+
+        var result = await _api.ReadOptionsAsync(new ArrConnection("http://radarr:7878", "radarr-key"));
+
+        result.Success.Should().BeFalse();
+        result.Error.Should().Contain("https://elsewhere.example/login");
+        _http.Requests.Should().ContainSingle("the key is not sent to where the answer points");
+    }
+
+    [Test]
     public async Task Radarr_Submit_ShouldSendNothing_WhenRadarrAlreadyHasTheFile()
     {
         _http.Respond(HttpMethod.Get, "/api/v3/movie?tmdbId=603", """[{"id":12,"tmdbId":603,"hasFile":true}]""");
@@ -654,12 +715,18 @@ public class ArrFulfillersTests
     /// <summary>Answers by method and path, and remembers what was sent.</summary>
     private sealed class ArrStubHandler : HttpMessageHandler
     {
-        private readonly Dictionary<(HttpMethod, string), (HttpStatusCode Status, string Body)> _responses = [];
+        private readonly Dictionary<(HttpMethod, string), (HttpStatusCode Status, string Body, string ContentType, string? Location)> _responses = [];
 
         public List<RecordedRequest> Requests { get; } = [];
 
-        public void Respond(HttpMethod method, string pathAndQuery, string body, HttpStatusCode status = HttpStatusCode.OK) =>
-            _responses[(method, pathAndQuery)] = (status, body);
+        public void Respond(
+            HttpMethod method,
+            string pathAndQuery,
+            string body,
+            HttpStatusCode status = HttpStatusCode.OK,
+            string contentType = "application/json",
+            string? location = null) =>
+            _responses[(method, pathAndQuery)] = (status, body, contentType, location);
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -670,10 +737,14 @@ public class ArrFulfillersTests
             if (!_responses.TryGetValue((request.Method, request.RequestUri.PathAndQuery), out var response))
                 throw new InvalidOperationException($"No answer set for {request.Method} {request.RequestUri.PathAndQuery}");
 
-            return new HttpResponseMessage(response.Status)
+            var answer = new HttpResponseMessage(response.Status)
             {
-                Content = new StringContent(response.Body, Encoding.UTF8, "application/json")
+                Content = new StringContent(response.Body, Encoding.UTF8, response.ContentType)
             };
+            if (response.Location is not null)
+                answer.Headers.Location = new Uri(response.Location);
+
+            return answer;
         }
     }
 }

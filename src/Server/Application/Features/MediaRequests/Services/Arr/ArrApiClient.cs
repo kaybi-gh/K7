@@ -27,13 +27,15 @@ public class ArrApiClient(IHttpClientFactory httpClientFactory)
 {
     private const string ApiKeyHeader = "X-Api-Key";
     private const int MaxErrorLength = 240;
+    private const string NotTheApi =
+        "The address answers with a web page, not with the API of the service. Check the address and its URL base.";
 
     /// <summary>Null when the service answers 404.</summary>
     public virtual async Task<JsonNode?> GetAsync(ArrConnection connection, string path, CancellationToken cancellationToken = default)
     {
         using var request = CreateRequest(HttpMethod.Get, connection, path);
         using var response = await CreateClient().SendAsync(request, cancellationToken);
-        if (response.StatusCode == HttpStatusCode.NotFound)
+        if (response.StatusCode == HttpStatusCode.NotFound && !IsWebPage(response))
             return null;
 
         await EnsureSuccessAsync(response, cancellationToken);
@@ -120,8 +122,17 @@ public class ArrApiClient(IHttpClientFactory httpClientFactory)
         return request;
     }
 
+    // The API answers in JSON, a 404 included. A web page means the address is not the one of
+    // the API: the address of a reverse proxy, or one that misses the URL base of the service.
+    // Reading it as "the service does not know this title" would hide the real mistake.
+    private static bool IsWebPage(HttpResponseMessage response) =>
+        string.Equals(response.Content.Headers.ContentType?.MediaType, "text/html", StringComparison.OrdinalIgnoreCase);
+
     private static async Task<JsonNode?> ReadAsync(HttpResponseMessage response, CancellationToken cancellationToken)
     {
+        if (IsWebPage(response))
+            throw new HttpRequestException(NotTheApi, inner: null, response.StatusCode);
+
         var text = await response.Content.ReadAsStringAsync(cancellationToken);
         return string.IsNullOrWhiteSpace(text) ? null : JsonNode.Parse(text);
     }
@@ -130,6 +141,18 @@ public class ArrApiClient(IHttpClientFactory httpClientFactory)
     {
         if (response.IsSuccessStatusCode)
             return;
+
+        // Redirections are not followed: the key would be sent to wherever the service points.
+        if ((int)response.StatusCode is >= 300 and < 400)
+        {
+            throw new HttpRequestException(
+                $"HTTP {(int)response.StatusCode}: the address redirects to '{response.Headers.Location}'. Enter the address the service answers at.",
+                inner: null,
+                response.StatusCode);
+        }
+
+        if (IsWebPage(response))
+            throw new HttpRequestException(NotTheApi, inner: null, response.StatusCode);
 
         var detail = await response.Content.ReadAsStringAsync(cancellationToken);
         if (detail.Length > MaxErrorLength)
