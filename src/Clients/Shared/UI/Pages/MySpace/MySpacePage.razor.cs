@@ -102,7 +102,11 @@ public partial class MySpacePage
     {
         try
         {
-            _canShare = await SharingAccess.GetAsync() is { Enabled: true, CanShare: true };
+            var sharing = await SharingAccess.GetAsync();
+
+            // An answer that stands in for a failed call is not remembered as "off".
+            if (!SharingAccess.LastFetchFailed)
+                _canShare = sharing is { Enabled: true, CanShare: true };
         }
         catch
         {

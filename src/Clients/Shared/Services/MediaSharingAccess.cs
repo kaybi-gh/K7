@@ -12,6 +12,12 @@ public interface IMediaSharingAccess
 {
     Task<MediaSharingAvailabilityDto> GetAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// True when the last answer is a stand-in for a call that failed: sharing is not offered,
+    /// but nothing says it is off. A caller that remembers the answer must not keep that one.
+    /// </summary>
+    bool LastFetchFailed { get; }
+
     /// <summary>Forget the cached answer, e.g. after the server switch changed.</summary>
     void Invalidate();
 }
@@ -24,6 +30,8 @@ public sealed class MediaSharingAccess(IMediaShareService shareService) : IMedia
     private readonly object _lock = new();
     private Task<MediaSharingAvailabilityDto>? _pending;
     private DateTimeOffset _fetchedAt;
+
+    public bool LastFetchFailed { get; private set; }
 
     public Task<MediaSharingAvailabilityDto> GetAsync(CancellationToken cancellationToken = default)
     {
@@ -48,12 +56,15 @@ public sealed class MediaSharingAccess(IMediaShareService shareService) : IMedia
     {
         try
         {
-            return await shareService.GetSharingAvailabilityAsync(cancellationToken);
+            var availability = await shareService.GetSharingAvailabilityAsync(cancellationToken);
+            LastFetchFailed = false;
+            return availability;
         }
         catch (Exception)
         {
             // Sharing is an extra: when the answer is unknown, do not offer it.
             Invalidate();
+            LastFetchFailed = true;
             return Unavailable;
         }
     }

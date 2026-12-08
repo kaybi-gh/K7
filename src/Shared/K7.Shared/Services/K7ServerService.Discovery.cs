@@ -14,8 +14,13 @@ public partial class K7ServerService
     public async Task<DiscoveryAvailabilityDto> GetDiscoveryAvailabilityAsync(CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.GetAsync("api/discovery/availability", cancellationToken);
-        if (!response.IsSuccessStatusCode)
+        // An account the server refuses has nothing switched on. Anything else (the server
+        // down or restarting, a session being renewed) is a failure: answering "all off" would
+        // make pages hide their entries and remember it.
+        if (response.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.NotFound)
             return new DiscoveryAvailabilityDto();
+
+        response.EnsureSuccessStatusCode();
 
         return await response.Content.ReadFromJsonAsync<DiscoveryAvailabilityDto>(_serializerOptions, cancellationToken)
             ?? new DiscoveryAvailabilityDto();

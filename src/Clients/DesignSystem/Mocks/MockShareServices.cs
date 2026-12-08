@@ -21,6 +21,8 @@ public sealed class MockMediaSharingAccess : IMediaSharingAccess
     public Task<MediaSharingAvailabilityDto> GetAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(Available);
 
+    public bool LastFetchFailed => false;
+
     public void Invalidate()
     {
     }

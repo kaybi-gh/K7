@@ -6,6 +6,7 @@ using K7.Server.Domain.Enums;
 using K7.Shared;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Discovery;
+using K7.Shared.Dtos.Shares;
 using K7.Shared.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -21,6 +22,7 @@ public class MySpacePageTests
     private IRetrospectiveService _retrospectives = null!;
     private IFeatureAccessService _features = null!;
     private IDiscoveryService _discovery = null!;
+    private IMediaSharingAccess _sharing = null!;
 
     private BunitContext CreateContext()
     {
@@ -46,7 +48,8 @@ public class MySpacePageTests
         ctx.Services.AddSingleton(Substitute.For<IPlaylistService>());
         ctx.Services.AddSingleton(Substitute.For<ICollectionService>());
         ctx.Services.AddSingleton(Substitute.For<ILibraryService>());
-        ctx.Services.AddSingleton(Substitute.For<IMediaSharingAccess>());
+        _sharing = Substitute.For<IMediaSharingAccess>();
+        ctx.Services.AddSingleton(_sharing);
         ctx.Services.AddSingleton(Substitute.For<IDeviceService>());
         ctx.Services.AddSingleton(Substitute.For<IK7ServerService>());
         ctx.Services.AddSingleton(Substitute.For<IMediaCardContextMenuService>());
@@ -126,6 +129,36 @@ public class MySpacePageTests
 
         cut.WaitForAssertion(() => _storage.Received(1).Set(PreferenceKeys.MY_SPACE_CACHE, Arg.Any<string>()));
         cut.Markup.Should().Contain("RetrospectiveDesc");
+    }
+
+    [Test]
+    public void Render_ShouldKeepTheRememberedShares_WhenTheAnswerStandsInForAFailedCall()
+    {
+        using var ctx = CreateContext();
+        _storage.Get(PreferenceKeys.MY_SPACE_CACHE).Returns(JsonSerializer.Serialize(new { UserId, CanShare = true }));
+        _sharing.GetAsync(Arg.Any<CancellationToken>()).Returns(new MediaSharingAvailabilityDto());
+        _sharing.LastFetchFailed.Returns(true);
+
+        var cut = ctx.Render<MySpacePage>();
+
+        cut.WaitForAssertion(() => _storage.Received(1).Set(
+            PreferenceKeys.MY_SPACE_CACHE, Arg.Is<string>(json => json.Contains("\"CanShare\":true"))));
+        cut.Markup.Should().Contain("SharesDesc");
+    }
+
+    [Test]
+    public void Render_ShouldKeepTheRememberedDiscoverEntry_WhenTheServerCannotSayWhatIsOn()
+    {
+        using var ctx = CreateContext();
+        _storage.Get(PreferenceKeys.MY_SPACE_CACHE).Returns(JsonSerializer.Serialize(new { UserId, HasDiscover = true }));
+        _discovery.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>())
+            .Returns<DiscoveryAvailabilityDto>(_ => throw new HttpRequestException());
+
+        var cut = ctx.Render<MySpacePage>();
+
+        cut.WaitForAssertion(() => _storage.Received(1).Set(
+            PreferenceKeys.MY_SPACE_CACHE, Arg.Is<string>(json => json.Contains("\"HasDiscover\":true"))));
+        cut.Markup.Should().Contain("DiscoverDesc");
     }
 
     [Test]
