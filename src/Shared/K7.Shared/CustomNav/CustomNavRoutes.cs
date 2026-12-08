@@ -31,7 +31,7 @@ public static class CustomNavRoutes
         new("/admin/users", "users", "RouteAdminUsers", true),
         new("/admin/devices", "devices", "RouteAdminDevices", true),
         new("/admin/restrictions", "shield", "RouteAdminRestrictions", true),
-        new("/admin/media-requests", "paper-plane-tilt", "RouteAdminMediaRequests", true),
+        new("/admin/requests", "paper-plane-tilt", "RouteAdminMediaRequests", true),
         new("/admin/discovery", "compass", "RouteAdminDiscovery", true),
         new("/admin/media-services", "hard-drives", "RouteAdminMediaServices", true),
         new("/admin/authentication", "lock", "RouteAdminAuthentication", true),
@@ -100,6 +100,8 @@ public static class CustomNavRoutes
             path = "/settings/device";
         if (string.Equals(path, "/admin", StringComparison.OrdinalIgnoreCase))
             path = "/admin/dashboard";
+        if (string.Equals(path, "/admin/media-requests", StringComparison.OrdinalIgnoreCase))
+            path = "/admin/requests";
 
         if (path.Contains("//", StringComparison.Ordinal) || path.Length > CustomNavLimits.MaxRouteLength)
             return false;

@@ -145,6 +145,16 @@ public partial class K7ServerService
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
+    public async Task<AdminUserMediaRequestsDto> GetUserMediaRequestPolicyAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromJsonAsync<AdminUserMediaRequestsDto>($"api/admin/media-requests/users/{userId}", _serializerOptions, cancellationToken)
+            ?? new AdminUserMediaRequestsDto();
+
+    public async Task UpdateUserMediaRequestPolicyAsync(Guid userId, UserMediaRequestPolicyDto policy, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PutAsJsonAsync($"api/admin/media-requests/users/{userId}", policy, _serializerOptions, cancellationToken);
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+    }
+
     public async Task<DiscoverySettingsDto> GetDiscoverySettingsAsync(CancellationToken cancellationToken = default) =>
         await HttpClient.GetFromJsonAsync<DiscoverySettingsDto>("api/admin/discovery", _serializerOptions, cancellationToken)
             ?? new DiscoverySettingsDto();

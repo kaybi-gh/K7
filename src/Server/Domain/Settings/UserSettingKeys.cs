@@ -18,6 +18,12 @@ public static class UserSettingKeys
     public static readonly SettingKey<string> FederationPrivacy = new("FederationPrivacy");
     public static readonly SettingKey<string> ReviewPreferences = new("ReviewPreferences");
 
+    /// <summary>
+    /// Quotas and request rights an administrator set for the account, apart from the server.
+    /// Written by administrators only: no endpoint lets the account change it.
+    /// </summary>
+    public static readonly SettingKey<string> MediaRequestPolicy = new("MediaRequestPolicy");
+
     /// <summary>IANA id of the time zone the user lives in, as their last client reported it.</summary>
     public static readonly SettingKey<string> TimeZone = new("TimeZone");
 }

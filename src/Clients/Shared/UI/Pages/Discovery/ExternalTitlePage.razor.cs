@@ -46,8 +46,6 @@ public partial class ExternalTitlePage : IDisposable
     private bool _busy;
     private bool _artistOptionsOpen;
     private string? _pendingFocus;
-    private bool _artistFollow;
-    private bool _artistUpcomingOnly;
 
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
 
@@ -91,6 +89,21 @@ public partial class ExternalTitlePage : IDisposable
         _title is { CanRequest: true, QuotaRemaining: not null }
         || (_title is { Request: not null } title && (title.CatalogMediaId is null || IsArtist));
 
+    // What the switches of the artist panel say; the rights of the account may narrow it.
+    private bool FollowChosen { get; set; }
+
+    private bool UpcomingOnlyChosen { get; set; }
+
+    // What the rights of the account let a request for an artist do.
+    private bool MayRequestDiscography => _title?.RequestRights.Contains(MediaRequestRights.MusicDiscography) ?? false;
+
+    private bool MayFollow => _title?.RequestRights.Contains(MediaRequestRights.MusicFollow) ?? false;
+
+    // Without the discography, a request for an artist only follows what it releases next.
+    private bool ArtistFollows => MayFollow && (FollowChosen || !MayRequestDiscography);
+
+    private bool ArtistUpcomingOnly => ArtistFollows && (UpcomingOnlyChosen || !MayRequestDiscography);
+
     private bool HasBelowContent =>
         _title is { Tracks.Count: > 0 } or { Credits.Count: > 0 } || _releaseGroups.Count > 0;
 
@@ -131,8 +144,8 @@ public partial class ExternalTitlePage : IDisposable
         _previewSource = null;
         _previewsFor = null;
         _artistOptionsOpen = false;
-        _artistFollow = false;
-        _artistUpcomingOnly = false;
+        FollowChosen = false;
+        UpcomingOnlyChosen = false;
 
         try
         {
@@ -559,8 +572,8 @@ public partial class ExternalTitlePage : IDisposable
         var options = new MediaRequestOptions
         {
             ReleaseKinds = MusicReleaseKinds.Normalize(_artistKinds),
-            FollowNewReleases = _artistFollow,
-            SkipBackCatalog = _artistFollow && _artistUpcomingOnly
+            FollowNewReleases = ArtistFollows,
+            SkipBackCatalog = ArtistUpcomingOnly
         };
         return SendRequestAsync(() => DiscoveryService.CreateArtistRequestAsync(_title.ExternalId, options, _disposal.Token));
     }

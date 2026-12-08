@@ -77,4 +77,5 @@
   <data name="Following" xml:space="preserve"><value>Nouvelles sorties suivies</value></data>
   <data name="Unfollow" xml:space="preserve"><value>Ne plus suivre</value></data>
   <data name="Unfollowed" xml:space="preserve"><value>Suivi arrêté</value></data>
+  <data name="FollowOnlyHint" xml:space="preserve"><value>Vous pouvez seulement suivre les prochaines sorties de cet artiste.</value></data>
 </root>

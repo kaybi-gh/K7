@@ -7414,6 +7414,62 @@
         }
       }
     },
+    "/api/admin/media-requests/users/{userId}": {
+      "get": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "GetUserMediaRequestPolicyEndpoint",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "UpdateUserMediaRequestPolicyEndpoint",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserMediaRequestPolicyDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/admin/discovery/arr-options": {
       "post": {
         "tags": [
@@ -16992,6 +17048,9 @@
             ],
             "format": "int32"
           },
+          "defaultRequestRights": {
+            "$ref": "#/components/schemas/MediaRequestRightsDto"
+          },
           "services": {
             "type": "array",
             "items": {
@@ -22440,6 +22499,44 @@
           }
         }
       },
+      "MediaRequestQuotaMode": {
+        "type": "integer"
+      },
+      "MediaRequestQuotaOverrideDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/MediaRequestQuotaMode"
+          },
+          "limit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "MediaRequestRightsDto": {
+        "type": "object",
+        "properties": {
+          "music": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "MediaRequestStatus": {
         "type": "integer"
       },
@@ -27800,6 +27897,29 @@
           },
           "snapshot": {
             "$ref": "#/components/schemas/MusicSessionSnapshotDto"
+          }
+        }
+      },
+      "UserMediaRequestPolicyDto": {
+        "type": "object",
+        "properties": {
+          "quotas": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MediaRequestQuotaOverrideDto"
+            }
+          },
+          "musicRights": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "isDefault": {
+            "type": "boolean"
           }
         }
       },

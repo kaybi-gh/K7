@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Demandes</value></data>
+  <data name="Requests" xml:space="preserve"><value>Demandes</value></data>
+  <data name="AdministratorHint" xml:space="preserve"><value>Un administrateur n'a ni quota ni limite de droits.</value></data>
+  <data name="QuotaMovie" xml:space="preserve"><value>Quota de films</value></data>
+  <data name="QuotaSerie" xml:space="preserve"><value>Quota de séries</value></data>
+  <data name="QuotaAlbum" xml:space="preserve"><value>Quota d'albums</value></data>
+  <data name="QuotaArtist" xml:space="preserve"><value>Quota d'artistes</value></data>
+  <data name="ServerQuota" xml:space="preserve"><value>Serveur : {0} sur {1} jours</value></data>
+  <data name="ServerQuotaUnlimited" xml:space="preserve"><value>Serveur : illimité</value></data>
+  <data name="QuotaServer" xml:space="preserve"><value>Valeur du serveur</value></data>
+  <data name="QuotaCustom" xml:space="preserve"><value>Personnalisé</value></data>
+  <data name="QuotaUnlimited" xml:space="preserve"><value>Illimité</value></data>
+  <data name="QuotaLimit" xml:space="preserve"><value>Demandes</value></data>
+  <data name="QuotaDays" xml:space="preserve"><value>Jours</value></data>
+  <data name="RightsMusic" xml:space="preserve"><value>Droits sur la musique</value></data>
+  <data name="RightsMusicHint" xml:space="preserve"><value>Ce que ce compte peut demander. Aucune valeur : il ne peut pas demander de musique.</value></data>
+  <data name="RightsServer" xml:space="preserve"><value>Défaut du serveur ({0})</value></data>
+  <data name="RightsCustom" xml:space="preserve"><value>Personnalisé</value></data>
+  <data name="RightsMusicValues" xml:space="preserve"><value>Demandes de musique permises</value></data>
+  <data name="RightsNone" xml:space="preserve"><value>Aucune demande</value></data>
+  <data name="RightMusicDiscography" xml:space="preserve"><value>Discographie d'un artiste</value></data>
+  <data name="RightMusicAlbum" xml:space="preserve"><value>Un album</value></data>
+  <data name="RightMusicFollow" xml:space="preserve"><value>Nouveautés d'un artiste</value></data>
+  <data name="Saved" xml:space="preserve"><value>Demandes du compte enregistrées</value></data>
+  <data name="SaveFailed" xml:space="preserve"><value>Échec de l'enregistrement : {0}</value></data>
+</root>

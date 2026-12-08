@@ -1,0 +1,166 @@
+using K7.Server.Domain.Enums;
+
+namespace K7.Shared.Dtos.Discovery;
+
+/// <summary>
+/// What an account may ask for, one set of values per family of media. A family whose set is
+/// empty cannot be asked for at all. Movies have no choice to make: the switch of the kind and
+/// the capability of the account are enough. A family added later (series by season, upcoming
+/// seasons...) gets its own constants and its own list, without touching the others.
+/// </summary>
+public static class MediaRequestRights
+{
+    /// <summary>The whole discography of an artist: a request for an artist that takes what is already out.</summary>
+    public const string MusicDiscography = "music.discography";
+
+    /// <summary>One album on its own.</summary>
+    public const string MusicAlbum = "music.album";
+
+    /// <summary>What an artist releases from now on.</summary>
+    public const string MusicFollow = "music.follow";
+
+    /// <summary>Every value of the music family, in the order they are shown.</summary>
+    public static IReadOnlyList<string> Music { get; } = [MusicDiscography, MusicAlbum, MusicFollow];
+
+    /// <summary>The values of <paramref name="family"/> among <paramref name="rights"/>, each once, in the order of the family.</summary>
+    public static List<string> Normalize(IEnumerable<string>? rights, IReadOnlyList<string> family)
+    {
+        var asked = (rights ?? []).Where(r => r is not null).Select(r => r.Trim()).ToHashSet(StringComparer.Ordinal);
+        return family.Where(asked.Contains).ToList();
+    }
+
+    /// <summary>The values a family offers. Empty for a kind of media that has no choice.</summary>
+    public static IReadOnlyList<string> FamilyOf(MediaType mediaType) => mediaType switch
+    {
+        MediaType.MusicAlbum or MediaType.MusicArtist => Music,
+        _ => []
+    };
+
+    /// <summary>
+    /// The values a request needs, all of them. A request for an artist asks for its
+    /// discography, unless it only follows what comes next; following needs its own value.
+    /// </summary>
+    public static IReadOnlyList<string> Required(MediaType mediaType, MediaRequestOptions? options = null)
+    {
+        switch (mediaType)
+        {
+            case MediaType.MusicAlbum:
+                return [MusicAlbum];
+            case MediaType.MusicArtist:
+                var follow = options?.FollowNewReleases ?? false;
+                var onlyUpcoming = follow && (options?.SkipBackCatalog ?? false);
+                var required = new List<string>(2);
+                if (!onlyUpcoming)
+                    required.Add(MusicDiscography);
+                if (follow)
+                    required.Add(MusicFollow);
+                return required;
+            default:
+                return [];
+        }
+    }
+
+    /// <summary>True when some request of this kind fits the rights: a page offers the button then.</summary>
+    public static bool AllowsAny(MediaType mediaType, IReadOnlyCollection<string> rights) => mediaType switch
+    {
+        MediaType.MusicAlbum => rights.Contains(MusicAlbum),
+        MediaType.MusicArtist => rights.Contains(MusicDiscography) || rights.Contains(MusicFollow),
+        _ => true
+    };
+}
+
+/// <summary>The rights of the server, given to an account that has none of its own.</summary>
+public sealed record MediaRequestRightsDto
+{
+    /// <summary>Among <see cref="MediaRequestRights.Music"/>. Every value by default.</summary>
+    public List<string> Music { get; init; } = [.. MediaRequestRights.Music];
+}
+
+/// <summary>The four quotas a request counts against, one per kind of title.</summary>
+public static class MediaRequestQuotaKinds
+{
+    public const string Movie = "movie";
+    public const string Serie = "serie";
+    public const string Album = "album";
+    public const string Artist = "artist";
+
+    public static IReadOnlyList<string> All { get; } = [Movie, Serie, Album, Artist];
+
+    public static string Of(MediaType mediaType) => mediaType switch
+    {
+        MediaType.Serie => Serie,
+        MediaType.MusicAlbum => Album,
+        MediaType.MusicArtist => Artist,
+        _ => Movie
+    };
+}
+
+/// <summary>Where the quota of one kind comes from for one account.</summary>
+public enum MediaRequestQuotaMode
+{
+    /// <summary>The quota of the server.</summary>
+    Server = 0,
+
+    /// <summary>A limit and a period of its own.</summary>
+    Custom = 1,
+
+    /// <summary>No limit.</summary>
+    Unlimited = 2
+}
+
+/// <summary>A number of requests over a number of days. A limit of 0 means no limit.</summary>
+public sealed record MediaRequestQuotaDto
+{
+    public int Limit { get; init; }
+    public int Days { get; init; } = 7;
+}
+
+public sealed record MediaRequestQuotaOverrideDto
+{
+    public MediaRequestQuotaMode Mode { get; init; }
+
+    /// <summary>Only read in <see cref="MediaRequestQuotaMode.Custom"/>: from 1.</summary>
+    public int Limit { get; init; } = 1;
+
+    /// <summary>Only read in <see cref="MediaRequestQuotaMode.Custom"/>.</summary>
+    public int Days { get; init; } = 7;
+}
+
+/// <summary>What an administrator set for one account, apart from the server. Everything follows the server by default.</summary>
+public sealed record UserMediaRequestPolicyDto
+{
+    /// <summary>
+    /// By <see cref="MediaRequestQuotaKinds"/>. A kind that is missing, or in
+    /// <see cref="MediaRequestQuotaMode.Server"/>, follows the server.
+    /// </summary>
+    public Dictionary<string, MediaRequestQuotaOverrideDto> Quotas { get; init; } = [];
+
+    /// <summary>Among <see cref="MediaRequestRights.Music"/>. Null follows <see cref="DiscoverySettingsDto.DefaultRequestRights"/>.</summary>
+    public List<string>? MusicRights { get; init; }
+
+    /// <summary>The override of one kind, the server when there is none.</summary>
+    public MediaRequestQuotaOverrideDto QuotaOf(string kind) =>
+        Quotas.TryGetValue(kind, out var quota) && quota is not null ? quota : new MediaRequestQuotaOverrideDto();
+
+    /// <summary>Nothing differs from the server.</summary>
+    public bool IsDefault =>
+        MusicRights is null && Quotas.Values.All(q => q is null || q.Mode == MediaRequestQuotaMode.Server);
+}
+
+/// <summary>What the sheet of an account in the admin shows about its requests.</summary>
+public sealed record AdminUserMediaRequestsDto
+{
+    /// <summary>Requests are on on the server: the section shows only then.</summary>
+    public bool RequestsEnabled { get; init; }
+
+    /// <summary>Requests the account made, the albums an artist brought aside.</summary>
+    public int RequestCount { get; init; }
+
+    public UserMediaRequestPolicyDto Policy { get; init; } = new();
+
+    /// <summary>The quotas of the server, by <see cref="MediaRequestQuotaKinds"/>, to say what "server" means.</summary>
+    public Dictionary<string, MediaRequestQuotaDto> ServerQuotas { get; init; } = [];
+
+    /// <summary>The rights of the server.</summary>
+    public MediaRequestRightsDto DefaultRights { get; init; } = new();
+}

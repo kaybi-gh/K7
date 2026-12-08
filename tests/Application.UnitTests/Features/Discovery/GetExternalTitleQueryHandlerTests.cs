@@ -21,7 +21,7 @@ public class GetExternalTitleQueryHandlerTests
     {
         _bed = new DiscoveryTestBed();
         _handler = new GetExternalTitleQueryHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Progress);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.Progress);
     }
 
     [TearDown]

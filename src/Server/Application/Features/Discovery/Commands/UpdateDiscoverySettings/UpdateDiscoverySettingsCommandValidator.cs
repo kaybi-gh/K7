@@ -29,6 +29,12 @@ public class UpdateDiscoverySettingsCommandValidator : AbstractValidator<UpdateD
             RuleFor(x => x.Settings.MovieRoute).NotNull();
             RuleFor(x => x.Settings.SerieRoute).NotNull();
             RuleFor(x => x.Settings.MusicRoute).NotNull();
+            RuleFor(x => x.Settings.DefaultRequestRights).NotNull();
+            RuleFor(x => x.Settings.DefaultRequestRights.Music)
+                .NotNull()
+                .Must(rights => rights.Count <= MediaRequestRights.Music.Count && rights.All(r => MediaRequestRights.Music.Contains(r)))
+                .WithMessage("Unknown music right.")
+                .When(x => x.Settings.DefaultRequestRights is not null);
         });
         When(x => x.Settings is { Services: not null, MovieRoute: not null, SerieRoute: not null, MusicRoute: not null }, () =>
         {

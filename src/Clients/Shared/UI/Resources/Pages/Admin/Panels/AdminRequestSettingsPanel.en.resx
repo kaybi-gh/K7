@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Request settings</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Switches, quotas, default rights and the service that receives each kind of title.</value></data>
+  <data name="BackToQueue" xml:space="preserve"><value>Requests</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>The settings could not be loaded</value></data>
+  <data name="Retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="SaveSuccess" xml:space="preserve"><value>Settings saved</value></data>
+  <data name="GeneralTitle" xml:space="preserve"><value>General</value></data>
+  <data name="GeneralDescription" xml:space="preserve"><value>Requests per kind of media and approval.</value></data>
+  <data name="RequestsEnabled" xml:space="preserve"><value>Requests</value></data>
+  <data name="RequestsEnabledHint" xml:space="preserve"><value>Users ask for a title the server does not have. Each kind of media can be switched off on its own.</value></data>
+  <data name="MovieRequestsEnabled" xml:space="preserve"><value>Movie requests</value></data>
+  <data name="SerieRequestsEnabled" xml:space="preserve"><value>Series requests</value></data>
+  <data name="MusicRequestsEnabled" xml:space="preserve"><value>Music requests</value></data>
+  <data name="MusicRequestsEnabledHint" xml:space="preserve"><value>Albums and artists. When off, followed artists stop asking for their new releases.</value></data>
+  <data name="AutoApproveRequests" xml:space="preserve"><value>Approve automatically</value></data>
+  <data name="AutoApproveRequestsHint" xml:space="preserve"><value>When off, each request waits for an administrator.</value></data>
+  <data name="QuotasTitle" xml:space="preserve"><value>Quotas</value></data>
+  <data name="QuotasDescription" xml:space="preserve"><value>Number of requests per user and per period.</value></data>
+  <data name="QuotasHint" xml:space="preserve"><value>How many requests one user may make over a period, for each kind of media. A limit of 0 means unlimited.</value></data>
+  <data name="MovieQuotaLimit" xml:space="preserve"><value>Movies per period</value></data>
+  <data name="MovieQuotaDays" xml:space="preserve"><value>Period for movies (days)</value></data>
+  <data name="SerieQuotaLimit" xml:space="preserve"><value>Series per period</value></data>
+  <data name="SerieQuotaDays" xml:space="preserve"><value>Period for series (days)</value></data>
+  <data name="MusicQuotaLimit" xml:space="preserve"><value>Albums per period</value></data>
+  <data name="MusicQuotaLimitHint" xml:space="preserve"><value>0 = unlimited. The albums a requested artist brings do not count.</value></data>
+  <data name="MusicQuotaDays" xml:space="preserve"><value>Period for albums (days)</value></data>
+  <data name="ArtistQuotaLimit" xml:space="preserve"><value>Artists per period</value></data>
+  <data name="ArtistQuotaLimitHint" xml:space="preserve"><value>0 = unlimited. A whole artist counts for one request.</value></data>
+  <data name="ArtistQuotaDays" xml:space="preserve"><value>Period for artists (days)</value></data>
+  <data name="QuotaLimitHint" xml:space="preserve"><value>0 = unlimited</value></data>
+  <data name="QuotaDaysHint" xml:space="preserve"><value>Length of the period, in days.</value></data>
+  <data name="RightsTitle" xml:space="preserve"><value>Default rights</value></data>
+  <data name="RightsDescription" xml:space="preserve"><value>What an account may ask for when nothing is set for it.</value></data>
+  <data name="RightsHint" xml:space="preserve"><value>What an account may ask for, for each family of media. The sheet of an account (Admin &gt; Users) can replace these rights. Administrators are not limited.</value></data>
+  <data name="RightsMusic" xml:space="preserve"><value>Music</value></data>
+  <data name="RightsMusicHint" xml:space="preserve"><value>Nothing chosen: music cannot be asked for.</value></data>
+  <data name="RightsNone" xml:space="preserve"><value>No request</value></data>
+  <data name="RightMusicDiscography" xml:space="preserve"><value>Discography of an artist</value></data>
+  <data name="RightMusicAlbum" xml:space="preserve"><value>One album</value></data>
+  <data name="RightMusicFollow" xml:space="preserve"><value>New releases of an artist</value></data>
+  <data name="MoviesTitle" xml:space="preserve"><value>Movies</value></data>
+  <data name="MoviesDescription" xml:space="preserve"><value>Service that receives the approved movie requests.</value></data>
+  <data name="SeriesTitle" xml:space="preserve"><value>Series</value></data>
+  <data name="SeriesDescription" xml:space="preserve"><value>Service that receives the approved series requests.</value></data>
+  <data name="MusicTitle" xml:space="preserve"><value>Music</value></data>
+  <data name="MusicDescription" xml:space="preserve"><value>Service that receives the approved album requests.</value></data>
+  <data name="MusicHint" xml:space="preserve"><value>A request for an artist becomes one request per album: K7 lists what the artist released itself and sends each album to the service.</value></data>
+</root>

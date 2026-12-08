@@ -8,9 +8,13 @@ namespace K7.Server.Application.Features.MediaRequests.Services;
 /// Counts what a user asked for lately. Adding a title to the watchlist is free: only requests
 /// count, a refused one aside. Administrators have no limit. Each kind of title has its own
 /// quota: movies, series, albums and artists. An artist brings many albums at once, which is
-/// why it is counted apart; the albums it brings count for nothing.
+/// why it is counted apart; the albums it brings count for nothing. An administrator may give
+/// an account a quota of its own, or none, for each kind (<see cref="MediaRequestPolicyService"/>).
 /// </summary>
-public sealed class MediaRequestQuotaService(IApplicationDbContext context, TimeProvider timeProvider)
+public sealed class MediaRequestQuotaService(
+    IApplicationDbContext context,
+    MediaRequestPolicyService policyService,
+    TimeProvider timeProvider)
 {
     /// <summary>Requests of this kind the user may still send. Null when there is no limit.</summary>
     public async Task<int?> GetRemainingAsync(
@@ -19,18 +23,7 @@ public sealed class MediaRequestQuotaService(IApplicationDbContext context, Time
         DiscoveryAccess access,
         CancellationToken cancellationToken = default)
     {
-        if (access.IsAdministrator)
-            return null;
-
-        var (limit, days) = mediaType switch
-        {
-            MediaType.Serie => (access.Settings.SerieQuotaLimit, access.Settings.SerieQuotaDays),
-            MediaType.MusicAlbum => (access.Settings.MusicQuotaLimit, access.Settings.MusicQuotaDays),
-            MediaType.MusicArtist => (access.Settings.ArtistQuotaLimit, access.Settings.ArtistQuotaDays),
-            _ => (access.Settings.MovieQuotaLimit, access.Settings.MovieQuotaDays)
-        };
-
-        if (limit <= 0)
+        if (await policyService.GetQuotaAsync(userId, mediaType, access, cancellationToken) is not { } quota)
             return null;
 
         // Dates are compared in memory: a user has few requests, and Sqlite stores them as text.
@@ -41,8 +34,8 @@ public sealed class MediaRequestQuotaService(IApplicationDbContext context, Time
             .Select(r => r.RequestedAt)
             .ToListAsync(cancellationToken);
 
-        var since = timeProvider.GetUtcNow().AddDays(-Math.Max(1, days));
+        var since = timeProvider.GetUtcNow().AddDays(-Math.Max(1, quota.Days));
         var used = requestedAt.Count(d => d >= since);
-        return Math.Max(0, limit - used);
+        return Math.Max(0, quota.Limit - used);
     }
 }

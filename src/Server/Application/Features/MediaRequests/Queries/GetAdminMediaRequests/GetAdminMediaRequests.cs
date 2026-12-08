@@ -18,7 +18,8 @@ public record GetAdminMediaRequestsQuery : IRequest<AdminMediaRequestsDto>;
 public class GetAdminMediaRequestsQueryHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    ExternalTitleStateResolver stateResolver)
+    ExternalTitleStateResolver stateResolver,
+    IDiscoverySettingsService settingsService)
     : IRequestHandler<GetAdminMediaRequestsQuery, AdminMediaRequestsDto>
 {
     /// <summary>How many requests the list holds, latest first.</summary>
@@ -113,8 +114,10 @@ public class GetAdminMediaRequestsQueryHandler(
             }
         }
 
+        var settings = await settingsService.GetAsync(cancellationToken);
         return new AdminMediaRequestsDto
         {
+            RequestsEnabled = settings.RequestsEnabled,
             Requests = requestDtos.OrderByDescending(r => r.Created).ToList(),
             RequestsTruncated = truncated,
             Demand = demand

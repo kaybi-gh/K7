@@ -8,7 +8,9 @@ using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Settings;
 using K7.Server.Infrastructure.Database.Context.Data;
+using K7.Server.Infrastructure.Database.Context.Services;
 using K7.Shared.Dtos.Discovery;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace K7.Server.Application.UnitTests.Features.Discovery;
@@ -66,7 +68,9 @@ internal sealed class DiscoveryTestBed : IDisposable
             Provider, Music, serverSettings, SettingsService, Catalog.Cache, Time, NullLogger<ExternalCatalogService>.Instance);
         Access = new DiscoveryAccessService(Context, CurrentUser, Identity, accessFilter, SettingsService);
         States = new ExternalTitleStateResolver(Context, accessFilter);
-        Quota = new MediaRequestQuotaService(Context, Time);
+        UserSettings = new UserSettingsService(Context, new MemoryCache(new MemoryCacheOptions()));
+        Policy = new MediaRequestPolicyService(UserSettings);
+        Quota = new MediaRequestQuotaService(Context, Policy, Time);
         Processor = new MediaRequestProcessor(
             Context, new ListedFulfillers(Fulfillers), ExternalCatalog, Music, Notifier, Time, NullLogger<MediaRequestProcessor>.Instance);
         Progress = new MediaRequestProgressReader(new ListedFulfillers(Fulfillers), Catalog.Cache, NullLogger<MediaRequestProgressReader>.Instance);
@@ -95,6 +99,8 @@ internal sealed class DiscoveryTestBed : IDisposable
     public ExternalMusicCatalogService Music { get; }
     public DiscoveryAccessService Access { get; }
     public ExternalTitleStateResolver States { get; }
+    public IUserSettingsService UserSettings { get; }
+    public MediaRequestPolicyService Policy { get; }
     public MediaRequestQuotaService Quota { get; }
     public MediaRequestProcessor Processor { get; }
     public MediaRequestGate Gate { get; } = new();

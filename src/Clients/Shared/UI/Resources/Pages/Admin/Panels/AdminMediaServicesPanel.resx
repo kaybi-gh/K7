@@ -23,7 +23,7 @@
   <data name="TestFailed" xml:space="preserve"><value>Connexion impossible : {0}</value></data>
   <data name="UnknownError" xml:space="preserve"><value>erreur inconnue</value></data>
   <data name="UsedFor" xml:space="preserve"><value>Utilisé pour</value></data>
-  <data name="UsedForHint" xml:space="preserve"><value>Se choisit dans Contenu, Découverte.</value></data>
+  <data name="UsedForHint" xml:space="preserve"><value>Se choisit dans Contenu, Demandes, Paramètres.</value></data>
   <data name="Unused" xml:space="preserve"><value>Non utilisé</value></data>
   <data name="TypeMovies" xml:space="preserve"><value>Films</value></data>
   <data name="TypeSeries" xml:space="preserve"><value>Séries</value></data>

@@ -377,7 +377,7 @@ public class AdminMediaServicesPanelTests
 
         cut.Find(".media-service-route").Click();
 
-        ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/admin/discovery/series");
+        ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/admin/requests/settings/series");
     }
 
     [Test]

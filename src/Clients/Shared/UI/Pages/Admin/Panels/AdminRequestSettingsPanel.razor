@@ -1,0 +1,219 @@
+@page "/admin/requests/settings"
+@page "/admin/requests/settings/{Section}"
+@layout AdminLayout
+@using K7.Server.Domain.Enums
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<AdminRequestSettingsPanel> L
+@inject IStringLocalizer<SharedResource> S
+
+<PageTitle>@L["Title"]</PageTitle>
+
+@* Leaving with changes that were not saved asks first. Moving between the groups does not. *@
+<NavigationLock OnBeforeInternalNavigation="OnBeforeNavigationAsync" ConfirmExternalNavigation="IsDirty" />
+
+@* The settings of the requests, one sub-page of the queue: index on the left, one group on the
+   right. Every group edits the same settings, saved together with the action bar. The switches
+   of the Discover page and of the watchlist live on the Discovery page. *@
+@if (_loading)
+{
+    <div class="admin-page-intro">
+        <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
+            <Actions>
+                @BackLink
+            </Actions>
+        </AdminPageHeader>
+    </div>
+    <K7ProgressBar Indeterminate="true" />
+}
+else if (_settings is null)
+{
+    <div class="admin-page-intro">
+        <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
+            <Actions>
+                @BackLink
+            </Actions>
+        </AdminPageHeader>
+    </div>
+    <K7EmptyState Icon="@Phosphor.PaperPlaneTilt" Title="@L["LoadFailed"]">
+        <ActionContent>
+            <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowsClockwise" OnClick="LoadAsync">@L["Retry"]</K7Button>
+        </ActionContent>
+    </K7EmptyState>
+}
+else
+{
+    var section = ActiveSection;
+
+    <div class="settings-form-page settings-form-page--section-actions">
+        <div class="settings-form-page__body">
+            <K7SettingsSplit IndexLabel="@L["Title"]"
+                             DetailTitle="@GetSectionTitle(section)"
+                             BackHref="@BasePath"
+                             DetailOpen="IsSectionOpen">
+                <Header>
+                    <div class="admin-page-intro">
+                        <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
+                            <Actions>
+                                @BackLink
+                            </Actions>
+                        </AdminPageHeader>
+                    </div>
+                </Header>
+                <Index>
+                    @foreach (var item in Sections)
+                    {
+                        <K7SettingsNavItem Href="@($"{BasePath}/{item.Key}")"
+                                           Icon="@item.Icon"
+                                           Title="@L[item.TitleKey]"
+                                           Description="@L[item.DescriptionKey]"
+                                           Active="@(section == item.Key)" />
+                    }
+                </Index>
+                <Detail>
+                    @switch (section)
+                    {
+                        case QuotasSection:
+                            <p class="settings-field-hint">@L["QuotasHint"]</p>
+                            <div>
+                                @QuotaRows("MovieQuotaLimit", "MovieQuotaDays", "QuotaLimitHint", _settings.MovieQuotaLimit, _settings.MovieQuotaDays,
+                                    v => s => s with { MovieQuotaLimit = Limit(v) }, v => s => s with { MovieQuotaDays = Days(v) })
+                                @QuotaRows("SerieQuotaLimit", "SerieQuotaDays", "QuotaLimitHint", _settings.SerieQuotaLimit, _settings.SerieQuotaDays,
+                                    v => s => s with { SerieQuotaLimit = Limit(v) }, v => s => s with { SerieQuotaDays = Days(v) })
+                                @QuotaRows("MusicQuotaLimit", "MusicQuotaDays", "MusicQuotaLimitHint", _settings.MusicQuotaLimit, _settings.MusicQuotaDays,
+                                    v => s => s with { MusicQuotaLimit = Limit(v) }, v => s => s with { MusicQuotaDays = Days(v) })
+                                @QuotaRows("ArtistQuotaLimit", "ArtistQuotaDays", "ArtistQuotaLimitHint", _settings.ArtistQuotaLimit, _settings.ArtistQuotaDays,
+                                    v => s => s with { ArtistQuotaLimit = Limit(v) }, v => s => s with { ArtistQuotaDays = Days(v) })
+                            </div>
+                            break;
+
+                        case RightsSection:
+                            <p class="settings-field-hint">@L["RightsHint"]</p>
+                            <div>
+                                <K7SettingRow Label="@L["RightsMusic"]" Hint="@L["RightsMusicHint"]" Stacked="true">
+                                    <div data-testid="rights-music">
+                                        <K7Select TValue="string"
+                                                  Multiple="true"
+                                                  AriaLabel="@L["RightsMusic"]"
+                                                  Values="_settings.DefaultRequestRights.Music"
+                                                  ValuesChanged="SetMusicRights"
+                                                  Placeholder="@L["RightsNone"]">
+                                            @foreach (var right in MediaRequestRights.Music)
+                                            {
+                                                var label = RightLabel(right);
+                                                <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
+                                            }
+                                        </K7Select>
+                                    </div>
+                                </K7SettingRow>
+                            </div>
+                            break;
+
+                        case MoviesSection:
+                            <div class="request-settings__group">
+                                <p class="settings-field-hint">@L["MoviesDescription"]</p>
+                                <MediaRouteSettings @key="MoviesSection"
+                                                    MediaType="MediaType.Movie"
+                                                    Services="_settings.Services"
+                                                    Value="_settings.MovieRoute"
+                                                    ValueChanged="@(v => Update(s => s with { MovieRoute = v }))" />
+                            </div>
+                            break;
+
+                        case SeriesSection:
+                            <div class="request-settings__group">
+                                <p class="settings-field-hint">@L["SeriesDescription"]</p>
+                                <MediaRouteSettings @key="SeriesSection"
+                                                    MediaType="MediaType.Serie"
+                                                    Services="_settings.Services"
+                                                    Value="_settings.SerieRoute"
+                                                    ValueChanged="@(v => Update(s => s with { SerieRoute = v }))" />
+                            </div>
+                            break;
+
+                        case MusicSection:
+                            <div class="request-settings__group">
+                                <p class="settings-field-hint">@L["MusicDescription"]</p>
+                                <MediaRouteSettings @key="MusicSection"
+                                                    MediaType="MediaType.MusicAlbum"
+                                                    Services="_settings.Services"
+                                                    Value="_settings.MusicRoute"
+                                                    ValueChanged="@(v => Update(s => s with { MusicRoute = v }))" />
+                                <p class="settings-field-hint">@L["MusicHint"]</p>
+                            </div>
+                            break;
+
+                        default:
+                            <div>
+                                <K7SettingRow Label="@L["RequestsEnabled"]" Hint="@L["RequestsEnabledHint"]">
+                                    <K7Switch AriaLabel="@L["RequestsEnabled"]" Value="_settings.RequestsEnabled"
+                                              ValueChanged="@(v => Update(s => s with { RequestsEnabled = v }))" />
+                                </K7SettingRow>
+                                @if (_settings.RequestsEnabled)
+                                {
+                                    <K7SettingRow Label="@L["MovieRequestsEnabled"]">
+                                        <K7Switch AriaLabel="@L["MovieRequestsEnabled"]" Value="_settings.MovieRequestsEnabled"
+                                                  ValueChanged="@(v => Update(s => s with { MovieRequestsEnabled = v }))" />
+                                    </K7SettingRow>
+                                    <K7SettingRow Label="@L["SerieRequestsEnabled"]">
+                                        <K7Switch AriaLabel="@L["SerieRequestsEnabled"]" Value="_settings.SerieRequestsEnabled"
+                                                  ValueChanged="@(v => Update(s => s with { SerieRequestsEnabled = v }))" />
+                                    </K7SettingRow>
+                                    <K7SettingRow Label="@L["MusicRequestsEnabled"]" Hint="@L["MusicRequestsEnabledHint"]">
+                                        <K7Switch AriaLabel="@L["MusicRequestsEnabled"]" Value="_settings.MusicRequestsEnabled"
+                                                  ValueChanged="@(v => Update(s => s with { MusicRequestsEnabled = v }))" />
+                                    </K7SettingRow>
+                                }
+                                <K7SettingRow Label="@L["AutoApproveRequests"]" Hint="@L["AutoApproveRequestsHint"]">
+                                    <K7Switch AriaLabel="@L["AutoApproveRequests"]" Value="_settings.AutoApproveRequests"
+                                              ValueChanged="@(v => Update(s => s with { AutoApproveRequests = v }))" />
+                                </K7SettingRow>
+                            </div>
+                            break;
+                    }
+                </Detail>
+            </K7SettingsSplit>
+        </div>
+
+        <K7SettingsActionBar IsDirty="IsDirty"
+                             IsSaving="_saving"
+                             ShowResetToDefaults="false"
+                             OnSave="SaveAsync"
+                             OnCancel="CancelChanges" />
+    </div>
+}
+
+@code {
+    // Back to the queue the settings belong to, like the details of the diagnostics.
+    private RenderFragment BackLink => __builder =>
+    {
+        <K7Button Variant="text"
+                  Size="sm"
+                  Href="@AdminMediaRequestsPanel.BasePath"
+                  StartIcon="@Phosphor.ArrowLeft"
+                  data-testid="request-settings-back">
+            @L["BackToQueue"]
+        </K7Button>
+    };
+
+    // The limit and the period of one kind of title, side by side in the list.
+    private RenderFragment QuotaRows(
+        string limitKey,
+        string daysKey,
+        string limitHintKey,
+        int limit,
+        int days,
+        Func<int, Func<DiscoverySettingsDto, DiscoverySettingsDto>> setLimit,
+        Func<int, Func<DiscoverySettingsDto, DiscoverySettingsDto>> setDays) => __builder =>
+    {
+        <K7SettingRow Label="@L[limitKey]" Hint="@L[limitHintKey]">
+            <K7TextField TValue="int" aria-label="@L[limitKey]" Type="number" min="0" max="@MaxQuotaLimit"
+                         Value="limit"
+                         ValueChanged="@(v => Update(setLimit(v)))" />
+        </K7SettingRow>
+        <K7SettingRow Label="@L[daysKey]" Hint="@L["QuotaDaysHint"]">
+            <K7TextField TValue="int" aria-label="@L[daysKey]" Type="number" min="1" max="@MaxQuotaDays"
+                         Value="days"
+                         ValueChanged="@(v => Update(setDays(v)))" />
+        </K7SettingRow>
+    };
+}

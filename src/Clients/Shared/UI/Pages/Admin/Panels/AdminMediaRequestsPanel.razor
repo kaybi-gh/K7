@@ -1,3 +1,6 @@
+@page "/admin/requests"
+@page "/admin/requests/{ItemKey}"
+@* The former address of the page: it leads to the new one. *@
 @page "/admin/media-requests"
 @page "/admin/media-requests/{ItemKey}"
 @layout AdminLayout
@@ -12,7 +15,9 @@
 
 @* One list for the titles users asked for and the titles they only keep in their watchlist, the
    sheet of the selected title on the right (same shell as the libraries). Deciding works without
-   Radarr or Sonarr: an approved request then waits for the title to reach a library. *@
+   Radarr or Sonarr: an approved request then waits for the title to reach a library. With the
+   requests off, the list still shows what exists and the watchlist demand; an empty list then
+   says the requests are off and leads to their settings. *@
 <div class="media-requests-page" aria-live="polite">
     @if (_loading)
     {
@@ -50,9 +55,26 @@
                 </Actions>
             </AdminPageHeader>
         </div>
-        <div data-testid="media-requests-empty">
-            <K7EmptyState Icon="@Phosphor.Tray" Title="@L["Empty"]" Subtitle="@L["EmptyHint"]" />
-        </div>
+        @if (_requestsEnabled)
+        {
+            <div data-testid="media-requests-empty">
+                <K7EmptyState Icon="@Phosphor.Tray" Title="@L["Empty"]" Subtitle="@L["EmptyHint"]" />
+            </div>
+        }
+        else
+        {
+            <div data-testid="media-requests-disabled">
+                <K7EmptyState Icon="@Phosphor.Prohibit" Title="@L["RequestsDisabled"]" Subtitle="@L["RequestsDisabledHint"]">
+                    <ActionContent>
+                        <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.ToggleRight"
+                                  Href="@AdminRequestSettingsPanel.SectionHref(AdminRequestSettingsPanel.GeneralSection)"
+                                  data-testid="media-requests-enable">
+                            @L["EnableRequests"]
+                        </K7Button>
+                    </ActionContent>
+                </K7EmptyState>
+            </div>
+        }
     }
     else
     {
@@ -365,6 +387,13 @@
                   Class="settings-mirror-link"
                   data-testid="media-requests-watchlist-link">
             @L["WatchlistShortcut"]
+        </K7Button>
+        <K7Button Variant="outlined"
+                  Size="sm"
+                  Href="@AdminRequestSettingsPanel.BasePath"
+                  StartIcon="@Phosphor.GearSix"
+                  data-testid="media-requests-settings">
+            @L["Settings"]
         </K7Button>
         <K7IconButton Icon="@Phosphor.ArrowsClockwise"
                       OnClick="RefreshAsync"

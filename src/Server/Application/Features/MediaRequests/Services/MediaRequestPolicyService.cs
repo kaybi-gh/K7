@@ -1,0 +1,124 @@
+using System.Text.Json;
+using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Features.Discovery.Services;
+using K7.Server.Domain.Enums;
+using K7.Server.Domain.Settings;
+using K7.Shared.Dtos.Discovery;
+using K7.Shared.Json;
+
+namespace K7.Server.Application.Features.MediaRequests.Services;
+
+/// <summary>
+/// What an administrator set for one account about its requests: a quota per kind of title
+/// and the rights of each family. Kept as one setting of the account, read and written by
+/// administrators only. Without it, an account follows the server.
+/// </summary>
+public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
+{
+    private static readonly JsonSerializerOptions _json = K7JsonSerializerOptions.CreateDefault();
+
+    public async Task<UserMediaRequestPolicyDto> GetAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var json = await userSettings.GetAsync(userId, UserSettingKeys.MediaRequestPolicy, cancellationToken);
+        if (string.IsNullOrWhiteSpace(json))
+            return new UserMediaRequestPolicyDto();
+
+        try
+        {
+            return Normalize(JsonSerializer.Deserialize<UserMediaRequestPolicyDto>(json, _json));
+        }
+        catch (JsonException)
+        {
+            // A value that cannot be read is no override: the account follows the server.
+            return new UserMediaRequestPolicyDto();
+        }
+    }
+
+    /// <summary>Saves the policy. One that differs from the server in nothing is removed.</summary>
+    public async Task SetAsync(Guid userId, UserMediaRequestPolicyDto policy, CancellationToken cancellationToken = default)
+    {
+        var normalized = Normalize(policy);
+        if (normalized.IsDefault)
+        {
+            await userSettings.RemoveAsync(userId, UserSettingKeys.MediaRequestPolicy, cancellationToken);
+            return;
+        }
+
+        await userSettings.SetAsync(
+            userId, UserSettingKeys.MediaRequestPolicy, JsonSerializer.Serialize(normalized, _json), cancellationToken);
+    }
+
+    /// <summary>
+    /// The rights of the account in the family of <paramref name="mediaType"/>: its own when an
+    /// administrator set some, else those of the server. An administrator has every right.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> GetRightsAsync(
+        Guid userId,
+        MediaType mediaType,
+        DiscoveryAccess access,
+        CancellationToken cancellationToken = default)
+    {
+        var family = MediaRequestRights.FamilyOf(mediaType);
+        if (family.Count == 0 || access.IsAdministrator)
+            return family;
+
+        var policy = await GetAsync(userId, cancellationToken);
+        return MediaRequestRights.Normalize(policy.MusicRights ?? access.Settings.DefaultRequestRights.Music, family);
+    }
+
+    /// <summary>True when the rights of the account cover every value the request needs.</summary>
+    public async Task<bool> AllowsAsync(
+        Guid userId,
+        MediaType mediaType,
+        MediaRequestOptions? options,
+        DiscoveryAccess access,
+        CancellationToken cancellationToken = default)
+    {
+        var required = MediaRequestRights.Required(mediaType, options);
+        if (required.Count == 0 || access.IsAdministrator)
+            return true;
+
+        var rights = await GetRightsAsync(userId, mediaType, access, cancellationToken);
+        return required.All(rights.Contains);
+    }
+
+    /// <summary>
+    /// The quota that applies to the account for this kind of title. Null when there is no
+    /// limit: an administrator, an account set unlimited, or a server limit of 0.
+    /// </summary>
+    public async Task<MediaRequestQuotaDto?> GetQuotaAsync(
+        Guid userId,
+        MediaType mediaType,
+        DiscoveryAccess access,
+        CancellationToken cancellationToken = default)
+    {
+        if (access.IsAdministrator)
+            return null;
+
+        var policy = await GetAsync(userId, cancellationToken);
+        var own = policy.QuotaOf(MediaRequestQuotaKinds.Of(mediaType));
+        var quota = own.Mode switch
+        {
+            MediaRequestQuotaMode.Unlimited => null,
+            MediaRequestQuotaMode.Custom => new MediaRequestQuotaDto { Limit = own.Limit, Days = own.Days },
+            _ => access.Settings.Quota(mediaType)
+        };
+
+        return quota is { Limit: > 0 } ? quota : null;
+    }
+
+    /// <summary>Known kinds and known rights only; a quota that follows the server is not kept.</summary>
+    public static UserMediaRequestPolicyDto Normalize(UserMediaRequestPolicyDto? policy) =>
+        new()
+        {
+            Quotas = (policy?.Quotas ?? [])
+                .Where(entry => MediaRequestQuotaKinds.All.Contains(entry.Key)
+                    && entry.Value is { Mode: MediaRequestQuotaMode.Custom or MediaRequestQuotaMode.Unlimited })
+                .ToDictionary(
+                    entry => entry.Key,
+                    entry => entry.Value.Mode == MediaRequestQuotaMode.Unlimited
+                        ? new MediaRequestQuotaOverrideDto { Mode = MediaRequestQuotaMode.Unlimited }
+                        : entry.Value),
+            MusicRights = policy?.MusicRights is { } rights ? MediaRequestRights.Normalize(rights, MediaRequestRights.Music) : null
+        };
+}

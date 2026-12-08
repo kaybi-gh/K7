@@ -50,6 +50,12 @@ public sealed record DiscoverySettingsDto
     public int ArtistQuotaLimit { get; init; }
     public int ArtistQuotaDays { get; init; } = 7;
 
+    /// <summary>
+    /// What an account may ask for when an administrator set nothing for it. Edited with the
+    /// requests, apart from the switches of the Discover page.
+    /// </summary>
+    public MediaRequestRightsDto DefaultRequestRights { get; init; } = new();
+
     /// <summary>The services that can fetch a title, each set up once.</summary>
     public List<MediaServiceDto> Services { get; init; } = [];
 
@@ -78,6 +84,15 @@ public sealed record DiscoverySettingsDto
         MediaType.Serie => SerieDiscoverEnabled,
         MediaType.MusicAlbum or MediaType.MusicArtist => MusicDiscoverEnabled,
         _ => false
+    };
+
+    /// <summary>The quota of the server for this kind of title. A limit of 0 means no limit.</summary>
+    public MediaRequestQuotaDto Quota(MediaType mediaType) => mediaType switch
+    {
+        MediaType.Serie => new MediaRequestQuotaDto { Limit = SerieQuotaLimit, Days = SerieQuotaDays },
+        MediaType.MusicAlbum => new MediaRequestQuotaDto { Limit = MusicQuotaLimit, Days = MusicQuotaDays },
+        MediaType.MusicArtist => new MediaRequestQuotaDto { Limit = ArtistQuotaLimit, Days = ArtistQuotaDays },
+        _ => new MediaRequestQuotaDto { Limit = MovieQuotaLimit, Days = MovieQuotaDays }
     };
 
     /// <summary>True when titles of this kind can be asked for, the main switch aside.</summary>
@@ -276,6 +291,13 @@ public sealed record ExternalTitleDetailsDto : ExternalTitleDto
 
     /// <summary>Requests left in the current quota period. Null when there is no limit.</summary>
     public int? QuotaRemaining { get; init; }
+
+    /// <summary>
+    /// What the account may ask for in the family of this title, among <see cref="MediaRequestRights"/>:
+    /// the page hides what is not allowed. Every value for an administrator, empty for a kind
+    /// that has no choice.
+    /// </summary>
+    public IReadOnlyList<string> RequestRights { get; init; } = [];
 }
 
 public sealed record ExternalTrackDto
@@ -697,6 +719,9 @@ public sealed record WatchlistItemDto
 /// <summary>Everything an administrator needs to decide what to add to the server.</summary>
 public sealed record AdminMediaRequestsDto
 {
+    /// <summary>Requests are on on the server. When off, the list still shows what exists and the watchlist demand.</summary>
+    public bool RequestsEnabled { get; init; }
+
     public IReadOnlyList<MediaRequestDto> Requests { get; init; } = [];
 
     /// <summary>There are older requests than the ones listed: the list stops at the latest ones.</summary>
@@ -762,4 +787,7 @@ public static class MediaRequestErrorCodes
     public const string AlreadyInCatalog = "AlreadyInCatalog";
     public const string AlreadyRequested = "AlreadyRequested";
     public const string QuotaExceeded = "QuotaExceeded";
+
+    /// <summary>The rights of the account do not cover this request (see <see cref="MediaRequestRights"/>).</summary>
+    public const string NotAllowed = "NotAllowed";
 }

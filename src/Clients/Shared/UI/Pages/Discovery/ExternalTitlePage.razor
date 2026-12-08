@@ -309,22 +309,31 @@ else
                             </span>
                         }
                     </div>
-                    <div class="external-title__options-kinds">
-                        <span data-testid="artist-option-follow">
-                            <K7Switch Label="@L["OptionFollow"]"
-                                      Value="@_artistFollow"
-                                      ValueChanged="@((bool value) => _artistFollow = value)" />
-                        </span>
-                        @if (_artistFollow)
-                        {
-                            <span data-testid="artist-option-upcoming-only">
-                                <K7Switch Label="@L["OptionUpcomingOnly"]"
-                                          Value="@_artistUpcomingOnly"
-                                          ValueChanged="@((bool value) => _artistUpcomingOnly = value)" />
+                    @* The rights of the account say what it may ask: without the discography, a
+                       request only follows what comes next; without the follow, it never does. *@
+                    @if (MayRequestDiscography && MayFollow)
+                    {
+                        <div class="external-title__options-kinds">
+                            <span data-testid="artist-option-follow">
+                                <K7Switch Label="@L["OptionFollow"]"
+                                          Value="@FollowChosen"
+                                          ValueChanged="@((bool value) => FollowChosen = value)" />
                             </span>
-                        }
-                    </div>
-                    @if (_artistFollow)
+                            @if (FollowChosen)
+                            {
+                                <span data-testid="artist-option-upcoming-only">
+                                    <K7Switch Label="@L["OptionUpcomingOnly"]"
+                                              Value="@UpcomingOnlyChosen"
+                                              ValueChanged="@((bool value) => UpcomingOnlyChosen = value)" />
+                                </span>
+                            }
+                        </div>
+                    }
+                    else if (MayFollow)
+                    {
+                        <p class="external-title__hint" data-testid="artist-option-follow-only">@L["FollowOnlyHint"]</p>
+                    }
+                    @if (ArtistFollows)
                     {
                         <p class="external-title__hint">@L["FollowHint"]</p>
                     }

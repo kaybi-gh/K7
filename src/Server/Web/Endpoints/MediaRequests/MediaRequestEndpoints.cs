@@ -3,8 +3,10 @@ using K7.Server.Application.Features.MediaRequests.Commands.CreateMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Commands.DeclineMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Commands.DeleteMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Commands.UnfollowArtist;
+using K7.Server.Application.Features.MediaRequests.Commands.UpdateUserMediaRequestPolicy;
 using K7.Server.Application.Features.MediaRequests.Queries.GetAdminMediaRequests;
 using K7.Server.Application.Features.MediaRequests.Queries.GetMyMediaRequests;
+using K7.Server.Application.Features.MediaRequests.Queries.GetUserMediaRequestPolicy;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
@@ -139,6 +141,46 @@ public class DeclineMediaRequestEndpoint : IEndpoint
             [FromServices] ISender sender,
             CancellationToken cancellationToken) =>
             Results.Ok(await sender.Send(new DeclineMediaRequestCommand(id, body?.Reason), cancellationToken)))
+        .RequireAuthorization(Policies.AdminOnly)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class GetUserMediaRequestPolicyEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/admin/media-requests/users/{userId:guid}", async (
+            Guid userId,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetUserMediaRequestPolicyQuery(userId), cancellationToken)))
+        .RequireAuthorization(Policies.AdminOnly)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class UpdateUserMediaRequestPolicyEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapPut("/api/admin/media-requests/users/{userId:guid}", async (
+            Guid userId,
+            [FromBody] UserMediaRequestPolicyDto policy,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            await sender.Send(new UpdateUserMediaRequestPolicyCommand(userId, policy), cancellationToken);
+            return Results.NoContent();
+        })
         .RequireAuthorization(Policies.AdminOnly)
         .WithName(type.Name)
         .WithTags(groupName);

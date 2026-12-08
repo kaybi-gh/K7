@@ -20,6 +20,8 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.CreateMediaReque
 /// An artist can be asked for even when the server has some of its albums: the request brings
 /// the others. Following what an artist releases keeps fetching without anyone asking again,
 /// so it always waits for an administrator, whatever the server approves on its own.
+/// The rights of the account (<see cref="MediaRequestRights"/>) say which kinds of music
+/// request it may send: a request outside them is refused with <see cref="NotAllowed"/>.
 /// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
 public record CreateMediaRequestCommand(MediaType MediaType, string ExternalId, MediaRequestOptions? Options = null)
@@ -32,6 +34,7 @@ public class CreateMediaRequestCommandHandler(
     ExternalCatalogService catalog,
     ExternalTitleStateResolver stateResolver,
     MediaRequestQuotaService quotaService,
+    MediaRequestPolicyService policyService,
     MediaRequestProcessor processor,
     MediaRequestGate gate,
     MediaRequestSubmissionSignal submissions,
@@ -42,6 +45,7 @@ public class CreateMediaRequestCommandHandler(
     public const string AlreadyInCatalog = "AlreadyInCatalog";
     public const string AlreadyRequested = "AlreadyRequested";
     public const string QuotaExceeded = "QuotaExceeded";
+    public const string NotAllowed = MediaRequestErrorCodes.NotAllowed;
 
     public async Task<MediaRequestDto> Handle(CreateMediaRequestCommand command, CancellationToken cancellationToken)
     {
@@ -51,6 +55,9 @@ public class CreateMediaRequestCommandHandler(
         var access = await accessService.GetAsync(cancellationToken);
         if (!access.CanRequest(command.MediaType))
             throw new ForbiddenAccessException();
+
+        if (!await policyService.AllowsAsync(userId, command.MediaType, command.Options, access, cancellationToken))
+            throw new UnprocessableEntityException(NotAllowed);
 
         var details = await catalog.GetDetailsAsync(command.MediaType, command.ExternalId, cancellationToken)
             ?? throw new NotFoundException(command.ExternalId, nameof(ExternalTitle));

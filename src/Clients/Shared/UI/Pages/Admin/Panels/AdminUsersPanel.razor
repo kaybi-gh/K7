@@ -208,6 +208,12 @@
                         }
                     </div>
 
+                    @* Shown only while requests are on: the section asks the server itself. *@
+                    @if (!user.IsGuest)
+                    {
+                        <AdminUserRequestsSection UserId="user.Id" IsAdministrator="@(user.Role == Roles.Administrator)" />
+                    }
+
                     @if (!user.IsGuest && user.Id != _currentUserId)
                     {
                         <h6 class="user-sheet__heading">@L["SectionAccount"]</h6>

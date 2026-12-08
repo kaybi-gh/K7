@@ -39,7 +39,7 @@ public class MediaRequestProcessorTests
             _bed.Time,
             NullLogger<MediaRequestEventPublisher>.Instance);
         _create = new CreateMediaRequestCommandHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Time);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Time);
         _follows = new ArtistFollowService(
             _bed.Context, _bed.Processor, _bed.Access, _bed.Gate, _bed.Submissions, _events, _bed.Time, NullLogger<ArtistFollowService>.Instance);
     }

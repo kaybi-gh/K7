@@ -8,6 +8,7 @@ namespace K7.Clients.DesignSystem.Mocks;
 /// <summary>Sample titles outside the catalog, so the discovery components show every state.</summary>
 public sealed class MockDiscoveryService : IDiscoveryService
 {
+    private readonly Dictionary<Guid, UserMediaRequestPolicyDto> _policies = [];
     private DiscoverySettingsDto _settings = new()
     {
         RequestsEnabled = true,
@@ -248,6 +249,7 @@ public sealed class MockDiscoveryService : IDiscoveryService
     public Task<AdminMediaRequestsDto> GetAdminMediaRequestsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(new AdminMediaRequestsDto
         {
+            RequestsEnabled = _settings.RequestsEnabled,
             Requests = SampleRequests,
             Demand =
             [
@@ -276,6 +278,22 @@ public sealed class MockDiscoveryService : IDiscoveryService
         Task.CompletedTask;
 
     public Task ResetDefaultDiscoveryPreferencesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task<AdminUserMediaRequestsDto> GetUserMediaRequestPolicyAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new AdminUserMediaRequestsDto
+        {
+            RequestsEnabled = _settings.RequestsEnabled,
+            RequestCount = SampleRequests.Count(r => r.RequestedByUserId == userId),
+            Policy = _policies.GetValueOrDefault(userId) ?? new UserMediaRequestPolicyDto(),
+            ServerQuotas = MediaRequestQuotaKinds.All.ToDictionary(kind => kind, _ => new MediaRequestQuotaDto { Limit = 5, Days = 7 }),
+            DefaultRights = _settings.DefaultRequestRights
+        });
+
+    public Task UpdateUserMediaRequestPolicyAsync(Guid userId, UserMediaRequestPolicyDto policy, CancellationToken cancellationToken = default)
+    {
+        _policies[userId] = policy;
+        return Task.CompletedTask;
+    }
 
     public Task<DiscoverySettingsDto> GetDiscoverySettingsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(_settings);

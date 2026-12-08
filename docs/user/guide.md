@@ -361,6 +361,7 @@ Under the hero, the page of a movie or a series lists its **cast and crew**: who
 - **Follow new releases**, in the same panel, also asks for what the artist releases from now on, with the kinds you ticked. K7 checks once a day. **Upcoming releases only** leaves what is already out alone and only follows. A request with a follow always waits for an administrator, even when requests are approved automatically.
 - A followed artist shows **New releases followed** on its page. **Stop following** (on that page, or in the menu of the request under My Space -> Watchlist) ends the follow; the albums already asked for stay.
 - An artist the server already has can still be requested: the request is about the albums that are missing.
+- Your administrator chooses what your account may ask for in music: single albums, the discography of an artist, the new releases of an artist, or none of them. A button you are not allowed to use is not shown. When you may only follow new releases, **Request this artist** follows the artist from now on and leaves what is already out alone. Your administrator can also give your account its own quotas.
 
 Your statistics page (**My Space -> Statistics**) also sums up your requests and your watchlist: how many titles you asked for over the period and where they stand, how many reached the server and how long it took on average, how many titles your watchlist holds and how many of them the server now has.
 

@@ -196,11 +196,11 @@ public partial class AdminMediaServicesPanel
     private void OpenRoute(MediaServiceDto service)
     {
         var section = MediaServiceKinds.Supports(service.Kind, MediaType.Movie)
-            ? AdminDiscoveryPanel.MoviesSection
+            ? AdminRequestSettingsPanel.MoviesSection
             : MediaServiceKinds.Supports(service.Kind, MediaType.MusicAlbum)
-                ? AdminDiscoveryPanel.MusicSection
-                : AdminDiscoveryPanel.SeriesSection;
-        Navigation.NavigateTo($"{AdminDiscoveryPanel.BasePath}/{section}");
+                ? AdminRequestSettingsPanel.MusicSection
+                : AdminRequestSettingsPanel.SeriesSection;
+        Navigation.NavigateTo(AdminRequestSettingsPanel.SectionHref(section));
     }
 
     private async Task TestConnectionAsync()

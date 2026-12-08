@@ -11,7 +11,13 @@ namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
 public partial class AdminMediaRequestsPanel
 {
-    public const string BasePath = "/admin/media-requests";
+    public const string BasePath = "/admin/requests";
+
+    /// <summary>The former address of the page, which still leads to it.</summary>
+    public const string LegacyBasePath = "/admin/media-requests";
+
+    /// <summary>Name of the query parameter that opens the list filtered on one account (its id, "N" format).</summary>
+    public const string RequesterQuery = "requester";
     public const string WatchlistPath = "/my-space/watchlist";
 
     /// <summary>Value of the status filter that keeps the titles nobody asked for.</summary>
@@ -38,6 +44,8 @@ public partial class AdminMediaRequestsPanel
     private bool _loading = true;
     private bool _loadFailed;
     private bool _truncated;
+    private bool _requestsEnabled = true;
+    private string? _appliedRequester;
     private bool _refreshing;
     private bool _disposed;
     private Guid? _busyId;
@@ -58,6 +66,9 @@ public partial class AdminMediaRequestsPanel
 
     /// <summary>Title whose sheet is open. None shows the list, plus the first sheet on wide screens.</summary>
     [Parameter] public string? ItemKey { get; set; }
+
+    /// <summary>Account the list opens filtered on, from the address.</summary>
+    [SupplyParameterFromQuery(Name = RequesterQuery)] public string? Requester { get; set; }
 
     private bool HasActiveFilter =>
         _statusFilter.Length > 0 || _typeFilter.Length > 0 || _requesterFilter.Length > 0 || _periodDays > 0;
@@ -121,13 +132,33 @@ public partial class AdminMediaRequestsPanel
         }
     }
 
+    /// <summary>The address of the list filtered on the requests of one account.</summary>
+    public static string RequesterHref(Guid userId) => $"{BasePath}?{RequesterQuery}={userId:N}";
+
     protected override async Task OnInitializedAsync()
     {
+        RedirectFromLegacyAddress();
+
         // The hub only tells an administrator about their own requests: the refresh button
         // covers the requests of everybody else.
         HubClient.MediaRequestUpdated += OnMediaRequestUpdated;
         await LoadAsync();
         _loading = false;
+    }
+
+    protected override void OnParametersSet()
+    {
+        // A link names one account: the list opens filtered on it. Moving to a sheet drops the
+        // query but keeps the filter, so only a new value changes it.
+        if (Requester == _appliedRequester)
+            return;
+
+        _appliedRequester = Requester;
+        if (Guid.TryParse(Requester, out var userId))
+        {
+            _requesterFilter = userId.ToString("N");
+            _filtersOpen = true;
+        }
     }
 
     public void Dispose()
@@ -263,6 +294,18 @@ public partial class AdminMediaRequestsPanel
             : $"{type} - {GetUserCountLabel(entry.WatchlistCount)}";
     }
 
+    /// <summary>The former address leads to the new one, the sheet and the query kept.</summary>
+    private void RedirectFromLegacyAddress()
+    {
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        var path = "/" + Navigation.ToBaseRelativePath(uri.GetLeftPart(UriPartial.Path)).Trim('/');
+        if (!path.Equals(LegacyBasePath, StringComparison.OrdinalIgnoreCase)
+            && !path.StartsWith(LegacyBasePath + "/", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        Navigation.NavigateTo(BasePath + path[LegacyBasePath.Length..] + uri.Query, replace: true);
+    }
+
     private void ResetFilters()
     {
         _statusFilter = "";
@@ -281,6 +324,7 @@ public partial class AdminMediaRequestsPanel
             var result = await Discovery.GetAdminMediaRequestsAsync();
             _loadFailed = false;
             _truncated = result.RequestsTruncated;
+            _requestsEnabled = result.RequestsEnabled;
             _entries = BuildEntries(result);
             _requesters =
             [

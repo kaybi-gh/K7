@@ -1,0 +1,33 @@
+using K7.Server.Application.Features.Discovery.Commands.UpdateDiscoverySettings;
+using K7.Shared.Dtos.Discovery;
+
+namespace K7.Server.Application.Features.MediaRequests.Commands.UpdateUserMediaRequestPolicy;
+
+public class UpdateUserMediaRequestPolicyCommandValidator : AbstractValidator<UpdateUserMediaRequestPolicyCommand>
+{
+    public UpdateUserMediaRequestPolicyCommandValidator()
+    {
+        RuleFor(x => x.UserId).NotEmpty();
+        RuleFor(x => x.Policy).NotNull();
+        When(x => x.Policy is not null, () =>
+        {
+            RuleFor(x => x.Policy.Quotas)
+                .NotNull()
+                .Must(quotas => quotas.Keys.All(kind => MediaRequestQuotaKinds.All.Contains(kind)))
+                .WithMessage("Unknown kind of quota.")
+                .Must(quotas => quotas.Values.All(BeValid))
+                .WithMessage($"A quota of its own needs a limit from 1 to {UpdateDiscoverySettingsCommandValidator.MaxQuotaLimit} and a period from 1 to {UpdateDiscoverySettingsCommandValidator.MaxQuotaDays} days.");
+            RuleFor(x => x.Policy.MusicRights)
+                .Must(rights => rights!.Count <= MediaRequestRights.Music.Count && rights.All(r => MediaRequestRights.Music.Contains(r)))
+                .When(x => x.Policy.MusicRights is not null)
+                .WithMessage("Unknown music right.");
+        });
+    }
+
+    private static bool BeValid(MediaRequestQuotaOverrideDto? quota) =>
+        quota is not null
+        && Enum.IsDefined(quota.Mode)
+        && (quota.Mode != MediaRequestQuotaMode.Custom
+            || (quota.Limit is >= 1 and <= UpdateDiscoverySettingsCommandValidator.MaxQuotaLimit
+                && quota.Days is >= 1 and <= UpdateDiscoverySettingsCommandValidator.MaxQuotaDays));
+}

@@ -26,6 +26,7 @@ public class GetExternalTitleQueryHandler(
     ExternalMusicCatalogService music,
     ExternalTitleStateResolver stateResolver,
     MediaRequestQuotaService quotaService,
+    MediaRequestPolicyService policyService,
     MediaRequestProgressReader progressReader)
     : IRequestHandler<GetExternalTitleQuery, ExternalTitleDetailsDto>
 {
@@ -88,7 +89,12 @@ public class GetExternalTitleQueryHandler(
                 requestDto = requestDto.WithoutFailureDetail();
         }
 
-        var mayRequest = access.CanRequest(request.MediaType);
+        // The rights of the account tell which buttons the page offers: an album needs its own
+        // right, an artist the discography or the follow one.
+        IReadOnlyList<string> rights = access.CanRequest(request.MediaType)
+            ? await policyService.GetRightsAsync(userId, request.MediaType, access, cancellationToken)
+            : [];
+        var mayRequest = access.CanRequest(request.MediaType) && MediaRequestRights.AllowsAny(request.MediaType, rights);
         var quotaRemaining = mayRequest
             ? await quotaService.GetRemainingAsync(userId, request.MediaType, access, cancellationToken)
             : null;
@@ -151,7 +157,8 @@ public class GetExternalTitleQueryHandler(
             CanRequest = canRequest,
             CanUnfollow = mediaRequest is { IsFollowing: true }
                 && (mediaRequest.UserId == userId || currentUser.IsInRole(Roles.Administrator)),
-            QuotaRemaining = quotaRemaining
+            QuotaRemaining = quotaRemaining,
+            RequestRights = rights
         };
     }
 }

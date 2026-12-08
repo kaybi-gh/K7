@@ -38,7 +38,11 @@ public class UpdateDiscoverySettingsCommandHandler(IDiscoverySettingsService set
             Services = services,
             MovieRoute = Normalize(request.Settings.MovieRoute),
             SerieRoute = Normalize(request.Settings.SerieRoute),
-            MusicRoute = Normalize(request.Settings.MusicRoute)
+            MusicRoute = Normalize(request.Settings.MusicRoute),
+            DefaultRequestRights = new MediaRequestRightsDto
+            {
+                Music = MediaRequestRights.Normalize(request.Settings.DefaultRequestRights.Music, MediaRequestRights.Music)
+            }
         };
 
         await settingsService.SetAsync(settings, cancellationToken);

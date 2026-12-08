@@ -77,4 +77,5 @@
   <data name="Following" xml:space="preserve"><value>New releases followed</value></data>
   <data name="Unfollow" xml:space="preserve"><value>Stop following</value></data>
   <data name="Unfollowed" xml:space="preserve"><value>Follow stopped</value></data>
+  <data name="FollowOnlyHint" xml:space="preserve"><value>You may only follow what this artist releases next.</value></data>
 </root>

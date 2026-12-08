@@ -83,6 +83,12 @@ public interface IDiscoveryService
 
     Task DeclineMediaRequestAsync(Guid requestId, string? reason, CancellationToken cancellationToken = default);
 
+    /// <summary>Whether requests are on, how many one account made, and the quotas and rights set for it.</summary>
+    Task<AdminUserMediaRequestsDto> GetUserMediaRequestPolicyAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Sets the quotas and the rights of one account apart from the server.</summary>
+    Task UpdateUserMediaRequestPolicyAsync(Guid userId, UserMediaRequestPolicyDto policy, CancellationToken cancellationToken = default);
+
     Task<DiscoverySettingsDto> GetDiscoverySettingsAsync(CancellationToken cancellationToken = default);
 
     Task UpdateDiscoverySettingsAsync(DiscoverySettingsDto settings, CancellationToken cancellationToken = default);

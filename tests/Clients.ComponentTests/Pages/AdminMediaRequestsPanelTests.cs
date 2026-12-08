@@ -144,13 +144,90 @@ public class AdminMediaRequestsPanelTests
     [Test]
     public void Render_ShouldShowAnEmptyState_WhenThereIsNothing()
     {
-        using var ctx = CreateContext(new AdminMediaRequestsDto());
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true });
 
         var cut = ctx.Render<AdminMediaRequestsPanel>();
 
         cut.FindAll(Row).Should().BeEmpty();
         cut.Find("[data-testid='media-requests-empty']").TextContent.Should().Contain("Empty");
+        cut.FindAll("[data-testid='media-requests-disabled']").Should().BeEmpty();
         cut.FindAll(".k7-settings-split").Should().BeEmpty();
+    }
+
+    [Test]
+    public void Render_ShouldSayRequestsAreOffAndLeadToTheirSettings_WhenTheListIsEmptyAndRequestsAreOff()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = false });
+
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        cut.FindAll("[data-testid='media-requests-empty']").Should().BeEmpty();
+        cut.Find("[data-testid='media-requests-disabled']").TextContent.Should().Contain("RequestsDisabled");
+        cut.Find("[data-testid='media-requests-enable']").GetAttribute("href").Should().Be("/admin/requests/settings/general");
+    }
+
+    [Test]
+    public void Render_ShouldStillListWhatExists_WhenRequestsAreOff()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            RequestsEnabled = false,
+            Requests = [Request(MediaRequestStatus.Approved)],
+            Demand = [Demand("Severance", "1396", userCount: 3)]
+        });
+
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        RowTitles(cut).Should().Equal("Dune (2021)", "Severance (2022)");
+        cut.FindAll("[data-testid='media-requests-disabled']").Should().BeEmpty();
+    }
+
+    [Test]
+    public void Header_ShouldLeadToTheSettingsOfTheRequests_WhenThereIsAListOrNot()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto());
+        ctx.Render<AdminMediaRequestsPanel>()
+            .Find("[data-testid='media-requests-settings']").GetAttribute("href").Should().Be("/admin/requests/settings");
+
+        using var filled = CreateContext(new AdminMediaRequestsDto { Requests = [Request(MediaRequestStatus.Pending)] });
+        filled.Render<AdminMediaRequestsPanel>()
+            .Find("[data-testid='media-requests-settings']").GetAttribute("href").Should().Be("/admin/requests/settings");
+    }
+
+    [TestCase("/admin/media-requests", "/admin/requests")]
+    [TestCase("/admin/media-requests/series-1396", "/admin/requests/series-1396")]
+    [TestCase("/admin/media-requests?requester=abc", "/admin/requests?requester=abc")]
+    public void FormerAddress_ShouldLeadToTheNewOne(string former, string expected)
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto());
+        var navigation = ctx.Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo(former);
+
+        ctx.Render<AdminMediaRequestsPanel>();
+
+        new Uri(navigation.Uri).PathAndQuery.Should().Be(expected);
+    }
+
+    [Test]
+    public void Filter_ShouldKeepTheRequestsOfOneAccount_WhenTheAddressNamesIt()
+    {
+        var alice = Guid.NewGuid();
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests =
+            [
+                Request(MediaRequestStatus.Pending, title: "Dune", requestedBy: "Alice", userId: alice),
+                Request(MediaRequestStatus.Pending, title: "Tenet", requestedBy: "Bob", externalId: "577922")
+            ],
+            Demand = [Demand("Severance", "1396", userCount: 3)]
+        });
+        ctx.Services.GetRequiredService<NavigationManager>()
+            .NavigateTo(AdminMediaRequestsPanel.RequesterHref(alice));
+
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        RowTitles(cut).Should().Equal("Dune (2021)");
+        cut.Find("[data-testid='media-requests-filter-requester'] .k7-select-text").TextContent.Should().Contain("Alice");
     }
 
     [Test]
@@ -207,7 +284,7 @@ public class AdminMediaRequestsPanelTests
         var cut = ctx.Render<AdminMediaRequestsPanel>();
 
         var links = cut.FindAll($"{Row} a").Select(a => a.GetAttribute("href"));
-        links.Should().Equal($"/admin/media-requests/{Key(request)}", "/admin/media-requests/series-1396");
+        links.Should().Equal($"/admin/requests/{Key(request)}", "/admin/requests/series-1396");
         cut.Find(".k7-settings-split").ClassList.Should().NotContain("k7-settings-split--detail-open");
     }
 
@@ -624,7 +701,7 @@ public class AdminMediaRequestsPanelTests
         cut.Find(Delete).Click();
 
         _discovery.Received(1).DeleteMediaRequestAsync(request.Id, Arg.Any<CancellationToken>());
-        ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/admin/media-requests");
+        ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/admin/requests");
     }
 
     [Test]

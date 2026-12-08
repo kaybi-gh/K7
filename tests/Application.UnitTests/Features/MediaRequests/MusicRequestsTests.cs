@@ -41,7 +41,7 @@ public class MusicRequestsTests
             _bed.Time,
             NullLogger<MediaRequestEventPublisher>.Instance);
         _create = new CreateMediaRequestCommandHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Processor, _bed.Gate, _bed.Submissions, events, _bed.Time);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy, _bed.Processor, _bed.Gate, _bed.Submissions, events, _bed.Time);
     }
 
     [TearDown]
@@ -357,7 +357,7 @@ public class MusicRequestsTests
         var homeworkId = _bed.AddCatalogAlbum("Homework", Homework);
         await _bed.SaveAsync();
         var handler = new GetExternalTitleQueryHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Progress);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.Progress);
 
         var title = await handler.Handle(new GetExternalTitleQuery(MediaType.MusicArtist, Artist), CancellationToken.None);
 
@@ -375,7 +375,7 @@ public class MusicRequestsTests
     {
         _bed.AddMusicAlbum(Discovery, "Discovery", Artist);
         var handler = new GetExternalTitleQueryHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Progress);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.Progress);
 
         var title = await handler.Handle(new GetExternalTitleQuery(MediaType.MusicAlbum, Discovery), CancellationToken.None);
 
@@ -390,7 +390,7 @@ public class MusicRequestsTests
     public async Task GetExternalTitle_ShouldNotFindMusic_WhenTheIdentifierIsNotOneOfTheProvider()
     {
         var handler = new GetExternalTitleQueryHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Progress);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.Progress);
 
         var act = () => handler.Handle(new GetExternalTitleQuery(MediaType.MusicAlbum, "603"), CancellationToken.None);
 

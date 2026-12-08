@@ -1,4 +1,4 @@
-.discovery-settings__group {
+.request-settings__group {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);

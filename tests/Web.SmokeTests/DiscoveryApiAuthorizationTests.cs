@@ -40,6 +40,8 @@ public class DiscoveryApiAuthorizationTests
         ("GET", "/api/admin/media-requests"),
         ("POST", $"/api/admin/media-requests/{RequestId}/approve"),
         ("POST", $"/api/admin/media-requests/{RequestId}/decline"),
+        ("GET", $"/api/admin/media-requests/users/{RequestId}"),
+        ("PUT", $"/api/admin/media-requests/users/{RequestId}"),
         ("GET", "/api/admin/stats/discovery"),
         ("POST", ImportNotifications)
     ];
@@ -303,7 +305,9 @@ public class DiscoveryApiAuthorizationTests
             ["POST /api/admin/discovery/arr-options"] = Policies.AdminOnly,
             ["GET /api/admin/media-requests"] = Policies.AdminOnly,
             ["POST /api/admin/media-requests/{id:guid}/approve"] = Policies.AdminOnly,
-            ["POST /api/admin/media-requests/{id:guid}/decline"] = Policies.AdminOnly
+            ["POST /api/admin/media-requests/{id:guid}/decline"] = Policies.AdminOnly,
+            ["GET /api/admin/media-requests/users/{userId:guid}"] = Policies.AdminOnly,
+            ["PUT /api/admin/media-requests/users/{userId:guid}"] = Policies.AdminOnly
         };
 
         var routes = _app.Services.GetRequiredService<EndpointDataSource>().Endpoints

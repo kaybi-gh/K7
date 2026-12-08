@@ -1,0 +1,197 @@
+using K7.Clients.Shared.UI.Helpers;
+using K7.Shared.Dtos.Discovery;
+using K7.Shared.Interfaces;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
+
+namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
+
+/// <summary>
+/// The settings of the requests: the switches, the quotas, the rights an account gets by
+/// default and the service each kind of title goes to. It saves the same settings as the
+/// Discovery page and the services page, and only overwrites its own fields.
+/// </summary>
+public partial class AdminRequestSettingsPanel
+{
+    public const string BasePath = "/admin/requests/settings";
+    public const string GeneralSection = "general";
+    public const string QuotasSection = "quotas";
+    public const string RightsSection = "rights";
+    public const string MoviesSection = "movies";
+    public const string SeriesSection = "series";
+    public const string MusicSection = "music";
+
+    // Same bounds as the server.
+    private const int MaxQuotaLimit = 1000;
+    private const int MaxQuotaDays = 365;
+
+    private static readonly SectionItem[] Sections =
+    [
+        new(GeneralSection, Phosphor.ToggleRight, "GeneralTitle", "GeneralDescription"),
+        new(QuotasSection, Phosphor.Gauge, "QuotasTitle", "QuotasDescription"),
+        new(RightsSection, Phosphor.UserCheck, "RightsTitle", "RightsDescription"),
+        new(MoviesSection, Phosphor.FilmSlate, "MoviesTitle", "MoviesDescription"),
+        new(SeriesSection, Phosphor.Television, "SeriesTitle", "SeriesDescription"),
+        new(MusicSection, Phosphor.MusicNotes, "MusicTitle", "MusicDescription")
+    ];
+
+    private readonly SettingsFormTracker<DiscoverySettingsDto> _formTracker = new();
+    private DiscoverySettingsDto? _settings;
+    private bool _loading = true;
+    private bool _saving;
+
+    [Inject] private IDiscoveryService Discovery { get; set; } = default!;
+    [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
+    [Inject] private IK7DialogService DialogService { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    /// <summary>Group of settings from the address. None shows the index, plus the first group on wide screens.</summary>
+    [Parameter] public string? Section { get; set; }
+
+    /// <summary>The group from the address when it names one, else the first.</summary>
+    private string ActiveSection =>
+        Sections.FirstOrDefault(s => s.Key.Equals(Section, StringComparison.OrdinalIgnoreCase))?.Key ?? GeneralSection;
+
+    private bool IsSectionOpen => !string.IsNullOrEmpty(Section);
+
+    private bool IsDirty => _settings is not null && _formTracker.IsDirty(_settings);
+
+    /// <summary>The address of one group of these settings.</summary>
+    public static string SectionHref(string section) => $"{BasePath}/{section}";
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private string GetSectionTitle(string section) =>
+        L[Sections.First(s => s.Key == section).TitleKey];
+
+    private string RightLabel(string right) => right switch
+    {
+        MediaRequestRights.MusicDiscography => L["RightMusicDiscography"],
+        MediaRequestRights.MusicAlbum => L["RightMusicAlbum"],
+        MediaRequestRights.MusicFollow => L["RightMusicFollow"],
+        _ => right
+    };
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            _settings = await Discovery.GetDiscoverySettingsAsync();
+            _formTracker.Capture(_settings);
+        }
+        catch (Exception ex)
+        {
+            // No fallback to default values: saving them would overwrite the real settings.
+            _settings = null;
+            Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private static int Limit(int value) => Math.Clamp(value, 0, MaxQuotaLimit);
+
+    private static int Days(int value) => Math.Clamp(value, 1, MaxQuotaDays);
+
+    private void Update(Func<DiscoverySettingsDto, DiscoverySettingsDto> update)
+    {
+        if (_settings is null)
+            return;
+
+        _settings = update(_settings);
+    }
+
+    private void SetMusicRights(IReadOnlyList<string> rights) =>
+        Update(s => s with
+        {
+            DefaultRequestRights = s.DefaultRequestRights with { Music = MediaRequestRights.Normalize(rights, MediaRequestRights.Music) }
+        });
+
+    /// <summary>The groups of this page share its settings: only leaving the page loses the changes.</summary>
+    private bool StaysOnThePage(string targetLocation)
+    {
+        var path = "/" + Navigation.ToBaseRelativePath(Navigation.ToAbsoluteUri(targetLocation).GetLeftPart(UriPartial.Path)).Trim('/');
+        return path.Equals(BasePath, StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith(BasePath + "/", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task OnBeforeNavigationAsync(LocationChangingContext context)
+    {
+        if (!IsDirty || _saving || StaysOnThePage(context.TargetLocation))
+            return;
+
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            S["UnsavedChangesTitle"],
+            S["UnsavedChangesMessage"],
+            yesText: S["Continue"],
+            cancelText: S["Cancel"]);
+
+        if (confirmed is not true)
+            context.PreventNavigation();
+    }
+
+    private void CancelChanges()
+    {
+        if (_settings is null)
+            return;
+
+        _settings = _formTracker.Restore();
+    }
+
+    /// <summary>
+    /// The fields of this page, laid over <paramref name="latest"/>: the switches of the
+    /// Discover page and the list of services are edited on their own pages, and what was saved
+    /// there meanwhile is kept.
+    /// </summary>
+    public static DiscoverySettingsDto Merge(DiscoverySettingsDto latest, DiscoverySettingsDto edited) =>
+        latest with
+        {
+            RequestsEnabled = edited.RequestsEnabled,
+            MovieRequestsEnabled = edited.MovieRequestsEnabled,
+            SerieRequestsEnabled = edited.SerieRequestsEnabled,
+            MusicRequestsEnabled = edited.MusicRequestsEnabled,
+            AutoApproveRequests = edited.AutoApproveRequests,
+            MovieQuotaLimit = edited.MovieQuotaLimit,
+            MovieQuotaDays = edited.MovieQuotaDays,
+            SerieQuotaLimit = edited.SerieQuotaLimit,
+            SerieQuotaDays = edited.SerieQuotaDays,
+            MusicQuotaLimit = edited.MusicQuotaLimit,
+            MusicQuotaDays = edited.MusicQuotaDays,
+            ArtistQuotaLimit = edited.ArtistQuotaLimit,
+            ArtistQuotaDays = edited.ArtistQuotaDays,
+            DefaultRequestRights = edited.DefaultRequestRights,
+            MovieRoute = edited.MovieRoute,
+            SerieRoute = edited.SerieRoute,
+            MusicRoute = edited.MusicRoute
+        };
+
+    private async Task SaveAsync()
+    {
+        if (_settings is null || _saving || !IsDirty)
+            return;
+
+        _saving = true;
+        try
+        {
+            var latest = await Discovery.GetDiscoverySettingsAsync();
+            var saved = Merge(latest, _settings);
+            await Discovery.UpdateDiscoverySettingsAsync(saved);
+            _settings = saved;
+            _formTracker.Capture(saved);
+            Snackbar.Add(L["SaveSuccess"], K7Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed record SectionItem(string Key, string Icon, string TitleKey, string DescriptionKey);
+}
