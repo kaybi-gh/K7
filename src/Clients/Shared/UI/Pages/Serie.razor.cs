@@ -25,6 +25,7 @@ public partial class Serie : IAsyncDisposable
     [Inject] private IUserAdminService UserAdminService { get; set; } = default!;
     [Inject] private ILibraryService LibraryService { get; set; } = default!;
     [Inject] private K7HubClient K7HubClient { get; set; } = default!;
+    [Inject] private IMediaIssueAccess IssueAccess { get; set; } = default!;
     [Parameter]
     public required string Id { get; set; }
 
@@ -44,6 +45,7 @@ public partial class Serie : IAsyncDisposable
     private bool _canSetWatchState;
     private bool _canRate;
     private bool _isAdmin;
+    private bool _canReportIssues;
     private bool _permissionsLoaded;
     private bool _isTv;
     private int? _serieUserRating;
@@ -154,6 +156,7 @@ public partial class Serie : IAsyncDisposable
             (_canExclude, _isAdmin) = await MediaCardExcludeActions.LoadPermissionsAsync(FeatureAccess);
             _canSetWatchState = await WatchStateActions.CanSetWatchStateAsync(FeatureAccess);
             _canRate = await FeatureAccess.HasCapabilityAsync(Capability.CanRate);
+            _canReportIssues = await IssueAccess.CanReportAsync();
             _permissionsLoaded = true;
         }
 

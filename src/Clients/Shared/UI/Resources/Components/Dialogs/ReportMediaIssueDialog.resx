@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Intro" xml:space="preserve"><value>Dites-nous ce qui ne va pas : un administrateur verra votre signalement et vous serez prévenu quand il l'aura traité.</value></data>
+  <data name="Category" xml:space="preserve"><value>Quel est le souci ?</value></data>
+  <data name="Problem" xml:space="preserve"><value>Précisez</value></data>
+  <data name="Track" xml:space="preserve"><value>Piste concernée</value></data>
+  <data name="Comment" xml:space="preserve"><value>Commentaire (facultatif)</value></data>
+  <data name="CommentHint" xml:space="preserve"><value>Ce qui peut aider : le moment, ce que vous avez déjà essayé...</value></data>
+  <data name="CommentRequired" xml:space="preserve"><value>Décrivez le problème</value></data>
+  <data name="CommentRequiredHint" xml:space="preserve"><value>Obligatoire pour « Autre chose ».</value></data>
+  <data name="SendReport" xml:space="preserve"><value>Envoyer un rapport de lecture au serveur</value></data>
+  <data name="SendReportHint" xml:space="preserve"><value>Il décrit votre appareil et la lecture en cours, sans données personnelles. Il aide l'administrateur à trouver la cause.</value></data>
+  <data name="Submit" xml:space="preserve"><value>Signaler</value></data>
+  <data name="Sent" xml:space="preserve"><value>Problème signalé, merci !</value></data>
+  <data name="AlreadyReported" xml:space="preserve"><value>Vous avez déjà signalé ce problème sur ce média : il est en attente de traitement.</value></data>
+  <data name="Refused" xml:space="preserve"><value>Le serveur n'accepte pas ce signalement pour l'instant.</value></data>
+  <data name="SendFailed" xml:space="preserve"><value>Le signalement n'a pas pu être envoyé. Réessayez.</value></data>
+</root>

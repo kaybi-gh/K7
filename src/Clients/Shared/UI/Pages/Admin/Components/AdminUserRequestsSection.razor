@@ -1,10 +1,11 @@
 @using K7.Shared.Dtos.Discovery
 @inject IStringLocalizer<AdminUserRequestsSection> L
 
-@* The requests of one account in its sheet: a shortcut to the queue filtered on it, then the
-   quotas and the rights set for it apart from the server. Shown only while requests are on.
-   Each change is saved at once, like the role and the switch above it. *@
-@if (_data is { RequestsEnabled: true } data)
+@* The requests of one account in its sheet: a shortcut to the queue filtered on it (its
+   requests and the problems it reported), then the quotas and the rights set for it apart from
+   the server. Shown while requests or problem reports are on; the quotas and rights only while
+   requests are. Each change is saved at once, like the role and the switch above it. *@
+@if (_data is { } data && (data.RequestsEnabled || data.IssuesEnabled))
 {
     <section class="user-requests" data-testid="user-requests" aria-label="@L["Title"]">
         <h6 class="user-requests__heading">@L["Title"]</h6>
@@ -16,11 +17,11 @@
                            OnClick="OpenQueue" />
         </div>
 
-        @if (IsAdministrator)
+        @if (data.RequestsEnabled && IsAdministrator)
         {
             <p class="user-requests__hint" data-testid="user-requests-admin">@L["AdministratorHint"]</p>
         }
-        else
+        else if (data.RequestsEnabled)
         {
             <div>
                 @foreach (var kind in MediaRequestQuotaKinds.All)

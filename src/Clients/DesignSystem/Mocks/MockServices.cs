@@ -895,6 +895,7 @@ public sealed class MockDiagnosticsService : IDiagnosticsService
     public Task<int> QueueDiagnosticFixesAsync(DiagnosticIssue issue, Guid? libraryId = null, CancellationToken cancellationToken = default) => Task.FromResult(0);
     public Task<string?> GetDiagnosticRedactionKeyAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>("design-system");
     public Task<byte[]> SubmitDiagnosticReportAsync(ClientDiagnosticReportPayload payload, CancellationToken cancellationToken = default) => Task.FromResult(Array.Empty<byte>());
+    public Task<Guid> StoreDiagnosticReportAsync(ClientDiagnosticReportPayload payload, CancellationToken cancellationToken = default) => Task.FromResult(Guid.NewGuid());
     public Task<IReadOnlyList<ClientDiagnosticReportListItemDto>> ListDiagnosticReportsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<ClientDiagnosticReportListItemDto>>([]);
     public Task<byte[]> DownloadDiagnosticReportAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(Array.Empty<byte>());
     public Task DeleteDiagnosticReportAsync(Guid id, CancellationToken cancellationToken = default) => Task.CompletedTask;

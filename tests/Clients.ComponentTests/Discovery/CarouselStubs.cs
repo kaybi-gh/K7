@@ -87,24 +87,6 @@ internal sealed class MediaCardStub : ComponentBase
     }
 }
 
-/// <summary>Stands for the virtual grid, which needs a browser to measure itself: every item, in order.</summary>
-internal sealed class VirtualGridStub : K7VirtualGrid<WatchlistBrowseItem>
-{
-    protected override void BuildRenderTree(RenderTreeBuilder builder)
-    {
-        if (Items is null || ItemTemplate is null)
-            return;
-
-        foreach (var item in Items)
-        {
-            builder.OpenElement(0, "div");
-            builder.SetKey(item);
-            builder.AddContent(1, ItemTemplate(item));
-            builder.CloseElement();
-        }
-    }
-}
-
 /// <summary>
 /// Stands for the grid of the Browse view: every title it was given, and a button that says
 /// the end of the grid is near, as scrolling does.

@@ -214,4 +214,27 @@ public class AdminUserRequestsSectionTests
         cut.FindAll("[data-testid='user-quota-movie']").Should().BeEmpty();
         cut.FindAll("[data-testid='user-rights-music-mode']").Should().BeEmpty();
     }
+
+    [Test]
+    public void Render_ShouldShowOnlyTheShortcut_WhenOnlyProblemReportsAreOn()
+    {
+        using var ctx = CreateContext(Data(requestsEnabled: false) with { IssuesEnabled = true, IssueCount = 2 });
+
+        var cut = Render(ctx);
+
+        cut.FindAll("[data-testid='user-requests']").Should().HaveCount(1);
+        cut.FindAll(".user-requests__queue").Should().HaveCount(1);
+        cut.FindAll("[data-testid='user-quota-movie-mode']").Should().BeEmpty("quotas only count requests");
+        cut.FindAll("[data-testid='user-rights-music-mode']").Should().BeEmpty("rights only apply to requests");
+    }
+
+    [Test]
+    public void Shortcut_ShouldCountTheProblemsWithTheRequests()
+    {
+        using var ctx = CreateContext(Data() with { IssuesEnabled = true, IssueCount = 2 });
+
+        var cut = Render(ctx);
+
+        cut.Find(".user-requests__queue .k7-chip").TextContent.Should().Contain("6");
+    }
 }

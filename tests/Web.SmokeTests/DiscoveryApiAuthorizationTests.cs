@@ -42,6 +42,11 @@ public class DiscoveryApiAuthorizationTests
         ("POST", $"/api/admin/media-requests/{RequestId}/decline"),
         ("GET", $"/api/admin/media-requests/users/{RequestId}"),
         ("PUT", $"/api/admin/media-requests/users/{RequestId}"),
+        ("GET", "/api/admin/media-issues"),
+        ("POST", $"/api/admin/media-issues/{RequestId}/resolve"),
+        ("POST", $"/api/admin/media-issues/{RequestId}/dismiss"),
+        ("POST", $"/api/admin/media-issues/{RequestId}/reopen"),
+        ("DELETE", $"/api/admin/media-issues/{RequestId}"),
         ("GET", "/api/admin/stats/discovery"),
         ("POST", ImportNotifications)
     ];
@@ -64,6 +69,9 @@ public class DiscoveryApiAuthorizationTests
         ("DELETE", $"/api/media-requests/{RequestId}"),
         ("DELETE", $"/api/media-requests/{RequestId}/follow"),
         ("GET", "/api/users/me/media-requests"),
+        ("POST", "/api/media-issues"),
+        ("DELETE", $"/api/media-issues/{RequestId}"),
+        ("GET", "/api/users/me/media-issues"),
         ("GET", "/api/users/me/watchlist"),
         ("PUT", "/api/users/me/watchlist/Movie/10"),
         ("DELETE", "/api/users/me/watchlist/Movie/10")
@@ -169,9 +177,11 @@ public class DiscoveryApiAuthorizationTests
 
         var settings = await client.GetAsync("/api/admin/discovery");
         var requests = await client.GetAsync("/api/admin/media-requests");
+        var issues = await client.GetAsync("/api/admin/media-issues");
 
         settings.StatusCode.Should().Be(HttpStatusCode.OK);
         requests.StatusCode.Should().Be(HttpStatusCode.OK);
+        issues.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Test]
@@ -205,9 +215,11 @@ public class DiscoveryApiAuthorizationTests
 
         var requests = await client.GetAsync("/api/users/me/media-requests");
         var watchlist = await client.GetAsync("/api/users/me/watchlist");
+        var issues = await client.GetAsync("/api/users/me/media-issues");
 
         requests.StatusCode.Should().Be(HttpStatusCode.OK);
         watchlist.StatusCode.Should().Be(HttpStatusCode.OK);
+        issues.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Test]
@@ -294,6 +306,9 @@ public class DiscoveryApiAuthorizationTests
             ["DELETE /api/media-requests/{id:guid}/follow"] = Policies.UserOrAbove,
             ["POST /api/media-requests/import-notifications"] = Policies.AdminOnly,
             ["GET /api/users/me/media-requests"] = Policies.UserOrAbove,
+            ["POST /api/media-issues"] = Policies.UserOrAbove,
+            ["DELETE /api/media-issues/{id:guid}"] = Policies.UserOrAbove,
+            ["GET /api/users/me/media-issues"] = Policies.UserOrAbove,
             ["GET /api/users/me/watchlist"] = Policies.UserOrAbove,
             ["PUT /api/users/me/watchlist/{mediaType}/{externalId}"] = Policies.UserOrAbove,
             ["DELETE /api/users/me/watchlist/{mediaType}/{externalId}"] = Policies.UserOrAbove,
@@ -307,7 +322,12 @@ public class DiscoveryApiAuthorizationTests
             ["POST /api/admin/media-requests/{id:guid}/approve"] = Policies.AdminOnly,
             ["POST /api/admin/media-requests/{id:guid}/decline"] = Policies.AdminOnly,
             ["GET /api/admin/media-requests/users/{userId:guid}"] = Policies.AdminOnly,
-            ["PUT /api/admin/media-requests/users/{userId:guid}"] = Policies.AdminOnly
+            ["PUT /api/admin/media-requests/users/{userId:guid}"] = Policies.AdminOnly,
+            ["GET /api/admin/media-issues"] = Policies.AdminOnly,
+            ["POST /api/admin/media-issues/{id:guid}/resolve"] = Policies.AdminOnly,
+            ["POST /api/admin/media-issues/{id:guid}/dismiss"] = Policies.AdminOnly,
+            ["POST /api/admin/media-issues/{id:guid}/reopen"] = Policies.AdminOnly,
+            ["DELETE /api/admin/media-issues/{id:guid}"] = Policies.AdminOnly
         };
 
         var routes = _app.Services.GetRequiredService<EndpointDataSource>().Endpoints
@@ -341,10 +361,13 @@ public class DiscoveryApiAuthorizationTests
         [
             "/api/discovery",
             "/api/media-requests",
+            "/api/media-issues",
             "/api/users/me/media-requests",
+            "/api/users/me/media-issues",
             "/api/users/me/watchlist",
             "/api/admin/discovery",
-            "/api/admin/media-requests"
+            "/api/admin/media-requests",
+            "/api/admin/media-issues"
         ];
         return families.Any(family =>
             template.Equals(family, StringComparison.OrdinalIgnoreCase)

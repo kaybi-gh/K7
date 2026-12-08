@@ -103,6 +103,17 @@
         </div>
     </section>
 
+    <section id="problems" class="ds-section">
+        <h2>Problem reports</h2>
+        <p class="ds-description"><code>ReportMediaIssueDialog</code> reports a problem on a media: a category, a problem, the track for sound or subtitles of a video, a comment and the playback report. <code>CloseMediaIssueDialog</code> resolves or dismisses it with a note.</p>
+        <div class="ds-preview ds-preview--bare">
+            <K7Button OnClick="ShowReportMovieIssue">Report a problem on a movie</K7Button>
+            <K7Button OnClick="ShowReportAlbumIssue">Report a problem on an album</K7Button>
+            <K7Button OnClick="ShowResolveIssue">Resolve a problem</K7Button>
+            <K7Button OnClick="ShowDismissIssue">Dismiss a problem</K7Button>
+        </div>
+    </section>
+
     <section id="sync-play" class="ds-section">
         <h2>Sync play</h2>
         <div class="ds-preview ds-preview--bare">
@@ -218,6 +229,36 @@
         p.Add(x => x.MediaType, MediaType.Movie);
         var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Medium, FullWidth = true };
         await DialogService.ShowAsync<ShareMediaDialog>("Share \"Dune\"", p, options);
+    }
+
+    private async Task ShowReportMovieIssue() => await ShowReportIssue(MediaType.Movie, "Dune");
+
+    private async Task ShowReportAlbumIssue() => await ShowReportIssue(MediaType.MusicAlbum, "Night Bus");
+
+    private async Task ShowReportIssue(MediaType mediaType, string title)
+    {
+        var p = new K7DialogParameters<ReportMediaIssueDialog>();
+        p.Add(x => x.MediaId, mediaType == MediaType.Movie ? _demoMovie.Id : Guid.NewGuid());
+        p.Add(x => x.MediaType, mediaType);
+        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true };
+        await DialogService.ShowAsync<ReportMediaIssueDialog>($"Report a problem with \"{title}\"", p, options);
+    }
+
+    private async Task ShowResolveIssue() => await ShowCloseIssue(resolve: true);
+
+    private async Task ShowDismissIssue() => await ShowCloseIssue(resolve: false);
+
+    private async Task ShowCloseIssue(bool resolve)
+    {
+        var p = new K7DialogParameters<K7.Clients.Shared.UI.Pages.Admin.Dialogs.CloseMediaIssueDialog>();
+        p.Add(x => x.Title, "Second Wind");
+        p.Add(x => x.Resolve, resolve);
+        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true };
+        var reference = await DialogService.ShowAsync<K7.Clients.Shared.UI.Pages.Admin.Dialogs.CloseMediaIssueDialog>(
+            resolve ? "Problem resolved" : "Dismiss the problem", p, options);
+        var result = await reference.Result;
+        if (!result.Canceled)
+            Snackbar.Add($"Note: \"{result.Data}\"", K7Severity.Info);
     }
 
     private async Task ShowShareLinkDialog()

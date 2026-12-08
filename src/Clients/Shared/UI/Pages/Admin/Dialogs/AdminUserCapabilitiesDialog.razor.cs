@@ -26,7 +26,8 @@ public partial class AdminUserCapabilitiesDialog
             Capability.CanCreatePlaylist,
             Capability.CanShareMedia,
             Capability.CanDiscover,
-            Capability.CanRequestMedia
+            Capability.CanRequestMedia,
+            Capability.CanReportIssues
         ]),
         ("GroupHistory",
         [
@@ -112,6 +113,7 @@ public partial class AdminUserCapabilitiesDialog
         Capability.CanShareMedia => L["CapCanShareMedia"],
         Capability.CanDiscover => L["CapCanDiscover"],
         Capability.CanRequestMedia => L["CapCanRequestMedia"],
+        Capability.CanReportIssues => L["CapCanReportIssues"],
         _ => cap.ToString()
     };
 }

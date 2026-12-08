@@ -3,11 +3,11 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Title" xml:space="preserve"><value>Media requests</value></data>
-  <data name="Subtitle" xml:space="preserve"><value>Movies, series and music users ask for or keep in their watchlist.</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Movies, series and music users ask for or keep in their watchlist, and the problems they report.</value></data>
   <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
-  <data name="WatchlistShortcut" xml:space="preserve"><value>Watchlist</value></data>
+  <data name="WatchlistShortcut" xml:space="preserve"><value>My requests</value></data>
   <data name="Empty" xml:space="preserve"><value>No requests</value></data>
-  <data name="EmptyHint" xml:space="preserve"><value>User requests and the titles kept in watchlists will appear here.</value></data>
+  <data name="EmptyHint" xml:space="preserve"><value>User requests, the titles kept in watchlists and the reported problems will appear here.</value></data>
   <data name="SearchPlaceholder" xml:space="preserve"><value>Search a title, an artist or a user</value></data>
   <data name="Filters" xml:space="preserve"><value>Filters and sort</value></data>
   <data name="ResetFilters" xml:space="preserve"><value>Reset filters</value></data>
@@ -76,7 +76,32 @@
   <data name="UnfollowMessage" xml:space="preserve"><value>Stop asking for the new releases of "{0}"? The albums already requested stay requested.</value></data>
   <data name="Truncated" xml:space="preserve"><value>Only the latest requests are listed. Delete old ones to see the next.</value></data>
   <data name="Settings" xml:space="preserve"><value>Settings</value></data>
-  <data name="RequestsDisabled" xml:space="preserve"><value>Requests are disabled</value></data>
-  <data name="RequestsDisabledHint" xml:space="preserve"><value>Users cannot ask for a title the server does not have. The titles kept in watchlists will still appear here.</value></data>
-  <data name="EnableRequests" xml:space="preserve"><value>Enable requests</value></data>
+  <data name="RequestsDisabled" xml:space="preserve"><value>Requests and problem reports are disabled</value></data>
+  <data name="RequestsDisabledHint" xml:space="preserve"><value>Users can neither ask for a title the server does not have nor report a problem. The titles kept in watchlists will still appear here.</value></data>
+  <data name="EnableRequests" xml:space="preserve"><value>Enable requests or problem reports</value></data>
+  <data name="FilterKind" xml:space="preserve"><value>Kind</value></data>
+  <data name="AllKinds" xml:space="preserve"><value>Everything</value></data>
+  <data name="KindRequest" xml:space="preserve"><value>Requests</value></data>
+  <data name="KindProblem" xml:space="preserve"><value>Problems</value></data>
+  <data name="KindWish" xml:space="preserve"><value>Wishes</value></data>
+  <data name="TypeSeason" xml:space="preserve"><value>Season</value></data>
+  <data name="TypeEpisode" xml:space="preserve"><value>Episode</value></data>
+  <data name="TypeTrack" xml:space="preserve"><value>Track</value></data>
+  <data name="IssueMediaGone" xml:space="preserve"><value>The media was removed from the catalog.</value></data>
+  <data name="OpenMedia" xml:space="preserve"><value>Open the media</value></data>
+  <data name="ResolveIssue" xml:space="preserve"><value>Mark as resolved</value></data>
+  <data name="DismissIssue" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="ReopenIssue" xml:space="preserve"><value>Reopen</value></data>
+  <data name="DownloadReport" xml:space="preserve"><value>Download the playback report</value></data>
+  <data name="OpenReports" xml:space="preserve"><value>See the reports</value></data>
+  <data name="ReportGone" xml:space="preserve"><value>The report is no longer available: reports are only kept for a few days.</value></data>
+  <data name="DeleteIssue" xml:space="preserve"><value>Delete the report</value></data>
+  <data name="ResolveIssueTitle" xml:space="preserve"><value>Problem resolved</value></data>
+  <data name="DismissIssueTitle" xml:space="preserve"><value>Dismiss the problem</value></data>
+  <data name="IssueResolved" xml:space="preserve"><value>Problem marked as resolved</value></data>
+  <data name="IssueDismissed" xml:space="preserve"><value>Problem dismissed</value></data>
+  <data name="IssueReopened" xml:space="preserve"><value>Problem reopened</value></data>
+  <data name="IssueDeleted" xml:space="preserve"><value>Report deleted</value></data>
+  <data name="DeleteIssueTitle" xml:space="preserve"><value>Delete the report</value></data>
+  <data name="DeleteIssueMessage" xml:space="preserve"><value>Delete the report about "{0}"? Its author will no longer see it.</value></data>
 </root>

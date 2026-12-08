@@ -162,6 +162,13 @@ public partial class TrackContextMenu : IDisposable
         builder.AddAttribute(43, nameof(ShareMenuSection.MediaTitle), Track.Title);
         builder.CloseComponent();
 
+        // Renders nothing unless the user may report problems.
+        builder.OpenComponent<ReportIssueMenuSection>(45);
+        builder.AddAttribute(46, nameof(ReportIssueMenuSection.MediaId), Track.MediaId);
+        builder.AddAttribute(47, nameof(ReportIssueMenuSection.MediaType), MediaType.MusicTrack);
+        builder.AddAttribute(48, nameof(ReportIssueMenuSection.MediaTitle), Track.Title);
+        builder.CloseComponent();
+
         if (_canEditMetadata)
         {
             AddSection(builder, 50, b =>

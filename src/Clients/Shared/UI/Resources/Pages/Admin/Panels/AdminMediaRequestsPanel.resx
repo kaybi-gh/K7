@@ -3,11 +3,11 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Title" xml:space="preserve"><value>Demandes</value></data>
-  <data name="Subtitle" xml:space="preserve"><value>Films, séries et musique que les utilisateurs demandent ou gardent dans Mes envies.</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Les films, séries et musiques que les utilisateurs demandent ou gardent dans leurs envies, et les problèmes qu'ils signalent.</value></data>
   <data name="Refresh" xml:space="preserve"><value>Actualiser</value></data>
-  <data name="WatchlistShortcut" xml:space="preserve"><value>Mes envies</value></data>
+  <data name="WatchlistShortcut" xml:space="preserve"><value>Mes demandes</value></data>
   <data name="Empty" xml:space="preserve"><value>Aucune demande</value></data>
-  <data name="EmptyHint" xml:space="preserve"><value>Les demandes des utilisateurs et les titres gardés dans Mes envies apparaîtront ici.</value></data>
+  <data name="EmptyHint" xml:space="preserve"><value>Les demandes des utilisateurs, les titres gardés dans leurs envies et les problèmes signalés apparaîtront ici.</value></data>
   <data name="SearchPlaceholder" xml:space="preserve"><value>Rechercher un titre, un artiste ou un utilisateur</value></data>
   <data name="Filters" xml:space="preserve"><value>Filtres et tri</value></data>
   <data name="ResetFilters" xml:space="preserve"><value>Réinitialiser les filtres</value></data>
@@ -76,7 +76,32 @@
   <data name="UnfollowMessage" xml:space="preserve"><value>Ne plus demander les nouvelles sorties de "{0}" ? Les albums déjà demandés restent demandés.</value></data>
   <data name="Truncated" xml:space="preserve"><value>Seules les demandes les plus récentes sont listées. Supprimez les anciennes pour voir les suivantes.</value></data>
   <data name="Settings" xml:space="preserve"><value>Paramètres</value></data>
-  <data name="RequestsDisabled" xml:space="preserve"><value>Les demandes sont désactivées</value></data>
-  <data name="RequestsDisabledHint" xml:space="preserve"><value>Les utilisateurs ne peuvent pas demander de titre absent du serveur. Les titres gardés dans Mes envies apparaîtront quand même ici.</value></data>
-  <data name="EnableRequests" xml:space="preserve"><value>Activer les demandes</value></data>
+  <data name="RequestsDisabled" xml:space="preserve"><value>Les demandes et les signalements sont désactivés</value></data>
+  <data name="RequestsDisabledHint" xml:space="preserve"><value>Les utilisateurs ne peuvent ni demander un titre absent du serveur ni signaler un problème. Les titres gardés dans les envies apparaîtront toujours ici.</value></data>
+  <data name="EnableRequests" xml:space="preserve"><value>Activer les demandes ou les signalements</value></data>
+  <data name="FilterKind" xml:space="preserve"><value>Type de ligne</value></data>
+  <data name="AllKinds" xml:space="preserve"><value>Tout</value></data>
+  <data name="KindRequest" xml:space="preserve"><value>Demandes</value></data>
+  <data name="KindProblem" xml:space="preserve"><value>Problèmes</value></data>
+  <data name="KindWish" xml:space="preserve"><value>Envies</value></data>
+  <data name="TypeSeason" xml:space="preserve"><value>Saison</value></data>
+  <data name="TypeEpisode" xml:space="preserve"><value>Épisode</value></data>
+  <data name="TypeTrack" xml:space="preserve"><value>Morceau</value></data>
+  <data name="IssueMediaGone" xml:space="preserve"><value>Le média a été supprimé du catalogue.</value></data>
+  <data name="OpenMedia" xml:space="preserve"><value>Ouvrir le média</value></data>
+  <data name="ResolveIssue" xml:space="preserve"><value>Marquer comme résolu</value></data>
+  <data name="DismissIssue" xml:space="preserve"><value>Écarter</value></data>
+  <data name="ReopenIssue" xml:space="preserve"><value>Rouvrir</value></data>
+  <data name="DownloadReport" xml:space="preserve"><value>Télécharger le rapport de lecture</value></data>
+  <data name="OpenReports" xml:space="preserve"><value>Voir les rapports</value></data>
+  <data name="ReportGone" xml:space="preserve"><value>Le rapport n'est plus disponible : les rapports ne sont gardés que quelques jours.</value></data>
+  <data name="DeleteIssue" xml:space="preserve"><value>Supprimer le signalement</value></data>
+  <data name="ResolveIssueTitle" xml:space="preserve"><value>Problème résolu</value></data>
+  <data name="DismissIssueTitle" xml:space="preserve"><value>Écarter le problème</value></data>
+  <data name="IssueResolved" xml:space="preserve"><value>Problème marqué comme résolu</value></data>
+  <data name="IssueDismissed" xml:space="preserve"><value>Problème écarté</value></data>
+  <data name="IssueReopened" xml:space="preserve"><value>Problème rouvert</value></data>
+  <data name="IssueDeleted" xml:space="preserve"><value>Signalement supprimé</value></data>
+  <data name="DeleteIssueTitle" xml:space="preserve"><value>Supprimer le signalement</value></data>
+  <data name="DeleteIssueMessage" xml:space="preserve"><value>Supprimer le signalement sur « {0} » ? Son auteur ne le verra plus.</value></data>
 </root>

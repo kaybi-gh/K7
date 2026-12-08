@@ -54,13 +54,13 @@
 
         @if (_hasWatchlist)
         {
-            <K7CategoryCard Title="@L["Watchlist"]"
-                            Description="@L["WatchlistDesc"]"
-                            Icon="bookmark-simple"
+            <K7CategoryCard Title="@L["Requests"]"
+                            Description="@L["RequestsDesc"]"
+                            Icon="tray"
                             GradientStart="rgba(90,60,30,0.85)"
                             IconColor="rgba(160,110,50,0.6)"
                             Class="k7-category-card--lg"
-                            OnClick="@(() => NavigationManager.NavigateTo("/my-space/watchlist"))" />
+                            OnClick="@(() => NavigationManager.NavigateTo("/my-space/requests"))" />
         }
 
         @if (_hasMusicLibrary)

@@ -1,0 +1,64 @@
+@namespace K7.Clients.Shared.UI.Components.Discovery
+@using K7.Server.Domain.Enums
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<MediaIssueDetails> L
+@inject IStringLocalizer<MediaIssueLabels> LabelsLocalizer
+
+@* What a reported problem says and where it stands. The page of the reporter and the queue
+   of the administrators show the same rows; the queue adds who reported it and the report. *@
+<div class="media-issue-details" data-testid="media-issue-details">
+    <K7SettingRow Label="@L["FieldProblem"]">
+        <span class="media-issue-details__value" data-testid="media-issue-problem">
+            @Labels.Category(Issue.Category) - @Labels.Problem(Issue.Problem)
+        </span>
+    </K7SettingRow>
+    @if (!string.IsNullOrWhiteSpace(Issue.Subtitle))
+    {
+        <K7SettingRow Label="@L["FieldPlace"]">
+            <span class="media-issue-details__value">@Issue.Subtitle</span>
+        </K7SettingRow>
+    }
+    @if (MediaIssueCatalog.PicksTrack(Issue.MediaType, Issue.Category))
+    {
+        <K7SettingRow Label="@L["FieldTrack"]">
+            <span class="media-issue-details__value" data-testid="media-issue-track">
+                @(string.IsNullOrWhiteSpace(Issue.TrackLabel) ? Labels.TrackUnknown : Issue.TrackLabel)
+            </span>
+        </K7SettingRow>
+    }
+    @if (!string.IsNullOrWhiteSpace(Issue.Comment))
+    {
+        <K7SettingRow Label="@L["FieldComment"]">
+            <span class="media-issue-details__value media-issue-details__value--text" data-testid="media-issue-comment">@Issue.Comment</span>
+        </K7SettingRow>
+    }
+    @if (ShowReporter)
+    {
+        <K7SettingRow Label="@L["FieldReportedBy"]">
+            <span class="media-issue-details__value" data-testid="media-issue-reporter">
+                @(string.IsNullOrWhiteSpace(Issue.ReportedByName) ? L["UnknownUser"] : Issue.ReportedByName)
+            </span>
+        </K7SettingRow>
+    }
+    <K7SettingRow Label="@L["FieldReportedOn"]">
+        <span class="media-issue-details__value">@FormatDate(Issue.Created)</span>
+    </K7SettingRow>
+    @if (Issue.Status != MediaIssueStatus.Open)
+    {
+        <K7SettingRow Label="@(Issue.Status == MediaIssueStatus.Resolved ? L["FieldResolved"] : L["FieldDismissed"])">
+            <span class="media-issue-details__value" data-testid="media-issue-closed">@ClosedLabel</span>
+        </K7SettingRow>
+    }
+    @if (!string.IsNullOrWhiteSpace(Issue.ResolutionNote))
+    {
+        <K7SettingRow Label="@L["FieldNote"]">
+            <span class="media-issue-details__value media-issue-details__value--text" data-testid="media-issue-note">@Issue.ResolutionNote</span>
+        </K7SettingRow>
+    }
+    @if (ReportContent is not null)
+    {
+        <K7SettingRow Label="@L["FieldReport"]">
+            @ReportContent
+        </K7SettingRow>
+    }
+</div>

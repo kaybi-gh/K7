@@ -129,7 +129,7 @@ public class MySpacePageTests
     }
 
     [Test]
-    public void Render_ShouldShowTheDiscoverAndWatchlistEntries_WhenTheServerAllowsThem()
+    public void Render_ShouldShowTheDiscoverAndRequestsEntries_WhenTheServerAllowsThem()
     {
         using var ctx = CreateContext();
         _discovery.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>())
@@ -137,17 +137,30 @@ public class MySpacePageTests
 
         var cut = ctx.Render<MySpacePage>();
 
-        cut.WaitForAssertion(() => cut.Markup.Should().Contain("DiscoverDesc").And.Contain("WatchlistDesc"));
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("DiscoverDesc").And.Contain("RequestsDesc"));
     }
 
     [Test]
-    public void Render_ShouldHideTheDiscoverAndWatchlistEntries_WhenTheServerTurnedThemOff()
+    public void Render_ShouldHideTheDiscoverAndRequestsEntries_WhenTheServerTurnedThemOff()
     {
         using var ctx = CreateContext();
 
         var cut = ctx.Render<MySpacePage>();
 
         cut.WaitForAssertion(() => _storage.Received(1).Set(PreferenceKeys.MY_SPACE_CACHE, Arg.Any<string>()));
-        cut.Markup.Should().NotContain("DiscoverDesc").And.NotContain("WatchlistDesc");
+        cut.Markup.Should().NotContain("DiscoverDesc").And.NotContain("RequestsDesc");
+    }
+
+    [Test]
+    public void Render_ShouldShowTheRequestsEntry_WhenOnlyProblemReportsAreOn()
+    {
+        using var ctx = CreateContext();
+        _discovery.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>())
+            .Returns(new DiscoveryAvailabilityDto { IssuesEnabled = true });
+
+        var cut = ctx.Render<MySpacePage>();
+
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("RequestsDesc"));
+        cut.Markup.Should().NotContain("DiscoverDesc");
     }
 }

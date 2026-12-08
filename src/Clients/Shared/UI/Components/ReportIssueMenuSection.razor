@@ -1,0 +1,11 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<ReportIssueMenuSection> L
+
+@* Own section of a media menu: only users allowed to report problems see it. *@
+@if (_canReport && MediaId != Guid.Empty && MediaIssueCatalog.ReportableTypes.Contains(MediaType))
+{
+    <K7MenuSection>
+        <K7MenuItem Icon="warning" OnClick="OpenDialogAsync">@L["ReportProblem"]</K7MenuItem>
+    </K7MenuSection>
+}

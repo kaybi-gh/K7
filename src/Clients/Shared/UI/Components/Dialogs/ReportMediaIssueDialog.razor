@@ -1,0 +1,90 @@
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<ReportMediaIssueDialog> L
+@inject IStringLocalizer<MediaIssueLabels> LabelsLocalizer
+@inject IStringLocalizer<SharedResource> S
+
+@* A category, then a problem of that category; the track for sound or subtitles of a video;
+   a comment, needed for "something else"; and the playback report, sent unless unchecked. *@
+<div class="k7-dialog-content">
+    <div class="report-media-issue" data-testid="report-media-issue">
+        <p class="report-media-issue__intro">@L["Intro"]</p>
+
+        <div class="report-media-issue__step" data-testid="report-media-issue-categories">
+            <span class="report-media-issue__label">@L["Category"]</span>
+            <K7OptionList TValue="string"
+                          Options="_categoryOptions"
+                          Value="_category"
+                          ValueChanged="OnCategoryChanged"
+                          AriaLabel="@L["Category"]"
+                          Disabled="_sending" />
+        </div>
+
+        @if (_category is not null)
+        {
+            <div class="report-media-issue__step" data-testid="report-media-issue-problems">
+                <span class="report-media-issue__label">@L["Problem"]</span>
+                <K7OptionList TValue="string"
+                              Options="_problemOptions"
+                              Value="_problem"
+                              ValueChanged="OnProblemChanged"
+                              AriaLabel="@L["Problem"]"
+                              Disabled="_sending" />
+            </div>
+        }
+
+        @if (PicksTrack)
+        {
+            <div class="report-media-issue__step" data-testid="report-media-issue-track">
+                <K7Select TValue="int"
+                          Label="@L["Track"]"
+                          Value="_trackIndex"
+                          ValueChanged="@(value => _trackIndex = value)"
+                          Disabled="_sending">
+                    <K7SelectItem TValue="int" Value="UnknownTrack" Text="@Labels.TrackUnknown" />
+                    @foreach (var track in CurrentTracks)
+                    {
+                        <K7SelectItem TValue="int" Value="track.Index" Text="@track.Label" />
+                    }
+                </K7Select>
+            </div>
+        }
+
+        @if (_problem is not null)
+        {
+            <div class="report-media-issue__step" data-testid="report-media-issue-comment">
+                <K7TextField TValue="string"
+                             @bind-Value="_comment"
+                             Label="@(CommentRequired ? L["CommentRequired"] : L["Comment"])"
+                             HelperText="@(CommentRequired ? L["CommentRequiredHint"] : L["CommentHint"])"
+                             Lines="3"
+                             MaxLength="MediaIssueCatalog.MaxCommentLength"
+                             Immediate="true"
+                             Disabled="_sending" />
+            </div>
+
+            <div data-testid="report-media-issue-send-report">
+                <K7CheckboxList TItem="string"
+                                Items="_reportItems"
+                                ItemLabel="@(_ => L["SendReport"].Value)"
+                                IsChecked="@(_ => _sendReport)"
+                                IsDisabled="@(_ => _sending)"
+                                CheckedChanged="@(change => _sendReport = change.Checked)" />
+                <p class="report-media-issue__hint">@L["SendReportHint"]</p>
+            </div>
+        }
+
+        @if (_error is not null)
+        {
+            <div data-testid="report-media-issue-error">
+                <K7Alert Severity="K7Severity.Warning">@_error</K7Alert>
+            </div>
+        }
+    </div>
+</div>
+<div class="k7-dialog-actions">
+    <K7Button Variant="text" OnClick="Cancel" Disabled="_sending">@S["Cancel"]</K7Button>
+    <K7Button Color="primary" Variant="filled" OnClick="SubmitAsync" Disabled="@(!CanSubmit)"
+              data-testid="report-media-issue-submit">
+        @L["Submit"]
+    </K7Button>
+</div>

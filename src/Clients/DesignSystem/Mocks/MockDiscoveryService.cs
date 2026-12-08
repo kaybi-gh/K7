@@ -12,6 +12,7 @@ public sealed class MockDiscoveryService : IDiscoveryService
     private DiscoverySettingsDto _settings = new()
     {
         RequestsEnabled = true,
+        IssuesEnabled = true,
         Services =
         [
             new MediaServiceDto { Id = "radarr", Kind = MediaServiceKinds.Radarr, Name = "Radarr", BaseUrl = "http://radarr:7878", HasApiKey = true },
@@ -37,6 +38,7 @@ public sealed class MockDiscoveryService : IDiscoveryService
             WatchlistEnabled = true,
             DiscoverEnabled = true,
             RequestsEnabled = true,
+            IssuesEnabled = true,
             MovieDiscoverEnabled = true,
             SerieDiscoverEnabled = true,
             MusicDiscoverEnabled = true
@@ -263,7 +265,9 @@ public sealed class MockDiscoveryService : IDiscoveryService
         Task.FromResult(new AdminMediaRequestsDto
         {
             RequestsEnabled = _settings.RequestsEnabled,
+            IssuesEnabled = _settings.IssuesEnabled,
             Requests = SampleRequests,
+            Issues = SampleIssues,
             Demand =
             [
                 new WatchlistDemandDto { MediaType = MediaType.Movie, ExternalId = "103", Title = "Low Tide", ReleaseYear = 2024, UserCount = 3, RequestStatus = MediaRequestStatus.Pending },
@@ -275,6 +279,36 @@ public sealed class MockDiscoveryService : IDiscoveryService
 
     public Task DeclineMediaRequestAsync(Guid requestId, string? reason, CancellationToken cancellationToken = default) =>
         Task.CompletedTask;
+
+    public Task<IReadOnlyList<MediaIssueDto>> GetMyMediaIssuesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(SampleIssues);
+
+    public Task<MediaIssueResult> CreateMediaIssueAsync(CreateMediaIssueRequest request, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new MediaIssueResult(SampleIssues[0] with
+        {
+            Id = Guid.NewGuid(),
+            MediaId = request.MediaId,
+            Category = request.Category,
+            Problem = request.Problem,
+            TrackIndex = request.TrackIndex,
+            TrackLabel = request.TrackLabel,
+            Comment = request.Comment,
+            ClientReportId = request.ClientReportId,
+            Created = DateTimeOffset.UtcNow
+        }, null));
+
+    public Task CancelMediaIssueAsync(Guid issueId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task<IReadOnlyList<MediaIssueDto>> GetAdminMediaIssuesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(SampleIssues);
+
+    public Task ResolveMediaIssueAsync(Guid issueId, string? note, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task DismissMediaIssueAsync(Guid issueId, string? note, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task ReopenMediaIssueAsync(Guid issueId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task DeleteMediaIssueAsync(Guid issueId, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     public Task<DiscoveryPreferencesDto> GetDiscoveryPreferencesAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(DiscoveryPreferencesRules.Normalize(null));
@@ -296,7 +330,9 @@ public sealed class MockDiscoveryService : IDiscoveryService
         Task.FromResult(new AdminUserMediaRequestsDto
         {
             RequestsEnabled = _settings.RequestsEnabled,
+            IssuesEnabled = _settings.IssuesEnabled,
             RequestCount = SampleRequests.Count(r => r.RequestedByUserId == userId),
+            IssueCount = SampleIssues.Count(i => i.ReportedByUserId == userId),
             Policy = _policies.GetValueOrDefault(userId) ?? new UserMediaRequestPolicyDto(),
             ServerQuotas = MediaRequestQuotaKinds.All.ToDictionary(kind => kind, _ => new MediaRequestQuotaDto { Limit = 5, Days = 7 }),
             DefaultRights = _settings.DefaultRequestRights
@@ -338,6 +374,31 @@ public sealed class MockDiscoveryService : IDiscoveryService
         }),
         Request("107", "Harbour Lights", MediaRequestStatus.Declined),
         Request("108", "Static", MediaRequestStatus.Failed)
+    ];
+
+    public static IReadOnlyList<MediaIssueDto> SampleIssues { get; } =
+    [
+        Issue("Second Wind", MediaType.Movie, MediaIssueCatalog.Categories.Audio, MediaIssueCatalog.Problems.AudioOutOfSync, MediaIssueStatus.Open) with
+        {
+            TrackIndex = 1,
+            TrackLabel = "English - AC3 5.1",
+            Comment = "About two seconds late after the first hour.",
+            ClientReportId = Guid.NewGuid()
+        },
+        Issue("Pilot", MediaType.SerieEpisode, MediaIssueCatalog.Categories.Metadata, MediaIssueCatalog.Problems.WrongEpisode, MediaIssueStatus.Resolved) with
+        {
+            Subtitle = "Glass Orchard - S01E01",
+            ResolutionNote = "Renamed the file.",
+            ResolvedByName = "Admin",
+            ResolvedAt = DateTimeOffset.UtcNow.AddHours(-3)
+        },
+        Issue("Night Bus", MediaType.MusicAlbum, MediaIssueCatalog.Categories.Other, MediaIssueCatalog.Problems.SomethingElse, MediaIssueStatus.Dismissed) with
+        {
+            Subtitle = "Paper Lanterns",
+            Comment = "The cover is upside down.",
+            ResolvedByName = "Admin",
+            ResolvedAt = DateTimeOffset.UtcNow.AddDays(-1)
+        }
     ];
 
     private const string SampleArtistId = "200";
@@ -386,6 +447,21 @@ public sealed class MockDiscoveryService : IDiscoveryService
             ReleaseYear = year,
             InWatchlist = inWatchlist,
             RequestStatus = status
+        };
+
+    private static MediaIssueDto Issue(string title, MediaType mediaType, string category, string problem, MediaIssueStatus status) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            MediaId = Guid.NewGuid(),
+            MediaType = mediaType,
+            Title = title,
+            Category = category,
+            Problem = problem,
+            Status = status,
+            ReportedByUserId = Guid.Empty,
+            ReportedByName = "Camille",
+            Created = DateTimeOffset.UtcNow.AddDays(-2)
         };
 
     private static MediaRequestDto Request(string id, string title, MediaRequestStatus status, MediaRequestProgressDto? progress = null) =>

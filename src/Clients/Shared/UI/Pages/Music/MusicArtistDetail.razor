@@ -4,6 +4,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IMediaService k7ServerService
 @inject IK7ServerService apiClient
+@inject IMediaIssueAccess IssueAccess
 @inject IStringLocalizer<MusicArtistDetail> L
 @inject IStringLocalizer<SharedResource> S
 <PageTitle>@_artist?.Title</PageTitle>
@@ -69,7 +70,7 @@ else if (_artist is not null)
                 {
                     <DownloadAllButton Items="GetDownloadRequests()" Label="@_artist.Title" />
                 }
-                @if (_musicIntelligenceAvailable || _isAdmin)
+                @if (_musicIntelligenceAvailable || _isAdmin || _canReportIssues)
                 {
                     <K7Menu Title="@L["MoreActions"]">
                         <ActivatorContent>
@@ -90,6 +91,7 @@ else if (_artist is not null)
                                 </K7MenuSection>
                             }
                             <ShareMenuSection MediaId="_artist.Id" MediaType="K7.Server.Domain.Enums.MediaType.MusicArtist" MediaTitle="@_artist.Title" />
+                            <ReportIssueMenuSection MediaId="_artist.Id" MediaType="K7.Server.Domain.Enums.MediaType.MusicArtist" MediaTitle="@_artist.Title" />
                         </ChildContent>
                     </K7Menu>
                 }

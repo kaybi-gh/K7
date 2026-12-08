@@ -2,7 +2,6 @@ using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Components.Discovery;
-using K7.Clients.Shared.UI.Pages.MySpace;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
@@ -30,6 +29,7 @@ internal static class DiscoveryTestSetup
         ctx.Services.AddSingleton(Substitute.For<IAmbientThemeService>());
         ctx.Services.AddSingleton(Substitute.For<IUserPreferencesService>());
         ctx.Services.AddSingleton(Substitute.For<IAudioPlayerService>());
+        ctx.Services.AddSingleton(Substitute.For<IMediaIssueAccess>());
         ctx.Services.AddSingleton(new ThemeService());
         ctx.Services.AddSingleton(typeof(IStringLocalizer<>), typeof(EchoLocalizer<>));
 
@@ -38,7 +38,6 @@ internal static class DiscoveryTestSetup
         ctx.ComponentFactories.Add<MediaCard, MediaCardStub>();
         ctx.ComponentFactories.Add<Carousel, CarouselStub>();
         ctx.ComponentFactories.Add<CarouselItem, CarouselItemStub>();
-        ctx.ComponentFactories.Add<K7VirtualGrid<WatchlistBrowseItem>, VirtualGridStub>();
         ctx.ComponentFactories.Add<K7VirtualGrid<ExternalTitleDto>, BrowseGridStub>();
         ctx.ComponentFactories.AddStub<MediaHeroPoster>();
         ctx.ComponentFactories.AddStub<MediaHeroSkeleton>();
@@ -46,7 +45,7 @@ internal static class DiscoveryTestSetup
     }
 
     public static IDiscoveryService CreateService(
-        bool watchlist = true, bool discover = true, bool requests = true)
+        bool watchlist = true, bool discover = true, bool requests = true, bool issues = false)
     {
         var service = Substitute.For<IDiscoveryService>();
         service.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>()).Returns(new DiscoveryAvailabilityDto
@@ -56,7 +55,8 @@ internal static class DiscoveryTestSetup
             MovieDiscoverEnabled = discover,
             SerieDiscoverEnabled = discover,
             MusicDiscoverEnabled = discover,
-            RequestsEnabled = requests
+            RequestsEnabled = requests,
+            IssuesEnabled = issues
         });
         service.GetDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)[]);
         service.GetMusicDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)[]);
@@ -65,6 +65,7 @@ internal static class DiscoveryTestSetup
             .Returns(call => new ExternalBrowsePageDto { Page = call.Arg<ExternalBrowseRequest>().Page });
         service.GetMyWatchlistAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<WatchlistItemDto>)[]);
         service.GetMyMediaRequestsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<MediaRequestDto>)[]);
+        service.GetMyMediaIssuesAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<MediaIssueDto>)[]);
         return service;
     }
 
@@ -135,6 +136,7 @@ internal sealed class EchoLocalizer<T> : IStringLocalizer<T>
         ["QuotaRemaining"] = 1,
         ["RequestedBy"] = 1,
         ["DeclinedReason"] = 1,
+        ["DeclineReason"] = 1,
         ["SelectedCount"] = 1,
         ["RemoveSelectedSuccess"] = 1,
         ["RemoveSelectedPartial"] = 2,

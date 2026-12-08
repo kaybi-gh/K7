@@ -437,6 +437,61 @@
                 <MediaRequestStatusChip Status="status" />
             }
         </div>
+        <h3 class="ds-sub-heading">MediaIssueStatusChip and RequestKindChip</h3>
+        <p class="ds-description">Where a reported problem stands, and what a line of the request lists is: a request, a problem or a wish of the watchlist.</p>
+        <div class="ds-preview">
+            @foreach (var status in Enum.GetValues<MediaIssueStatus>())
+            {
+                <MediaIssueStatusChip Status="status" />
+            }
+            @foreach (var kind in Enum.GetValues<RequestEntryKind>())
+            {
+                <RequestKindChip Kind="kind" />
+            }
+        </div>
+        <h3 class="ds-sub-heading">RequestListRow</h3>
+        <p class="ds-description">A line of the page "My requests" and of the queue of the administrators: the poster or the icon of the kind of media, then the chips given in <code>Trailing</code>.</p>
+        <div class="ds-preview ds-preview--block ds-preview--narrow">
+            <RequestListRow Title="Low Tide (2024)" Subtitle="Requested on 12/01/2026" MediaType="MediaType.Movie" Href="#discovery" Active="true">
+                <Trailing>
+                    <RequestKindChip Kind="RequestEntryKind.Request" />
+                    <MediaRequestStatusChip Status="MediaRequestStatus.Pending" />
+                </Trailing>
+            </RequestListRow>
+            @foreach (var issue in MockDiscoveryService.SampleIssues)
+            {
+                <RequestListRow Title="@issue.Title" Subtitle="@issue.Subtitle" MediaType="issue.MediaType" Href="#discovery">
+                    <Trailing>
+                        <RequestKindChip Kind="RequestEntryKind.Problem" />
+                        <MediaIssueStatusChip Status="issue.Status" />
+                    </Trailing>
+                </RequestListRow>
+            }
+        </div>
+        <h3 class="ds-sub-heading">MediaIssueDetails</h3>
+        <p class="ds-description">The rows of a reported problem. The queue of the administrators adds the reporter (<code>ShowReporter</code>) and the link to the playback report (<code>ReportContent</code>).</p>
+        <div class="ds-preview ds-preview--block ds-preview--narrow">
+            <MediaIssueDetails Issue="MockDiscoveryService.SampleIssues[0]" ShowReporter="true">
+                <ReportContent>
+                    <K7Button Variant="text" Size="sm" Href="#discovery">See the reports</K7Button>
+                </ReportContent>
+            </MediaIssueDetails>
+        </div>
+        <div class="ds-preview ds-preview--block ds-preview--narrow">
+            <MediaIssueDetails Issue="MockDiscoveryService.SampleIssues[1]" />
+        </div>
+        <h3 class="ds-sub-heading">ReportIssueMenuSection</h3>
+        <p class="ds-description">The "Report a problem" entry of the media menus. It renders nothing unless problem reports are on and the account may report.</p>
+        <div class="ds-preview">
+            <K7Menu>
+                <ActivatorContent>
+                    <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="More" />
+                </ActivatorContent>
+                <ChildContent>
+                    <ReportIssueMenuSection MediaId="MockDiscoveryService.SampleIssues[0].MediaId!.Value" MediaType="MediaType.Movie" MediaTitle="Second Wind" />
+                </ChildContent>
+            </K7Menu>
+        </div>
         <h3 class="ds-sub-heading">MediaRequestProgress</h3>
         <div class="ds-preview ds-preview--block ds-preview--narrow">
             <MediaRequestProgress Progress="@(new MediaRequestProgressDto { State = MediaRequestProgressStates.Searching })" />

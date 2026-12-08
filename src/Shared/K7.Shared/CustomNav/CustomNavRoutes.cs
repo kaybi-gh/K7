@@ -14,7 +14,7 @@ public static class CustomNavRoutes
         new("/my-space/stats", "chart-bar", "RouteStats", CardColor: "#145028"),
         new("/my-space/hit-parade", "trophy", "RouteHitParade", CardColor: "#5A1E46"),
         new("/my-space/retrospective", "presentation-chart", "RouteRetrospective", CardColor: "#1E285A"),
-        new("/my-space/watchlist", "bookmark-simple", "RouteWatchlist", CardColor: "#5A3C1E"),
+        new("/my-space/requests", "tray", "RouteRequests", CardColor: "#5A3C1E"),
         new("/discover", "compass", "RouteDiscover", CardColor: "#462864"),
         new("/my-space/history", "clock-counter-clockwise", "RouteHistory", CardColor: "#503214"),
         new("/my-space/reviews", "chat-circle-text", "RouteReviews", CardColor: "#503C14"),
@@ -98,6 +98,9 @@ public static class CustomNavRoutes
             path = "/settings/home-layout";
         if (string.Equals(path, "/settings/report", StringComparison.OrdinalIgnoreCase))
             path = "/settings/device";
+        // The watchlist became the wishes of "My requests".
+        if (string.Equals(path, "/my-space/watchlist", StringComparison.OrdinalIgnoreCase))
+            path = "/my-space/requests";
         if (string.Equals(path, "/admin", StringComparison.OrdinalIgnoreCase))
             path = "/admin/dashboard";
         if (string.Equals(path, "/admin/media-requests", StringComparison.OrdinalIgnoreCase))

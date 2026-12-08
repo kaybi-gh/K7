@@ -1,6 +1,7 @@
 using Ardalis.GuardClauses;
 using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Features.MediaIssues.Services;
 using K7.Server.Application.Features.MediaRequests.Commands.ApproveMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Commands.CreateMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Commands.DeclineMediaRequest;
@@ -414,7 +415,7 @@ public class MediaRequestHandlersTests
         _bed.AddCatalogMovie("Owned", "30");
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
-        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService);
+        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context));
 
         var result = await handler.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None);
 
@@ -431,7 +432,7 @@ public class MediaRequestHandlersTests
             _bed.AddRequest(MediaType.Movie, (1000 + index).ToString(System.Globalization.CultureInfo.InvariantCulture));
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
-        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService);
+        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context));
 
         var result = await handler.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None);
 

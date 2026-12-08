@@ -2,6 +2,7 @@ using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Mappings;
 using K7.Server.Application.Common.Security;
 using K7.Server.Application.Features.Discovery.Services;
+using K7.Server.Application.Features.MediaIssues.Services;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
@@ -9,8 +10,10 @@ using K7.Shared.Dtos.Discovery;
 namespace K7.Server.Application.Features.MediaRequests.Queries.GetAdminMediaRequests;
 
 /// <summary>
-/// One place for an administrator to see what users want: their requests, and the titles kept
-/// in watchlists that the server does not have, with how many users keep each.
+/// One place for an administrator to see what users want: their requests, the titles kept
+/// in watchlists that the server does not have, with how many users keep each, and the
+/// problems they reported on the catalog. Requests and problems are separate rows the page
+/// merges into one list.
 /// </summary>
 [Authorize(Roles = Roles.Administrator)]
 public record GetAdminMediaRequestsQuery : IRequest<AdminMediaRequestsDto>;
@@ -19,7 +22,8 @@ public class GetAdminMediaRequestsQueryHandler(
     IApplicationDbContext context,
     IUser currentUser,
     ExternalTitleStateResolver stateResolver,
-    IDiscoverySettingsService settingsService)
+    IDiscoverySettingsService settingsService,
+    MediaIssueReader issueReader)
     : IRequestHandler<GetAdminMediaRequestsQuery, AdminMediaRequestsDto>
 {
     /// <summary>How many requests the list holds, latest first.</summary>
@@ -124,7 +128,9 @@ public class GetAdminMediaRequestsQueryHandler(
                 .OrderByDescending(d => d.UserCount)
                 .ThenBy(d => d.Title, StringComparer.OrdinalIgnoreCase)
                 .Take(MaxDemand)
-                .ToList()
+                .ToList(),
+            IssuesEnabled = settings.IssuesEnabled,
+            Issues = await issueReader.ListAsync(userId: null, cancellationToken)
         };
     }
 }

@@ -1,0 +1,9 @@
+.media-issue-details__value {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+}
+
+.media-issue-details__value--text {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}

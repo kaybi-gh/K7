@@ -59,8 +59,9 @@ public partial class AdminUserRequestsSection
         }
     }
 
+    /// <summary>What the queue filtered on the account lists: its requests and the problems it reported.</summary>
     private static IReadOnlyList<string> CountBadges(AdminUserMediaRequestsDto data) =>
-        [data.RequestCount.ToString(CultureInfo.CurrentCulture)];
+        [(data.RequestCount + data.IssueCount).ToString(CultureInfo.CurrentCulture)];
 
     private void OpenQueue() => Navigation.NavigateTo(AdminMediaRequestsPanel.RequesterHref(UserId));
 

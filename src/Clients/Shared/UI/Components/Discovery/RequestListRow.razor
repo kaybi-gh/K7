@@ -1,0 +1,22 @@
+@namespace K7.Clients.Shared.UI.Components.Discovery
+
+@* One line of a request list: the poster, or the icon of the kind of media, then the chips. *@
+<K7EntityRow Id="@Id"
+             Title="@Title"
+             Subtitle="@Subtitle"
+             Href="@Href"
+             Active="Active">
+    <Leading>
+        @if (string.IsNullOrEmpty(PosterUrl))
+        {
+            <K7Icon Icon="@TypeIcon(MediaType)" IconSize="@K7IconSize.Md" />
+        }
+        else
+        {
+            <img class="request-list-row__poster" src="@PosterUrl" alt="" loading="lazy" />
+        }
+    </Leading>
+    <Trailing>
+        @Trailing
+    </Trailing>
+</K7EntityRow>

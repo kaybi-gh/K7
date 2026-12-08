@@ -67,6 +67,7 @@ public partial class MusicArtistDetail : IAsyncDisposable
     private int _loadVersion;
     private bool _canRate;
     private bool _isAdmin;
+    private bool _canReportIssues;
     private bool _musicIntelligenceAvailable;
     private int? _artistUserRating;
     private MediaMetadataRefreshWatcher? _metadataRefreshWatcher;
@@ -138,6 +139,7 @@ public partial class MusicArtistDetail : IAsyncDisposable
             _canRate = await FeatureAccess.HasCapabilityAsync(Capability.CanRate);
             var role = await FeatureAccess.GetRoleAsync();
             _isAdmin = role == Roles.Administrator;
+            _canReportIssues = await IssueAccess.CanReportAsync();
         }
 
         var media = await k7ServerService.GetMediaAsync(

@@ -49,4 +49,6 @@
   <data name="MusicTitle" xml:space="preserve"><value>Musique</value></data>
   <data name="MusicDescription" xml:space="preserve"><value>Service qui reçoit les demandes d'albums approuvées.</value></data>
   <data name="MusicHint" xml:space="preserve"><value>Une demande d'artiste devient une demande par album : K7 liste lui-même ce que l'artiste a sorti et envoie chaque album au service.</value></data>
+  <data name="IssuesEnabled" xml:space="preserve"><value>Signalement de problèmes</value></data>
+  <data name="IssuesEnabledHint" xml:space="preserve"><value>Les utilisateurs autorisés signalent un problème sur un média (image, son, sous-titres, informations). Les signalements arrivent dans la file des demandes.</value></data>
 </root>

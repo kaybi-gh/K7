@@ -150,11 +150,17 @@ public sealed record UserMediaRequestPolicyDto
 /// <summary>What the sheet of an account in the admin shows about its requests.</summary>
 public sealed record AdminUserMediaRequestsDto
 {
-    /// <summary>Requests are on on the server: the section shows only then.</summary>
+    /// <summary>Requests are on on the server: the quotas and the rights show only then.</summary>
     public bool RequestsEnabled { get; init; }
 
     /// <summary>Requests the account made, the albums an artist brought aside.</summary>
     public int RequestCount { get; init; }
+
+    /// <summary>Problem reports are on on the server: the section also shows then, with its count only.</summary>
+    public bool IssuesEnabled { get; init; }
+
+    /// <summary>Problems the account reported, open or closed.</summary>
+    public int IssueCount { get; init; }
 
     public UserMediaRequestPolicyDto Policy { get; init; } = new();
 

@@ -10,7 +10,7 @@ namespace K7.Server.Application.Features.MediaRequests.Queries.GetUserMediaReque
 
 /// <summary>
 /// What the sheet of an account in the admin shows about its requests: whether requests are
-/// on, how many the account made, and the quotas and rights an administrator set for it, with
+/// on, how many the account made, whether problem reports are on and how many it sent, and the quotas and rights an administrator set for it, with
 /// the values of the server they replace.
 /// </summary>
 [Authorize(Roles = Roles.Administrator)]
@@ -34,10 +34,16 @@ public class GetUserMediaRequestPolicyQueryHandler(
             .AsNoTracking()
             .CountAsync(r => r.UserId == request.UserId && r.ParentRequestId == null, cancellationToken);
 
+        var issueCount = await context.MediaIssues
+            .AsNoTracking()
+            .CountAsync(i => i.UserId == request.UserId, cancellationToken);
+
         return new AdminUserMediaRequestsDto
         {
             RequestsEnabled = settings.RequestsEnabled,
             RequestCount = requestCount,
+            IssuesEnabled = settings.IssuesEnabled,
+            IssueCount = issueCount,
             Policy = await policyService.GetAsync(request.UserId, cancellationToken),
             ServerQuotas = new Dictionary<string, MediaRequestQuotaDto>
             {

@@ -7516,6 +7516,207 @@
         }
       }
     },
+    "/api/media-issues": {
+      "post": {
+        "tags": [
+          "MediaIssues"
+        ],
+        "operationId": "CreateMediaIssueEndpoint",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMediaIssueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/media-issues/{id}": {
+      "delete": {
+        "tags": [
+          "MediaIssues"
+        ],
+        "operationId": "CancelMediaIssueEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/users/me/media-issues": {
+      "get": {
+        "tags": [
+          "MediaIssues"
+        ],
+        "operationId": "GetMyMediaIssuesEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/media-issues": {
+      "get": {
+        "tags": [
+          "MediaIssues"
+        ],
+        "operationId": "GetAdminMediaIssuesEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/media-issues/{id}/resolve": {
+      "post": {
+        "tags": [
+          "MediaIssues"
+        ],
+        "operationId": "ResolveMediaIssueEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CloseMediaIssueRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/media-issues/{id}/dismiss": {
+      "post": {
+        "tags": [
+          "MediaIssues"
+        ],
+        "operationId": "DismissMediaIssueEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CloseMediaIssueRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/media-issues/{id}/reopen": {
+      "post": {
+        "tags": [
+          "MediaIssues"
+        ],
+        "operationId": "ReopenMediaIssueEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/media-issues/{id}": {
+      "delete": {
+        "tags": [
+          "MediaIssues"
+        ],
+        "operationId": "DeleteMediaIssueEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/libraries": {
       "post": {
         "tags": [
@@ -11222,6 +11423,29 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/diagnostics/client-reports/receipt": {
+      "post": {
+        "tags": [
+          "Diagnostics"
+        ],
+        "operationId": "StoreClientDiagnosticReport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientDiagnosticReportPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         }
       }
@@ -15262,6 +15486,17 @@
       "ClientType": {
         "type": "integer"
       },
+      "CloseMediaIssueRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CollectionDto": {
         "required": [
           "title"
@@ -15872,6 +16107,49 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "CreateMediaIssueRequest": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "category": {
+            "type": "string"
+          },
+          "problem": {
+            "type": "string"
+          },
+          "trackIndex": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "trackLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clientReportId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -16980,6 +17258,9 @@
             "type": "boolean"
           },
           "requestsEnabled": {
+            "type": "boolean"
+          },
+          "issuesEnabled": {
             "type": "boolean"
           },
           "movieDiscoverEnabled": {
@@ -28585,6 +28866,9 @@
     },
     {
       "name": "Libraries"
+    },
+    {
+      "name": "MediaIssues"
     },
     {
       "name": "MediaRequests"

@@ -179,27 +179,45 @@ else if (_season is not null)
                         </AuthorizeView>
 
                         <AuthorizeView Roles="Administrator">
-                            <K7Menu>
-                                <ActivatorContent>
-                                    <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="more-actions" />
-                                </ActivatorContent>
-                                <ChildContent>
-                                    <K7MenuSection>
-                                        <K7MenuItem Icon="television" OnClick="NavigateToSerie">@L["BackToSerie"]</K7MenuItem>
-                                    </K7MenuSection>
-                                    <K7MenuSection>
-                                        <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataDialogAsync">@L["EditMetadata"]</K7MenuItem>
-                                        @if (!_isFederated)
+                            <Authorized>
+                                <K7Menu>
+                                    <ActivatorContent>
+                                        <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="more-actions" />
+                                    </ActivatorContent>
+                                    <ChildContent>
+                                        <K7MenuSection>
+                                            <K7MenuItem Icon="television" OnClick="NavigateToSerie">@L["BackToSerie"]</K7MenuItem>
+                                        </K7MenuSection>
+                                        <K7MenuSection>
+                                            <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataDialogAsync">@L["EditMetadata"]</K7MenuItem>
+                                            @if (!_isFederated)
+                                            {
+                                                <K7MenuItem Icon="waveform" OnClick="DetectIntrosOutrosAsync">@L["DetectIntrosOutros"]</K7MenuItem>
+                                            }
+                                        </K7MenuSection>
+                                        @if (_season is not null)
                                         {
-                                            <K7MenuItem Icon="waveform" OnClick="DetectIntrosOutrosAsync">@L["DetectIntrosOutros"]</K7MenuItem>
+                                            <ShareMenuSection MediaId="_season.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason" MediaTitle="@_season.Title" />
+                                            <ReportIssueMenuSection MediaId="_season.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason" MediaTitle="@_season.Title" />
                                         }
-                                    </K7MenuSection>
-                                    @if (_season is not null)
-                                    {
-                                        <ShareMenuSection MediaId="_season.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason" MediaTitle="@_season.Title" />
-                                    }
-                                </ChildContent>
-                            </K7Menu>
+                                    </ChildContent>
+                                </K7Menu>
+                            </Authorized>
+                            <NotAuthorized>
+                                @* Without the tools of an administrator, the menu keeps what the account may do on the title. *@
+                                @if (_canReportIssues && _season is not null)
+                                {
+                                    <K7Menu>
+                                        <ActivatorContent>
+                                            <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="more-actions" />
+                                        </ActivatorContent>
+                                        <ChildContent>
+                                            <ShareMenuSection MediaId="_season.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason" MediaTitle="@_season.Title" />
+                                            <ReportIssueMenuSection MediaId="_season.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason" MediaTitle="@_season.Title" />
+                                        </ChildContent>
+                                    </K7Menu>
+                                }
+                            </NotAuthorized>
                         </AuthorizeView>
                         </div>
                     </div>

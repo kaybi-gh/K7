@@ -1,5 +1,7 @@
 using System.Globalization;
 using K7.Clients.Shared.Services;
+using K7.Clients.Shared.Services.Diagnostics;
+using K7.Clients.Shared.UI.Components.Discovery;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
 using K7.Server.Domain.Enums;
@@ -18,10 +20,18 @@ public partial class AdminMediaRequestsPanel
 
     /// <summary>Name of the query parameter that opens the list filtered on one account (its id, "N" format).</summary>
     public const string RequesterQuery = "requester";
-    public const string WatchlistPath = "/my-space/watchlist";
+
+    /// <summary>The page of the administrator's own requests, problems and wishes.</summary>
+    public const string WatchlistPath = "/my-space/requests";
+
+    /// <summary>Where the client reports sent with the problems are listed.</summary>
+    public const string ReportsPath = "/admin/reports";
 
     /// <summary>Value of the status filter that keeps the titles nobody asked for.</summary>
     public const string WatchlistOnlyFilter = "watchlist-only";
+
+    /// <summary>Prefix of the values of the status filter that pick a state of the problems.</summary>
+    public const string IssueStatusPrefix = "issue:";
 
     public const string SortNewest = "newest";
     public const string SortOldest = "oldest";
@@ -37,6 +47,8 @@ public partial class AdminMediaRequestsPanel
         MediaRequestStatus.Failed
     ];
 
+    private static readonly RequestEntryKind[] _kinds = [RequestEntryKind.Request, RequestEntryKind.Problem, RequestEntryKind.Wish];
+
     private static readonly int[] _periods = [7, 30, 90];
 
     private IReadOnlyList<Entry> _entries = [];
@@ -45,6 +57,7 @@ public partial class AdminMediaRequestsPanel
     private bool _loadFailed;
     private bool _truncated;
     private bool _requestsEnabled = true;
+    private bool _issuesEnabled;
     private string? _appliedRequester;
     private bool _refreshing;
     private bool _disposed;
@@ -52,6 +65,7 @@ public partial class AdminMediaRequestsPanel
 
     private string _search = "";
     private bool _filtersOpen;
+    private string _kindFilter = "";
     private string _statusFilter = "";
     private string _typeFilter = "";
     private string _requesterFilter = "";
@@ -59,21 +73,28 @@ public partial class AdminMediaRequestsPanel
     private string _sort = SortNewest;
 
     [Inject] private IDiscoveryService Discovery { get; set; } = default!;
+    [Inject] private IDiagnosticsService Diagnostics { get; set; } = default!;
+    [Inject] private IDiagnosticReportSaver ReportSaver { get; set; } = default!;
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private K7HubClient HubClient { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
-    /// <summary>Title whose sheet is open. None shows the list, plus the first sheet on wide screens.</summary>
+    /// <summary>Line whose sheet is open. None shows the list, plus the first sheet on wide screens.</summary>
     [Parameter] public string? ItemKey { get; set; }
 
     /// <summary>Account the list opens filtered on, from the address.</summary>
     [SupplyParameterFromQuery(Name = RequesterQuery)] public string? Requester { get; set; }
 
     private bool HasActiveFilter =>
-        _statusFilter.Length > 0 || _typeFilter.Length > 0 || _requesterFilter.Length > 0 || _periodDays > 0;
+        _kindFilter.Length > 0 || _statusFilter.Length > 0 || _typeFilter.Length > 0 || _requesterFilter.Length > 0 || _periodDays > 0;
 
     private bool IsItemOpen => ItemKey is not null && _entries.Any(e => e.Key == ItemKey);
+
+    /// <summary>The list says the features are off only when both are and nothing is left to show.</summary>
+    private bool AllDisabled => !_requestsEnabled && !_issuesEnabled;
+
+    private MediaIssueLabels Labels => new(LabelsLocalizer);
 
     /// <summary>What the search, the filters and the sort leave of the list.</summary>
     private List<Entry> FilteredEntries
@@ -88,43 +109,49 @@ public partial class AdminMediaRequestsPanel
                 entries = entries.Where(e =>
                     e.Title.Contains(search, StringComparison.OrdinalIgnoreCase)
                     || (e.Subtitle?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
-                    || (e.Request?.RequestedByName?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false));
+                    || (e.UserName?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false));
             }
 
+            if (_kindFilter.Length > 0)
+                entries = entries.Where(e => RequestKindChip.ToFilterValue(e.Kind) == _kindFilter);
+
             if (_statusFilter == WatchlistOnlyFilter)
-                entries = entries.Where(e => e.Request is null);
+                entries = entries.Where(e => e.Kind == RequestEntryKind.Wish);
+            else if (_statusFilter.StartsWith(IssueStatusPrefix, StringComparison.Ordinal)
+                     && Enum.TryParse<MediaIssueStatus>(_statusFilter[IssueStatusPrefix.Length..], out var issueStatus))
+                entries = entries.Where(e => e.Issue?.Status == issueStatus);
             else if (Enum.TryParse<MediaRequestStatus>(_statusFilter, out var status))
-                entries = entries.Where(e => e.Status == status);
+                entries = entries.Where(e => e.Issue is null && e.Status == status);
 
             if (Enum.TryParse<MediaType>(_typeFilter, out var mediaType))
-                entries = entries.Where(e => e.MediaType == mediaType);
+                entries = entries.Where(e => FamilyOf(e.MediaType) == mediaType);
 
             // A title nobody asked for has no requester and no date: these two filters leave it out.
             if (_requesterFilter.Length > 0)
-                entries = entries.Where(e => e.Request is { } request && request.RequestedByUserId.ToString("N") == _requesterFilter);
+                entries = entries.Where(e => e.UserId is { } userId && userId.ToString("N") == _requesterFilter);
 
             if (_periodDays > 0)
             {
                 var since = DateTimeOffset.UtcNow.AddDays(-_periodDays);
-                entries = entries.Where(e => e.Request is { } request && request.Created >= since);
+                entries = entries.Where(e => e.Created is { } created && created >= since);
             }
 
-            // Whatever the order of the dates, the titles without a request come after the requests.
+            // Whatever the order of the dates, the titles without a request come after the others.
             var sorted = _sort switch
             {
                 SortOldest => entries
-                    .OrderBy(e => e.Request is null)
-                    .ThenBy(e => e.Request?.Created)
+                    .OrderBy(e => e.Created is null)
+                    .ThenBy(e => e.Created)
                     .ThenByDescending(e => e.WatchlistCount),
                 SortMostWanted => entries
                     .OrderByDescending(e => e.WatchlistCount)
-                    .ThenByDescending(e => e.Request?.Created),
+                    .ThenByDescending(e => e.Created),
                 SortTitle => entries
                     .OrderBy(e => e.Title, StringComparer.CurrentCultureIgnoreCase)
                     .ThenBy(e => e.ReleaseYear),
                 _ => entries
-                    .OrderBy(e => e.Request is null)
-                    .ThenByDescending(e => e.Request?.Created)
+                    .OrderBy(e => e.Created is null)
+                    .ThenByDescending(e => e.Created)
                     .ThenByDescending(e => e.WatchlistCount)
             };
 
@@ -132,16 +159,17 @@ public partial class AdminMediaRequestsPanel
         }
     }
 
-    /// <summary>The address of the list filtered on the requests of one account.</summary>
+    /// <summary>The address of the list filtered on the requests and problems of one account.</summary>
     public static string RequesterHref(Guid userId) => $"{BasePath}?{RequesterQuery}={userId:N}";
 
     protected override async Task OnInitializedAsync()
     {
         RedirectFromLegacyAddress();
 
-        // The hub only tells an administrator about their own requests: the refresh button
-        // covers the requests of everybody else.
+        // The hub only tells an administrator about their own requests and problems: the
+        // refresh button covers those of everybody else.
         HubClient.MediaRequestUpdated += OnMediaRequestUpdated;
+        HubClient.MediaIssueUpdated += OnMediaIssueUpdated;
         await LoadAsync();
         _loading = false;
     }
@@ -165,6 +193,7 @@ public partial class AdminMediaRequestsPanel
     {
         _disposed = true;
         HubClient.MediaRequestUpdated -= OnMediaRequestUpdated;
+        HubClient.MediaIssueUpdated -= OnMediaIssueUpdated;
     }
 
     /// <summary>A refused request can still be accepted: an administrator may change their mind.</summary>
@@ -184,19 +213,22 @@ public partial class AdminMediaRequestsPanel
     private static string FormatDay(DateTimeOffset value) =>
         value.ToLocalTime().ToString("d", CultureInfo.CurrentCulture);
 
-    private static string GetTypeIcon(MediaType mediaType) => mediaType switch
+    /// <summary>The type the type filter files a media under: a season or an episode with its series, a track with the albums.</summary>
+    private static MediaType FamilyOf(MediaType mediaType) => mediaType switch
     {
-        MediaType.Serie => Phosphor.Television,
-        MediaType.MusicAlbum => Phosphor.VinylRecord,
-        MediaType.MusicArtist => Phosphor.MicrophoneStage,
-        _ => Phosphor.FilmSlate
+        MediaType.SerieSeason or MediaType.SerieEpisode => MediaType.Serie,
+        MediaType.MusicTrack => MediaType.MusicAlbum,
+        _ => mediaType
     };
 
     private static string GetHref(Entry entry) => $"{BasePath}/{Uri.EscapeDataString(entry.Key)}";
 
+    private static string IssueKey(Guid issueId) => $"issue-{issueId:N}";
+
     /// <summary>
     /// One line per title: each request, with the number of accounts that also keep its title
-    /// in their watchlist, then the titles of the watchlists nobody asked for.
+    /// in their watchlist, then the titles of the watchlists nobody asked for, then each
+    /// reported problem.
     /// </summary>
     private static List<Entry> BuildEntries(AdminMediaRequestsDto data)
     {
@@ -204,7 +236,7 @@ public partial class AdminMediaRequestsPanel
         foreach (var item in data.Demand)
             demand[(item.MediaType, item.ExternalId)] = item;
 
-        var entries = new List<Entry>(data.Requests.Count + data.Demand.Count);
+        var entries = new List<Entry>(data.Requests.Count + data.Demand.Count + data.Issues.Count);
         var requested = new HashSet<(MediaType, string)>();
         foreach (var request in data.Requests)
         {
@@ -241,10 +273,28 @@ public partial class AdminMediaRequestsPanel
                 item.RequestStatus));
         }
 
+        foreach (var issue in data.Issues)
+        {
+            entries.Add(new Entry(
+                IssueKey(issue.Id),
+                issue.MediaType,
+                "",
+                issue.Title,
+                null,
+                issue.Subtitle,
+                null,
+                null,
+                0,
+                null)
+            {
+                Issue = issue
+            });
+        }
+
         return entries;
     }
 
-    /// <summary>The title from the address, else the first of the list.</summary>
+    /// <summary>The line from the address, else the first of the list.</summary>
     private Entry? GetSelected(List<Entry> filtered) =>
         _entries.FirstOrDefault(e => e.Key == ItemKey) ?? filtered.FirstOrDefault();
 
@@ -262,8 +312,11 @@ public partial class AdminMediaRequestsPanel
     {
         MediaType.Movie => L["TypeMovie"],
         MediaType.Serie => L["TypeSerie"],
+        MediaType.SerieSeason => L["TypeSeason"],
+        MediaType.SerieEpisode => L["TypeEpisode"],
         MediaType.MusicAlbum => L["TypeAlbum"],
         MediaType.MusicArtist => L["TypeArtist"],
+        MediaType.MusicTrack => L["TypeTrack"],
         _ => mediaType.ToString()
     };
 
@@ -278,6 +331,9 @@ public partial class AdminMediaRequestsPanel
     private string GetRequesterName(MediaRequestDto request) =>
         string.IsNullOrWhiteSpace(request.RequestedByName) ? L["UnknownUser"] : request.RequestedByName;
 
+    private string GetReporterName(MediaIssueDto issue) =>
+        string.IsNullOrWhiteSpace(issue.ReportedByName) ? L["UnknownUser"] : issue.ReportedByName;
+
     private string GetUserCountLabel(int userCount) => userCount switch
     {
         0 => L["WatchlistCountNone"],
@@ -285,10 +341,16 @@ public partial class AdminMediaRequestsPanel
         _ => string.Format(L["WatchlistCount"], userCount)
     };
 
-    /// <summary>Who asked and when for a request, how many accounts wait for a title nobody asked for.</summary>
+    /// <summary>
+    /// Who asked and when for a request, what and who for a problem, how many accounts wait
+    /// for a title nobody asked for.
+    /// </summary>
     private string GetRowSubtitle(Entry entry)
     {
         var type = GetTypeLabel(entry.MediaType);
+        if (entry.Issue is { } issue)
+            return $"{type} - {Labels.Problem(issue.Problem)} - {GetReporterName(issue)} - {FormatDay(issue.Created)}";
+
         return entry.Request is { } request
             ? $"{type} - {GetRequesterName(request)} - {FormatDay(request.Created)}"
             : $"{type} - {GetUserCountLabel(entry.WatchlistCount)}";
@@ -308,14 +370,44 @@ public partial class AdminMediaRequestsPanel
 
     private void ResetFilters()
     {
+        _kindFilter = "";
         _statusFilter = "";
         _typeFilter = "";
         _requesterFilter = "";
         _periodDays = 0;
     }
 
-    private void OpenTitle(Entry entry) =>
+    private void OnKindFilterChanged(string? value)
+    {
+        _kindFilter = value ?? "";
+
+        // A state of another kind would leave the list empty.
+        if (_statusFilter.Length == 0)
+            return;
+
+        var issueState = _statusFilter.StartsWith(IssueStatusPrefix, StringComparison.Ordinal);
+        var keeps = _kindFilter switch
+        {
+            "problem" => issueState,
+            "request" => !issueState && _statusFilter != WatchlistOnlyFilter,
+            "wish" => _statusFilter == WatchlistOnlyFilter,
+            _ => true
+        };
+        if (!keeps)
+            _statusFilter = "";
+    }
+
+    private void OpenTitle(Entry entry)
+    {
+        if (entry.Issue is { } issue)
+        {
+            if (MediaIssueRoutes.CatalogHref(issue) is { } href)
+                Navigation.NavigateTo(href);
+            return;
+        }
+
         Navigation.NavigateTo(ExternalTitleRoutes.Href(entry.MediaType, entry.ExternalId, entry.Request?.CatalogMediaId));
+    }
 
     private async Task<bool> LoadAsync()
     {
@@ -325,12 +417,15 @@ public partial class AdminMediaRequestsPanel
             _loadFailed = false;
             _truncated = result.RequestsTruncated;
             _requestsEnabled = result.RequestsEnabled;
+            _issuesEnabled = result.IssuesEnabled;
             _entries = BuildEntries(result);
             _requesters =
             [
                 .. result.Requests
+                    .Select(r => (r.RequestedByUserId, Name: GetRequesterName(r)))
+                    .Concat(result.Issues.Select(i => (RequestedByUserId: i.ReportedByUserId, Name: GetReporterName(i))))
                     .GroupBy(r => r.RequestedByUserId)
-                    .Select(g => new KeyValuePair<string, string>(g.Key.ToString("N"), GetRequesterName(g.First())))
+                    .Select(g => new KeyValuePair<string, string>(g.Key.ToString("N"), g.First().Name))
                     .OrderBy(r => r.Value, StringComparer.CurrentCultureIgnoreCase)
             ];
 
@@ -366,7 +461,11 @@ public partial class AdminMediaRequestsPanel
         }
     }
 
-    private void OnMediaRequestUpdated(MediaType mediaType, string externalId, MediaRequestStatus status)
+    private void OnMediaRequestUpdated(MediaType mediaType, string externalId, MediaRequestStatus status) => RefreshFromHub();
+
+    private void OnMediaIssueUpdated(Guid issueId, MediaIssueStatus status) => RefreshFromHub();
+
+    private void RefreshFromHub()
     {
         if (_disposed)
             return;
@@ -382,7 +481,7 @@ public partial class AdminMediaRequestsPanel
     }
 
     private Task ApproveAsync(MediaRequestDto request) =>
-        RunAsync(request, () => Discovery.ApproveMediaRequestAsync(request.Id), L["Approved"]);
+        RunAsync(request.Id, () => Discovery.ApproveMediaRequestAsync(request.Id), L["Approved"]);
 
     private async Task DeclineAsync(MediaRequestDto request)
     {
@@ -398,7 +497,7 @@ public partial class AdminMediaRequestsPanel
 
         var reason = result.Data as string;
         await RunAsync(
-            request,
+            request.Id,
             () => Discovery.DeclineMediaRequestAsync(request.Id, string.IsNullOrWhiteSpace(reason) ? null : reason),
             L["Declined"]);
     }
@@ -415,7 +514,7 @@ public partial class AdminMediaRequestsPanel
         if (confirmed is not true)
             return;
 
-        await RunAsync(request, () => Discovery.UnfollowArtistAsync(request.Id), L["Unfollowed"]);
+        await RunAsync(request.Id, () => Discovery.UnfollowArtistAsync(request.Id), L["Unfollowed"]);
     }
 
     private async Task DeleteAsync(MediaRequestDto request)
@@ -429,20 +528,89 @@ public partial class AdminMediaRequestsPanel
         if (confirmed is not true)
             return;
 
-        var done = await RunAsync(request, () => Discovery.DeleteMediaRequestAsync(request.Id), L["Deleted"]);
+        var done = await RunAsync(request.Id, () => Discovery.DeleteMediaRequestAsync(request.Id), L["Deleted"]);
 
         // The sheet of a request that is gone has nothing to show: back to the list.
         if (done && ItemKey == request.Id.ToString("N"))
             Navigation.NavigateTo(BasePath);
     }
 
-    /// <summary>Runs one action on a request, then reads the list again: the server owns the new state.</summary>
-    private async Task<bool> RunAsync(MediaRequestDto request, Func<Task> action, string successMessage)
+    private Task ResolveIssueAsync(MediaIssueDto issue) => CloseIssueAsync(issue, resolve: true);
+
+    private Task DismissIssueAsync(MediaIssueDto issue) => CloseIssueAsync(issue, resolve: false);
+
+    /// <summary>Resolving or dismissing asks for an optional note, which the reporter reads.</summary>
+    private async Task CloseIssueAsync(MediaIssueDto issue, bool resolve)
+    {
+        var parameters = new K7DialogParameters<CloseMediaIssueDialog>
+        {
+            { x => x.Title, issue.Title },
+            { x => x.Resolve, resolve }
+        };
+        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+        var dialog = await DialogService.ShowAsync<CloseMediaIssueDialog>(
+            resolve ? L["ResolveIssueTitle"] : L["DismissIssueTitle"], parameters, options);
+        var result = await dialog.Result;
+        if (result is not { Canceled: false })
+            return;
+
+        var note = result.Data as string;
+        note = string.IsNullOrWhiteSpace(note) ? null : note;
+        await RunAsync(
+            issue.Id,
+            () => resolve ? Discovery.ResolveMediaIssueAsync(issue.Id, note) : Discovery.DismissMediaIssueAsync(issue.Id, note),
+            resolve ? L["IssueResolved"] : L["IssueDismissed"]);
+    }
+
+    private Task ReopenIssueAsync(MediaIssueDto issue) =>
+        RunAsync(issue.Id, () => Discovery.ReopenMediaIssueAsync(issue.Id), L["IssueReopened"]);
+
+    private async Task DeleteIssueAsync(MediaIssueDto issue)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["DeleteIssueTitle"],
+            string.Format(L["DeleteIssueMessage"], issue.Title),
+            yesText: S["Delete"],
+            cancelText: S["Cancel"]);
+
+        if (confirmed is not true)
+            return;
+
+        var done = await RunAsync(issue.Id, () => Discovery.DeleteMediaIssueAsync(issue.Id), L["IssueDeleted"]);
+        if (done && ItemKey == IssueKey(issue.Id))
+            Navigation.NavigateTo(BasePath);
+    }
+
+    /// <summary>The playback report sent with a problem, as the archive the reports page offers.</summary>
+    private async Task DownloadReportAsync(MediaIssueDto issue)
+    {
+        if (issue.ClientReportId is not { } reportId || _busyId is not null)
+            return;
+
+        _busyId = issue.Id;
+        try
+        {
+            var bytes = await Diagnostics.DownloadDiagnosticReportAsync(reportId);
+            await ReportSaver.SaveAsync(bytes, $"k7-report-{reportId:N}.zip");
+        }
+        catch (Exception)
+        {
+            // Reports are kept for a short while: an old one may be gone.
+            Snackbar.Add(L["ReportGone"], K7Severity.Warning);
+        }
+        finally
+        {
+            _busyId = null;
+        }
+    }
+
+    /// <summary>Runs one action on a line, then reads the list again: the server owns the new state.</summary>
+    private async Task<bool> RunAsync(Guid id, Func<Task> action, string successMessage)
     {
         if (_busyId is not null)
             return false;
 
-        _busyId = request.Id;
+        _busyId = id;
         try
         {
             await action();
@@ -462,7 +630,7 @@ public partial class AdminMediaRequestsPanel
         return true;
     }
 
-    /// <summary>One title of the list: a request, or a title that is only kept in watchlists.</summary>
+    /// <summary>One line of the list: a request, a title that is only kept in watchlists, or a reported problem.</summary>
     private sealed record Entry(
         string Key,
         MediaType MediaType,
@@ -473,5 +641,20 @@ public partial class AdminMediaRequestsPanel
         string? PosterUrl,
         MediaRequestDto? Request,
         int WatchlistCount,
-        MediaRequestStatus? Status);
+        MediaRequestStatus? Status)
+    {
+        public MediaIssueDto? Issue { get; init; }
+
+        public RequestEntryKind Kind =>
+            Issue is not null ? RequestEntryKind.Problem
+            : Request is not null ? RequestEntryKind.Request
+            : RequestEntryKind.Wish;
+
+        /// <summary>When the request was made or the problem reported. None for a title only kept in watchlists.</summary>
+        public DateTimeOffset? Created => Request?.Created ?? Issue?.Created;
+
+        public Guid? UserId => Request?.RequestedByUserId ?? Issue?.ReportedByUserId;
+
+        public string? UserName => Request?.RequestedByName ?? Issue?.ReportedByName;
+    }
 }

@@ -23,6 +23,7 @@ public partial class Movie : IAsyncDisposable
     [Inject] private NavigationManager NavigationManager { get; set; } = default!;
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
+    [Inject] private IMediaIssueAccess IssueAccess { get; set; } = default!;
     [Inject] private ThemeService ThemeService { get; set; } = default!;
     [Inject] private MediaCacheStore CacheStore { get; set; } = default!;
     [Inject] private ISpatialNavService SpatialNav { get; set; } = default!;
@@ -56,6 +57,7 @@ public partial class Movie : IAsyncDisposable
     private bool _canSetWatchState;
     private bool _canRate;
     private bool _isAdmin;
+    private bool _canReportIssues;
     private bool _isTv;
     private ElementReference _tvScrollRoot;
     private bool _tvScrollInitialized;
@@ -137,6 +139,7 @@ public partial class Movie : IAsyncDisposable
             (_canExclude, _isAdmin) = await MediaCardExcludeActions.LoadPermissionsAsync(FeatureAccess);
             _canSetWatchState = await WatchStateActions.CanSetWatchStateAsync(FeatureAccess);
             _canRate = await FeatureAccess.HasCapabilityAsync(Capability.CanRate);
+            _canReportIssues = await IssueAccess.CanReportAsync();
         }
 
         if (_previousId == Id) return;

@@ -49,4 +49,6 @@
   <data name="MusicTitle" xml:space="preserve"><value>Music</value></data>
   <data name="MusicDescription" xml:space="preserve"><value>Service that receives the approved album requests.</value></data>
   <data name="MusicHint" xml:space="preserve"><value>A request for an artist becomes one request per album: K7 lists what the artist released itself and sends each album to the service.</value></data>
+  <data name="IssuesEnabled" xml:space="preserve"><value>Problem reports</value></data>
+  <data name="IssuesEnabledHint" xml:space="preserve"><value>Allowed users report a problem on a media (picture, sound, subtitles, details). The reports reach the request queue.</value></data>
 </root>

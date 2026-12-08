@@ -22,4 +22,16 @@ internal sealed class MediaRequestNotifier(
             identityUserId, mediaType, externalId, status);
         await hubContext.Clients.Group(identityUserId).ReceiveMediaRequestUpdated(mediaType, externalId, status);
     }
+
+    public async Task NotifyMediaIssueUpdatedAsync(
+        string identityUserId,
+        Guid issueId,
+        MediaIssueStatus status,
+        CancellationToken cancellationToken = default)
+    {
+        logger.LogDebug(
+            "Sending media issue update to group '{IdentityUserId}' for {IssueId} (status={Status})",
+            identityUserId, issueId, status);
+        await hubContext.Clients.Group(identityUserId).ReceiveMediaIssueUpdated(issueId, status);
+    }
 }

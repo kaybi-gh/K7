@@ -71,6 +71,10 @@
 @if (_hasValidMediaId)
 {
     <ShareMenuSection MediaId="_mediaId" MediaType="MenuMediaType" MediaTitle="@Model.Title" />
+    @if (MenuMediaType is { } reportType)
+    {
+        <ReportIssueMenuSection MediaId="_mediaId" MediaType="reportType" MediaTitle="@Model.Title" />
+    }
 }
 
 @if (ExcludeMenuEnabled)

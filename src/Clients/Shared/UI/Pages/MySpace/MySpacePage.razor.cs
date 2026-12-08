@@ -81,15 +81,15 @@ public partial class MySpacePage
         }
     }
 
-    // Two entries, each behind its own server switch. The watchlist entry also holds the
-    // requests of the account, so it stays while either is on.
+    // Two entries, each behind its own server switch. "My requests" holds the watchlist, the
+    // requests and the problem reports of the account, so it stays while any of them is on.
     private async Task LoadDiscoveryAsync()
     {
         try
         {
             var availability = await DiscoveryService.GetDiscoveryAvailabilityAsync();
             _hasDiscover = availability.DiscoverEnabled;
-            _hasWatchlist = availability.WatchlistEnabled || availability.RequestsEnabled;
+            _hasWatchlist = availability.WatchlistEnabled || availability.RequestsEnabled || availability.IssuesEnabled;
         }
         catch
         {

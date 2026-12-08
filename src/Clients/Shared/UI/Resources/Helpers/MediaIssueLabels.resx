@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="CategoryVideo" xml:space="preserve"><value>Image</value></data>
+  <data name="CategoryAudio" xml:space="preserve"><value>Son</value></data>
+  <data name="CategorySubtitles" xml:space="preserve"><value>Sous-titres</value></data>
+  <data name="CategoryMetadata" xml:space="preserve"><value>Informations</value></data>
+  <data name="CategoryOther" xml:space="preserve"><value>Autre</value></data>
+  <data name="ProblemVideoWrongMedia" xml:space="preserve"><value>Ce n'est pas le bon film ou le bon épisode</value></data>
+  <data name="ProblemVideoDamaged" xml:space="preserve"><value>Image abîmée ou corrompue</value></data>
+  <data name="ProblemVideoStutter" xml:space="preserve"><value>La lecture saccade ou se fige</value></data>
+  <data name="ProblemVideoLowQuality" xml:space="preserve"><value>Qualité trop basse</value></data>
+  <data name="ProblemAudioWrongLanguage" xml:space="preserve"><value>Mauvaise langue</value></data>
+  <data name="ProblemAudioOutOfSync" xml:space="preserve"><value>Son décalé</value></data>
+  <data name="ProblemAudioNoSound" xml:space="preserve"><value>Pas de son</value></data>
+  <data name="ProblemAudioDamaged" xml:space="preserve"><value>Son abîmé ou coupé</value></data>
+  <data name="ProblemAudioWrongTrack" xml:space="preserve"><value>Ce n'est pas le bon morceau</value></data>
+  <data name="ProblemSubtitlesMissing" xml:space="preserve"><value>Sous-titres manquants</value></data>
+  <data name="ProblemSubtitlesOutOfSync" xml:space="preserve"><value>Sous-titres décalés</value></data>
+  <data name="ProblemSubtitlesWrongLanguage" xml:space="preserve"><value>Sous-titres dans la mauvaise langue</value></data>
+  <data name="ProblemMetadataWrongTitle" xml:space="preserve"><value>Titre ou informations erronés</value></data>
+  <data name="ProblemMetadataWrongPoster" xml:space="preserve"><value>Mauvaise affiche ou image</value></data>
+  <data name="ProblemMetadataWrongEpisode" xml:space="preserve"><value>Épisodes mal numérotés ou mal associés</value></data>
+  <data name="ProblemOtherRemove" xml:space="preserve"><value>Ce titre devrait être retiré</value></data>
+  <data name="ProblemOtherSomethingElse" xml:space="preserve"><value>Autre chose</value></data>
+  <data name="StatusOpen" xml:space="preserve"><value>Ouvert</value></data>
+  <data name="StatusResolved" xml:space="preserve"><value>Résolu</value></data>
+  <data name="StatusDismissed" xml:space="preserve"><value>Écarté</value></data>
+  <data name="TrackUnknown" xml:space="preserve"><value>Aucune / je ne sais pas</value></data>
+</root>

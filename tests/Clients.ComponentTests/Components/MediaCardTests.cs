@@ -748,6 +748,13 @@ public class MediaCardTests
         shareLocalizer[Arg.Any<string>()].Returns(call =>
             new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         ctx.Services.AddSingleton(shareLocalizer);
+
+        // The menu also carries "Report a problem": these tests run without the right to report.
+        ctx.Services.AddSingleton(Substitute.For<IMediaIssueAccess>());
+        var reportLocalizer = Substitute.For<IStringLocalizer<ReportIssueMenuSection>>();
+        reportLocalizer[Arg.Any<string>()].Returns(call =>
+            new LocalizedString(call.Arg<string>(), call.Arg<string>()));
+        ctx.Services.AddSingleton(reportLocalizer);
         ctx.Services.AddSingleton<MediaCardContextMenuService>();
         ctx.Services.AddSingleton<IMediaCardContextMenuService>(sp => sp.GetRequiredService<MediaCardContextMenuService>());
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;

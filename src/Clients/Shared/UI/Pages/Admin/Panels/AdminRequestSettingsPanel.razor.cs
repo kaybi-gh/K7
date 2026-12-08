@@ -48,9 +48,18 @@ public partial class AdminRequestSettingsPanel
     /// <summary>Group of settings from the address. None shows the index, plus the first group on wide screens.</summary>
     [Parameter] public string? Section { get; set; }
 
-    /// <summary>The group from the address when it names one, else the first.</summary>
+    /// <summary>
+    /// The groups to show. With only the problem reports on, the quotas, rights and routes of
+    /// the requests have nothing to do: only the general group is left.
+    /// </summary>
+    private IEnumerable<SectionItem> VisibleSections =>
+        _settings is { RequestsEnabled: false, IssuesEnabled: true }
+            ? Sections.Where(s => s.Key == GeneralSection)
+            : Sections;
+
+    /// <summary>The group from the address when it names one that shows, else the first.</summary>
     private string ActiveSection =>
-        Sections.FirstOrDefault(s => s.Key.Equals(Section, StringComparison.OrdinalIgnoreCase))?.Key ?? GeneralSection;
+        VisibleSections.FirstOrDefault(s => s.Key.Equals(Section, StringComparison.OrdinalIgnoreCase))?.Key ?? GeneralSection;
 
     private bool IsSectionOpen => !string.IsNullOrEmpty(Section);
 
@@ -150,6 +159,7 @@ public partial class AdminRequestSettingsPanel
         latest with
         {
             RequestsEnabled = edited.RequestsEnabled,
+            IssuesEnabled = edited.IssuesEnabled,
             MovieRequestsEnabled = edited.MovieRequestsEnabled,
             SerieRequestsEnabled = edited.SerieRequestsEnabled,
             MusicRequestsEnabled = edited.MusicRequestsEnabled,

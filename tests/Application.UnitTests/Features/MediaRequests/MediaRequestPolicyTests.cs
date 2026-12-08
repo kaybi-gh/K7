@@ -3,6 +3,7 @@ using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Discovery.Commands.UpdateDiscoverySettings;
 using K7.Server.Application.Features.Discovery.Queries.GetExternalTitle;
+using K7.Server.Application.Features.MediaIssues.Services;
 using K7.Server.Application.Features.MediaRequests.Commands.CreateMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Commands.UpdateUserMediaRequestPolicy;
 using K7.Server.Application.Features.MediaRequests.Queries.GetAdminMediaRequests;
@@ -414,7 +415,7 @@ public class MediaRequestPolicyTests
     {
         _bed.SetRole(Roles.Administrator);
         _bed.Settings = _bed.Settings with { RequestsEnabled = enabled };
-        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService);
+        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context));
 
         var result = await handler.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None);
 

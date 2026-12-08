@@ -25,6 +25,19 @@ public partial class K7ServerService
         return await response.Content.ReadAsByteArrayAsync(cancellationToken);
     }
 
+    public async Task<Guid> StoreDiagnosticReportAsync(ClientDiagnosticReportPayload payload, CancellationToken cancellationToken = default)
+    {
+        payload.Store = true;
+        var response = await HttpClient.PostAsJsonAsync(
+            "api/diagnostics/client-reports/receipt",
+            payload,
+            _serializerOptions,
+            cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var receipt = await response.Content.ReadFromJsonAsync<ClientDiagnosticReportReceiptDto>(_serializerOptions, cancellationToken);
+        return receipt?.Id ?? Guid.Empty;
+    }
+
     public async Task<IReadOnlyList<ClientDiagnosticReportListItemDto>> ListDiagnosticReportsAsync(CancellationToken cancellationToken = default)
     {
         return await HttpClient.GetFromJsonAsync<List<ClientDiagnosticReportListItemDto>>(

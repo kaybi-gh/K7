@@ -52,6 +52,7 @@ builder.Services.AddScoped<IPlayerService>(sp => sp.GetRequiredService<DemoPlaye
 builder.Services.AddSingleton<IMediaPlayerService, MockMediaPlayerService>();
 builder.Services.AddSingleton<IFeatureAccessService, MockFeatureAccessService>();
 builder.Services.AddSingleton<IMediaSharingAccess, MockMediaSharingAccess>();
+builder.Services.AddSingleton<IMediaIssueAccess, MediaIssueAccess>();
 builder.Services.AddSingleton<ISharePlaybackScope, SharePlaybackScope>();
 builder.Services.AddSingleton<IMediaShareService, MockMediaShareService>();
 builder.Services.AddSingleton<IPublicShareService, MockPublicShareService>();
@@ -64,6 +65,7 @@ builder.Services.AddSingleton<IClientDiagnosticLog>(sp => sp.GetRequiredService<
 builder.Services.AddSingleton<IDiagnosticExtraLogs, EmptyDiagnosticExtraLogs>();
 // Scoped: IJSRuntime is scoped on this host.
 builder.Services.AddScoped<IDiagnosticReportSaver, JsDiagnosticReportSaver>();
+builder.Services.AddScoped<IClientDiagnosticReportBuilder, ClientDiagnosticReportBuilder>();
 builder.Services.AddSingleton<ICustomAuthenticationStateProvider, MockCustomAuthStateProvider>();
 builder.Services.AddSingleton<WebViewJsBridge>();
 builder.Services.AddSingleton<IDeviceService, MockDeviceService>();

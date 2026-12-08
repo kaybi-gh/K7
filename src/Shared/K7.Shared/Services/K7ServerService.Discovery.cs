@@ -159,6 +159,55 @@ public partial class K7ServerService
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<MediaIssueDto>> GetMyMediaIssuesAsync(CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromJsonAsync<List<MediaIssueDto>>("api/users/me/media-issues", _serializerOptions, cancellationToken) ?? [];
+
+    public async Task<MediaIssueResult> CreateMediaIssueAsync(CreateMediaIssueRequest request, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsJsonAsync("api/media-issues", request, _serializerOptions, cancellationToken);
+        if (response.StatusCode is HttpStatusCode.UnprocessableEntity or HttpStatusCode.Forbidden)
+            return new MediaIssueResult(null, await ReadProblemDetailAsync(response, cancellationToken));
+
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+        return new MediaIssueResult(
+            await response.Content.ReadFromJsonAsync<MediaIssueDto>(_serializerOptions, cancellationToken), null);
+    }
+
+    public async Task CancelMediaIssueAsync(Guid issueId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.DeleteAsync($"api/media-issues/{issueId}", cancellationToken);
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<MediaIssueDto>> GetAdminMediaIssuesAsync(CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromJsonAsync<List<MediaIssueDto>>("api/admin/media-issues", _serializerOptions, cancellationToken) ?? [];
+
+    public async Task ResolveMediaIssueAsync(Guid issueId, string? note, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsJsonAsync(
+            $"api/admin/media-issues/{issueId}/resolve", new CloseMediaIssueRequest { Note = note }, _serializerOptions, cancellationToken);
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+    }
+
+    public async Task DismissMediaIssueAsync(Guid issueId, string? note, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsJsonAsync(
+            $"api/admin/media-issues/{issueId}/dismiss", new CloseMediaIssueRequest { Note = note }, _serializerOptions, cancellationToken);
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+    }
+
+    public async Task ReopenMediaIssueAsync(Guid issueId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsync($"api/admin/media-issues/{issueId}/reopen", content: null, cancellationToken);
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+    }
+
+    public async Task DeleteMediaIssueAsync(Guid issueId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.DeleteAsync($"api/admin/media-issues/{issueId}", cancellationToken);
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+    }
+
     public async Task<DiscoverySettingsDto> GetDiscoverySettingsAsync(CancellationToken cancellationToken = default) =>
         await HttpClient.GetFromJsonAsync<DiscoverySettingsDto>("api/admin/discovery", _serializerOptions, cancellationToken)
             ?? new DiscoverySettingsDto();

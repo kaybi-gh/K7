@@ -209,6 +209,8 @@ public static partial class MauiProgram
         builder.Services.AddSingleton<ILoggerProvider, ClientDiagnosticLoggerProvider>();
         builder.Services.AddSingleton<IDiagnosticExtraLogs, MauiDiagnosticExtraLogs>();
         builder.Services.AddSingleton<IDiagnosticReportSaver, MauiDiagnosticReportSaver>();
+        // Scoped: IJSRuntime is scoped in the web view.
+        builder.Services.AddScoped<IClientDiagnosticReportBuilder, ClientDiagnosticReportBuilder>();
         builder.Services.AddTransient<DiagnosticHttpFailureHandler>();
         builder.Services.AddTransient<PerfTraceHttpHandler>();
         builder.Services.AddTransient<AuthenticationDelegatingHandler>();
@@ -253,6 +255,7 @@ public static partial class MauiProgram
         builder.Services.AddSingleton<IApiKeyAdminService>(sp => sp.GetRequiredService<K7ServerService>());
         builder.Services.AddSingleton<IMediaShareService>(sp => sp.GetRequiredService<K7ServerService>());
         builder.Services.AddSingleton<IMediaSharingAccess, MediaSharingAccess>();
+        builder.Services.AddSingleton<IMediaIssueAccess, MediaIssueAccess>();
         builder.Services.AddSingleton<IRetrospectiveService>(sp => sp.GetRequiredService<K7ServerService>());
         builder.Services.AddSingleton<IDiscoveryService>(sp => sp.GetRequiredService<K7ServerService>());
         builder.Services.AddSingleton<ISharePlaybackScope, SharePlaybackScope>();

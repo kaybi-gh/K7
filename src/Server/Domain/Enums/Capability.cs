@@ -19,5 +19,6 @@ public enum Capability
     CanScrobble,
     CanShareMedia,
     CanDiscover,
-    CanRequestMedia
+    CanRequestMedia,
+    CanReportIssues
 }

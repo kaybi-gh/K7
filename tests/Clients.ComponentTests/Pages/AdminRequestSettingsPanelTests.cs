@@ -517,4 +517,46 @@ public class AdminRequestSettingsPanelTests
 
         cut.Find("[data-testid='request-settings-back']").GetAttribute("href").Should().Be("/admin/requests");
     }
+
+    [Test]
+    public void General_ShouldSaveTheSwitchOfProblemReports()
+    {
+        using var ctx = CreateContext(Settings());
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.GeneralSection);
+        IsChecked(cut, "IssuesEnabled").Should().BeFalse();
+
+        cut.Find("[data-testid='issues-enabled'] input").Change(true);
+        cut.Find(SaveButton).Click();
+
+        _discovery.Received(1).UpdateDiscoverySettingsAsync(
+            Arg.Is<DiscoverySettingsDto>(saved => saved.IssuesEnabled && !saved.RequestsEnabled),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Index_ShouldKeepOnlyTheGeneralGroup_WhenOnlyProblemReportsAreOn()
+    {
+        using var ctx = CreateContext(Settings() with { IssuesEnabled = true });
+
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.QuotasSection);
+
+        cut.FindAll(".k7-settings-nav-item").Select(item => item.GetAttribute("href"))
+            .Should().Equal("/admin/requests/settings/general");
+        cut.FindAll("[aria-label^='MovieQuotaLimit']").Should().BeEmpty("quotas only count requests");
+        cut.FindAll("[data-testid='issues-enabled']").Should().NotBeEmpty();
+    }
+
+    [Test]
+    public void Save_ShouldKeepTheSwitchOfProblemReports_WhenOtherFieldsChange()
+    {
+        using var ctx = CreateContext(Settings() with { RequestsEnabled = true, IssuesEnabled = true });
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.QuotasSection);
+
+        cut.Find("[aria-label^='MovieQuotaLimit']").Change("9");
+        cut.Find(SaveButton).Click();
+
+        _discovery.Received(1).UpdateDiscoverySettingsAsync(
+            Arg.Is<DiscoverySettingsDto>(saved => saved.MovieQuotaLimit == 9 && saved.IssuesEnabled),
+            Arg.Any<CancellationToken>());
+    }
 }

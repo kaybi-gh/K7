@@ -9,15 +9,17 @@
 @using K7.Shared.Dtos.Discovery
 @implements IDisposable
 @inject IStringLocalizer<AdminMediaRequestsPanel> L
+@inject IStringLocalizer<MediaIssueLabels> LabelsLocalizer
 @inject IStringLocalizer<SharedResource> S
 
 <PageTitle>@L["Title"]</PageTitle>
 
-@* One list for the titles users asked for and the titles they only keep in their watchlist, the
-   sheet of the selected title on the right (same shell as the libraries). Deciding works without
-   Radarr or Sonarr: an approved request then waits for the title to reach a library. With the
-   requests off, the list still shows what exists and the watchlist demand; an empty list then
-   says the requests are off and leads to their settings. *@
+@* One list for the titles users asked for, the titles they only keep in their watchlist and the
+   problems they reported, the sheet of the selected line on the right (same shell as the
+   libraries). Deciding works without Radarr or Sonarr: an approved request then waits for the
+   title to reach a library. With the requests and the problem reports off, the list still shows
+   what exists and the watchlist demand; an empty list then says they are off and leads to their
+   settings. *@
 <div class="media-requests-page" aria-live="polite">
     @if (_loading)
     {
@@ -55,7 +57,7 @@
                 </Actions>
             </AdminPageHeader>
         </div>
-        @if (_requestsEnabled)
+        @if (!AllDisabled)
         {
             <div data-testid="media-requests-empty">
                 <K7EmptyState Icon="@Phosphor.Tray" Title="@L["Empty"]" Subtitle="@L["EmptyHint"]" />
@@ -116,15 +118,38 @@
                 @if (_filtersOpen)
                 {
                     <div class="media-requests-filters" data-testid="media-requests-filters">
+                        <div data-testid="media-requests-filter-kind">
+                            <K7Select TValue="string" Label="@L["FilterKind"]" Value="@_kindFilter"
+                                      ValueChanged="OnKindFilterChanged">
+                                <K7SelectItem TValue="string" Value="@("")" Text="@L["AllKinds"]" />
+                                @foreach (var kind in _kinds)
+                                {
+                                    <K7SelectItem TValue="string" Value="@RequestKindChip.ToFilterValue(kind)" Text="@L[$"Kind{kind}"]" />
+                                }
+                            </K7Select>
+                        </div>
                         <div data-testid="media-requests-filter-status">
                             <K7Select TValue="string" Label="@L["FilterStatus"]" Value="@_statusFilter"
                                       ValueChanged="@(value => _statusFilter = value ?? "")">
                                 <K7SelectItem TValue="string" Value="@("")" Text="@L["AllStatuses"]" />
-                                @foreach (var status in _statuses)
+                                @if (_kindFilter is "" or "request")
                                 {
-                                    <K7SelectItem TValue="string" Value="@status.ToString()" Text="@GetStatusLabel(status)" />
+                                    @foreach (var status in _statuses)
+                                    {
+                                        <K7SelectItem TValue="string" Value="@status.ToString()" Text="@GetStatusLabel(status)" />
+                                    }
                                 }
-                                <K7SelectItem TValue="string" Value="@WatchlistOnlyFilter" Text="@L["WatchlistOnly"]" />
+                                @if (_kindFilter is "" or "wish")
+                                {
+                                    <K7SelectItem TValue="string" Value="@WatchlistOnlyFilter" Text="@L["WatchlistOnly"]" />
+                                }
+                                @if (_kindFilter is "" or "problem")
+                                {
+                                    @foreach (var issueStatus in Enum.GetValues<MediaIssueStatus>())
+                                    {
+                                        <K7SelectItem TValue="string" Value="@(IssueStatusPrefix + issueStatus)" Text="@Labels.Status(issueStatus)" />
+                                    }
+                                }
                             </K7Select>
                         </div>
                         <div data-testid="media-requests-filter-type">
@@ -190,42 +215,111 @@
 
                 @foreach (var entry in filtered)
                 {
-                    <div @key="entry.Key" data-testid="media-request">
-                        <K7EntityRow Id="@($"media-request-{entry.Key}")"
-                                     Title="@FormatTitle(entry.Title, entry.ReleaseYear)"
-                                     Subtitle="@GetRowSubtitle(entry)"
-                                     Href="@GetHref(entry)"
-                                     Active="@(entry.Key == selected?.Key)">
-                            <Leading>
-                                @if (string.IsNullOrEmpty(entry.PosterUrl))
-                                {
-                                    <K7Icon Icon="@GetTypeIcon(entry.MediaType)" IconSize="@K7IconSize.Md" />
-                                }
-                                else
-                                {
-                                    <img class="media-request-row__poster" src="@entry.PosterUrl" alt="" loading="lazy" />
-                                }
-                            </Leading>
+                    <div @key="entry.Key" data-testid="media-request" data-kind="@RequestKindChip.ToFilterValue(entry.Kind)">
+                        <RequestListRow Id="@($"media-request-{entry.Key}")"
+                                        Title="@FormatTitle(entry.Title, entry.ReleaseYear)"
+                                        Subtitle="@GetRowSubtitle(entry)"
+                                        Href="@GetHref(entry)"
+                                        Active="@(entry.Key == selected?.Key)"
+                                        MediaType="entry.MediaType"
+                                        PosterUrl="@entry.PosterUrl">
                             <Trailing>
-                                @if (entry.Request is not null && entry.WatchlistCount > 0)
+                                @if (entry.Issue is { } rowIssue)
                                 {
-                                    <K7Chip Size="sm" Color="default" Icon="bookmark-simple">@entry.WatchlistCount</K7Chip>
-                                }
-                                @if (entry.Status is { } status)
-                                {
-                                    <MediaRequestStatusChip Status="status" />
+                                    <RequestKindChip Kind="RequestEntryKind.Problem" />
+                                    <MediaIssueStatusChip Status="rowIssue.Status" />
                                 }
                                 else
                                 {
-                                    <K7Chip Size="sm" Variant="outlined" Icon="bookmark-simple">@L["WatchlistOnly"]</K7Chip>
+                                    @if (entry.Request is not null && entry.WatchlistCount > 0)
+                                    {
+                                        <K7Chip Size="sm" Color="default" Icon="bookmark-simple">@entry.WatchlistCount</K7Chip>
+                                    }
+                                    @if (entry.Status is { } status)
+                                    {
+                                        <MediaRequestStatusChip Status="status" />
+                                    }
+                                    else
+                                    {
+                                        <K7Chip Size="sm" Variant="outlined" Icon="bookmark-simple">@L["WatchlistOnly"]</K7Chip>
+                                    }
                                 }
                             </Trailing>
-                        </K7EntityRow>
+                        </RequestListRow>
                     </div>
                 }
             </Index>
             <Detail>
-                @if (selected is not null)
+                @if (selected?.Issue is { } issue)
+                {
+                    var busy = _busyId is not null;
+                    var issueHref = MediaIssueRoutes.CatalogHref(issue);
+
+                    <div class="media-request-sheet" data-testid="media-issue-sheet">
+                        <div class="media-request-sheet__identity">
+                            <div class="media-request-sheet__identity-text">
+                                <div class="media-request-sheet__chips">
+                                    <RequestKindChip Kind="RequestEntryKind.Problem" />
+                                    <MediaIssueStatusChip Status="issue.Status" />
+                                    <K7Chip Size="sm" Color="default">@GetTypeLabel(issue.MediaType)</K7Chip>
+                                </div>
+                                @if (issue.MediaId is null)
+                                {
+                                    <span class="media-request-sheet__note" data-testid="media-issue-media-gone">@L["IssueMediaGone"]</span>
+                                }
+                            </div>
+                        </div>
+
+                        <MediaIssueDetails Issue="issue" ShowReporter="true" ReportContent="@(issue.ClientReportId is null ? null : ReportLink)" />
+
+                        <h6 class="media-request-sheet__heading">@L["SectionActions"]</h6>
+                        <div class="media-request-sheet__actions">
+                            @if (issueHref is not null)
+                            {
+                                <K7SheetAction Icon="@Phosphor.ArrowSquareOut"
+                                               Label="@L["OpenMedia"]"
+                                               Class="media-issue-open"
+                                               OnClick="@(() => OpenTitle(selected))" />
+                            }
+                            @if (issue.Status == MediaIssueStatus.Open)
+                            {
+                                <K7SheetAction Icon="@Phosphor.Check"
+                                               Label="@L["ResolveIssue"]"
+                                               Disabled="busy"
+                                               Class="media-issue-resolve"
+                                               OnClick="@(() => ResolveIssueAsync(issue))" />
+                                <K7SheetAction Icon="@Phosphor.Prohibit"
+                                               Label="@L["DismissIssue"]"
+                                               Disabled="busy"
+                                               Class="media-issue-dismiss"
+                                               OnClick="@(() => DismissIssueAsync(issue))" />
+                            }
+                            else
+                            {
+                                <K7SheetAction Icon="@Phosphor.ArrowCounterClockwise"
+                                               Label="@L["ReopenIssue"]"
+                                               Disabled="busy"
+                                               Class="media-issue-reopen"
+                                               OnClick="@(() => ReopenIssueAsync(issue))" />
+                            }
+                            @if (issue.ClientReportId is not null)
+                            {
+                                <K7SheetAction Icon="@Phosphor.DownloadSimple"
+                                               Label="@L["DownloadReport"]"
+                                               Disabled="busy"
+                                               Class="media-issue-report"
+                                               OnClick="@(() => DownloadReportAsync(issue))" />
+                            }
+                            <K7SheetAction Icon="@Phosphor.Trash"
+                                           Label="@L["DeleteIssue"]"
+                                           Danger="true"
+                                           Disabled="busy"
+                                           Class="media-issue-delete"
+                                           OnClick="@(() => DeleteIssueAsync(issue))" />
+                        </div>
+                    </div>
+                }
+                else if (selected is not null)
                 {
                     var request = selected.Request;
                     var busy = _busyId is not null;
@@ -376,8 +470,20 @@
 </div>
 
 @code {
-    // The list of the administrator's own watchlist is one click away, like the personal page
-    // of a server setting.
+    // The report sent with a problem lives on the reports page, kept for a short while.
+    private RenderFragment ReportLink => __builder =>
+    {
+        <K7Button Variant="text"
+                  Size="sm"
+                  Href="@ReportsPath"
+                  EndIcon="@Phosphor.ArrowRight"
+                  data-testid="media-issue-report-link">
+            @L["OpenReports"]
+        </K7Button>
+    };
+
+    // The administrator's own requests, problems and wishes are one click away, like the
+    // personal page of a server setting.
     private RenderFragment HeaderLinks => __builder =>
     {
         <K7Button Variant="text"

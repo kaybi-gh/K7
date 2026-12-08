@@ -27,6 +27,7 @@ builder.Services.AddSingleton<IClientDiagnosticLog>(sp => sp.GetRequiredService<
 builder.Services.AddSingleton<ILoggerProvider, ClientDiagnosticLoggerProvider>();
 builder.Services.AddSingleton<IDiagnosticExtraLogs, EmptyDiagnosticExtraLogs>();
 builder.Services.AddSingleton<IDiagnosticReportSaver, JsDiagnosticReportSaver>();
+builder.Services.AddScoped<IClientDiagnosticReportBuilder, ClientDiagnosticReportBuilder>();
 builder.Services.AddTransient<DiagnosticHttpFailureHandler>();
 builder.Services.AddTransient<PerfTraceHttpHandler>();
 builder.Services.AddTransient<SharedProfileHeaderHandler>();
@@ -71,6 +72,7 @@ builder.Services.AddSingleton<IFederationService>(sp => sp.GetRequiredService<K7
 builder.Services.AddSingleton<IApiKeyAdminService>(sp => sp.GetRequiredService<K7ServerService>());
 builder.Services.AddSingleton<IMediaShareService>(sp => sp.GetRequiredService<K7ServerService>());
 builder.Services.AddSingleton<IMediaSharingAccess, MediaSharingAccess>();
+builder.Services.AddSingleton<IMediaIssueAccess, MediaIssueAccess>();
 builder.Services.AddSingleton<IRetrospectiveService>(sp => sp.GetRequiredService<K7ServerService>());
 builder.Services.AddSingleton<IDiscoveryService>(sp => sp.GetRequiredService<K7ServerService>());
 

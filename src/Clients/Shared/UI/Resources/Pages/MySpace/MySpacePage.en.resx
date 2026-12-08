@@ -45,6 +45,6 @@
   <data name="RetrospectiveDesc" xml:space="preserve"><value>Your year of plays, to keep or to share</value></data>
   <data name="Discover" xml:space="preserve"><value>Discover</value></data>
   <data name="DiscoverDesc" xml:space="preserve"><value>Titles to your taste the server does not have yet</value></data>
-  <data name="Watchlist" xml:space="preserve"><value>Watchlist</value></data>
-  <data name="WatchlistDesc" xml:space="preserve"><value>Titles to watch and your requests</value></data>
+  <data name="Requests" xml:space="preserve"><value>My requests</value></data>
+  <data name="RequestsDesc" xml:space="preserve"><value>Your requests, wishes and reports</value></data>
 </root>

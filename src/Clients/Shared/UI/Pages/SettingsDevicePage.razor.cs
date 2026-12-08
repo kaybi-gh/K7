@@ -1,5 +1,3 @@
-using System.Reflection;
-using System.Text.Json;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.Models;
@@ -28,11 +26,8 @@ public partial class SettingsDevicePage
     [Inject] private IK7ServerService ApiClient { get; set; } = default!;
     [Inject] private IServerConnectionService ServerConnectionService { get; set; } = default!;
     [Inject] private IDiagnosticsService Diagnostics { get; set; } = default!;
-    [Inject] private IClientDiagnosticLog Log { get; set; } = default!;
-    [Inject] private IDiagnosticExtraLogs ExtraLogs { get; set; } = default!;
+    [Inject] private IClientDiagnosticReportBuilder ReportBuilder { get; set; } = default!;
     [Inject] private IDiagnosticReportSaver Saver { get; set; } = default!;
-    [Inject] private IPlayerService PlayerService { get; set; } = default!;
-    [Inject] private IAudioPlayerService AudioPlayer { get; set; } = default!;
     [Inject] private IServerInfoService ServerInfoService { get; set; } = default!;
     [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
 
@@ -50,7 +45,6 @@ public partial class SettingsDevicePage
     private bool _isAdmin;
     private bool _perfTraceEnabled = PerfTrace.IsEnabled;
     private string? _serverVersion;
-    private string _clientVersion = "unknown";
 
     private const string BasePath = "/settings/device";
 
@@ -136,9 +130,6 @@ public partial class SettingsDevicePage
         }
 
         _infoLoaded = true;
-        _clientVersion = Assembly.GetExecutingAssembly()
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-            ?? "unknown";
         _isAdmin = await FeatureAccess.GetRoleAsync() == Roles.Administrator;
 
         try
@@ -177,21 +168,8 @@ public partial class SettingsDevicePage
         _sendingReport = store;
         try
         {
-            var key = Log.RedactionKey;
-            if (string.IsNullOrEmpty(key))
-            {
-                try
-                {
-                    key = await Diagnostics.GetDiagnosticRedactionKeyAsync();
-                    Log.SetRedactionKey(key);
-                }
-                catch
-                {
-                    key = null;
-                }
-            }
-
-            var payload = await BuildReportPayloadAsync(key);
+            var key = await ReportBuilder.GetRedactionKeyAsync();
+            var payload = await ReportBuilder.BuildAsync(_includePlayback, key, _serverVersion);
             payload.Store = store;
             var bytes = await Diagnostics.SubmitDiagnosticReportAsync(payload);
             var saveLocally = !store || _downloadCopy;
@@ -213,105 +191,6 @@ public partial class SettingsDevicePage
             _downloading = false;
             _sendingReport = false;
         }
-    }
-
-    private async Task<ClientDiagnosticReportPayload> BuildReportPayloadAsync(string? key)
-    {
-        var codecs = await DeviceService.GetDeviceCodecSummaryAsync();
-        var os = await DeviceService.GetOperatingSystemAsync();
-        var screen = "0x0";
-        try
-        {
-            screen = await JSRuntime.InvokeAsync<string>("K7.diagnosticScreen") ?? screen;
-        }
-        catch
-        {
-            // Screen size is optional.
-        }
-
-        Guid? deviceId = Guid.TryParse(DeviceService.GetDeviceId(), out var parsed) ? parsed : null;
-        var config = JsonSerializer.Serialize(new
-        {
-            serverVersion = DisplayVersion(_serverVersion),
-            clientType = DeviceService.GetClientType().ToString(),
-            operatingSystem = os.ToString(),
-            codecs,
-            playback = new
-            {
-                volume = DeviceStorageService.Get(PreferenceKeys.PLAYER_VOLUME),
-                playbackRate = DeviceStorageService.Get(PreferenceKeys.PLAYER_PLAYBACK_RATE),
-                muted = DeviceStorageService.Get(PreferenceKeys.PLAYER_IS_MUTED),
-                adaptiveCrossfade = DeviceStorageService.Get(PreferenceKeys.PLAYER_ADAPTIVE_CROSSFADE),
-                crossfadeSeconds = DeviceStorageService.Get(PreferenceKeys.PLAYER_CROSSFADE_DURATION),
-                loudness = DeviceStorageService.Get(PreferenceKeys.LOUDNESS_ENABLED),
-                loudnessTargetLufs = DeviceStorageService.Get(PreferenceKeys.LOUDNESS_TARGET_LUFS),
-                equalizer = DeviceStorageService.Get(PreferenceKeys.EQ_ENABLED),
-                streamingQualityWifi = DeviceStorageService.Get(PreferenceKeys.STREAMING_QUALITY_WIFI),
-                streamingQualityMobile = DeviceStorageService.Get(PreferenceKeys.STREAMING_QUALITY_MOBILE),
-                audioPassthrough = DeviceStorageService.Get(PreferenceKeys.VIDEO_AUDIO_PASSTHROUGH),
-                exoBuffer = DeviceStorageService.Get(PreferenceKeys.VIDEO_EXO_BUFFER),
-                hdmiAutoFrameRate = DeviceStorageService.Get(PreferenceKeys.VIDEO_HDMI_AFR),
-                dolbyVisionDecode = DeviceStorageService.Get(PreferenceKeys.VIDEO_DV_DECODE),
-                externalPlayer = DeviceStorageService.Get(PreferenceKeys.VIDEO_MPC_ENABLED),
-                skipBackSeconds = DeviceStorageService.Get(PreferenceKeys.SKIP_BACK_SECONDS),
-                skipForwardSeconds = DeviceStorageService.Get(PreferenceKeys.SKIP_FORWARD_SECONDS),
-                videoSkipBackSeconds = DeviceStorageService.Get(PreferenceKeys.VIDEO_SKIP_BACK_SECONDS),
-                videoSkipForwardSeconds = DeviceStorageService.Get(PreferenceKeys.VIDEO_SKIP_FORWARD_SECONDS),
-                autoplay = DeviceStorageService.Get(PreferenceKeys.AUTOPLAY_ENABLED),
-                keepScreenOn = DeviceStorageService.Get(PreferenceKeys.KEEP_SCREEN_ON)
-            }
-        });
-
-        string? playback = null;
-        if (_includePlayback)
-        {
-            var source = PlayerService.Source;
-            playback = JsonSerializer.Serialize(new
-            {
-                audio = AudioPlayer.CurrentTrack is not null,
-                sessionId = PlaybackDiagnostic.Hash(key, source?.StreamSessionId),
-                mediaId = PlaybackDiagnostic.Hash(key, source?.MediaId),
-                indexedFileId = PlaybackDiagnostic.Hash(key, source?.IndexedFileId),
-                mimeType = source?.MimeType,
-                mode = source?.StreamDecision?.Mode.ToString(),
-                reason = source?.StreamDecision?.Reason.ToString(),
-                sourceVideoCodec = source?.StreamDecision?.SourceVideoCodec,
-                streamVideoCodec = source?.StreamDecision?.StreamVideoCodec,
-                sourceAudioCodec = source?.StreamDecision?.SourceAudioCodec,
-                streamAudioCodec = source?.StreamDecision?.StreamAudioCodec,
-                sourceResolution = source?.StreamDecision?.SourceResolution,
-                streamResolution = source?.StreamDecision?.StreamResolution,
-                bitrate = source?.StreamDecision?.Bitrate,
-                positionSeconds = PlayerService.CurrentTime,
-                durationSeconds = PlayerService.Duration,
-                state = PlayerService.PlaybackState.ToString()
-            });
-        }
-
-        return new ClientDiagnosticReportPayload
-        {
-            ClientVersion = DisplayVersion(_clientVersion),
-            Platform = DeviceService.GetClientType().ToString(),
-            OperatingSystem = os.ToString(),
-            Locale = System.Globalization.CultureInfo.CurrentUICulture.Name,
-            Screen = screen,
-            ConfigJson = DiagnosticRedactor.Redact(config, key),
-            ClientLog = DiagnosticRedactor.Redact(await Log.ReadAsync(), key),
-            AuthLog = DiagnosticRedactor.Redact(ExtraLogs.ReadAuthLog(), key),
-            JsExceptionsLog = DiagnosticRedactor.Redact(ExtraLogs.ReadJsExceptionsLog(), key),
-            PlaybackJson = playback is null ? null : DiagnosticRedactor.Redact(playback, key),
-            IncludesPlayback = _includePlayback,
-            DeviceId = deviceId
-        };
-    }
-
-    private static string DisplayVersion(string? version)
-    {
-        if (string.IsNullOrEmpty(version))
-            return "unknown";
-
-        var plus = version.IndexOf('+');
-        return plus > 0 ? version[..plus] : version;
     }
 
     private string? ResolveBackendUrlDisplay()

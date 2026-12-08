@@ -19,6 +19,7 @@ public partial class SerieSeason : IAsyncDisposable
 {
     [Inject] private K7HubClient K7HubClient { get; set; } = default!;
     [Inject] private ThemeService ThemeService { get; set; } = default!;
+    [Inject] private IMediaIssueAccess IssueAccess { get; set; } = default!;
 
     /// <summary>
     /// The immersive page (the episode in focus on the whole screen, the episodes in a
@@ -73,6 +74,7 @@ public partial class SerieSeason : IAsyncDisposable
     private ElementReference _seasonTvRoot;
     private bool _seasonTvScrollInitialized;
     private bool _isFederated;
+    private bool _canReportIssues;
     private int? _pendingCarouselScrollIndex;
     private Guid? _tvInitialFocusEpisodeId;
     private string? _episodeCarouselKey;
@@ -155,6 +157,7 @@ public partial class SerieSeason : IAsyncDisposable
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;
+        _canReportIssues = await IssueAccess.CanReportAsync();
         _focusEpisodeFragment = null;
         _restoreEpisodeNumberAfterPlayerHide = null;
         _focusedEpisodeDisplayableCast = [];

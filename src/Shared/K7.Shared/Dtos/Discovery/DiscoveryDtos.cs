@@ -10,6 +10,12 @@ public sealed record DiscoverySettingsDto
     public bool DiscoverEnabled { get; init; } = true;
     public bool RequestsEnabled { get; init; }
 
+    /// <summary>
+    /// Users may report a problem on a media of the catalog. Independent from the requests:
+    /// off by default.
+    /// </summary>
+    public bool IssuesEnabled { get; init; }
+
     /// <summary>Movies are suggested on the Discover page. Only read when <see cref="DiscoverEnabled"/> is on.</summary>
     public bool MovieDiscoverEnabled { get; init; } = true;
 
@@ -225,6 +231,9 @@ public sealed record DiscoveryAvailabilityDto
 
     /// <summary>The account may ask for a title of one kind at least.</summary>
     public bool RequestsEnabled { get; init; }
+
+    /// <summary>The account may report a problem on a media of the catalog.</summary>
+    public bool IssuesEnabled { get; init; }
 
     public bool MovieDiscoverEnabled { get; init; }
     public bool SerieDiscoverEnabled { get; init; }
@@ -758,6 +767,12 @@ public sealed record AdminMediaRequestsDto
 
     /// <summary>Titles kept in watchlists that the server does not have, most wanted first.</summary>
     public IReadOnlyList<WatchlistDemandDto> Demand { get; init; } = [];
+
+    /// <summary>Problem reports are on on the server. When off, the problems already sent are still listed.</summary>
+    public bool IssuesEnabled { get; init; }
+
+    /// <summary>The problems users reported, latest first: listed with the requests, apart from them.</summary>
+    public IReadOnlyList<MediaIssueDto> Issues { get; init; } = [];
 }
 
 public sealed record WatchlistDemandDto

@@ -5,6 +5,7 @@
 @using K7.Clients.Shared.UI.Components.Dialogs
 @inject IMediaService k7ServerService
 @inject IK7ServerService apiClient
+@inject IMediaIssueAccess IssueAccess
 @inject IStringLocalizer<MusicAlbumDetail> L
 @inject IStringLocalizer<SharedResource> S
 @inject IStringLocalizer<MediaReviewDialog> ReviewDialogL
@@ -90,7 +91,7 @@ else if (_album is not null)
                                    OnClick="OpenReviewDialogAsync"
                                    AriaLabel="@ReviewDialogL["Title"]" />
                 }
-                @if (_artists.Count > 0 || _isAdmin)
+                @if (_artists.Count > 0 || _isAdmin || _canReportIssues)
                 {
                     <K7Menu Title="@L["MoreActions"]" Class="album-mini-more">
                         <ActivatorContent>
@@ -113,6 +114,7 @@ else if (_album is not null)
                             @if (_album is not null)
                             {
                                 <ShareMenuSection MediaId="_album.Id" MediaType="K7.Server.Domain.Enums.MediaType.MusicAlbum" MediaTitle="@_album.Title" />
+                                <ReportIssueMenuSection MediaId="_album.Id" MediaType="K7.Server.Domain.Enums.MediaType.MusicAlbum" MediaTitle="@_album.Title" />
                             }
                         </ChildContent>
                     </K7Menu>

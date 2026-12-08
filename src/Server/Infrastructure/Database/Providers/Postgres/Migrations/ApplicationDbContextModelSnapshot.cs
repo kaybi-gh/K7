@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208171308_TightenMediaRequests";
+    public override string LastMigrationId => "20261208225402_AddMediaIssues";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -399,6 +399,101 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("Devices");
+            });
+
+        modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.MediaIssue", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Category")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<Guid?>("ClientReportId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Comment")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<DateTimeOffset>("Created")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatedBy")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("LastModified")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifiedBy")
+                    .HasColumnType("text");
+
+                b.Property<Guid?>("MediaId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("MediaType")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Problem")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTimeOffset>("ReportedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("ResolutionNote")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<DateTimeOffset?>("ResolvedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("ResolvedByUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Subtitle")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<int?>("TrackIndex")
+                    .HasColumnType("integer");
+
+                b.Property<string>("TrackLabel")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ClientReportId");
+
+                b.HasIndex("MediaId")
+                    .HasDatabaseName("IX_MediaIssues_MediaId");
+
+                b.HasIndex("ResolvedByUserId");
+
+                b.HasIndex("Status", "ReportedAt")
+                    .HasDatabaseName("IX_MediaIssues_Status_ReportedAt");
+
+                b.HasIndex(new[] { "UserId", "MediaId", "Problem" }, "IX_MediaIssues_OpenProblem")
+                    .IsUnique()
+                    .HasFilter("\"Status\" = 1");
+
+                b.ToTable("MediaIssues");
             });
 
         modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.MediaRequest", b =>
@@ -4633,6 +4728,32 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("WebDeviceDetails");
+            });
+
+        modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.MediaIssue", b =>
+            {
+                b.HasOne("K7.Server.Domain.Entities.ClientDiagnosticArchive", null)
+                    .WithMany()
+                    .HasForeignKey("ClientReportId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("K7.Server.Domain.Entities.Medias.BaseMedia", null)
+                    .WithMany()
+                    .HasForeignKey("MediaId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("K7.Server.Domain.Entities.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("ResolvedByUserId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("K7.Server.Domain.Entities.Users.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.MediaRequest", b =>

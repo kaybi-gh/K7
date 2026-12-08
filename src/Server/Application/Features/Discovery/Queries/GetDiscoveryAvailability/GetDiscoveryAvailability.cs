@@ -18,6 +18,7 @@ public class GetDiscoveryAvailabilityQueryHandler(IDiscoveryAccessService access
             WatchlistEnabled = access.Watchlist,
             DiscoverEnabled = access.Discover,
             RequestsEnabled = access.Requests,
+            IssuesEnabled = access.Issues,
             MovieDiscoverEnabled = access.CanDiscover(MediaType.Movie),
             SerieDiscoverEnabled = access.CanDiscover(MediaType.Serie),
             MusicDiscoverEnabled = access.CanDiscover(MediaType.MusicAlbum)

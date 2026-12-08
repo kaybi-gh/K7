@@ -161,4 +161,6 @@
   <data name="EventMediaRequestFailedEvent" xml:space="preserve"><value>Demande en échec</value></data>
   <data name="EventMediaRequestAvailableEvent" xml:space="preserve"><value>Titre demandé disponible</value></data>
   <data name="EventWatchlistTitleAvailableEvent" xml:space="preserve"><value>Titre de Mes envies disponible</value></data>
+  <data name="EventMediaIssueOpenedEvent" xml:space="preserve"><value>Problème signalé</value></data>
+  <data name="EventMediaIssueClosedEvent" xml:space="preserve"><value>Problème traité</value></data>
 </root>

@@ -672,26 +672,29 @@ public class MusicDiscoveryPagesTests
     }
 
     [Test]
-    public void Watchlist_ShouldSayHowFarAnArtistRequestIs_AndKeepItsOwnState()
+    public void MyRequests_ShouldSayHowFarAnArtistRequestIs_AndKeepItsOwnState()
     {
+        var artist = ArtistRequest(MediaRequestStatus.Approved, 3, 1) with { CatalogMediaId = Guid.NewGuid() };
         _service.GetMyMediaRequestsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<MediaRequestDto>)
         [
-            ArtistRequest(MediaRequestStatus.Approved, 3, 1) with { CatalogMediaId = Guid.NewGuid() },
+            artist,
             DiscoveryTestSetup.Request(AlbumId, "Discovery", MediaRequestStatus.Pending) with
             {
                 MediaType = MediaType.MusicAlbum,
-                Subtitle = "Daft Punk"
+                Subtitle = "Daft Punk",
+                Created = DateTimeOffset.UtcNow.AddDays(-1)
             }
         ]);
         using var ctx = CreateContext();
-        var cut = ctx.Render<MySpaceWatchlistPage>();
-        cut.WaitForAssertion(() => cut.FindAll(".k7-button-group button").Should().NotBeEmpty());
 
-        cut.FindAll(".k7-button-group button").First(b => b.TextContent.Trim() == "Requests").Click();
+        var cut = ctx.Render<MySpaceRequestsPage>(p => p.Add(page => page.ItemKey, $"request-{artist.Id:N}"));
 
-        cut.WaitForAssertion(() => Cards(cut).Should().Equal("Daft Punk", "Discovery"));
-        cut.FindAll(".stub-card-info").Select(info => info.TextContent).Should().Equal("AlbumsProgress(1,3)", "Daft Punk");
-        cut.Markup.Should().Contain("StatusApproved", "the server having the artist does not mean its albums arrived");
-        cut.Find("a.stub-card").GetAttribute("href").Should().Be($"/discover/artists/{ArtistId}");
+        cut.WaitForAssertion(() => cut.Find("[data-testid='my-request-sheet']").TextContent.Should().Contain("AlbumsProgress(1,3)"));
+        cut.Find("[data-testid='my-request-sheet']").TextContent
+            .Should().Contain("StatusApproved", "the server having the artist does not mean its albums arrived");
+
+        cut.Find(".my-request-open").Click();
+
+        ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith($"/discover/artists/{ArtistId}");
     }
 }

@@ -1,0 +1,7 @@
+.request-list-row__poster {
+    display: block;
+    width: 2rem;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+}

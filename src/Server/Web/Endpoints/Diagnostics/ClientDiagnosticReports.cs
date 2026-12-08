@@ -47,6 +47,23 @@ public class ClientDiagnosticReports : IEndpoint
         .WithName(type.Name)
         .WithTags(groupName);
 
+        // The same report, kept by the server: the caller only needs its id, to link it to
+        // something else (a problem reported on a media).
+        endpointRouteBuilder.MapPost("/api/diagnostics/client-reports/receipt", async (
+            [FromBody] ClientDiagnosticReportPayload payload,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            payload.Store = true;
+            var file = await sender.Send(new SubmitClientDiagnosticReportCommand(payload), cancellationToken);
+            return Results.Ok(new ClientDiagnosticReportReceiptDto { Id = file.ReportId ?? Guid.Empty });
+        })
+        .RequireAuthorization(Policies.GuestOrAbove)
+        .RequireRateLimiting(RateLimitingExtensions.DiagnosticReportPolicy)
+        .AddEndpointFilter(LimitBody)
+        .WithName("StoreClientDiagnosticReport")
+        .WithTags(groupName);
+
         endpointRouteBuilder.MapGet("/api/diagnostics/client-reports", async (
             [FromServices] ISender sender,
             CancellationToken cancellationToken) =>

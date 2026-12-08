@@ -592,6 +592,53 @@ public static class NotificationParams
     public static readonly NotificationParameterInfo RequestId =
         Text("RequestId", NotificationParameterGroup.Request, "a1b2c3d4-e5f6-7890-abcd-ef1234567890");
 
+    // A problem is reported on a media of the catalog: any kind, an episode or a track included.
+    public static readonly IReadOnlyList<RuleFieldOptionDto> IssueCategoryOptions =
+        new[] { "video", "audio", "subtitles", "metadata", "other" }
+            .Select(v => new RuleFieldOptionDto { Value = v, Label = v })
+            .ToList();
+
+    public static readonly IReadOnlyList<RuleFieldOptionDto> IssueStatusOptions =
+        Enum.GetValues<MediaIssueStatus>()
+            .Select(v => new RuleFieldOptionDto { Value = v.ToString(), Label = v.ToString() })
+            .ToList();
+
+    public static readonly NotificationParameterInfo IssueId =
+        Text("IssueId", NotificationParameterGroup.Request, "b2c3d4e5-f6a7-8901-bcde-f12345678901");
+
+    public static readonly NotificationParameterInfo IssueMediaId =
+        Text("MediaId", NotificationParameterGroup.Request, "c3d4e5f6-a7b8-9012-cdef-123456789012");
+
+    public static readonly NotificationParameterInfo IssueMediaTitle =
+        Search("MediaTitle", NotificationParameterGroup.Request, "Interstellar");
+
+    public static readonly NotificationParameterInfo IssueMediaSubtitle =
+        Search("MediaSubtitle", NotificationParameterGroup.Request, "Breaking Bad - S01E02");
+
+    public static readonly NotificationParameterInfo IssueMediaType =
+        Select("MediaType", NotificationParameterGroup.Request, "Movie", MediaTypeOptions);
+
+    public static readonly NotificationParameterInfo IssueCategory =
+        Select("Category", NotificationParameterGroup.Request, "audio", IssueCategoryOptions);
+
+    public static readonly NotificationParameterInfo IssueProblem =
+        Text("Problem", NotificationParameterGroup.Request, "audio.out-of-sync");
+
+    public static readonly NotificationParameterInfo IssueTrackLabel =
+        Text("TrackLabel", NotificationParameterGroup.Request, "English - AC3 5.1");
+
+    public static readonly NotificationParameterInfo IssueComment =
+        Text("Comment", NotificationParameterGroup.Request, "The voices are two seconds late.");
+
+    public static readonly NotificationParameterInfo IssueUserName =
+        Search("UserName", NotificationParameterGroup.Request, "alice");
+
+    public static readonly NotificationParameterInfo IssueStatus =
+        Select("Status", NotificationParameterGroup.Request, "Resolved", IssueStatusOptions);
+
+    public static readonly NotificationParameterInfo IssueResolutionNote =
+        Text("ResolutionNote", NotificationParameterGroup.Request, "The file was replaced.");
+
     public static readonly IReadOnlyList<NotificationParameterInfo> Globals =
     [
         EventType, ServerName, ServerUrl, ServerVersion,

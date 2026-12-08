@@ -12,6 +12,9 @@ public interface IDiagnosticsService
     Task<int> QueueDiagnosticFixesAsync(DiagnosticIssue issue, Guid? libraryId = null, CancellationToken cancellationToken = default);
     Task<string?> GetDiagnosticRedactionKeyAsync(CancellationToken cancellationToken = default);
     Task<byte[]> SubmitDiagnosticReportAsync(ClientDiagnosticReportPayload payload, CancellationToken cancellationToken = default);
+
+    /// <summary>Sends a report the server keeps, and answers its id instead of the archive.</summary>
+    Task<Guid> StoreDiagnosticReportAsync(ClientDiagnosticReportPayload payload, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<ClientDiagnosticReportListItemDto>> ListDiagnosticReportsAsync(CancellationToken cancellationToken = default);
     Task<byte[]> DownloadDiagnosticReportAsync(Guid id, CancellationToken cancellationToken = default);
     Task DeleteDiagnosticReportAsync(Guid id, CancellationToken cancellationToken = default);

@@ -55,6 +55,7 @@ public partial class MusicAlbumDetail : IDisposable
     private bool _loading = true;
     private bool _canRate;
     private bool _isAdmin;
+    private bool _canReportIssues;
     private int? _albumUserRating;
     private Guid? _libraryGroupId;
     private MediaReviewsSection? _reviewsSection;
@@ -89,6 +90,7 @@ public partial class MusicAlbumDetail : IDisposable
             _canRate = await FeatureAccess.HasCapabilityAsync(Capability.CanRate);
             var role = await FeatureAccess.GetRoleAsync();
             _isAdmin = role == K7.Server.Domain.Constants.Roles.Administrator;
+            _canReportIssues = await IssueAccess.CanReportAsync();
         }
 
         var media = await k7ServerService.GetMediaAsync(

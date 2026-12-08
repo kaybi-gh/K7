@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="FieldProblem" xml:space="preserve"><value>Problème</value></data>
+  <data name="FieldPlace" xml:space="preserve"><value>Emplacement</value></data>
+  <data name="FieldTrack" xml:space="preserve"><value>Piste</value></data>
+  <data name="FieldComment" xml:space="preserve"><value>Commentaire</value></data>
+  <data name="FieldReportedBy" xml:space="preserve"><value>Signalé par</value></data>
+  <data name="FieldReportedOn" xml:space="preserve"><value>Signalé le</value></data>
+  <data name="FieldResolved" xml:space="preserve"><value>Résolu</value></data>
+  <data name="FieldDismissed" xml:space="preserve"><value>Écarté</value></data>
+  <data name="FieldNote" xml:space="preserve"><value>Réponse de l'administrateur</value></data>
+  <data name="FieldReport" xml:space="preserve"><value>Rapport de lecture</value></data>
+  <data name="ClosedBy" xml:space="preserve"><value>{0} par {1}</value></data>
+  <data name="UnknownUser" xml:space="preserve"><value>Compte supprimé</value></data>
+</root>

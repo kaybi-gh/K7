@@ -1,0 +1,22 @@
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<CloseMediaIssueDialog> L
+@inject IStringLocalizer<SharedResource> S
+
+<div class="k7-dialog-content">
+    <div class="d-flex flex-col gap-3">
+        <p>@string.Format(Resolve ? L["MessageResolve"] : L["MessageDismiss"], Title)</p>
+        <K7TextField TValue="string"
+                     @bind-Value="_note"
+                     Label="@L["Note"]"
+                     HelperText="@L["NoteHint"]"
+                     Lines="3"
+                     MaxLength="MediaIssueCatalog.MaxNoteLength"
+                     Immediate="true" />
+    </div>
+</div>
+<div class="k7-dialog-actions">
+    <K7Button Variant="text" OnClick="Cancel">@S["Cancel"]</K7Button>
+    <K7Button Color="@(Resolve ? "primary" : "error")" Variant="filled" OnClick="Submit" data-testid="close-media-issue-submit">
+        @(Resolve ? L["Resolve"] : L["Dismiss"])
+    </K7Button>
+</div>

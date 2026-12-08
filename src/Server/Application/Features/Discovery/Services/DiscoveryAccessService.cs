@@ -22,6 +22,12 @@ public sealed record DiscoveryAccess(
 {
     public static DiscoveryAccess None { get; } = new(false, false, false, false, false, null, new DiscoverySettingsDto());
 
+    /// <summary>
+    /// The account may report a problem on a media of the catalog. Problems are about what the
+    /// account can already open, so a restriction profile does not keep it out.
+    /// </summary>
+    public bool Issues { get; init; }
+
     /// <summary>Titles of this kind are suggested to the account.</summary>
     public bool CanDiscover(MediaType mediaType) => Discover && Settings.Discovers(mediaType);
 
@@ -81,6 +87,8 @@ public sealed class DiscoveryAccessService(
             && (settings.MovieRequestsEnabled || settings.SerieRequestsEnabled || settings.MusicRequestsEnabled)
             && !underProfile
             && await UserCapabilityEvaluator.HasForRoleAsync(context, userId, role, Capability.CanRequestMedia, cancellationToken);
+        var issues = settings.IssuesEnabled
+            && await UserCapabilityEvaluator.HasForRoleAsync(context, userId, role, Capability.CanReportIssues, cancellationToken);
 
         return new DiscoveryAccess(
             watchlist,
@@ -89,6 +97,9 @@ public sealed class DiscoveryAccessService(
             CanBrowse: !underProfile && (watchlist || discover || requests),
             IsAdministrator: role == Roles.Administrator,
             gates.AgeGate,
-            settings);
+            settings)
+        {
+            Issues = issues
+        };
     }
 }

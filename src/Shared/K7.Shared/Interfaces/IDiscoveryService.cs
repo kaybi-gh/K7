@@ -89,6 +89,26 @@ public interface IDiscoveryService
     /// <summary>Sets the quotas and the rights of one account apart from the server.</summary>
     Task UpdateUserMediaRequestPolicyAsync(Guid userId, UserMediaRequestPolicyDto policy, CancellationToken cancellationToken = default);
 
+    /// <summary>The problems the signed-in account reported, latest first.</summary>
+    Task<IReadOnlyList<MediaIssueDto>> GetMyMediaIssuesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Reports a problem on a media of the catalog. On a refusal the result carries the code the server gave.</summary>
+    Task<MediaIssueResult> CreateMediaIssueAsync(CreateMediaIssueRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Takes back a problem the account reported, while it is open.</summary>
+    Task CancelMediaIssueAsync(Guid issueId, CancellationToken cancellationToken = default);
+
+    /// <summary>Every problem reported on the server, latest first (administrators).</summary>
+    Task<IReadOnlyList<MediaIssueDto>> GetAdminMediaIssuesAsync(CancellationToken cancellationToken = default);
+
+    Task ResolveMediaIssueAsync(Guid issueId, string? note, CancellationToken cancellationToken = default);
+
+    Task DismissMediaIssueAsync(Guid issueId, string? note, CancellationToken cancellationToken = default);
+
+    Task ReopenMediaIssueAsync(Guid issueId, CancellationToken cancellationToken = default);
+
+    Task DeleteMediaIssueAsync(Guid issueId, CancellationToken cancellationToken = default);
+
     Task<DiscoverySettingsDto> GetDiscoverySettingsAsync(CancellationToken cancellationToken = default);
 
     Task UpdateDiscoverySettingsAsync(DiscoverySettingsDto settings, CancellationToken cancellationToken = default);

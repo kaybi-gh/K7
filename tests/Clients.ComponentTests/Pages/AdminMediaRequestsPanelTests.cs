@@ -1,8 +1,10 @@
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
+using K7.Clients.Shared.Services.Diagnostics;
 using K7.Clients.Shared.UI;
 using K7.Clients.Shared.UI.Components.Discovery;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
 using K7.Clients.Shared.UI.Pages.Admin.Panels;
 using K7.Server.Domain.Enums;
@@ -26,6 +28,8 @@ public class AdminMediaRequestsPanelTests
     private const string FiltersToggle = "[data-testid='media-requests-filters-toggle']";
 
     private IDiscoveryService _discovery = null!;
+    private IDiagnosticsService _diagnostics = null!;
+    private IDiagnosticReportSaver _saver = null!;
     private IK7DialogService _dialogs = null!;
     private IK7Snackbar _snackbar = null!;
 
@@ -36,6 +40,11 @@ public class AdminMediaRequestsPanelTests
         _discovery = Substitute.For<IDiscoveryService>();
         _discovery.GetAdminMediaRequestsAsync(Arg.Any<CancellationToken>()).Returns(data);
         ctx.Services.AddSingleton(_discovery);
+
+        _diagnostics = Substitute.For<IDiagnosticsService>();
+        ctx.Services.AddSingleton(_diagnostics);
+        _saver = Substitute.For<IDiagnosticReportSaver>();
+        ctx.Services.AddSingleton(_saver);
 
         _dialogs = Substitute.For<IK7DialogService>();
         ctx.Services.AddSingleton(_dialogs);
@@ -48,6 +57,9 @@ public class AdminMediaRequestsPanelTests
         AddLocalizer<AdminMediaRequestsPanel>(ctx);
         AddLocalizer<MediaRequestStatusChip>(ctx);
         AddLocalizer<MediaRequestProgress>(ctx);
+        AddLocalizer<MediaIssueLabels>(ctx);
+        AddLocalizer<MediaIssueDetails>(ctx);
+        AddLocalizer<RequestKindChip>(ctx);
         AddLocalizer<SharedResource>(ctx);
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         return ctx;
@@ -235,12 +247,12 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto());
         var empty = ctx.Render<AdminMediaRequestsPanel>();
-        empty.Find(".settings-mirror-link").GetAttribute("href").Should().Be("/my-space/watchlist");
+        empty.Find(".settings-mirror-link").GetAttribute("href").Should().Be("/my-space/requests");
         empty.Find(".settings-mirror-link").TextContent.Should().Contain("WatchlistShortcut");
 
         using var filled = CreateContext(new AdminMediaRequestsDto { Requests = [Request(MediaRequestStatus.Pending)] });
         filled.Render<AdminMediaRequestsPanel>()
-            .Find(".settings-mirror-link").GetAttribute("href").Should().Be("/my-space/watchlist");
+            .Find(".settings-mirror-link").GetAttribute("href").Should().Be("/my-space/requests");
     }
 
     [Test]
@@ -752,5 +764,240 @@ public class AdminMediaRequestsPanelTests
 
         cut.Find(Row).TextContent.Should().Contain("Arrival");
         cut.Find(Row).TextContent.Should().Contain("Bob");
+    }
+
+    private static MediaIssueDto Issue(
+        string title = "Arrival",
+        MediaIssueStatus status = MediaIssueStatus.Open,
+        string? reportedBy = "Bob",
+        Guid? userId = null,
+        Guid? reportId = null,
+        MediaType mediaType = MediaType.Movie) => new()
+        {
+            Id = Guid.NewGuid(),
+            MediaId = Guid.NewGuid(),
+            MediaType = mediaType,
+            Title = title,
+            Category = MediaIssueCatalog.Categories.Audio,
+            Problem = MediaIssueCatalog.Problems.AudioOutOfSync,
+            TrackLabel = "English - AC3 5.1",
+            Comment = "Two seconds late",
+            ClientReportId = reportId,
+            Status = status,
+            ReportedByUserId = userId ?? Guid.NewGuid(),
+            ReportedByName = reportedBy,
+            Created = new DateTimeOffset(2026, 11, 3, 10, 0, 0, TimeSpan.Zero)
+        };
+
+    private static string IssueKey(MediaIssueDto issue) => $"issue-{issue.Id:N}";
+
+    [Test]
+    public void Render_ShouldMixRequestsWishesAndProblemsInOneList()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            RequestsEnabled = true,
+            IssuesEnabled = true,
+            Requests = [Request(MediaRequestStatus.Pending)],
+            Demand = [Demand("Severance", "1396", userCount: 3)],
+            Issues = [Issue()]
+        });
+
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        RowTitles(cut).Should().Equal("Arrival", "Dune (2021)", "Severance (2022)");
+        cut.FindAll(Row).Select(row => row.GetAttribute("data-kind")).Should().Equal("problem", "request", "wish");
+        var problem = cut.FindAll(Row)[0];
+        problem.TextContent.Should().Contain("StatusOpen").And.Contain("ProblemAudioOutOfSync").And.Contain("Bob");
+    }
+
+    [Test]
+    public void KindFilter_ShouldKeepOnlyTheProblems()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests = [Request(MediaRequestStatus.Pending)],
+            Demand = [Demand("Severance", "1396", userCount: 3)],
+            Issues = [Issue()]
+        });
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        Pick(cut, "media-requests-filter-kind", "KindProblem");
+
+        RowTitles(cut).Should().Equal("Arrival");
+        cut.FindAll("[data-testid='media-requests-filter-status'] .k7-select-option").Select(o => o.TextContent.Trim())
+            .Should().Equal("AllStatuses {0}", "StatusOpen {0}", "StatusResolved {0}", "StatusDismissed {0}");
+    }
+
+    [Test]
+    public void StatusFilter_ShouldKeepTheProblemsOfOneState()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests = [Request(MediaRequestStatus.Pending)],
+            Issues = [Issue("Arrival"), Issue("Tenet", MediaIssueStatus.Resolved)]
+        });
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        Pick(cut, "media-requests-filter-status", "StatusResolved");
+
+        RowTitles(cut).Should().Equal("Tenet");
+    }
+
+    [Test]
+    public void RequesterFilter_ShouldKeepTheRequestsAndTheProblemsOfOneAccount()
+    {
+        var bob = Guid.NewGuid();
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests =
+            [
+                Request(MediaRequestStatus.Pending, title: "Dune", requestedBy: "Alice"),
+                Request(MediaRequestStatus.Pending, title: "Tenet", requestedBy: "Bob", externalId: "577922", userId: bob)
+            ],
+            Issues = [Issue("Arrival", userId: bob)]
+        });
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo(AdminMediaRequestsPanel.RequesterHref(bob));
+
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        RowTitles(cut).Should().BeEquivalentTo("Arrival", "Tenet (2021)");
+    }
+
+    [Test]
+    public void Render_ShouldNotSayEverythingIsOff_WhenOnlyProblemReportsAreOn()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = false, IssuesEnabled = true });
+
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        cut.FindAll("[data-testid='media-requests-disabled']").Should().BeEmpty();
+        cut.Find("[data-testid='media-requests-empty']").Should().NotBeNull();
+    }
+
+    [Test]
+    public void ProblemSheet_ShouldShowWhatWasReported_WhoReportedIt_AndTheReport()
+    {
+        var issue = Issue(reportId: Guid.NewGuid());
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+
+        var cut = RenderOpen(ctx, IssueKey(issue));
+
+        var sheet = cut.Find("[data-testid='media-issue-sheet']");
+        sheet.TextContent.Should().Contain("CategoryAudio").And.Contain("ProblemAudioOutOfSync")
+            .And.Contain("English - AC3 5.1").And.Contain("Two seconds late");
+        cut.Find("[data-testid='media-issue-reporter']").TextContent.Should().Contain("Bob");
+        cut.Find("[data-testid='media-issue-report-link']").GetAttribute("href").Should().Be("/admin/reports");
+        cut.FindAll(".media-issue-resolve").Should().HaveCount(1);
+        cut.FindAll(".media-issue-dismiss").Should().HaveCount(1);
+        cut.FindAll(".media-issue-reopen").Should().BeEmpty("an open problem has nothing to reopen");
+    }
+
+    [Test]
+    public void ProblemSheet_ShouldOpenTheMediaOfTheCatalog()
+    {
+        var issue = Issue();
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+        var cut = RenderOpen(ctx, IssueKey(issue));
+
+        cut.Find(".media-issue-open").Click();
+
+        ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith($"/movies/{issue.MediaId}");
+    }
+
+    [Test]
+    public void Resolve_ShouldSendTheNote()
+    {
+        var issue = Issue();
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+        DialogReturns<CloseMediaIssueDialog>(K7DialogResult.Ok("File replaced"));
+        var cut = RenderOpen(ctx, IssueKey(issue));
+
+        cut.Find(".media-issue-resolve").Click();
+
+        _discovery.Received(1).ResolveMediaIssueAsync(issue.Id, "File replaced", Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Dismiss_ShouldSendNoNote_WhenItIsLeftEmpty()
+    {
+        var issue = Issue();
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+        DialogReturns<CloseMediaIssueDialog>(K7DialogResult.Ok(""));
+        var cut = RenderOpen(ctx, IssueKey(issue));
+
+        cut.Find(".media-issue-dismiss").Click();
+
+        _discovery.Received(1).DismissMediaIssueAsync(issue.Id, null, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Dismiss_ShouldDoNothing_WhenTheDialogIsCanceled()
+    {
+        var issue = Issue();
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+        DialogReturns<CloseMediaIssueDialog>(K7DialogResult.Cancel());
+        var cut = RenderOpen(ctx, IssueKey(issue));
+
+        cut.Find(".media-issue-dismiss").Click();
+
+        _discovery.DidNotReceive().DismissMediaIssueAsync(Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Reopen_ShouldBeOffered_OnceTheProblemIsClosed()
+    {
+        var issue = Issue(status: MediaIssueStatus.Dismissed) with { ResolutionNote = "Not a problem" };
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+        var cut = RenderOpen(ctx, IssueKey(issue));
+        cut.FindAll(".media-issue-resolve").Should().BeEmpty();
+        cut.Find("[data-testid='media-issue-note']").TextContent.Should().Be("Not a problem");
+
+        cut.Find(".media-issue-reopen").Click();
+
+        _discovery.Received(1).ReopenMediaIssueAsync(issue.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void DeleteProblem_ShouldCallTheServiceAndGoBackToTheList_WhenTheConfirmationIsAccepted()
+    {
+        var issue = Issue();
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+        DialogReturns<K7.Clients.Shared.UI.Components.Dialogs.K7MessageBoxDialog>(K7DialogResult.Ok<bool?>(true));
+        var cut = RenderOpen(ctx, IssueKey(issue));
+
+        cut.Find(".media-issue-delete").Click();
+
+        _discovery.Received(1).DeleteMediaIssueAsync(issue.Id, Arg.Any<CancellationToken>());
+        ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/admin/requests");
+    }
+
+    [Test]
+    public void DownloadReport_ShouldSaveTheArchiveOfTheReport()
+    {
+        var reportId = Guid.NewGuid();
+        var issue = Issue(reportId: reportId);
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+        _diagnostics.DownloadDiagnosticReportAsync(reportId, Arg.Any<CancellationToken>()).Returns([1, 2, 3]);
+        var cut = RenderOpen(ctx, IssueKey(issue));
+
+        cut.Find(".media-issue-report").Click();
+
+        _saver.Received(1).SaveAsync(Arg.Is<byte[]>(b => b.Length == 3), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void DownloadReport_ShouldSayTheReportIsGone_WhenTheServerNoLongerHasIt()
+    {
+        var reportId = Guid.NewGuid();
+        var issue = Issue(reportId: reportId);
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+        _diagnostics.DownloadDiagnosticReportAsync(reportId, Arg.Any<CancellationToken>())
+            .Returns<byte[]>(_ => throw new HttpRequestException("404"));
+        var cut = RenderOpen(ctx, IssueKey(issue));
+
+        cut.Find(".media-issue-report").Click();
+
+        _snackbar.Received(1).Add(Arg.Is<string>(m => m.StartsWith("ReportGone", StringComparison.Ordinal)), K7Severity.Warning, Arg.Any<string?>());
     }
 }

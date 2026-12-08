@@ -97,4 +97,13 @@
   <data name="ParamExternalId" xml:space="preserve"><value>Identifiant chez le fournisseur</value></data>
   <data name="ParamRequestId" xml:space="preserve"><value>Id de la demande</value></data>
   <data name="ParamFromFollow" xml:space="preserve"><value>Issue d'un suivi d'artiste</value></data>
+  <data name="ParamIssueId" xml:space="preserve"><value>Id du probleme</value></data>
+  <data name="ParamMediaId" xml:space="preserve"><value>Id du media</value></data>
+  <data name="ParamMediaSubtitle" xml:space="preserve"><value>Sous-titre du media</value></data>
+  <data name="ParamCategory" xml:space="preserve"><value>Categorie du probleme</value></data>
+  <data name="ParamProblem" xml:space="preserve"><value>Probleme</value></data>
+  <data name="ParamTrackLabel" xml:space="preserve"><value>Piste</value></data>
+  <data name="ParamComment" xml:space="preserve"><value>Commentaire</value></data>
+  <data name="ParamStatus" xml:space="preserve"><value>Etat</value></data>
+  <data name="ParamResolutionNote" xml:space="preserve"><value>Note de l'administrateur</value></data>
 </root>

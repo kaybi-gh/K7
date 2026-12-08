@@ -360,15 +360,32 @@ Under the hero, the page of a movie or a series lists its **cast and crew**: who
 - The page of an **album** is laid out like the page of an album of your library: the cover, the kind (album, EP, single), the name, the artist, the year, the number of tracks and their total length on top, the tracks in a table under it. **Request** asks for that album alone. When your administrator left audio previews on, a play button stands in front of each track Deezer has a preview of: it plays thirty seconds of the track, then goes on with the next one until you stop it. Music playing from the server pauses meanwhile. A track with no button has no preview, often because Deezer lists another edition of the album.
 - The page of an **artist** lists what the artist released, one row per kind. Each release opens its own page, so a single album, EP or single can be asked for alone. **Request this artist** asks for several at once: tick the kinds you want (albums by default, EPs, singles), then send. The request then says how many of the albums have arrived; it counts as available from the first one.
 - **Follow new releases**, in the same panel, also asks for what the artist releases from now on, with the kinds you ticked. K7 checks once a day. **Upcoming releases only** leaves what is already out alone and only follows. A request with a follow always waits for an administrator, even when requests are approved automatically.
-- A followed artist shows **New releases followed** on its page. **Stop following** (on that page, or in the menu of the request under My Space -> Watchlist) ends the follow; the albums already asked for stay.
+- A followed artist shows **New releases followed** on its page. **Stop following** (on that page, or in the sheet of the request under My Space -> My requests) ends the follow; the albums already asked for stay.
 - An artist the server already has can still be requested: the request is about the albums that are missing.
 - Your administrator chooses what your account may ask for in music: single albums, the discography of an artist, the new releases of an artist, or none of them. A button you are not allowed to use is not shown. When you may only follow new releases, **Request this artist** follows the artist from now on and leaves what is already out alone. Your administrator can also give your account its own quotas.
 
 Your statistics page (**My Space -> Statistics**) also sums up your requests and your watchlist: how many titles you asked for over the period and where they stand, how many reached the server and how long it took on average, how many titles your watchlist holds and how many of them the server now has.
 
-Your administrator can set up notifications that tell when a request is approved, declined or available, or when a title of your watchlist arrives on the server. They go to the channel the administrator chose (Discord or Telegram for example); your account has no setting for them.
+Your administrator can set up notifications that tell when a request is approved, declined or available, when a title of your watchlist arrives on the server, or when a problem you reported is closed. They go to the channel the administrator chose (Discord or Telegram for example); your account has no setting for them.
 
-**My Space -> Watchlist** has two views: the titles you kept, and your requests with their status. The menu of a card removes the title from the list, cancels a request while it is still pending, or stops following an artist. To remove several titles at once, choose **Select** in the menu or in the toolbar, tick the titles, then **Remove from watchlist**.
+**My Space -> My requests** (`/my-space/requests`) gathers in one list what you asked of the server: your requests, the problems you reported and the titles of your watchlist (**Wishes**), newest first. Each line says what it is and where it stands. Search by title, or keep one kind (**Requests**, **Problems**, **Wishes**) and one status with the two lists beside the search. Selecting a line opens its sheet beside the list:
+
+- a **request** shows its status and progress, and the reason when it was declined. **Cancel the request** takes it back while it is still pending; **Stop following** ends the follow of an artist.
+- a **problem** shows what you reported, the track and your comment, then the answer of the administrator once it is closed. **Cancel the report** takes it back while it is still open.
+- a **wish** can be removed from the watchlist.
+
+**Open the title** goes to its page. The entry shows in My Space as soon as your account can request titles, report problems or keep a watchlist. The former address `/my-space/watchlist` opens this page on the wishes.
+
+### Report a problem
+
+When something is wrong with a title of the catalog, tell the administrator from the title itself: **Report a problem** sits in the menu of the page of a movie, a series, a season, an episode, an artist or an album, in the menu of their cards and in the menu of a track. The entry only shows when your administrator turned problem reports on and your account may use them.
+
+1. Choose what is wrong: **Picture**, **Sound**, **Subtitles**, **Details** (title, poster, episodes) or **Other**. Only what fits the title is offered: an artist has no sound, an album no subtitles.
+2. Choose the problem. For the sound or the subtitles of a movie or an episode, you can say which track it is about, or leave **None / I do not know**.
+3. Add a comment if it helps. **Something else** needs one. Then press **Report**.
+4. **Send a playback report to the server** is ticked: it describes your device and the current playback, without personal data, and helps the administrator find the cause. Untick it to send the problem alone. If the report cannot be sent, the problem still is.
+
+You can report several problems on one title, but each problem only once while it is open. The problem then shows under **My requests**. When the administrator resolves or dismisses it, its status changes there, with the note they left.
 
 The **All / Movies / Series / Music** selector at the top of Discover keeps one kind of title, in the rows and in the search. What a search finds is shown kind by kind (Movies, Series, Artists, Albums): one row to scroll per kind under **All**, and everything that was found once a kind is chosen. Movies and series show as soon as they are found, without waiting for the music. **Customize** (or **Settings -> Interface -> Discover**) chooses which rows the page shows and in which order: drag a row to move it, switch it off to hide it. Until you change something, the page follows the choice of the administrator; **Reset to defaults** goes back to it.
 

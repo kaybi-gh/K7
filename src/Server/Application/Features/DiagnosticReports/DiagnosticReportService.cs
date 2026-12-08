@@ -130,7 +130,8 @@ public sealed class DiagnosticReportService(
         return new DiagnosticReportFileDto
         {
             FileName = "k7-report.zip",
-            Bytes = clientZip
+            Bytes = clientZip,
+            ReportId = id
         };
     }
 

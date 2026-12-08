@@ -7,6 +7,7 @@ using K7.Server.Application.Features.Diagnostics.Services;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Features.Federation.Services;
 using K7.Server.Application.Features.Home.Services;
+using K7.Server.Application.Features.MediaIssues.Services;
 using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Application.Features.MediaRequests.Services.Arr;
 using K7.Server.Application.Features.Medias.Services;
@@ -207,6 +208,8 @@ public static class DependencyInjection
         services.AddScoped<MediaRequestProgressReader>();
         services.AddScoped<MediaRequestAvailabilityService>();
         services.AddScoped<MediaRequestEventPublisher>();
+        services.AddScoped<MediaIssueReader>();
+        services.AddScoped<MediaIssueEventPublisher>();
         services.AddScoped<ArtistFollowService>();
         services.AddScoped<ArrApiClient>();
         services.AddScoped<IMediaServiceDriver, RadarrFulfiller>();
@@ -263,6 +266,8 @@ public static class DependencyInjection
         services.AddSingleton<INotificationEventDescriptor, MediaRequestFailedEventDescriptor>();
         services.AddSingleton<INotificationEventDescriptor, MediaRequestAvailableEventDescriptor>();
         services.AddSingleton<INotificationEventDescriptor, WatchlistTitleAvailableEventDescriptor>();
+        services.AddSingleton<INotificationEventDescriptor, MediaIssueOpenedEventDescriptor>();
+        services.AddSingleton<INotificationEventDescriptor, MediaIssueClosedEventDescriptor>();
         services.AddSingleton<INotificationEventDescriptor, UserCreatedEventDescriptor>();
         services.AddSingleton<INotificationEventDescriptor, UserDeletedEventDescriptor>();
         services.AddSingleton<INotificationEventDescriptor, ApiKeyCreatedEventDescriptor>();
@@ -311,6 +316,8 @@ public static class DependencyInjection
         services.AddTransient<INotificationHandler<MediaRequestFailedEvent>, OutboundNotificationEventHandler<MediaRequestFailedEvent>>();
         services.AddTransient<INotificationHandler<MediaRequestAvailableEvent>, OutboundNotificationEventHandler<MediaRequestAvailableEvent>>();
         services.AddTransient<INotificationHandler<WatchlistTitleAvailableEvent>, OutboundNotificationEventHandler<WatchlistTitleAvailableEvent>>();
+        services.AddTransient<INotificationHandler<MediaIssueOpenedEvent>, OutboundNotificationEventHandler<MediaIssueOpenedEvent>>();
+        services.AddTransient<INotificationHandler<MediaIssueClosedEvent>, OutboundNotificationEventHandler<MediaIssueClosedEvent>>();
         services.AddTransient<INotificationHandler<UserCreatedEvent>, OutboundNotificationEventHandler<UserCreatedEvent>>();
         services.AddTransient<INotificationHandler<UserDeletedEvent>, OutboundNotificationEventHandler<UserDeletedEvent>>();
         services.AddTransient<INotificationHandler<ApiKeyCreatedEvent>, OutboundNotificationEventHandler<ApiKeyCreatedEvent>>();

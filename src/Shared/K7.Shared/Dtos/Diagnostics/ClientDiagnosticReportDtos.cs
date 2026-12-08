@@ -35,4 +35,13 @@ public sealed class DiagnosticReportFileDto
 {
     public string FileName { get; set; } = "";
     public byte[] Bytes { get; set; } = [];
+
+    /// <summary>The id of the report the server kept. Null when it was not stored.</summary>
+    public Guid? ReportId { get; set; }
+}
+
+/// <summary>What the server answers when it keeps a report and the client only needs its id.</summary>
+public sealed class ClientDiagnosticReportReceiptDto
+{
+    public Guid Id { get; set; }
 }

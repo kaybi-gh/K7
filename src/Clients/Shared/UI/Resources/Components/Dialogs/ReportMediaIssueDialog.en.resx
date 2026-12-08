@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Intro" xml:space="preserve"><value>Tell us what is wrong: an administrator will see your report and you will be told once it is handled.</value></data>
+  <data name="Category" xml:space="preserve"><value>What is the matter?</value></data>
+  <data name="Problem" xml:space="preserve"><value>Be more specific</value></data>
+  <data name="Track" xml:space="preserve"><value>Track concerned</value></data>
+  <data name="Comment" xml:space="preserve"><value>Comment (optional)</value></data>
+  <data name="CommentHint" xml:space="preserve"><value>What may help: the moment, what you already tried...</value></data>
+  <data name="CommentRequired" xml:space="preserve"><value>Describe the problem</value></data>
+  <data name="CommentRequiredHint" xml:space="preserve"><value>Required for "Something else".</value></data>
+  <data name="SendReport" xml:space="preserve"><value>Send a playback report to the server</value></data>
+  <data name="SendReportHint" xml:space="preserve"><value>It describes your device and the current playback, without personal data. It helps the administrator find the cause.</value></data>
+  <data name="Submit" xml:space="preserve"><value>Report</value></data>
+  <data name="Sent" xml:space="preserve"><value>Problem reported, thank you!</value></data>
+  <data name="AlreadyReported" xml:space="preserve"><value>You already reported this problem on this media: it is waiting to be handled.</value></data>
+  <data name="Refused" xml:space="preserve"><value>The server does not accept this report right now.</value></data>
+  <data name="SendFailed" xml:space="preserve"><value>The report could not be sent. Try again.</value></data>
+</root>
