@@ -8,6 +8,9 @@
 
 <PageTitle>@L["Title"]</PageTitle>
 
+@* Leaving with changes that were not saved asks first. Moving between the groups does not. *@
+<NavigationLock OnBeforeInternalNavigation="OnBeforeNavigationAsync" ConfirmExternalNavigation="IsDirty" />
+
 @* Index on the left, one group of settings on the right. Every group edits the same settings,
    saved together with the action bar: moving between groups keeps what was changed. *@
 @if (_loading)

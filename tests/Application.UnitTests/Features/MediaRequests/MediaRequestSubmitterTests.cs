@@ -27,7 +27,6 @@ public class MediaRequestSubmitterTests
         var fulfiller = Substitute.For<IMediaRequestFulfiller>();
         fulfiller.Name.Returns(name);
         fulfiller.Supports(Arg.Any<MediaType>()).Returns(call => mediaTypes.Contains(call.Arg<MediaType>()));
-        fulfiller.IsConfiguredAsync(Arg.Any<CancellationToken>()).Returns(true);
         fulfiller.SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>()).Returns("77");
         _bed.Fulfillers.Add(fulfiller);
         return fulfiller;
@@ -154,5 +153,64 @@ public class MediaRequestSubmitterTests
         taken.FulfillerReference.Should().Be("77");
         await published.Received(1).PublishAsync(
             Arg.Is<MediaRequestFailedEvent>(e => e.RequestId == refused.Id), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task SubmitWaitingAsync_ShouldTellTheRequesterOnlyAboutWhatAServiceRefused()
+    {
+        var lidarr = AddFulfiller("lidarr", MediaType.MusicAlbum);
+        lidarr.SubmitAsync(Arg.Is<FulfillmentTarget>(t => t.MusicBrainzReleaseGroupId == Discovery), Arg.Any<CancellationToken>())
+            .Returns<string>(_ => throw new HttpRequestException("Lidarr HTTP 400"));
+        var parent = _bed.AddRequest(MediaType.MusicArtist, Artist, MediaRequestStatus.Approved);
+        AddAlbumOfAnArtist(Discovery, parent);
+        AddAlbumOfAnArtist(Homework, parent);
+        await _bed.SaveAsync();
+
+        await _bed.HandOverAsync();
+
+        await _bed.Notifier.Received(1).NotifyMediaRequestUpdatedAsync(
+            "ident", MediaType.MusicAlbum, Discovery, MediaRequestStatus.Failed, Arg.Any<CancellationToken>());
+        _bed.Notifier.ReceivedCalls().Should().ContainSingle("an album its service took says nothing: its state did not change");
+    }
+
+    [Test]
+    public async Task SubmitWaitingAsync_ShouldKeepWhatItHandedOver_WhenTheRequesterCannotBeTold()
+    {
+        var lidarr = AddFulfiller("lidarr", MediaType.MusicAlbum);
+        lidarr.SubmitAsync(Arg.Is<FulfillmentTarget>(t => t.MusicBrainzReleaseGroupId == Discovery), Arg.Any<CancellationToken>())
+            .Returns<string>(_ => throw new HttpRequestException("Lidarr HTTP 400"));
+        _bed.Notifier.NotifyMediaRequestUpdatedAsync(
+                Arg.Any<string>(), Arg.Any<MediaType>(), Arg.Any<string>(), Arg.Any<MediaRequestStatus>(), Arg.Any<CancellationToken>())
+            .Returns<Task>(_ => throw new InvalidOperationException("hub is down"));
+        var parent = _bed.AddRequest(MediaType.MusicArtist, Artist, MediaRequestStatus.Approved);
+        var refused = AddAlbumOfAnArtist(Discovery, parent);
+        refused.RequestedAt = _bed.Time.GetUtcNow().AddMinutes(-1);
+        var taken = AddAlbumOfAnArtist(Homework, parent);
+        await _bed.SaveAsync();
+
+        var count = await _bed.HandOverAsync();
+
+        count.Should().Be(2);
+        refused.Status.Should().Be(MediaRequestStatus.Failed);
+        taken.FulfillerReference.Should().Be("77");
+    }
+
+    [Test]
+    public async Task SubmitWaitingAsync_ShouldLeaveARefusedRequestAlone()
+    {
+        // Handing a refused album over again is the work of the daily check of the follows,
+        // inside its retry window: the sweep only takes what no service heard about.
+        var lidarr = AddFulfiller("lidarr", MediaType.MusicAlbum);
+        var parent = _bed.AddRequest(MediaType.MusicArtist, Artist, MediaRequestStatus.Approved);
+        var refused = AddAlbumOfAnArtist(Discovery, parent);
+        refused.Status = MediaRequestStatus.Failed;
+        refused.FailureReason = "Lidarr HTTP 400";
+        await _bed.SaveAsync();
+
+        var count = await _bed.HandOverAsync();
+
+        count.Should().Be(0);
+        refused.Status.Should().Be(MediaRequestStatus.Failed);
+        await lidarr.DidNotReceive().SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>());
     }
 }

@@ -2,6 +2,7 @@ using K7.Clients.Shared.UI.Helpers;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 
 namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
@@ -25,6 +26,8 @@ public partial class AdminDiscoveryPanel
 
     [Inject] private IDiscoveryService Discovery { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
+    [Inject] private IK7DialogService DialogService { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
 
     /// <summary>Group of settings from the address. None shows the index, plus the first group on wide screens.</summary>
     [Parameter] public string? Section { get; set; }
@@ -92,6 +95,29 @@ public partial class AdminDiscoveryPanel
             return;
 
         _settings = update(_settings);
+    }
+
+    /// <summary>The groups of this page share its settings: only leaving the page loses the changes.</summary>
+    private bool StaysOnThePage(string targetLocation)
+    {
+        var path = "/" + Navigation.ToBaseRelativePath(Navigation.ToAbsoluteUri(targetLocation).GetLeftPart(UriPartial.Path)).Trim('/');
+        return path.Equals(BasePath, StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith(BasePath + "/", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task OnBeforeNavigationAsync(LocationChangingContext context)
+    {
+        if (!IsDirty || _saving || StaysOnThePage(context.TargetLocation))
+            return;
+
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            S["UnsavedChangesTitle"],
+            S["UnsavedChangesMessage"],
+            yesText: S["Continue"],
+            cancelText: S["Cancel"]);
+
+        if (confirmed is not true)
+            context.PreventNavigation();
     }
 
     private void CancelChanges()

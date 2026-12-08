@@ -2,12 +2,23 @@
 @using K7.Clients.Shared.UI.Components.Discovery
 @using K7.Shared.Dtos.Discovery
 @inject IStringLocalizer<DiscoverBrowsePage> L
+@inject IStringLocalizer<SharedResource> S
 
 <PageTitle>@L["PageTitle"]</PageTitle>
 
 @* Every movie or series of the provider, the ones the server has included: the same grid as
    a library, loaded page after page while scrolling. *@
-@if (!_enabled && !_isLoading)
+@if (_loadFailed)
+{
+    <div class="discover-browse-off page-scrollable">
+        <K7EmptyState Icon="@Phosphor.CloudWarning" Title="@S["LoadFailedTitle"]" Subtitle="@S["LoadFailedSubtitle"]">
+            <ActionContent>
+                <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowClockwise" data-testid="load-retry" OnClick="RetryAsync">@S["TryAgain"]</K7Button>
+            </ActionContent>
+        </K7EmptyState>
+    </div>
+}
+else if (!_enabled && !_isLoading)
 {
     <div class="discover-browse-off page-scrollable">
         <K7EmptyState Icon="@Phosphor.Prohibit" Title="@L["DisabledTitle"]" Subtitle="@L["DisabledSubtitle"]" />
@@ -32,19 +43,19 @@ else
                            Value="_mediaType"
                            ValueChanged="OnMediaTypeChangedAsync"
                            AriaLabel="@L["MediaType"]" />
-            <K7Select TValue="string" Class="discover-browse__select" Value="_genreId" ValueChanged="OnGenreChangedAsync">
+            <K7Select TValue="string" Class="discover-browse__select" AriaLabel="@L["Genre"]" Value="_genreId" ValueChanged="OnGenreChangedAsync">
                 <K7SelectItem TValue="string" Value="@NoGenre" Text="@L["AllGenres"]">@L["AllGenres"]</K7SelectItem>
                 @foreach (var genre in _genres)
                 {
                     <K7SelectItem TValue="string" Value="@genre.Id" Text="@genre.Name">@genre.Name</K7SelectItem>
                 }
             </K7Select>
-            <K7Select TValue="ExternalBrowsePeriod" Class="discover-browse__select" Value="_period" ValueChanged="OnPeriodChangedAsync">
+            <K7Select TValue="ExternalBrowsePeriod" Class="discover-browse__select" AriaLabel="@L["Period"]" Value="_period" ValueChanged="OnPeriodChangedAsync">
                 <K7SelectItem Value="ExternalBrowsePeriod.Any" Text="@L["PeriodAny"]">@L["PeriodAny"]</K7SelectItem>
                 <K7SelectItem Value="ExternalBrowsePeriod.Released" Text="@L["PeriodReleased"]">@L["PeriodReleased"]</K7SelectItem>
                 <K7SelectItem Value="ExternalBrowsePeriod.Upcoming" Text="@L["PeriodUpcoming"]">@L["PeriodUpcoming"]</K7SelectItem>
             </K7Select>
-            <K7Select TValue="int" Class="discover-browse__select" Value="_year" ValueChanged="OnYearChangedAsync">
+            <K7Select TValue="int" Class="discover-browse__select" AriaLabel="@L["Year"]" Value="_year" ValueChanged="OnYearChangedAsync">
                 <K7SelectItem Value="NoYear" Text="@L["AllYears"]">@L["AllYears"]</K7SelectItem>
                 @foreach (var year in _years)
                 {
@@ -53,6 +64,7 @@ else
                 }
             </K7Select>
             <K7Select TValue="DiscoverBrowseSortChoice"
+                      AriaLabel="@L["Sort"]"
                       Class="discover-browse__select"
                       Value="new DiscoverBrowseSortChoice(_sort, _descending)"
                       ValueChanged="OnSortChangedAsync">

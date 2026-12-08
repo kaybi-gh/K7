@@ -699,6 +699,9 @@ public sealed record AdminMediaRequestsDto
 {
     public IReadOnlyList<MediaRequestDto> Requests { get; init; } = [];
 
+    /// <summary>There are older requests than the ones listed: the list stops at the latest ones.</summary>
+    public bool RequestsTruncated { get; init; }
+
     /// <summary>Titles kept in watchlists that the server does not have, most wanted first.</summary>
     public IReadOnlyList<WatchlistDemandDto> Demand { get; init; } = [];
 }

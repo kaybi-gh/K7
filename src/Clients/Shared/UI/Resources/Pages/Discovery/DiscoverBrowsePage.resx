@@ -34,6 +34,9 @@
   <data name="DisabledTitle" xml:space="preserve"><value>Découverte indisponible</value></data>
   <data name="DisabledSubtitle" xml:space="preserve"><value>Cette page est désactivée sur ce serveur ou pour votre compte.</value></data>
   <data name="Sort" xml:space="preserve"><value>Tri</value></data>
+  <data name="Genre" xml:space="preserve"><value>Genre</value></data>
+  <data name="Period" xml:space="preserve"><value>Période</value></data>
+  <data name="Year" xml:space="preserve"><value>Année</value></data>
   <data name="SortPopularityDesc" xml:space="preserve"><value>Les plus populaires</value></data>
   <data name="SortPopularityAsc" xml:space="preserve"><value>Les moins populaires</value></data>
   <data name="SortRatingDesc" xml:space="preserve"><value>Les mieux notés</value></data>

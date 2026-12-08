@@ -61,7 +61,7 @@
   <data name="CastAndCrew" xml:space="preserve"><value>Distribution et équipe</value></data>
   <data name="JobDirector" xml:space="preserve"><value>Réalisation</value></data>
   <data name="JobCreator" xml:space="preserve"><value>Création</value></data>
-  <data name="Tracks" xml:space="preserve"><value>Titres</value></data>
+  <data name="Tracks" xml:space="preserve"><value>Morceaux</value></data>
   <data name="PlayPreview" xml:space="preserve"><value>Écouter un extrait de {0}</value></data>
   <data name="StopPreview" xml:space="preserve"><value>Arrêter l'extrait de {0}</value></data>
   <data name="PreviewFailed" xml:space="preserve"><value>Extrait indisponible pour le moment</value></data>

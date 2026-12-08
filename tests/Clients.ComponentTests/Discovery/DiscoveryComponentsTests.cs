@@ -241,6 +241,28 @@ public class DiscoveryComponentsTests
     }
 
     [Test]
+    public void Card_ShouldSendOneChangeOnly_WhenItsMenuIsClickedTwiceBeforeTheServerAnswers()
+    {
+        var service = DiscoveryTestSetup.CreateService();
+        var answer = new TaskCompletionSource();
+        service.AddToWatchlistAsync(MediaType.Movie, "603", Arg.Any<CancellationToken>()).Returns(answer.Task);
+        using var ctx = DiscoveryTestSetup.CreateContext(service);
+        var cut = ctx.Render<ExternalTitleCard>(parameters => parameters
+            .Add(card => card.MediaType, MediaType.Movie)
+            .Add(card => card.ExternalId, "603")
+            .Add(card => card.Title, "The Matrix")
+            .Add(card => card.WatchlistMenuEnabled, true));
+
+        cut.ClickMenuItem("AddToWatchlist");
+        cut.ClickMenuItem("AddToWatchlist");
+        answer.SetResult();
+
+        cut.WaitForAssertion(() => cut.MenuItems().Should().Equal("Open", "RemoveFromWatchlist"));
+        service.Received(1).AddToWatchlistAsync(MediaType.Movie, "603", Arg.Any<CancellationToken>());
+        service.DidNotReceive().RemoveFromWatchlistAsync(Arg.Any<MediaType>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
     public void Card_ShouldAddTheTitleToTheWatchlist_FromItsMenu()
     {
         var service = DiscoveryTestSetup.CreateService();

@@ -28,6 +28,7 @@
                 class="k7-select focusable"
                 disabled="@Disabled"
                 aria-haspopup="listbox"
+                aria-label="@(string.IsNullOrEmpty(AriaLabel) ? null : AriaLabel)"
                 aria-expanded="@_open"
                 @ref="_button"
                 @onclick="Toggle"

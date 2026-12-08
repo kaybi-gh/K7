@@ -60,22 +60,15 @@ public sealed class ExternalMusicCatalogService(
             token => provider.SearchAsync(query.Trim(), token),
             cancellationToken);
 
-    /// <summary>
-    /// Everything an artist released, latest first. With <paramref name="fresh"/> the provider
-    /// is asked again, which is what the check for new releases needs.
-    /// </summary>
+    /// <summary>Everything an artist released, latest first.</summary>
     public async Task<IReadOnlyList<ExternalTitle>> GetArtistReleasesAsync(
-        string artistExternalId, bool fresh = false, CancellationToken cancellationToken = default)
+        string artistExternalId, CancellationToken cancellationToken = default)
     {
         if (!IsIdentifier(artistExternalId))
             return [];
 
-        var key = $"artist-releases|{artistExternalId}";
-        if (fresh)
-            cache.Remove(ListCacheKey(key));
-
         return await GetListAsync(
-            key, GetDetailsDurationAsync, token => provider.GetArtistReleasesAsync(artistExternalId, token), cancellationToken);
+            $"artist-releases|{artistExternalId}", GetDetailsDurationAsync, token => provider.GetArtistReleasesAsync(artistExternalId, token), cancellationToken);
     }
 
     /// <summary>

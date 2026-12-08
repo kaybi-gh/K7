@@ -22,6 +22,7 @@ public partial class MySpaceWatchlistPage : IAsyncDisposable
     private SelectionModeKeyboardBinder? _selectionKeys;
     private WatchlistView _view = WatchlistView.Watchlist;
     private bool _isLoading = true;
+    private bool _loadFailed;
     private bool _watchlistEnabled;
     private bool _requestsEnabled;
     private bool _discoverEnabled;
@@ -62,6 +63,18 @@ public partial class MySpaceWatchlistPage : IAsyncDisposable
             new ButtonGroupOption<WatchlistView>(WatchlistView.Requests, L["Requests"])
         ];
 
+        await LoadPageAsync();
+    }
+
+    private async Task RetryAsync()
+    {
+        _loadFailed = false;
+        _isLoading = true;
+        await LoadPageAsync();
+    }
+
+    private async Task LoadPageAsync()
+    {
         try
         {
             var availability = await DiscoveryService.GetDiscoveryAvailabilityAsync(_disposal.Token);
@@ -76,6 +89,11 @@ public partial class MySpaceWatchlistPage : IAsyncDisposable
         catch (OperationCanceledException)
         {
             return;
+        }
+        catch (HttpRequestException)
+        {
+            // Without what is switched on the page cannot tell "off" from "down".
+            _loadFailed = true;
         }
 
         _isLoading = false;

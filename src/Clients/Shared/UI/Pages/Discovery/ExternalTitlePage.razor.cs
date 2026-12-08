@@ -23,6 +23,9 @@ public partial class ExternalTitlePage : IDisposable
     public static readonly TimeSpan PreviewFreshness = TimeSpan.FromMinutes(10);
 
     private const string PreviewModulePath = "./_content/K7.Clients.Shared.UI/js/trackPreview.js";
+    private const string ArtistOptionsFocusTarget = "[data-testid='artist-options'] .focusable";
+    private const string RequestButtonFocusTarget =
+        "[data-testid='external-title-request'], [data-tv-scroll-zone='actions'] .focusable";
 
     private readonly CancellationTokenSource _disposal = new();
     private readonly HashSet<string> _artistKinds = new(StringComparer.Ordinal) { MusicReleaseKinds.Album };
@@ -42,6 +45,7 @@ public partial class ExternalTitlePage : IDisposable
     private bool _watchlistEnabled;
     private bool _busy;
     private bool _artistOptionsOpen;
+    private string? _pendingFocus;
     private bool _artistFollow;
     private bool _artistUpcomingOnly;
 
@@ -64,6 +68,8 @@ public partial class ExternalTitlePage : IDisposable
     [Inject] private IAudioPlayerService AudioPlayer { get; set; } = default!;
 
     [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
+
+    [Inject] private ISpatialNavService SpatialNav { get; set; } = default!;
 
     /// <summary>The clock that tells how old the addresses of the previews are.</summary>
     public TimeProvider Time { get; set; } = TimeProvider.System;
@@ -94,8 +100,26 @@ public partial class ExternalTitlePage : IDisposable
         AudioPlayer.PlaybackStateChanged += OnPlayerStateChanged;
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_pendingFocus is not { } target)
+            return;
+
+        // The options replace the button that opened them, and it comes back when they close:
+        // without this the focus is left on an element that is gone.
+        _pendingFocus = null;
+        try
+        {
+            await SpatialNav.FocusFirstAsync(target);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or JSException or JSDisconnectedException)
+        {
+        }
+    }
+
     protected override async Task OnParametersSetAsync()
     {
+        var asked = (Kind, ExternalId);
         _mediaType = ExternalTitleRoutes.ParseKind(Kind);
         _isLoading = true;
         _title = null;
@@ -119,6 +143,10 @@ public partial class ExternalTitlePage : IDisposable
         {
             return;
         }
+
+        // The address changed while the title was read: the newer read finishes the page.
+        if (asked != (Kind, ExternalId))
+            return;
 
         _isLoading = false;
         PerfTrace.Mark("ExternalTitle", "ready");
@@ -327,13 +355,22 @@ public partial class ExternalTitlePage : IDisposable
             return;
         }
 
+        // The page may move to another title before this one answers: a late answer is dropped.
+        var externalId = ExternalId;
         try
         {
-            _title = await DiscoveryService.GetExternalTitleAsync(mediaType, ExternalId, _disposal.Token);
+            var title = await DiscoveryService.GetExternalTitleAsync(mediaType, externalId, _disposal.Token);
+            if (externalId != ExternalId || mediaType != _mediaType)
+                return;
+
+            _title = title;
             _loadFailed = false;
         }
         catch (HttpRequestException)
         {
+            if (externalId != ExternalId || mediaType != _mediaType)
+                return;
+
             // A refresh that fails leaves what the page already shows. Only a first read that
             // fails has nothing to show, and says so with a way to try again.
             _loadFailed = _title is null;
@@ -499,7 +536,14 @@ public partial class ExternalTitlePage : IDisposable
             return RequestAsync();
 
         _artistOptionsOpen = true;
+        _pendingFocus = ArtistOptionsFocusTarget;
         return Task.CompletedTask;
+    }
+
+    private void CloseArtistOptions()
+    {
+        _artistOptionsOpen = false;
+        _pendingFocus = RequestButtonFocusTarget;
     }
 
     private Task RequestAsync() =>
@@ -530,7 +574,8 @@ public partial class ExternalTitlePage : IDisposable
         try
         {
             var result = await send();
-            _artistOptionsOpen = false;
+            if (_artistOptionsOpen)
+                CloseArtistOptions();
             if (result.Succeeded)
             {
                 Snackbar.Add(

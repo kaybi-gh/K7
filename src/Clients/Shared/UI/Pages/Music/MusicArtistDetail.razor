@@ -106,7 +106,7 @@ else if (_artist is not null)
                              OnRowClick="@(args => OnTrackClick(args))"
                              RowClass="cursor-pointer">
                         <HeaderContent>
-                            <th class="col-track-number">#</th>
+                            <th class="col-track-number" aria-label="@S["TrackNumberLabel"]">#</th>
                             <th>@S["Title"]</th>
                             <th class="col-duration">@S["Duration"]</th>
                             <th class="col-actions"></th>
@@ -178,5 +178,24 @@ else if (_artist is not null)
                 </div>
             }
         </ChildContent>
+    </MediaHeroPageView>
+}
+else
+{
+    <MediaHeroPageView Missing="true">
+        <MissingContent>
+            @if (_loadFailed)
+            {
+                <K7EmptyState Icon="@Phosphor.CloudWarning" Title="@S["LoadFailedTitle"]" Subtitle="@S["LoadFailedSubtitle"]">
+                    <ActionContent>
+                        <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowClockwise" data-testid="load-retry" OnClick="@(() => LoadArtistAsync())">@S["TryAgain"]</K7Button>
+                    </ActionContent>
+                </K7EmptyState>
+            }
+            else
+            {
+                <K7EmptyState Icon="@Phosphor.MicrophoneStage" Title="@L["NotFoundTitle"]" Subtitle="@L["NotFoundSubtitle"]" />
+            }
+        </MissingContent>
     </MediaHeroPageView>
 }

@@ -39,6 +39,8 @@
   <data name="Loading" xml:space="preserve"><value>Chargement…</value></data>
   <data name="SignIn" xml:space="preserve"><value>Se connecter</value></data>
   <data name="TryAgain" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="LoadFailedTitle" xml:space="preserve"><value>Chargement impossible</value></data>
+  <data name="LoadFailedSubtitle" xml:space="preserve"><value>Le serveur n'a pas répondu. Réessayez dans un instant.</value></data>
   <data name="Or" xml:space="preserve"><value>OU</value></data>
   <data name="AccessDenied" xml:space="preserve"><value>Accès refusé</value></data>
   <data name="NoPermission" xml:space="preserve"><value>Vous n'avez pas la permission d'accéder à cette page.</value></data>
@@ -88,6 +90,7 @@
   <data name="MediaPreparingPlayback" xml:space="preserve"><value>Ce media est en cours de preparation, la lecture sera disponible dans un instant.</value></data>
   <data name="DurationMinutes" xml:space="preserve"><value>{0} min</value></data>
   <data name="TrackNumber" xml:space="preserve"><value>#</value></data>
+  <data name="TrackNumberLabel" xml:space="preserve"><value>Numéro de piste</value></data>
   <data name="MediaTypeMovies" xml:space="preserve"><value>Films</value></data>
   <data name="MediaTypeSeries" xml:space="preserve"><value>Séries</value></data>
   <data name="MediaTypeMusic" xml:space="preserve"><value>Musique</value></data>

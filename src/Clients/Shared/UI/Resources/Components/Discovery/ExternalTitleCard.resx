@@ -26,5 +26,5 @@
   <data name="RemoveFromWatchlist" xml:space="preserve"><value>Retirer de mes envies</value></data>
   <data name="AddedToWatchlist" xml:space="preserve"><value>Ajouté à vos envies</value></data>
   <data name="RemovedFromWatchlist" xml:space="preserve"><value>Retiré de vos envies</value></data>
-  <data name="ActionFailed" xml:space="preserve"><value>Action impossible pour le moment</value></data>
+  <data name="ActionFailed" xml:space="preserve"><value>L'action n'a pas abouti. Réessayez.</value></data>
 </root>

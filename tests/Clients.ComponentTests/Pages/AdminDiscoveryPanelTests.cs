@@ -5,6 +5,7 @@ using K7.Clients.Shared.UI.Pages.Admin.Components;
 using K7.Clients.Shared.UI.Pages.Admin.Panels;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
@@ -18,6 +19,8 @@ public class AdminDiscoveryPanelTests
     private IDiscoveryService _discovery = null!;
     private IK7Snackbar _snackbar = null!;
 
+    private IK7DialogService _dialogs = null!;
+
     private BunitContext CreateContext(DiscoverySettingsDto settings)
     {
         var ctx = new BunitContext();
@@ -30,7 +33,8 @@ public class AdminDiscoveryPanelTests
         ctx.Services.AddSingleton(_snackbar);
 
         ctx.Services.AddSingleton(Substitute.For<IK7ServerService>());
-        ctx.Services.AddSingleton(Substitute.For<IK7DialogService>());
+        _dialogs = Substitute.For<IK7DialogService>();
+        ctx.Services.AddSingleton(_dialogs);
         ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
         AddLocalizer<AdminDiscoveryPanel>(ctx);
         AddLocalizer<MediaRouteSettings>(ctx);
@@ -253,6 +257,38 @@ public class AdminDiscoveryPanelTests
                 && saved.Services[0].HasApiKey),
             Arg.Any<CancellationToken>());
         cut.Find(SaveButton).HasAttribute("disabled").Should().BeTrue();
+    }
+
+    [Test]
+    public void Leave_ShouldAskFirst_WhenChangesWereNotSaved()
+    {
+        using var ctx = CreateContext(Settings());
+        var navigation = ctx.Services.GetRequiredService<NavigationManager>();
+        var cut = ctx.Render<AdminDiscoveryPanel>();
+
+        // Nothing changed: leaving asks nothing.
+        navigation.NavigateTo("/admin/users");
+        navigation.Uri.Should().EndWith("/admin/users");
+        navigation.NavigateTo(AdminDiscoveryPanel.BasePath);
+
+        cut.Find("[aria-label^='RequestsEnabled'] input").Change(true);
+
+        // The groups of the page share the changes.
+        navigation.NavigateTo($"{AdminDiscoveryPanel.BasePath}/{AdminDiscoveryPanel.QuotasSection}");
+        navigation.Uri.Should().EndWith(AdminDiscoveryPanel.QuotasSection);
+        _dialogs.ReceivedCalls().Should().BeEmpty();
+
+        // Not confirmed: the page stays.
+        navigation.NavigateTo("/admin/users");
+        navigation.Uri.Should().EndWith(AdminDiscoveryPanel.QuotasSection);
+        _dialogs.ReceivedCalls().Should().ContainSingle();
+
+        var reference = Substitute.For<IK7DialogReference>();
+        reference.Result.Returns(Task.FromResult(K7DialogResult.Ok<bool?>(true)));
+        _dialogs.ShowAsync<K7.Clients.Shared.UI.Components.Dialogs.K7MessageBoxDialog>(
+            Arg.Any<string>(), Arg.Any<K7DialogParameters?>(), Arg.Any<K7DialogOptions?>()).Returns(reference);
+        navigation.NavigateTo("/admin/users");
+        navigation.Uri.Should().EndWith("/admin/users");
     }
 
     [Test]

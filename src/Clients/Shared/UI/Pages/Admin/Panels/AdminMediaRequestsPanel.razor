@@ -21,6 +21,26 @@
         </div>
         <K7ProgressBar Indeterminate="true" />
     }
+    else if (_loadFailed)
+    {
+        <div class="admin-page-intro">
+            <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
+                <Actions>
+                    @HeaderLinks
+                </Actions>
+            </AdminPageHeader>
+        </div>
+        <div data-testid="media-requests-load-failed">
+            <K7EmptyState Icon="@Phosphor.CloudWarning" Title="@S["LoadFailedTitle"]" Subtitle="@S["LoadFailedSubtitle"]">
+                <ActionContent>
+                    <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowClockwise" Disabled="_refreshing"
+                              data-testid="load-retry" OnClick="RefreshAsync">
+                        @S["TryAgain"]
+                    </K7Button>
+                </ActionContent>
+            </K7EmptyState>
+        </div>
+    }
     else if (_entries.Count == 0)
     {
         <div class="admin-page-intro">
@@ -139,6 +159,11 @@
                 @if (filtered.Count == 0)
                 {
                     <p class="media-requests-list-empty" data-testid="media-requests-no-match">@L["NoMatch"]</p>
+                }
+
+                @if (_truncated)
+                {
+                    <p class="media-requests-list-empty" data-testid="media-requests-truncated">@L["Truncated"]</p>
                 }
 
                 @foreach (var entry in filtered)

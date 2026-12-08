@@ -58,9 +58,6 @@ public interface IMediaRequestFulfiller
 
     bool Supports(MediaType mediaType);
 
-    /// <summary>False when the administrator did not set the service up: nothing is sent.</summary>
-    Task<bool> IsConfiguredAsync(CancellationToken cancellationToken = default);
-
     /// <summary>Hands the title over and returns its identifier at the service. Throws when the service refuses.</summary>
     Task<string> SubmitAsync(FulfillmentTarget target, CancellationToken cancellationToken = default);
 

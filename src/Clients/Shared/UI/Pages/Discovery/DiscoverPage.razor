@@ -2,6 +2,7 @@
 @using K7.Clients.Shared.UI.Components.Discovery
 @using K7.Shared.Dtos.Discovery
 @inject IStringLocalizer<DiscoverPage> L
+@inject IStringLocalizer<SharedResource> S
 
 <PageTitle>@L["PageTitle"]</PageTitle>
 
@@ -57,6 +58,15 @@
             }
         </div>
     }
+    else if (_loadFailed)
+    {
+        @* The server did not say what is on: that is not a discovery that is switched off. *@
+        <K7EmptyState Icon="@Phosphor.CloudWarning" Title="@S["LoadFailedTitle"]" Subtitle="@S["LoadFailedSubtitle"]">
+            <ActionContent>
+                <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowClockwise" data-testid="load-retry" OnClick="RetryAsync">@S["TryAgain"]</K7Button>
+            </ActionContent>
+        </K7EmptyState>
+    }
     else if (!_enabled)
     {
         <K7EmptyState Icon="@Phosphor.Prohibit" Title="@L["DisabledTitle"]" Subtitle="@L["DisabledSubtitle"]" />
@@ -65,7 +75,8 @@
     {
         @if (IsSearching)
         {
-            @if (_searchLoading)
+            @* What is typed is searched a moment later: until then nothing says "no result". *@
+            @if (_searchLoading || (!SearchSettled && _visibleResults.Count == 0))
             {
                 <div class="discover-page__state">
                     <K7Spinner />

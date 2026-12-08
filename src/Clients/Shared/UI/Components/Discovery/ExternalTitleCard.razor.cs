@@ -15,6 +15,7 @@ public partial class ExternalTitleCard
     private string? _placeholderIcon;
     private bool _isMusic;
     private bool _inWatchlist;
+    private bool _watchlistBusy;
     private bool? _inWatchlistParameter;
 
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
@@ -98,6 +99,11 @@ public partial class ExternalTitleCard
 
     private async Task ToggleWatchlistAsync()
     {
+        // A second click while the first one is on its way would add then remove the title.
+        if (_watchlistBusy)
+            return;
+
+        _watchlistBusy = true;
         var add = !_inWatchlist;
         try
         {
@@ -110,6 +116,10 @@ public partial class ExternalTitleCard
         {
             Snackbar.Add(L["ActionFailed"], K7Severity.Error);
             return;
+        }
+        finally
+        {
+            _watchlistBusy = false;
         }
 
         _inWatchlist = add;

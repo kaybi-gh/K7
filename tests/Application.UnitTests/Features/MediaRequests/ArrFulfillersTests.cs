@@ -170,7 +170,7 @@ public class ArrFulfillersTests
         var fulfiller = await _source.FindByNameAsync("radarr");
         var progress = await fulfiller!.GetProgressAsync("12");
 
-        (await fulfiller.IsConfiguredAsync()).Should().BeFalse();
+        (await _source.FindForAsync(MediaType.Movie)).Should().BeNull();
         progress.Should().NotBeNull();
         (await _source.FindByNameAsync("unknown")).Should().BeNull();
     }

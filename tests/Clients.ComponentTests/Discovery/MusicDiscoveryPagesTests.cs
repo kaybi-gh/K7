@@ -6,6 +6,7 @@ using K7.Clients.Shared.UI.Pages.MySpace;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace K7.Clients.ComponentTests.Discovery;
@@ -125,6 +126,38 @@ public class MusicDiscoveryPagesTests
 
         cut.WaitForAssertion(() => Cards(cut).Should().Equal("The Matrix"));
         await _service.Received(1).SearchExternalMusicAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Discover_ShouldKeepTheSearchInTheAddress_AndFindItAgainWhenThePageComesBack()
+    {
+        using var ctx = CreateContext();
+        var navigation = ctx.Services.GetRequiredService<NavigationManager>();
+        var cut = ctx.Render<DiscoverPage>();
+        cut.WaitForAssertion(() => cut.FindAll(".discover-page__actions").Should().HaveCount(1));
+
+        await SearchAsync(cut, "matrix");
+
+        cut.WaitForAssertion(() => Cards(cut).Should().Contain("The Matrix"));
+        navigation.Uri.Should().EndWith("?q=matrix");
+
+        // The page is opened again at that address, as coming back from the page of a title does.
+        var back = ctx.Render<DiscoverPage>();
+
+        back.WaitForAssertion(() => Cards(back).Should().Contain("The Matrix"));
+    }
+
+    [Test]
+    public void Discover_ShouldNotSayNoResult_BeforeWhatIsTypedWasSearched()
+    {
+        using var ctx = CreateContext();
+        var cut = ctx.Render<DiscoverPage>();
+        cut.WaitForAssertion(() => cut.FindAll(".discover-page__actions").Should().HaveCount(1));
+
+        // The field holds the text at once; the search starts a moment later.
+        cut.Find(".discover-page__input input").Input("matrix");
+
+        cut.Markup.Should().NotContain("NoResults");
     }
 
     [Test]
@@ -281,6 +314,8 @@ public class MusicDiscoveryPagesTests
         cut.Find("[data-testid=artist-option-album] input").HasAttribute("checked").Should().BeTrue("albums are asked for unless said otherwise");
         cut.Find("[data-testid=artist-option-ep] input").HasAttribute("checked").Should().BeFalse();
         _service.DidNotReceive().CreateArtistRequestAsync(Arg.Any<string>(), Arg.Any<MediaRequestOptions>(), Arg.Any<CancellationToken>());
+        var focus = ctx.Services.GetRequiredService<ISpatialNavService>();
+        cut.WaitForAssertion(() => focus.Received(1).FocusFirstAsync("[data-testid='artist-options'] .focusable"));
 
         cut.Find("[data-testid=artist-option-ep] input").Change(true);
         cut.Find("[data-testid=artist-options-send]").Click();
@@ -288,6 +323,8 @@ public class MusicDiscoveryPagesTests
         cut.WaitForAssertion(() => _snackbar.Received(1).Add("RequestSent", K7Severity.Success, Arg.Any<string?>()));
         sent!.ReleaseKinds.Should().Equal(MusicReleaseKinds.Album, MusicReleaseKinds.Ep);
         cut.FindAll("[data-testid=artist-options]").Should().BeEmpty();
+        cut.WaitForAssertion(() => focus.Received(1).FocusFirstAsync(
+            "[data-testid='external-title-request'], [data-tv-scroll-zone='actions'] .focusable"));
     }
 
     [Test]

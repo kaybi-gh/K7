@@ -15,6 +15,9 @@ public partial class DiscoverPage : IDisposable
     // A filtered row with a couple of titles looks broken in a carousel: it is left out.
     private const int MinFilteredRowSize = 3;
 
+    // The search, in the address of the page.
+    private const string SearchParameter = "q";
+
     private readonly CancellationTokenSource _disposal = new();
     private IReadOnlyList<DiscoveryRowDto> _rows = [];
     private IReadOnlyList<DiscoveryRowDto> _musicRows = [];
@@ -25,7 +28,9 @@ public partial class DiscoverPage : IDisposable
     private MediaType? _mediaFilter;
     private DiscoveryAvailabilityDto _availability = new();
     private string? _query;
+    private string? _settledQuery;
     private bool _isLoading = true;
+    private bool _loadFailed;
     private bool _enabled;
     private bool _watchlistEnabled;
     private bool _searchLoading;
@@ -34,6 +39,8 @@ public partial class DiscoverPage : IDisposable
     private int _searchVersion;
 
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
+
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
 
     /// <summary>The kinds of title suggested to this account. A kind the server switched off has no entry.</summary>
     private IReadOnlyList<ButtonGroupOption<MediaType?>> MediaOptions
@@ -61,7 +68,19 @@ public partial class DiscoverPage : IDisposable
 
     private bool IsSearching => (_query?.Trim().Length ?? 0) >= MinQueryLength;
 
-    protected override async Task OnInitializedAsync()
+    // The results on screen answer what the field holds now.
+    private bool SearchSettled => string.Equals(_settledQuery, _query?.Trim(), StringComparison.Ordinal);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task RetryAsync()
+    {
+        _isLoading = true;
+        _loadFailed = false;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
     {
         try
         {
@@ -69,6 +88,22 @@ public partial class DiscoverPage : IDisposable
             _availability = availability;
             _enabled = availability.DiscoverEnabled;
             _watchlistEnabled = availability.WatchlistEnabled;
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (HttpRequestException)
+        {
+            // Without what is switched on the page cannot tell "off" from "down": it says the
+            // server failed and offers to try again.
+            _loadFailed = true;
+            _isLoading = false;
+            return;
+        }
+
+        try
+        {
             if (_enabled && HasVideoRows)
                 _rows = await DiscoveryService.GetDiscoveryRowsAsync(_disposal.Token);
         }
@@ -92,6 +127,26 @@ public partial class DiscoverPage : IDisposable
             _musicRowsLoading = true;
             LoadMusicRowsAsync().FireAndForget();
         }
+
+        // Coming back from the page of a title finds the search as it was left: the address keeps it.
+        if (_enabled && ReadQueryFromAddress() is { } query)
+            await OnQueryDebouncedAsync(query);
+    }
+
+    private string? ReadQueryFromAddress()
+    {
+        var query = new Uri(Navigation.Uri).Query.TrimStart('?');
+        foreach (var pair in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var cut = pair.IndexOf('=');
+            if (cut > 0 && pair[..cut] == SearchParameter)
+            {
+                var text = Uri.UnescapeDataString(pair[(cut + 1)..].Replace('+', ' ')).Trim();
+                return text.Length >= MinQueryLength ? text : null;
+            }
+        }
+
+        return null;
     }
 
     public void Dispose()
@@ -128,6 +183,9 @@ public partial class DiscoverPage : IDisposable
     {
         _query = value;
         var version = ++_searchVersion;
+        _settledQuery = null;
+        Navigation.NavigateTo(
+            Navigation.GetUriWithQueryParameter(SearchParameter, IsSearching ? value!.Trim() : null), replace: true);
         if (!IsSearching)
         {
             _searchResults = [];
@@ -176,6 +234,7 @@ public partial class DiscoverPage : IDisposable
             _searchResults = results;
             _searchLoading = false;
             _searchPending = false;
+            _settledQuery = text;
             ApplyMediaFilter();
         }
         catch (OperationCanceledException)

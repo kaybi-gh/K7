@@ -149,7 +149,7 @@ else if (IsAlbum)
                             {
                                 <th class="col-preview"></th>
                             }
-                            <th class="col-track-number">#</th>
+                            <th class="col-track-number" aria-label="@S["TrackNumberLabel"]">#</th>
                             <th>@S["Title"]</th>
                             <th class="col-duration">
                                 <K7Icon Icon="@Phosphor.Clock" IconSize="@K7IconSize.Sm" />
@@ -337,7 +337,7 @@ else
                                   OnClick="RequestArtistAsync">
                             @L["SendRequest"]
                         </K7Button>
-                        <K7Button Variant="text" OnClick="@(() => _artistOptionsOpen = false)">@S["Cancel"]</K7Button>
+                        <K7Button Variant="text" OnClick="CloseArtistOptions">@S["Cancel"]</K7Button>
                     </div>
                 </section>
             }

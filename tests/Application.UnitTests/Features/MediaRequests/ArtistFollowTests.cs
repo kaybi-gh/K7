@@ -51,7 +51,6 @@ public class ArtistFollowTests
         fulfiller.Name.Returns("lidarr");
         fulfiller.Supports(Arg.Any<MediaType>())
             .Returns(call => call.Arg<MediaType>() is MediaType.MusicAlbum or MediaType.MusicArtist);
-        fulfiller.IsConfiguredAsync(Arg.Any<CancellationToken>()).Returns(true);
         fulfiller.SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>()).Returns("77");
         _bed.Fulfillers.Add(fulfiller);
         return fulfiller;
@@ -171,6 +170,100 @@ public class ArtistFollowTests
         recent.FailureReason.Should().BeNull();
         old.Status.Should().Be(MediaRequestStatus.Failed);
         await lidarr.Received(1).SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>());
+    }
+
+    [TestCase(0, true)]
+    [TestCase(-1, true)]
+    [TestCase(1, false)]
+    public async Task Check_ShouldHandOverAgainARefusedAlbum_OnlyUntilTheEndOfTheRetryWindow(int secondsPastTheWindow, bool retried)
+    {
+        var lidarr = AddLidarr();
+        var album = _bed.AddRequest(MediaType.MusicAlbum, Fresh, MediaRequestStatus.Failed);
+        album.DecidedAt = _bed.Time.GetUtcNow() - ArtistFollowService.RetryWindow - TimeSpan.FromSeconds(secondsPastTheWindow);
+        album.FailureReason = "artist not ready";
+        await _bed.SaveAsync();
+
+        await _service.CheckAsync();
+
+        album.Status.Should().Be(retried ? MediaRequestStatus.Approved : MediaRequestStatus.Failed);
+        album.FailureReason.Should().Be(retried ? null : "artist not ready");
+        await lidarr.Received(retried ? 1 : 0).SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Check_ShouldHandOverARefusedAlbumAtEachCheck_AndGiveUpOnceTheRetryWindowIsOver()
+    {
+        var lidarr = AddLidarr();
+        lidarr.SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>())
+            .Returns<string>(_ => throw new HttpRequestException("Lidarr HTTP 400"));
+        var album = _bed.AddRequest(MediaType.MusicAlbum, Fresh, MediaRequestStatus.Failed);
+        album.DecidedAt = _bed.Time.GetUtcNow();
+        album.FailureReason = "artist not ready";
+        await _bed.SaveAsync();
+
+        await _service.CheckAsync();
+        _bed.Time.Advance(TimeSpan.FromHours(24));
+        await _service.CheckAsync();
+
+        album.Status.Should().Be(MediaRequestStatus.Failed);
+        album.FailureReason.Should().Be("Lidarr HTTP 400");
+        await lidarr.Received(2).SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>());
+
+        _bed.Time.Advance(TimeSpan.FromHours(25));
+        await _service.CheckAsync();
+
+        album.Status.Should().Be(MediaRequestStatus.Failed);
+        await lidarr.Received(2).SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>());
+        await _bed.Notifier.DidNotReceive().NotifyMediaRequestUpdatedAsync(
+            Arg.Any<string>(), Arg.Any<MediaType>(), Arg.Any<string>(), Arg.Any<MediaRequestStatus>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Check_ShouldTellTheRequester_WhenARefusedAlbumIsTakenAtLast()
+    {
+        AddLidarr();
+        var album = _bed.AddRequest(MediaType.MusicAlbum, Fresh, MediaRequestStatus.Failed);
+        album.DecidedAt = _bed.Time.GetUtcNow().AddHours(-1);
+        album.FailureReason = "artist not ready";
+        await _bed.SaveAsync();
+
+        await _service.CheckAsync();
+
+        album.FulfillerReference.Should().Be("77");
+        await _bed.Notifier.Received(1).NotifyMediaRequestUpdatedAsync(
+            "ident", MediaType.MusicAlbum, Fresh, MediaRequestStatus.Approved, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Check_ShouldLeaveARefusedAlbumAsItWas_WhenNoServiceTakesAlbumsAnyMore()
+    {
+        var album = _bed.AddRequest(MediaType.MusicAlbum, Fresh, MediaRequestStatus.Failed);
+        album.DecidedAt = _bed.Time.GetUtcNow().AddHours(-1);
+        album.FailureReason = "artist not ready";
+        await _bed.SaveAsync();
+
+        await _service.CheckAsync();
+
+        album.Status.Should().Be(MediaRequestStatus.Failed);
+        album.FailureReason.Should().Be("artist not ready");
+        _bed.Notifier.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Check_ShouldNotHandOverAgainARefusedMovie_HoweverRecent()
+    {
+        var radarr = Substitute.For<IMediaRequestFulfiller>();
+        radarr.Name.Returns("radarr");
+        radarr.Supports(MediaType.Movie).Returns(true);
+        _bed.Fulfillers.Add(radarr);
+        var movie = _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Failed);
+        movie.DecidedAt = _bed.Time.GetUtcNow().AddHours(-1);
+        await _bed.SaveAsync();
+
+        await _service.CheckAsync();
+
+        movie.Status.Should().Be(MediaRequestStatus.Failed);
+        await radarr.DidNotReceive().SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>());
     }
 
     [Test]

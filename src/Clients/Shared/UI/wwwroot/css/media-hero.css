@@ -560,7 +560,11 @@ html[data-theme="default-light"] .media-hero-name {
         z-index: -1;
         border-radius: inherit;
         pointer-events: none;
-        box-shadow: 0 0 0 100vmax var(--media-wash-color, var(--color-bg));
+        /* The wash is see-through on a page that has no color of its own: the page color
+           goes under it, or the artwork shows through the frame all around the card. */
+        box-shadow:
+            0 0 0 100vmax var(--media-wash-color, var(--color-bg)),
+            0 0 0 100vmax var(--color-bg);
         /* As wide as the page, whatever is left on the sides of the card. One pixel more at
            the bottom: no seam before the sections. */
         clip-path: inset(calc(-1 * var(--space-4)) -100vmax calc(-1 * var(--space-4) - 1px));

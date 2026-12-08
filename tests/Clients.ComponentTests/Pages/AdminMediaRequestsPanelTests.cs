@@ -283,7 +283,7 @@ public class AdminMediaRequestsPanelTests
     [TestCase(MediaRequestStatus.Pending, true, true)]
     [TestCase(MediaRequestStatus.Failed, true, true)]
     [TestCase(MediaRequestStatus.Approved, false, true)]
-    [TestCase(MediaRequestStatus.Declined, false, false)]
+    [TestCase(MediaRequestStatus.Declined, true, false)]
     [TestCase(MediaRequestStatus.Available, false, false)]
     public void Sheet_ShouldOfferTheDecisionsTheStatusAllows_WhenARequestIsOpen(
         MediaRequestStatus status, bool approve, bool decline)
@@ -464,6 +464,58 @@ public class AdminMediaRequestsPanelTests
     }
 
     [Test]
+    public void Search_ShouldMatchTheArtistOfAnAlbum_WhenTextIsTyped()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests =
+            [
+                Request(MediaRequestStatus.Pending, title: "Discovery", mediaType: MediaType.MusicAlbum) with { Subtitle = "Daft Punk" },
+                Request(MediaRequestStatus.Pending, title: "Tenet", externalId: "577922")
+            ]
+        });
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        cut.Find("[data-testid='media-requests-search']").Input("daft");
+
+        RowTitles(cut).Should().Equal("Discovery (2021)");
+    }
+
+    [Test]
+    public void Render_ShouldSayTheServerFailedAndOfferToTryAgain_WhenTheListCannotBeRead()
+    {
+        var request = Request(MediaRequestStatus.Pending);
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+        var answer = new AdminMediaRequestsDto { Requests = [request] };
+        _discovery.GetAdminMediaRequestsAsync(Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromException<AdminMediaRequestsDto>(new HttpRequestException("down")), _ => Task.FromResult(answer));
+
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        cut.Find("[data-testid='media-requests-load-failed']").Should().NotBeNull();
+        cut.FindAll("[data-testid='media-requests-empty']").Should().BeEmpty("nobody said there is no request");
+
+        cut.Find("[data-testid='load-retry']").Click();
+
+        cut.WaitForAssertion(() => cut.FindAll(Row).Count.Should().Be(1));
+        cut.FindAll("[data-testid='media-requests-load-failed']").Should().BeEmpty();
+    }
+
+    [Test]
+    public void Render_ShouldSayTheListIsCut_WhenTheServerHoldsMoreRequests()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests = [Request(MediaRequestStatus.Pending)],
+            RequestsTruncated = true
+        });
+
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        cut.Find("[data-testid='media-requests-truncated']").Should().NotBeNull();
+    }
+
+    [Test]
     public void Sort_ShouldOrderTheList_WhenAnOrderIsPicked()
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
@@ -587,6 +639,11 @@ public class AdminMediaRequestsPanelTests
         var cut = RenderOpen(ctx, Key(request));
         cut.Find("[data-testid='media-request-follow']").TextContent.Should().Contain("FollowUpcomingOnly");
 
+        // Not confirmed: the follow goes on.
+        cut.Find(".media-request-unfollow").Click();
+        _discovery.DidNotReceive().UnfollowArtistAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+
+        DialogReturns<K7.Clients.Shared.UI.Components.Dialogs.K7MessageBoxDialog>(K7DialogResult.Ok<bool?>(true));
         cut.Find(".media-request-unfollow").Click();
 
         _discovery.Received(1).UnfollowArtistAsync(request.Id, Arg.Any<CancellationToken>());

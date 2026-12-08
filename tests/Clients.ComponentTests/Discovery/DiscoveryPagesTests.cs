@@ -196,6 +196,64 @@ public class DiscoveryPagesTests
     }
 
     [Test]
+    public void DiscoverPage_ShouldSayTheServerFailed_NotThatDiscoveryIsOff_AndReadAgainOnDemand()
+    {
+        var down = true;
+        _service.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>()).Returns(_ => down
+            ? throw new HttpRequestException("down")
+            : Task.FromResult(new DiscoveryAvailabilityDto { DiscoverEnabled = true, MovieDiscoverEnabled = true }));
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<DiscoverPage>();
+
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("LoadFailedTitle"));
+        cut.Markup.Should().NotContain("DisabledTitle");
+
+        down = false;
+        cut.Find("[data-testid='load-retry']").Click();
+
+        cut.WaitForAssertion(() => cut.Markup.Should().NotContain("LoadFailedTitle"));
+        cut.Markup.Should().NotContain("DisabledTitle");
+    }
+
+    [Test]
+    public void BrowsePage_ShouldSayTheServerFailed_NotThatDiscoveryIsOff()
+    {
+        _service.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>())
+            .Returns<DiscoveryAvailabilityDto>(_ => throw new HttpRequestException("down"));
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<DiscoverBrowsePage>();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='load-retry']").Should().NotBeNull());
+        cut.Markup.Should().Contain("LoadFailedTitle").And.NotContain("DisabledTitle");
+    }
+
+    [Test]
+    public void BrowsePage_ShouldNameEachOfItsLists_ForAScreenReader()
+    {
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<DiscoverBrowsePage>();
+
+        cut.WaitForAssertion(() => cut.FindAll("button.k7-select").Select(list => list.GetAttribute("aria-label"))
+            .Should().Equal("Genre", "Period", "Year", "Sort"));
+    }
+
+    [Test]
+    public void WatchlistPage_ShouldSayTheServerFailed_NotThatTheWatchlistIsOff()
+    {
+        _service.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>())
+            .Returns<DiscoveryAvailabilityDto>(_ => throw new HttpRequestException("down"));
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<MySpaceWatchlistPage>();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='load-retry']").Should().NotBeNull());
+        cut.Markup.Should().Contain("LoadFailedTitle").And.NotContain("DisabledTitle");
+    }
+
+    [Test]
     public void TitlePage_ShouldSayTheServerFailed_AndReadAgainOnDemand()
     {
         var down = true;

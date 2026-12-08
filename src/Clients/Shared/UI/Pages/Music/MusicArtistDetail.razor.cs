@@ -63,6 +63,8 @@ public partial class MusicArtistDetail : IAsyncDisposable
     private List<TrackViewModel> _tracks = [];
     private List<LitePersonRoleDto> _members = [];
     private bool _loading = true;
+    private bool _loadFailed;
+    private int _loadVersion;
     private bool _canRate;
     private bool _isAdmin;
     private bool _musicIntelligenceAvailable;
@@ -92,11 +94,45 @@ public partial class MusicArtistDetail : IAsyncDisposable
 
     private async Task LoadArtistAsync(bool isBackgroundRefresh = false, bool isPicturesRefresh = false)
     {
-        if (!isBackgroundRefresh && !isPicturesRefresh)
+        var whole = !isBackgroundRefresh && !isPicturesRefresh;
+
+        // Another artist may be asked for before this one answers: only the latest is shown.
+        var version = whole ? ++_loadVersion : _loadVersion;
+        if (whole)
         {
             _loading = true;
+            _loadFailed = false;
         }
 
+        // An address that names no artist is an artist the server does not have.
+        if (!Guid.TryParse(Id, out var artistId))
+        {
+            _artist = null;
+            _loading = false;
+            return;
+        }
+
+        try
+        {
+            await ReadArtistAsync(artistId, version, isBackgroundRefresh, isPicturesRefresh);
+        }
+        catch (HttpRequestException)
+        {
+            // A refresh that fails leaves what the page shows. A first read that fails has
+            // nothing to show, and says so with a way to try again.
+            if (whole && version == _loadVersion)
+            {
+                _artist = null;
+                _loadFailed = true;
+            }
+        }
+
+        if (whole && version == _loadVersion)
+            _loading = false;
+    }
+
+    private async Task ReadArtistAsync(Guid artistId, int version, bool isBackgroundRefresh, bool isPicturesRefresh)
+    {
         if (!isBackgroundRefresh && !isPicturesRefresh)
         {
             _canRate = await FeatureAccess.HasCapabilityAsync(Capability.CanRate);
@@ -105,8 +141,13 @@ public partial class MusicArtistDetail : IAsyncDisposable
         }
 
         var media = await k7ServerService.GetMediaAsync(
-            Guid.Parse(Id),
+            artistId,
             bypassCache: isBackgroundRefresh || isPicturesRefresh);
+        if (version != _loadVersion)
+            return;
+
+        if (media is not MusicArtistDto && !isBackgroundRefresh && !isPicturesRefresh)
+            _artist = null;
 
         if (media is MusicArtistDto artist)
         {
@@ -135,13 +176,13 @@ public partial class MusicArtistDetail : IAsyncDisposable
                 .Select(album => MapAlbumCard(album))
                 .ToList();
 
-            var topTracks = await k7ServerService.GetArtistTopTracksAsync(Guid.Parse(Id));
+            var topTracks = await k7ServerService.GetArtistTopTracksAsync(artistId);
             _topTracks = AssignRanks(MapTracks(topTracks));
 
             var allTracksResult = await k7ServerService.GetLiteMediasAsync(new GetMediasWithPaginationQuery
             {
                 MediaTypes = [MediaType.MusicTrack],
-                ArtistIds = [Guid.Parse(Id)],
+                ArtistIds = [artistId],
                 OrderBy = [MediaOrderingOption.TitleAsc],
                 PageNumber = 1,
                 PageSize = 500
@@ -164,9 +205,6 @@ public partial class MusicArtistDetail : IAsyncDisposable
 
             await LoadSimilarArtistsAsync(artist.Id);
         }
-
-        if (!isBackgroundRefresh && !isPicturesRefresh)
-            _loading = false;
 
         if (isBackgroundRefresh && media is MusicArtistDto)
             Snackbar.Add(S["RefreshMetadataCompleted"], K7Severity.Success);

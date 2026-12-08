@@ -24,7 +24,7 @@
   <data name="DisabledTitle" xml:space="preserve"><value>Envies indisponibles</value></data>
   <data name="DisabledSubtitle" xml:space="preserve"><value>Les envies et les demandes sont désactivées sur ce serveur.</value></data>
   <data name="Requests" xml:space="preserve"><value>Mes demandes</value></data>
-  <data name="Watchlist" xml:space="preserve"><value>À voir</value></data>
+  <data name="Watchlist" xml:space="preserve"><value>Mes envies</value></data>
   <data name="EmptyTitle" xml:space="preserve"><value>Vous n'avez encore aucune envie</value></data>
   <data name="EmptySubtitle" xml:space="preserve"><value>Ajoutez-y des titres qui ne sont pas encore sur le serveur.</value></data>
   <data name="CancelRequest" xml:space="preserve"><value>Annuler la demande</value></data>

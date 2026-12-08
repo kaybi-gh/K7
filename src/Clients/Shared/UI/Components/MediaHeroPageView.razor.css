@@ -214,18 +214,8 @@
         max-width: min(50vw, 800px);
     }
 
-    /* The overview sits on a picture nobody chose for it. A veil of the color of the scrim
-       of the page keeps it readable wherever the picture is bright; it follows the theme
-       through --media-scrim, like the scrims of the backdrop. On a phone the text is under
-       the picture, on the color of the page, and needs none. */
-    .media-hero-overview {
-        background-color: color-mix(in srgb, var(--media-scrim, #000) 45%, transparent);
-    }
-
-    .media-hero-overview:hover,
-    .media-hero-overview:focus-visible {
-        background-color: color-mix(in srgb, var(--media-scrim, #000) 62%, transparent);
-    }
+    /* No veil of its own behind the text: the picture is darkened by the scrims of
+       MediaPageBackdrop alone, exactly as on the page of a movie of the catalog. */
 }
 
 @media (max-width: 599.98px) {

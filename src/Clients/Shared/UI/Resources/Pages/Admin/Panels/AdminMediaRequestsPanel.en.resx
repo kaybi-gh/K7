@@ -8,7 +8,7 @@
   <data name="WatchlistShortcut" xml:space="preserve"><value>Watchlist</value></data>
   <data name="Empty" xml:space="preserve"><value>No requests</value></data>
   <data name="EmptyHint" xml:space="preserve"><value>User requests and the titles kept in watchlists will appear here.</value></data>
-  <data name="SearchPlaceholder" xml:space="preserve"><value>Search a title or a user</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Search a title, an artist or a user</value></data>
   <data name="Filters" xml:space="preserve"><value>Filters and sort</value></data>
   <data name="ResetFilters" xml:space="preserve"><value>Reset filters</value></data>
   <data name="NoMatch" xml:space="preserve"><value>No title matches.</value></data>
@@ -54,7 +54,7 @@
   <data name="Delete" xml:space="preserve"><value>Delete the request</value></data>
   <data name="DeclineTitle" xml:space="preserve"><value>Decline the request</value></data>
   <data name="DeleteTitle" xml:space="preserve"><value>Delete the request</value></data>
-  <data name="DeleteMessage" xml:space="preserve"><value>Delete the request for "{0}"? Nothing is removed from Radarr or Sonarr.</value></data>
+  <data name="DeleteMessage" xml:space="preserve"><value>Delete the request for "{0}"? Nothing is removed from the service that received it.</value></data>
   <data name="Approved" xml:space="preserve"><value>Request approved</value></data>
   <data name="Declined" xml:space="preserve"><value>Request declined</value></data>
   <data name="Deleted" xml:space="preserve"><value>Request deleted</value></data>
@@ -72,4 +72,7 @@
   <data name="FollowUpcomingOnly" xml:space="preserve"><value>Followed, without what is already out</value></data>
   <data name="Unfollow" xml:space="preserve"><value>Stop following</value></data>
   <data name="Unfollowed" xml:space="preserve"><value>Follow stopped</value></data>
+  <data name="UnfollowTitle" xml:space="preserve"><value>Stop following</value></data>
+  <data name="UnfollowMessage" xml:space="preserve"><value>Stop asking for the new releases of "{0}"? The albums already requested stay requested.</value></data>
+  <data name="Truncated" xml:space="preserve"><value>Only the latest requests are listed. Delete old ones to see the next.</value></data>
 </root>

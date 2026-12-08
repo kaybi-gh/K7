@@ -55,9 +55,6 @@ public sealed class ConfiguredFulfillerSource(IDiscoverySettingsService settings
 
         public bool Supports(MediaType mediaType) => MediaServiceKinds.Supports(service.Kind, mediaType);
 
-        public Task<bool> IsConfiguredAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(driver.IsReady(service, route));
-
         public Task<string> SubmitAsync(FulfillmentTarget target, CancellationToken cancellationToken = default) =>
             driver.SubmitAsync(service, route, target, cancellationToken);
 

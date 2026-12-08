@@ -36,6 +36,7 @@ public partial class DiscoverBrowsePage : IDisposable
     private int _year = NoYear;
     private bool _descending = true;
     private bool _isLoading = true;
+    private bool _loadFailed;
     private bool _enabled;
     private bool _watchlistEnabled;
     private bool _hasMore;
@@ -58,7 +59,18 @@ public partial class DiscoverBrowsePage : IDisposable
         _years = [.. Enumerable.Range(FirstYear, lastYear - FirstYear + 1).Reverse()];
 
         ReadAddress();
+        await LoadAsync();
+    }
 
+    private async Task RetryAsync()
+    {
+        _loadFailed = false;
+        _isLoading = true;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
         try
         {
             var availability = await DiscoveryService.GetDiscoveryAvailabilityAsync(_disposal.Token);
@@ -75,6 +87,12 @@ public partial class DiscoverBrowsePage : IDisposable
         }
         catch (OperationCanceledException)
         {
+        }
+        catch (HttpRequestException)
+        {
+            // Without what is switched on the page cannot tell "off" from "down".
+            _loadFailed = true;
+            _isLoading = false;
         }
     }
 

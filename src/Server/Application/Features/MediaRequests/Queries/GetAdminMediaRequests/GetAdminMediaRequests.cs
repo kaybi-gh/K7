@@ -21,7 +21,9 @@ public class GetAdminMediaRequestsQueryHandler(
     ExternalTitleStateResolver stateResolver)
     : IRequestHandler<GetAdminMediaRequestsQuery, AdminMediaRequestsDto>
 {
-    private const int MaxRequests = 500;
+    /// <summary>How many requests the list holds, latest first.</summary>
+    public const int MaxRequests = 500;
+
     private const int MaxDemandScan = 300;
     private const int MaxDemand = 100;
 
@@ -35,8 +37,14 @@ public class GetAdminMediaRequestsQueryHandler(
             .Include(r => r.User)
             .Where(r => r.ParentRequestId == null)
             .OrderByDescending(r => r.RequestedAt)
-            .Take(MaxRequests)
+            .Take(MaxRequests + 1)
             .ToListAsync(cancellationToken);
+
+        // One more than the list holds is read, to tell an administrator the list is cut.
+        var truncated = requests.Count > MaxRequests;
+        if (truncated)
+            requests.RemoveAt(requests.Count - 1);
+
         var albums = await context.CountAlbumsAsync(
             requests.Where(r => r.MediaType == MediaType.MusicArtist).Select(r => r.Id).ToList(), cancellationToken);
 
@@ -108,6 +116,7 @@ public class GetAdminMediaRequestsQueryHandler(
         return new AdminMediaRequestsDto
         {
             Requests = requestDtos.OrderByDescending(r => r.Created).ToList(),
+            RequestsTruncated = truncated,
             Demand = demand
                 .OrderByDescending(d => d.UserCount)
                 .ThenBy(d => d.Title, StringComparer.OrdinalIgnoreCase)

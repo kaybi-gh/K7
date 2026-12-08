@@ -26,5 +26,5 @@
   <data name="RemoveFromWatchlist" xml:space="preserve"><value>Remove from watchlist</value></data>
   <data name="AddedToWatchlist" xml:space="preserve"><value>Added to your watchlist</value></data>
   <data name="RemovedFromWatchlist" xml:space="preserve"><value>Removed from your watchlist</value></data>
-  <data name="ActionFailed" xml:space="preserve"><value>This could not be done right now</value></data>
+  <data name="ActionFailed" xml:space="preserve"><value>That did not work. Try again.</value></data>
 </root>

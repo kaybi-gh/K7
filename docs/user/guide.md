@@ -338,14 +338,14 @@ What others see is the same story told about you ("Ada watched 38 movies"), with
 
 ## Discover, watchlist and requests
 
-K7 can show you movies, series, albums and artists the server does not have yet. Each part is an option of the server: you only see what the administrator turned on and what your account may use.
+K7 can show you movies, series, albums and artists the server does not have yet. Each part is an option of the server: you only see what the administrator turned on and what your account may use. The administrator can also leave one kind out (movies, series or music), for the suggestions or for the requests.
 
-**Discover** (My Space -> Discover) starts with **Picked for you**: titles chosen from what you watch, in rows that each say why: because you watched a title, more from a director or an actor you follow, because you like a genre, what is trending and not on the server, what comes out soon, and what Trakt recommends when you linked your Trakt account. A search field finds any movie, series, artist or album. Titles the server already has are left out of the rows; in search results and among the releases of an artist they carry an **On the server** mark and open their usual page.
+**Discover** (My Space -> Discover) starts with **Picked for you**: titles chosen from what you watch, in rows that each say why: because you watched a title, more from a director or an actor you follow, because you like a genre, what is trending and not on the server, what comes out soon, and what Trakt recommends when you linked your Trakt account. A search field finds any movie, series, artist or album. The address keeps what you searched, so the back button and a shared link bring the results back. Titles the server already has are left out of the rows; in search results and among the releases of an artist they carry an **On the server** mark and open their usual page.
 
 Opening a title shows its page, laid out like the page of a movie or a series of the server: artwork, year, duration, genres and overview. **Trailer** plays the trailer when the provider has one. Two more actions follow.
 
 - **Add to watchlist** keeps the title in your watchlist. It is free and unlimited, and it asks nobody for anything.
-- **Request** asks the server for the title. The administrator may limit the number of requests over a period (the page shows what you have left) and may review each request before it goes on.
+- **Request** asks the server for the title. The administrator may limit the number of requests over a period (the page shows what you have left) and may review each request before it goes on. Movies, series, albums and whole artists each have their own limit.
 
 A request is **Pending** until an administrator approves it, unless requests are approved automatically. Once **Approved**, the page shows where it stands when the server can tell: searching, downloading with a percentage and the time left, importing. It becomes **Available** when the title is on the server, and its page then leads to the regular one. A **Declined** request shows the reason the administrator gave.
 

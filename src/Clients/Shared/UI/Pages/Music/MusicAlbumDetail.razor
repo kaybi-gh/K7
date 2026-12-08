@@ -151,7 +151,7 @@ else if (_album is not null)
                           RowClass="cursor-pointer"
                           RowId="@(t => $"track-{t.Id}")">
                     <HeaderContent>
-                        <th class="col-track-number">#</th>
+                        <th class="col-track-number" aria-label="@S["TrackNumberLabel"]">#</th>
                         <th>@S["Title"]</th>
                         <th class="col-duration">
                             <K7Icon Name="clock"  IconSize="@K7IconSize.Sm" />

@@ -157,4 +157,35 @@ public class MusicArtistDetailTests
         cut.FindAll(".media-hero-scroll-hint").Should().BeEmpty();
         cut.FindAll("[data-tv-scroll-zone='below']").Should().BeEmpty();
     }
+
+    [Test]
+    public void Page_ShouldSayThereIsNoSuchArtist_WhenTheAddressNamesNone()
+    {
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<MusicArtistDetail>(parameters => parameters.Add(page => page.Id, "not-an-id"));
+
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("NotFoundTitle"));
+        _medias.DidNotReceive().GetMediaAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<bool>());
+    }
+
+    [Test]
+    public void Page_ShouldSayTheServerFailed_AndReadAgainOnDemand()
+    {
+        using var ctx = CreateContext();
+        SetArtist();
+        var artist = _medias.GetMediaAsync(_artistId, CancellationToken.None, false);
+        var down = true;
+        _medias.GetMediaAsync(_artistId, Arg.Any<CancellationToken>(), Arg.Any<bool>())
+            .Returns(_ => down ? throw new HttpRequestException("down") : artist);
+
+        var cut = RenderPage(ctx);
+
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("LoadFailedTitle"));
+
+        down = false;
+        cut.Find("[data-testid='load-retry']").Click();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='media-hero-name']").Should().NotBeNull());
+    }
 }

@@ -36,6 +36,8 @@ public partial class AdminMediaRequestsPanel
     private IReadOnlyList<Entry> _entries = [];
     private IReadOnlyList<KeyValuePair<string, string>> _requesters = [];
     private bool _loading = true;
+    private bool _loadFailed;
+    private bool _truncated;
     private bool _refreshing;
     private bool _disposed;
     private Guid? _busyId;
@@ -74,6 +76,7 @@ public partial class AdminMediaRequestsPanel
             {
                 entries = entries.Where(e =>
                     e.Title.Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || (e.Subtitle?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
                     || (e.Request?.RequestedByName?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false));
             }
 
@@ -133,8 +136,9 @@ public partial class AdminMediaRequestsPanel
         HubClient.MediaRequestUpdated -= OnMediaRequestUpdated;
     }
 
+    /// <summary>A refused request can still be accepted: an administrator may change their mind.</summary>
     private static bool CanApprove(MediaRequestDto request) =>
-        request.Status is MediaRequestStatus.Pending or MediaRequestStatus.Failed;
+        request.Status is MediaRequestStatus.Pending or MediaRequestStatus.Failed or MediaRequestStatus.Declined;
 
     /// <summary>The server refuses to decline a title that already reached the catalog.</summary>
     private static bool CanDecline(MediaRequestDto request) =>
@@ -275,6 +279,8 @@ public partial class AdminMediaRequestsPanel
         try
         {
             var result = await Discovery.GetAdminMediaRequestsAsync();
+            _loadFailed = false;
+            _truncated = result.RequestsTruncated;
             _entries = BuildEntries(result);
             _requesters =
             [
@@ -292,6 +298,9 @@ public partial class AdminMediaRequestsPanel
         }
         catch (Exception ex)
         {
+            // A list that was read stays on screen. With none, the page says the server failed
+            // instead of saying nobody asked for anything.
+            _loadFailed = _entries.Count == 0;
             Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Error);
             return false;
         }
@@ -350,8 +359,20 @@ public partial class AdminMediaRequestsPanel
             L["Declined"]);
     }
 
-    private Task UnfollowAsync(MediaRequestDto request) =>
-        RunAsync(request, () => Discovery.UnfollowArtistAsync(request.Id), L["Unfollowed"]);
+    private async Task UnfollowAsync(MediaRequestDto request)
+    {
+        // Nothing brings a follow back short of a new request of the member.
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["UnfollowTitle"],
+            string.Format(L["UnfollowMessage"], request.Title),
+            yesText: L["Unfollow"],
+            cancelText: S["Cancel"]);
+
+        if (confirmed is not true)
+            return;
+
+        await RunAsync(request, () => Discovery.UnfollowArtistAsync(request.Id), L["Unfollowed"]);
+    }
 
     private async Task DeleteAsync(MediaRequestDto request)
     {

@@ -9,7 +9,17 @@
 
 @* Titles the account wants to see and the server does not have, and the requests it made:
    two views of the same browse layout as a library. *@
-@if (NothingToShow)
+@if (_loadFailed)
+{
+    <div class="my-space-watchlist-off page-scrollable">
+        <K7EmptyState Icon="@Phosphor.CloudWarning" Title="@S["LoadFailedTitle"]" Subtitle="@S["LoadFailedSubtitle"]">
+            <ActionContent>
+                <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowClockwise" data-testid="load-retry" OnClick="RetryAsync">@S["TryAgain"]</K7Button>
+            </ActionContent>
+        </K7EmptyState>
+    </div>
+}
+else if (NothingToShow)
 {
     <div class="my-space-watchlist-off page-scrollable">
         <K7EmptyState Icon="@Phosphor.Prohibit" Title="@L["DisabledTitle"]" Subtitle="@L["DisabledSubtitle"]" />

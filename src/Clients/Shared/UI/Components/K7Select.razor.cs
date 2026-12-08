@@ -24,6 +24,9 @@ public partial class K7Select<TValue> : IAsyncDisposable
     [Parameter] public IReadOnlyCollection<TValue>? Values { get; set; }
     [Parameter] public EventCallback<IReadOnlyList<TValue>> ValuesChanged { get; set; }
     [Parameter] public string Label { get; set; } = "";
+
+    /// <summary>What the list chooses, for a screen reader, when it has no visible <see cref="Label"/>.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
     [Parameter] public string Placeholder { get; set; } = "";
     [Parameter] public string? HelperText { get; set; }
     [Parameter] public bool Disabled { get; set; }

@@ -8,7 +8,7 @@
   <data name="WatchlistShortcut" xml:space="preserve"><value>Mes envies</value></data>
   <data name="Empty" xml:space="preserve"><value>Aucune demande</value></data>
   <data name="EmptyHint" xml:space="preserve"><value>Les demandes des utilisateurs et les titres gardés dans Mes envies apparaîtront ici.</value></data>
-  <data name="SearchPlaceholder" xml:space="preserve"><value>Rechercher un titre ou un utilisateur</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Rechercher un titre, un artiste ou un utilisateur</value></data>
   <data name="Filters" xml:space="preserve"><value>Filtres et tri</value></data>
   <data name="ResetFilters" xml:space="preserve"><value>Réinitialiser les filtres</value></data>
   <data name="NoMatch" xml:space="preserve"><value>Aucun titre ne correspond.</value></data>
@@ -54,7 +54,7 @@
   <data name="Delete" xml:space="preserve"><value>Supprimer la demande</value></data>
   <data name="DeclineTitle" xml:space="preserve"><value>Refuser la demande</value></data>
   <data name="DeleteTitle" xml:space="preserve"><value>Supprimer la demande</value></data>
-  <data name="DeleteMessage" xml:space="preserve"><value>Supprimer la demande pour "{0}" ? Rien n'est retiré de Radarr ni de Sonarr.</value></data>
+  <data name="DeleteMessage" xml:space="preserve"><value>Supprimer la demande pour "{0}" ? Rien n'est retiré du service qui l'a reçue.</value></data>
   <data name="Approved" xml:space="preserve"><value>Demande approuvée</value></data>
   <data name="Declined" xml:space="preserve"><value>Demande refusée</value></data>
   <data name="Deleted" xml:space="preserve"><value>Demande supprimée</value></data>
@@ -72,4 +72,7 @@
   <data name="FollowUpcomingOnly" xml:space="preserve"><value>Suivies, sans les sorties existantes</value></data>
   <data name="Unfollow" xml:space="preserve"><value>Arrêter le suivi</value></data>
   <data name="Unfollowed" xml:space="preserve"><value>Suivi arrêté</value></data>
+  <data name="UnfollowTitle" xml:space="preserve"><value>Arrêter le suivi</value></data>
+  <data name="UnfollowMessage" xml:space="preserve"><value>Ne plus demander les nouvelles sorties de "{0}" ? Les albums déjà demandés restent demandés.</value></data>
+  <data name="Truncated" xml:space="preserve"><value>Seules les demandes les plus récentes sont listées. Supprimez les anciennes pour voir les suivantes.</value></data>
 </root>

@@ -45,9 +45,12 @@ public class MediaRequestHandlersTests
         var fulfiller = Substitute.For<IMediaRequestFulfiller>();
         fulfiller.Name.Returns(name);
         fulfiller.Supports(Arg.Any<MediaType>()).Returns(call => call.Arg<MediaType>() == mediaType);
-        fulfiller.IsConfiguredAsync(Arg.Any<CancellationToken>()).Returns(configured);
         fulfiller.SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>()).Returns("42");
-        _bed.Fulfillers.Add(fulfiller);
+
+        // A service that was not set up takes no kind of title.
+        if (configured)
+            _bed.Fulfillers.Add(fulfiller);
+
         return fulfiller;
     }
 
@@ -418,6 +421,22 @@ public class MediaRequestHandlersTests
         result.Requests.Should().ContainSingle().Which.RequestedByName.Should().Be($"user-{second}");
         result.Demand.Select(d => (d.ExternalId, d.UserCount)).Should().Equal(("20", 3), ("10", 1), ("21", 1));
         result.Demand.Single(d => d.ExternalId == "10").RequestStatus.Should().Be(MediaRequestStatus.Pending);
+        result.RequestsTruncated.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task GetAdmin_ShouldSayTheListIsCut_WhenThereAreMoreRequestsThanItHolds()
+    {
+        for (var index = 0; index <= GetAdminMediaRequestsQueryHandler.MaxRequests; index++)
+            _bed.AddRequest(MediaType.Movie, (1000 + index).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        await _bed.SaveAsync();
+        _bed.SetRole(Roles.Administrator);
+        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States);
+
+        var result = await handler.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None);
+
+        result.Requests.Should().HaveCount(GetAdminMediaRequestsQueryHandler.MaxRequests);
+        result.RequestsTruncated.Should().BeTrue();
     }
 
     [TestCase(MediaType.MusicTrack, "10", false)]

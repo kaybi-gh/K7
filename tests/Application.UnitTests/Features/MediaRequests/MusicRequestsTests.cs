@@ -53,7 +53,6 @@ public class MusicRequestsTests
         fulfiller.Name.Returns("lidarr");
         fulfiller.Supports(Arg.Any<MediaType>())
             .Returns(call => call.Arg<MediaType>() is MediaType.MusicAlbum or MediaType.MusicArtist);
-        fulfiller.IsConfiguredAsync(Arg.Any<CancellationToken>()).Returns(true);
         fulfiller.SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>()).Returns("77");
         _bed.Fulfillers.Add(fulfiller);
         return fulfiller;

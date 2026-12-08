@@ -242,16 +242,8 @@ internal sealed class DiscoveryTestBed : IDisposable
 
     private sealed class ListedFulfillers(List<IMediaRequestFulfiller> fulfillers) : IMediaRequestFulfillerSource
     {
-        public async Task<IMediaRequestFulfiller?> FindForAsync(MediaType mediaType, CancellationToken cancellationToken = default)
-        {
-            foreach (var fulfiller in fulfillers)
-            {
-                if (fulfiller.Supports(mediaType) && await fulfiller.IsConfiguredAsync(cancellationToken))
-                    return fulfiller;
-            }
-
-            return null;
-        }
+        public Task<IMediaRequestFulfiller?> FindForAsync(MediaType mediaType, CancellationToken cancellationToken = default) =>
+            Task.FromResult(fulfillers.FirstOrDefault(fulfiller => fulfiller.Supports(mediaType)));
 
         public Task<IMediaRequestFulfiller?> FindByNameAsync(string name, CancellationToken cancellationToken = default) =>
             Task.FromResult(fulfillers.FirstOrDefault(fulfiller => fulfiller.Name == name));
