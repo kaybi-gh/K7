@@ -1,3 +1,5 @@
+using K7.Clients.Shared.Services;
+using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
@@ -9,10 +11,12 @@ public partial class ExternalPersonPage : IDisposable
     private readonly CancellationTokenSource _disposal = new();
     private ExternalPersonDto? _person;
     private bool _isLoading = true;
-    private bool _watchlistEnabled;
+    private bool _wishesEnabled;
     private int _loadVersion;
 
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
+
+    [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
 
     [Parameter] public string ExternalId { get; set; } = "";
 
@@ -33,7 +37,8 @@ public partial class ExternalPersonPage : IDisposable
         ExternalPersonDto? person = null;
         try
         {
-            _watchlistEnabled = (await DiscoveryService.GetDiscoveryAvailabilityAsync(_disposal.Token)).WatchlistEnabled;
+            // Wishes are a kind of collection: the menu of a card follows the right to keep collections.
+            _wishesEnabled = await FeatureAccess.HasCapabilityAsync(Capability.CanCreatePlaylist);
             person = await DiscoveryService.GetExternalPersonAsync(ExternalId, _disposal.Token);
         }
         catch (HttpRequestException)

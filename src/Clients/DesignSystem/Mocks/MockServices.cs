@@ -1046,7 +1046,22 @@ public sealed class MockServerPreferencesService : IServerPreferencesService
 
 public sealed class MockCollectionService : ICollectionService
 {
-    public Task<PaginatedListDto<LiteCollectionDto>?> GetCollectionsAsync(int pageNumber = 1, int pageSize = 20, MediaType? mediaType = null, bool? isPublic = null, LibraryItemOrderingOption? orderBy = null, CancellationToken cancellationToken = default) => Task.FromResult<PaginatedListDto<LiteCollectionDto>?>(new PaginatedListDto<LiteCollectionDto>());
+    // The default wish collection keeps the title the server gives it: the catalog shows it in its own language.
+    private static readonly LiteCollectionDto[] _collections =
+    [
+        new() { Id = Guid.Parse("7f1c0a52-3c51-4bb4-9d1e-0a51c0f1a001"), Title = WishesDto.DefaultTitle, Kind = CollectionKind.Wishes, IsDefault = true, ItemCount = 12 },
+        new() { Id = Guid.Parse("7f1c0a52-3c51-4bb4-9d1e-0a51c0f1a002"), Title = "Weekend films", Kind = CollectionKind.Wishes, MediaType = MediaType.Movie, ItemCount = 4 },
+        new() { Id = Guid.Parse("7f1c0a52-3c51-4bb4-9d1e-0a51c0f1a003"), Title = "Classics", ItemCount = 31 }
+    ];
+
+    public Task<PaginatedListDto<LiteCollectionDto>?> GetCollectionsAsync(int pageNumber = 1, int pageSize = 20, MediaType? mediaType = null, bool? isPublic = null, LibraryItemOrderingOption? orderBy = null, CollectionKind? kind = null, bool includeHidden = false, CancellationToken cancellationToken = default)
+    {
+        var items = _collections
+            .Where(c => kind is null || c.Kind == kind)
+            .Where(c => mediaType is null || c.MediaType is null || c.MediaType == mediaType)
+            .ToList();
+        return Task.FromResult<PaginatedListDto<LiteCollectionDto>?>(new PaginatedListDto<LiteCollectionDto> { Items = items, TotalCount = items.Count });
+    }
     public Task<CollectionDto?> GetCollectionAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<CollectionDto?>(null);
     public Task<PaginatedListDto<CollectionItemDto>?> GetCollectionItemsAsync(Guid collectionId, int pageNumber = 1, int pageSize = 50, bool includeUnavailable = false, CancellationToken cancellationToken = default) => Task.FromResult<PaginatedListDto<CollectionItemDto>?>(new PaginatedListDto<CollectionItemDto>());
     public Task<Guid> CreateCollectionAsync(CreateCollectionRequest request, CancellationToken cancellationToken = default) => Task.FromResult(Guid.NewGuid());
@@ -1058,6 +1073,15 @@ public sealed class MockCollectionService : ICollectionService
     public Task<Guid> AddCollectionItemAsync(Guid collectionId, Guid mediaId, CancellationToken cancellationToken = default) => Task.FromResult(Guid.NewGuid());
     public Task RemoveCollectionItemAsync(Guid collectionId, Guid itemId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task EvaluateCollectionAsync(Guid id, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<Guid> AddCollectionTitleAsync(Guid collectionId, MediaType mediaType, string externalId, CancellationToken cancellationToken = default) => Task.FromResult(Guid.NewGuid());
+    public Task SetDefaultWishCollectionAsync(Guid collectionId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task SetCollectionHiddenAsync(Guid collectionId, bool hidden, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<WishesDto?> GetWishesAsync(CancellationToken cancellationToken = default) => Task.FromResult<WishesDto?>(new WishesDto { CollectionId = _collections[0].Id, Title = _collections[0].Title });
+    public Task AddWishAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task RemoveWishAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<bool> IsMediaWishedAsync(Guid mediaId, CancellationToken cancellationToken = default) => Task.FromResult(false);
+    public Task AddMediaWishAsync(Guid mediaId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task RemoveMediaWishAsync(Guid mediaId, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
 
 public sealed class MockSearchService : ISearchService

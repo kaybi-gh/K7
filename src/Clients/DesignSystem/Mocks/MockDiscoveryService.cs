@@ -25,7 +25,7 @@ public sealed class MockDiscoveryService : IDiscoveryService
     public static IReadOnlyList<ExternalTitleDto> SampleTitles { get; } =
     [
         Title("101", "The Long Night", 2024),
-        Title("102", "Paper Lanterns", 2023, inWatchlist: true),
+        Title("102", "Paper Lanterns", 2023, inWishes: true),
         Title("103", "Low Tide", 2025, status: MediaRequestStatus.Pending),
         Title("104", "Northern Line", 2022, status: MediaRequestStatus.Approved),
         Title("105", "Glass Orchard", 2021, MediaType.Serie),
@@ -35,7 +35,6 @@ public sealed class MockDiscoveryService : IDiscoveryService
     public Task<DiscoveryAvailabilityDto> GetDiscoveryAvailabilityAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(new DiscoveryAvailabilityDto
         {
-            WatchlistEnabled = true,
             DiscoverEnabled = true,
             RequestsEnabled = true,
             IssuesEnabled = true,
@@ -228,26 +227,6 @@ public sealed class MockDiscoveryService : IDiscoveryService
             CanRequest = true
         };
 
-    public Task<IReadOnlyList<WatchlistItemDto>> GetMyWatchlistAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<WatchlistItemDto>>(
-        [
-            new WatchlistItemDto
-            {
-                Id = Guid.NewGuid(),
-                MediaType = MediaType.Movie,
-                ExternalId = "102",
-                Title = "Paper Lanterns",
-                ReleaseYear = 2023,
-                AddedAt = DateTimeOffset.UtcNow.AddDays(-2)
-            }
-        ]);
-
-    public Task AddToWatchlistAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default) =>
-        Task.CompletedTask;
-
-    public Task RemoveFromWatchlistAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default) =>
-        Task.CompletedTask;
-
     public Task<IReadOnlyList<MediaRequestDto>> GetMyMediaRequestsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(SampleRequests);
 
@@ -270,8 +249,8 @@ public sealed class MockDiscoveryService : IDiscoveryService
             Issues = SampleIssues,
             Demand =
             [
-                new WatchlistDemandDto { MediaType = MediaType.Movie, ExternalId = "103", Title = "Low Tide", ReleaseYear = 2024, UserCount = 3, RequestStatus = MediaRequestStatus.Pending },
-                new WatchlistDemandDto { MediaType = MediaType.Serie, ExternalId = "105", Title = "Glass Orchard", ReleaseYear = 2021, UserCount = 2 }
+                new WishDemandDto { MediaType = MediaType.Movie, ExternalId = "103", Title = "Low Tide", ReleaseYear = 2024, UserCount = 3, RequestStatus = MediaRequestStatus.Pending },
+                new WishDemandDto { MediaType = MediaType.Serie, ExternalId = "105", Title = "Glass Orchard", ReleaseYear = 2021, UserCount = 2 }
             ]
         });
 
@@ -438,14 +417,14 @@ public sealed class MockDiscoveryService : IDiscoveryService
         };
 
     private static ExternalTitleDto Title(
-        string id, string title, int year, MediaType mediaType = MediaType.Movie, bool inWatchlist = false, MediaRequestStatus? status = null) =>
+        string id, string title, int year, MediaType mediaType = MediaType.Movie, bool inWishes = false, MediaRequestStatus? status = null) =>
         new()
         {
             MediaType = mediaType,
             ExternalId = id,
             Title = title,
             ReleaseYear = year,
-            InWatchlist = inWatchlist,
+            InWishes = inWishes,
             RequestStatus = status
         };
 

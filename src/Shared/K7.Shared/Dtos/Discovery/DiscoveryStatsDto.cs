@@ -3,15 +3,16 @@ using K7.Server.Domain.Enums;
 namespace K7.Shared.Dtos.Discovery;
 
 /// <summary>
-/// Figures about media requests and the watchlist, for one account or for the whole server.
-/// The period narrows the requests; the watchlist figures are what the lists hold now.
+/// Figures about media requests and wishes, for one account or for the whole server.
+/// The period narrows the requests; the wish figures are what the wish collections hold now.
 /// </summary>
 public sealed record DiscoveryStatsDto
 {
     /// <summary>Requests are on, or some were made while they were.</summary>
     public bool RequestsShown { get; init; }
 
-    public bool WatchlistShown { get; init; }
+    /// <summary>Wish collections hold titles of the provider: wishes are always on, the figures show when there are some.</summary>
+    public bool WishesShown { get; init; }
 
     public int TotalRequests { get; init; }
 
@@ -48,15 +49,18 @@ public sealed record DiscoveryStatsDto
 
     /// <summary>
     /// Titles the server does not have, by the number of accounts that keep them in their
-    /// watchlist or asked for them. Empty for the figures of one account.
+    /// wish collections or asked for them. Empty for the figures of one account.
     /// </summary>
     public IReadOnlyList<DiscoveryWantedTitleDto> MostWanted { get; init; } = [];
 
-    /// <summary>Titles in the watchlist. For the whole server, a title kept by several accounts counts once.</summary>
-    public int WatchlistTitles { get; init; }
+    /// <summary>
+    /// Titles of the provider in wish collections. For the whole server, a title kept by several
+    /// accounts counts once.
+    /// </summary>
+    public int WishTitles { get; init; }
 
     /// <summary>The ones among them the server now has.</summary>
-    public int WatchlistInCatalog { get; init; }
+    public int WishesInCatalog { get; init; }
 }
 
 public sealed record DiscoveryStatusCountDto(MediaRequestStatus Status, int Count);
@@ -72,6 +76,6 @@ public sealed record DiscoveryWantedTitleDto
     public required string Title { get; init; }
     public int? ReleaseYear { get; init; }
 
-    /// <summary>Accounts that keep the title in their watchlist or asked for it.</summary>
+    /// <summary>Accounts that keep the title in a wish collection or asked for it.</summary>
     public required int UserCount { get; init; }
 }

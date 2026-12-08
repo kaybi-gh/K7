@@ -65,4 +65,7 @@
   <data name="RouteAdminApiKeys" xml:space="preserve"><value>Clés API</value></data>
   <data name="RouteAdminMusicIntelligence" xml:space="preserve"><value>Intelligence musicale</value></data>
   <data name="RouteAdminMediaServices" xml:space="preserve"><value>Services média</value></data>
+  <data name="DefaultWishesTitle" xml:space="preserve">
+    <value>Mes envies</value>
+  </data>
 </root>

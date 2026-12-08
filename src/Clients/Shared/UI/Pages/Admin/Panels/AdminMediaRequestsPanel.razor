@@ -14,11 +14,11 @@
 
 <PageTitle>@L["Title"]</PageTitle>
 
-@* One list for the titles users asked for, the titles they only keep in their watchlist and the
+@* One list for the titles users asked for, the titles they only keep in their wishes and the
    problems they reported, the sheet of the selected line on the right (same shell as the
    libraries). Deciding works without Radarr or Sonarr: an approved request then waits for the
    title to reach a library. With the requests and the problem reports off, the list still shows
-   what exists and the watchlist demand; an empty list then says they are off and leads to their
+   what exists and the demand of the wishes; an empty list then says they are off and leads to their
    settings. *@
 <div class="media-requests-page" aria-live="polite">
     @if (_loading)
@@ -141,7 +141,7 @@
                                 }
                                 @if (_kindFilter is "" or "wish")
                                 {
-                                    <K7SelectItem TValue="string" Value="@WatchlistOnlyFilter" Text="@L["WatchlistOnly"]" />
+                                    <K7SelectItem TValue="string" Value="@WishesOnlyFilter" Text="@L["WishesOnly"]" />
                                 }
                                 @if (_kindFilter is "" or "problem")
                                 {
@@ -231,9 +231,9 @@
                                 }
                                 else
                                 {
-                                    @if (entry.Request is not null && entry.WatchlistCount > 0)
+                                    @if (entry.Request is not null && entry.WishCount > 0)
                                     {
-                                        <K7Chip Size="sm" Color="default" Icon="bookmark-simple">@entry.WatchlistCount</K7Chip>
+                                        <K7Chip Size="sm" Color="default" Icon="shooting-star">@entry.WishCount</K7Chip>
                                     }
                                     @if (entry.Status is { } status)
                                     {
@@ -241,7 +241,7 @@
                                     }
                                     else
                                     {
-                                        <K7Chip Size="sm" Variant="outlined" Icon="bookmark-simple">@L["WatchlistOnly"]</K7Chip>
+                                        <K7Chip Size="sm" Variant="outlined" Icon="bookmark-simple">@L["WishesOnly"]</K7Chip>
                                     }
                                 }
                             </Trailing>
@@ -338,13 +338,13 @@
                                     }
                                     else
                                     {
-                                        <K7Chip Size="sm" Variant="outlined" Icon="bookmark-simple">@L["WatchlistOnly"]</K7Chip>
+                                        <K7Chip Size="sm" Variant="outlined" Icon="bookmark-simple">@L["WishesOnly"]</K7Chip>
                                     }
                                     <K7Chip Size="sm" Color="default">@GetTypeLabel(selected.MediaType)</K7Chip>
                                 </div>
                                 @if (request is null)
                                 {
-                                    <span class="media-request-sheet__note">@L["WatchlistOnlyHint"]</span>
+                                    <span class="media-request-sheet__note">@L["WishesOnlyHint"]</span>
                                 }
                                 @if (request is { Status: MediaRequestStatus.Declined } && !string.IsNullOrWhiteSpace(request.DeclineReason))
                                 {
@@ -417,8 +417,8 @@
                                     </K7SettingRow>
                                 }
                             }
-                            <K7SettingRow Label="@L["FieldWatchlist"]">
-                                <span class="media-request-sheet__value" data-testid="media-request-watchlist-count">@GetUserCountLabel(selected.WatchlistCount)</span>
+                            <K7SettingRow Label="@L["FieldWishes"]">
+                                <span class="media-request-sheet__value" data-testid="media-request-wish-count">@GetUserCountLabel(selected.WishCount)</span>
                             </K7SettingRow>
                         </div>
 
@@ -488,11 +488,11 @@
     {
         <K7Button Variant="text"
                   Color="secondary"
-                  Href="@WatchlistPath"
+                  Href="@MyRequestsPath"
                   EndIcon="@Phosphor.ArrowRight"
                   Class="settings-mirror-link"
-                  data-testid="media-requests-watchlist-link">
-            @L["WatchlistShortcut"]
+                  data-testid="media-requests-mine-link">
+            @L["MyRequestsShortcut"]
         </K7Button>
         <K7Button Variant="outlined"
                   Size="sm"

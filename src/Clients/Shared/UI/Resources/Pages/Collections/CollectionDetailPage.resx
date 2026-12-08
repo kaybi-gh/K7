@@ -52,4 +52,37 @@
   <data name="RelativeHours" xml:space="preserve"><value>il y a {0} h</value></data>
   <data name="RelativeDays" xml:space="preserve"><value>il y a {0} j</value></data>
   <data name="SortOrder" xml:space="preserve"><value>Ordre de la collection</value></data>
+  <data name="WishesHeader" xml:space="preserve">
+    <value>Collection d'envies</value>
+  </data>
+  <data name="DefaultWishes" xml:space="preserve">
+    <value>Par défaut</value>
+  </data>
+  <data name="HiddenChip" xml:space="preserve">
+    <value>Masquée</value>
+  </data>
+  <data name="SetDefault" xml:space="preserve">
+    <value>Utiliser pour mes envies</value>
+  </data>
+  <data name="DefaultSet" xml:space="preserve">
+    <value>Vos envies vont désormais dans cette collection</value>
+  </data>
+  <data name="HideFromLists" xml:space="preserve">
+    <value>Masquer de mes collections</value>
+  </data>
+  <data name="ShowInLists" xml:space="preserve">
+    <value>Afficher dans mes collections</value>
+  </data>
+  <data name="Hidden" xml:space="preserve">
+    <value>Collection masquée</value>
+  </data>
+  <data name="Shown" xml:space="preserve">
+    <value>Collection affichée</value>
+  </data>
+  <data name="RemoveFromCollection" xml:space="preserve">
+    <value>Retirer de la collection</value>
+  </data>
+  <data name="ActionFailed" xml:space="preserve">
+    <value>L'action n'a pas abouti. Réessayez.</value>
+  </data>
 </root>

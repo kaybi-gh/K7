@@ -41,6 +41,14 @@ public class AddCollectionItemCommandHandler(IApplicationDbContext context, IUse
         if (!AllowedCollectionMediaTypes.Values.Contains(media.Type))
             throw new ValidationException($"Only media of types {string.Join(", ", AllowedCollectionMediaTypes.Values)} can be added to collections.");
 
+        // A media is once in a collection: adding it again answers the entry it has.
+        var existing = await context.CollectionItems
+            .Where(i => i.CollectionId == request.CollectionId && i.MediaId == request.MediaId)
+            .Select(i => (Guid?)i.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (existing is { } existingId)
+            return existingId;
+
         var maxOrder = await context.CollectionItems
             .Where(i => i.CollectionId == request.CollectionId)
             .Select(i => (int?)i.Order)
@@ -50,7 +58,8 @@ public class AddCollectionItemCommandHandler(IApplicationDbContext context, IUse
         {
             CollectionId = collection.Id,
             MediaId = request.MediaId,
-            Order = maxOrder + 1
+            Order = maxOrder + 1,
+            AddedAt = DateTimeOffset.UtcNow
         };
 
         context.CollectionItems.Add(item);

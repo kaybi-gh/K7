@@ -30,8 +30,6 @@
   <data name="Runtime" xml:space="preserve"><value>{0} h {1}</value></data>
   <data name="OpenInCatalog" xml:space="preserve"><value>Open on the server</value></data>
   <data name="Request" xml:space="preserve"><value>Request</value></data>
-  <data name="AddToWatchlist" xml:space="preserve"><value>Add to watchlist</value></data>
-  <data name="RemoveFromWatchlist" xml:space="preserve"><value>Remove from watchlist</value></data>
   <data name="QuotaRemaining" xml:space="preserve"><value>Requests left for the period: {0}</value></data>
   <data name="RequestSection" xml:space="preserve"><value>Request</value></data>
   <data name="RequestedBy" xml:space="preserve"><value>Requested by {0}</value></data>
@@ -78,4 +76,13 @@
   <data name="Unfollow" xml:space="preserve"><value>Stop following</value></data>
   <data name="Unfollowed" xml:space="preserve"><value>Follow stopped</value></data>
   <data name="FollowOnlyHint" xml:space="preserve"><value>You may only follow what this artist releases next.</value></data>
+  <data name="AddToWishes" xml:space="preserve">
+    <value>Add to my wishes</value>
+  </data>
+  <data name="RemoveFromWishes" xml:space="preserve">
+    <value>Remove from my wishes</value>
+  </data>
+  <data name="AddToCollection" xml:space="preserve">
+    <value>Add to a collection...</value>
+  </data>
 </root>

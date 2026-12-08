@@ -28,4 +28,7 @@
   <data name="NewCollectionTitle" xml:space="preserve"><value>New collection</value></data>
   <data name="AddedToNewCollection" xml:space="preserve"><value>Added to the new collection</value></data>
   <data name="CreatedButAddFailed" xml:space="preserve"><value>Collection created but error while adding</value></data>
+  <data name="EmptyWishes" xml:space="preserve">
+    <value>You have no wish collection yet.</value>
+  </data>
 </root>

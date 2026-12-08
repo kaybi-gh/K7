@@ -11,7 +11,7 @@ namespace K7.Server.Application.Features.MediaRequests.Queries.GetAdminMediaRequ
 
 /// <summary>
 /// One place for an administrator to see what users want: their requests, the titles kept
-/// in watchlists that the server does not have, with how many users keep each, and the
+/// in wish collections that the server does not have, with how many users keep each, and the
 /// problems they reported on the catalog. Requests and problems are separate rows the page
 /// merges into one list.
 /// </summary>
@@ -53,26 +53,33 @@ public class GetAdminMediaRequestsQueryHandler(
         var albums = await context.CountAlbumsAsync(
             requests.Where(r => r.MediaType == MediaType.MusicArtist).Select(r => r.Id).ToList(), cancellationToken);
 
-        var demandRows = await context.WatchlistItems
+        // Titles kept in wish collections that are still outside the catalog. An account that
+        // keeps one in several collections counts once.
+        var demandRows = await context.CollectionItems
             .AsNoTracking()
-            .GroupBy(i => new { i.ProviderName, i.MediaType, i.ExternalId })
+            .Where(i => i.Collection.Kind == CollectionKind.Wishes
+                && i.MediaId == null
+                && i.ExternalId != null
+                && i.ProviderName != null
+                && i.ExternalMediaType != null)
+            .GroupBy(i => new { ProviderName = i.ProviderName!, MediaType = i.ExternalMediaType!.Value, ExternalId = i.ExternalId! })
             .Select(g => new
             {
                 g.Key.ProviderName,
                 g.Key.MediaType,
                 g.Key.ExternalId,
-                UserCount = g.Count(),
-                Title = g.Min(i => i.Title),
-                ReleaseYear = g.Max(i => i.ReleaseYear),
-                PosterUrl = g.Max(i => i.PosterUrl),
-                Subtitle = g.Max(i => i.Subtitle)
+                UserCount = g.Select(i => i.Collection.UserId).Distinct().Count(),
+                Title = g.Min(i => i.ExternalTitle),
+                ReleaseYear = g.Max(i => i.ExternalYear),
+                PosterUrl = g.Max(i => i.ExternalPosterUrl),
+                Subtitle = g.Max(i => i.ExternalSubtitle)
             })
             .OrderByDescending(g => g.UserCount)
             .Take(MaxDemandScan)
             .ToListAsync(cancellationToken);
 
         var requestDtos = new List<MediaRequestDto>(requests.Count);
-        var demand = new List<WatchlistDemandDto>();
+        var demand = new List<WishDemandDto>();
         var providerNames = requests.Select(r => r.ProviderName)
             .Concat(demandRows.Select(d => d.ProviderName))
             .Distinct()
@@ -104,7 +111,7 @@ public class GetAdminMediaRequestsQueryHandler(
                 if (states.IsInCatalog(key))
                     continue;
 
-                demand.Add(new WatchlistDemandDto
+                demand.Add(new WishDemandDto
                 {
                     MediaType = row.MediaType,
                     ExternalId = row.ExternalId,

@@ -180,6 +180,7 @@ else if (_serie is not null)
                                         </K7MenuSection>
                                         @if (_serie is not null)
                                         {
+                                            <CollectionMenuSection MediaId="_serie.Id" MediaType="K7.Server.Domain.Enums.MediaType.Serie" />
                                             <ShareMenuSection MediaId="_serie.Id" MediaType="K7.Server.Domain.Enums.MediaType.Serie" MediaTitle="@_serie.Title" />
                                             <ReportIssueMenuSection MediaId="_serie.Id" MediaType="K7.Server.Domain.Enums.MediaType.Serie" MediaTitle="@_serie.Title" />
                                         }
@@ -195,6 +196,7 @@ else if (_serie is not null)
                                             <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="more-actions" />
                                         </ActivatorContent>
                                         <ChildContent>
+                                            <CollectionMenuSection MediaId="_serie.Id" MediaType="K7.Server.Domain.Enums.MediaType.Serie" />
                                             <ShareMenuSection MediaId="_serie.Id" MediaType="K7.Server.Domain.Enums.MediaType.Serie" MediaTitle="@_serie.Title" />
                                             <ReportIssueMenuSection MediaId="_serie.Id" MediaType="K7.Server.Domain.Enums.MediaType.Serie" MediaTitle="@_serie.Title" />
                                         </ChildContent>

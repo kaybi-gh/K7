@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Components.Routing;
 namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
 /// <summary>
-/// The watchlist and the Discover page on one form. It saves the same settings as the
+/// The Discover page on one form. It saves the same settings as the
 /// settings of the requests and the services page, and only overwrites its own fields.
 /// </summary>
 public partial class AdminDiscoveryPanel
@@ -118,7 +118,6 @@ public partial class AdminDiscoveryPanel
     public static DiscoverySettingsDto Merge(DiscoverySettingsDto latest, DiscoverySettingsDto edited) =>
         latest with
         {
-            WatchlistEnabled = edited.WatchlistEnabled,
             DiscoverEnabled = edited.DiscoverEnabled,
             MovieDiscoverEnabled = edited.MovieDiscoverEnabled,
             SerieDiscoverEnabled = edited.SerieDiscoverEnabled,

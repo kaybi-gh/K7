@@ -3,7 +3,7 @@ using K7.Shared.Dtos.Discovery;
 
 namespace K7.Clients.DesignSystem.Mocks;
 
-/// <summary>Made-up requests and watchlist figures for the catalog.</summary>
+/// <summary>Made-up requests and wishes figures for the catalog.</summary>
 public static class MockDiscoveryStats
 {
     private static readonly int[] _perDay = [1, 0, 2, 3, 0, 1, 4, 2, 0, 0, 5, 3, 1, 2, 0, 1, 3, 6, 2, 1, 0, 2, 1, 0, 3, 2, 1, 0, 1, 2];
@@ -12,7 +12,7 @@ public static class MockDiscoveryStats
     public static DiscoveryStatsDto Server() => new()
     {
         RequestsShown = true,
-        WatchlistShown = true,
+        WishesShown = true,
         TotalRequests = 49,
         RequestsByStatus =
         [
@@ -44,15 +44,15 @@ public static class MockDiscoveryStats
             new DiscoveryWantedTitleDto { MediaType = MediaType.Serie, ExternalId = "95396", Title = "Severance", ReleaseYear = 2022, UserCount = 4 },
             new DiscoveryWantedTitleDto { MediaType = MediaType.Movie, ExternalId = "872585", Title = "Oppenheimer", ReleaseYear = 2023, UserCount = 3 }
         ],
-        WatchlistTitles = 84,
-        WatchlistInCatalog = 22
+        WishTitles = 84,
+        WishesInCatalog = 22
     };
 
     /// <summary>What an account reads about itself.</summary>
     public static DiscoveryStatsDto Own() => new()
     {
         RequestsShown = true,
-        WatchlistShown = true,
+        WishesShown = true,
         TotalRequests = 9,
         RequestsByStatus =
         [
@@ -65,8 +65,8 @@ public static class MockDiscoveryStats
         AvailableRequests = 5,
         AverageHoursToAvailable = 18,
         RequestsOverTime = Timeline(),
-        WatchlistTitles = 23,
-        WatchlistInCatalog = 7
+        WishTitles = 23,
+        WishesInCatalog = 7
     };
 
     private static List<DiscoveryStatsPointDto> Timeline()

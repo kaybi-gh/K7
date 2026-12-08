@@ -1,3 +1,5 @@
+using K7.Server.Domain.Enums;
+
 namespace K7.Server.Application.Features.Collections.Commands.CreateCollection;
 
 public class CreateCollectionCommandValidator : AbstractValidator<CreateCollectionCommand>
@@ -39,5 +41,24 @@ public class CreateCollectionCommandValidator : AbstractValidator<CreateCollecti
         RuleFor(v => v.RuleFilter)
             .NotNull()
             .When(v => v.LibraryGroupId is not null);
+
+        RuleFor(v => v.Kind)
+            .IsInEnum();
+
+        // Nothing that shares or computes a collection knows a title outside the catalog.
+        RuleFor(v => v.RuleFilter)
+            .Null()
+            .WithMessage("A wish collection cannot be dynamic.")
+            .When(v => v.Kind == CollectionKind.Wishes);
+
+        RuleFor(v => v.VisibilityScope)
+            .Equal(VisibilityScope.Nobody)
+            .WithMessage("A wish collection is private.")
+            .When(v => v.Kind == CollectionKind.Wishes);
+
+        RuleFor(v => v.IsPublic)
+            .Equal(false)
+            .WithMessage("A wish collection is private.")
+            .When(v => v.Kind == CollectionKind.Wishes);
     }
 }

@@ -1,5 +1,6 @@
 using K7.Server.Application.Common.Mappings;
 using K7.Server.Domain.Entities.Collections;
+using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities.Collections;
 using K7.Shared.Dtos.Entities.Medias;
 
@@ -20,6 +21,9 @@ public static class CollectionMappings
             MediaType = domain.MediaType,
             LibraryGroupId = domain.LibraryGroupId,
             IsDynamic = domain.RuleFilter is not null,
+            Kind = domain.Kind,
+            IsDefault = domain.IsDefault,
+            IsHidden = domain.IsHidden,
             RuleFilter = domain.RuleFilter?.ToRuleGroupDto(),
             Limit = domain.Limit,
             OrderBy = domain.OrderBy,
@@ -41,6 +45,9 @@ public static class CollectionMappings
             UserId = domain.UserId,
             MediaType = domain.MediaType,
             IsDynamic = domain.RuleFilter is not null,
+            Kind = domain.Kind,
+            IsDefault = domain.IsDefault,
+            IsHidden = domain.IsHidden,
             CoverPicture = domain.CoverPicture?.ToMetadataPictureDto(),
             PreviewPictures = domain.ToPreviewPictureDtos(),
             ItemCount = domain.Items.Count,
@@ -51,12 +58,18 @@ public static class CollectionMappings
 
     extension(CollectionItem domain)
     {
-        public CollectionItemDto ToCollectionItemDto() => new()
+        /// <summary>
+        /// The entry as a media of the catalog, or as the title of the provider when
+        /// <paramref name="external"/> is given: a title the server does not have, or a media the
+        /// viewer may not open.
+        /// </summary>
+        public CollectionItemDto ToCollectionItemDto(ExternalTitleDto? external = null) => new()
         {
             Id = domain.Id,
             CollectionId = domain.CollectionId,
             Order = domain.Order,
-            Media = domain.Media.ToLiteMediaDto()
+            Media = external is null ? domain.Media?.ToLiteMediaDto() : null,
+            External = external
         };
     }
 }

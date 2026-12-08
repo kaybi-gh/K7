@@ -24,6 +24,15 @@ public class CollectionConfiguration : IEntityTypeConfiguration<Collection>
             .Property(c => c.Description)
             .HasMaxLength(2000);
 
+        // One default wish collection per account. A bare boolean column is a valid filter on
+        // both providers.
+        // The filtered index below cannot serve the lists of collections of an account: this one does.
+        builder.HasIndex(c => c.UserId, "IX_Collections_UserId");
+
+        builder.HasIndex(c => c.UserId, "IX_Collections_DefaultWishes")
+            .IsUnique()
+            .HasFilter("\"IsDefault\"");
+
         builder
             .HasOne(c => c.User)
             .WithMany()

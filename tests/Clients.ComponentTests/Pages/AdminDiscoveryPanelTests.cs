@@ -51,7 +51,6 @@ public class AdminDiscoveryPanelTests
 
     private static DiscoverySettingsDto Settings() => new()
     {
-        WatchlistEnabled = true,
         DiscoverEnabled = true,
         RequestsEnabled = false,
         MovieQuotaLimit = 5,
@@ -72,7 +71,6 @@ public class AdminDiscoveryPanelTests
 
         var cut = ctx.Render<AdminDiscoveryPanel>();
 
-        IsChecked(cut, "WatchlistEnabled").Should().BeTrue();
         IsChecked(cut, "DiscoverEnabled").Should().BeTrue();
         IsChecked(cut, "MovieDiscoverEnabled").Should().BeTrue();
         IsChecked(cut, "MusicPreviewsEnabled").Should().BeTrue();
@@ -163,12 +161,12 @@ public class AdminDiscoveryPanelTests
             Services = [.. Settings().Services, added]
         });
 
-        cut.Find("[aria-label^='WatchlistEnabled'] input").Change(false);
+        cut.Find("[aria-label^='DiscoverEnabled'] input").Change(false);
         cut.Find(SaveButton).Click();
 
         _discovery.Received(1).UpdateDiscoverySettingsAsync(
             Arg.Is<DiscoverySettingsDto>(saved =>
-                !saved.WatchlistEnabled
+                !saved.DiscoverEnabled
                 && saved.RequestsEnabled
                 && saved.MovieQuotaLimit == 9
                 && saved.DefaultRequestRights.Music.SequenceEqual(new[] { MediaRequestRights.MusicAlbum })
@@ -183,11 +181,11 @@ public class AdminDiscoveryPanelTests
     {
         using var ctx = CreateContext(Settings());
         var cut = ctx.Render<AdminDiscoveryPanel>();
-        cut.Find("[aria-label^='WatchlistEnabled'] input").Change(false);
+        cut.Find("[aria-label^='DiscoverEnabled'] input").Change(false);
 
         cut.Find(".k7-settings-action-bar__primary .k7-btn--outlined").Click();
 
-        IsChecked(cut, "WatchlistEnabled").Should().BeTrue();
+        IsChecked(cut, "DiscoverEnabled").Should().BeTrue();
         _discovery.DidNotReceive().UpdateDiscoverySettingsAsync(Arg.Any<DiscoverySettingsDto>(), Arg.Any<CancellationToken>());
     }
 
@@ -203,7 +201,7 @@ public class AdminDiscoveryPanelTests
         navigation.Uri.Should().EndWith("/admin/users");
         navigation.NavigateTo(AdminDiscoveryPanel.BasePath);
 
-        cut.Find("[aria-label^='WatchlistEnabled'] input").Change(false);
+        cut.Find("[aria-label^='DiscoverEnabled'] input").Change(false);
 
         // Not confirmed: the page stays.
         navigation.NavigateTo("/admin/users");

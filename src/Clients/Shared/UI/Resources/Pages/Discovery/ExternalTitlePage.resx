@@ -30,8 +30,6 @@
   <data name="Runtime" xml:space="preserve"><value>{0} h {1}</value></data>
   <data name="OpenInCatalog" xml:space="preserve"><value>Voir sur le serveur</value></data>
   <data name="Request" xml:space="preserve"><value>Demander</value></data>
-  <data name="AddToWatchlist" xml:space="preserve"><value>Ajouter à mes envies</value></data>
-  <data name="RemoveFromWatchlist" xml:space="preserve"><value>Retirer de mes envies</value></data>
   <data name="QuotaRemaining" xml:space="preserve"><value>Demandes restantes sur la période : {0}</value></data>
   <data name="RequestSection" xml:space="preserve"><value>Demande</value></data>
   <data name="RequestedBy" xml:space="preserve"><value>Demandé par {0}</value></data>
@@ -78,4 +76,13 @@
   <data name="Unfollow" xml:space="preserve"><value>Ne plus suivre</value></data>
   <data name="Unfollowed" xml:space="preserve"><value>Suivi arrêté</value></data>
   <data name="FollowOnlyHint" xml:space="preserve"><value>Vous pouvez seulement suivre les prochaines sorties de cet artiste.</value></data>
+  <data name="AddToWishes" xml:space="preserve">
+    <value>Ajouter à mes envies</value>
+  </data>
+  <data name="RemoveFromWishes" xml:space="preserve">
+    <value>Retirer de mes envies</value>
+  </data>
+  <data name="AddToCollection" xml:space="preserve">
+    <value>Ajouter à une collection...</value>
+  </data>
 </root>

@@ -4,6 +4,7 @@ using K7.Clients.Shared.UI.Components.Discovery;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
+using K7.Shared.Interfaces;
 
 namespace K7.Clients.ComponentTests.Discovery;
 
@@ -166,7 +167,7 @@ public class DiscoveryComponentsTests
     }
 
     [Test]
-    public void Card_ShouldShowTheRequestStatus_OverTheWatchlistMark()
+    public void Card_ShouldShowTheRequestStatus_OverTheWishesMark()
     {
         using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
 
@@ -174,15 +175,15 @@ public class DiscoveryComponentsTests
             .Add(card => card.MediaType, MediaType.Movie)
             .Add(card => card.ExternalId, "603")
             .Add(card => card.Title, "The Matrix")
-            .Add(card => card.InWatchlist, true)
+            .Add(card => card.InWishes, true)
             .Add(card => card.RequestStatus, MediaRequestStatus.Pending));
 
-        cut.Markup.Should().Contain("StatusPending").And.NotContain("InWatchlist");
+        cut.Markup.Should().Contain("StatusPending").And.NotContain("InWishes");
         cut.Find("a.stub-card").GetAttribute("href").Should().Be("/discover/movies/603");
     }
 
     [Test]
-    public void Card_ShouldShowTheWatchlistMark_WhenNothingWasRequested()
+    public void Card_ShouldShowTheWishesMark_WhenNothingWasRequested()
     {
         using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
 
@@ -190,9 +191,9 @@ public class DiscoveryComponentsTests
             .Add(card => card.MediaType, MediaType.Movie)
             .Add(card => card.ExternalId, "603")
             .Add(card => card.Title, "The Matrix")
-            .Add(card => card.InWatchlist, true));
+            .Add(card => card.InWishes, true));
 
-        cut.Markup.Should().Contain("InWatchlist");
+        cut.Find("[data-testid='external-title-card-in-wishes']").TextContent.Should().Contain("InWishes");
     }
 
     [Test]
@@ -205,7 +206,7 @@ public class DiscoveryComponentsTests
             .Add(card => card.ExternalId, "album-1")
             .Add(card => card.Title, "Discovery")
             .Add(card => card.CatalogMediaId, Guid.NewGuid())
-            .Add(card => card.InWatchlist, true));
+            .Add(card => card.InWishes, true));
 
         cut.Find("[data-testid='external-title-card-on-server']").TextContent.Should().Contain("OnServer");
         cut.FindAll(".external-title-card__badge").Should().ContainSingle();
@@ -240,91 +241,109 @@ public class DiscoveryComponentsTests
         cut.FindAll(".external-title-card__badge").Should().BeEmpty();
     }
 
+    private static ICollectionService Collections(BunitContext ctx) =>
+        Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ICollectionService>(ctx.Services);
+
     [Test]
     public void Card_ShouldSendOneChangeOnly_WhenItsMenuIsClickedTwiceBeforeTheServerAnswers()
     {
-        var service = DiscoveryTestSetup.CreateService();
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
         var answer = new TaskCompletionSource();
-        service.AddToWatchlistAsync(MediaType.Movie, "603", Arg.Any<CancellationToken>()).Returns(answer.Task);
-        using var ctx = DiscoveryTestSetup.CreateContext(service);
+        Collections(ctx).AddWishAsync(MediaType.Movie, "603", Arg.Any<CancellationToken>()).Returns(answer.Task);
         var cut = ctx.Render<ExternalTitleCard>(parameters => parameters
             .Add(card => card.MediaType, MediaType.Movie)
             .Add(card => card.ExternalId, "603")
             .Add(card => card.Title, "The Matrix")
-            .Add(card => card.WatchlistMenuEnabled, true));
+            .Add(card => card.WishesMenuEnabled, true));
 
-        cut.ClickMenuItem("AddToWatchlist");
-        cut.ClickMenuItem("AddToWatchlist");
+        cut.ClickMenuItem("AddToWishes");
+        cut.ClickMenuItem("AddToWishes");
         answer.SetResult();
 
-        cut.WaitForAssertion(() => cut.MenuItems().Should().Equal("Open", "RemoveFromWatchlist"));
-        service.Received(1).AddToWatchlistAsync(MediaType.Movie, "603", Arg.Any<CancellationToken>());
-        service.DidNotReceive().RemoveFromWatchlistAsync(Arg.Any<MediaType>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        cut.WaitForAssertion(() => cut.MenuItems().Should().Equal("Open", "RemoveFromWishes", "AddToCollection"));
+        Collections(ctx).Received(1).AddWishAsync(MediaType.Movie, "603", Arg.Any<CancellationToken>());
+        Collections(ctx).DidNotReceive().RemoveWishAsync(Arg.Any<MediaType>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public void Card_ShouldAddTheTitleToTheWatchlist_FromItsMenu()
+    public void Card_ShouldAddTheTitleToTheWishes_FromItsMenu()
     {
-        var service = DiscoveryTestSetup.CreateService();
-        using var ctx = DiscoveryTestSetup.CreateContext(service);
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
         bool? raised = null;
         var cut = ctx.Render<ExternalTitleCard>(parameters => parameters
             .Add(card => card.MediaType, MediaType.Movie)
             .Add(card => card.ExternalId, "603")
             .Add(card => card.Title, "The Matrix")
-            .Add(card => card.WatchlistMenuEnabled, true)
-            .Add(card => card.OnWatchlistChanged, (bool inWatchlist) => raised = inWatchlist));
-        cut.MenuItems().Should().Equal("Open", "AddToWatchlist");
+            .Add(card => card.WishesMenuEnabled, true)
+            .Add(card => card.OnWishesChanged, (bool inWishes) => raised = inWishes));
+        cut.MenuItems().Should().Equal("Open", "AddToWishes", "AddToCollection");
 
-        cut.ClickMenuItem("AddToWatchlist");
+        cut.ClickMenuItem("AddToWishes");
 
-        cut.WaitForAssertion(() => cut.Find(".external-title-card__badge").TextContent.Should().Contain("InWatchlist"));
-        cut.MenuItems().Should().Equal("Open", "RemoveFromWatchlist");
-        service.Received(1).AddToWatchlistAsync(MediaType.Movie, "603", Arg.Any<CancellationToken>());
+        cut.WaitForAssertion(() => cut.Find("[data-testid='external-title-card-in-wishes']").TextContent.Should().Contain("InWishes"));
+        cut.MenuItems().Should().Equal("Open", "RemoveFromWishes", "AddToCollection");
+        Collections(ctx).Received(1).AddWishAsync(MediaType.Movie, "603", Arg.Any<CancellationToken>());
         raised.Should().BeTrue();
     }
 
     [Test]
-    public void Card_ShouldRemoveTheTitleFromTheWatchlist_FromItsMenu()
+    public void Card_ShouldRemoveTheTitleFromTheWishes_FromItsMenu()
     {
-        var service = DiscoveryTestSetup.CreateService();
-        using var ctx = DiscoveryTestSetup.CreateContext(service);
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
         var cut = ctx.Render<ExternalTitleCard>(parameters => parameters
             .Add(card => card.MediaType, MediaType.Serie)
             .Add(card => card.ExternalId, "95396")
             .Add(card => card.Title, "Severance")
-            .Add(card => card.InWatchlist, true)
-            .Add(card => card.WatchlistMenuEnabled, true));
+            .Add(card => card.InWishes, true)
+            .Add(card => card.WishesMenuEnabled, true));
 
-        cut.ClickMenuItem("RemoveFromWatchlist");
+        cut.ClickMenuItem("RemoveFromWishes");
 
         cut.WaitForAssertion(() => cut.FindAll(".external-title-card__badge").Should().BeEmpty());
-        service.Received(1).RemoveFromWatchlistAsync(MediaType.Serie, "95396", Arg.Any<CancellationToken>());
+        Collections(ctx).Received(1).RemoveWishAsync(MediaType.Serie, "95396", Arg.Any<CancellationToken>());
     }
 
     [Test]
     public void Card_ShouldKeepItsState_AndSayWhy_WhenTheServerRefuses()
     {
-        var service = DiscoveryTestSetup.CreateService();
-        service.AddToWatchlistAsync(MediaType.Movie, "603", Arg.Any<CancellationToken>())
-            .Returns(Task.FromException(new HttpRequestException()));
         var snackbar = Substitute.For<IK7Snackbar>();
-        using var ctx = DiscoveryTestSetup.CreateContext(service, snackbar);
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService(), snackbar);
+        Collections(ctx).AddWishAsync(MediaType.Movie, "603", Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new HttpRequestException()));
         var cut = ctx.Render<ExternalTitleCard>(parameters => parameters
             .Add(card => card.MediaType, MediaType.Movie)
             .Add(card => card.ExternalId, "603")
             .Add(card => card.Title, "The Matrix")
-            .Add(card => card.WatchlistMenuEnabled, true));
+            .Add(card => card.WishesMenuEnabled, true));
 
-        cut.ClickMenuItem("AddToWatchlist");
+        cut.ClickMenuItem("AddToWishes");
 
         cut.WaitForAssertion(() => snackbar.Received(1).Add("ActionFailed", K7Severity.Error, Arg.Any<string?>()));
         cut.FindAll(".external-title-card__badge").Should().BeEmpty();
-        cut.MenuItems().Should().Contain("AddToWatchlist");
+        cut.MenuItems().Should().Contain("AddToWishes");
     }
 
     [Test]
-    public void Card_ShouldNotOfferTheWatchlist_WhenTheServerHasTheTitle()
+    public void Card_ShouldOpenThePickerOfTheWishCollections_FromItsMenu()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+        var cut = ctx.Render<ExternalTitleCard>(parameters => parameters
+            .Add(card => card.MediaType, MediaType.Movie)
+            .Add(card => card.ExternalId, "603")
+            .Add(card => card.Title, "The Matrix")
+            .Add(card => card.WishesMenuEnabled, true));
+
+        cut.ClickMenuItem("AddToCollection");
+
+        var dialogs = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IK7DialogService>(ctx.Services);
+        dialogs.Received(1).ShowAsync<K7.Clients.Shared.UI.Components.Dialogs.AddToCollectionDialog>(
+            "AddToCollectionTitle",
+            Arg.Is<K7DialogParameters>(p => (string?)p["ExternalId"] == "603" && (MediaType?)p["MediaType"] == MediaType.Movie),
+            Arg.Any<K7DialogOptions>());
+    }
+
+    [Test]
+    public void Card_ShouldStillOfferTheWishes_WhenTheServerHasTheTitle()
     {
         using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
 
@@ -333,9 +352,35 @@ public class DiscoveryComponentsTests
             .Add(card => card.ExternalId, "603")
             .Add(card => card.Title, "The Matrix")
             .Add(card => card.CatalogMediaId, Guid.NewGuid())
-            .Add(card => card.WatchlistMenuEnabled, true));
+            .Add(card => card.WishesMenuEnabled, true));
+
+        // The entry then is the media of the catalog at once.
+        cut.MenuItems().Should().Equal("Open", "AddToWishes", "AddToCollection");
+    }
+
+    [Test]
+    public void Card_ShouldOfferNoWishes_WhenTheMenuIsOff()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<ExternalTitleCard>(parameters => parameters
+            .Add(card => card.MediaType, MediaType.Movie)
+            .Add(card => card.ExternalId, "603")
+            .Add(card => card.Title, "The Matrix"));
 
         cut.MenuItems().Should().Equal("Open");
+    }
+
+    [Test]
+    public void ListItem_ShouldShowTheTitleAndLeadToItsPage()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<ExternalTitleListItem>(parameters => parameters
+            .Add(item => item.Title, DiscoveryTestSetup.Title("603", "The Matrix", inWishes: true)));
+
+        cut.Find("[data-testid='external-title-list-item']").TextContent.Should().Contain("The Matrix");
+        cut.Markup.Should().Contain("/discover/movies/603");
     }
 
     [Test]

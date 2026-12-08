@@ -3,6 +3,7 @@ using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Discovery.Queries.GetExternalTitle;
 using K7.Server.Application.Features.Discovery.Queries.SearchExternalTitles;
+using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Metadatas;
 using K7.Server.Domain.Enums;
@@ -38,7 +39,7 @@ public class GetExternalTitleQueryHandlerTests
         title.ContentRating.Should().Be("PG-13");
         title.Genres.Should().Equal("Drama");
         title.CatalogMediaId.Should().BeNull();
-        title.InWatchlist.Should().BeFalse();
+        title.InWishes.Should().BeFalse();
         title.Request.Should().BeNull();
         title.CanRequest.Should().BeTrue();
         title.QuotaRemaining.Should().BeNull();
@@ -243,9 +244,10 @@ public class GetExternalTitleQueryHandlerTests
     }
 
     [Test]
-    public async Task Handle_ShouldRefuse_WhenEveryFeatureIsOff()
+    public async Task Handle_ShouldRefuse_WhenTheAccountMayNotBrowse()
     {
-        _bed.Settings = new DiscoverySettingsDto { WatchlistEnabled = false, DiscoverEnabled = false, RequestsEnabled = false };
+        // A guest keeps no collection: titles outside the catalog stay closed to it.
+        _bed.SetRole(Roles.Guest);
         _bed.AddTitle(MediaType.Movie, "10", "Dune");
 
         var act = () => _handler.Handle(new GetExternalTitleQuery(MediaType.Movie, "10"), CancellationToken.None);
@@ -277,7 +279,7 @@ public class GetExternalTitleQueryHandlerTests
         _bed.Provider.SearchAsync("villeneuve", Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns([dune, arrival]);
         var mediaId = _bed.AddCatalogMovie("Dune", "10");
-        _bed.AddWatchlistItem(MediaType.Movie, "11");
+        _bed.AddWish(MediaType.Movie, "11");
         await _bed.SaveAsync();
         var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States);
 
@@ -285,7 +287,7 @@ public class GetExternalTitleQueryHandlerTests
 
         results.Should().HaveCount(2);
         results[0].CatalogMediaId.Should().Be(mediaId);
-        results[1].InWatchlist.Should().BeTrue();
+        results[1].InWishes.Should().BeTrue();
     }
 
     [Test]
@@ -302,7 +304,7 @@ public class GetExternalTitleQueryHandlerTests
     [Test]
     public async Task Search_ShouldRefuse_WhenTheAccountMayNeitherDiscoverNorRequest()
     {
-        _bed.Settings = new DiscoverySettingsDto { WatchlistEnabled = true, DiscoverEnabled = false, RequestsEnabled = false };
+        _bed.Settings = new DiscoverySettingsDto { DiscoverEnabled = false, RequestsEnabled = false };
         var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States);
 
         var act = () => handler.Handle(new SearchExternalTitlesQuery("dune"), CancellationToken.None);

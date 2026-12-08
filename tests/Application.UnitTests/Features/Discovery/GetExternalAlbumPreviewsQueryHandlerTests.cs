@@ -1,6 +1,7 @@
 using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Discovery.Queries.GetExternalAlbumPreviews;
+using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -105,7 +106,8 @@ public class GetExternalAlbumPreviewsQueryHandlerTests
     [Test]
     public async Task Handle_ShouldRefuseAnAccountThatMayNotBrowse()
     {
-        _bed.Settings = new DiscoverySettingsDto { WatchlistEnabled = false, DiscoverEnabled = false, RequestsEnabled = false };
+        // A guest keeps no collection: titles outside the catalog stay closed to it.
+        _bed.SetRole(Roles.Guest);
 
         var act = AskAsync;
 

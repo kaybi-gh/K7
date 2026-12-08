@@ -94,7 +94,7 @@ public class AdminMediaRequestsPanelTests
             Created = created ?? new DateTimeOffset(2026, 11, 2, 10, 0, 0, TimeSpan.Zero)
         };
 
-    private static WatchlistDemandDto Demand(
+    private static WishDemandDto Demand(
         string title,
         string externalId,
         int userCount,
@@ -243,12 +243,12 @@ public class AdminMediaRequestsPanelTests
     }
 
     [Test]
-    public void Render_ShouldLinkToTheWatchlistOfTheAdministrator_WhenThereIsAListOrNot()
+    public void Render_ShouldLinkToTheRequestsOfTheAdministrator_WhenThereIsAListOrNot()
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto());
         var empty = ctx.Render<AdminMediaRequestsPanel>();
         empty.Find(".settings-mirror-link").GetAttribute("href").Should().Be("/my-space/requests");
-        empty.Find(".settings-mirror-link").TextContent.Should().Contain("WatchlistShortcut");
+        empty.Find(".settings-mirror-link").TextContent.Should().Contain("MyRequestsShortcut");
 
         using var filled = CreateContext(new AdminMediaRequestsDto { Requests = [Request(MediaRequestStatus.Pending)] });
         filled.Render<AdminMediaRequestsPanel>()
@@ -256,7 +256,7 @@ public class AdminMediaRequestsPanelTests
     }
 
     [Test]
-    public void Render_ShouldMixRequestsAndWatchlistTitlesInOneList_WhenBothExist()
+    public void Render_ShouldMixRequestsAndWishedTitlesInOneList_WhenBothExist()
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
@@ -277,10 +277,10 @@ public class AdminMediaRequestsPanelTests
         rows[0].TextContent.Should().Contain("StatusPending");
         rows[0].QuerySelector(".k7-entity-row__trailing")!.TextContent.Should().Contain("2");
         rows[1].TextContent.Should().Contain("Severance (2022)");
-        rows[1].TextContent.Should().Contain("WatchlistOnly");
-        rows[1].TextContent.Should().Contain("WatchlistCount 3");
+        rows[1].TextContent.Should().Contain("WishesOnly");
+        rows[1].TextContent.Should().Contain("WishCount 3");
         rows[1].TextContent.Should().Contain("TypeSerie");
-        cut.FindAll("[data-testid='watchlist-demand']").Should().BeEmpty();
+        cut.FindAll("[data-testid='wish-demand']").Should().BeEmpty();
     }
 
     [Test]
@@ -335,7 +335,7 @@ public class AdminMediaRequestsPanelTests
         sheet.Should().Contain("Alice");
         sheet.Should().Contain("Radarr");
         sheet.Should().Contain("StatusApproved");
-        cut.Find("[data-testid='media-request-watchlist-count']").TextContent.Should().Contain("WatchlistCount 4");
+        cut.Find("[data-testid='media-request-wish-count']").TextContent.Should().Contain("WishCount 4");
     }
 
     [Test]
@@ -388,7 +388,7 @@ public class AdminMediaRequestsPanelTests
     }
 
     [Test]
-    public void Sheet_ShouldOfferNoDecision_WhenTheTitleIsOnlyInWatchlists()
+    public void Sheet_ShouldOfferNoDecision_WhenTheTitleIsOnlyWished()
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
@@ -397,8 +397,8 @@ public class AdminMediaRequestsPanelTests
 
         var cut = RenderOpen(ctx, "series-1396");
 
-        cut.Find(Sheet).TextContent.Should().Contain("WatchlistOnly");
-        cut.Find("[data-testid='media-request-watchlist-count']").TextContent.Should().Contain("WatchlistCountOne");
+        cut.Find(Sheet).TextContent.Should().Contain("WishesOnly");
+        cut.Find("[data-testid='media-request-wish-count']").TextContent.Should().Contain("WishCountOne");
         cut.FindAll(Approve).Should().BeEmpty();
         cut.FindAll(Decline).Should().BeEmpty();
         cut.FindAll(Delete).Should().BeEmpty();
@@ -428,7 +428,7 @@ public class AdminMediaRequestsPanelTests
     }
 
     [Test]
-    public void Filter_ShouldKeepTheTitlesNobodyAskedFor_WhenWatchlistOnlyIsPicked()
+    public void Filter_ShouldKeepTheTitlesNobodyAskedFor_WhenWishesOnlyIsPicked()
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
@@ -441,7 +441,7 @@ public class AdminMediaRequestsPanelTests
         });
         var cut = ctx.Render<AdminMediaRequestsPanel>();
 
-        Pick(cut, "media-requests-filter-status", "WatchlistOnly");
+        Pick(cut, "media-requests-filter-status", "WishesOnly");
 
         RowTitles(cut).Should().Equal("Severance (2022)");
     }

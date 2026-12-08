@@ -39,7 +39,7 @@ public static class ServerSettingKeys
     public static readonly SettingKey<string> TrackSelectionPreferences = new("TrackSelectionPreferences");
     public static readonly SettingKey<string> AudioMuseAi = new("AudioMuseAi");
 
-    /// <summary>JSON of the watchlist, discovery and media request settings.</summary>
+    /// <summary>JSON of the discovery and media request settings.</summary>
     public static readonly SettingKey<string> Discovery = new("Discovery");
 
     /// <summary>JSON of the rows the Discover page shows to an account that chose nothing.</summary>

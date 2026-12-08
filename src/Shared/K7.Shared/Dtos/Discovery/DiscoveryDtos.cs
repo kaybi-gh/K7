@@ -3,10 +3,9 @@ using K7.Shared.Dtos.Entities.Medias;
 
 namespace K7.Shared.Dtos.Discovery;
 
-/// <summary>What the watchlist, discovery and media request features are allowed to do on this server.</summary>
+/// <summary>What the discovery and media request features are allowed to do on this server.</summary>
 public sealed record DiscoverySettingsDto
 {
-    public bool WatchlistEnabled { get; init; } = true;
     public bool DiscoverEnabled { get; init; } = true;
     public bool RequestsEnabled { get; init; }
 
@@ -224,8 +223,6 @@ public static class MediaServiceKinds
 /// <summary>What the signed-in account may use, server settings and its own restrictions combined.</summary>
 public sealed record DiscoveryAvailabilityDto
 {
-    public bool WatchlistEnabled { get; init; }
-
     /// <summary>The account may open the Discover page: at least one kind of title is suggested to it.</summary>
     public bool DiscoverEnabled { get; init; }
 
@@ -268,7 +265,8 @@ public record ExternalTitleDto
     /// <summary>The catalog media of this title, when the server has it and the account may open it.</summary>
     public Guid? CatalogMediaId { get; init; }
 
-    public bool InWatchlist { get; init; }
+    /// <summary>The title is in the default wish collection of the account.</summary>
+    public bool InWishes { get; init; }
     public MediaRequestStatus? RequestStatus { get; init; }
 }
 
@@ -738,26 +736,10 @@ public static class MediaRequestProgressStates
     public const string Imported = "Imported";
 }
 
-public sealed record WatchlistItemDto
-{
-    public required Guid Id { get; init; }
-    public required MediaType MediaType { get; init; }
-    public required string ExternalId { get; init; }
-    public required string Title { get; init; }
-    public int? ReleaseYear { get; init; }
-    public string? PosterUrl { get; init; }
-
-    /// <summary>The artist of an album.</summary>
-    public string? Subtitle { get; init; }
-    public required DateTimeOffset AddedAt { get; init; }
-    public Guid? CatalogMediaId { get; init; }
-    public MediaRequestStatus? RequestStatus { get; init; }
-}
-
 /// <summary>Everything an administrator needs to decide what to add to the server.</summary>
 public sealed record AdminMediaRequestsDto
 {
-    /// <summary>Requests are on on the server. When off, the list still shows what exists and the watchlist demand.</summary>
+    /// <summary>Requests are on on the server. When off, the list still shows what exists and the demand of the wishes.</summary>
     public bool RequestsEnabled { get; init; }
 
     public IReadOnlyList<MediaRequestDto> Requests { get; init; } = [];
@@ -765,8 +747,8 @@ public sealed record AdminMediaRequestsDto
     /// <summary>There are older requests than the ones listed: the list stops at the latest ones.</summary>
     public bool RequestsTruncated { get; init; }
 
-    /// <summary>Titles kept in watchlists that the server does not have, most wanted first.</summary>
-    public IReadOnlyList<WatchlistDemandDto> Demand { get; init; } = [];
+    /// <summary>Titles kept in wish collections that the server does not have, most wanted first.</summary>
+    public IReadOnlyList<WishDemandDto> Demand { get; init; } = [];
 
     /// <summary>Problem reports are on on the server. When off, the problems already sent are still listed.</summary>
     public bool IssuesEnabled { get; init; }
@@ -775,7 +757,8 @@ public sealed record AdminMediaRequestsDto
     public IReadOnlyList<MediaIssueDto> Issues { get; init; } = [];
 }
 
-public sealed record WatchlistDemandDto
+/// <summary>A title the server does not have, kept in the wish collections of <see cref="UserCount"/> accounts.</summary>
+public sealed record WishDemandDto
 {
     public required MediaType MediaType { get; init; }
     public required string ExternalId { get; init; }

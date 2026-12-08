@@ -19,15 +19,12 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="Title" xml:space="preserve"><value>Requests and watchlist</value></data>
+  <data name="Title" xml:space="preserve"><value>Requests and wishes</value></data>
   <data name="Requests" xml:space="preserve"><value>Requests</value></data>
   <data name="RequestsAvailable" xml:space="preserve"><value>Reached the server</value></data>
   <data name="AverageDelay" xml:space="preserve"><value>Average time to availability</value></data>
   <data name="DelayHours" xml:space="preserve"><value>{0} h</value></data>
   <data name="DelayDays" xml:space="preserve"><value>{0} d</value></data>
-  <data name="WatchlistTitles" xml:space="preserve"><value>Titles in your watchlist</value></data>
-  <data name="WatchlistTitlesServer" xml:space="preserve"><value>Titles in the watchlists</value></data>
-  <data name="WatchlistInCatalog" xml:space="preserve"><value>Watchlist titles now on the server</value></data>
   <data name="RequestsOverTime" xml:space="preserve"><value>Requests over time</value></data>
   <data name="ByStatus" xml:space="preserve"><value>Requests by status</value></data>
   <data name="ByType" xml:space="preserve"><value>Requests by type</value></data>
@@ -42,4 +39,13 @@
   <data name="Albums" xml:space="preserve"><value>Albums</value></data>
   <data name="Artists" xml:space="preserve"><value>Artists</value></data>
   <data name="FollowedArtists" xml:space="preserve"><value>Followed artists</value></data>
+  <data name="WishTitles" xml:space="preserve">
+    <value>Titles in your wishes</value>
+  </data>
+  <data name="WishTitlesServer" xml:space="preserve">
+    <value>Titles in the wishes of the accounts</value>
+  </data>
+  <data name="WishesInCatalog" xml:space="preserve">
+    <value>Wished titles now on the server</value>
+  </data>
 </root>

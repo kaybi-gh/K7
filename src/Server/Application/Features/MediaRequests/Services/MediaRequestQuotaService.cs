@@ -5,7 +5,7 @@ using K7.Server.Domain.Enums;
 namespace K7.Server.Application.Features.MediaRequests.Services;
 
 /// <summary>
-/// Counts what a user asked for lately. Adding a title to the watchlist is free: only requests
+/// Counts what a user asked for lately. Adding a title to a wish collection is free: only requests
 /// count, a refused one aside. Administrators have no limit. Each kind of title has its own
 /// quota: movies, series, albums and artists. An artist brings many albums at once, which is
 /// why it is counted apart; the albums it brings count for nothing. An administrator may give

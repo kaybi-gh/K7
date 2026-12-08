@@ -52,7 +52,7 @@ public class BrowseExternalTitlesTests
     public async Task Handle_ShouldReturnThePageOfTheProvider_WithWhatTheAccountDidWithEachTitle()
     {
         SetPage(Titles("", 3), hasMore: true);
-        _bed.AddWatchlistItem(MediaType.Movie, "1");
+        _bed.AddWish(MediaType.Movie, "1");
         _bed.AddRequest(MediaType.Movie, "2");
         await _bed.SaveAsync();
 
@@ -61,7 +61,7 @@ public class BrowseExternalTitlesTests
         page.Page.Should().Be(1);
         page.HasMore.Should().BeTrue();
         page.Items.Select(i => i.ExternalId).Should().Equal("1", "2", "3");
-        page.Items[0].InWatchlist.Should().BeTrue();
+        page.Items[0].InWishes.Should().BeTrue();
         page.Items[1].RequestStatus.Should().Be(MediaRequestStatus.Pending);
     }
 
@@ -375,7 +375,7 @@ public class BrowseExternalTitlesTests
     public async Task Handle_ShouldReadAlbumsAtTheMusicProvider_WithWhatTheAccountDidWithEach()
     {
         SetAlbumPage([Album("a1"), Album("a2"), Album("a3")], hasMore: true);
-        _bed.AddWatchlistItem(MediaType.MusicAlbum, "a1");
+        _bed.AddWish(MediaType.MusicAlbum, "a1");
         _bed.AddRequest(MediaType.MusicAlbum, "a2");
         var albumId = _bed.AddCatalogAlbum("Album a3", "a3");
         await _bed.SaveAsync();
@@ -385,7 +385,7 @@ public class BrowseExternalTitlesTests
         page.HasMore.Should().BeTrue();
         page.Items.Select(i => i.ExternalId).Should().BeEquivalentTo("a1", "a2", "a3");
         page.Items.Should().OnlyContain(i => i.MediaType == MediaType.MusicAlbum);
-        page.Items.Single(i => i.ExternalId == "a1").InWatchlist.Should().BeTrue();
+        page.Items.Single(i => i.ExternalId == "a1").InWishes.Should().BeTrue();
         page.Items.Single(i => i.ExternalId == "a2").RequestStatus.Should().Be(MediaRequestStatus.Pending);
         page.Items.Single(i => i.ExternalId == "a3").CatalogMediaId.Should().Be(albumId);
         await _bed.MusicProvider.Received(1).BrowseAlbumsAsync(

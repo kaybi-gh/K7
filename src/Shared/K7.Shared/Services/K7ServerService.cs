@@ -960,7 +960,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         response.EnsureSuccessStatusCode();
     }
 
-    public async Task<PaginatedListDto<LiteCollectionDto>?> GetCollectionsAsync(int pageNumber = 1, int pageSize = 20, MediaType? mediaType = null, bool? isPublic = null, LibraryItemOrderingOption? orderBy = null, CancellationToken cancellationToken = default)
+    public async Task<PaginatedListDto<LiteCollectionDto>?> GetCollectionsAsync(int pageNumber = 1, int pageSize = 20, MediaType? mediaType = null, bool? isPublic = null, LibraryItemOrderingOption? orderBy = null, CollectionKind? kind = null, bool includeHidden = false, CancellationToken cancellationToken = default)
     {
         var url = $"api/collections?pageNumber={pageNumber}&pageSize={pageSize}";
         if (mediaType.HasValue)
@@ -969,6 +969,10 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
             url += $"&isPublic={isPublic.Value}";
         if (orderBy.HasValue)
             url += $"&orderBy={orderBy.Value}";
+        if (kind.HasValue)
+            url += $"&kind={kind.Value}";
+        if (includeHidden)
+            url += "&includeHidden=true";
         return await HttpClient.GetFromJsonAsync<PaginatedListDto<LiteCollectionDto>>(url, _serializerOptions, cancellationToken);
     }
 

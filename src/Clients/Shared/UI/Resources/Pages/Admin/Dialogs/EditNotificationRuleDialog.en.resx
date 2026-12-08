@@ -154,13 +154,13 @@
   <data name="EventMediaReviewUpsertedEvent" xml:space="preserve"><value>Review updated</value></data>
   <data name="EventMediaReviewDeletedEvent" xml:space="preserve"><value>Review removed</value></data>
   <data name="EventMediaHiddenChangedEvent" xml:space="preserve"><value>Media visibility changed</value></data>
-  <data name="CategoryRequest" xml:space="preserve"><value>Requests and watchlist</value></data>
+  <data name="CategoryRequest" xml:space="preserve"><value>Requests and wishes</value></data>
   <data name="EventMediaRequestPendingEvent" xml:space="preserve"><value>Request waiting for approval</value></data>
   <data name="EventMediaRequestApprovedEvent" xml:space="preserve"><value>Request approved</value></data>
   <data name="EventMediaRequestDeclinedEvent" xml:space="preserve"><value>Request declined</value></data>
   <data name="EventMediaRequestFailedEvent" xml:space="preserve"><value>Request failed</value></data>
   <data name="EventMediaRequestAvailableEvent" xml:space="preserve"><value>Requested title available</value></data>
-  <data name="EventWatchlistTitleAvailableEvent" xml:space="preserve"><value>Watchlist title available</value></data>
+  <data name="EventWatchlistTitleAvailableEvent" xml:space="preserve"><value>Wished title available</value></data>
   <data name="EventMediaIssueOpenedEvent" xml:space="preserve"><value>Problem reported</value></data>
   <data name="EventMediaIssueClosedEvent" xml:space="preserve"><value>Problem handled</value></data>
 </root>

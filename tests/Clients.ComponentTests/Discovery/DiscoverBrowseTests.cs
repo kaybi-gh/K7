@@ -272,7 +272,6 @@ public class DiscoverBrowseTests
     private void SetMusicSuggested(bool suggested) =>
         _service.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>()).Returns(new DiscoveryAvailabilityDto
         {
-            WatchlistEnabled = true,
             DiscoverEnabled = true,
             MovieDiscoverEnabled = true,
             SerieDiscoverEnabled = true,

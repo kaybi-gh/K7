@@ -28,4 +28,19 @@
   <data name="Error" xml:space="preserve"><value>Erreur lors de la création</value></data>
   <data name="MediaType" xml:space="preserve"><value>Type de média (optionnel)</value></data>
   <data name="MediaTypeMixed" xml:space="preserve"><value>Mixte</value></data>
+  <data name="Kind" xml:space="preserve">
+    <value>Type de collection</value>
+  </data>
+  <data name="KindStandard" xml:space="preserve">
+    <value>Collection</value>
+  </data>
+  <data name="KindWishes" xml:space="preserve">
+    <value>Collection d'envies</value>
+  </data>
+  <data name="KindStandardHint" xml:space="preserve">
+    <value>Des médias du serveur, que vous pouvez partager.</value>
+  </data>
+  <data name="KindWishesHint" xml:space="preserve">
+    <value>Des titres que vous voulez voir ou écouter, sur le serveur ou pas encore. Toujours privée.</value>
+  </data>
 </root>

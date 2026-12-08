@@ -255,7 +255,7 @@ Optional **custom navigation** (Settings -> Interface -> Navigation) can pin tho
 | Area | Notes |
 |---|---|
 | Playlists | Manual lists and **dynamic playlists** (rules that refresh as the library grows). With AudioMuse, you can also build a **smart playlist** from a text prompt - see [Music discovery](#music-discovery-audiomuse). On phones the header puts title and meta beside the cover. A playlist opens as a single table (title, artist, album, duration, rating), with no view switch. On scroll the header pins under the top menu as a small bar (cover, title, Play icon) when the list can still scroll after shrinking. Shuffle, re-evaluate, Browse in library, edit, and delete hide until you scroll back up. On a phone in landscape the minibar is on from the start so the list can scroll. |
-| Collections | Manual shelves and **dynamic collections** (same rules engine as dynamic playlists, shown as a browse grid). Create either from My Space -> Collections (New menu) or from a library catalog Sparkle menu. Collections created from a catalog are scoped to that library group (evaluation + Browse in library). Collections created from My Space stay global for that media type and have no Browse in library action. Dynamic collection items are read-only until you change the rules or re-evaluate. Phone header and compact chrome match playlists (management actions hide when the header shrinks). |
+| Collections | Manual shelves and **dynamic collections** (same rules engine as dynamic playlists, shown as a browse grid). Create either from My Space -> Collections (New menu) or from a library catalog Sparkle menu. Collections created from a catalog are scoped to that library group (evaluation + Browse in library). Collections created from My Space stay global for that media type and have no Browse in library action. Dynamic collection items are read-only until you change the rules or re-evaluate. Phone header and compact chrome match playlists (management actions hide when the header shrinks). A collection is of one of two kinds, chosen when you create it: **Collection** or **Wishes** (see [Wishes](#wishes)). The list of My Space -> Collections shows the kind of each one. |
 | Hit parade | Shown when you can access at least one music library. Your top music tracks from libraries you can see. Switch Total, Years, Seasons, Months, or a custom date range. Prev/next steps through any year, season, or month. **Me** is your listening (or the active shared profile). **Server** ranks completed listens on this K7 instance for titles you can access. Only plays that met your completion threshold count. |
 | Stats / History / Reviews | Your activity and ratings. Watch stats (and home "Recommended for you") only count plays that met your completion threshold; brief opens do not. History still lists incomplete sessions. Under the rankings of titles, Stats lists who and what stands behind the movies and series of the period: **Directors and creators**, **Actors** (the first roles of the cast), **Studios**, **Networks** and **Decades**. They are ranked on the number of titles, a series counting for one whatever the number of episodes, then on the time spent on them; music is left out, and the lists hide with the Music filter. A person opens their page, a studio or a network the library filtered on it. An episode counts for the genres of its series. **Recommended for you** mixes two things: titles that resemble the movies and series you finished last, and titles of your whole catalog (music included) that match your taste, meaning the genres, studios, people and artists you play the most. A title you rated below 4/10 counts against its genres, and one you rated 8/10 or more counts more. Titles you already played or rated are left out, and so are titles you hid. The default home also shows **Because you watched** (titles close to the last movie or series you finished) and **Because you like** (unplayed titles of the genre that most sets you apart, once at least three titles support it). If the administrator configured Trakt and you linked your Trakt account (Settings -> Scrobbling), what Trakt recommends to you is mixed in too, for the titles that are in the catalog; without a linked account Trakt is never asked. Recommendations also use what the other users of the server finished after the same titles as you. **Popular on this server** is a row you can add: the titles the most users played to the end in the last 30 days. In both cases a title only shows up once at least two users played it, and nobody sees who. **Trending this week** is another row you can add: the movies and series of your catalog that are the most watched worldwide this week, including the ones you already played. Settings -> Social -> **Count what I play in the server activity** takes your plays out of what the others are shown. |
 | Downloads | Native apps only - see [Offline](#offline-downloads) |
@@ -336,7 +336,7 @@ Pasted in a chat, a public link previews with the title "2025 retrospective of A
 
 What others see is the same story told about you ("Ada watched 38 movies"), with less in it: no devices, no server names, no way to open a media from it, no sound, no rank against the other members of the server, and nothing about your ratings and reviews. Viewers on another server and visitors of a public link do not get the artwork either.
 
-## Discover, watchlist and requests
+## Discover, wishes and requests
 
 K7 can show you movies, series, albums and artists the server does not have yet. Each part is an option of the server: you only see what the administrator turned on and what your account may use. The administrator can also leave one kind out (movies, series or music), for the suggestions or for the requests.
 
@@ -344,14 +344,14 @@ K7 can show you movies, series, albums and artists the server does not have yet.
 
 Opening a title shows its page, laid out like the page of a movie or a series of the server: artwork, year, duration, genres and overview. **Trailer** plays the trailer when the provider has one. Two more actions follow.
 
-- **Add to watchlist** keeps the title in your watchlist. It is free and unlimited, and it asks nobody for anything.
+- **Add to my wishes** keeps the title in your default wish collection; **Remove from my wishes** takes it out. **Add to a collection** chooses another wish collection. It is free and unlimited, and it asks nobody for anything. See [Wishes](#wishes).
 - **Request** asks the server for the title. The administrator may limit the number of requests over a period (the page shows what you have left) and may review each request before it goes on. Movies, series, albums and whole artists each have their own limit.
 
 A request is **Pending** until an administrator approves it, unless requests are approved automatically. Once **Approved**, the page shows where it stands when the server can tell: searching, downloading with a percentage and the time left, importing. It becomes **Available** when the title is on the server, and its page then leads to the regular one. A **Declined** request shows the reason the administrator gave.
 
-A right click on a card (a long press on a touch screen) opens a menu that adds the title to your list or removes it, without opening its page.
+A right click on a card (a long press on a touch screen) opens a menu that adds the title to your wishes or removes it, or adds it to another wish collection, without opening its page.
 
-Under the hero, the page of a movie or a series lists its **cast and crew**: who directed or created it first, then the actors with their part. Each person opens a page: the usual one when the server has them, otherwise a page with their portrait, their biography and their **movies and series**, each with what the server knows about it (on the server, requested, in your watchlist). From there you can open any of those titles and keep or request it, which makes it easy to find everything from one director or one actor. Titles your account may not see are left out of that list.
+Under the hero, the page of a movie or a series lists its **cast and crew**: who directed or created it first, then the actors with their part. Each person opens a page: the usual one when the server has them, otherwise a page with their portrait, their biography and their **movies and series**, each with what the server knows about it (on the server, requested, in your wishes). From there you can open any of those titles and keep or request it, which makes it easy to find everything from one director or one actor. Titles your account may not see are left out of that list.
 
 **Music** works the same way, with a few things of its own:
 
@@ -364,17 +364,28 @@ Under the hero, the page of a movie or a series lists its **cast and crew**: who
 - An artist the server already has can still be requested: the request is about the albums that are missing.
 - Your administrator chooses what your account may ask for in music: single albums, the discography of an artist, the new releases of an artist, or none of them. A button you are not allowed to use is not shown. When you may only follow new releases, **Request this artist** follows the artist from now on and leaves what is already out alone. Your administrator can also give your account its own quotas.
 
-Your statistics page (**My Space -> Statistics**) also sums up your requests and your watchlist: how many titles you asked for over the period and where they stand, how many reached the server and how long it took on average, how many titles your watchlist holds and how many of them the server now has.
+Your statistics page (**My Space -> Statistics**) also sums up your requests and your wishes: how many titles you asked for over the period and where they stand, how many reached the server and how long it took on average, how many titles you wished over the period and how many of them the server now has.
 
-Your administrator can set up notifications that tell when a request is approved, declined or available, when a title of your watchlist arrives on the server, or when a problem you reported is closed. They go to the channel the administrator chose (Discord or Telegram for example); your account has no setting for them.
+Your administrator can set up notifications that tell when a request is approved, declined or available, when a title of your wishes arrives on the server, or when a problem you reported is closed. They go to the channel the administrator chose (Discord or Telegram for example); your account has no setting for them.
 
-**My Space -> My requests** (`/my-space/requests`) gathers in one list what you asked of the server: your requests, the problems you reported and the titles of your watchlist (**Wishes**), newest first. Each line says what it is and where it stands. Search by title, or keep one kind (**Requests**, **Problems**, **Wishes**) and one status with the two lists beside the search. Selecting a line opens its sheet beside the list:
+**My Space -> My requests** (`/my-space/requests`) gathers in one list what you asked of the server: your requests and the problems you reported, newest first. Your wishes are not listed there: they are in your wish collections. Each line says what it is and where it stands. Search by title, or keep one kind (**Requests**, **Problems**) and one status with the two lists beside the search. Selecting a line opens its sheet beside the list:
 
 - a **request** shows its status and progress, and the reason when it was declined. **Cancel the request** takes it back while it is still pending; **Stop following** ends the follow of an artist.
 - a **problem** shows what you reported, the track and your comment, then the answer of the administrator once it is closed. **Cancel the report** takes it back while it is still open.
-- a **wish** can be removed from the watchlist.
 
-**Open the title** goes to its page. The entry shows in My Space as soon as your account can request titles, report problems or keep a watchlist. The former address `/my-space/watchlist` opens this page on the wishes.
+**Open the title** goes to its page. The entry shows in My Space as soon as your account can request titles or report problems.
+
+### Wishes
+
+What you would like the server to have, or want to keep for later, goes into a **wish collection**. Your account has one from the start, **My wishes**: it is the default, the one **Add to my wishes** fills in one click. The address `/my-space/wishes` (and the former `/my-space/watchlist`) opens it. If you had a watchlist before, its titles are in **My wishes**, in the same order.
+
+- **From a title the server does not have:** **Add to my wishes** on its page or in the menu of its card. **Add to a collection** offers only wish collections, of the same kind of media or of any kind.
+- **From a title of the catalog:** the menu of its page (movie, series, artist, album...) has the same **Add to my wishes** / **Remove from my wishes** entry, and **Add to a collection** for any of your collections.
+- **More wish collections:** in My Space -> Collections, **New** and choose the kind **Wishes**, for example one for the films of the weekend. A wish collection is private. **Use for my wishes** in the menu of a wish collection makes it the one the one-click entry fills.
+- **My wishes cannot be deleted**, but **Hide from my collections** in its menu keeps it out of the collections list. The **Hidden** filter of My Space -> Collections lists it again, and **Show in my collections** brings it back.
+- **When a title arrives**, it stays in its wish collection and becomes the title of the server, with its usual card. If your administrator set it up, a notification tells you once.
+- A wish collection mixes the titles of the server with the ones it does not have yet. These keep their own card, with the menu of the titles to discover and **Remove from the collection**.
+- Wishes work even when Discover and requests are off, as long as your account may keep collections.
 
 ### Report a problem
 
@@ -396,7 +407,7 @@ The same page has **Suggested titles**, which narrows what Discover proposes:
 - **Hide available titles:** the Browse view no longer lists what the server already has.
 - **Hide requested titles:** titles a member already requested are no longer proposed.
 
-On the page of a person, the **Known for** row lists titles the server does not have. Their cards open the page of the title and carry the same menu, as long as the watchlist, Discover or requests are on for your account.
+On the page of a person, the **Known for** row lists titles the server does not have. Their cards open the page of the title and carry the same menu, as long as wishes, Discover or requests are open to your account.
 
 **Browse** (the button next to the search at the top of Discover, or **See all** on a row) lists every movie or every series, in the same grid as a library: scroll down and more titles load. Choose **Movies** or **Series**, then narrow by genre, by year, or to titles that are **Already released** or **Upcoming**, and pick the order in the last list: most or least popular, top or lowest rated, newest or oldest releases first. Titles the server already has are listed too, marked **Available**: their card opens the usual page. The address keeps the filters, so a filtered view can be bookmarked.
 

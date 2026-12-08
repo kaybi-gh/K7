@@ -5,7 +5,6 @@
   <data name="Title" xml:space="preserve"><value>Demandes</value></data>
   <data name="Subtitle" xml:space="preserve"><value>Les films, séries et musiques que les utilisateurs demandent ou gardent dans leurs envies, et les problèmes qu'ils signalent.</value></data>
   <data name="Refresh" xml:space="preserve"><value>Actualiser</value></data>
-  <data name="WatchlistShortcut" xml:space="preserve"><value>Mes demandes</value></data>
   <data name="Empty" xml:space="preserve"><value>Aucune demande</value></data>
   <data name="EmptyHint" xml:space="preserve"><value>Les demandes des utilisateurs, les titres gardés dans leurs envies et les problèmes signalés apparaîtront ici.</value></data>
   <data name="SearchPlaceholder" xml:space="preserve"><value>Rechercher un titre, un artiste ou un utilisateur</value></data>
@@ -31,8 +30,6 @@
   <data name="StatusDeclined" xml:space="preserve"><value>Refusée</value></data>
   <data name="StatusAvailable" xml:space="preserve"><value>Disponible</value></data>
   <data name="StatusFailed" xml:space="preserve"><value>Échec</value></data>
-  <data name="WatchlistOnly" xml:space="preserve"><value>Mes envies seulement</value></data>
-  <data name="WatchlistOnlyHint" xml:space="preserve"><value>Personne n'a demandé ce titre : il est seulement gardé dans Mes envies.</value></data>
   <data name="TypeMovie" xml:space="preserve"><value>Film</value></data>
   <data name="TypeSerie" xml:space="preserve"><value>Série</value></data>
   <data name="UnknownUser" xml:space="preserve"><value>Utilisateur inconnu</value></data>
@@ -40,10 +37,6 @@
   <data name="FieldRequestedOn" xml:space="preserve"><value>Demandé le</value></data>
   <data name="FieldDecidedOn" xml:space="preserve"><value>Décision le</value></data>
   <data name="FieldService" xml:space="preserve"><value>Service</value></data>
-  <data name="FieldWatchlist" xml:space="preserve"><value>Dans Mes envies</value></data>
-  <data name="WatchlistCountNone" xml:space="preserve"><value>Aucun compte</value></data>
-  <data name="WatchlistCountOne" xml:space="preserve"><value>1 compte</value></data>
-  <data name="WatchlistCount" xml:space="preserve"><value>{0} comptes</value></data>
   <data name="DeclineReason" xml:space="preserve"><value>Motif du refus : {0}</value></data>
   <data name="FailureReason" xml:space="preserve"><value>Échec : {0}</value></data>
   <data name="SectionActions" xml:space="preserve"><value>Actions</value></data>
@@ -104,4 +97,25 @@
   <data name="IssueDeleted" xml:space="preserve"><value>Signalement supprimé</value></data>
   <data name="DeleteIssueTitle" xml:space="preserve"><value>Supprimer le signalement</value></data>
   <data name="DeleteIssueMessage" xml:space="preserve"><value>Supprimer le signalement sur « {0} » ? Son auteur ne le verra plus.</value></data>
+  <data name="MyRequestsShortcut" xml:space="preserve">
+    <value>Mes demandes</value>
+  </data>
+  <data name="WishesOnly" xml:space="preserve">
+    <value>Envies seulement</value>
+  </data>
+  <data name="WishesOnlyHint" xml:space="preserve">
+    <value>Personne n'a demandé ce titre : il est seulement gardé dans des collections d'envies.</value>
+  </data>
+  <data name="FieldWishes" xml:space="preserve">
+    <value>Dans des envies</value>
+  </data>
+  <data name="WishCountNone" xml:space="preserve">
+    <value>Aucun compte</value>
+  </data>
+  <data name="WishCountOne" xml:space="preserve">
+    <value>1 compte</value>
+  </data>
+  <data name="WishCount" xml:space="preserve">
+    <value>{0} comptes</value>
+  </data>
 </root>

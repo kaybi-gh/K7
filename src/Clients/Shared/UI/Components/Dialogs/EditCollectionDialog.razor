@@ -1,3 +1,4 @@
+@using K7.Server.Domain.Enums
 @inject IStringLocalizer<EditCollectionDialog> L
 @inject IStringLocalizer<SharedResource> S
 
@@ -16,9 +17,12 @@
                           Lines="3"
                           MaxLength="2000" />
         </K7SettingRow>
-        <K7SettingRow Label="@L["VisibilityScope"]">
-            <K7VisibilityScopeSelect @bind-Value="_visibilityScope" Variant="outlined" />
-        </K7SettingRow>
+        @if (Kind != CollectionKind.Wishes)
+        {
+            <K7SettingRow Label="@L["VisibilityScope"]">
+                <K7VisibilityScopeSelect @bind-Value="_visibilityScope" Variant="outlined" />
+            </K7SettingRow>
+        }
         <K7SettingRow Label="@L["CoverLabel"]">
             @if (UsesMosaicPreview)
             {

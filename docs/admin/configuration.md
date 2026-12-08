@@ -268,7 +268,7 @@ Configured in the admin UI (or APIs), not via `appsettings.json`:
 - Server-wide default playback / home / track-selection preferences
 - Notification (webhook) rules
 - AudioMuse connection
-- Discovery, watchlist and media requests (switches, quotas, default request rights, media services such as Radarr, Sonarr and Lidarr, and which one receives movies, series and music)
+- Discovery and media requests (switches, quotas, default request rights, media services such as Radarr, Sonarr and Lidarr, and which one receives movies, series and music)
 - Library definitions and access rules
 
 See [operating.md](operating.md).

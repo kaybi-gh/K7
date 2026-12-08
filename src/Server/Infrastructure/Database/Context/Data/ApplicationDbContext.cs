@@ -98,7 +98,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<RemoteIndexedFile> RemoteIndexedFiles => Set<RemoteIndexedFile>();
     public DbSet<MediaReview> MediaReviews => Set<MediaReview>();
 
-    public DbSet<WatchlistItem> WatchlistItems => Set<WatchlistItem>();
 
     public DbSet<MediaRequest> MediaRequests => Set<MediaRequest>();
     public DbSet<MediaIssue> MediaIssues => Set<MediaIssue>();

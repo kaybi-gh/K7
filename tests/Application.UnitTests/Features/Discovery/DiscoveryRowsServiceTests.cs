@@ -304,18 +304,18 @@ public class DiscoveryRowsServiceTests
     }
 
     [Test]
-    public async Task GetRows_ShouldCarryWatchlistAndRequestState()
+    public async Task GetRows_ShouldCarryWishAndRequestState()
     {
         SetTrending(Titles("", 3));
-        _bed.AddWatchlistItem(MediaType.Movie, "1");
+        _bed.AddWish(MediaType.Movie, "1");
         _bed.AddRequest(MediaType.Movie, "2", MediaRequestStatus.Approved);
         await _bed.SaveAsync();
 
         var items = (await GetRowsAsync()).Single().Items;
 
-        items[0].InWatchlist.Should().BeTrue();
+        items[0].InWishes.Should().BeTrue();
         items[1].RequestStatus.Should().Be(MediaRequestStatus.Approved);
-        items[2].InWatchlist.Should().BeFalse();
+        items[2].InWishes.Should().BeFalse();
         items[2].RequestStatus.Should().BeNull();
     }
 

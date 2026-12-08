@@ -19,8 +19,8 @@ public record PersonKnownForItemDto
     public required string MediaType { get; init; }
     public string? PosterUrl { get; init; }
 
-    /// <summary>The signed-in account kept the title in its watchlist.</summary>
-    public bool InWatchlist { get; init; }
+    /// <summary>The signed-in account keeps the title in its default wish collection.</summary>
+    public bool InWishes { get; init; }
 
     /// <summary>Where the request for the title stands, when someone asked for it.</summary>
     public MediaRequestStatus? RequestStatus { get; init; }

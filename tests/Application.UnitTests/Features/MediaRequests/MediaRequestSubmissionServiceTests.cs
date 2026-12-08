@@ -75,7 +75,6 @@ public class MediaRequestSubmissionServiceTests
             new MediaRequestEventPublisher(
                 _bed.Context,
                 Substitute.For<IDomainEventPublisher>(),
-                _bed.Time,
                 NullLogger<MediaRequestEventPublisher>.Instance),
             _bed.Time,
             NullLogger<MediaRequestSubmitter>.Instance);

@@ -962,7 +962,9 @@ public class SocialUserProfileReader(
                 viewerUserId, owner.Id, FederationContentType.Collections, collection.VisibilityScope, collectionId: collection.Id, cancellationToken: cancellationToken))
                 continue;
 
-            var previewItems = collection.Items
+            // The profile shows media of the catalog: a wished title the server does not have is left out.
+            var mediaItems = collection.Items.Where(i => i.Media is not null).ToList();
+            var previewItems = mediaItems
                 .OrderBy(i => i.Order)
                 .Take(PreviewItemLimit)
                 .Select(i => new SocialUserMediaCardDto
@@ -982,7 +984,7 @@ public class SocialUserProfileReader(
                 Description = collection.Description,
                 MediaType = collection.MediaType,
                 CoverPictureId = collection.CoverPicture?.Id,
-                ItemCount = collection.Items.Count,
+                ItemCount = mediaItems.Count,
                 PreviewItems = previewItems
             });
         }

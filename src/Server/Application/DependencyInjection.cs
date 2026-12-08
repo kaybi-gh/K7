@@ -2,6 +2,7 @@ using System.Reflection;
 using K7.Server.Application.Common.Behaviours;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Services;
+using K7.Server.Application.Features.Collections.Services;
 using K7.Server.Application.Features.DiagnosticReports;
 using K7.Server.Application.Features.Diagnostics.Services;
 using K7.Server.Application.Features.Discovery.Services;
@@ -208,6 +209,8 @@ public static class DependencyInjection
         services.AddScoped<MediaRequestProgressReader>();
         services.AddScoped<MediaRequestAvailabilityService>();
         services.AddScoped<MediaRequestEventPublisher>();
+        services.AddScoped<WishCollectionService>();
+        services.AddScoped<WishArrivalService>();
         services.AddScoped<MediaIssueReader>();
         services.AddScoped<MediaIssueEventPublisher>();
         services.AddScoped<ArtistFollowService>();

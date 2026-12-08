@@ -29,7 +29,7 @@ Start with **[Contributing](../CONTRIBUTING.md)** (setup, style, PRs). Then:
 | [Playback bookmarks](dev/playback-bookmarks.md) | Keep Watching, resume position, series next-up |
 | [Recommendations](dev/recommendations.md) | Sources, merging, taste profile |
 | [Public share links](dev/public-shares.md) | Anonymous access to one media: scope, visitor authentication, containment |
-| [Discovery](dev/discovery.md) | Titles outside the catalog: watchlist, requests, Radarr, Sonarr and Lidarr |
+| [Discovery](dev/discovery.md) | Titles outside the catalog: wish collections, requests, Radarr, Sonarr and Lidarr |
 | [Retrospective](dev/retrospective.md) | Review of a year of plays: computation, readers, redaction, public links |
 | [Design](dev/design.md) | UI constraints, tokens, anti-patterns |
 | [Developing](dev/developing.md) | Clients, DesignSystem, localization, API, testing, Renovate |

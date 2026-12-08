@@ -19,12 +19,31 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="InWatchlist" xml:space="preserve"><value>Dans mes envies</value></data>
   <data name="OnServer" xml:space="preserve"><value>Sur le serveur</value></data>
   <data name="Open" xml:space="preserve"><value>Ouvrir</value></data>
-  <data name="AddToWatchlist" xml:space="preserve"><value>Ajouter à mes envies</value></data>
-  <data name="RemoveFromWatchlist" xml:space="preserve"><value>Retirer de mes envies</value></data>
-  <data name="AddedToWatchlist" xml:space="preserve"><value>Ajouté à vos envies</value></data>
-  <data name="RemovedFromWatchlist" xml:space="preserve"><value>Retiré de vos envies</value></data>
   <data name="ActionFailed" xml:space="preserve"><value>L'action n'a pas abouti. Réessayez.</value></data>
+  <data name="InWishes" xml:space="preserve">
+    <value>Dans mes envies</value>
+  </data>
+  <data name="AddToWishes" xml:space="preserve">
+    <value>Ajouter à mes envies</value>
+  </data>
+  <data name="RemoveFromWishes" xml:space="preserve">
+    <value>Retirer de mes envies</value>
+  </data>
+  <data name="AddedToWishes" xml:space="preserve">
+    <value>Ajouté à vos envies</value>
+  </data>
+  <data name="RemovedFromWishes" xml:space="preserve">
+    <value>Retiré de vos envies</value>
+  </data>
+  <data name="AddToCollection" xml:space="preserve">
+    <value>Ajouter à une collection...</value>
+  </data>
+  <data name="AddToCollectionTitle" xml:space="preserve">
+    <value>Ajouter à une collection</value>
+  </data>
+  <data name="NotOnServer" xml:space="preserve">
+    <value>Pas encore sur le serveur</value>
+  </data>
 </root>

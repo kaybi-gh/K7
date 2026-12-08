@@ -66,7 +66,7 @@ public static class NotificationParams
             .Select(v => new RuleFieldOptionDto { Value = v.ToString(), Label = v.ToString() })
             .ToList();
 
-    // A request or a watchlist entry is a movie, a series, an album or an artist, never an
+    // A request or a wish is a movie, a series, an album or an artist, never an
     // episode or a track.
     public static readonly IReadOnlyList<RuleFieldOptionDto> RequestMediaTypeOptions =
     [

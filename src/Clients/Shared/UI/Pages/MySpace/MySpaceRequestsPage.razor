@@ -1,7 +1,5 @@
 @page "/my-space/requests"
 @page "/my-space/requests/{ItemKey}"
-@* The former address of the watchlist: it leads to this page. *@
-@page "/my-space/watchlist"
 @layout MySpaceLayout
 @using K7.Clients.Shared.UI.Components.Discovery
 @using K7.Clients.Shared.UI.Pages.Admin.Components
@@ -14,8 +12,7 @@
 
 <PageTitle>@L["Title"]</PageTitle>
 
-@* What the account asked for, the problems it reported and the titles it keeps in its watchlist:
-   one list, the sheet of the selected line on the right (same shell as the queue of the
+@* What the account asked for and the problems it reported: one list, the sheet of the selected line on the right (same shell as the queue of the
    administrators). *@
 <div class="my-space-requests page-scrollable" aria-live="polite">
     @if (_loading)
@@ -176,7 +173,7 @@
                                         <span class="my-request-sheet__value">@selected.Subtitle</span>
                                     </K7SettingRow>
                                 }
-                                <K7SettingRow Label="@(selected.Kind == RequestEntryKind.Wish ? L["FieldAddedOn"] : L["FieldRequestedOn"])">
+                                <K7SettingRow Label="@L["FieldRequestedOn"]">
                                     <span class="my-request-sheet__value">@FormatDate(selected.Created)</span>
                                 </K7SettingRow>
                                 @if (selected.Request is { MediaType: MediaType.MusicArtist, AlbumCount: > 0 } artist)
@@ -230,15 +227,6 @@
                                                Disabled="_busy"
                                                Class="my-request-cancel-issue"
                                                OnClick="@(() => CancelIssueAsync(openIssue))" />
-                            }
-                            @if (selected.Wish is { } wish)
-                            {
-                                <K7SheetAction Icon="@Phosphor.MinusCircle"
-                                               Label="@L["RemoveWish"]"
-                                               Danger="true"
-                                               Disabled="_busy"
-                                               Class="my-request-remove-wish"
-                                               OnClick="@(() => RemoveWishAsync(wish))" />
                             }
                         </div>
                     </div>

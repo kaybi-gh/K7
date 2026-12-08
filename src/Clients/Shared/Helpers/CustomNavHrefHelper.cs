@@ -12,6 +12,9 @@ namespace K7.Clients.Shared.Helpers;
 
 public static class CustomNavHrefHelper
 {
+    /// <summary>The key, in the strings of the custom navigation, of the title of the default wish collection.</summary>
+    public const string DefaultWishesTitleKey = "DefaultWishesTitle";
+
     public static string GetHref(
         CustomNavItemDto item,
         IReadOnlyList<LibraryGroupDto> groups,
@@ -55,7 +58,13 @@ public static class CustomNavHrefHelper
         }
 
         if (item.Kind == CustomNavItemKind.Collection)
-            return FindCollection(item, collections)?.Title ?? "";
+        {
+            // The untouched default wish collection reads in the language of the client.
+            var collection = FindCollection(item, collections);
+            return collection is { Kind: CollectionKind.Wishes, Title: WishesDto.DefaultTitle } && localizeRoute is not null
+                ? localizeRoute(DefaultWishesTitleKey)
+                : collection?.Title ?? "";
+        }
 
         if (item.Kind is CustomNavItemKind.Playlist or CustomNavItemKind.DynamicPlaylist)
             return FindPlaylist(item, playlists)?.Title ?? "";

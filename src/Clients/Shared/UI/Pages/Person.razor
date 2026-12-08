@@ -94,15 +94,15 @@
                         @if (_externalTitlesOpen && _knownFor.TryGetValue(item.Id, out var title))
                         {
                             @* Titles the server does not have: the card opens their page and its
-                               menu keeps them in the watchlist, as on the Discover page. *@
+                               menu keeps them in the wishes, as on the Discover page. *@
                             <ExternalTitleCard MediaType="KnownForMediaType(title)"
                                                ExternalId="@title.ExternalId"
                                                Title="@title.Title"
                                                ReleaseYear="title.Year"
                                                PosterUrl="@title.PosterUrl"
-                                               InWatchlist="title.InWatchlist"
+                                               InWishes="title.InWishes"
                                                RequestStatus="title.RequestStatus"
-                                               WatchlistMenuEnabled="_watchlistEnabled" />
+                                               WishesMenuEnabled="_wishesEnabled" />
                         }
                         else
                         {

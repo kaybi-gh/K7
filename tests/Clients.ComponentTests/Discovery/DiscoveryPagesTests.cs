@@ -21,13 +21,18 @@ public class DiscoveryPagesTests
     {
         _service = DiscoveryTestSetup.CreateService();
         _snackbar = Substitute.For<IK7Snackbar>();
+        _wishes = true;
     }
 
-    private BunitContext CreateContext() => DiscoveryTestSetup.CreateContext(_service, _snackbar);
+    private bool _wishes;
+
+    private BunitContext CreateContext() => DiscoveryTestSetup.CreateContext(_service, _snackbar, _wishes);
+
+    private static ICollectionService Collections(BunitContext ctx) => ctx.Services.GetRequiredService<ICollectionService>();
 
     private static ExternalTitleDetailsDto Details(
         bool canRequest = true,
-        bool inWatchlist = false,
+        bool inWishes = false,
         MediaRequestDto? request = null,
         Guid? catalogMediaId = null,
         int? quotaRemaining = null) =>
@@ -41,7 +46,7 @@ public class DiscoveryPagesTests
             Genres = ["Action", "Science Fiction"],
             RuntimeMinutes = 136,
             CanRequest = canRequest,
-            InWatchlist = inWatchlist,
+            InWishes = inWishes,
             Request = request,
             RequestStatus = request?.Status,
             CatalogMediaId = catalogMediaId,
@@ -278,7 +283,7 @@ public class DiscoveryPagesTests
     }
 
     [Test]
-    public void TitlePage_ShouldShowTheTitleWithoutTheWatchlist_WhenTheServerCannotSayWhatIsOn()
+    public void TitlePage_ShouldShowTheTitle_WhenTheServerCannotSayWhatIsOn()
     {
         SetTitle(Details());
         _service.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>())
@@ -288,7 +293,7 @@ public class DiscoveryPagesTests
         var cut = RenderTitlePage(ctx);
 
         cut.WaitForAssertion(() => cut.Find("[data-testid='media-hero-name']").TextContent.Should().Be("The Matrix"));
-        cut.Markup.Should().NotContain("AddToWatchlist");
+        cut.Markup.Should().Contain("AddToWishes", "wishes follow the right to keep collections, not the discovery settings");
     }
 
     [Test]
@@ -315,7 +320,8 @@ public class DiscoveryPagesTests
 
         cut.WaitForAssertion(() => cut.Find("[data-testid='media-hero-name']").TextContent.Should().Be("The Matrix"));
         cut.Markup.Should().Contain("A hacker learns the truth.").And.Contain("Runtime(2,16)").And.Contain("1999");
-        cut.Markup.Should().Contain("Request").And.Contain("AddToWatchlist").And.Contain("QuotaRemaining(2)");
+        cut.Markup.Should().Contain("Request").And.Contain("AddToWishes").And.Contain("QuotaRemaining(2)");
+        cut.Find("[data-testid='external-title-add-to-collection']").Should().NotBeNull();
     }
 
     [Test]
@@ -326,21 +332,22 @@ public class DiscoveryPagesTests
 
         var cut = RenderTitlePage(ctx);
 
-        cut.WaitForAssertion(() => cut.Markup.Should().Contain("AddToWatchlist"));
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("AddToWishes"));
         cut.FindAll("button").Select(b => b.TextContent.Trim()).Should().NotContain("Request");
     }
 
     [Test]
-    public void TitlePage_ShouldNotOfferTheWatchlist_WhenItIsTurnedOff()
+    public void TitlePage_ShouldNotOfferTheWishes_WhenTheAccountMayNotKeepCollections()
     {
-        _service = DiscoveryTestSetup.CreateService(watchlist: false);
+        _wishes = false;
         SetTitle(Details());
         using var ctx = CreateContext();
 
         var cut = RenderTitlePage(ctx);
 
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("The Matrix"));
-        cut.Markup.Should().NotContain("AddToWatchlist");
+        cut.Markup.Should().NotContain("AddToWishes");
+        cut.FindAll("[data-testid='external-title-add-to-collection']").Should().BeEmpty();
     }
 
     [Test]
@@ -375,31 +382,47 @@ public class DiscoveryPagesTests
     }
 
     [Test]
-    public void TitlePage_ShouldAddToTheWatchlist_ThenOfferToRemove()
+    public void TitlePage_ShouldAddToTheWishes_ThenOfferToRemove()
     {
         SetTitle(Details());
         using var ctx = CreateContext();
         var cut = RenderTitlePage(ctx);
-        cut.WaitForAssertion(() => cut.Markup.Should().Contain("AddToWatchlist"));
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("AddToWishes"));
 
-        cut.FindAll("button").First(b => b.TextContent.Trim() == "AddToWatchlist").Click();
+        cut.FindAll("button").First(b => b.TextContent.Trim() == "AddToWishes").Click();
 
-        cut.WaitForAssertion(() => cut.Markup.Should().Contain("RemoveFromWatchlist"));
-        _service.Received(1).AddToWatchlistAsync(MediaType.Movie, "603", Arg.Any<CancellationToken>());
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("RemoveFromWishes"));
+        Collections(ctx).Received(1).AddWishAsync(MediaType.Movie, "603", Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public void TitlePage_ShouldRemoveFromTheWatchlist_WhenTheTitleIsInIt()
+    public void TitlePage_ShouldRemoveFromTheWishes_WhenTheTitleIsInThem()
     {
-        SetTitle(Details(inWatchlist: true));
+        SetTitle(Details(inWishes: true));
         using var ctx = CreateContext();
         var cut = RenderTitlePage(ctx);
-        cut.WaitForAssertion(() => cut.Markup.Should().Contain("RemoveFromWatchlist"));
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("RemoveFromWishes"));
 
-        cut.FindAll("button").First(b => b.TextContent.Trim() == "RemoveFromWatchlist").Click();
+        cut.FindAll("button").First(b => b.TextContent.Trim() == "RemoveFromWishes").Click();
 
-        cut.WaitForAssertion(() => cut.Markup.Should().Contain("AddToWatchlist"));
-        _service.Received(1).RemoveFromWatchlistAsync(MediaType.Movie, "603", Arg.Any<CancellationToken>());
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("AddToWishes"));
+        Collections(ctx).Received(1).RemoveWishAsync(MediaType.Movie, "603", Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void TitlePage_ShouldOpenThePickerOfTheWishCollections()
+    {
+        SetTitle(Details());
+        using var ctx = CreateContext();
+        var cut = RenderTitlePage(ctx);
+        cut.WaitForAssertion(() => cut.Find("[data-testid='external-title-add-to-collection']").Should().NotBeNull());
+
+        cut.Find("[data-testid='external-title-add-to-collection']").Click();
+
+        ctx.Services.GetRequiredService<IK7DialogService>().Received(1).ShowAsync<AddToCollectionDialog>(
+            "AddToCollection",
+            Arg.Is<K7DialogParameters>(p => (string?)p["ExternalId"] == "603"),
+            Arg.Any<K7DialogOptions>());
     }
 
     [Test]
@@ -440,7 +463,6 @@ public class DiscoveryPagesTests
         var cut = RenderTitlePage(ctx);
 
         cut.WaitForAssertion(() => cut.Find($"a[href='/movies/{mediaId}']").TextContent.Should().Contain("OpenInCatalog"));
-        cut.Markup.Should().NotContain("AddToWatchlist");
     }
 
     [Test]
@@ -519,7 +541,7 @@ public class DiscoveryPagesTests
     }
 
     [Test]
-    public void Discover_ShouldOfferTheWatchlistInTheMenuOfACard()
+    public void Discover_ShouldOfferTheWishesInTheMenuOfACard()
     {
         _service.GetDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
         [
@@ -529,10 +551,10 @@ public class DiscoveryPagesTests
         var cut = ctx.Render<DiscoverPage>();
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("Flow"));
 
-        cut.ClickMenuItem("AddToWatchlist");
+        cut.ClickMenuItem("AddToWishes");
 
-        cut.WaitForAssertion(() => cut.MenuItems().Should().Contain("RemoveFromWatchlist"));
-        _service.Received(1).AddToWatchlistAsync(MediaType.Movie, "5", Arg.Any<CancellationToken>());
+        cut.WaitForAssertion(() => cut.MenuItems().Should().Contain("RemoveFromWishes"));
+        Collections(ctx).Received(1).AddWishAsync(MediaType.Movie, "5", Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -582,9 +604,9 @@ public class DiscoveryPagesTests
     }
 
     [Test]
-    public void Discover_ShouldNotOfferTheWatchlistInTheMenu_WhenItIsTurnedOff()
+    public void Discover_ShouldNotOfferTheWishesInTheMenu_WhenTheAccountMayNotKeepCollections()
     {
-        _service = DiscoveryTestSetup.CreateService(watchlist: false);
+        _wishes = false;
         _service.GetDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
         [
             new DiscoveryRowDto { Kind = DiscoveryRowKinds.Trending, Items = [DiscoveryTestSetup.Title("5", "Flow")] }

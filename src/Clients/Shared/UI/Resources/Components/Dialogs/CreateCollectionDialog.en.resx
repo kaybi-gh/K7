@@ -29,4 +29,19 @@
   <data name="MediaType" xml:space="preserve"><value>Media type (optional)</value></data>
   <data name="MediaTypeMixed" xml:space="preserve"><value>Mixed</value></data>
   <data name="VisibilityScope" xml:space="preserve"><value>Visibility</value></data>
+  <data name="Kind" xml:space="preserve">
+    <value>Kind of collection</value>
+  </data>
+  <data name="KindStandard" xml:space="preserve">
+    <value>Collection</value>
+  </data>
+  <data name="KindWishes" xml:space="preserve">
+    <value>Wish collection</value>
+  </data>
+  <data name="KindStandardHint" xml:space="preserve">
+    <value>Media of the server, which you can share.</value>
+  </data>
+  <data name="KindWishesHint" xml:space="preserve">
+    <value>Titles you want to watch or hear, on the server or not yet. Always private.</value>
+  </data>
 </root>

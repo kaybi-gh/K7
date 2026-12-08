@@ -11,11 +11,12 @@ public readonly record struct ExternalTitleKey(MediaType MediaType, string Exter
 /// <summary>What the server knows about titles of the provider, for one account.</summary>
 /// <param name="CatalogMediaIds">Titles the server has with a playable file, whoever may open them.</param>
 /// <param name="AccessibleMediaIds">The ones among them the account may open.</param>
+/// <param name="Wishes">The titles in the default wish collection of the account.</param>
 /// <param name="Requests">The latest request of each title, a refused one aside.</param>
 public sealed record ExternalTitleStates(
     IReadOnlyDictionary<ExternalTitleKey, Guid> CatalogMediaIds,
     IReadOnlySet<Guid> AccessibleMediaIds,
-    IReadOnlySet<ExternalTitleKey> Watchlist,
+    IReadOnlySet<ExternalTitleKey> Wishes,
     IReadOnlyDictionary<ExternalTitleKey, MediaRequest> Requests)
 {
     public bool IsInCatalog(ExternalTitleKey key) => CatalogMediaIds.ContainsKey(key);
@@ -39,8 +40,8 @@ public sealed record ExternalTitleStates(
 }
 
 /// <summary>
-/// Finds, for titles of the provider, whether the server has them, whether the account kept
-/// them in its watchlist and whether someone asked for them.
+/// Finds, for titles of the provider, whether the server has them, whether the account keeps
+/// them in its default wish collection and whether someone asked for them.
 /// </summary>
 public sealed class ExternalTitleStateResolver(IApplicationDbContext context, MediaAccessFilter mediaAccessFilter)
 {
@@ -55,7 +56,7 @@ public sealed class ExternalTitleStateResolver(IApplicationDbContext context, Me
     {
         var catalog = new Dictionary<ExternalTitleKey, Guid>();
         var accessible = new HashSet<Guid>();
-        var watchlist = new HashSet<ExternalTitleKey>();
+        var wishes = new HashSet<ExternalTitleKey>();
         var requests = new Dictionary<ExternalTitleKey, MediaRequest>();
         var wanted = keys.ToHashSet();
 
@@ -70,12 +71,17 @@ public sealed class ExternalTitleStateResolver(IApplicationDbContext context, Me
                     catalog.TryAdd(key, match.MediaId);
             }
 
-            var watchlistRows = await context.WatchlistItems
+            // Wished before or after the title reached the catalog, the entry keeps its reference.
+            var wishRows = await context.CollectionItems
                 .AsNoTracking()
-                .Where(i => i.UserId == userId && i.ProviderName == providerName && values.Contains(i.ExternalId))
-                .Select(i => new { i.MediaType, i.ExternalId })
+                .Where(i => i.Collection.UserId == userId
+                    && i.Collection.IsDefault
+                    && i.Collection.Kind == CollectionKind.Wishes
+                    && i.ProviderName == providerName
+                    && values.Contains(i.ExternalId!))
+                .Select(i => new { i.ExternalMediaType, i.ExternalId })
                 .ToListAsync(cancellationToken);
-            watchlist.UnionWith(watchlistRows.Select(i => new ExternalTitleKey(i.MediaType, i.ExternalId)));
+            wishes.UnionWith(wishRows.Select(i => new ExternalTitleKey(i.ExternalMediaType!.Value, i.ExternalId!)));
 
             var requestRows = await context.MediaRequests
                 .AsNoTracking()
@@ -89,6 +95,19 @@ public sealed class ExternalTitleStateResolver(IApplicationDbContext context, Me
         if (catalog.Count > 0)
         {
             var mediaIds = catalog.Values.Distinct().ToList();
+
+            // A media wished from its page in the catalog has no reference of the provider.
+            var wishedMediaIds = (await context.CollectionItems
+                    .AsNoTracking()
+                    .Where(i => i.Collection.UserId == userId
+                        && i.Collection.IsDefault
+                        && i.Collection.Kind == CollectionKind.Wishes
+                        && i.MediaId != null
+                        && mediaIds.Contains(i.MediaId.Value))
+                    .Select(i => i.MediaId!.Value)
+                    .ToListAsync(cancellationToken))
+                .ToHashSet();
+            wishes.UnionWith(catalog.Where(c => wishedMediaIds.Contains(c.Value)).Select(c => c.Key));
             var allowed = await mediaAccessFilter.ApplyAllAsync(
                 context.Medias.AsNoTracking().Where(m => mediaIds.Contains(m.Id)),
                 userId,
@@ -97,7 +116,7 @@ public sealed class ExternalTitleStateResolver(IApplicationDbContext context, Me
             accessible.UnionWith(await allowed.Select(m => m.Id).ToListAsync(cancellationToken));
         }
 
-        return new ExternalTitleStates(catalog, accessible, watchlist, requests);
+        return new ExternalTitleStates(catalog, accessible, wishes, requests);
     }
 
     public async Task<IReadOnlyList<ExternalTitleDto>> ToDtosAsync(
@@ -132,7 +151,7 @@ public sealed class ExternalTitleStateResolver(IApplicationDbContext context, Me
             Overview = title.Overview,
             Rating = title.Rating,
             CatalogMediaId = states.GetAccessibleMediaId(key),
-            InWatchlist = states.Watchlist.Contains(key),
+            InWishes = states.Wishes.Contains(key),
             RequestStatus = states.GetRequestStatus(key)
         };
     }

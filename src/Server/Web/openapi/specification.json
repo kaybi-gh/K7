@@ -49,79 +49,6 @@
         }
       }
     },
-    "/api/users/me/watchlist": {
-      "get": {
-        "tags": [
-          "Watchlist"
-        ],
-        "operationId": "GetMyWatchlistEndpoint",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/users/me/watchlist/{mediaType}/{externalId}": {
-      "put": {
-        "tags": [
-          "Watchlist"
-        ],
-        "operationId": "AddWatchlistItemEndpoint",
-        "parameters": [
-          {
-            "name": "mediaType",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/MediaType"
-            }
-          },
-          {
-            "name": "externalId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Watchlist"
-        ],
-        "operationId": "RemoveWatchlistItemEndpoint",
-        "parameters": [
-          {
-            "name": "mediaType",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/MediaType"
-            }
-          },
-          {
-            "name": "externalId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
     "/api/users/me/two-factor/setup": {
       "post": {
         "tags": [
@@ -12238,6 +12165,20 @@
             "schema": {
               "$ref": "#/components/schemas/LibraryItemOrderingOption"
             }
+          },
+          {
+            "name": "Kind",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CollectionKind"
+            }
+          },
+          {
+            "name": "IncludeHidden",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -12443,6 +12384,239 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/users/me/wishes": {
+      "get": {
+        "tags": [
+          "Collections"
+        ],
+        "operationId": "GetWishesEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/users/me/wishes/{mediaType}/{externalId}": {
+      "put": {
+        "tags": [
+          "Collections"
+        ],
+        "operationId": "AddWishEndpoint",
+        "parameters": [
+          {
+            "name": "mediaType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MediaType"
+            }
+          },
+          {
+            "name": "externalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Collections"
+        ],
+        "operationId": "RemoveWishEndpoint",
+        "parameters": [
+          {
+            "name": "mediaType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MediaType"
+            }
+          },
+          {
+            "name": "externalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/users/me/wishes/medias/{mediaId}": {
+      "get": {
+        "tags": [
+          "Collections"
+        ],
+        "operationId": "GetMediaWishStateEndpoint",
+        "parameters": [
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Collections"
+        ],
+        "operationId": "AddMediaWishEndpoint",
+        "parameters": [
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Collections"
+        ],
+        "operationId": "RemoveMediaWishEndpoint",
+        "parameters": [
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/collections/{collectionId}/titles": {
+      "post": {
+        "tags": [
+          "Collections"
+        ],
+        "operationId": "AddCollectionTitleEndpoint",
+        "parameters": [
+          {
+            "name": "collectionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCollectionTitleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/collections/{id}/default": {
+      "post": {
+        "tags": [
+          "Collections"
+        ],
+        "operationId": "SetDefaultWishCollectionEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/collections/{id}/hidden": {
+      "put": {
+        "tags": [
+          "Collections"
+        ],
+        "operationId": "SetCollectionHiddenEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCollectionHiddenRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK"
@@ -14143,6 +14317,21 @@
           }
         }
       },
+      "AddCollectionTitleRequest": {
+        "required": [
+          "mediaType",
+          "externalId"
+        ],
+        "type": "object",
+        "properties": {
+          "mediaType": {
+            "$ref": "#/components/schemas/MediaType"
+          },
+          "externalId": {
+            "type": "string"
+          }
+        }
+      },
       "AddPlaylistItemRequest": {
         "required": [
           "mediaId"
@@ -15549,6 +15738,15 @@
           "isDynamic": {
             "type": "boolean"
           },
+          "kind": {
+            "$ref": "#/components/schemas/CollectionKind"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "isHidden": {
+            "type": "boolean"
+          },
           "ruleFilter": {
             "oneOf": [
               {
@@ -15610,9 +15808,6 @@
         }
       },
       "CollectionItemDto": {
-        "required": [
-          "media"
-        ],
         "type": "object",
         "properties": {
           "id": {
@@ -15632,9 +15827,29 @@
             "format": "int32"
           },
           "media": {
-            "$ref": "#/components/schemas/LiteMediaDto"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiteMediaDto"
+              }
+            ]
+          },
+          "external": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExternalTitleDto"
+              }
+            ]
           }
         }
+      },
+      "CollectionKind": {
+        "type": "integer"
       },
       "CompleteSetupRequest": {
         "required": [
@@ -15782,6 +15997,9 @@
           },
           "orderDescending": {
             "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CollectionKind"
           }
         }
       },
@@ -17251,9 +17469,6 @@
       "DiscoverySettingsDto": {
         "type": "object",
         "properties": {
-          "watchlistEnabled": {
-            "type": "boolean"
-          },
           "discoverEnabled": {
             "type": "boolean"
           },
@@ -17385,7 +17600,7 @@
           "requestsShown": {
             "type": "boolean"
           },
-          "watchlistShown": {
+          "wishesShown": {
             "type": "boolean"
           },
           "totalRequests": {
@@ -17493,7 +17708,7 @@
               "$ref": "#/components/schemas/DiscoveryWantedTitleDto"
             }
           },
-          "watchlistTitles": {
+          "wishTitles": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -17501,7 +17716,7 @@
             ],
             "format": "int32"
           },
-          "watchlistInCatalog": {
+          "wishesInCatalog": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -17793,6 +18008,99 @@
           },
           "value": {
             "type": "string"
+          }
+        }
+      },
+      "ExternalTitleDto": {
+        "required": [
+          "mediaType",
+          "externalId",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "mediaType": {
+            "$ref": "#/components/schemas/MediaType"
+          },
+          "externalId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "releaseYear": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "subtitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "releaseKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "artistExternalId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "posterUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "backdropUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "overview": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rating": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "catalogMediaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "inWishes": {
+            "type": "boolean"
+          },
+          "requestStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MediaRequestStatus"
+              }
+            ]
           }
         }
       },
@@ -19056,6 +19364,15 @@
             ]
           },
           "isDynamic": {
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CollectionKind"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "isHidden": {
             "type": "boolean"
           },
           "coverPicture": {
@@ -26004,6 +26321,17 @@
           }
         }
       },
+      "SetCollectionHiddenRequest": {
+        "required": [
+          "hidden"
+        ],
+        "type": "object",
+        "properties": {
+          "hidden": {
+            "type": "boolean"
+          }
+        }
+      },
       "SetMediaWatchStateRequest": {
         "required": [
           "watched"
@@ -28941,9 +29269,6 @@
     },
     {
       "name": "Users"
-    },
-    {
-      "name": "Watchlist"
     }
   ]
 }

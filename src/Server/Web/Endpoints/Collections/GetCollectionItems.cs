@@ -20,7 +20,7 @@ public class GetCollectionItems : IEndpoint
                 result.PageNumber,
                 result.TotalPages,
                 result.TotalCount,
-                Items = result.Items.Select(i => i.ToCollectionItemDto())
+                Items = result.Items.Select(i => i.ToCollectionItemDto(result.GetExternalTitle(i)))
             };
         })
         .RequireAuthorization(Policies.GuestOrAbove)

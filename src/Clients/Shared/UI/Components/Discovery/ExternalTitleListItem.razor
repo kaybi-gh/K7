@@ -1,0 +1,41 @@
+@namespace K7.Clients.Shared.UI.Components.Discovery
+@using K7.Clients.Shared.UI.Helpers
+@inject IStringLocalizer<ExternalTitleCard> L
+
+@* A title the server may not have, as one line of a list: same look as a media of the catalog,
+   the picture of the provider and a badge for what the server knows of it. *@
+<LibraryBrowseListRow Actions="Actions">
+    <a href="@Href" class="@RootClass" data-testid="external-title-list-item">
+        @if (!string.IsNullOrEmpty(Title.PosterUrl))
+        {
+            <K7Image Src="@Title.PosterUrl" Alt="" Width="ThumbWidth" Height="ThumbHeight" ObjectFit="cover"
+                     Class="library-list-item-thumb rounded" loading="lazy" LoadingMode="K7ImageLoadingMode.Css" />
+        }
+        else
+        {
+            <div class="library-list-item-thumb-placeholder rounded" aria-hidden="true">
+                <K7Icon Icon="@PlaceholderIcon" IconSize="K7IconSize.Sm" />
+            </div>
+        }
+        <div class="library-list-item-info">
+            <p class="library-list-item-title">@Title.Title</p>
+            @if (SecondaryText is not null)
+            {
+                <span class="library-list-item-secondary">@SecondaryText</span>
+            }
+        </div>
+        @if (Actions is null)
+        {
+            <div class="library-list-item-end">
+                @if (Title.RequestStatus is { } status)
+                {
+                    <MediaRequestStatusChip Status="status" />
+                }
+                else if (Title.CatalogMediaId is null)
+                {
+                    <K7Chip Size="sm" Variant="outlined">@L["NotOnServer"]</K7Chip>
+                }
+            </div>
+        }
+    </a>
+</LibraryBrowseListRow>

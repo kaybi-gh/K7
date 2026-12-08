@@ -78,22 +78,4 @@ public static class DiscoveryMappings
                 g => g.Key,
                 g => (g.Sum(r => r.Count), g.Where(r => r.Status == MediaRequestStatus.Available).Sum(r => r.Count)));
     }
-
-    public static WatchlistItemDto ToDto(
-        this WatchlistItem item,
-        Guid? catalogMediaId = null,
-        MediaRequestStatus? requestStatus = null) =>
-        new()
-        {
-            Id = item.Id,
-            MediaType = item.MediaType,
-            ExternalId = item.ExternalId,
-            Title = item.Title,
-            ReleaseYear = item.ReleaseYear,
-            PosterUrl = item.PosterUrl,
-            Subtitle = item.Subtitle,
-            AddedAt = item.AddedAt,
-            CatalogMediaId = catalogMediaId,
-            RequestStatus = requestStatus
-        };
 }

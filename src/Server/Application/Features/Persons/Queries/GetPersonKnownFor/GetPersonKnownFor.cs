@@ -91,7 +91,7 @@ public class GetPersonKnownForQueryHandler(
                 Year = c.Year,
                 MediaType = c.MediaType,
                 PosterUrl = c.PosterPath,
-                InWatchlist = states?.Watchlist.Contains(ToKey(c)) ?? false,
+                InWishes = states?.Wishes.Contains(ToKey(c)) ?? false,
                 RequestStatus = states?.GetRequestStatus(ToKey(c))
             })
             .ToList();

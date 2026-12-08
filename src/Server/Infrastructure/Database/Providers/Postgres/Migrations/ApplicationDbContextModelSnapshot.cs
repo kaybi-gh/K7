@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208225402_AddMediaIssues";
+    public override string LastMigrationId => "20261209001721_WatchlistToWishCollections";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -268,8 +268,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)");
 
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("boolean");
+
+                b.Property<bool>("IsHidden")
+                    .HasColumnType("boolean");
+
                 b.Property<bool>("IsPublic")
                     .HasColumnType("boolean");
+
+                b.Property<int>("Kind")
+                    .HasColumnType("integer");
 
                 b.Property<DateTimeOffset?>("LastEvaluatedAt")
                     .HasColumnType("timestamp with time zone");
@@ -313,7 +322,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("LibraryGroupId");
 
-                b.HasIndex("UserId");
+                b.HasIndex(new[] { "UserId" }, "IX_Collections_DefaultWishes")
+                    .IsUnique()
+                    .HasFilter("\"IsDefault\"");
+
+                b.HasIndex(new[] { "UserId" }, "IX_Collections_UserId");
 
                 b.ToTable("Collections");
             });
@@ -324,20 +337,63 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
+                b.Property<DateTimeOffset?>("AddedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("AnnouncedAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<Guid>("CollectionId")
                     .HasColumnType("uuid");
 
-                b.Property<Guid>("MediaId")
+                b.Property<string>("ExternalId")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<int?>("ExternalMediaType")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ExternalPosterUrl")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<string>("ExternalSubtitle")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<string>("ExternalTitle")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<int?>("ExternalYear")
+                    .HasColumnType("integer");
+
+                b.Property<Guid?>("MediaId")
                     .HasColumnType("uuid");
 
                 b.Property<int>("Order")
                     .HasColumnType("integer");
 
+                b.Property<string>("ProviderName")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
                 b.HasKey("Id");
 
-                b.HasIndex("CollectionId");
-
                 b.HasIndex("MediaId");
+
+                b.HasIndex(new[] { "CollectionId" }, "IX_CollectionItems_CollectionId");
+
+                b.HasIndex(new[] { "CollectionId", "MediaId" }, "IX_CollectionItems_CollectionId_MediaId")
+                    .IsUnique()
+                    .HasFilter("\"MediaId\" IS NOT NULL");
+
+                b.HasIndex(new[] { "CollectionId", "ProviderName", "ExternalId", "ExternalMediaType" }, "IX_CollectionItems_CollectionId_Title")
+                    .IsUnique()
+                    .HasFilter("\"ExternalId\" IS NOT NULL");
+
+                b.HasIndex(new[] { "ProviderName", "ExternalId", "ExternalMediaType" }, "IX_CollectionItems_Title")
+                    .HasFilter("\"ExternalId\" IS NOT NULL");
 
                 b.ToTable("CollectionItems");
             });
@@ -622,74 +678,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("\"Status\" IN (1, 2, 5)");
 
                 b.ToTable("MediaRequests");
-            });
-
-        modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.WatchlistItem", b =>
-            {
-                b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("uuid");
-
-                b.Property<DateTimeOffset>("AddedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<DateTimeOffset?>("AnnouncedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<DateTimeOffset>("Created")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("CreatedBy")
-                    .HasColumnType("text");
-
-                b.Property<string>("ExternalId")
-                    .IsRequired()
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)");
-
-                b.Property<DateTimeOffset>("LastModified")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("LastModifiedBy")
-                    .HasColumnType("text");
-
-                b.Property<int>("MediaType")
-                    .HasColumnType("integer");
-
-                b.Property<string>("PosterUrl")
-                    .HasMaxLength(1000)
-                    .HasColumnType("character varying(1000)");
-
-                b.Property<string>("ProviderName")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)");
-
-                b.Property<int?>("ReleaseYear")
-                    .HasColumnType("integer");
-
-                b.Property<string>("Subtitle")
-                    .HasMaxLength(500)
-                    .HasColumnType("character varying(500)");
-
-                b.Property<string>("Title")
-                    .IsRequired()
-                    .HasMaxLength(500)
-                    .HasColumnType("character varying(500)");
-
-                b.Property<Guid>("UserId")
-                    .HasColumnType("uuid");
-
-                b.HasKey("Id");
-
-                b.HasIndex("ProviderName", "ExternalId", "MediaType")
-                    .HasDatabaseName("IX_WatchlistItems_Title");
-
-                b.HasIndex("UserId", "ProviderName", "ExternalId", "MediaType")
-                    .IsUnique()
-                    .HasDatabaseName("IX_WatchlistItems_UserId_Title");
-
-                b.ToTable("WatchlistItems");
             });
 
         modelBuilder.Entity("K7.Server.Domain.Entities.Download", b =>
@@ -4611,8 +4599,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("K7.Server.Domain.Entities.Medias.BaseMedia", "Media")
                     .WithMany()
                     .HasForeignKey("MediaId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.Cascade);
 
                 b.Navigation("Collection");
 
@@ -4775,17 +4762,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("ParentRequest");
-
-                b.Navigation("User");
-            });
-
-        modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.WatchlistItem", b =>
-            {
-                b.HasOne("K7.Server.Domain.Entities.Users.User", "User")
-                    .WithMany()
-                    .HasForeignKey("UserId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
 
                 b.Navigation("User");
             });

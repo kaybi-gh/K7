@@ -19,7 +19,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace K7.Server.Web.SmokeTests;
 
 /// <summary>
-/// End to end: who may call the discovery, media request and watchlist routes. Callers sign in
+/// End to end: who may call the discovery, media request, wish and collection routes. Callers sign in
 /// with an API key, whose scope gives the role: Admin an administrator, Write a user, Read a guest.
 /// </summary>
 [TestFixture]
@@ -72,9 +72,15 @@ public class DiscoveryApiAuthorizationTests
         ("POST", "/api/media-issues"),
         ("DELETE", $"/api/media-issues/{RequestId}"),
         ("GET", "/api/users/me/media-issues"),
-        ("GET", "/api/users/me/watchlist"),
-        ("PUT", "/api/users/me/watchlist/Movie/10"),
-        ("DELETE", "/api/users/me/watchlist/Movie/10")
+        ("GET", "/api/users/me/wishes"),
+        ("PUT", "/api/users/me/wishes/Movie/10"),
+        ("DELETE", "/api/users/me/wishes/Movie/10"),
+        ("GET", $"/api/users/me/wishes/medias/{RequestId}"),
+        ("PUT", $"/api/users/me/wishes/medias/{RequestId}"),
+        ("DELETE", $"/api/users/me/wishes/medias/{RequestId}"),
+        ("POST", $"/api/collections/{RequestId}/titles"),
+        ("POST", $"/api/collections/{RequestId}/default"),
+        ("PUT", $"/api/collections/{RequestId}/hidden")
     ];
 
     private SmokeWebApplicationFactory _factory = null!;
@@ -132,6 +138,16 @@ public class DiscoveryApiAuthorizationTests
     {
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return body.RootElement.GetProperty("queued").GetInt32();
+    }
+
+    [Test]
+    public async Task Collections_ShouldAnswer_WhenOnlyThePageIsAsked()
+    {
+        // What the clients send: the filters of the list are left out, none of them is required.
+        var client = CreateCaller(_userKey);
+
+        (await SendAsync(client, "GET", "/api/collections?pageNumber=1&pageSize=20"))
+            .Should().Be(HttpStatusCode.OK);
     }
 
     [Test]
@@ -214,11 +230,11 @@ public class DiscoveryApiAuthorizationTests
         var client = CreateCaller(_userKey);
 
         var requests = await client.GetAsync("/api/users/me/media-requests");
-        var watchlist = await client.GetAsync("/api/users/me/watchlist");
+        var wishes = await client.GetAsync("/api/users/me/wishes");
         var issues = await client.GetAsync("/api/users/me/media-issues");
 
         requests.StatusCode.Should().Be(HttpStatusCode.OK);
-        watchlist.StatusCode.Should().Be(HttpStatusCode.OK);
+        wishes.StatusCode.Should().Be(HttpStatusCode.OK);
         issues.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
@@ -309,9 +325,26 @@ public class DiscoveryApiAuthorizationTests
             ["POST /api/media-issues"] = Policies.UserOrAbove,
             ["DELETE /api/media-issues/{id:guid}"] = Policies.UserOrAbove,
             ["GET /api/users/me/media-issues"] = Policies.UserOrAbove,
-            ["GET /api/users/me/watchlist"] = Policies.UserOrAbove,
-            ["PUT /api/users/me/watchlist/{mediaType}/{externalId}"] = Policies.UserOrAbove,
-            ["DELETE /api/users/me/watchlist/{mediaType}/{externalId}"] = Policies.UserOrAbove,
+            ["GET /api/users/me/wishes"] = Policies.UserOrAbove,
+            ["PUT /api/users/me/wishes/{mediaType}/{externalId}"] = Policies.UserOrAbove,
+            ["DELETE /api/users/me/wishes/{mediaType}/{externalId}"] = Policies.UserOrAbove,
+            ["GET /api/users/me/wishes/medias/{mediaId:guid}"] = Policies.UserOrAbove,
+            ["PUT /api/users/me/wishes/medias/{mediaId:guid}"] = Policies.UserOrAbove,
+            ["DELETE /api/users/me/wishes/medias/{mediaId:guid}"] = Policies.UserOrAbove,
+            ["GET /api/collections"] = Policies.GuestOrAbove,
+            ["POST /api/collections"] = Policies.UserOrAbove,
+            ["GET /api/collections/{id}"] = Policies.GuestOrAbove,
+            ["PUT /api/collections/{id}"] = Policies.UserOrAbove,
+            ["DELETE /api/collections/{id}"] = Policies.UserOrAbove,
+            ["POST /api/collections/{id}/evaluate"] = Policies.UserOrAbove,
+            ["POST /api/collections/{id}/cover"] = Policies.UserOrAbove,
+            ["DELETE /api/collections/{id}/cover"] = Policies.UserOrAbove,
+            ["GET /api/collections/{collectionId}/items"] = Policies.GuestOrAbove,
+            ["POST /api/collections/{collectionId}/items"] = Policies.UserOrAbove,
+            ["DELETE /api/collections/{collectionId}/items/{itemId}"] = Policies.UserOrAbove,
+            ["POST /api/collections/{collectionId:guid}/titles"] = Policies.UserOrAbove,
+            ["POST /api/collections/{id:guid}/default"] = Policies.UserOrAbove,
+            ["PUT /api/collections/{id:guid}/hidden"] = Policies.UserOrAbove,
             ["GET /api/admin/discovery"] = Policies.AdminOnly,
             ["PUT /api/admin/discovery"] = Policies.AdminOnly,
             ["GET /api/admin/discovery/preferences"] = Policies.AdminOnly,
@@ -364,7 +397,8 @@ public class DiscoveryApiAuthorizationTests
             "/api/media-issues",
             "/api/users/me/media-requests",
             "/api/users/me/media-issues",
-            "/api/users/me/watchlist",
+            "/api/users/me/wishes",
+            "/api/collections",
             "/api/admin/discovery",
             "/api/admin/media-requests",
             "/api/admin/media-issues"

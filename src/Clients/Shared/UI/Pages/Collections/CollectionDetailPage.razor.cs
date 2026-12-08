@@ -7,6 +7,7 @@ using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities.Collections;
 using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Dtos.Rules;
@@ -74,7 +75,19 @@ public partial class CollectionDetailPage
         CollectionSortOption.ReleaseDateAsc
     ];
 
-    internal sealed record CollectionBrowseRow(Guid ItemId, LiteMediaDto Media, int Index);
+    /// <summary>
+    /// One entry: a media of the catalog, or, in a wish collection, a title of the provider the
+    /// server does not have or the account may not open.
+    /// </summary>
+    internal sealed record CollectionBrowseRow(Guid ItemId, LiteMediaDto? Media, ExternalTitleDto? External, int Index)
+    {
+        public string Title => Media?.Title ?? External?.Title ?? "";
+
+        public string SortKey => BrowseAlphabetJump.GetSortTitle(Media?.SortTitle, Title);
+
+        public DateOnly? ReleaseDate =>
+            Media?.ReleaseDate ?? (External?.ReleaseYear is { } year ? new DateOnly(year, 1, 1) : null);
+    }
 
     private enum CollectionSortOption
     {
@@ -165,7 +178,10 @@ public partial class CollectionDetailPage
 
                 foreach (var item in page.Items)
                 {
-                    _browseRows.Add(new CollectionBrowseRow(item.Id, item.Media, index));
+                    if (item.Media is null && item.External is null)
+                        continue;
+
+                    _browseRows.Add(new CollectionBrowseRow(item.Id, item.Media, item.External, index));
                     index++;
                 }
 
@@ -209,7 +225,7 @@ public partial class CollectionDetailPage
     private void RefreshHeaderPreviews()
     {
         _headerPreviewUrls = _browseRows
-            .SelectMany(r => GetItemPreviewUrls(r.Media))
+            .SelectMany(r => GetItemPreviewUrls(r))
             .Take(4)
             .ToList();
     }
@@ -244,11 +260,11 @@ public partial class CollectionDetailPage
         query = sortKey switch
         {
             "title" => desc
-                ? query.OrderByDescending(r => BrowseAlphabetJump.GetSortTitle(r.Media.SortTitle, r.Media.Title))
-                : query.OrderBy(r => BrowseAlphabetJump.GetSortTitle(r.Media.SortTitle, r.Media.Title)),
+                ? query.OrderByDescending(r => r.SortKey)
+                : query.OrderBy(r => r.SortKey),
             "releaseDate" => desc
-                ? query.OrderByDescending(r => r.Media.ReleaseDate)
-                : query.OrderBy(r => r.Media.ReleaseDate),
+                ? query.OrderByDescending(r => r.ReleaseDate)
+                : query.OrderBy(r => r.ReleaseDate),
             _ => desc ? query.OrderByDescending(r => r.Index) : query.OrderBy(r => r.Index)
         };
 
@@ -290,7 +306,7 @@ public partial class CollectionDetailPage
 
         var ascending = _activeSortDirection is K7SortDirection.Ascending;
         var titles = _displayRows
-            .Select(r => BrowseAlphabetJump.GetSortTitle(r.Media.SortTitle, r.Media.Title))
+            .Select(r => r.SortKey)
             .ToList();
         var index = BrowseAlphabetJump.FindIndexForLetter(titles, label, ascending);
         _browseView.ScrollToItemIndex(index);
@@ -326,8 +342,13 @@ public partial class CollectionDetailPage
         _ => option.ToString()
     };
 
-    private void NavigateToBrowseRow(CollectionBrowseRow row) =>
-        NavigateToItem(row.Media);
+    private void NavigateToBrowseRow(CollectionBrowseRow row)
+    {
+        if (row.Media is not null)
+            NavigateToItem(row.Media);
+        else if (row.External is { } title)
+            NavigationManager.NavigateTo(ExternalTitleRoutes.Href(title.MediaType, title.ExternalId, title.CatalogMediaId));
+    }
 
     private void OnColumnPickerRequested() =>
         _dataTable?.ToggleColumnPicker();
@@ -348,7 +369,7 @@ public partial class CollectionDetailPage
             ReindexBrowseRows();
             RebuildDisplayRows();
             _collection = _collection with { ItemCount = _browseRows.Count };
-            _headerPreviewUrls = _browseRows.SelectMany(r => GetItemPreviewUrls(r.Media)).Take(4).ToList();
+            _headerPreviewUrls = _browseRows.SelectMany(r => GetItemPreviewUrls(r)).Take(4).ToList();
             if (_dataTable is not null)
                 await _dataTable.RefreshAsync();
             if (_browseView is not null)
@@ -469,7 +490,8 @@ public partial class CollectionDetailPage
             { x => x.Title, _collection.Title },
             { x => x.Description, _collection.Description },
             { x => x.VisibilityScope, _collection.VisibilityScope },
-            { x => x.CoverPictureId, _collection.CoverPicture?.Id }
+            { x => x.CoverPictureId, _collection.CoverPicture?.Id },
+            { x => x.Kind, _collection.Kind }
         };
 
         var editOptions = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
@@ -486,6 +508,47 @@ public partial class CollectionDetailPage
                 ApplyCollectionDefaultSort();
                 await LoadItemsAsync(collectionId);
             }
+        }
+    }
+
+    private bool IsWishes => _collection?.Kind == CollectionKind.Wishes;
+
+    private string DisplayTitle => _collection is null ? "" : CollectionDisplay.Title(_collection, S["DefaultWishesTitle"]);
+
+    /// <summary>Makes this wish collection the one the "my wishes" actions use.</summary>
+    private async Task SetDefaultAsync()
+    {
+        if (_collection is null)
+            return;
+
+        try
+        {
+            await K7ServerService.SetDefaultWishCollectionAsync(_collection.Id);
+            _collection = _collection with { IsDefault = true, IsHidden = false };
+            Snackbar.Add(L["DefaultSet"], K7Severity.Success);
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add(L["ActionFailed"], K7Severity.Error);
+        }
+    }
+
+    /// <summary>Hides the collection from the lists, or shows it again. The default wish collection cannot be deleted: it is put away instead.</summary>
+    private async Task ToggleHiddenAsync()
+    {
+        if (_collection is null)
+            return;
+
+        var hidden = !_collection.IsHidden;
+        try
+        {
+            await K7ServerService.SetCollectionHiddenAsync(_collection.Id, hidden);
+            _collection = _collection with { IsHidden = hidden };
+            Snackbar.Add(hidden ? L["Hidden"] : L["Shown"], K7Severity.Success);
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add(L["ActionFailed"], K7Severity.Error);
         }
     }
 
@@ -577,7 +640,7 @@ public partial class CollectionDetailPage
         };
 
         _browseRows = _browseRows
-            .Select(row => row.Media.Id == mediaId
+            .Select(row => row.Media is not null && row.Media.Id == mediaId
                 ? row with { Media = row.Media with { UserState = state } }
                 : row)
             .ToList();
@@ -625,6 +688,11 @@ public partial class CollectionDetailPage
         _ => MediaCardVariant.Poster
     };
 
+    private IReadOnlyList<string> GetItemPreviewUrls(CollectionBrowseRow row) =>
+        row.Media is not null ? GetItemPreviewUrls(row.Media)
+        : row.External?.PosterUrl is { Length: > 0 } posterUrl ? [posterUrl]
+        : [];
+
     private IReadOnlyList<string> GetItemPreviewUrls(LiteMediaDto item)
     {
         var picture = item is LiteSerieEpisodeDto
@@ -642,10 +710,10 @@ public partial class CollectionDetailPage
     {
         if (await MediaCardExcludeActions.ExcludeForSelfAsync(item, UserAdminService, Snackbar, S))
         {
-            _browseRows.RemoveAll(r => r.Media.Id.ToString() == item.Id || r.Media.Id.ToString() == item.ParentId);
+            _browseRows.RemoveAll(r => r.Media is not null && (r.Media.Id.ToString() == item.Id || r.Media.Id.ToString() == item.ParentId));
             ReindexBrowseRows();
             RebuildDisplayRows();
-            _headerPreviewUrls = _browseRows.SelectMany(r => GetItemPreviewUrls(r.Media)).Take(4).ToList();
+            _headerPreviewUrls = _browseRows.SelectMany(r => GetItemPreviewUrls(r)).Take(4).ToList();
             if (_dataTable is not null)
                 await _dataTable.RefreshAsync();
             if (_browseView is not null)

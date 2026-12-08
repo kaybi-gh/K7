@@ -46,4 +46,22 @@
   <data name="DeleteSelectedSuccess" xml:space="preserve"><value>{0} collection(s) deleted</value></data>
   <data name="DeleteSelectedError" xml:space="preserve"><value>Could not delete the selected collections</value></data>
   <data name="DeleteSelectedPartial" xml:space="preserve"><value>{0} deleted, {1} failed</value></data>
+  <data name="ShowHidden" xml:space="preserve">
+    <value>Hidden</value>
+  </data>
+  <data name="WishCollection" xml:space="preserve">
+    <value>Wish collection</value>
+  </data>
+  <data name="KindColumn" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="KindWishes" xml:space="preserve">
+    <value>Wishes</value>
+  </data>
+  <data name="KindWishesDefault" xml:space="preserve">
+    <value>Default wishes</value>
+  </data>
+  <data name="HiddenLabel" xml:space="preserve">
+    <value>Hidden</value>
+  </data>
 </root>

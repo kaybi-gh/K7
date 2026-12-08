@@ -4,7 +4,7 @@ using K7.Shared.Dtos.Discovery;
 namespace K7.Shared.Interfaces;
 
 /// <summary>
-/// Titles the server does not have: the Discover page, the watchlist and the requests of the
+/// Titles the server does not have: the Discover page and the requests of the
 /// signed-in account, and what an administrator does with them.
 /// </summary>
 public interface IDiscoveryService
@@ -57,12 +57,6 @@ public interface IDiscoveryService
     /// none. The addresses stop working after a few minutes: ask again before playing an old one.
     /// </summary>
     Task<ExternalAlbumPreviewsDto> GetAlbumPreviewsAsync(string externalId, CancellationToken cancellationToken = default);
-
-    Task<IReadOnlyList<WatchlistItemDto>> GetMyWatchlistAsync(CancellationToken cancellationToken = default);
-
-    Task AddToWatchlistAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default);
-
-    Task RemoveFromWatchlistAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<MediaRequestDto>> GetMyMediaRequestsAsync(CancellationToken cancellationToken = default);
 

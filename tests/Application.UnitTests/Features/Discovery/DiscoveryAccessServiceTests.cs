@@ -23,7 +23,6 @@ public class DiscoveryAccessServiceTests
     {
         var access = await _bed.Access.GetAsync();
 
-        access.Watchlist.Should().BeTrue();
         access.Discover.Should().BeTrue();
         access.Requests.Should().BeTrue();
         access.CanBrowse.Should().BeTrue();
@@ -34,26 +33,22 @@ public class DiscoveryAccessServiceTests
     [Test]
     public async Task GetAsync_ShouldFollowEachServerSwitch()
     {
-        _bed.Settings = new DiscoverySettingsDto { WatchlistEnabled = false, DiscoverEnabled = false, RequestsEnabled = false };
+        _bed.Settings = new DiscoverySettingsDto { DiscoverEnabled = false, RequestsEnabled = false };
 
         var access = await _bed.Access.GetAsync();
 
-        access.Watchlist.Should().BeFalse();
         access.Discover.Should().BeFalse();
         access.Requests.Should().BeFalse();
-        access.CanBrowse.Should().BeFalse();
     }
 
     [Test]
-    public async Task GetAsync_ShouldKeepTheWatchlist_WhenOnlyDiscoveryIsOff()
+    public async Task GetAsync_ShouldKeepTitlesOpenForWishes_WhenDiscoveryAndRequestsAreOff()
     {
-        _bed.Settings = new DiscoverySettingsDto { WatchlistEnabled = true, DiscoverEnabled = false, RequestsEnabled = false };
+        _bed.Settings = new DiscoverySettingsDto { DiscoverEnabled = false, RequestsEnabled = false };
 
         var access = await _bed.Access.GetAsync();
 
-        access.Watchlist.Should().BeTrue();
-        access.Discover.Should().BeFalse();
-        access.CanBrowse.Should().BeTrue();
+        access.CanBrowse.Should().BeTrue("a wish collection may hold a title the server does not have");
     }
 
     [Test]
@@ -63,7 +58,6 @@ public class DiscoveryAccessServiceTests
 
         var access = await _bed.Access.GetAsync();
 
-        access.Watchlist.Should().BeFalse();
         access.Discover.Should().BeFalse();
         access.Requests.Should().BeFalse();
         access.CanBrowse.Should().BeFalse();
@@ -108,7 +102,7 @@ public class DiscoveryAccessServiceTests
 
         access.Discover.Should().Be(expectedDiscover);
         access.Requests.Should().Be(expectedRequests);
-        access.Watchlist.Should().BeTrue();
+        access.CanBrowse.Should().BeTrue();
     }
 
     [Test]
@@ -150,8 +144,7 @@ public class DiscoveryAccessServiceTests
 
         access.Discover.Should().BeFalse();
         access.Requests.Should().BeFalse();
-        access.CanBrowse.Should().BeFalse();
-        access.Watchlist.Should().BeTrue("the list itself stays readable, only titles outside the catalog are closed");
+        access.CanBrowse.Should().BeFalse("wish collections stay readable, only titles outside the catalog are closed");
     }
 
     [Test]

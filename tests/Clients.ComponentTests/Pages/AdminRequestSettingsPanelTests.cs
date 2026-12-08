@@ -55,7 +55,6 @@ public class AdminRequestSettingsPanelTests
 
     private static DiscoverySettingsDto Settings() => new()
     {
-        WatchlistEnabled = true,
         DiscoverEnabled = true,
         RequestsEnabled = false,
         AutoApproveRequests = false,
@@ -107,7 +106,7 @@ public class AdminRequestSettingsPanelTests
         var cut = RenderSection(ctx, AdminRequestSettingsPanel.GeneralSection);
 
         IsChecked(cut, "RequestsEnabled").Should().BeFalse();
-        cut.FindAll("[aria-label^='WatchlistEnabled']").Should().BeEmpty("the watchlist is set on the Discovery page");
+        cut.FindAll("[aria-label^='DiscoverEnabled']").Should().BeEmpty("discovery is set on the Discovery page");
         cut.FindAll("[aria-label^='DiscoverEnabled']").Should().BeEmpty("the Discover page is set on the Discovery page");
         IsChecked(cut, "AutoApproveRequests").Should().BeFalse();
 
@@ -475,7 +474,7 @@ public class AdminRequestSettingsPanelTests
         using var ctx = CreateContext(Settings());
         var cut = RenderSection(ctx, AdminRequestSettingsPanel.QuotasSection);
         _discovery.GetDiscoverySettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(Settings() with { WatchlistEnabled = false, CatalogCacheHours = 1, MusicPreviewsEnabled = false });
+            .Returns(Settings() with { DiscoverEnabled = false, CatalogCacheHours = 1, MusicPreviewsEnabled = false });
 
         cut.Find("[aria-label^='MovieQuotaLimit']").Change("9");
         cut.Find(SaveButton).Click();
@@ -483,7 +482,7 @@ public class AdminRequestSettingsPanelTests
         _discovery.Received(1).UpdateDiscoverySettingsAsync(
             Arg.Is<DiscoverySettingsDto>(saved =>
                 saved.MovieQuotaLimit == 9
-                && !saved.WatchlistEnabled
+                && !saved.DiscoverEnabled
                 && saved.CatalogCacheHours == 1
                 && !saved.MusicPreviewsEnabled),
             Arg.Any<CancellationToken>());

@@ -15,7 +15,6 @@ public class GetDiscoveryAvailabilityQueryHandler(IDiscoveryAccessService access
         var access = await accessService.GetAsync(cancellationToken);
         return new DiscoveryAvailabilityDto
         {
-            WatchlistEnabled = access.Watchlist,
             DiscoverEnabled = access.Discover,
             RequestsEnabled = access.Requests,
             IssuesEnabled = access.Issues,

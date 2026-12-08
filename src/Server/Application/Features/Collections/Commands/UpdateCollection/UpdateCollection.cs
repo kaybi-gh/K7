@@ -35,6 +35,16 @@ public class UpdateCollectionCommandHandler(IApplicationDbContext context, IUser
 
         Guard.Against.NotFound(request.Id, entity);
 
+        // Nothing that shares or computes a collection knows a title outside the catalog.
+        if (entity.Kind == CollectionKind.Wishes)
+        {
+            if (request.RuleFilter is not null)
+                throw CollectionRules.Invalid(nameof(request.RuleFilter), "A wish collection cannot be dynamic.");
+
+            if (request.IsPublic || request.VisibilityScope != VisibilityScope.Nobody)
+                throw CollectionRules.Invalid(nameof(request.VisibilityScope), "A wish collection is private.");
+        }
+
         var visibilityScope = request.VisibilityScope != VisibilityScope.Nobody
             ? request.VisibilityScope
             : request.IsPublic ? VisibilityScope.LocalServer : VisibilityScope.Nobody;

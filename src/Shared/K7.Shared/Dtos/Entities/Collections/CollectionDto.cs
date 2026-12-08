@@ -15,6 +15,15 @@ public sealed record CollectionDto
     public MediaType? MediaType { get; init; }
     public Guid? LibraryGroupId { get; init; }
     public bool IsDynamic { get; init; }
+
+    /// <summary>A wish collection may hold titles the server does not have. It is always private.</summary>
+    public CollectionKind Kind { get; init; }
+
+    /// <summary>The wish collection the one-click "my wishes" actions use. It cannot be deleted.</summary>
+    public bool IsDefault { get; init; }
+
+    /// <summary>Left out of the lists of collections of its owner until shown again.</summary>
+    public bool IsHidden { get; init; }
     public RuleGroupDto? RuleFilter { get; init; }
     public int? Limit { get; init; }
     public DynamicPlaylistOrderBy OrderBy { get; init; }

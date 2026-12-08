@@ -197,6 +197,7 @@ else if (_season is not null)
                                         </K7MenuSection>
                                         @if (_season is not null)
                                         {
+                                            <CollectionMenuSection MediaId="_season.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason" />
                                             <ShareMenuSection MediaId="_season.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason" MediaTitle="@_season.Title" />
                                             <ReportIssueMenuSection MediaId="_season.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason" MediaTitle="@_season.Title" />
                                         }
@@ -212,6 +213,7 @@ else if (_season is not null)
                                             <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="more-actions" />
                                         </ActivatorContent>
                                         <ChildContent>
+                                            <CollectionMenuSection MediaId="_season.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason" />
                                             <ShareMenuSection MediaId="_season.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason" MediaTitle="@_season.Title" />
                                             <ReportIssueMenuSection MediaId="_season.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason" MediaTitle="@_season.Title" />
                                         </ChildContent>

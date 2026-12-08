@@ -52,7 +52,7 @@
                             OnClick="@(() => NavigationManager.NavigateTo("/discover"))" />
         }
 
-        @if (_hasWatchlist)
+        @if (_hasRequests)
         {
             <K7CategoryCard Title="@L["Requests"]"
                             Description="@L["RequestsDesc"]"

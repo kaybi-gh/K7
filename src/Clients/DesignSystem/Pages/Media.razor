@@ -379,7 +379,7 @@
 
     <section id="discovery" class="ds-section">
         <h2>Outside the catalog</h2>
-        <p class="ds-description">Titles the server does not have. <code>ExternalTitleCard</code> is a poster card with a badge for what the account did with the title. A right click or a long press opens its menu: open the page, add to the watchlist or remove from it, plus the items the page adds with <code>MenuContent</code>; <code>MediaRequestStatusChip</code> and <code>MediaRequestProgress</code> follow a request; <code>DiscoveryRowsEditor</code> picks the rows of the Discover page and <code>DiscoveryContentEditor</code> which titles they keep.</p>
+        <p class="ds-description">Titles the server does not have. <code>ExternalTitleCard</code> is a poster card with a badge for what the account did with the title. A right click or a long press opens its menu: open the page, add to the default wish collection or remove from it in one click ("Add to my wishes", a fixed label), add to another wish collection with the picker, plus the items the page adds with <code>MenuContent</code>; <code>ExternalTitleListItem</code> is the same title as a line of a list (the list view of a wish collection); <code>MediaRequestStatusChip</code> and <code>MediaRequestProgress</code> follow a request; <code>DiscoveryRowsEditor</code> picks the rows of the Discover page and <code>DiscoveryContentEditor</code> which titles they keep.</p>
         <h3 class="ds-sub-heading">ExternalTitleCard</h3>
         <div class="ds-preview">
             @foreach (var title in MockDiscoveryService.SampleTitles)
@@ -391,11 +391,30 @@
                                        ReleaseYear="title.ReleaseYear"
                                        PosterUrl="@title.PosterUrl"
                                        CatalogMediaId="title.CatalogMediaId"
-                                       InWatchlist="title.InWatchlist"
-                                       WatchlistMenuEnabled="true"
+                                       InWishes="title.InWishes"
+                                       WishesMenuEnabled="true"
                                        RequestStatus="title.RequestStatus" />
                 </div>
             }
+        </div>
+        <h3 class="ds-sub-heading">ExternalTitleListItem</h3>
+        <div class="ds-preview ds-preview--block">
+            @foreach (var title in MockDiscoveryService.SampleTitles.Take(3))
+            {
+                <ExternalTitleListItem Title="title" />
+            }
+        </div>
+        <h3 class="ds-sub-heading">Collection entries of a media menu</h3>
+        <p class="ds-description"><code>CollectionMenuSection</code> is the section of the menu of a media page: <code>MediaWishMenuItem</code> keeps the media in the default wish collection in one click, the other entry opens the picker of every collection. The context menu of a card shows <code>MediaWishMenuItem</code> beside its own "Add to a collection" entry.</p>
+        <div class="ds-preview">
+            <K7Menu>
+                <ActivatorContent>
+                    <K7Button Variant="outlined" StartIcon="@Phosphor.DotsThreeVertical">Menu of a media page</K7Button>
+                </ActivatorContent>
+                <ChildContent>
+                    <CollectionMenuSection MediaId="@Guid.Parse("5b0a3c1e-0000-4000-8000-000000000001")" MediaType="MediaType.Movie" />
+                </ChildContent>
+            </K7Menu>
         </div>
         <h3 class="ds-sub-heading">In a carousel</h3>
         <div class="ds-preview ds-preview--block">
@@ -408,7 +427,7 @@
                                            Title="@title.Title"
                                            ReleaseYear="title.ReleaseYear"
                                            PosterUrl="@title.PosterUrl"
-                                           InWatchlist="title.InWatchlist"
+                                           InWishes="title.InWishes"
                                            RequestStatus="title.RequestStatus" />
                     </CarouselItem>
                 }
@@ -438,7 +457,7 @@
             }
         </div>
         <h3 class="ds-sub-heading">MediaIssueStatusChip and RequestKindChip</h3>
-        <p class="ds-description">Where a reported problem stands, and what a line of the request lists is: a request, a problem or a wish of the watchlist.</p>
+        <p class="ds-description">Where a reported problem stands, and what a line of the request lists is: a request, a problem or a wished title (administrators only: a user finds the wishes in the wish collections).</p>
         <div class="ds-preview">
             @foreach (var status in Enum.GetValues<MediaIssueStatus>())
             {

@@ -74,6 +74,8 @@
             <K7Button OnClick="ShowCreateCollection">Create collection</K7Button>
             <K7Button OnClick="ShowEditCollection">Edit collection</K7Button>
             <K7Button OnClick="ShowAddToCollection">Add to collection</K7Button>
+            <K7Button OnClick="ShowAddTitleToCollection">Add a title outside the catalog</K7Button>
+            <K7Button OnClick="ShowCreateWishCollection">Create wish collection</K7Button>
         </div>
     </section>
 
@@ -465,6 +467,22 @@
         p.Add(x => x.MediaId, _demoMovie.Id);
         p.Add(x => x.MediaType, MediaType.Movie);
         return DialogService.ShowAsync<AddToCollectionDialog>("Add to collection", p);
+    }
+
+    // A title outside the catalog: the picker only offers wish collections and only makes wish collections.
+    private Task ShowAddTitleToCollection()
+    {
+        var p = new K7DialogParameters<AddToCollectionDialog>();
+        p.Add(x => x.MediaType, MediaType.Movie);
+        p.Add(x => x.ExternalId, "102");
+        return DialogService.ShowAsync<AddToCollectionDialog>("Add to a collection", p);
+    }
+
+    private Task ShowCreateWishCollection()
+    {
+        var p = new K7DialogParameters<CreateCollectionDialog>();
+        p.Add(x => x.DefaultKind, CollectionKind.Wishes);
+        return DialogService.ShowAsync<CreateCollectionDialog>("New wish collection", p);
     }
 
     private Task ShowDownloadOptions()

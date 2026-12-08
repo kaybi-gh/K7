@@ -37,6 +37,9 @@ public record CreateCollectionCommand : IRequest<Guid>
     public int? Limit { get; init; }
     public DynamicPlaylistOrderBy OrderBy { get; init; } = DynamicPlaylistOrderBy.DateAdded;
     public bool OrderDescending { get; init; } = true;
+
+    /// <summary>A wish collection may also hold titles the server does not have. It is private and never dynamic.</summary>
+    public CollectionKind Kind { get; init; } = CollectionKind.Standard;
 }
 
 public class CreateCollectionCommandHandler(IApplicationDbContext context, IUser currentUser)
@@ -78,7 +81,8 @@ public class CreateCollectionCommandHandler(IApplicationDbContext context, IUser
             RuleFilter = request.RuleFilter?.ToRuleGroup(),
             Limit = request.Limit,
             OrderBy = request.OrderBy,
-            OrderDescending = request.OrderDescending
+            OrderDescending = request.OrderDescending,
+            Kind = request.Kind
         };
 
         entity.AddDomainEvent(new CollectionCreatedEvent(entity));

@@ -98,9 +98,9 @@ public static class CustomNavRoutes
             path = "/settings/home-layout";
         if (string.Equals(path, "/settings/report", StringComparison.OrdinalIgnoreCase))
             path = "/settings/device";
-        // The watchlist became the wishes of "My requests".
+        // The watchlist became the wish collections: its address leads to the collections.
         if (string.Equals(path, "/my-space/watchlist", StringComparison.OrdinalIgnoreCase))
-            path = "/my-space/requests";
+            path = "/my-space/collections";
         if (string.Equals(path, "/admin", StringComparison.OrdinalIgnoreCase))
             path = "/admin/dashboard";
         if (string.Equals(path, "/admin/media-requests", StringComparison.OrdinalIgnoreCase))

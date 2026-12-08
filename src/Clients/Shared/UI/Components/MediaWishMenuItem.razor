@@ -1,0 +1,15 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<MediaWishMenuItem> L
+
+@* One click keeps a media of the catalog in the default wish collection, or takes it out. The
+   entry waits for the server to say where the media stands before it shows. *@
+@if (_inWishes is { } inWishes)
+{
+    <K7MenuItem Icon="@(inWishes ? "minus-circle" : "shooting-star")"
+                Danger="inWishes"
+                Disabled="_busy"
+                Class="media-wish-menu-item"
+                OnClick="ToggleAsync">
+        @(inWishes ? L["RemoveFromWishes"] : L["AddToWishes"])
+    </K7MenuItem>
+}

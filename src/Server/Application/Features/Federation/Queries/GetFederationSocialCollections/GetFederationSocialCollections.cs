@@ -72,7 +72,9 @@ public class GetFederationSocialCollectionsQueryHandler(
                 Title = collection.Title,
                 Description = collection.Description,
                 MediaType = collection.MediaType,
+                // A title the server does not have (a wish) means nothing to another server.
                 Items = collection.Items
+                    .Where(i => i.Media is not null)
                     .OrderBy(i => i.Order)
                     .Select(i => new FederatedCollectionItemDto
                     {

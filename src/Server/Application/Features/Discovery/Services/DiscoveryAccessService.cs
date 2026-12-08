@@ -9,10 +9,11 @@ using K7.Shared.Dtos.Discovery;
 namespace K7.Server.Application.Features.Discovery.Services;
 
 /// <summary>What one account may do with titles outside the catalog.</summary>
-/// <param name="CanBrowse">The account may open the page of a title that is not in the catalog.</param>
+/// <param name="CanBrowse">
+/// The account may open the page of a title that is not in the catalog, and keep it in a wish collection.
+/// </param>
 /// <param name="AgeGate">When set, titles above the age of the viewer are hidden.</param>
 public sealed record DiscoveryAccess(
-    bool Watchlist,
     bool Discover,
     bool Requests,
     bool CanBrowse,
@@ -20,7 +21,7 @@ public sealed record DiscoveryAccess(
     AgeRestrictionGate? AgeGate,
     DiscoverySettingsDto Settings)
 {
-    public static DiscoveryAccess None { get; } = new(false, false, false, false, false, null, new DiscoverySettingsDto());
+    public static DiscoveryAccess None { get; } = new(false, false, false, false, null, new DiscoverySettingsDto());
 
     /// <summary>
     /// The account may report a problem on a media of the catalog. Problems are about what the
@@ -78,7 +79,6 @@ public sealed class DiscoveryAccessService(
         var gates = await mediaAccessFilter.GetContentGatesAsync(userId, sharedProfileId, cancellationToken);
         var underProfile = gates.RestrictionProfile is { RuleFilter.Items.Count: > 0 };
 
-        var watchlist = settings.WatchlistEnabled;
         var discover = settings.DiscoverEnabled
             && (settings.MovieDiscoverEnabled || settings.SerieDiscoverEnabled || settings.MusicDiscoverEnabled)
             && !underProfile
@@ -90,11 +90,12 @@ public sealed class DiscoveryAccessService(
         var issues = settings.IssuesEnabled
             && await UserCapabilityEvaluator.HasForRoleAsync(context, userId, role, Capability.CanReportIssues, cancellationToken);
 
+        // Wishes are a kind of collection, which every account of these roles may keep: the page
+        // of a title outside the catalog is always open to it, unless rules of a profile apply.
         return new DiscoveryAccess(
-            watchlist,
             discover,
             requests,
-            CanBrowse: !underProfile && (watchlist || discover || requests),
+            CanBrowse: !underProfile,
             IsAdministrator: role == Roles.Administrator,
             gates.AgeGate,
             settings)

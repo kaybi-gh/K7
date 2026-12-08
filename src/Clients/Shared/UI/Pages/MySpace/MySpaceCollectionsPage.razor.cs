@@ -21,6 +21,7 @@ public partial class MySpaceCollectionsPage : IAsyncDisposable
     private List<MySpaceCollectionBrowseItem> _items = [];
     private bool _loading = true;
     private bool _showShared;
+    private bool _showHidden;
     private bool _canCreate;
     private bool _selectionMode;
     private bool _deleting;
@@ -32,7 +33,7 @@ public partial class MySpaceCollectionsPage : IAsyncDisposable
     private K7SortDirection _activeSortDirection = K7SortDirection.Descending;
     private SelectionModeKeyboardBinder? _selectionKeys;
 
-    private int OwnedCount => _items.Count(item => item.IsOwned);
+    private int OwnedCount => _items.Count(IsDeletable);
     private int SelectedCount => _selectedIds.Count;
     private bool AllSelected => OwnedCount > 0 && _selectedIds.Count == OwnedCount;
 
@@ -66,7 +67,7 @@ public partial class MySpaceCollectionsPage : IAsyncDisposable
     {
         _loading = true;
 
-        var result = await K7ServerService.GetCollectionsAsync(pageSize: PageSize, orderBy: _selectedSort);
+        var result = await K7ServerService.GetCollectionsAsync(pageSize: PageSize, orderBy: _selectedSort, includeHidden: _showHidden);
         var current = result?.Items?.ToList() ?? [];
 
         IReadOnlyList<SharedCollectionBrowseDto>? shared = null;
@@ -135,6 +136,24 @@ public partial class MySpaceCollectionsPage : IAsyncDisposable
         await LoadCollectionsAsync();
     }
 
+    private async Task OnShowHiddenChanged(bool value)
+    {
+        ExitSelectionMode();
+        _showHidden = value;
+        await PersistFiltersAsync();
+        await LoadCollectionsAsync();
+    }
+
+    /// <summary>The default wish collection cannot be deleted: it is never selected for deletion.</summary>
+    private static bool IsDeletable(MySpaceCollectionBrowseItem item) => item.IsOwned && !item.Collection.IsDefault;
+
+    private string DisplayTitle(LiteCollectionDto collection) => CollectionDisplay.Title(collection, S["DefaultWishesTitle"]);
+
+    private string GetKindLabel(LiteCollectionDto collection) =>
+        collection.Kind == CollectionKind.Wishes
+            ? collection.IsDefault ? L["KindWishesDefault"] : L["KindWishes"]
+            : collection.IsDynamic ? L["DynamicCollection"] : L["Collection"];
+
     private void EnterSelectionMode()
     {
         _selectionMode = true;
@@ -174,7 +193,7 @@ public partial class MySpaceCollectionsPage : IAsyncDisposable
         _selectedIds.Clear();
         foreach (var item in _items)
         {
-            if (item.IsOwned)
+            if (IsDeletable(item))
                 _selectedIds.Add(item.Id);
         }
     }
@@ -208,7 +227,7 @@ public partial class MySpaceCollectionsPage : IAsyncDisposable
 
     private void OnCollectionActivated(MySpaceCollectionBrowseItem item)
     {
-        if (_selectionMode && item.IsOwned)
+        if (_selectionMode && IsDeletable(item))
             ToggleSelection(item.Id);
         else
             NavigateToCollection(item);
@@ -236,7 +255,7 @@ public partial class MySpaceCollectionsPage : IAsyncDisposable
         {
             foreach (var id in _selectedIds.ToList())
             {
-                var item = _items.FirstOrDefault(c => c.Id == id && c.IsOwned);
+                var item = _items.FirstOrDefault(c => c.Id == id && IsDeletable(c));
                 if (item is null)
                     continue;
 
@@ -284,6 +303,7 @@ public partial class MySpaceCollectionsPage : IAsyncDisposable
                 _selectedSort = (LibraryItemOrderingOption)state.Sort;
 
             _showShared = state.ShowShared;
+            _showHidden = state.ShowHidden;
         }
         catch
         {
@@ -297,7 +317,7 @@ public partial class MySpaceCollectionsPage : IAsyncDisposable
         {
             await PageFilterStorage.SaveAsync(
                 FilterStorageKey,
-                new MySpaceCollectionsFilterState((int)_selectedSort, _showShared));
+                new MySpaceCollectionsFilterState((int)_selectedSort, _showShared, _showHidden));
         }
         catch
         {
@@ -312,6 +332,20 @@ public partial class MySpaceCollectionsPage : IAsyncDisposable
     {
         var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
         var dialog = await DialogService.ShowAsync<CreateCollectionDialog>(L["Collection"], null, options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+            await LoadCollectionsAsync();
+    }
+
+    private async Task OpenCreateWishCollectionDialog()
+    {
+        var parameters = new K7DialogParameters<CreateCollectionDialog>
+        {
+            { x => x.DefaultKind, CollectionKind.Wishes }
+        };
+        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+        var dialog = await DialogService.ShowAsync<CreateCollectionDialog>(L["WishCollection"], parameters, options);
         var result = await dialog.Result;
 
         if (result is { Canceled: false })
@@ -347,6 +381,10 @@ public partial class MySpaceCollectionsPage : IAsyncDisposable
     {
         var collection = item.Collection;
         var parts = new List<string> { $"{collection.ItemCount} {L["Items"]}" };
+        if (collection.Kind == CollectionKind.Wishes)
+            parts.Add(collection.IsDefault ? L["KindWishesDefault"] : L["KindWishes"]);
+        if (collection.IsHidden)
+            parts.Add(L["HiddenLabel"]);
         if (collection.IsPublic)
             parts.Add(L["Public"]);
         if (item.Owner is { } owner)
@@ -357,5 +395,5 @@ public partial class MySpaceCollectionsPage : IAsyncDisposable
     private string GetOwnerLabel(MySpaceCollectionBrowseItem item) =>
         item.Owner is { } owner ? MySpaceSharedBrowseHelper.FormatOwner(owner) : L["OwnerMe"];
 
-    private sealed record MySpaceCollectionsFilterState(int Sort, bool ShowShared = false);
+    private sealed record MySpaceCollectionsFilterState(int Sort, bool ShowShared = false, bool ShowHidden = false);
 }

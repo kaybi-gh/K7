@@ -9,7 +9,7 @@ using K7.Shared.Dtos.Discovery;
 namespace K7.Server.Application.Features.Stats.Queries.GetDiscoveryStats;
 
 /// <summary>
-/// Figures about media requests and the watchlist. Without <paramref name="GlobalStats"/> they
+/// Figures about media requests and wishes. Without <paramref name="GlobalStats"/> they
 /// are the ones of the signed-in account. With it they cover the whole server, or one account
 /// when <paramref name="UserId"/> is given, and only an administrator may ask.
 /// </summary>
@@ -46,7 +46,6 @@ public class GetDiscoveryStatsQueryHandler(
         // Server figures follow the switches of the server; the ones of an account follow what
         // that account may use.
         var requestsOn = request.GlobalStats ? access.Settings.RequestsEnabled : access.Requests;
-        var watchlistOn = request.GlobalStats ? access.Settings.WatchlistEnabled : access.Watchlist;
         var targetUserId = request.GlobalStats ? request.UserId : currentUserId;
         var wholeServer = targetUserId is null;
 
@@ -80,17 +79,31 @@ public class GetDiscoveryStatsQueryHandler(
                 .ToListAsync(cancellationToken)
             : [];
 
-        var watchlistQuery = context.WatchlistItems.AsNoTracking();
-        if (targetUserId is { } watchlistUserId)
-            watchlistQuery = watchlistQuery.Where(i => i.UserId == watchlistUserId);
+        // Wishes are a kind of collection, always there: the titles of the provider they keep,
+        // whether they reached the catalog since or not.
+        var wishQuery = context.CollectionItems
+            .AsNoTracking()
+            .Where(i => i.Collection.Kind == CollectionKind.Wishes
+                && i.Collection.UserId != null
+                && i.ExternalId != null
+                && i.ProviderName != null
+                && i.ExternalMediaType != null);
+        if (targetUserId is { } wishUserId)
+            wishQuery = wishQuery.Where(i => i.Collection.UserId == wishUserId);
 
-        var watchlist = watchlistOn
-            ? await watchlistQuery
-                .Select(i => new WatchlistRow(i.UserId, i.MediaType, i.ProviderName, i.ExternalId, i.Title, i.ReleaseYear))
-                .ToListAsync(cancellationToken)
-            : [];
+        var wishes = (await wishQuery
+                .Select(i => new WishRow(
+                    i.Collection.UserId!.Value,
+                    i.ExternalMediaType!.Value,
+                    i.ProviderName!,
+                    i.ExternalId!,
+                    i.ExternalTitle ?? string.Empty,
+                    i.ExternalYear))
+                .ToListAsync(cancellationToken))
+            .DistinctBy(i => (i.UserId, i.Key))
+            .ToList();
 
-        var inCatalog = await FindCatalogTitlesAsync(requests, watchlist, currentUserId, cancellationToken);
+        var inCatalog = await FindCatalogTitlesAsync(requests, wishes, currentUserId, cancellationToken);
 
         // The dates are compared here: both databases do not order DateTimeOffset the same way.
         var inPeriod = requests
@@ -104,12 +117,12 @@ public class GetDiscoveryStatsQueryHandler(
             .Select(r => (r.AvailableAt!.Value - r.RequestedAt).TotalHours)
             .ToList();
 
-        var watchlistTitles = watchlist.Select(i => i.Key).Distinct().ToList();
+        var wishTitles = wishes.Select(i => i.Key).Distinct().ToList();
 
         return new DiscoveryStatsDto
         {
             RequestsShown = requestsShown,
-            WatchlistShown = watchlistOn,
+            WishesShown = wishTitles.Count > 0,
             TotalRequests = inPeriod.Count,
             RequestsByStatus = inPeriod
                 .GroupBy(r => r.Status)
@@ -136,9 +149,9 @@ public class GetDiscoveryStatsQueryHandler(
                     .Take(TopCount)
                     .ToList()
                 : [],
-            MostWanted = wholeServer ? BuildMostWanted(inPeriod, watchlist, inCatalog) : [],
-            WatchlistTitles = watchlistTitles.Count,
-            WatchlistInCatalog = watchlistTitles.Count(inCatalog.Contains)
+            MostWanted = wholeServer ? BuildMostWanted(inPeriod, wishes, inCatalog) : [],
+            WishTitles = wishTitles.Count,
+            WishesInCatalog = wishTitles.Count(inCatalog.Contains)
         };
     }
 
@@ -168,9 +181,9 @@ public class GetDiscoveryStatsQueryHandler(
         new(value.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(value, DateTimeKind.Utc) : value.ToUniversalTime());
 
     private async Task<HashSet<TitleKey>> FindCatalogTitlesAsync(
-        List<RequestRow> requests, List<WatchlistRow> watchlist, Guid userId, CancellationToken cancellationToken)
+        List<RequestRow> requests, List<WishRow> wishes, Guid userId, CancellationToken cancellationToken)
     {
-        var keys = requests.Select(r => r.Key).Concat(watchlist.Select(i => i.Key)).Distinct().ToList();
+        var keys = requests.Select(r => r.Key).Concat(wishes.Select(i => i.Key)).Distinct().ToList();
         var inCatalog = new HashSet<TitleKey>();
         foreach (var provider in keys.GroupBy(k => k.ProviderName))
         {
@@ -223,15 +236,15 @@ public class GetDiscoveryStatsQueryHandler(
     }
 
     private static List<DiscoveryWantedTitleDto> BuildMostWanted(
-        List<RequestRow> requests, List<WatchlistRow> watchlist, HashSet<TitleKey> inCatalog)
+        List<RequestRow> requests, List<WishRow> wishes, HashSet<TitleKey> inCatalog)
     {
         // A declined request is not a wish the server still has to answer.
-        var wishes = requests
+        var wanted = requests
             .Where(r => r.Status != MediaRequestStatus.Declined)
             .Select(r => (r.Key, r.UserId, r.Title, r.ReleaseYear))
-            .Concat(watchlist.Select(i => (i.Key, i.UserId, i.Title, i.ReleaseYear)));
+            .Concat(wishes.Select(i => (i.Key, i.UserId, i.Title, i.ReleaseYear)));
 
-        return wishes
+        return wanted
             .Where(w => !inCatalog.Contains(w.Key))
             .GroupBy(w => w.Key)
             .Select(g => new DiscoveryWantedTitleDto
@@ -272,7 +285,7 @@ public class GetDiscoveryStatsQueryHandler(
         public TitleKey Key => new(ProviderName, MediaType, ExternalId);
     }
 
-    private sealed record WatchlistRow(
+    private sealed record WishRow(
         Guid UserId, MediaType MediaType, string ProviderName, string ExternalId, string Title, int? ReleaseYear)
     {
         public TitleKey Key => new(ProviderName, MediaType, ExternalId);

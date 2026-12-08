@@ -18,6 +18,15 @@ public class PaginatedList<T>
         Items = items;
     }
 
+    /// <summary>The same page, for a type that adds what it knows about the items.</summary>
+    protected PaginatedList(PaginatedList<T> page)
+    {
+        PageNumber = page.PageNumber;
+        TotalPages = page.TotalPages;
+        TotalCount = page.TotalCount;
+        Items = page.Items;
+    }
+
     public static async Task<PaginatedList<T>> CreateAsync(IQueryable<T> source, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
     {
         pageNumber = PagingDefaults.ClampPageNumber(pageNumber);

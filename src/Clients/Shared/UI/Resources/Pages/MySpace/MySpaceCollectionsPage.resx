@@ -46,4 +46,22 @@
   <data name="DeleteSelectedSuccess" xml:space="preserve"><value>{0} collection(s) supprimée(s)</value></data>
   <data name="DeleteSelectedError" xml:space="preserve"><value>Impossible de supprimer les collections sélectionnées</value></data>
   <data name="DeleteSelectedPartial" xml:space="preserve"><value>{0} supprimée(s), {1} en échec</value></data>
+  <data name="ShowHidden" xml:space="preserve">
+    <value>Masquées</value>
+  </data>
+  <data name="WishCollection" xml:space="preserve">
+    <value>Collection d'envies</value>
+  </data>
+  <data name="KindColumn" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="KindWishes" xml:space="preserve">
+    <value>Envies</value>
+  </data>
+  <data name="KindWishesDefault" xml:space="preserve">
+    <value>Envies par défaut</value>
+  </data>
+  <data name="HiddenLabel" xml:space="preserve">
+    <value>Masquée</value>
+  </data>
 </root>

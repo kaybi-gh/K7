@@ -2,6 +2,7 @@
 @using K7.Clients.Shared.Mappings
 @using K7.Clients.Shared.Models
 @using K7.Clients.Shared.UI.Components.Dialogs
+@using K7.Clients.Shared.UI.Components.Discovery
 @using K7.Shared.Dtos.Entities.Collections
 @using K7.Shared.Dtos.Entities.Medias
 @using K7.Server.Domain.Enums
@@ -13,7 +14,7 @@
 @inject IStringLocalizer<DynamicPlaylistDialog> FieldL
 @inject IStringLocalizer<K7RuleEditor> OpL
 
-<PageTitle>@(_collection?.Title ?? L["Header"])</PageTitle>
+<PageTitle>@(_collection is null ? L["Header"] : DisplayTitle)</PageTitle>
 
 @if (_loading)
 {
@@ -38,12 +39,12 @@ else
                                 PreferPreviewWhenEmpty="@_showHeaderPlaceholder"
                                 PlaceholderIcon="@Phosphor.BookmarkSimple"
                                 PictureSize="MetadataPictureSize.Medium"
-                                Alt="@_collection.Title" />
+                                Alt="@DisplayTitle" />
             </div>
 
             <div class="playlist-header-info">
-                <p class="text-overline playlist-header-overline">@(_collection.IsDynamic ? L["DynamicHeader"] : L["Header"])</p>
-                <h4>@_collection.Title</h4>
+                <p class="text-overline playlist-header-overline">@(_collection.IsDynamic ? L["DynamicHeader"] : IsWishes ? L["WishesHeader"] : L["Header"])</p>
+                <h4>@DisplayTitle</h4>
 
                 @if (!string.IsNullOrEmpty(_collection.Description))
                 {
@@ -57,6 +58,18 @@ else
                             @(_collection.IsPublic ? L["Public"] : L["Private"])
                         </K7Chip>
                     </span>
+                    @if (_collection.IsDefault)
+                    {
+                        <span class="ml-2" data-testid="collection-default-chip">
+                            <K7Chip Size="xs" Variant="filled" Color="primary" Icon="shooting-star">@L["DefaultWishes"]</K7Chip>
+                        </span>
+                    }
+                    @if (_collection.IsHidden)
+                    {
+                        <span class="ml-2" data-testid="collection-hidden-chip">
+                            <K7Chip Size="xs" Variant="outlined" Icon="eye-slash">@L["HiddenChip"]</K7Chip>
+                        </span>
+                    }
                     @if (_collection.IsDynamic && _collection.LastEvaluatedAt.HasValue)
                     {
                         <span class="ml-2">@string.Format(L["EvaluatedRelative"], FormatRelativeTime(_collection.LastEvaluatedAt.Value))</span>
@@ -102,7 +115,11 @@ else
                     }
                 }
                 <K7IconButton Icon="@Phosphor.Pencil" OnClick="OpenEditDialog" />
-                <K7IconButton Icon="@Phosphor.Trash" Color="error" OnClick="ConfirmDelete" />
+                @* The default wish collection cannot be deleted: it can be hidden instead. *@
+                @if (!_collection.IsDefault)
+                {
+                    <K7IconButton Icon="@Phosphor.Trash" Color="error" OnClick="ConfirmDelete" Class="collection-delete" />
+                }
                 @if (!_collection.IsDynamic)
                 {
                     <K7Menu>
@@ -114,6 +131,18 @@ else
                                         OnClick="ToggleShowUnavailableAsync">
                                 @(_showUnavailable ? L["HideUnavailable"] : L["ShowUnavailable"])
                             </K7MenuItem>
+                            @if (IsWishes && !_collection.IsDefault)
+                            {
+                                <K7MenuItem Icon="shooting-star" Class="collection-set-default" OnClick="SetDefaultAsync">
+                                    @L["SetDefault"]
+                                </K7MenuItem>
+                            }
+                            @if (_collection.IsDefault)
+                            {
+                                <K7MenuItem Icon="@(_collection.IsHidden ? "eye" : "eye-slash")" Class="collection-toggle-hidden" OnClick="ToggleHiddenAsync">
+                                    @(_collection.IsHidden ? L["ShowInLists"] : L["HideFromLists"])
+                                </K7MenuItem>
+                            }
                         </ChildContent>
                     </K7Menu>
                 }
@@ -149,9 +178,29 @@ else
 
             <GridTemplate Context="row">
                 @{
-                    var vm = ToBrowseCard(row.Media);
+                    var vm = row.Media is null ? null : ToBrowseCard(row.Media);
                 }
-                @if (vm is not null)
+                @if (row.External is { } title)
+                {
+                    @* A title outside the catalog, among the media: it keeps the menu of the titles to discover. *@
+                    <ExternalTitleCard MediaType="title.MediaType"
+                                       ExternalId="@title.ExternalId"
+                                       Title="@title.Title"
+                                       ReleaseYear="title.ReleaseYear"
+                                       Subtitle="@title.Subtitle"
+                                       PosterUrl="@title.PosterUrl"
+                                       CatalogMediaId="title.CatalogMediaId"
+                                       InWishes="title.InWishes"
+                                       WishesBadgeHidden="true"
+                                       RequestStatus="title.RequestStatus">
+                        <MenuContent>
+                            <K7MenuItem Icon="trash" Danger="true" Class="collection-remove-title" OnClick="() => RemoveItemAsync(row)">
+                                @L["RemoveFromCollection"]
+                            </K7MenuItem>
+                        </MenuContent>
+                    </ExternalTitleCard>
+                }
+                else if (vm is not null)
                 {
                     <MediaCard Model="vm"
                                 Variant="@GetVariant(vm)"
@@ -183,22 +232,28 @@ else
                     <K7DataColumn TItem="CollectionBrowseRow" Title="@S["Title"]" SortKey="title" Hideable="false">
                         <CellTemplate Context="row">
                             <div class="library-table-title">
-                                <K7CoverMosaic ImageUrls="@GetItemPreviewUrls(row.Media)"
+                                <K7CoverMosaic ImageUrls="@GetItemPreviewUrls(row)"
                                                 PlaceholderIcon="@Phosphor.Image"
                                                 PictureSize="MetadataPictureSize.Small"
-                                                Alt="@row.Media.Title"
+                                                Alt="@row.Title"
                                                 Class="collection-table-cover k7-cover-mosaic--poster-thumb" />
-                                <p class="text-sm">@row.Media.Title</p>
+                                <p class="text-sm">@row.Title</p>
                             </div>
                         </CellTemplate>
                     </K7DataColumn>
-                    <K7DataColumn TItem="CollectionBrowseRow" Title="@L["Year"]" SortKey="releaseDate" Width="100px" VisibleOnMobile="false" Property="row => row.Media.ReleaseDate?.Year" />
+                    <K7DataColumn TItem="CollectionBrowseRow" Title="@L["Year"]" SortKey="releaseDate" Width="100px" VisibleOnMobile="false" Property="row => row.ReleaseDate?.Year" />
                     <K7DataColumn TItem="CollectionBrowseRow" Title="@S["Actions"]" Width="88px" Hideable="false">
                         <CellTemplate Context="row">
                             @{
-                                var vm = ToBrowseCard(row.Media);
+                                var vm = row.Media is null ? null : ToBrowseCard(row.Media);
                             }
-                            @if (vm is not null)
+                            @if (row.External is not null)
+                            {
+                                <div @onclick:stopPropagation="true">
+                                    <K7IconButton Icon="@Phosphor.Trash" Class="collection-remove-title" AriaLabel="@S["Remove"]" OnClick="() => RemoveItemAsync(row)" />
+                                </div>
+                            }
+                            else if (vm is not null)
                             {
                                 <div @onclick:stopPropagation="true">
                                     <LibraryBrowseRowActions Model="vm"
@@ -220,9 +275,17 @@ else
             </TableContent>
 
             <ListTemplate Context="row">
-                @{
-                    var vm = ToBrowseCard(row.Media);
+                @if (row.External is { } listTitle)
+                {
+                    <ExternalTitleListItem Title="listTitle">
+                        <Actions>
+                            <K7IconButton Icon="@Phosphor.Trash" Class="collection-remove-title" AriaLabel="@S["Remove"]" OnClick="() => RemoveItemAsync(row)" />
+                        </Actions>
+                    </ExternalTitleListItem>
                 }
+                else if (row.Media is not null)
+                {
+                    var vm = ToBrowseCard(row.Media);
                 <LibraryListItem Item="row.Media" Href="@GetLiteItemHref(row.Media)">
                     <Actions>
                         @if (vm is not null)
@@ -241,6 +304,7 @@ else
                         }
                     </Actions>
                 </LibraryListItem>
+                }
             </ListTemplate>
         </BrowseView>
     </PlaylistDetailShell>

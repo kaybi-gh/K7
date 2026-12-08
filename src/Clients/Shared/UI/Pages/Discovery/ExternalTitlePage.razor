@@ -10,7 +10,7 @@
 @* The page of a title the server does not have, drawn in the frame of the page it will get
    once it is there: AlbumPageView for an album, MediaHeroPageView for the rest. This page
    fills the frame from the metadata provider and adds what the account can do about the
-   title: watch the trailer, keep it in its watchlist, ask for it, follow the request. *@
+   title: watch the trailer, keep it in its wishes, ask for it, follow the request. *@
 @if (_isLoading && _mediaType == MediaType.MusicAlbum)
 {
     <AlbumPageView Loading="true" />
@@ -107,17 +107,24 @@ else if (IsAlbum)
                     </K7Button>
                 }
 
-                @if (_watchlistEnabled && _title.CatalogMediaId is null)
+                @if (_wishesEnabled)
                 {
                     <K7Button Variant="outlined"
-                              Color="@(_title.InWatchlist ? "error" : "primary")"
+                              Color="@(_title.InWishes ? "error" : "primary")"
                               Size="lg"
-                              StartIcon="@(_title.InWatchlist ? Phosphor.MinusCircle : Phosphor.BookmarkSimple)"
+                              StartIcon="@(_title.InWishes ? Phosphor.MinusCircle : Phosphor.ShootingStar)"
                               Disabled="_busy"
-                              title="@(_title.InWatchlist ? L["RemoveFromWatchlist"] : L["AddToWatchlist"])"
-                              OnClick="ToggleWatchlistAsync">
-                        <span class="playlist-action-label">@(_title.InWatchlist ? L["RemoveFromWatchlist"] : L["AddToWatchlist"])</span>
+                              data-testid="external-title-wish"
+                              title="@(_title.InWishes ? L["RemoveFromWishes"] : L["AddToWishes"])"
+                              OnClick="ToggleWishAsync">
+                        <span class="playlist-action-label">@(_title.InWishes ? L["RemoveFromWishes"] : L["AddToWishes"])</span>
                     </K7Button>
+                    <K7IconButton Icon="@Phosphor.FolderPlus"
+                                  Size="lg"
+                                  Disabled="_busy"
+                                  data-testid="external-title-add-to-collection"
+                                  AriaLabel="@L["AddToCollection"]"
+                                  OnClick="AddToCollectionAsync" />
                 }
             </div>
         </Actions>
@@ -280,16 +287,26 @@ else
                 <K7Button Variant="outlined" Size="lg" StartIcon="@Phosphor.FilmSlate" Class="media-hero-action" OnClick="OpenTrailerAsync">@L["Trailer"]</K7Button>
             }
 
-            @if (_watchlistEnabled && _title.CatalogMediaId is null)
+            @if (_wishesEnabled)
             {
                 <K7Button Variant="outlined"
-                          Color="@(_title.InWatchlist ? "error" : "primary")"
+                          Color="@(_title.InWishes ? "error" : "primary")"
                           Size="lg"
-                          StartIcon="@(_title.InWatchlist ? Phosphor.MinusCircle : Phosphor.BookmarkSimple)"
+                          StartIcon="@(_title.InWishes ? Phosphor.MinusCircle : Phosphor.ShootingStar)"
                           Class="media-hero-action"
                           Disabled="_busy"
-                          OnClick="ToggleWatchlistAsync">
-                    @(_title.InWatchlist ? L["RemoveFromWatchlist"] : L["AddToWatchlist"])
+                          data-testid="external-title-wish"
+                          OnClick="ToggleWishAsync">
+                    @(_title.InWishes ? L["RemoveFromWishes"] : L["AddToWishes"])
+                </K7Button>
+                <K7Button Variant="outlined"
+                          Size="lg"
+                          StartIcon="@Phosphor.FolderPlus"
+                          Class="media-hero-action"
+                          Disabled="_busy"
+                          data-testid="external-title-add-to-collection"
+                          OnClick="AddToCollectionAsync">
+                    @L["AddToCollection"]
                 </K7Button>
             }
         </Actions>
@@ -367,8 +384,8 @@ else
                                                    ReleaseYear="release.ReleaseYear"
                                                    PosterUrl="@release.PosterUrl"
                                                    CatalogMediaId="release.CatalogMediaId"
-                                                   InWatchlist="release.InWatchlist"
-                                                   WatchlistMenuEnabled="_watchlistEnabled"
+                                                   InWishes="release.InWishes"
+                                                   WishesMenuEnabled="_wishesEnabled"
                                                    RequestStatus="release.RequestStatus" />
                             </CarouselItem>
                         }

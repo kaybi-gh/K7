@@ -77,7 +77,7 @@ public partial class WatchStats : IDisposable
 
     private bool IsMusicOnly => _selectedMediaType == "MusicTrack";
 
-    // The requests and watchlist figures follow the same custom period as the rest of the page.
+    // The figures of the requests and the wishes follow the same custom period as the rest of the page.
     private DateTime? DiscoveryFrom => _selectedPeriod == "custom" ? _fromDate.ToDateTime(TimeOnly.MinValue) : null;
     private DateTime? DiscoveryTo => _selectedPeriod == "custom" ? _toDate.ToDateTime(TimeOnly.MaxValue) : null;
     private bool IsVideoOnly => _selectedMediaType is "Movie" or "SerieEpisode";

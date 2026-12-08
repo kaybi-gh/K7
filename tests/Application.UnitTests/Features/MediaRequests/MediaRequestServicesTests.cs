@@ -130,14 +130,14 @@ public class MediaRequestServicesTests
     {
         var otherUser = _bed.Catalog.AddOtherUser();
         _bed.AddRequest(MediaType.Movie, "10", userId: otherUser);
-        _bed.AddWatchlistItem(MediaType.Movie, "10", otherUser);
+        _bed.AddWish(MediaType.Movie, "10", otherUser);
         await _bed.SaveAsync();
 
         _bed.Context.Users.Remove((await _bed.Context.Users.FindAsync(otherUser))!);
         await _bed.SaveAsync();
 
         (await _bed.Context.MediaRequests.AnyAsync()).Should().BeFalse();
-        (await _bed.Context.WatchlistItems.AnyAsync()).Should().BeFalse();
+        (await _bed.Context.CollectionItems.AnyAsync()).Should().BeFalse();
     }
 
     [Test]

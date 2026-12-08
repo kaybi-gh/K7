@@ -14,11 +14,16 @@ namespace K7.Clients.ComponentTests.Discovery;
 /// <summary>What the discovery pages need to render in a test: the service, and texts that read as their keys.</summary>
 internal static class DiscoveryTestSetup
 {
-    public static BunitContext CreateContext(IDiscoveryService discovery, IK7Snackbar? snackbar = null)
+    /// <param name="wishes">The account may keep collections, so wishes are offered.</param>
+    public static BunitContext CreateContext(IDiscoveryService discovery, IK7Snackbar? snackbar = null, bool wishes = true)
     {
         var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddSingleton(discovery);
+        var featureAccess = Substitute.For<IFeatureAccessService>();
+        featureAccess.HasCapabilityAsync(Capability.CanCreatePlaylist).Returns(wishes);
+        ctx.Services.AddSingleton(featureAccess);
+        ctx.Services.AddSingleton(Substitute.For<ICollectionService>());
         ctx.Services.AddSingleton(snackbar ?? Substitute.For<IK7Snackbar>());
         ctx.Services.AddSingleton(new K7HubClient(NullLogger<K7HubClient>.Instance));
         ctx.Services.AddSingleton(Substitute.For<IK7ServerService>());
@@ -45,12 +50,11 @@ internal static class DiscoveryTestSetup
     }
 
     public static IDiscoveryService CreateService(
-        bool watchlist = true, bool discover = true, bool requests = true, bool issues = false)
+        bool discover = true, bool requests = true, bool issues = false)
     {
         var service = Substitute.For<IDiscoveryService>();
         service.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>()).Returns(new DiscoveryAvailabilityDto
         {
-            WatchlistEnabled = watchlist,
             DiscoverEnabled = discover,
             MovieDiscoverEnabled = discover,
             SerieDiscoverEnabled = discover,
@@ -63,13 +67,12 @@ internal static class DiscoveryTestSetup
         service.GetExternalGenresAsync(Arg.Any<MediaType>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<ExternalGenreDto>)[]);
         service.BrowseExternalTitlesAsync(Arg.Any<ExternalBrowseRequest>(), Arg.Any<CancellationToken>())
             .Returns(call => new ExternalBrowsePageDto { Page = call.Arg<ExternalBrowseRequest>().Page });
-        service.GetMyWatchlistAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<WatchlistItemDto>)[]);
         service.GetMyMediaRequestsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<MediaRequestDto>)[]);
         service.GetMyMediaIssuesAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<MediaIssueDto>)[]);
         return service;
     }
 
-    public static ExternalTitleDto Title(string id, string title, MediaRequestStatus? status = null, bool inWatchlist = false) =>
+    public static ExternalTitleDto Title(string id, string title, MediaRequestStatus? status = null, bool inWishes = false) =>
         new()
         {
             MediaType = MediaType.Movie,
@@ -77,17 +80,7 @@ internal static class DiscoveryTestSetup
             Title = title,
             ReleaseYear = 2024,
             RequestStatus = status,
-            InWatchlist = inWatchlist
-        };
-
-    public static WatchlistItemDto WatchlistItem(string id, string title, MediaType mediaType = MediaType.Movie) =>
-        new()
-        {
-            Id = Guid.NewGuid(),
-            MediaType = mediaType,
-            ExternalId = id,
-            Title = title,
-            AddedAt = DateTimeOffset.UtcNow
+            InWishes = inWishes
         };
 
     public static MediaRequestDto Request(

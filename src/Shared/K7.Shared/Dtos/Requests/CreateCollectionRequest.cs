@@ -15,4 +15,5 @@ public sealed record CreateCollectionRequest
     public int? Limit { get; init; }
     public DynamicPlaylistOrderBy OrderBy { get; init; } = DynamicPlaylistOrderBy.DateAdded;
     public bool OrderDescending { get; init; } = true;
+    public CollectionKind Kind { get; init; } = CollectionKind.Standard;
 }

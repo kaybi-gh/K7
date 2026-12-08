@@ -1,6 +1,8 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Models;
+using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Collections.Queries.GetCollectionItems;
+using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Collections;
 using K7.Server.Domain.Entities.Medias;
@@ -91,7 +93,8 @@ public class GetCollectionItemsWithPaginationQueryHandlerTests
 
         _currentUser = Substitute.For<IUser>();
         _currentUser.Id.Returns(_userId);
-        _handler = new GetCollectionItemsWithPaginationQueryHandler(_context, _currentUser);
+        _handler = new GetCollectionItemsWithPaginationQueryHandler(
+            _context, _currentUser, new ExternalTitleStateResolver(_context, new MediaAccessFilter(_context)));
     }
 
     [TearDown]
@@ -159,7 +162,7 @@ public class GetCollectionItemsWithPaginationQueryHandlerTests
             IncludeUnavailable = false
         }, CancellationToken.None);
 
-        var state = result.Items.Should().ContainSingle().Which.Media.UserMediaStates.Should().ContainSingle().Subject;
+        var state = result.Items.Should().ContainSingle().Which.Media!.UserMediaStates.Should().ContainSingle().Subject;
         state.UserId.Should().Be(_userId);
         state.IsCompleted.Should().BeTrue();
     }
@@ -317,7 +320,7 @@ public class GetCollectionItemsWithPaginationQueryHandlerTests
         return (collectionId, serieId, seasonId);
     }
 
-    private Task<PaginatedList<CollectionItem>> LoadCollectionAsync(Guid collectionId) =>
+    private Task<CollectionItemsPage> LoadCollectionAsync(Guid collectionId) =>
         _handler.Handle(new GetCollectionItemsWithPaginationQuery
         {
             CollectionId = collectionId,
@@ -327,7 +330,7 @@ public class GetCollectionItemsWithPaginationQueryHandlerTests
         }, CancellationToken.None);
 
     private static bool Watched(PaginatedList<CollectionItem> result, Guid mediaId) =>
-        result.Items.Single(item => item.MediaId == mediaId).Media.UserMediaStates.Single().IsCompleted;
+        result.Items.Single(item => item.MediaId == mediaId).Media!.UserMediaStates.Single().IsCompleted;
 
     private Movie SeedMovie(string title, bool withFile)
     {

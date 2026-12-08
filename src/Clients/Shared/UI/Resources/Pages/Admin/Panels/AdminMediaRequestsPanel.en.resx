@@ -3,11 +3,10 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Title" xml:space="preserve"><value>Media requests</value></data>
-  <data name="Subtitle" xml:space="preserve"><value>Movies, series and music users ask for or keep in their watchlist, and the problems they report.</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Movies, series and music users ask for or keep in their wishes, and the problems they report.</value></data>
   <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
-  <data name="WatchlistShortcut" xml:space="preserve"><value>My requests</value></data>
   <data name="Empty" xml:space="preserve"><value>No requests</value></data>
-  <data name="EmptyHint" xml:space="preserve"><value>User requests, the titles kept in watchlists and the reported problems will appear here.</value></data>
+  <data name="EmptyHint" xml:space="preserve"><value>User requests, the titles kept in wish collections and the reported problems will appear here.</value></data>
   <data name="SearchPlaceholder" xml:space="preserve"><value>Search a title, an artist or a user</value></data>
   <data name="Filters" xml:space="preserve"><value>Filters and sort</value></data>
   <data name="ResetFilters" xml:space="preserve"><value>Reset filters</value></data>
@@ -31,8 +30,6 @@
   <data name="StatusDeclined" xml:space="preserve"><value>Declined</value></data>
   <data name="StatusAvailable" xml:space="preserve"><value>Available</value></data>
   <data name="StatusFailed" xml:space="preserve"><value>Failed</value></data>
-  <data name="WatchlistOnly" xml:space="preserve"><value>Watchlist only</value></data>
-  <data name="WatchlistOnlyHint" xml:space="preserve"><value>Nobody requested this title: it is only kept in watchlists.</value></data>
   <data name="TypeMovie" xml:space="preserve"><value>Movie</value></data>
   <data name="TypeSerie" xml:space="preserve"><value>Series</value></data>
   <data name="UnknownUser" xml:space="preserve"><value>Unknown user</value></data>
@@ -40,10 +37,6 @@
   <data name="FieldRequestedOn" xml:space="preserve"><value>Requested on</value></data>
   <data name="FieldDecidedOn" xml:space="preserve"><value>Decided on</value></data>
   <data name="FieldService" xml:space="preserve"><value>Service</value></data>
-  <data name="FieldWatchlist" xml:space="preserve"><value>In watchlists</value></data>
-  <data name="WatchlistCountNone" xml:space="preserve"><value>No account</value></data>
-  <data name="WatchlistCountOne" xml:space="preserve"><value>1 account</value></data>
-  <data name="WatchlistCount" xml:space="preserve"><value>{0} accounts</value></data>
   <data name="DeclineReason" xml:space="preserve"><value>Decline reason: {0}</value></data>
   <data name="FailureReason" xml:space="preserve"><value>Failure: {0}</value></data>
   <data name="SectionActions" xml:space="preserve"><value>Actions</value></data>
@@ -77,7 +70,7 @@
   <data name="Truncated" xml:space="preserve"><value>Only the latest requests are listed. Delete old ones to see the next.</value></data>
   <data name="Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="RequestsDisabled" xml:space="preserve"><value>Requests and problem reports are disabled</value></data>
-  <data name="RequestsDisabledHint" xml:space="preserve"><value>Users can neither ask for a title the server does not have nor report a problem. The titles kept in watchlists will still appear here.</value></data>
+  <data name="RequestsDisabledHint" xml:space="preserve"><value>Users can neither ask for a title the server does not have nor report a problem. The titles kept in wish collections will still appear here.</value></data>
   <data name="EnableRequests" xml:space="preserve"><value>Enable requests or problem reports</value></data>
   <data name="FilterKind" xml:space="preserve"><value>Kind</value></data>
   <data name="AllKinds" xml:space="preserve"><value>Everything</value></data>
@@ -104,4 +97,25 @@
   <data name="IssueDeleted" xml:space="preserve"><value>Report deleted</value></data>
   <data name="DeleteIssueTitle" xml:space="preserve"><value>Delete the report</value></data>
   <data name="DeleteIssueMessage" xml:space="preserve"><value>Delete the report about "{0}"? Its author will no longer see it.</value></data>
+  <data name="MyRequestsShortcut" xml:space="preserve">
+    <value>My requests</value>
+  </data>
+  <data name="WishesOnly" xml:space="preserve">
+    <value>Wishes only</value>
+  </data>
+  <data name="WishesOnlyHint" xml:space="preserve">
+    <value>Nobody requested this title: it is only kept in wish collections.</value>
+  </data>
+  <data name="FieldWishes" xml:space="preserve">
+    <value>In wishes</value>
+  </data>
+  <data name="WishCountNone" xml:space="preserve">
+    <value>No account</value>
+  </data>
+  <data name="WishCountOne" xml:space="preserve">
+    <value>1 account</value>
+  </data>
+  <data name="WishCount" xml:space="preserve">
+    <value>{0} accounts</value>
+  </data>
 </root>

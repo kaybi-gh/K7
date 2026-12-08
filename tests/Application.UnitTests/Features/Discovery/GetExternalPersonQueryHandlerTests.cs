@@ -2,6 +2,7 @@ using Ardalis.GuardClauses;
 using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Discovery.Queries.GetExternalPerson;
+using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
@@ -74,7 +75,7 @@ public class GetExternalPersonQueryHandlerTests
         SetTitles(onServer, requested, kept, plain);
         var mediaId = _bed.AddCatalogMovie("Dune", "10");
         _bed.AddRequest(MediaType.Movie, "11", MediaRequestStatus.Approved);
-        _bed.AddWatchlistItem(MediaType.Serie, "12");
+        _bed.AddWish(MediaType.Serie, "12");
         await _bed.SaveAsync();
 
         var person = await HandleAsync();
@@ -82,9 +83,9 @@ public class GetExternalPersonQueryHandlerTests
         person.Titles.Select(t => t.Title).Should().Equal("Dune", "Arrival", "Dune: Prophecy", "Sicario");
         person.Titles[0].CatalogMediaId.Should().Be(mediaId);
         person.Titles[1].RequestStatus.Should().Be(MediaRequestStatus.Approved);
-        person.Titles[2].InWatchlist.Should().BeTrue();
+        person.Titles[2].InWishes.Should().BeTrue();
         person.Titles[3].Should().BeEquivalentTo(
-            new { CatalogMediaId = (Guid?)null, InWatchlist = false, RequestStatus = (MediaRequestStatus?)null });
+            new { CatalogMediaId = (Guid?)null, InWishes = false, RequestStatus = (MediaRequestStatus?)null });
     }
 
     [Test]
@@ -162,10 +163,11 @@ public class GetExternalPersonQueryHandlerTests
     }
 
     [Test]
-    public async Task Handle_ShouldRefuse_WhenNothingOfDiscoveryIsOpenToTheAccount()
+    public async Task Handle_ShouldRefuse_WhenTheAccountMayNotBrowse()
     {
         SetPerson();
-        _bed.Settings = new DiscoverySettingsDto { WatchlistEnabled = false, DiscoverEnabled = false, RequestsEnabled = false };
+        // A guest keeps no collection: titles outside the catalog stay closed to it.
+        _bed.SetRole(Roles.Guest);
 
         var act = HandleAsync;
 

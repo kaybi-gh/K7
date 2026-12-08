@@ -19,6 +19,9 @@ public partial class EditCollectionDialog
     [Parameter] public VisibilityScope VisibilityScope { get; set; } = VisibilityScope.Nobody;
     [Parameter] public Guid? CoverPictureId { get; set; }
 
+    /// <summary>A wish collection is always private: its visibility is not offered.</summary>
+    [Parameter] public CollectionKind Kind { get; set; } = CollectionKind.Standard;
+
     private VisibilityScope _visibilityScope = VisibilityScope.Nobody;
     private CoverPickerResult? _pendingCover;
     private Guid? _currentCoverPictureId;
@@ -62,8 +65,12 @@ public partial class EditCollectionDialog
         var page = await K7ServerService.GetCollectionItemsAsync(CollectionId, pageSize: 100);
         var seen = new HashSet<Guid>();
 
+        // A title outside the catalog has no picture of the server to pick.
         foreach (var item in page?.Items ?? [])
         {
+            if (item.Media is null)
+                continue;
+
             foreach (var picture in item.Media.Pictures ?? [])
             {
                 if (seen.Add(picture.Id))

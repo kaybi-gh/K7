@@ -8,9 +8,9 @@ public class WatchlistTitleAvailableEventDescriptor : INotificationEventDescript
     public string EventTypeName => nameof(WatchlistTitleAvailableEvent);
     public string DisplayNameKey => "EventWatchlistTitleAvailableEvent";
     public NotificationEventCategory Category => NotificationEventCategory.Request;
-    public string DefaultTitleTemplate => "Watchlist title available";
+    public string DefaultTitleTemplate => "Wished title available";
     public string DefaultBodyTemplate =>
-        "{{MediaTitle}} ({{MediaYear}}), in the watchlist of {{UserName}}, is now on the server.";
+        "{{MediaTitle}} ({{MediaYear}}), in the wishes of {{UserName}}, is now on the server.";
     public IReadOnlyList<NotificationParameterInfo> Parameters { get; } =
     [
         NotificationParams.RequestMediaTitle,

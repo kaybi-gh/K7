@@ -48,10 +48,10 @@ public class DiscoveryStatsSectionTests
         _server.GetAdminDiscoveryStatsAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<DateTime?>(), Arg.Any<DateTime?>(), Arg.Any<CancellationToken>())
             .Returns(stats);
 
-    private static DiscoveryStatsDto Stats(bool requests = true, bool watchlist = true) => new()
+    private static DiscoveryStatsDto Stats(bool requests = true, bool wishes = true) => new()
     {
         RequestsShown = requests,
-        WatchlistShown = watchlist,
+        WishesShown = wishes,
         TotalRequests = 9,
         RequestsByStatus =
         [
@@ -75,8 +75,8 @@ public class DiscoveryStatsSectionTests
         [
             new DiscoveryWantedTitleDto { MediaType = MediaType.Serie, ExternalId = "95396", Title = "Severance", ReleaseYear = 2022, UserCount = 3 }
         ],
-        WatchlistTitles = 23,
-        WatchlistInCatalog = 7
+        WishTitles = 23,
+        WishesInCatalog = 7
     };
 
     private static string Kpi(IRenderedComponent<DiscoveryStatsSection> cut, string testId) =>
@@ -95,9 +95,9 @@ public class DiscoveryStatsSectionTests
         Kpi(cut, "discovery-stats-requests").Should().Be("9");
         Kpi(cut, "discovery-stats-available").Should().Be("5");
         Kpi(cut, "discovery-stats-delay").Should().Be("1.5 days");
-        Kpi(cut, "discovery-stats-watchlist").Should().Be("23");
-        Kpi(cut, "discovery-stats-watchlist-available").Should().Be("7");
-        cut.Find("[data-testid='discovery-stats-watchlist']").TextContent.Should().Contain("WatchlistTitles").And.NotContain("WatchlistTitlesServer");
+        Kpi(cut, "discovery-stats-wishes").Should().Be("23");
+        Kpi(cut, "discovery-stats-wishes-available").Should().Be("7");
+        cut.Find("[data-testid='discovery-stats-wishes']").TextContent.Should().Contain("WishTitles").And.NotContain("WishTitlesServer");
         TableTitles(cut).Should().Equal("ByStatus", "ByType");
         cut.FindAll(".stub-chart").Should().HaveCount(1);
         cut.Markup.Should().Contain("StatusAvailable").And.Contain("StatusPending").And.Contain("Movies").And.Contain("Series");
@@ -112,7 +112,7 @@ public class DiscoveryStatsSectionTests
 
         TableTitles(cut).Should().Equal("ByStatus", "ByType", "ByHandling", "TopRequesters", "MostWanted");
         cut.Markup.Should().Contain("HandledAutomatically").And.Contain("HandledByHand").And.Contain("Ada").And.Contain("Severance (2022)");
-        cut.Find("[data-testid='discovery-stats-watchlist']").TextContent.Should().Contain("WatchlistTitlesServer");
+        cut.Find("[data-testid='discovery-stats-wishes']").TextContent.Should().Contain("WishTitlesServer");
         _server.DidNotReceiveWithAnyArgs().GetDiscoveryStatsAsync();
     }
 
@@ -149,7 +149,7 @@ public class DiscoveryStatsSectionTests
     }
 
     [Test]
-    public void Render_ShouldShowOnlyTheWatchlist_WhenRequestsAreOff()
+    public void Render_ShouldShowOnlyTheWishes_WhenRequestsAreOff()
     {
         SetOwn(Stats(requests: false));
 
@@ -158,24 +158,24 @@ public class DiscoveryStatsSectionTests
         cut.FindAll("[data-testid='discovery-stats-requests']").Should().BeEmpty();
         cut.FindAll(".stats-top-grid").Should().BeEmpty();
         cut.FindAll(".stub-chart").Should().BeEmpty();
-        Kpi(cut, "discovery-stats-watchlist").Should().Be("23");
+        Kpi(cut, "discovery-stats-wishes").Should().Be("23");
     }
 
     [Test]
-    public void Render_ShouldShowOnlyTheRequests_WhenTheWatchlistIsOff()
+    public void Render_ShouldShowOnlyTheRequests_WhenNoTitleIsWished()
     {
-        SetOwn(Stats(watchlist: false));
+        SetOwn(Stats(wishes: false));
 
         var cut = _ctx.Render<DiscoveryStatsSection>();
 
-        cut.FindAll("[data-testid='discovery-stats-watchlist']").Should().BeEmpty();
+        cut.FindAll("[data-testid='discovery-stats-wishes']").Should().BeEmpty();
         Kpi(cut, "discovery-stats-requests").Should().Be("9");
     }
 
     [Test]
-    public void Render_ShouldShowNothing_WhenBothFeaturesAreOff()
+    public void Render_ShouldShowNothing_WhenRequestsAreOffAndNoTitleIsWished()
     {
-        SetOwn(Stats(requests: false, watchlist: false));
+        SetOwn(Stats(requests: false, wishes: false));
 
         var cut = _ctx.Render<DiscoveryStatsSection>();
 

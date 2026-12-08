@@ -1,6 +1,7 @@
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
+using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
@@ -42,12 +43,16 @@ public partial class ExternalTitlePage : IDisposable
     private Timer? _progressTimer;
     private bool _isLoading = true;
     private bool _loadFailed;
-    private bool _watchlistEnabled;
+    private bool _wishesEnabled;
     private bool _busy;
     private bool _artistOptionsOpen;
     private string? _pendingFocus;
 
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
+
+    [Inject] private ICollectionService Collections { get; set; } = default!;
+
+    [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
 
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
 
@@ -149,7 +154,8 @@ public partial class ExternalTitlePage : IDisposable
 
         try
         {
-            _watchlistEnabled = await ReadWatchlistEnabledAsync();
+            // Wishes are a kind of collection: they follow the right to keep collections.
+            _wishesEnabled = await FeatureAccess.HasCapabilityAsync(Capability.CanCreatePlaylist);
             await LoadAsync();
         }
         catch (OperationCanceledException)
@@ -346,19 +352,6 @@ public partial class ExternalTitlePage : IDisposable
             : $"{Math.Max(1, duration.Minutes)} min";
     }
 
-    // The watchlist is an extra of the page: when the server cannot say, the page shows without it.
-    private async Task<bool> ReadWatchlistEnabledAsync()
-    {
-        try
-        {
-            return (await DiscoveryService.GetDiscoveryAvailabilityAsync(_disposal.Token)).WatchlistEnabled;
-        }
-        catch (HttpRequestException)
-        {
-            return false;
-        }
-    }
-
     private async Task LoadAsync()
     {
         if (_mediaType is not { } mediaType)
@@ -501,7 +494,7 @@ public partial class ExternalTitlePage : IDisposable
             InvokeAsync(RefreshAsync).FireAndForget();
     }
 
-    private async Task ToggleWatchlistAsync()
+    private async Task ToggleWishAsync()
     {
         if (_title is null || _busy)
             return;
@@ -509,12 +502,12 @@ public partial class ExternalTitlePage : IDisposable
         _busy = true;
         try
         {
-            if (_title.InWatchlist)
-                await DiscoveryService.RemoveFromWatchlistAsync(_title.MediaType, _title.ExternalId, _disposal.Token);
+            if (_title.InWishes)
+                await Collections.RemoveWishAsync(_title.MediaType, _title.ExternalId, _disposal.Token);
             else
-                await DiscoveryService.AddToWatchlistAsync(_title.MediaType, _title.ExternalId, _disposal.Token);
+                await Collections.AddWishAsync(_title.MediaType, _title.ExternalId, _disposal.Token);
 
-            _title = _title with { InWatchlist = !_title.InWatchlist };
+            _title = _title with { InWishes = !_title.InWishes };
         }
         catch (HttpRequestException)
         {
@@ -524,6 +517,21 @@ public partial class ExternalTitlePage : IDisposable
         {
             _busy = false;
         }
+    }
+
+    /// <summary>Opens the picker of the wish collections, which can also make a new one.</summary>
+    private async Task AddToCollectionAsync()
+    {
+        if (_title is null)
+            return;
+
+        var parameters = new K7DialogParameters<AddToCollectionDialog>
+        {
+            { x => x.MediaType, _title.MediaType },
+            { x => x.ExternalId, _title.ExternalId }
+        };
+        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true };
+        await DialogService.ShowAsync<AddToCollectionDialog>(L["AddToCollection"], parameters, options);
     }
 
     // The title has no media on the server, so there is no theme song of its own to interrupt.

@@ -36,7 +36,6 @@ public class MediaRequestProcessorTests
         _events = new MediaRequestEventPublisher(
             _bed.Context,
             Substitute.For<IDomainEventPublisher>(),
-            _bed.Time,
             NullLogger<MediaRequestEventPublisher>.Instance);
         _create = new CreateMediaRequestCommandHandler(
             _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Time);

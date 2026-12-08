@@ -31,7 +31,7 @@ public partial class Person : IAsyncDisposable
     private List<MediaCardViewModel> _knownForCards = [];
     private Dictionary<string, PersonKnownForItemDto> _knownFor = [];
     private bool _externalTitlesOpen;
-    private bool _watchlistEnabled;
+    private bool _wishesEnabled;
     private bool _loading = true;
     private int _activeBackdropIndex;
     private Timer? _backdropTimer;
@@ -191,19 +191,19 @@ public partial class Person : IAsyncDisposable
         }
     }
 
-    // The page of a title the server does not have answers as soon as one of the three
-    // features is on for the account. Without any, the cards stay plain posters.
+    // The page of a title the server does not have answers as soon as the account may keep
+    // wishes, discover or ask. Without any, the cards stay plain posters. Wishes are a kind of
+    // collection: they follow the right to keep collections.
     private async Task LoadDiscoveryAvailabilityAsync()
     {
+        _wishesEnabled = await FeatureAccess.HasCapabilityAsync(Capability.CanCreatePlaylist);
         try
         {
             var availability = await DiscoveryService.GetDiscoveryAvailabilityAsync();
-            _watchlistEnabled = availability.WatchlistEnabled;
-            _externalTitlesOpen = availability.WatchlistEnabled || availability.DiscoverEnabled || availability.RequestsEnabled;
+            _externalTitlesOpen = _wishesEnabled || availability.DiscoverEnabled || availability.RequestsEnabled;
         }
         catch (HttpRequestException)
         {
-            _watchlistEnabled = false;
             _externalTitlesOpen = false;
         }
     }

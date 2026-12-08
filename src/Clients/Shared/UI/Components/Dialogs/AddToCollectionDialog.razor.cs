@@ -1,3 +1,4 @@
+using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Entities.Collections;
 using Microsoft.AspNetCore.Components;
@@ -18,6 +19,15 @@ public partial class AddToCollectionDialog
     [Parameter]
     public MediaType? MediaType { get; set; }
 
+    /// <summary>
+    /// A title of the provider in place of a media of the catalog (with <see cref="MediaType"/>):
+    /// only wish collections can hold it, so only they are offered.
+    /// </summary>
+    [Parameter]
+    public string? ExternalId { get; set; }
+
+    private bool IsTitle => !string.IsNullOrEmpty(ExternalId);
+
     private List<LiteCollectionDto> _collections = [];
     private bool _loading = true;
 
@@ -29,8 +39,16 @@ public partial class AddToCollectionDialog
     private async Task LoadCollectionsAsync()
     {
         _loading = true;
-        var result = await K7ServerService.GetCollectionsAsync(1, 100, MediaType);
-        _collections = result?.Items?.Where(c => !c.IsDynamic).ToList() ?? [];
+        // A wish collection may be restricted to one type: a title outside the catalog goes to
+        // those of its type and to those that take every type.
+        var result = IsTitle
+            ? await K7ServerService.GetCollectionsAsync(1, 100, kind: CollectionKind.Wishes)
+            : await K7ServerService.GetCollectionsAsync(1, 100, MediaType);
+        _collections = result?.Items?
+            .Where(c => !c.IsDynamic)
+            .Where(c => !IsTitle || c.MediaType is null || c.MediaType == MediaType)
+            .OrderByDescending(c => c.IsDefault)
+            .ToList() ?? [];
         _loading = false;
     }
 
@@ -38,8 +56,8 @@ public partial class AddToCollectionDialog
     {
         try
         {
-            await K7ServerService.AddCollectionItemAsync(collection.Id, MediaId);
-            Snackbar.Add(string.Format(L["AddedToCollection"], collection.Title), K7Severity.Success);
+            await AddAsync(collection.Id);
+            Snackbar.Add(string.Format(L["AddedToCollection"], DisplayTitle(collection)), K7Severity.Success);
             Dialog.Close(K7DialogResult.Ok(collection.Id));
         }
         catch
@@ -52,7 +70,9 @@ public partial class AddToCollectionDialog
     {
         var parameters = new K7DialogParameters<CreateCollectionDialog>
         {
-            { x => x.DefaultMediaType, MediaType }
+            { x => x.DefaultMediaType, IsTitle ? null : MediaType },
+            { x => x.DefaultKind, IsTitle ? CollectionKind.Wishes : CollectionKind.Standard },
+            { x => x.KindLocked, IsTitle }
         };
         var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
         var dialog = await DialogService.ShowAsync<CreateCollectionDialog>(L["NewCollectionTitle"], parameters, options);
@@ -62,7 +82,7 @@ public partial class AddToCollectionDialog
         {
             try
             {
-                await K7ServerService.AddCollectionItemAsync(newId, MediaId);
+                await AddAsync(newId);
                 Snackbar.Add(L["AddedToNewCollection"], K7Severity.Success);
                 Dialog.Close(K7DialogResult.Ok(newId));
             }
@@ -77,6 +97,13 @@ public partial class AddToCollectionDialog
             await LoadCollectionsAsync();
         }
     }
+
+    private Task AddAsync(Guid collectionId) =>
+        IsTitle && MediaType is { } mediaType
+            ? K7ServerService.AddCollectionTitleAsync(collectionId, mediaType, ExternalId!)
+            : K7ServerService.AddCollectionItemAsync(collectionId, MediaId);
+
+    private string DisplayTitle(LiteCollectionDto collection) => CollectionDisplay.Title(collection, S["DefaultWishesTitle"]);
 
     private void Cancel() => Dialog.Cancel();
 }

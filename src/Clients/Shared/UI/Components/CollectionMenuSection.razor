@@ -1,0 +1,12 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<MediaWishMenuItem> L
+
+@* Own section of the menu of a media page: keep the media in the wishes in one click, or add it
+   to any collection. Only accounts that may keep collections see it. *@
+@if (_canCollect && MediaId != Guid.Empty)
+{
+    <K7MenuSection>
+        <MediaWishMenuItem MediaId="MediaId" />
+        <K7MenuItem Icon="folder-plus" Class="collection-menu-add" OnClick="AddToCollectionAsync">@L["AddToCollection"]</K7MenuItem>
+    </K7MenuSection>
+}

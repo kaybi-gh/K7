@@ -46,5 +46,5 @@
   <data name="Discover" xml:space="preserve"><value>Discover</value></data>
   <data name="DiscoverDesc" xml:space="preserve"><value>Titles to your taste the server does not have yet</value></data>
   <data name="Requests" xml:space="preserve"><value>My requests</value></data>
-  <data name="RequestsDesc" xml:space="preserve"><value>Your requests, wishes and reports</value></data>
+  <data name="RequestsDesc" xml:space="preserve"><value>Your requests and reports</value></data>
 </root>

@@ -12,7 +12,7 @@ namespace K7.Server.Application.Features.Discovery.Queries.GetExternalTitle;
 
 /// <summary>
 /// The page of a movie, a series, an artist or an album as the provider knows it, with what
-/// the server knows about it: in the catalog or not, in the watchlist, requested and how far
+/// the server knows about it: in the catalog or not, in the wishes of the account, requested and how far
 /// the request is. An artist comes with what it released, each release with its own state.
 /// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
@@ -126,7 +126,7 @@ public class GetExternalTitleQueryHandler(
             Overview = summary.Overview,
             Rating = summary.Rating,
             CatalogMediaId = summary.CatalogMediaId,
-            InWatchlist = summary.InWatchlist,
+            InWishes = summary.InWishes,
             RequestStatus = summary.RequestStatus,
             Genres = details.Genres,
             ContentRating = details.ContentRating,

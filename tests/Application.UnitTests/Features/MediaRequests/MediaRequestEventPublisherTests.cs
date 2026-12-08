@@ -1,5 +1,6 @@
 using System.Text.Json;
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Features.Collections.Services;
 using K7.Server.Application.Features.MediaRequests.EventHandlers;
 using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Application.Features.Notifications.Services;
@@ -21,6 +22,7 @@ public class MediaRequestEventPublisherTests
     private DiscoveryTestBed _bed = null!;
     private IDomainEventPublisher _published = null!;
     private MediaRequestEventPublisher _events = null!;
+    private WishArrivalService _arrivals = null!;
 
     [SetUp]
     public void SetUp()
@@ -29,14 +31,15 @@ public class MediaRequestEventPublisherTests
         _published = Substitute.For<IDomainEventPublisher>();
 
         _events = new MediaRequestEventPublisher(
-            _bed.Context, _published, _bed.Time, NullLogger<MediaRequestEventPublisher>.Instance);
+            _bed.Context, _published, NullLogger<MediaRequestEventPublisher>.Instance);
+        _arrivals = new WishArrivalService(_bed.Context, _published, _bed.Time, NullLogger<WishArrivalService>.Instance);
     }
 
     [TearDown]
     public void TearDown() => _bed.Dispose();
 
     private MediaRequestAvailabilityEventHandler Handler() =>
-        new(_bed.Availability, _events, NullLogger<MediaRequestAvailabilityEventHandler>.Instance);
+        new(_bed.Availability, _events, _arrivals, NullLogger<MediaRequestAvailabilityEventHandler>.Instance);
 
     private static LibraryScanCompletedEvent ScanCompleted() => new(
         new Library
@@ -98,7 +101,7 @@ public class MediaRequestEventPublisherTests
         request.FailureReason = "HTTP 401";
         request.FulfillerName = "radarr";
         request.ReleaseYear = 2024;
-        var item = _bed.AddWatchlistItem(MediaType.Serie, "20");
+        var item = _bed.AddWish(MediaType.Serie, "20");
         var serializer = new NotificationEventDataSerializer();
         var descriptors = ApplicationServices()
             .Where(d => d.ServiceType == typeof(INotificationEventDescriptor))
@@ -189,88 +192,9 @@ public class MediaRequestEventPublisherTests
     }
 
     [Test]
-    public async Task AnnounceWatchlistArrivals_ShouldTellEachAccountOnce_WhenATitleArrives()
+    public async Task Handle_ShouldAnnounceAWishedTitle_EvenWhenNoRequestIsOpen()
     {
-        var other = _bed.Catalog.AddOtherUser();
-        var mine = _bed.AddWatchlistItem(MediaType.Movie, "10");
-        var theirs = _bed.AddWatchlistItem(MediaType.Movie, "10", other);
-        var awaited = _bed.AddWatchlistItem(MediaType.Movie, "11");
-        _bed.AddWatchlistItem(MediaType.Serie, "10");
-        await _bed.SaveAsync();
-        var before = await _events.AnnounceWatchlistArrivalsAsync();
-
-        _bed.AddCatalogMovie("Dune", "10");
-        await _bed.SaveAsync();
-        var first = await _events.AnnounceWatchlistArrivalsAsync();
-        var second = await _events.AnnounceWatchlistArrivalsAsync();
-
-        before.Should().Be(0);
-        first.Should().Be(2);
-        second.Should().Be(0);
-        await _published.Received(2).PublishAsync(Arg.Any<WatchlistTitleAvailableEvent>(), Arg.Any<CancellationToken>());
-        await _published.Received(1).PublishAsync(
-            Arg.Is<WatchlistTitleAvailableEvent>(e => e.UserName == "viewer" && e.MediaTitle == "Title 10" && e.MediaType == MediaType.Movie),
-            Arg.Any<CancellationToken>());
-        mine.AnnouncedAt.Should().Be(_bed.Time.GetUtcNow());
-        theirs.AnnouncedAt.Should().Be(_bed.Time.GetUtcNow());
-        awaited.AnnouncedAt.Should().BeNull();
-    }
-
-    [Test]
-    public async Task AnnounceWatchlistArrivals_ShouldRememberTheArrival_EvenWhenARuleCannotBeTold()
-    {
-        var item = _bed.AddWatchlistItem(MediaType.Movie, "10");
-        _bed.AddCatalogMovie("Dune", "10");
-        await _bed.SaveAsync();
-        _published.PublishAsync(Arg.Any<WatchlistTitleAvailableEvent>(), Arg.Any<CancellationToken>())
-            .Returns(_ => throw new InvalidOperationException("rule down"));
-
-        await _events.AnnounceWatchlistArrivalsAsync();
-        var again = await _events.AnnounceWatchlistArrivalsAsync();
-
-        again.Should().Be(0);
-        item.AnnouncedAt.Should().NotBeNull();
-    }
-
-    [Test]
-    public async Task AnnounceWatchlistArrivals_ShouldTellAboutOneTitleOnly_WhenItsMetadataIsRefreshed()
-    {
-        var mine = _bed.AddWatchlistItem(MediaType.Movie, "10");
-        var other = _bed.AddWatchlistItem(MediaType.Movie, "11");
-        var duneId = _bed.AddCatalogMovie("Dune", "10");
-        _bed.AddCatalogMovie("Other", "11");
-        await _bed.SaveAsync();
-        var dune = await _bed.Context.Medias.Include(m => m.ExternalIds).SingleAsync(m => m.Id == duneId);
-
-        var first = await _events.AnnounceWatchlistArrivalsAsync(dune);
-        var second = await _events.AnnounceWatchlistArrivalsAsync(dune);
-
-        first.Should().Be(1);
-        second.Should().Be(0);
-        await _published.Received(1).PublishAsync(
-            Arg.Is<WatchlistTitleAvailableEvent>(e => e.ExternalId == "10"), Arg.Any<CancellationToken>());
-        mine.AnnouncedAt.Should().NotBeNull();
-        other.AnnouncedAt.Should().BeNull("the check of one title leaves the others to the check of the whole catalog");
-    }
-
-    [Test]
-    public async Task AnnounceWatchlistArrivals_ShouldSayNothing_WhenNoWatchlistHasTheRefreshedTitle()
-    {
-        _bed.AddWatchlistItem(MediaType.Serie, "10");
-        var duneId = _bed.AddCatalogMovie("Dune", "10");
-        await _bed.SaveAsync();
-        var dune = await _bed.Context.Medias.Include(m => m.ExternalIds).SingleAsync(m => m.Id == duneId);
-
-        var announced = await _events.AnnounceWatchlistArrivalsAsync(dune);
-
-        announced.Should().Be(0);
-        await _published.DidNotReceiveWithAnyArgs().PublishAsync(default!, default);
-    }
-
-    [Test]
-    public async Task Handle_ShouldAnnounceTheWatchlist_EvenWhenNoRequestIsOpen()
-    {
-        _bed.AddWatchlistItem(MediaType.Movie, "10");
+        _bed.AddWish(MediaType.Movie, "10");
         await _bed.SaveAsync();
         await Handler().Handle(ScanCompleted(), CancellationToken.None);
 
@@ -278,6 +202,20 @@ public class MediaRequestEventPublisherTests
         await _bed.SaveAsync();
         await Handler().Handle(ScanCompleted(), CancellationToken.None);
 
+        await _published.Received(1).PublishAsync(Arg.Any<WatchlistTitleAvailableEvent>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Handle_ShouldCheckTheWishesOfARefreshedTitle()
+    {
+        var item = _bed.AddWish(MediaType.Movie, "10");
+        var duneId = _bed.AddCatalogMovie("Dune", "10");
+        await _bed.SaveAsync();
+        var dune = await _bed.Context.Medias.Include(m => m.ExternalIds).SingleAsync(m => m.Id == duneId);
+
+        await Handler().Handle(new MediaMetadataRefreshedEvent(dune), CancellationToken.None);
+
+        item.MediaId.Should().Be(duneId);
         await _published.Received(1).PublishAsync(Arg.Any<WatchlistTitleAvailableEvent>(), Arg.Any<CancellationToken>());
     }
 }

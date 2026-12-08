@@ -195,6 +195,7 @@ else
                                 }
                                 @if (_movie is not null)
                                 {
+                                    <CollectionMenuSection MediaId="_movie.Id" MediaType="K7.Server.Domain.Enums.MediaType.Movie" />
                                     <ShareMenuSection MediaId="_movie.Id" MediaType="K7.Server.Domain.Enums.MediaType.Movie" MediaTitle="@_movie.Title" />
                                     <ReportIssueMenuSection MediaId="_movie.Id" MediaType="K7.Server.Domain.Enums.MediaType.Movie" MediaTitle="@_movie.Title" />
                                 }

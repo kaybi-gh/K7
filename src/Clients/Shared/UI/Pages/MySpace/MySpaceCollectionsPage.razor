@@ -3,6 +3,7 @@
 @using K7.Clients.Shared.Mappings
 @using K7.Clients.Shared.UI.Helpers
 @using K7.Shared.Dtos.Requests
+@using K7.Server.Domain.Enums
 @inject ICollectionService K7ServerService
 @inject IK7ServerService ApiClient
 @inject NavigationManager NavigationManager
@@ -49,6 +50,7 @@
             <h5>@L["PageTitle"]</h5>
             <div class="flex-1"></div>
             <K7Switch Value="_showShared" ValueChanged="OnShowSharedChanged" Label="@L["ShowShared"]" />
+            <K7Switch Value="_showHidden" ValueChanged="OnShowHiddenChanged" Label="@L["ShowHidden"]" Class="my-space-collections-show-hidden" />
             <K7Select TValue="LibraryItemOrderingOption" Class="library-toolbar-sort" Value="_selectedSort" ValueChanged="OnSortChanged">
                 @foreach (var opt in MySpaceLibraryBrowseSort.CollectionOptions)
                 {
@@ -67,6 +69,7 @@
                 </ActivatorContent>
                 <ChildContent>
                     <K7MenuItem Icon="bookmark-simple" OnClick="OpenCreateCollectionDialog">@L["Collection"]</K7MenuItem>
+                    <K7MenuItem Icon="shooting-star" Class="my-space-new-wish-collection" OnClick="OpenCreateWishCollectionDialog">@L["WishCollection"]</K7MenuItem>
                     <K7MenuItem Icon="sparkle" OnClick="OpenCreateDynamicCollectionDialog">@L["DynamicCollection"]</K7MenuItem>
                 </ChildContent>
             </K7Menu>
@@ -78,11 +81,11 @@
     <GridTemplate Context="item">
         @{
             var collection = item.Collection;
-            var vm = collection.ToCardViewModel(ApiClient, GetCollectionSubtitle(item));
-            var placeholderIcon = collection.IsDynamic ? Phosphor.Sparkle : Phosphor.BookmarkSimple;
+            var vm = collection.ToCardViewModel(ApiClient, GetCollectionSubtitle(item)) with { Title = DisplayTitle(collection) };
+            var placeholderIcon = CollectionDisplay.Icon(collection.Kind, collection.IsDynamic);
             var selected = IsSelected(collection.Id);
         }
-        @if (_selectionMode && item.IsOwned)
+        @if (_selectionMode && IsDeletable(item))
         {
             <div class="my-space-select-item focusable @(selected ? "is-selected" : null)"
                  role="checkbox"
@@ -98,13 +101,13 @@
                            HoverOverlayEnabled="true"
                            Selected="selected"
                            PlaceholderIcon="@placeholderIcon"
-                           TypeBadgeIcon="@(collection.IsDynamic ? Phosphor.Sparkle : null)">
+                           TypeBadgeIcon="@(collection.IsDynamic || collection.Kind == CollectionKind.Wishes ? placeholderIcon : null)">
                     <CoverContent>
                         <K7CoverMosaic CoverPicture="collection.CoverPicture"
                                        PreviewPictures="collection.PreviewPictures"
                                        PlaceholderIcon="@placeholderIcon"
                                        PictureSize="MetadataPictureSize.Medium"
-                                       Alt="@collection.Title"
+                                       Alt="@DisplayTitle(collection)"
                                        Class="media-card-mosaic" />
                     </CoverContent>
                 </MediaCard>
@@ -122,13 +125,13 @@
                        ContextMenuEnabled="false"
                        HoverOverlayEnabled="true"
                        PlaceholderIcon="@placeholderIcon"
-                       TypeBadgeIcon="@(collection.IsDynamic ? Phosphor.Sparkle : null)">
+                       TypeBadgeIcon="@(collection.IsDynamic || collection.Kind == CollectionKind.Wishes ? placeholderIcon : null)">
                 <CoverContent>
                     <K7CoverMosaic CoverPicture="collection.CoverPicture"
                                    PreviewPictures="collection.PreviewPictures"
                                    PlaceholderIcon="@placeholderIcon"
                                    PictureSize="MetadataPictureSize.Medium"
-                                   Alt="@collection.Title"
+                                   Alt="@DisplayTitle(collection)"
                                    Class="media-card-mosaic" />
                 </CoverContent>
             </MediaCard>
@@ -150,7 +153,7 @@
                     @{
                         var selected = IsSelected(item.Id);
                     }
-                    @if (item.IsOwned)
+                    @if (IsDeletable(item))
                     {
                         <span class="k7-select-check @(selected ? "is-selected" : null)" aria-hidden="true">
                             <K7Icon Icon="@(selected ? Phosphor.Fill.CheckCircle : Phosphor.Circle)" IconSize="@K7IconSize.Md" />
@@ -167,9 +170,9 @@
                         <LibraryItemCoverThumb CoverPicture="collection.CoverPicture"
                                                 PreviewPictures="collection.PreviewPictures"
                                                 PreferPreviewWhenEmpty="@(collection.ItemCount == 0)"
-                                                PlaceholderIcon="@(collection.IsDynamic ? Phosphor.Sparkle : Phosphor.BookmarkSimple)"
-                                                Alt="@collection.Title" />
-                        <p class="text-sm">@collection.Title</p>
+                                                PlaceholderIcon="@CollectionDisplay.Icon(collection.Kind, collection.IsDynamic)"
+                                                Alt="@DisplayTitle(collection)" />
+                        <p class="text-sm" data-kind="@collection.Kind">@DisplayTitle(collection)</p>
                     </div>
                 </CellTemplate>
             </K7DataColumn>
@@ -188,6 +191,11 @@
                     <span>@(item.Collection.IsPublic ? L["Public"] : L["Private"])</span>
                 </CellTemplate>
             </K7DataColumn>
+            <K7DataColumn TItem="MySpaceCollectionBrowseItem" Title="@L["KindColumn"]" Width="160px" VisibleOnMobile="false">
+                <CellTemplate Context="item">
+                    <span>@GetKindLabel(item.Collection)</span>
+                </CellTemplate>
+            </K7DataColumn>
             <K7DataColumn TItem="MySpaceCollectionBrowseItem" Title="@LibrarySortL["SortRecentActivity"]" SortKey="lastModified" Width="180px" VisibleOnMobile="false" Visible="false">
                 <CellTemplate Context="item">
                     <span>@item.Collection.LastModified.ToString("d")</span>
@@ -201,7 +209,7 @@
             var selected = IsSelected(collection.Id);
         }
         <LibraryBrowseListRow>
-            @if (_selectionMode && item.IsOwned)
+            @if (_selectionMode && IsDeletable(item))
             {
                 <button type="button"
                         class="library-list-item focusable my-space-select-list-item @(selected ? "is-selected" : null)"
@@ -212,10 +220,10 @@
                     <LibraryItemCoverThumb CoverPicture="collection.CoverPicture"
                                             PreviewPictures="collection.PreviewPictures"
                                             PreferPreviewWhenEmpty="@(collection.ItemCount == 0)"
-                                            PlaceholderIcon="@(collection.IsDynamic ? Phosphor.Sparkle : Phosphor.BookmarkSimple)"
-                                            Alt="@collection.Title" />
+                                            PlaceholderIcon="@CollectionDisplay.Icon(collection.Kind, collection.IsDynamic)"
+                                            Alt="@DisplayTitle(collection)" />
                     <div class="library-list-item-info">
-                        <p class="library-list-item-title">@collection.Title</p>
+                        <p class="library-list-item-title">@DisplayTitle(collection)</p>
                         <span class="library-list-item-secondary">@GetCollectionSubtitle(item)</span>
                     </div>
                 </button>
@@ -226,10 +234,10 @@
                     <LibraryItemCoverThumb CoverPicture="collection.CoverPicture"
                                             PreviewPictures="collection.PreviewPictures"
                                             PreferPreviewWhenEmpty="@(collection.ItemCount == 0)"
-                                            PlaceholderIcon="@(collection.IsDynamic ? Phosphor.Sparkle : Phosphor.BookmarkSimple)"
-                                            Alt="@collection.Title" />
+                                            PlaceholderIcon="@CollectionDisplay.Icon(collection.Kind, collection.IsDynamic)"
+                                            Alt="@DisplayTitle(collection)" />
                     <div class="library-list-item-info">
-                        <p class="library-list-item-title">@collection.Title</p>
+                        <p class="library-list-item-title">@DisplayTitle(collection)</p>
                         <span class="library-list-item-secondary">@GetCollectionSubtitle(item)</span>
                     </div>
                 </a>

@@ -2,8 +2,8 @@
 @inject IStringLocalizer<ExternalTitleCard> L
 
 @* A title the server may not have. The card opens its page; the badge tells that the server
-   has it, or what the account already did with it; a right click or a long press keeps it in the watchlist without
-   opening the page. *@
+   has it, or what the account already did with it; a right click or a long press keeps it in
+   the wishes without opening the page. *@
 <div class="external-title-card">
     <MediaCard Model="_model"
                Variant="@(_isMusic ? MediaCardVariant.Cover : MediaCardVariant.Poster)"
@@ -30,10 +30,10 @@
             <K7Chip Size="sm" Variant="filled" Color="success" Icon="check-circle">@L["OnServer"]</K7Chip>
         </div>
     }
-    else if (_inWatchlist && !WatchlistBadgeHidden)
+    else if (_inWishes && !WishesBadgeHidden)
     {
-        <div class="external-title-card__badge">
-            <K7Chip Size="sm" Variant="filled" Icon="bookmark-simple">@L["InWatchlist"]</K7Chip>
+        <div class="external-title-card__badge" data-testid="external-title-card-in-wishes">
+            <K7Chip Size="sm" Variant="filled" Icon="shooting-star">@L["InWishes"]</K7Chip>
         </div>
     }
 </div>
@@ -41,13 +41,17 @@
 @code {
     private RenderFragment MenuItems => @<K7MenuSection>
         <K7MenuItem Icon="arrow-right" OnClick="Open">@L["Open"]</K7MenuItem>
-        @if (WatchlistMenuEnabled && CatalogMediaId is null)
+        @if (WishesMenuEnabled)
         {
-            <K7MenuItem Icon="@(_inWatchlist ? "minus-circle" : "bookmark-simple")"
-                        Primary="@(!_inWatchlist)"
-                        Danger="_inWatchlist"
-                        OnClick="ToggleWatchlistAsync">
-                @(_inWatchlist ? L["RemoveFromWatchlist"] : L["AddToWatchlist"])
+            <K7MenuItem Icon="@(_inWishes ? "minus-circle" : "shooting-star")"
+                        Primary="@(!_inWishes)"
+                        Danger="_inWishes"
+                        Class="external-title-card-wish"
+                        OnClick="ToggleWishAsync">
+                @(_inWishes ? L["RemoveFromWishes"] : L["AddToWishes"])
+            </K7MenuItem>
+            <K7MenuItem Icon="folder-plus" Class="external-title-card-add-to-collection" OnClick="AddToCollectionAsync">
+                @L["AddToCollection"]
             </K7MenuItem>
         }
         @MenuContent

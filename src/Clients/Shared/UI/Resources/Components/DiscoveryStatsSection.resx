@@ -25,9 +25,6 @@
   <data name="AverageDelay" xml:space="preserve"><value>Délai moyen jusqu'à la disponibilité</value></data>
   <data name="DelayHours" xml:space="preserve"><value>{0} h</value></data>
   <data name="DelayDays" xml:space="preserve"><value>{0} j</value></data>
-  <data name="WatchlistTitles" xml:space="preserve"><value>Titres dans Mes envies</value></data>
-  <data name="WatchlistTitlesServer" xml:space="preserve"><value>Titres dans les envies des comptes</value></data>
-  <data name="WatchlistInCatalog" xml:space="preserve"><value>Envies déjà sur le serveur</value></data>
   <data name="RequestsOverTime" xml:space="preserve"><value>Demandes dans le temps</value></data>
   <data name="ByStatus" xml:space="preserve"><value>Demandes par état</value></data>
   <data name="ByType" xml:space="preserve"><value>Demandes par type</value></data>
@@ -42,4 +39,13 @@
   <data name="Albums" xml:space="preserve"><value>Albums</value></data>
   <data name="Artists" xml:space="preserve"><value>Artistes</value></data>
   <data name="FollowedArtists" xml:space="preserve"><value>Artistes suivis</value></data>
+  <data name="WishTitles" xml:space="preserve">
+    <value>Titres dans vos envies</value>
+  </data>
+  <data name="WishTitlesServer" xml:space="preserve">
+    <value>Titres dans les envies des comptes</value>
+  </data>
+  <data name="WishesInCatalog" xml:space="preserve">
+    <value>Envies déjà sur le serveur</value>
+  </data>
 </root>

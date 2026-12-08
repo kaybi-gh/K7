@@ -3,6 +3,7 @@ using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Features.Persons.Queries.GetPersonKnownFor;
 using K7.Server.Domain.Entities;
+using K7.Server.Domain.Entities.Collections;
 using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Entities.Metadatas;
 using K7.Server.Domain.Entities.Restrictions;
@@ -106,13 +107,21 @@ public class GetPersonKnownForQueryHandlerTests
                 Credit("2", "Requested show", "tv"),
                 Credit("3", "Untouched", "movie")
             ]);
-        _context.WatchlistItems.Add(new WatchlistItem
+        var wishes = new Collection
         {
+            Title = Collection.DefaultWishesTitle,
             UserId = _userId,
-            MediaType = MediaType.Movie,
+            Kind = CollectionKind.Wishes,
+            IsDefault = true
+        };
+        _context.Collections.Add(wishes);
+        _context.CollectionItems.Add(new CollectionItem
+        {
+            Collection = wishes,
             ProviderName = "tmdb",
             ExternalId = "1",
-            Title = "Kept movie",
+            ExternalMediaType = MediaType.Movie,
+            ExternalTitle = "Kept movie",
             AddedAt = DateTimeOffset.UtcNow
         });
         _context.MediaRequests.Add(new MediaRequest
@@ -131,7 +140,7 @@ public class GetPersonKnownForQueryHandlerTests
             new GetPersonKnownForQuery { PersonId = _personId },
             CancellationToken.None);
 
-        result.Select(c => (c.Title, c.InWatchlist, c.RequestStatus)).Should().Equal(
+        result.Select(c => (c.Title, c.InWishes, c.RequestStatus)).Should().Equal(
             ("Kept movie", true, null),
             ("Show with the same number", false, null),
             ("Requested show", false, MediaRequestStatus.Approved),

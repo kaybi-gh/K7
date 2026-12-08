@@ -36,7 +36,6 @@ public class ArtistFollowTests
         var events = new MediaRequestEventPublisher(
             _bed.Context,
             _published,
-            _bed.Time,
             NullLogger<MediaRequestEventPublisher>.Instance);
         _service = new ArtistFollowService(
             _bed.Context, _bed.Processor, _bed.Access, _bed.Gate, _bed.Submissions, events, _bed.Time, NullLogger<ArtistFollowService>.Instance);

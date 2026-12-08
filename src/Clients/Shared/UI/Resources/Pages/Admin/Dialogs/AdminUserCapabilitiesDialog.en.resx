@@ -29,7 +29,7 @@
   <data name="GroupAdmin" xml:space="preserve"><value>Administration</value></data>
   <data name="GroupOther" xml:space="preserve"><value>Other</value></data>
   <data name="CapCanShareMedia" xml:space="preserve"><value>Share media through public links</value></data>
-  <data name="CapCanDiscover" xml:space="preserve"><value>See the Discover page and the watchlist</value></data>
+  <data name="CapCanDiscover" xml:space="preserve"><value>See the Discover page</value></data>
   <data name="CapCanRequestMedia" xml:space="preserve"><value>Request movies and series</value></data>
   <data name="CapCanReportIssues" xml:space="preserve"><value>Report a problem on a media</value></data>
 </root>

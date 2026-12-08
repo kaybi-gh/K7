@@ -4,6 +4,7 @@ using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Application.UnitTests.Features.Recommendations;
 using K7.Server.Domain.Constants;
+using K7.Server.Domain.Entities.Collections;
 using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Settings;
@@ -16,7 +17,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace K7.Server.Application.UnitTests.Features.Discovery;
 
 /// <summary>
-/// The catalog of <see cref="RecommendationTestBed"/> with the watchlist, discovery and media
+/// The catalog of <see cref="RecommendationTestBed"/> with the wish collections, discovery and media
 /// request services wired as in the application. The metadata provider, the signed-in user and
 /// the clock are test doubles.
 /// </summary>
@@ -117,7 +118,6 @@ internal sealed class DiscoveryTestBed : IDisposable
             new MediaRequestEventPublisher(
                 Context,
                 published ?? Substitute.For<IDomainEventPublisher>(),
-                Time,
                 NullLogger<MediaRequestEventPublisher>.Instance),
             Time,
             NullLogger<MediaRequestSubmitter>.Instance).SubmitWaitingAsync();
@@ -223,20 +223,50 @@ internal sealed class DiscoveryTestBed : IDisposable
         return request;
     }
 
-    public WatchlistItem AddWatchlistItem(MediaType mediaType, string externalId, Guid? userId = null)
+    /// <summary>
+    /// Adds a title the server does not have to the default wish collection of the account,
+    /// made (unsaved, like the entry) when it has none yet.
+    /// </summary>
+    public CollectionItem AddWish(MediaType mediaType, string externalId, Guid? userId = null, Guid? mediaId = null)
     {
-        var item = new WatchlistItem
+        var collection = DefaultWishesOf(userId ?? UserId);
+        var item = new CollectionItem
         {
             Id = Guid.NewGuid(),
-            UserId = userId ?? UserId,
-            MediaType = mediaType,
+            CollectionId = collection.Id,
+            Collection = collection,
+            MediaId = mediaId,
+            Order = collection.Items.Count,
+            AddedAt = Time.GetUtcNow(),
             ProviderName = ProviderOf(mediaType),
             ExternalId = externalId,
-            Title = $"Title {externalId}",
-            AddedAt = Time.GetUtcNow()
+            ExternalMediaType = mediaType,
+            ExternalTitle = $"Title {externalId}"
         };
-        Context.WatchlistItems.Add(item);
+        collection.Items.Add(item);
+        Context.CollectionItems.Add(item);
         return item;
+    }
+
+    /// <summary>The default wish collection of the account, made (unsaved) when it has none.</summary>
+    public Collection DefaultWishesOf(Guid userId)
+    {
+        var collection = Context.Collections.Local.FirstOrDefault(c => c.UserId == userId && c.IsDefault)
+            ?? Context.Collections.FirstOrDefault(c => c.UserId == userId && c.IsDefault);
+        if (collection is not null)
+            return collection;
+
+        collection = new Collection
+        {
+            Id = Guid.NewGuid(),
+            Title = Collection.DefaultWishesTitle,
+            UserId = userId,
+            Kind = CollectionKind.Wishes,
+            IsDefault = true,
+            VisibilityScope = VisibilityScope.Nobody
+        };
+        Context.Collections.Add(collection);
+        return collection;
     }
 
     public Task SaveAsync() => Context.SaveChangesAsync();

@@ -113,6 +113,7 @@ else if (_album is not null)
                             </AuthorizeView>
                             @if (_album is not null)
                             {
+                                <CollectionMenuSection MediaId="_album.Id" MediaType="K7.Server.Domain.Enums.MediaType.MusicAlbum" />
                                 <ShareMenuSection MediaId="_album.Id" MediaType="K7.Server.Domain.Enums.MediaType.MusicAlbum" MediaTitle="@_album.Title" />
                                 <ReportIssueMenuSection MediaId="_album.Id" MediaType="K7.Server.Domain.Enums.MediaType.MusicAlbum" MediaTitle="@_album.Title" />
                             }

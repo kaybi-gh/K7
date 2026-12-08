@@ -11,21 +11,18 @@ using Microsoft.AspNetCore.Components;
 namespace K7.Clients.Shared.UI.Pages.MySpace;
 
 /// <summary>
-/// "My requests": the titles the account asked for, the problems it reported and the titles it
-/// keeps in its watchlist (its wishes), in one list with a sheet per line. Each kind shows while
-/// its feature is on, and what was made while it was on stays listed after it is turned off.
+/// "My requests": the titles the account asked for and the problems it reported, in one list
+/// with a sheet per line. Each kind shows while its feature is on, and what was made while it
+/// was on stays listed after it is turned off. Wishes live in the wish collections.
 /// </summary>
 public partial class MySpaceRequestsPage
 {
     public const string BasePath = "/my-space/requests";
 
-    /// <summary>The former address of the watchlist, which leads to the wishes of this page.</summary>
-    public const string LegacyWatchlistPath = "/my-space/watchlist";
-
     /// <summary>Name of the query parameter that opens the list filtered on one kind.</summary>
     public const string KindQuery = "kind";
 
-    private static readonly RequestEntryKind[] _kinds = [RequestEntryKind.Request, RequestEntryKind.Problem, RequestEntryKind.Wish];
+    private static readonly RequestEntryKind[] _kinds = [RequestEntryKind.Request, RequestEntryKind.Problem];
 
     private static readonly MediaRequestStatus[] _requestStatuses =
     [
@@ -41,7 +38,6 @@ public partial class MySpaceRequestsPage
     private bool _loading = true;
     private bool _loadFailed;
     private bool _busy;
-    private bool _watchlistEnabled;
     private bool _requestsEnabled;
     private bool _issuesEnabled;
     private bool _discoverEnabled;
@@ -61,7 +57,7 @@ public partial class MySpaceRequestsPage
     /// <summary>Kind the list opens filtered on, from the address.</summary>
     [SupplyParameterFromQuery(Name = KindQuery)] public string? Kind { get; set; }
 
-    private bool NothingEnabled => !_watchlistEnabled && !_requestsEnabled && !_issuesEnabled;
+    private bool NothingEnabled => !_requestsEnabled && !_issuesEnabled;
 
     private bool IsItemOpen => ItemKey is not null && _entries.Any(e => e.Key == ItemKey);
 
@@ -113,9 +109,6 @@ public partial class MySpaceRequestsPage
 
     protected override async Task OnInitializedAsync()
     {
-        if (RedirectFromLegacyAddress())
-            return;
-
         HubClient.MediaRequestUpdated += OnMediaRequestUpdated;
         HubClient.MediaIssueUpdated += OnMediaIssueUpdated;
         await LoadPageAsync();
@@ -169,11 +162,10 @@ public partial class MySpaceRequestsPage
     private static MediaRequestStatus? ShownStatus(MediaType mediaType, Guid? catalogMediaId, MediaRequestStatus? status) =>
         catalogMediaId is not null && mediaType != MediaType.MusicArtist ? MediaRequestStatus.Available : status;
 
-    /// <summary>One line per request, per reported problem and per wish of the watchlist.</summary>
-    private static List<Entry> BuildEntries(
-        IReadOnlyList<MediaRequestDto> requests, IReadOnlyList<MediaIssueDto> issues, IReadOnlyList<WatchlistItemDto> wishes)
+    /// <summary>One line per request and per reported problem.</summary>
+    private static List<Entry> BuildEntries(IReadOnlyList<MediaRequestDto> requests, IReadOnlyList<MediaIssueDto> issues)
     {
-        var entries = new List<Entry>(requests.Count + issues.Count + wishes.Count);
+        var entries = new List<Entry>(requests.Count + issues.Count);
         entries.AddRange(requests.Select(request => new Entry(
             $"request-{request.Id:N}",
             RequestEntryKind.Request,
@@ -198,18 +190,6 @@ public partial class MySpaceRequestsPage
         {
             Issue = issue
         }));
-        entries.AddRange(wishes.Select(wish => new Entry(
-            $"wish-{wish.Id:N}",
-            RequestEntryKind.Wish,
-            wish.MediaType,
-            FormatTitle(wish.Title, wish.ReleaseYear),
-            wish.Subtitle,
-            wish.PosterUrl,
-            wish.AddedAt,
-            ShownStatus(wish.MediaType, wish.CatalogMediaId, wish.RequestStatus))
-        {
-            Wish = wish
-        }));
         return entries;
     }
 
@@ -217,7 +197,6 @@ public partial class MySpaceRequestsPage
     {
         { Issue: { } issue } => MediaIssueRoutes.CatalogHref(issue),
         { Request: { } request } => ExternalTitleRoutes.Href(request.MediaType, request.ExternalId, request.CatalogMediaId),
-        { Wish: { } wish } => ExternalTitleRoutes.Href(wish.MediaType, wish.ExternalId, wish.CatalogMediaId),
         _ => null
     };
 
@@ -230,9 +209,6 @@ public partial class MySpaceRequestsPage
     private string GetRowSubtitle(Entry entry) => entry switch
     {
         { Issue: { } issue } => $"{Labels.Problem(issue.Problem)} - {FormatDay(issue.Created)}",
-        { Kind: RequestEntryKind.Wish } => string.IsNullOrWhiteSpace(entry.Subtitle)
-            ? string.Format(L["AddedOn"], FormatDay(entry.Created))
-            : $"{entry.Subtitle} - {string.Format(L["AddedOn"], FormatDay(entry.Created))}",
         _ => string.IsNullOrWhiteSpace(entry.Subtitle)
             ? string.Format(L["RequestedOn"], FormatDay(entry.Created))
             : $"{entry.Subtitle} - {string.Format(L["RequestedOn"], FormatDay(entry.Created))}"
@@ -247,18 +223,6 @@ public partial class MySpaceRequestsPage
             _statusFilter = "";
     }
 
-    /// <summary>The former address of the watchlist opens the wishes of this page.</summary>
-    private bool RedirectFromLegacyAddress()
-    {
-        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
-        var path = "/" + Navigation.ToBaseRelativePath(uri.GetLeftPart(UriPartial.Path)).Trim('/');
-        if (!path.Equals(LegacyWatchlistPath, StringComparison.OrdinalIgnoreCase))
-            return false;
-
-        Navigation.NavigateTo(KindHref(RequestEntryKind.Wish), replace: true);
-        return true;
-    }
-
     private async Task RetryAsync()
     {
         _loadFailed = false;
@@ -271,7 +235,6 @@ public partial class MySpaceRequestsPage
         try
         {
             var availability = await Discovery.GetDiscoveryAvailabilityAsync(_disposal.Token);
-            _watchlistEnabled = availability.WatchlistEnabled;
             _requestsEnabled = availability.RequestsEnabled;
             _issuesEnabled = availability.IssuesEnabled;
             _discoverEnabled = availability.DiscoverEnabled;
@@ -297,8 +260,7 @@ public partial class MySpaceRequestsPage
             // Requests and problems made while they were allowed stay listed after the switch is turned off.
             var requests = await Discovery.GetMyMediaRequestsAsync(_disposal.Token);
             var issues = await Discovery.GetMyMediaIssuesAsync(_disposal.Token);
-            var wishes = _watchlistEnabled ? await Discovery.GetMyWatchlistAsync(_disposal.Token) : [];
-            _entries = BuildEntries(requests, issues, wishes);
+            _entries = BuildEntries(requests, issues);
         }
         catch (HttpRequestException)
         {
@@ -342,9 +304,6 @@ public partial class MySpaceRequestsPage
     private Task CancelIssueAsync(MediaIssueDto issue) =>
         RunAsync($"issue-{issue.Id:N}", () => Discovery.CancelMediaIssueAsync(issue.Id, _disposal.Token), L["IssueCanceled"]);
 
-    private Task RemoveWishAsync(WatchlistItemDto wish) =>
-        RunAsync($"wish-{wish.Id:N}", () => Discovery.RemoveFromWatchlistAsync(wish.MediaType, wish.ExternalId, _disposal.Token), L["WishRemoved"]);
-
     /// <summary>
     /// Runs one action, then reads the list again: the server owns the new state. A line that
     /// is gone (<paramref name="removedKey"/>) closes its sheet.
@@ -379,7 +338,7 @@ public partial class MySpaceRequestsPage
             Navigation.NavigateTo(BasePath);
     }
 
-    /// <summary>One line of the list: a request, a reported problem or a wish of the watchlist.</summary>
+    /// <summary>One line of the list: a request or a reported problem.</summary>
     private sealed record Entry(
         string Key,
         RequestEntryKind Kind,
@@ -392,6 +351,5 @@ public partial class MySpaceRequestsPage
     {
         public MediaRequestDto? Request { get; init; }
         public MediaIssueDto? Issue { get; init; }
-        public WatchlistItemDto? Wish { get; init; }
     }
 }

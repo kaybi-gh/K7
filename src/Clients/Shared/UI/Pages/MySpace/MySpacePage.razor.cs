@@ -25,7 +25,7 @@ public partial class MySpacePage
     private bool _canShare;
     private bool _hasRetrospective;
     private bool _hasDiscover;
-    private bool _hasWatchlist;
+    private bool _hasRequests;
 
     private string PlaylistDescription =>
         _playlistCount > 0 ? string.Format(L["PlaylistsCount"], _playlistCount) : L["PlaylistsDesc"];
@@ -81,15 +81,15 @@ public partial class MySpacePage
         }
     }
 
-    // Two entries, each behind its own server switch. "My requests" holds the watchlist, the
-    // requests and the problem reports of the account, so it stays while any of them is on.
+    // Two entries, each behind its own server switch. "My requests" holds the requests and the
+    // problem reports of the account, so it stays while either is on. Wishes are collections.
     private async Task LoadDiscoveryAsync()
     {
         try
         {
             var availability = await DiscoveryService.GetDiscoveryAvailabilityAsync();
             _hasDiscover = availability.DiscoverEnabled;
-            _hasWatchlist = availability.WatchlistEnabled || availability.RequestsEnabled || availability.IssuesEnabled;
+            _hasRequests = availability.RequestsEnabled || availability.IssuesEnabled;
         }
         catch
         {
@@ -182,7 +182,7 @@ public partial class MySpacePage
         _canShare = snapshot.CanShare;
         _hasRetrospective = snapshot.HasRetrospective;
         _hasDiscover = snapshot.HasDiscover;
-        _hasWatchlist = snapshot.HasWatchlist;
+        _hasRequests = snapshot.HasRequests;
     }
 
     private void PersistSnapshot(string? userId)
@@ -202,7 +202,7 @@ public partial class MySpacePage
                 CanShare = _canShare,
                 HasRetrospective = _hasRetrospective,
                 HasDiscover = _hasDiscover,
-                HasWatchlist = _hasWatchlist
+                HasRequests = _hasRequests
             }));
         }
         catch
@@ -221,6 +221,6 @@ public partial class MySpacePage
         public bool CanShare { get; set; }
         public bool HasRetrospective { get; set; }
         public bool HasDiscover { get; set; }
-        public bool HasWatchlist { get; set; }
+        public bool HasRequests { get; set; }
     }
 }

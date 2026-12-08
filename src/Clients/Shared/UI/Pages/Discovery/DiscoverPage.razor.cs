@@ -1,4 +1,5 @@
 using K7.Clients.Shared.Helpers;
+using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
@@ -32,13 +33,15 @@ public partial class DiscoverPage : IDisposable
     private bool _isLoading = true;
     private bool _loadFailed;
     private bool _enabled;
-    private bool _watchlistEnabled;
+    private bool _wishesEnabled;
     private bool _searchLoading;
     private bool _searchPending;
     private bool _musicRowsLoading;
     private int _searchVersion;
 
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
+
+    [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
 
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
@@ -87,7 +90,8 @@ public partial class DiscoverPage : IDisposable
             var availability = await DiscoveryService.GetDiscoveryAvailabilityAsync(_disposal.Token);
             _availability = availability;
             _enabled = availability.DiscoverEnabled;
-            _watchlistEnabled = availability.WatchlistEnabled;
+            // Wishes are a kind of collection: the menu of a card follows the right to keep collections.
+            _wishesEnabled = await FeatureAccess.HasCapabilityAsync(Capability.CanCreatePlaylist);
         }
         catch (OperationCanceledException)
         {

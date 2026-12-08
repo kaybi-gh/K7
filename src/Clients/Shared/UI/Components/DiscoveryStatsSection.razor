@@ -4,10 +4,10 @@
 @inject IStringLocalizer<DiscoveryStatsSection> L
 @inject IStringLocalizer<MediaRequestStatusChip> StatusL
 
-@* Requests and watchlist figures, under the playback figures of a statistics page. Nothing
+@* Requests and wishes figures, under the playback figures of a statistics page. Nothing
    shows when neither feature is on for the server or the account. It uses the classes of the
    page it sits in (stats-kpi-row, stats-top-grid, stats-chart-card). *@
-@if (_stats is { } stats && (stats.RequestsShown || stats.WatchlistShown))
+@if (_stats is { } stats && (stats.RequestsShown || stats.WishesShown))
 {
     <section class="discovery-stats" data-testid="discovery-stats">
         <h6 class="stats-section-title focusable" tabindex="0">@L["Title"]</h6>
@@ -38,15 +38,15 @@
                     </K7Paper>
                 }
             }
-            @if (stats.WatchlistShown)
+            @if (stats.WishesShown)
             {
-                <K7Paper Outlined="true" Elevation="0" Class="stats-kpi-card admin-surface-card focusable" tabindex="0" data-testid="discovery-stats-watchlist">
-                    <h4>@stats.WatchlistTitles</h4>
-                    <span class="text-caption discovery-stats__caption">@(Admin ? L["WatchlistTitlesServer"] : L["WatchlistTitles"])</span>
+                <K7Paper Outlined="true" Elevation="0" Class="stats-kpi-card admin-surface-card focusable" tabindex="0" data-testid="discovery-stats-wishes">
+                    <h4>@stats.WishTitles</h4>
+                    <span class="text-caption discovery-stats__caption">@(Admin ? L["WishTitlesServer"] : L["WishTitles"])</span>
                 </K7Paper>
-                <K7Paper Outlined="true" Elevation="0" Class="stats-kpi-card admin-surface-card focusable" tabindex="0" data-testid="discovery-stats-watchlist-available">
-                    <h4>@stats.WatchlistInCatalog</h4>
-                    <span class="text-caption discovery-stats__caption">@L["WatchlistInCatalog"]</span>
+                <K7Paper Outlined="true" Elevation="0" Class="stats-kpi-card admin-surface-card focusable" tabindex="0" data-testid="discovery-stats-wishes-available">
+                    <h4>@stats.WishesInCatalog</h4>
+                    <span class="text-caption discovery-stats__caption">@L["WishesInCatalog"]</span>
                 </K7Paper>
             }
         </div>

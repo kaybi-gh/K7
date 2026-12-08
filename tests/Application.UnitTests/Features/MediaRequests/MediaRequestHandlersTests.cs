@@ -33,7 +33,7 @@ public class MediaRequestHandlersTests
         _bed = new DiscoveryTestBed();
         _published = Substitute.For<IDomainEventPublisher>();
         _events = new MediaRequestEventPublisher(
-            _bed.Context, _published, _bed.Time, NullLogger<MediaRequestEventPublisher>.Instance);
+            _bed.Context, _published, NullLogger<MediaRequestEventPublisher>.Instance);
         _create = new CreateMediaRequestCommandHandler(
             _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Time);
     }
@@ -400,18 +400,18 @@ public class MediaRequestHandlersTests
     }
 
     [Test]
-    public async Task GetAdmin_ShouldListEveryRequestAndWhatWatchlistsAskFor()
+    public async Task GetAdmin_ShouldListEveryRequestAndWhatWishCollectionsAskFor()
     {
         var second = _bed.Catalog.AddOtherUser();
         var third = _bed.Catalog.AddOtherUser();
         _bed.AddRequest(MediaType.Movie, "10", userId: second);
-        _bed.AddWatchlistItem(MediaType.Movie, "20");
-        _bed.AddWatchlistItem(MediaType.Movie, "20", second);
-        _bed.AddWatchlistItem(MediaType.Movie, "20", third);
-        _bed.AddWatchlistItem(MediaType.Serie, "21", second);
-        _bed.AddWatchlistItem(MediaType.Movie, "10", third);
+        _bed.AddWish(MediaType.Movie, "20");
+        _bed.AddWish(MediaType.Movie, "20", second);
+        _bed.AddWish(MediaType.Movie, "20", third);
+        _bed.AddWish(MediaType.Serie, "21", second);
+        _bed.AddWish(MediaType.Movie, "10", third);
         // A title the server has is no longer something to add.
-        _bed.AddWatchlistItem(MediaType.Movie, "30");
+        _bed.AddWish(MediaType.Movie, "30");
         _bed.AddCatalogMovie("Owned", "30");
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);

@@ -168,14 +168,14 @@ public class GetDiscoveryStatsTests
         var other = _bed.Catalog.AddOtherUser();
         _bed.AddRequest(MediaType.Movie, "1");
         _bed.AddRequest(MediaType.Movie, "2", userId: other);
-        _bed.AddWatchlistItem(MediaType.Movie, "3");
-        _bed.AddWatchlistItem(MediaType.Movie, "4", other);
+        _bed.AddWish(MediaType.Movie, "3");
+        _bed.AddWish(MediaType.Movie, "4", other);
         await _bed.SaveAsync();
 
         var stats = await Run(new GetDiscoveryStatsQuery());
 
         stats.TotalRequests.Should().Be(1);
-        stats.WatchlistTitles.Should().Be(1);
+        stats.WishTitles.Should().Be(1);
         stats.TopRequesters.Should().BeEmpty();
         stats.MostWanted.Should().BeEmpty();
     }
@@ -222,12 +222,12 @@ public class GetDiscoveryStatsTests
 
         // Title 1: asked by one account and kept by another. Title 2: one account, twice over.
         _bed.AddRequest(MediaType.Movie, "1");
-        _bed.AddWatchlistItem(MediaType.Movie, "1", other);
+        _bed.AddWish(MediaType.Movie, "1", other);
         _bed.AddRequest(MediaType.Movie, "2");
-        _bed.AddWatchlistItem(MediaType.Movie, "2");
+        _bed.AddWish(MediaType.Movie, "2");
         _bed.AddRequest(MediaType.Movie, "3", MediaRequestStatus.Declined);
-        _bed.AddWatchlistItem(MediaType.Movie, "9");
-        _bed.AddWatchlistItem(MediaType.Movie, "9", other);
+        _bed.AddWish(MediaType.Movie, "9");
+        _bed.AddWish(MediaType.Movie, "9", other);
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
 
@@ -244,55 +244,80 @@ public class GetDiscoveryStatsTests
         var other = _bed.Catalog.AddOtherUser();
         _bed.AddRequest(MediaType.Movie, "1", userId: other);
         _bed.AddRequest(MediaType.Movie, "2");
-        _bed.AddWatchlistItem(MediaType.Movie, "3", other);
-        _bed.AddWatchlistItem(MediaType.Movie, "4");
-        _bed.AddWatchlistItem(MediaType.Movie, "5");
+        _bed.AddWish(MediaType.Movie, "3", other);
+        _bed.AddWish(MediaType.Movie, "4");
+        _bed.AddWish(MediaType.Movie, "5");
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
 
         var stats = await Run(new GetDiscoveryStatsQuery(UserId: other, GlobalStats: true));
 
         stats.TotalRequests.Should().Be(1);
-        stats.WatchlistTitles.Should().Be(1);
+        stats.WishTitles.Should().Be(1);
         stats.TopRequesters.Should().BeEmpty();
         stats.MostWanted.Should().BeEmpty();
     }
 
     [Test]
-    public async Task Handle_ShouldCountTheWatchlistTitlesOnce_AndTheOnesTheServerNowHas()
+    public async Task Handle_ShouldCountTheWishTitlesOnce_AndTheOnesTheServerNowHas()
     {
         var other = _bed.Catalog.AddOtherUser();
         _bed.AddCatalogMovie("Here", "1");
-        _bed.AddWatchlistItem(MediaType.Movie, "1");
-        _bed.AddWatchlistItem(MediaType.Movie, "1", other);
-        _bed.AddWatchlistItem(MediaType.Movie, "2");
-        _bed.AddWatchlistItem(MediaType.Serie, "2", other);
+        _bed.AddWish(MediaType.Movie, "1");
+        _bed.AddWish(MediaType.Movie, "1", other);
+        _bed.AddWish(MediaType.Movie, "2");
+        _bed.AddWish(MediaType.Serie, "2", other);
         await _bed.SaveAsync();
 
         var own = await Run(new GetDiscoveryStatsQuery());
         _bed.SetRole(Roles.Administrator);
         var server = await Run(new GetDiscoveryStatsQuery(GlobalStats: true));
 
-        own.WatchlistShown.Should().BeTrue();
-        own.WatchlistTitles.Should().Be(2);
-        own.WatchlistInCatalog.Should().Be(1);
-        server.WatchlistTitles.Should().Be(3);
-        server.WatchlistInCatalog.Should().Be(1);
+        own.WishesShown.Should().BeTrue();
+        own.WishTitles.Should().Be(2);
+        own.WishesInCatalog.Should().Be(1);
+        server.WishTitles.Should().Be(3);
+        server.WishesInCatalog.Should().Be(1);
     }
 
     [Test]
-    public async Task Handle_ShouldShowNothing_WhenBothFeaturesAreOffAndNothingWasEverAsked()
+    public async Task Handle_ShouldShowNothing_WhenRequestsAreOffAndNoTitleIsWished()
     {
-        _bed.Settings = new DiscoverySettingsDto { WatchlistEnabled = false, RequestsEnabled = false };
-        _bed.AddWatchlistItem(MediaType.Movie, "1");
+        _bed.Settings = new DiscoverySettingsDto { RequestsEnabled = false };
+
+        var stats = await Run(new GetDiscoveryStatsQuery());
+
+        stats.RequestsShown.Should().BeFalse();
+        stats.WishesShown.Should().BeFalse();
+        stats.WishTitles.Should().Be(0);
+        stats.TotalRequests.Should().Be(0);
+    }
+
+    [Test]
+    public async Task Handle_ShouldShowTheWishes_WhenRequestsAreOff()
+    {
+        _bed.Settings = new DiscoverySettingsDto { RequestsEnabled = false };
+        _bed.AddWish(MediaType.Movie, "1");
         await _bed.SaveAsync();
 
         var stats = await Run(new GetDiscoveryStatsQuery());
 
         stats.RequestsShown.Should().BeFalse();
-        stats.WatchlistShown.Should().BeFalse();
-        stats.WatchlistTitles.Should().Be(0);
-        stats.TotalRequests.Should().Be(0);
+        stats.WishesShown.Should().BeTrue();
+        stats.WishTitles.Should().Be(1);
+    }
+
+    [Test]
+    public async Task Handle_ShouldCountAWishThatArrived_AsATitleTheServerNowHas()
+    {
+        var mediaId = _bed.AddCatalogMovie("Here", "1");
+        _bed.AddWish(MediaType.Movie, "1", mediaId: mediaId);
+        await _bed.SaveAsync();
+
+        var stats = await Run(new GetDiscoveryStatsQuery());
+
+        stats.WishTitles.Should().Be(1);
+        stats.WishesInCatalog.Should().Be(1);
     }
 
     [Test]

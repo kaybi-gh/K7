@@ -22,13 +22,13 @@ public partial class AdminMediaRequestsPanel
     public const string RequesterQuery = "requester";
 
     /// <summary>The page of the administrator's own requests, problems and wishes.</summary>
-    public const string WatchlistPath = "/my-space/requests";
+    public const string MyRequestsPath = "/my-space/requests";
 
     /// <summary>Where the client reports sent with the problems are listed.</summary>
     public const string ReportsPath = "/admin/reports";
 
     /// <summary>Value of the status filter that keeps the titles nobody asked for.</summary>
-    public const string WatchlistOnlyFilter = "watchlist-only";
+    public const string WishesOnlyFilter = "wishes-only";
 
     /// <summary>Prefix of the values of the status filter that pick a state of the problems.</summary>
     public const string IssueStatusPrefix = "issue:";
@@ -115,7 +115,7 @@ public partial class AdminMediaRequestsPanel
             if (_kindFilter.Length > 0)
                 entries = entries.Where(e => RequestKindChip.ToFilterValue(e.Kind) == _kindFilter);
 
-            if (_statusFilter == WatchlistOnlyFilter)
+            if (_statusFilter == WishesOnlyFilter)
                 entries = entries.Where(e => e.Kind == RequestEntryKind.Wish);
             else if (_statusFilter.StartsWith(IssueStatusPrefix, StringComparison.Ordinal)
                      && Enum.TryParse<MediaIssueStatus>(_statusFilter[IssueStatusPrefix.Length..], out var issueStatus))
@@ -142,9 +142,9 @@ public partial class AdminMediaRequestsPanel
                 SortOldest => entries
                     .OrderBy(e => e.Created is null)
                     .ThenBy(e => e.Created)
-                    .ThenByDescending(e => e.WatchlistCount),
+                    .ThenByDescending(e => e.WishCount),
                 SortMostWanted => entries
-                    .OrderByDescending(e => e.WatchlistCount)
+                    .OrderByDescending(e => e.WishCount)
                     .ThenByDescending(e => e.Created),
                 SortTitle => entries
                     .OrderBy(e => e.Title, StringComparer.CurrentCultureIgnoreCase)
@@ -152,7 +152,7 @@ public partial class AdminMediaRequestsPanel
                 _ => entries
                     .OrderBy(e => e.Created is null)
                     .ThenByDescending(e => e.Created)
-                    .ThenByDescending(e => e.WatchlistCount)
+                    .ThenByDescending(e => e.WishCount)
             };
 
             return [.. sorted];
@@ -227,12 +227,12 @@ public partial class AdminMediaRequestsPanel
 
     /// <summary>
     /// One line per title: each request, with the number of accounts that also keep its title
-    /// in their watchlist, then the titles of the watchlists nobody asked for, then each
+    /// in their wishes, then the wished titles nobody asked for, then each
     /// reported problem.
     /// </summary>
     private static List<Entry> BuildEntries(AdminMediaRequestsDto data)
     {
-        var demand = new Dictionary<(MediaType, string), WatchlistDemandDto>();
+        var demand = new Dictionary<(MediaType, string), WishDemandDto>();
         foreach (var item in data.Demand)
             demand[(item.MediaType, item.ExternalId)] = item;
 
@@ -336,9 +336,9 @@ public partial class AdminMediaRequestsPanel
 
     private string GetUserCountLabel(int userCount) => userCount switch
     {
-        0 => L["WatchlistCountNone"],
-        1 => L["WatchlistCountOne"],
-        _ => string.Format(L["WatchlistCount"], userCount)
+        0 => L["WishCountNone"],
+        1 => L["WishCountOne"],
+        _ => string.Format(L["WishCount"], userCount)
     };
 
     /// <summary>
@@ -353,7 +353,7 @@ public partial class AdminMediaRequestsPanel
 
         return entry.Request is { } request
             ? $"{type} - {GetRequesterName(request)} - {FormatDay(request.Created)}"
-            : $"{type} - {GetUserCountLabel(entry.WatchlistCount)}";
+            : $"{type} - {GetUserCountLabel(entry.WishCount)}";
     }
 
     /// <summary>The former address leads to the new one, the sheet and the query kept.</summary>
@@ -389,8 +389,8 @@ public partial class AdminMediaRequestsPanel
         var keeps = _kindFilter switch
         {
             "problem" => issueState,
-            "request" => !issueState && _statusFilter != WatchlistOnlyFilter,
-            "wish" => _statusFilter == WatchlistOnlyFilter,
+            "request" => !issueState && _statusFilter != WishesOnlyFilter,
+            "wish" => _statusFilter == WishesOnlyFilter,
             _ => true
         };
         if (!keeps)
@@ -630,7 +630,7 @@ public partial class AdminMediaRequestsPanel
         return true;
     }
 
-    /// <summary>One line of the list: a request, a title that is only kept in watchlists, or a reported problem.</summary>
+    /// <summary>One line of the list: a request, a title that is only wished, or a reported problem.</summary>
     private sealed record Entry(
         string Key,
         MediaType MediaType,
@@ -640,7 +640,7 @@ public partial class AdminMediaRequestsPanel
         string? Subtitle,
         string? PosterUrl,
         MediaRequestDto? Request,
-        int WatchlistCount,
+        int WishCount,
         MediaRequestStatus? Status)
     {
         public MediaIssueDto? Issue { get; init; }
@@ -650,7 +650,7 @@ public partial class AdminMediaRequestsPanel
             : Request is not null ? RequestEntryKind.Request
             : RequestEntryKind.Wish;
 
-        /// <summary>When the request was made or the problem reported. None for a title only kept in watchlists.</summary>
+        /// <summary>When the request was made or the problem reported. None for a title that is only wished.</summary>
         public DateTimeOffset? Created => Request?.Created ?? Issue?.Created;
 
         public Guid? UserId => Request?.RequestedByUserId ?? Issue?.ReportedByUserId;

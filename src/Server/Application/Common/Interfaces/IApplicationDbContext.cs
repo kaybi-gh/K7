@@ -81,7 +81,6 @@ public interface IApplicationDbContext // How to put this into domain?
     DbSet<RemoteIndexedFile> RemoteIndexedFiles { get; }
     DbSet<MediaReview> MediaReviews { get; }
 
-    DbSet<WatchlistItem> WatchlistItems { get; }
 
     DbSet<MediaRequest> MediaRequests { get; }
     DbSet<MediaIssue> MediaIssues { get; }

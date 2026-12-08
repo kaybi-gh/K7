@@ -5,18 +5,17 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Title" xml:space="preserve"><value>Mes demandes</value></data>
-  <data name="Subtitle" xml:space="preserve"><value>Les titres que vous avez demandés, les problèmes que vous avez signalés et vos envies.</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Les titres que vous avez demandés et les problèmes que vous avez signalés.</value></data>
   <data name="Discover" xml:space="preserve"><value>Découverte</value></data>
   <data name="DisabledTitle" xml:space="preserve"><value>Demandes indisponibles</value></data>
-  <data name="DisabledSubtitle" xml:space="preserve"><value>Les envies, les demandes et le signalement de problèmes sont désactivés sur ce serveur.</value></data>
+  <data name="DisabledSubtitle" xml:space="preserve"><value>Les demandes et le signalement de problèmes sont désactivés sur ce serveur.</value></data>
   <data name="EmptyTitle" xml:space="preserve"><value>Rien pour le moment</value></data>
-  <data name="EmptySubtitle" xml:space="preserve"><value>Vos demandes, vos envies et les problèmes que vous signalez apparaîtront ici.</value></data>
+  <data name="EmptySubtitle" xml:space="preserve"><value>Vos demandes et les problèmes que vous signalez apparaîtront ici.</value></data>
   <data name="SearchPlaceholder" xml:space="preserve"><value>Rechercher un titre</value></data>
   <data name="FilterKind" xml:space="preserve"><value>Type</value></data>
   <data name="AllKinds" xml:space="preserve"><value>Tout</value></data>
   <data name="KindRequest" xml:space="preserve"><value>Demandes</value></data>
   <data name="KindProblem" xml:space="preserve"><value>Problèmes</value></data>
-  <data name="KindWish" xml:space="preserve"><value>Envies</value></data>
   <data name="FilterStatus" xml:space="preserve"><value>État</value></data>
   <data name="AllStatuses" xml:space="preserve"><value>Tous les états</value></data>
   <data name="StatusPending" xml:space="preserve"><value>En attente</value></data>
@@ -26,11 +25,9 @@
   <data name="StatusFailed" xml:space="preserve"><value>En échec</value></data>
   <data name="NoMatch" xml:space="preserve"><value>Aucune ligne ne correspond à la recherche ou aux filtres.</value></data>
   <data name="RequestedOn" xml:space="preserve"><value>Demandé le {0}</value></data>
-  <data name="AddedOn" xml:space="preserve"><value>Ajouté le {0}</value></data>
   <data name="DeclineReason" xml:space="preserve"><value>Motif du refus : {0}</value></data>
   <data name="FieldArtist" xml:space="preserve"><value>Artiste</value></data>
   <data name="FieldRequestedOn" xml:space="preserve"><value>Demandé le</value></data>
-  <data name="FieldAddedOn" xml:space="preserve"><value>Ajouté le</value></data>
   <data name="FieldAlbums" xml:space="preserve"><value>Albums</value></data>
   <data name="FieldFollow" xml:space="preserve"><value>Suivi</value></data>
   <data name="AlbumsProgress" xml:space="preserve"><value>{0} sur {1} albums</value></data>
@@ -40,10 +37,8 @@
   <data name="CancelRequest" xml:space="preserve"><value>Annuler la demande</value></data>
   <data name="Unfollow" xml:space="preserve"><value>Ne plus suivre</value></data>
   <data name="CancelIssue" xml:space="preserve"><value>Annuler le signalement</value></data>
-  <data name="RemoveWish" xml:space="preserve"><value>Retirer de mes envies</value></data>
   <data name="RequestCanceled" xml:space="preserve"><value>Demande annulée</value></data>
   <data name="IssueCanceled" xml:space="preserve"><value>Signalement annulé</value></data>
-  <data name="WishRemoved" xml:space="preserve"><value>Retiré de vos envies</value></data>
   <data name="Unfollowed" xml:space="preserve"><value>Suivi arrêté</value></data>
   <data name="LoadFailed" xml:space="preserve"><value>Le chargement a échoué.</value></data>
   <data name="ActionFailed" xml:space="preserve"><value>L'action n'a pas abouti. Réessayez.</value></data>

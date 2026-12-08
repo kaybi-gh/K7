@@ -91,21 +91,6 @@ public partial class K7ServerService
             $"api/discovery/albums/{Uri.EscapeDataString(externalId)}/previews", _serializerOptions, cancellationToken)
         ?? new ExternalAlbumPreviewsDto();
 
-    public async Task<IReadOnlyList<WatchlistItemDto>> GetMyWatchlistAsync(CancellationToken cancellationToken = default) =>
-        await HttpClient.GetFromJsonAsync<List<WatchlistItemDto>>("api/users/me/watchlist", _serializerOptions, cancellationToken) ?? [];
-
-    public async Task AddToWatchlistAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default)
-    {
-        var response = await HttpClient.PutAsync(TitlePath("api/users/me/watchlist", mediaType, externalId), content: null, cancellationToken);
-        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
-    }
-
-    public async Task RemoveFromWatchlistAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default)
-    {
-        var response = await HttpClient.DeleteAsync(TitlePath("api/users/me/watchlist", mediaType, externalId), cancellationToken);
-        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
-    }
-
     public async Task<IReadOnlyList<MediaRequestDto>> GetMyMediaRequestsAsync(CancellationToken cancellationToken = default) =>
         await HttpClient.GetFromJsonAsync<List<MediaRequestDto>>("api/users/me/media-requests", _serializerOptions, cancellationToken) ?? [];
 
