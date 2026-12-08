@@ -16,6 +16,9 @@ public partial class MediaHeroPoster
 
     [Parameter] public string? Src { get; set; }
 
+    /// <summary>The picture is a portrait or a cover: it is not cut to the shape of a poster.</summary>
+    [Parameter] public bool Square { get; set; }
+
     /// <summary>Forces the poster on or off instead of following the appearance setting (demos, tests).</summary>
     [Parameter] public bool? Show { get; set; }
 

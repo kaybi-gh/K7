@@ -256,7 +256,7 @@ public class MusicDiscoveryPagesTests
 
         var cut = RenderPage(ctx, "artists", ArtistId);
 
-        cut.WaitForAssertion(() => cut.Find(".external-title__name").TextContent.Should().Be("Daft Punk"));
+        cut.WaitForAssertion(() => cut.Find("[data-testid='media-hero-name']").TextContent.Should().Be("Daft Punk"));
         cut.Markup.Should().Contain("KindArtist");
         cut.FindAll(".stub-carousel h2").Select(h => h.TextContent).Should().Equal("ReleasesAlbums", "ReleasesEps", "ReleasesOther");
         cut.Find("[data-testid=artist-releases-album]").QuerySelectorAll("a.stub-card").Select(a => a.TextContent)
@@ -396,7 +396,7 @@ public class MusicDiscoveryPagesTests
 
         var cut = RenderPage(ctx, "albums", AlbumId);
 
-        cut.WaitForAssertion(() => cut.Find(".external-title__artist").GetAttribute("href").Should().Be($"/discover/artists/{ArtistId}"));
+        cut.WaitForAssertion(() => cut.Find("[data-testid=external-album-artist]").GetAttribute("href").Should().Be($"/discover/artists/{ArtistId}"));
         cut.Markup.Should().Contain("KindEp");
         cut.FindAll(".external-title__track-title").Select(t => t.TextContent).Should().Equal("Musique", "Da Funk");
         cut.FindAll(".external-title__track-duration").Select(t => t.TextContent).Should().Equal("6:52");
@@ -405,7 +405,7 @@ public class MusicDiscoveryPagesTests
         cut.FindAll(".media-hero").Should().BeEmpty();
         cut.Find(".album-header .album-detail-title").TextContent.Trim().Should().Be("Musique Vol. 1");
         cut.Find(".album-tracklist table").Should().NotBeNull();
-        cut.FindAll("[data-testid=external-album-meta] span:not([aria-hidden])").Select(fact => fact.TextContent)
+        cut.FindAll("[data-testid=album-meta] span:not([aria-hidden])").Select(fact => fact.TextContent)
             .Should().Equal("TrackCount", "6 min");
 
         cut.Find("[data-testid=external-title-request]").Click();
@@ -427,7 +427,7 @@ public class MusicDiscoveryPagesTests
         cut.Find("[data-tv-scroll-zone=actions] [data-testid=external-title-request]").Should().NotBeNull();
         cut.Find("[data-tv-scroll-zone=below] [data-testid=artist-releases-album]").Should().NotBeNull();
         ctx.JSInterop.Invocations["K7.TvDetailScroll.init"].Should().NotBeEmpty();
-        ctx.Services.GetRequiredService<ISpatialNavService>().Received(1).FocusFirstAsync("[data-tv-scroll-zone='actions'] .focusable");
+        ctx.Services.GetRequiredService<ISpatialNavService>().Received(1).FocusFirstAsync("[data-tv-scroll-zone='actions'] [data-initial-focus], [data-tv-scroll-zone='actions'] .focusable");
     }
 
     [Test]

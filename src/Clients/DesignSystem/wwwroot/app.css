@@ -282,6 +282,17 @@ section[id] {
     height: 160px;
 }
 
+/* A whole page shown inside the catalog: the page fills the frame as it fills the screen. */
+.ds-page-frame {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 32rem;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+}
+
 .ds-hero-poster {
     width: min(100%, 720px);
 }

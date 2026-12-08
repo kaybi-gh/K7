@@ -22,6 +22,8 @@
   <data name="PageTitle" xml:space="preserve"><value>Titre hors catalogue</value></data>
   <data name="NotFoundTitle" xml:space="preserve"><value>Titre introuvable</value></data>
   <data name="NotFoundSubtitle" xml:space="preserve"><value>Ce titre n'existe pas ou n'est pas accessible avec votre compte.</value></data>
+  <data name="LoadFailedTitle" xml:space="preserve"><value>Titre indisponible</value></data>
+  <data name="LoadFailedSubtitle" xml:space="preserve"><value>Le serveur n'a pas pu lire ce titre. Réessayez dans un instant.</value></data>
   <data name="KindMovie" xml:space="preserve"><value>Film</value></data>
   <data name="KindSerie" xml:space="preserve"><value>Série</value></data>
   <data name="NotOnServer" xml:space="preserve"><value>Pas encore sur le serveur</value></data>

@@ -23,9 +23,8 @@ public partial class Person : IAsyncDisposable
     public required string Id { get; set; }
 
     private PersonDto? _person;
-    private const string PersonPlaceholderSrc = "_content/K7.Clients.Shared.UI/images/person-placeholder.png";
     private string? _portraitUrl;
-    private MediaPageBackdrop? _tvBackdrop;
+    private PersonPageView? _view;
     private readonly List<PersonBackdropSlide> _backdrops = [];
     private readonly List<MediaCardViewModel> _medias = [];
     private readonly List<MediaCardViewModel> _discography = [];
@@ -41,9 +40,6 @@ public partial class Person : IAsyncDisposable
     private bool _canSetWatchState;
     private bool _isAdmin;
     private bool _isTv;
-    private ElementReference _tvScrollRoot;
-    private bool _tvScrollInitialized;
-    private bool _initialFocusApplied;
 
     private bool HasBelowContent => _discography.Count > 0 || _medias.Count > 0 || _knownForCards.Count > 0;
 
@@ -155,34 +151,13 @@ public partial class Person : IAsyncDisposable
             {
                 _activeBackdropIndex = (_activeBackdropIndex + 1) % _backdrops.Count;
                 var slide = _backdrops[_activeBackdropIndex];
-                InvokeAsync(() => _tvBackdrop?.ApplyFocusedImage(slide.Url, soft: true)).FireAndForget();
+                InvokeAsync(() => _view?.ApplyBackdrop(slide.Url, soft: true)).FireAndForget();
             }, null, TimeSpan.FromSeconds(6), TimeSpan.FromSeconds(6));
         }
 
         _loading = false;
 
         LoadKnownForAsync().FireAndForget();
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!_loading && _person is not null && HasBelowContent)
-        {
-            if (!_tvScrollInitialized)
-            {
-                _tvScrollInitialized = await TvDetailScrollJs.TryInitAsync(JSRuntime, _tvScrollRoot);
-            }
-        }
-
-        if (!_initialFocusApplied && !_loading && _person is not null)
-        {
-            _initialFocusApplied = true;
-            try
-            {
-                await SpatialNav.FocusFirstAsync("[data-initial-focus]");
-            }
-            catch (InvalidOperationException) { }
-        }
     }
 
     private async Task LoadKnownForAsync()
@@ -238,16 +213,6 @@ public partial class Person : IAsyncDisposable
 
     private static MediaType KnownForMediaType(PersonKnownForItemDto item) =>
         PersonKnownForMediaTypes.IsShow(item.MediaType) ? MediaType.Serie : MediaType.Movie;
-
-    private Task OpenBioDialogAsync()
-    {
-        if (_person is null || string.IsNullOrWhiteSpace(_person.Biography)) return Task.CompletedTask;
-        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Small, FullWidth = true };
-        var parameters = new K7DialogParameters();
-        parameters["ContentText"] = _person.Biography;
-        parameters["ButtonText"] = S["Cancel"].Value;
-        return DialogService.ShowAsync<OverviewDialog>(_person.Name ?? string.Empty, parameters, options);
-    }
 
     private void AddFilmographyRole(PersonRoleDto role, HashSet<Guid> seenSeries)
     {
@@ -362,14 +327,6 @@ public partial class Person : IAsyncDisposable
         _portraitUrl = MediaPictureUrlHelper.WithCacheBuster(portraitUri, cacheVersion);
     }
 
-    private static int Age(DateOnly birthday)
-    {
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        var age = today.Year - birthday.Year;
-        if (birthday.AddYears(age) > today) age--;
-        return age;
-    }
-
     private void OnPersonPicturesUpdated(Guid personId)
     {
         if (_person is null || _person.Id != personId)
@@ -427,13 +384,11 @@ public partial class Person : IAsyncDisposable
         }
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
         K7HubClient.PersonPicturesUpdated -= OnPersonPicturesUpdated;
         _backdropTimer?.Dispose();
-
-        if (_tvScrollInitialized)
-            await TvDetailScrollJs.TryDisposeAsync(JSRuntime, _tvScrollRoot);
+        return ValueTask.CompletedTask;
     }
 
     private readonly record struct PersonBackdropSlide(string Url, string? HighResUrl, string? DominantColor);

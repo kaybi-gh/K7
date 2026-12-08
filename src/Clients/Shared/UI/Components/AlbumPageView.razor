@@ -1,0 +1,108 @@
+@namespace K7.Clients.Shared.UI.Components
+
+@* The frame of the page of an album: the cover and what there is to do about it on top, its
+   tracks under it. The page of an album of the catalog and the page of an album the server
+   does not have both fill it. Its styles are in wwwroot/css/album-detail.css. *@
+@if (Loading)
+{
+    <div class="album-detail-page album-detail-page--skeleton" aria-busy="true">
+        <div class="album-header">
+            <div class="album-header-cover">
+                <K7Skeleton Class="album-skeleton-cover" />
+            </div>
+            <div class="album-header-info">
+                <K7Skeleton Class="album-skeleton-overline" />
+                <K7Skeleton Class="album-skeleton-title" />
+                <K7Skeleton Class="album-skeleton-artist" />
+                <div class="album-actions">
+                    <K7Skeleton Class="album-skeleton-play" />
+                    <K7Skeleton Class="album-skeleton-play album-skeleton-play--outline" />
+                </div>
+            </div>
+        </div>
+        <div class="album-tracklist">
+            @for (var i = 0; i < 8; i++)
+            {
+                <div class="album-skeleton-track">
+                    <K7Skeleton Shape="text" Width="24px" Height="14px" />
+                    <K7Skeleton Shape="text" Width="40%" Height="16px" />
+                    <K7Skeleton Shape="text" Width="48px" Height="14px" />
+                </div>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <MediaPageContent Class="album-detail-wash"
+                      FullWash="true"
+                      DominantColor="@DominantColor"
+                      Tinted="@(DominantColor is not null)">
+        <PlaylistDetailShell CssClass="collapsible-detail-shell">
+            <div class="album-detail-page @Class">
+                <div class="album-chrome">
+                    <K7BackButton />
+
+                    <div class="album-header">
+                        <div class="album-header-cover">
+                            @if (!string.IsNullOrEmpty(CoverUrl))
+                            {
+                                <K7Image @key="CoverUrl"
+                                         Src="@CoverUrl"
+                                         Alt="@Title"
+                                         Class="album-detail-cover"
+                                         ObjectFit="cover"
+                                         Fluid="true" />
+                            }
+                            else
+                            {
+                                <div class="album-detail-cover-placeholder">
+                                    <K7Icon Icon="@Phosphor.VinylRecord" />
+                                </div>
+                            }
+                        </div>
+
+                        <div class="album-header-info">
+                            <p class="text-overline album-type-label">@TypeLabel</p>
+                            <div class="album-header-text">
+                                <div class="album-title-row">
+                                    <h1 class="album-detail-title" data-testid="album-title">
+                                        @Title
+                                        @if (Year is { } year)
+                                        {
+                                            <span class="album-title-year"> (@year)</span>
+                                        }
+                                    </h1>
+                                </div>
+
+                                @if (Artists is not null)
+                                {
+                                    <div class="album-artists">
+                                        @Artists
+                                    </div>
+                                }
+                            </div>
+
+                            @if (Facts is not null)
+                            {
+                                <div class="album-meta" data-testid="album-meta">
+                                    @Facts
+                                </div>
+                            }
+
+                            @Details
+                        </div>
+
+                        <div class="album-actions" data-tv-scroll-zone="actions">
+                            @Actions
+                        </div>
+                    </div>
+                </div>
+
+                <div class="album-tracklist">
+                    @ChildContent
+                </div>
+            </div>
+        </PlaylistDetailShell>
+    </MediaPageContent>
+}

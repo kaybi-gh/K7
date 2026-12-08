@@ -17,6 +17,7 @@ public class MediaPageRoutesTests
     [TestCase("music/artists/42", MediaPageKind.Artist)]
     [TestCase("Music/Artists/42/", MediaPageKind.Artist)]
     [TestCase("discover/artists/056e4f3e", MediaPageKind.Artist)]
+    [TestCase("discover/persons/137427", MediaPageKind.Person)]
     public void KindOf_ShouldTellTheKindOfAMediaPage(string path, MediaPageKind expected)
     {
         MediaPageRoutes.KindOf(path).Should().Be(expected);

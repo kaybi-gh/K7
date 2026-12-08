@@ -22,7 +22,6 @@
   <data name="PageTitle" xml:space="preserve"><value>Personne hors catalogue</value></data>
   <data name="NotFoundTitle" xml:space="preserve"><value>Personne introuvable</value></data>
   <data name="NotFoundSubtitle" xml:space="preserve"><value>Cette personne n'existe pas ou n'est pas accessible avec votre compte.</value></data>
-  <data name="YearsOld" xml:space="preserve"><value>ans</value></data>
   <data name="NotOnServer" xml:space="preserve"><value>Pas sur le serveur</value></data>
   <data name="OpenInCatalog" xml:space="preserve"><value>Voir sa fiche sur le serveur</value></data>
   <data name="Titles" xml:space="preserve"><value>Films et séries</value></data>

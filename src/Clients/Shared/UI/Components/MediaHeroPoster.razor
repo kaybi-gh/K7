@@ -3,7 +3,7 @@
 
 @if (Shown)
 {
-    <div class="media-hero-poster">
+    <div class="media-hero-poster @(Square ? "media-hero-poster--square" : null)">
         <K7Image Src="@Src" Alt="" ObjectFit="cover" Fluid="true" ShowLoadingState="false" />
     </div>
 }

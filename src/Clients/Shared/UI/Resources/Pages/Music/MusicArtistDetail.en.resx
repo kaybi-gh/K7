@@ -19,15 +19,8 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="ShowLess" xml:space="preserve"><value>Less</value></data>
-  <data name="ShowMore" xml:space="preserve"><value>More</value></data>
   <data name="AlbumsSection" xml:space="preserve"><value>Albums</value></data>
   <data name="SimilarArtists" xml:space="preserve"><value>Similar artists</value></data>
-  <data name="TracksSection" xml:space="preserve"><value>Tracks</value></data>
-  <data name="ViewPerson" xml:space="preserve"><value>View person</value></data>
-  <data name="ArtistType" xml:space="preserve"><value>Artist</value></data>
-  <data name="AlbumColumn" xml:space="preserve"><value>Album</value></data>
-  <data name="Biography" xml:space="preserve"><value>Biography</value></data>
   <data name="MembersSection" xml:space="preserve"><value>Members</value></data>
   <data name="RefreshMetadata" xml:space="preserve"><value>Refresh metadata</value></data>
   <data name="RefreshMetadataSent" xml:space="preserve"><value>Metadata refresh started in background.</value></data>

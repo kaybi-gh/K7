@@ -1,151 +1,9 @@
-/* Same frame as the page of a movie (see Movie.razor.css): the shared rules of
-   media-hero.css apply through the movie-page and media-hero classes, the rules below are
-   the ones a scoped stylesheet has to repeat. */
-.movie-page {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-    height: 100%;
-    overflow: hidden;
-}
-
-.movie-main {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-height: 100%;
-    flex-shrink: 0;
-    z-index: 2;
-    overflow: hidden;
-}
-
-.media-hero.movie-hero {
-    width: fit-content;
-    max-width: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    position: relative;
-    flex: 1;
-    min-height: 0;
-    overflow: visible;
-}
-
-.movie-hero-copy {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-}
-
-.artist-name {
-    font-size: var(--text-5xl);
-    line-height: var(--leading-tight);
-    text-transform: uppercase;
-    max-width: 800px;
-}
-
-.movie-meta {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-3);
-}
-
-.movie-meta-chips {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    flex: 0 0 auto;
-}
-
-.movie-meta-chips ::deep .k7-chip {
-    flex-shrink: 0;
-}
-
+/* The frame of the page is MediaHeroPageView and its stylesheet: here is only what the page
+   of an artist puts in it. */
 .artist-user-rating {
     display: flex;
     align-items: center;
     flex-shrink: 0;
-}
-
-.overview-clickable {
-    cursor: pointer;
-    border-radius: var(--radius-md);
-    padding: var(--space-2);
-    margin-inline: calc(-1 * var(--space-2));
-    transition: background-color var(--duration-normal) var(--ease-out);
-}
-
-.overview-clickable:hover,
-.overview-clickable:focus-visible {
-    background-color: color-mix(in srgb, var(--color-on-bg) 15%, transparent);
-}
-
-.movie-overview {
-    opacity: 0.85;
-    line-height: 1.6;
-    display: -webkit-box;
-    -webkit-line-clamp: 4;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    font-size: var(--text-base);
-}
-
-.movie-actions {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-start;
-    gap: var(--space-3);
-    margin-top: var(--space-2);
-    max-width: 100%;
-}
-
-.movie-actions ::deep .movie-actions-play {
-    flex: 0 0 auto;
-    border-radius: var(--radius-md);
-    padding: 10px 32px;
-    letter-spacing: 0.5px;
-    min-height: 48px;
-    white-space: nowrap;
-}
-
-.movie-actions ::deep .artist-action {
-    flex: 0 0 auto;
-    border-radius: var(--radius-md);
-    min-height: 48px;
-    white-space: nowrap;
-}
-
-.artist-actions-secondary {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-::deep .movie-page-content {
-    z-index: 1;
-}
-
-.movie-page-sections {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-6);
-}
-
-.movie-page-sections ::deep .carousel-wrapper {
-    position: relative;
-    flex-shrink: 0;
-}
-
-::deep .carousel-wrapper {
-    --carousel-margin-start: 40px;
 }
 
 .artist-albums-section,
@@ -182,7 +40,7 @@
     width: 50px;
 }
 
-::deep .cursor-pointer {
+.artist-top-tracks-section ::deep .cursor-pointer {
     cursor: pointer;
 }
 
@@ -204,92 +62,15 @@
     .artist-top-tracks-section {
         padding-inline: var(--space-10);
     }
-
-    .media-hero.movie-hero {
-        padding: var(--space-10);
-        gap: var(--space-6);
-    }
-
-    .movie-hero .overview-clickable {
-        max-width: min(50vw, 800px);
-    }
 }
 
 @media (max-width: 599.98px) {
-    .movie-main.media-hero-main {
-        height: var(--media-hero-available-height);
-        min-height: var(--media-hero-available-height);
-        max-height: var(--media-hero-available-height);
-        overflow: hidden;
-    }
-
-    .media-hero.movie-hero {
-        width: 100%;
-        max-width: 100%;
-        flex: 1 1 auto;
-        min-height: 0;
-        height: auto;
-    }
-
-    .artist-name {
-        font-size: var(--text-3xl);
-        max-width: none;
-    }
-
-    .movie-hero-copy {
-        gap: var(--space-3);
-    }
-
-    .movie-meta {
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        width: 100%;
-    }
-
-    .movie-meta-chips {
-        width: 100%;
-        max-width: 100%;
-        justify-content: center;
-        gap: 6px;
-    }
-
     .artist-user-rating {
         flex: 0 0 100%;
         justify-content: center;
     }
 
-    .movie-meta-chips ::deep .k7-chip {
-        padding: var(--space-1) var(--space-2);
-    }
-
-    .movie-overview {
-        -webkit-line-clamp: 3;
-    }
-
-    .movie-actions {
-        justify-content: center;
-        margin-top: 0;
-    }
-
-    .movie-actions ::deep .movie-actions-play,
-    .movie-actions ::deep .artist-action {
-        flex: 1 1 0;
-        justify-content: center;
-        padding: 12px 16px;
-    }
-
-    .artist-actions-secondary {
-        flex: 0 0 100%;
-        justify-content: center;
-    }
-
-    ::deep .carousel-wrapper {
-        --carousel-margin-start: var(--space-3);
-    }
-
-    ::deep thead {
+    .artist-top-tracks-section ::deep thead {
         display: none;
     }
 }

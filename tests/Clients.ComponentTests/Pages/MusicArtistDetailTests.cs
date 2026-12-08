@@ -42,8 +42,8 @@ public class MusicArtistDetailTests
         ctx.Services.AddSingleton(preferences);
         ctx.Services.AddSingleton(Substitute.For<IFeatureAccessService>());
         ctx.Services.AddSingleton(Substitute.For<ILibraryService>());
-        ctx.Services.AddSingleton(new ThemeService());
 
+        ctx.ComponentFactories.AddStub<MediaPageBackdrop>();
         ctx.ComponentFactories.AddStub<PersonRole>();
         ctx.ComponentFactories.AddStub<TrackContextMenu>();
         ctx.ComponentFactories.AddStub<DownloadAllButton>();
@@ -90,7 +90,7 @@ public class MusicArtistDetailTests
 
         cut.WaitForAssertion(() => cut.Find(".media-hero-title").TextContent.Should().Be("Daft Punk"));
         cut.Find(".media-page-scroll [data-tv-scroll-zone='main'] .media-hero").Should().NotBeNull();
-        cut.Find(".artist-bio-text").TextContent.Should().Be("Two robots from Paris.");
+        cut.Find("[data-testid='media-hero-overview'] .movie-overview").TextContent.Should().Be("Two robots from Paris.");
         cut.Markup.Should().Contain("France");
         cut.Find("[data-tv-scroll-zone='actions'] [data-initial-focus]").TextContent.Should().Contain("PlayAll");
         cut.Find("[data-tv-scroll-zone='actions']").TextContent.Should().Contain("Shuffle");

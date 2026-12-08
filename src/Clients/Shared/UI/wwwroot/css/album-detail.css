@@ -1,3 +1,8 @@
+/* The page of an album: the header with the cover and what there is to do, then the tracks.
+   One stylesheet for the page of an album of the catalog and the page of an album the server
+   does not have, both drawn with AlbumPageView. What a page puts in the frame carries the
+   scope of that page, so these rules are not scoped: each one starts under
+   .album-detail-page instead. */
 .album-detail-page {
     position: relative;
     display: flex;
@@ -10,13 +15,13 @@
     height: 100%;
 }
 
-.album-chrome {
+.album-detail-page .album-chrome {
     position: relative;
     z-index: 20;
     flex-shrink: 0;
 }
 
-.album-header {
+.album-detail-page .album-header {
     position: relative;
     z-index: 2;
     display: grid;
@@ -28,7 +33,7 @@
     flex-shrink: 0;
 }
 
-.album-header-cover {
+.album-detail-page .album-header-cover {
     grid-column: 1;
     grid-row: 1;
     width: 220px;
@@ -37,45 +42,60 @@
     border-radius: 8px;
 }
 
-.album-header-cover ::deep .album-detail-cover,
-.album-header-cover ::deep .k7-img-wrap,
-.album-header-cover .album-detail-cover-placeholder {
+.album-detail-page .album-header-cover .album-detail-cover,
+.album-detail-page .album-header-cover .k7-img-wrap,
+.album-detail-page .album-header-cover .album-detail-cover-placeholder {
     display: block;
     width: 220px;
     height: 220px;
     border-radius: 8px;
 }
 
-.album-header-cover ::deep img {
+.album-detail-page .album-header-cover img {
     width: 220px;
     height: 220px;
     object-fit: cover;
 }
 
-::deep .album-detail-cover {
+.album-detail-page .album-detail-cover {
     box-shadow: var(--media-artwork-shadow, 0 8px 24px rgba(0, 0, 0, 0.5));
 }
 
-.album-detail-cover-placeholder {
+.album-detail-page .album-detail-cover-placeholder {
     background: var(--color-surface);
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
-.album-header-info {
+/* The cover is a block; the picture that stands for a missing one sits in its middle. */
+.album-detail-page .album-header-cover .album-detail-cover-placeholder {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+}
+
+.album-detail-page .album-detail-cover-placeholder .k7-icon {
+    font-size: 64px;
+    opacity: 0.3;
+}
+
+.album-detail-page .album-header-info {
     grid-column: 2;
     grid-row: 1;
     min-width: 0;
 }
 
-.album-type-label {
+.album-detail-page .album-type-label {
     opacity: 0.7;
     letter-spacing: 2px;
     white-space: nowrap;
 }
 
-.album-detail-title {
+.album-detail-page .album-detail-title {
+    font-size: var(--text-3xl);
     font-weight: 800;
     letter-spacing: -0.5px;
     min-width: 0;
@@ -83,25 +103,25 @@
     word-break: normal;
 }
 
-.album-title-row {
+.album-detail-page .album-title-row {
     display: flex;
     align-items: flex-start;
     width: 100%;
 }
 
-.album-title-year {
+.album-detail-page .album-title-year {
     font-weight: 600;
     opacity: 0.7;
 }
 
-.album-artists {
+.album-detail-page .album-artists {
     display: flex;
     align-items: center;
     gap: 8px;
     margin-top: 4px;
 }
 
-.album-artist-link {
+.album-detail-page .album-artist-link {
     text-decoration: none;
     font-size: var(--text-base);
     font-weight: 600;
@@ -113,12 +133,12 @@
     align-items: center;
 }
 
-.album-artist-link:hover,
-.album-artist-link:focus-visible {
+.album-detail-page .album-artist-link:hover,
+.album-detail-page .album-artist-link:focus-visible {
     text-decoration: underline;
 }
 
-.album-meta {
+.album-detail-page .album-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -128,7 +148,7 @@
     opacity: 0.7;
 }
 
-.album-tracklist-meta {
+.album-detail-page .album-tracklist-meta {
     display: none;
     align-items: center;
     gap: 6px;
@@ -137,7 +157,7 @@
     opacity: 0.7;
 }
 
-.album-genres {
+.album-detail-page .album-genres {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
@@ -146,11 +166,11 @@
     overflow: hidden;
 }
 
-.album-header-text {
+.album-detail-page .album-header-text {
     display: contents;
 }
 
-.album-actions {
+.album-detail-page .album-actions {
     grid-column: 3;
     grid-row: 1;
     display: flex;
@@ -161,23 +181,23 @@
 }
 
 @media (min-width: 768px) {
-    .album-artist-link {
+    .album-detail-page .album-artist-link {
         min-height: 0;
         padding: 0;
     }
 }
 
 @media (min-width: 768px) and (max-width: 1099.98px) {
-    .album-actions-primary {
+    .album-detail-page .album-actions-primary {
         flex-wrap: nowrap;
     }
 
-    .album-actions-primary ::deep .playlist-action-label {
+    .album-detail-page .album-actions-primary .playlist-action-label {
         display: none;
     }
 
-    .album-actions-primary ::deep .k7-btn,
-    .album-actions-primary ::deep .k7-icon-btn {
+    .album-detail-page .album-actions-primary .k7-btn,
+    .album-detail-page .album-actions-primary .k7-icon-btn {
         box-sizing: border-box;
         min-width: 40px;
         width: 40px;
@@ -190,7 +210,7 @@
     }
 }
 
-.album-actions-primary {
+.album-detail-page .album-actions-primary {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -199,11 +219,11 @@
     max-width: 100%;
 }
 
-.album-actions-secondary {
+.album-detail-page .album-actions-secondary {
     display: contents;
 }
 
-.album-tracklist {
+.album-detail-page .album-tracklist {
     position: relative;
     z-index: 1;
     flex: 0 0 auto;
@@ -212,7 +232,7 @@
     padding: 0 40px var(--space-4);
 }
 
-.disc-header {
+.album-detail-page .disc-header {
     position: sticky;
     top: 0;
     z-index: 2;
@@ -223,88 +243,88 @@
     background: color-mix(in srgb, var(--media-dominant-color, transparent) 24%, var(--color-bg));
 }
 
-::deep .k7-table-wrap {
+.album-detail-page .k7-table-wrap {
     overflow-x: visible;
 }
 
-::deep .cursor-pointer {
+.album-detail-page .cursor-pointer {
     cursor: pointer;
 }
 
-.col-track-number {
+.album-detail-page .col-track-number {
     width: 50px;
 }
 
-.col-duration {
+.album-detail-page .col-duration {
     width: 100px;
     text-align: right;
 }
 
-.col-rating {
+.album-detail-page .col-rating {
     width: 130px;
 }
 
-.col-actions {
+.album-detail-page .col-actions {
     width: 50px;
 }
 
-.track-number {
+.album-detail-page .track-number {
     font-size: var(--text-sm);
     opacity: 0.5;
 }
 
-.track-title-cell {
+.album-detail-page .track-title-cell {
     display: flex;
     flex-direction: column;
 }
 
-.track-playing {
+.album-detail-page .track-playing {
     color: var(--color-accent-text);
 }
 
-.track-artist {
+.album-detail-page .track-artist {
     opacity: 0.5;
 }
 
-.track-duration {
+.album-detail-page .track-duration {
     font-size: var(--text-sm);
     opacity: 0.5;
     text-align: right;
 }
 
-.album-user-rating {
+.album-detail-page .album-user-rating {
     display: flex;
     align-items: center;
     margin-top: 8px;
 }
 
-.album-reviews:has(.media-reviews-section) {
+.album-detail-page .album-reviews:has(.media-reviews-section) {
     margin-top: var(--space-12);
     padding-top: var(--space-8);
 }
 
-.album-reviews ::deep .carousel-viewport:has(.media-review-card) {
+.album-detail-page .album-reviews .carousel-viewport:has(.media-review-card) {
     margin-block-start: 0;
 }
 
-.album-overview {
+.album-detail-page .album-overview {
     padding: 16px 0 32px;
     max-width: 800px;
 }
 
-.album-overview-text {
+.album-detail-page .album-overview-text {
     opacity: 0.7;
     line-height: 1.6;
 }
 
 @container (max-width: 480px) {
-    .col-rating {
+    .album-detail-page .col-rating {
         display: none;
     }
 }
 
 @media (max-width: 767.98px) {
-    .album-header {
+    .album-detail-page .album-header {
         display: flex;
         flex-direction: column;
         align-items: stretch;
@@ -313,7 +333,7 @@
         gap: 12px;
     }
 
-    .album-header-cover {
+    .album-detail-page .album-header-cover {
         align-self: center;
         grid-column: auto;
         grid-row: auto;
@@ -321,54 +341,54 @@
         height: 120px;
     }
 
-    .album-header-info,
-    .album-actions {
+    .album-detail-page .album-header-info,
+    .album-detail-page .album-actions {
         grid-column: auto;
         grid-row: auto;
     }
 
-    .album-title-row {
+    .album-detail-page .album-title-row {
         justify-content: center;
     }
 
-    .album-detail-title {
+    .album-detail-page .album-detail-title {
         width: 100%;
         font-size: var(--text-2xl);
         text-align: center;
         line-height: 1.25;
     }
 
-    .album-type-label {
+    .album-detail-page .album-type-label {
         display: none;
     }
 
-    .album-title-year {
+    .album-detail-page .album-title-year {
         display: inline;
     }
 
-    .album-meta {
+    .album-detail-page .album-meta {
         display: none;
     }
 
-    .album-tracklist-meta {
+    .album-detail-page .album-tracklist-meta {
         display: flex;
     }
 
-    .album-artists {
+    .album-detail-page .album-artists {
         justify-content: center;
     }
 
-    .album-genres {
-        justify-content: center;
-        margin-top: 4px;
-    }
-
-    .album-user-rating {
+    .album-detail-page .album-genres {
         justify-content: center;
         margin-top: 4px;
     }
 
-    .album-actions {
+    .album-detail-page .album-user-rating {
+        justify-content: center;
+        margin-top: 4px;
+    }
+
+    .album-detail-page .album-actions {
         flex-direction: row;
         align-items: center;
         justify-content: center;
@@ -377,8 +397,8 @@
         margin-top: 12px;
     }
 
-    .album-actions-primary,
-    .album-actions-secondary {
+    .album-detail-page .album-actions-primary,
+    .album-detail-page .album-actions-secondary {
         display: flex;
         flex-wrap: nowrap;
         justify-content: center;
@@ -388,85 +408,85 @@
         min-width: 0;
     }
 
-    .album-actions-primary ::deep .k7-btn--lg {
+    .album-detail-page .album-actions-primary .k7-btn--lg {
         font-size: var(--text-sm);
         padding: 8px 12px;
         min-width: 0;
     }
 
-    .album-actions-primary ::deep .k7-btn {
+    .album-detail-page .album-actions-primary .k7-btn {
         flex: 0 1 auto;
         white-space: nowrap;
     }
 
-    .album-header-cover ::deep .album-detail-cover,
-    .album-header-cover ::deep .k7-img-wrap,
-    .album-detail-cover-placeholder {
+    .album-detail-page .album-header-cover .album-detail-cover,
+    .album-detail-page .album-header-cover .k7-img-wrap,
+    .album-detail-page .album-detail-cover-placeholder {
         width: 120px;
         height: 120px;
         min-width: 120px;
         min-height: 120px;
     }
 
-    .album-tracklist {
+    .album-detail-page .album-tracklist {
         padding: 0 16px var(--space-4);
     }
 
-    .app-main:has(.music-mini-player) .album-tracklist {
+    .app-main:has(.music-mini-player) .album-detail-page .album-tracklist {
         padding-bottom: 0;
     }
 
-    ::deep thead {
+    .album-detail-page thead {
         display: none;
     }
 }
 
 @media (min-width: 768px) {
-    .album-title-year {
+    .album-detail-page .album-title-year {
         display: none;
     }
 }
 
-::deep .album-skeleton-cover {
+.album-detail-page .album-skeleton-cover {
     display: block;
     width: 220px;
     height: 220px;
     border-radius: 8px;
 }
 
-::deep .album-skeleton-overline {
+.album-detail-page .album-skeleton-overline {
     display: block;
     width: 72px;
     height: 12px;
     margin-bottom: var(--space-2);
 }
 
-::deep .album-skeleton-title {
+.album-detail-page .album-skeleton-title {
     display: block;
     width: min(40vw, 320px);
     height: 32px;
     border-radius: var(--radius-md);
 }
 
-::deep .album-skeleton-artist {
+.album-detail-page .album-skeleton-artist {
     display: block;
     width: 160px;
     height: 18px;
     margin-top: var(--space-2);
 }
 
-::deep .album-skeleton-play {
+.album-detail-page .album-skeleton-play {
     display: block;
     width: 140px;
     height: 48px;
     border-radius: var(--radius-md);
 }
 
-::deep .album-skeleton-play--outline {
+.album-detail-page .album-skeleton-play--outline {
     width: 120px;
 }
 
-.album-skeleton-track {
+.album-detail-page .album-skeleton-track {
     display: flex;
     align-items: center;
     gap: var(--space-4);
@@ -474,24 +494,24 @@
 }
 
 @media (max-width: 767.98px) {
-    ::deep .album-skeleton-cover {
+    .album-detail-page .album-skeleton-cover {
         width: 120px;
         height: 120px;
     }
 
-    .album-skeleton-track {
+    .album-detail-page .album-skeleton-track {
         padding: 10px 16px;
     }
 }
 
-.detail-header-host.is-header-compact .album-chrome {
+.detail-header-host.is-header-compact .album-detail-page .album-chrome {
     position: sticky;
     top: 0;
     z-index: 20;
     background: var(--media-content-bottom-color, var(--color-bg));
 }
 
-.detail-header-host.is-header-compact .album-header {
+.detail-header-host.is-header-compact .album-detail-page .album-header {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
@@ -504,11 +524,11 @@
     border-bottom: 1px solid var(--color-border-subtle);
 }
 
-.detail-header-host.is-header-compact .disc-header {
+.detail-header-host.is-header-compact .album-detail-page .disc-header {
     top: 48px;
 }
 
-.detail-header-host.is-header-compact .album-header-cover {
+.detail-header-host.is-header-compact .album-detail-page .album-header-cover {
     grid-column: 1;
     grid-row: 1;
     width: 40px;
@@ -519,9 +539,9 @@
     flex-shrink: 0;
 }
 
-.detail-header-host.is-header-compact .album-header-cover ::deep .album-detail-cover,
-.detail-header-host.is-header-compact .album-header-cover ::deep img,
-.detail-header-host.is-header-compact .album-detail-cover-placeholder {
+.detail-header-host.is-header-compact .album-detail-page .album-header-cover .album-detail-cover,
+.detail-header-host.is-header-compact .album-detail-page .album-header-cover img,
+.detail-header-host.is-header-compact .album-detail-page .album-detail-cover-placeholder {
     width: 40px;
     height: 40px;
     min-width: 40px;
@@ -532,7 +552,7 @@
     border-radius: var(--radius-sm);
 }
 
-.detail-header-host.is-header-compact .album-header-info {
+.detail-header-host.is-header-compact .album-detail-page .album-header-info {
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -542,7 +562,7 @@
     grid-row: 1;
 }
 
-.detail-header-host.is-header-compact .album-header-text {
+.detail-header-host.is-header-compact .album-detail-page .album-header-text {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -551,15 +571,15 @@
     min-width: 0;
 }
 
-.detail-header-host.is-header-compact .album-type-label,
-.detail-header-host.is-header-compact .album-title-year,
-.detail-header-host.is-header-compact .album-meta,
-.detail-header-host.is-header-compact .album-user-rating,
-.detail-header-host.is-header-compact .album-genres {
+.detail-header-host.is-header-compact .album-detail-page .album-type-label,
+.detail-header-host.is-header-compact .album-detail-page .album-title-year,
+.detail-header-host.is-header-compact .album-detail-page .album-meta,
+.detail-header-host.is-header-compact .album-detail-page .album-user-rating,
+.detail-header-host.is-header-compact .album-detail-page .album-genres {
     display: none;
 }
 
-.detail-header-host.is-header-compact .album-title-row {
+.detail-header-host.is-header-compact .album-detail-page .album-title-row {
     grid-column: auto;
     grid-row: auto;
     min-width: 0;
@@ -568,7 +588,7 @@
     justify-content: flex-start;
 }
 
-.detail-header-host.is-header-compact .album-detail-title {
+.detail-header-host.is-header-compact .album-detail-page .album-detail-title {
     width: auto;
     max-width: 100%;
     font-size: var(--text-base);
@@ -580,7 +600,7 @@
     text-overflow: ellipsis;
 }
 
-.detail-header-host.is-header-compact .album-artists {
+.detail-header-host.is-header-compact .album-detail-page .album-artists {
     grid-column: auto;
     grid-row: auto;
     display: flex;
@@ -591,7 +611,7 @@
     overflow: hidden;
 }
 
-.detail-header-host.is-header-compact .album-artist-link {
+.detail-header-host.is-header-compact .album-detail-page .album-artist-link {
     min-height: 0;
     padding: 0;
     font-size: var(--text-sm);
@@ -602,7 +622,7 @@
     text-overflow: ellipsis;
 }
 
-.detail-header-host.is-header-compact .album-actions {
+.detail-header-host.is-header-compact .album-detail-page .album-actions {
     grid-column: 3;
     grid-row: 1;
     margin: 0;
@@ -612,7 +632,7 @@
     flex-shrink: 0;
 }
 
-.detail-header-host.is-header-compact .album-actions-primary {
+.detail-header-host.is-header-compact .album-detail-page .album-actions-primary {
     margin: 0;
     width: auto;
     max-width: none;
@@ -621,11 +641,11 @@
     gap: var(--space-1);
 }
 
-.detail-header-host.is-header-compact .album-actions-primary ::deep .k7-btn,
-.detail-header-host.is-header-compact .album-actions-primary ::deep .k7-btn--filled,
-.detail-header-host.is-header-compact .album-actions-primary ::deep .k7-btn--filled.k7-btn--lg,
-.detail-header-host.is-header-compact .album-actions-primary ::deep .k7-icon-btn,
-.detail-header-host.is-header-compact .album-actions-primary ::deep .album-mini-shuffle {
+.detail-header-host.is-header-compact .album-detail-page .album-actions-primary .k7-btn,
+.detail-header-host.is-header-compact .album-detail-page .album-actions-primary .k7-btn--filled,
+.detail-header-host.is-header-compact .album-detail-page .album-actions-primary .k7-btn--filled.k7-btn--lg,
+.detail-header-host.is-header-compact .album-detail-page .album-actions-primary .k7-icon-btn,
+.detail-header-host.is-header-compact .album-detail-page .album-actions-primary .album-mini-shuffle {
     box-sizing: border-box;
     min-width: 36px;
     width: 36px;
@@ -635,63 +655,63 @@
     justify-content: center;
 }
 
-.detail-header-host.is-header-compact .album-actions-primary ::deep .playlist-action-label {
+.detail-header-host.is-header-compact .album-detail-page .album-actions-primary .playlist-action-label {
     display: none;
 }
 
-.detail-header-host.is-header-compact ::deep .k7-download-btn {
+.detail-header-host.is-header-compact .album-detail-page .k7-download-btn {
     display: none;
 }
 
 @media (min-width: 600px) and (min-height: 601px) {
-    .detail-header-host.is-header-compact .playlist-header-manage {
+    .detail-header-host.is-header-compact .album-detail-page .playlist-header-manage {
         display: contents;
     }
 
-    .detail-header-host.is-header-compact .album-user-rating {
+    .detail-header-host.is-header-compact .album-detail-page .album-user-rating {
         display: flex;
         margin: 0;
         align-items: center;
         flex-shrink: 0;
     }
 
-    .detail-header-host.is-header-compact .album-user-rating ::deep .rating-stars--md .rating-star {
+    .detail-header-host.is-header-compact .album-detail-page .album-user-rating .rating-stars--md .rating-star {
         font-size: var(--text-base);
     }
 }
 
 @media (min-width: 600px) and (min-height: 601px) and (max-width: 719.98px) {
-    .detail-header-host.is-header-compact .album-user-rating {
+    .detail-header-host.is-header-compact .album-detail-page .album-user-rating {
         display: none;
     }
 }
 
 @media (min-width: 600px) and (min-height: 601px) and (max-width: 639.98px) {
-    .detail-header-host.is-header-compact .album-mini-shuffle {
+    .detail-header-host.is-header-compact .album-detail-page .album-mini-shuffle {
         display: none;
     }
 }
 
 @container album-mini (max-width: 640px) {
-    .album-user-rating {
+    .album-detail-page .album-user-rating {
         display: none;
     }
 }
 
 @container album-mini (max-width: 520px) {
-    .album-mini-shuffle {
+    .album-detail-page .album-mini-shuffle {
         display: none;
     }
 }
 
 @container album-mini (max-width: 420px) {
-    .album-mini-review {
+    .album-detail-page .album-mini-review {
         display: none;
     }
 }
 
 @media (orientation: landscape) and (max-height: 600px) {
-    .detail-header-host .album-header {
+    .detail-header-host .album-detail-page .album-header {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr) auto;
         align-items: center;
@@ -704,7 +724,7 @@
         border-bottom: 1px solid var(--color-border-subtle);
     }
 
-    .detail-header-host .album-header-info {
+    .detail-header-host .album-detail-page .album-header-info {
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -712,7 +732,7 @@
         padding-top: 0;
     }
 
-    .detail-header-host .album-header-text {
+    .detail-header-host .album-detail-page .album-header-text {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
@@ -722,15 +742,15 @@
         grid-row: 1 / span 2;
     }
 
-    .detail-header-host .album-type-label,
-    .detail-header-host .album-title-year,
-    .detail-header-host .album-meta,
-    .detail-header-host .album-user-rating,
-    .detail-header-host .album-genres {
+    .detail-header-host .album-detail-page .album-type-label,
+    .detail-header-host .album-detail-page .album-title-year,
+    .detail-header-host .album-detail-page .album-meta,
+    .detail-header-host .album-detail-page .album-user-rating,
+    .detail-header-host .album-detail-page .album-genres {
         display: none;
     }
 
-    .detail-header-host .album-title-row {
+    .detail-header-host .album-detail-page .album-title-row {
         grid-column: auto;
         grid-row: auto;
         min-width: 0;
@@ -739,7 +759,7 @@
         justify-content: flex-start;
     }
 
-    .detail-header-host .album-detail-title {
+    .detail-header-host .album-detail-page .album-detail-title {
         font-size: var(--text-base);
         font-weight: 700;
         letter-spacing: 0;
@@ -751,7 +771,7 @@
         max-width: 100%;
     }
 
-    .detail-header-host .album-artists {
+    .detail-header-host .album-detail-page .album-artists {
         grid-column: auto;
         grid-row: auto;
         display: flex;
@@ -762,7 +782,7 @@
         justify-content: flex-start;
     }
 
-    .detail-header-host .album-artist-link {
+    .detail-header-host .album-detail-page .album-artist-link {
         min-height: 0;
         padding: 0;
         font-size: var(--text-sm);
@@ -773,7 +793,7 @@
         text-overflow: ellipsis;
     }
 
-    .detail-header-host .album-actions {
+    .detail-header-host .album-detail-page .album-actions {
         grid-column: 3;
         grid-row: 1;
         margin: 0;
@@ -784,7 +804,7 @@
         flex-shrink: 0;
     }
 
-    .detail-header-host .album-actions-primary {
+    .detail-header-host .album-detail-page .album-actions-primary {
         margin: 0;
         width: auto;
         max-width: none;
@@ -792,7 +812,7 @@
         justify-content: flex-end;
     }
 
-    .detail-header-host .album-header-cover {
+    .detail-header-host .album-detail-page .album-header-cover {
         width: 40px;
         height: 40px;
         min-width: 40px;
@@ -801,9 +821,9 @@
         flex-shrink: 0;
     }
 
-    .detail-header-host .album-header-cover ::deep .album-detail-cover,
-    .detail-header-host .album-header-cover ::deep img,
-    .detail-header-host .album-detail-cover-placeholder {
+    .detail-header-host .album-detail-page .album-header-cover .album-detail-cover,
+    .detail-header-host .album-detail-page .album-header-cover img,
+    .detail-header-host .album-detail-page .album-detail-cover-placeholder {
         width: 40px;
         height: 40px;
         min-width: 40px;
@@ -814,10 +834,10 @@
         border-radius: var(--radius-sm);
     }
 
-    .detail-header-host .album-actions-primary ::deep .k7-btn,
-    .detail-header-host .album-actions-primary ::deep .k7-btn--filled,
-    .detail-header-host .album-actions-primary ::deep .k7-btn--filled.k7-btn--lg,
-    .detail-header-host .album-actions-primary ::deep .k7-icon-btn {
+    .detail-header-host .album-detail-page .album-actions-primary .k7-btn,
+    .detail-header-host .album-detail-page .album-actions-primary .k7-btn--filled,
+    .detail-header-host .album-detail-page .album-actions-primary .k7-btn--filled.k7-btn--lg,
+    .detail-header-host .album-detail-page .album-actions-primary .k7-icon-btn {
         box-sizing: border-box;
         min-width: 36px;
         width: 36px;
@@ -827,7 +847,7 @@
         justify-content: center;
     }
 
-    .detail-header-host .album-actions-primary ::deep .playlist-action-label {
+    .detail-header-host .album-detail-page .album-actions-primary .playlist-action-label {
         display: none;
     }
 }

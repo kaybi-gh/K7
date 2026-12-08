@@ -12,182 +12,115 @@
 
 @if (_loading)
 {
-    <div class="album-detail-page album-detail-page--skeleton" aria-busy="true">
-        <div class="album-header">
-            <div class="album-header-cover">
-                <K7Skeleton Class="album-skeleton-cover" />
-            </div>
-            <div class="album-header-info">
-                <K7Skeleton Class="album-skeleton-overline" />
-                <K7Skeleton Class="album-skeleton-title" />
-                <K7Skeleton Class="album-skeleton-artist" />
-                <div class="album-actions">
-                    <K7Skeleton Class="album-skeleton-play" />
-                    <K7Skeleton Class="album-skeleton-play album-skeleton-play--outline" />
-                </div>
-            </div>
-        </div>
-        <div class="album-tracklist">
-            @for (var i = 0; i < 8; i++)
-            {
-                <div class="album-skeleton-track">
-                    <K7Skeleton Shape="text" Width="24px" Height="14px" />
-                    <K7Skeleton Shape="text" Width="40%" Height="16px" />
-                    <K7Skeleton Shape="text" Width="48px" Height="14px" />
-                </div>
-            }
-        </div>
-    </div>
+    <AlbumPageView Loading="true" />
 }
 else if (_album is not null)
 {
-    <MediaPageContent Class="album-detail-wash"
-                      FullWash="true"
-                      DominantColor="@_coverDominantColor"
-                      Tinted="@(_coverDominantColor is not null)">
-        <PlaylistDetailShell CssClass="collapsible-detail-shell">
-        <div class="album-detail-page">
-        <div class="album-chrome">
-        <K7BackButton />
+    <AlbumPageView CoverUrl="@_coverUrl"
+                   DominantColor="@_coverDominantColor"
+                   TypeLabel="@L["AlbumType"]"
+                   Title="@_album.Title"
+                   Year="_album.ReleaseDate?.Year">
+        <Artists>
+            @foreach (var artist in _artists)
+            {
+                <a href="@($"/music/artists/{artist.Id}")" class="album-artist-link focusable">
+                    @artist.Name
+                </a>
+            }
+        </Artists>
+        <Facts>
+            @if (_album.ReleaseDate.HasValue)
+            {
+                <span>@_album.ReleaseDate.Value.Year</span>
+            }
+            @if (_trackCount > 0)
+            {
+                <span>&bull;</span>
+                <span>@string.Format(L["TrackCount"], _trackCount)</span>
+            }
+            @if (_totalDuration > 0)
+            {
+                <span>&bull;</span>
+                <span>@FormatTotalDuration(_totalDuration)</span>
+            }
 
-        <div class="album-header">
-            <div class="album-header-cover">
-                @if (_coverUrl is not null)
-                {
-                    <K7Image @key="_coverUrl"
-                              Src="@_coverUrl"
-                              Alt="@_album.Title"
-                              Class="album-detail-cover"
-                              ObjectFit="cover"
-                              Fluid="true" />
-                }
-                else
-                {
-                    <div class="album-detail-cover-placeholder">
-                        <K7Icon Name="vinyl-record"
-                                 Style="font-size: 64px; opacity: 0.3;" />
-                    </div>
-                }
-            </div>
-
-            <div class="album-header-info">
-                <p class="text-overline album-type-label">@L["AlbumType"]</p>
-                <div class="album-header-text">
-                    <div class="album-title-row">
-                        <h3 class="album-detail-title">
-                            @_album.Title
-                            @if (_album.ReleaseDate.HasValue)
-                            {
-                                <span class="album-title-year"> (@_album.ReleaseDate.Value.Year)</span>
-                            }
-                        </h3>
-                    </div>
-
-                    <div class="album-artists">
-                        @foreach (var artist in _artists)
-                        {
-                            <a href="@($"/music/artists/{artist.Id}")" class="album-artist-link focusable">
-                                @artist.Name
-                            </a>
-                        }
-                    </div>
+        </Facts>
+        <Details>
+            @if (_canRate)
+            {
+                <div class="album-user-rating" @onclick:stopPropagation="true">
+                    <RatingStars MediaId="_album.Id" Value="_albumUserRating" Size="md" />
                 </div>
+            }
 
-                <div class="album-meta">
-                    @if (_album.ReleaseDate.HasValue)
+            @if (_album.Genres?.Any() == true)
+            {
+                <div class="album-genres">
+                    @foreach (var genre in _album.Genres.Take(2))
                     {
-                        <span>@_album.ReleaseDate.Value.Year</span>
-                    }
-                    @if (_trackCount > 0)
-                    {
-                        <span>&bull;</span>
-                        <span>@string.Format(L["TrackCount"], _trackCount)</span>
-                    }
-                    @if (_totalDuration > 0)
-                    {
-                        <span>&bull;</span>
-                        <span>@FormatTotalDuration(_totalDuration)</span>
+                        var g = genre;
+                        <K7Chip Variant="text" Size="sm" OnClick="() => NavigateToGenre(g)">@genre</K7Chip>
                     }
                 </div>
-
+            }
+        </Details>
+        <Actions>
+            <div class="album-actions-primary">
+                <K7Button Variant="filled"
+                           Color="primary"
+                           StartIcon="@Phosphor.Play"
+                           Size="lg"
+                           OnClick="PlayAll" data-initial-focus>
+                    <span class="playlist-action-label">@S["PlayAll"]</span>
+                </K7Button>
+                <div class="playlist-header-manage">
+                <K7Button Variant="outlined"
+                           Color="primary"
+                           Class="album-mini-shuffle"
+                           StartIcon="@Phosphor.Shuffle"
+                           OnClick="ShuffleAll">
+                    <span class="playlist-action-label">@S["Shuffle"]</span>
+                </K7Button>
+                <DownloadAllButton Items="GetDownloadRequests()" Label="@_album.Title" />
                 @if (_canRate)
                 {
-                    <div class="album-user-rating" @onclick:stopPropagation="true">
-                        <RatingStars MediaId="_album.Id" Value="_albumUserRating" Size="md" />
-                    </div>
+                    <K7IconButton Class="album-mini-review"
+                                   Icon="@Phosphor.ChatCircleText"
+                                   OnClick="OpenReviewDialogAsync"
+                                   AriaLabel="@ReviewDialogL["Title"]" />
                 }
-
-                @if (_album.Genres?.Any() == true)
+                @if (_artists.Count > 0 || _isAdmin)
                 {
-                    <div class="album-genres">
-                        @foreach (var genre in _album.Genres.Take(2))
-                        {
-                            var g = genre;
-                            <K7Chip Variant="text" Size="sm" OnClick="() => NavigateToGenre(g)">@genre</K7Chip>
-                        }
-                    </div>
+                    <K7Menu Title="@L["MoreActions"]" Class="album-mini-more">
+                        <ActivatorContent>
+                            <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="@L["MoreActions"]" />
+                        </ActivatorContent>
+                        <ChildContent>
+                            @if (_artists.Count > 0)
+                            {
+                                <K7MenuSection>
+                                    <K7MenuItem Icon="user" OnClick="NavigateToPrimaryArtist">@L["GoToArtist"]</K7MenuItem>
+                                </K7MenuSection>
+                            }
+                            <AuthorizeView Roles="Administrator">
+                                <K7MenuSection>
+                                    <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataDialogAsync">@L["EditMetadata"]</K7MenuItem>
+                                    <K7MenuItem Icon="magnifying-glass" OnClick="OpenMediaReIdentifyDialogAsync">@L["ReIdentify"]</K7MenuItem>
+                                    <K7MenuItem Icon="arrow-clockwise" OnClick="RefreshMetadataAsync">@L["RefreshMetadata"]</K7MenuItem>
+                                </K7MenuSection>
+                            </AuthorizeView>
+                            @if (_album is not null)
+                            {
+                                <ShareMenuSection MediaId="_album.Id" MediaType="K7.Server.Domain.Enums.MediaType.MusicAlbum" MediaTitle="@_album.Title" />
+                            }
+                        </ChildContent>
+                    </K7Menu>
                 }
-            </div>
-
-                <div class="album-actions">
-                    <div class="album-actions-primary">
-                        <K7Button Variant="filled"
-                                   Color="primary"
-                                   StartIcon="@Phosphor.Play"
-                                   Size="lg"
-                                   OnClick="PlayAll" data-initial-focus>
-                            <span class="playlist-action-label">@S["PlayAll"]</span>
-                        </K7Button>
-                        <div class="playlist-header-manage">
-                        <K7Button Variant="outlined"
-                                   Color="primary"
-                                   Class="album-mini-shuffle"
-                                   StartIcon="@Phosphor.Shuffle"
-                                   OnClick="ShuffleAll">
-                            <span class="playlist-action-label">@S["Shuffle"]</span>
-                        </K7Button>
-                        <DownloadAllButton Items="GetDownloadRequests()" Label="@_album.Title" />
-                        @if (_canRate)
-                        {
-                            <K7IconButton Class="album-mini-review"
-                                           Icon="@Phosphor.ChatCircleText"
-                                           OnClick="OpenReviewDialogAsync"
-                                           AriaLabel="@ReviewDialogL["Title"]" />
-                        }
-                        @if (_artists.Count > 0 || _isAdmin)
-                        {
-                            <K7Menu Title="@L["MoreActions"]" Class="album-mini-more">
-                                <ActivatorContent>
-                                    <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="@L["MoreActions"]" />
-                                </ActivatorContent>
-                                <ChildContent>
-                                    @if (_artists.Count > 0)
-                                    {
-                                        <K7MenuSection>
-                                            <K7MenuItem Icon="user" OnClick="NavigateToPrimaryArtist">@L["GoToArtist"]</K7MenuItem>
-                                        </K7MenuSection>
-                                    }
-                                    <AuthorizeView Roles="Administrator">
-                                        <K7MenuSection>
-                                            <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataDialogAsync">@L["EditMetadata"]</K7MenuItem>
-                                            <K7MenuItem Icon="magnifying-glass" OnClick="OpenMediaReIdentifyDialogAsync">@L["ReIdentify"]</K7MenuItem>
-                                            <K7MenuItem Icon="arrow-clockwise" OnClick="RefreshMetadataAsync">@L["RefreshMetadata"]</K7MenuItem>
-                                        </K7MenuSection>
-                                    </AuthorizeView>
-                                    @if (_album is not null)
-                                    {
-                                        <ShareMenuSection MediaId="_album.Id" MediaType="K7.Server.Domain.Enums.MediaType.MusicAlbum" MediaTitle="@_album.Title" />
-                                    }
-                                </ChildContent>
-                            </K7Menu>
-                        }
-                        </div>
-                    </div>
                 </div>
-        </div>
-        </div>
-
-        <div class="album-tracklist">
+            </div>
+        </Actions>
+        <ChildContent>
             @if (_trackCount > 0 || _totalDuration > 0)
             {
                 <div class="album-tracklist-meta">
@@ -288,8 +221,6 @@ else if (_album is not null)
             <div class="album-reviews">
                 <MediaReviewsSection @ref="_reviewsSection" MediaId="_album.Id" Watched="@MediaReviewsSection.IsWatched(_album.UserState)" />
             </div>
-        </div>
-        </div>
-        </PlaylistDetailShell>
-    </MediaPageContent>
+        </ChildContent>
+    </AlbumPageView>
 }

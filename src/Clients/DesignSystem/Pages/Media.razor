@@ -198,6 +198,91 @@
         <div class="ds-preview ds-preview--column">
             <MediaHeroSkeleton PortraitLayout="true" ShowCast="false" />
         </div>
+        <h3 class="ds-sub-heading">PersonPageView</h3>
+        <p class="ds-description">The frame of the page of a person. The page of the catalog and the page of a person the server does not have both fill it: the picture, the facts, the biography that opens in a dialog, then the rows the page gives as <code>ChildContent</code>. <code>Note</code> adds a line under the facts, <code>HeroActions</code> buttons under the biography, <code>NameActions</code> a menu beside the name.</p>
+        <div class="ds-page-frame">
+            <PersonPageView Name="Denis Villeneuve"
+                            PictureUrl="https://picsum.photos/seed/person-portrait/400/600"
+                            Birthday="new DateOnly(1967, 10, 3)"
+                            BirthPlace="Becancour, Quebec"
+                            Biography="A film director and screenwriter. His films are known for their slow pace, their sound and the scale of what they show."
+                            Note="Not on the server"
+                            NoteIcon="@Phosphor.CloudSlash"
+                            BackdropUrl="https://picsum.photos/seed/person-backdrop/1280/720" />
+        </div>
+        <h3 class="ds-sub-heading">MediaHeroPageView</h3>
+        <p class="ds-description">The frame of a media page with a hero: the picture behind, the name, the overview that opens whole in a dialog, the buttons, then the rows given as <code>ChildContent</code>. The page of an artist of the catalog and the pages of the titles the server does not have fill it. <code>Facts</code> is the line of chips under the name, <code>Note</code> one more line, <code>AfterActions</code> what stands under the buttons. The overview sits on a veil of the color of the scrim so a bright picture does not eat it.</p>
+        <div class="ds-page-frame">
+            <MediaHeroPageView Title="Nightfall"
+                               PosterUrl="https://picsum.photos/seed/hero-portrait/400/400"
+                               SquarePoster="true"
+                               BackdropUrl="https://picsum.photos/seed/hero-bright/1280/720"
+                               Note="Not on the server"
+                               NoteIcon="@Phosphor.CloudSlash"
+                               Overview="A duo from Lyon that has played slow, bright electronic music since 2009. Their records are made of long takes, with as little editing as they can get away with, and their concerts never follow a set list.">
+                <Facts>
+                    <div class="movie-meta-chips">
+                        <K7Chip Variant="outlined" Size="sm" Icon="@Phosphor.Globe" Text="France" />
+                        <K7Chip Variant="outlined" Size="sm" Icon="@Phosphor.Calendar" Text="2009" />
+                    </div>
+                </Facts>
+                <Actions>
+                    <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Play" Size="lg" Class="movie-actions-play">Play all</K7Button>
+                    <K7Button Variant="outlined" Color="primary" Size="lg" StartIcon="@Phosphor.Shuffle" Class="media-hero-action">Shuffle</K7Button>
+                    <K7Button Variant="outlined" Color="error" Size="lg" StartIcon="@Phosphor.MinusCircle" Class="media-hero-action">Remove from my list</K7Button>
+                </Actions>
+            </MediaHeroPageView>
+        </div>
+        <h3 class="ds-sub-heading">AlbumPageView</h3>
+        <p class="ds-description">The frame of the page of an album: the cover, the name and the buttons on top, the tracks under them. The page of an album of the catalog and the page of an album the server does not have fill it; its styles are in <code>css/album-detail.css</code>. The header folds to one line once the tracks scroll under it, and the labels inside <code>playlist-action-label</code> fold to their icon where room is short.</p>
+        <div class="ds-page-frame">
+            <AlbumPageView CoverUrl="https://picsum.photos/seed/album-cover/400/400"
+                           TypeLabel="Album"
+                           Title="Long Takes"
+                           Year="2019">
+                <Artists>
+                    <a class="album-artist-link focusable" href="media#media-hero">Nightfall</a>
+                </Artists>
+                <Facts>
+                    <span>2019</span>
+                    <span>&bull;</span>
+                    <span>3 tracks</span>
+                    <span>&bull;</span>
+                    <span>14 min</span>
+                </Facts>
+                <Details>
+                    <div class="album-genres">
+                        <K7Chip Variant="text" Size="sm">Electronic</K7Chip>
+                        <K7Chip Variant="text" Size="sm">Ambient</K7Chip>
+                    </div>
+                </Details>
+                <Actions>
+                    <div class="album-actions-primary">
+                        <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Play" Size="lg">
+                            <span class="playlist-action-label">Play all</span>
+                        </K7Button>
+                        <K7Button Variant="outlined" Color="primary" StartIcon="@Phosphor.Shuffle">
+                            <span class="playlist-action-label">Shuffle</span>
+                        </K7Button>
+                        <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="More" />
+                    </div>
+                </Actions>
+                <ChildContent>
+                    <K7Table Items="_albumViewTracks" TItem="AlbumViewTrack">
+                        <HeaderContent>
+                            <th class="col-track-number">#</th>
+                            <th>Title</th>
+                            <th class="col-duration"><K7Icon Icon="@Phosphor.Clock" IconSize="@K7IconSize.Sm" /></th>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <td><span class="track-number">@context.Number</span></td>
+                            <td><span>@context.Title</span></td>
+                            <td class="col-duration"><span class="track-duration">@context.Duration</span></td>
+                        </RowTemplate>
+                    </K7Table>
+                </ChildContent>
+            </AlbumPageView>
+        </div>
     </section>
 
     <section id="media-sections" class="ds-section">
@@ -404,6 +489,15 @@
 </div>
 
 @code {
+    private sealed record AlbumViewTrack(int Number, string Title, string Duration);
+
+    private readonly List<AlbumViewTrack> _albumViewTracks =
+    [
+        new(1, "First Light", "4:12"),
+        new(2, "Slow River", "5:40"),
+        new(3, "Last Train Home", "4:21")
+    ];
+
     private readonly MediaCardPreferencesDto _cardPreferences = new() { Default = new() };
 
     private readonly List<DiscoveryRowPreferenceDto> _discoveryRows = DiscoveryPreferencesRules.Normalize(null).Rows;

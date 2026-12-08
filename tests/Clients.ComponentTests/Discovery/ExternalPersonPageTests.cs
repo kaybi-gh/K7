@@ -142,4 +142,22 @@ public class ExternalPersonPageTests
 
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("NotFoundTitle"));
     }
+
+    [Test]
+    public void Page_ShouldShowTheLatestPersonAskedFor_WhenAnEarlierAnswerComesLate()
+    {
+        var first = new TaskCompletionSource<ExternalPersonDto?>();
+        _service.GetExternalPersonAsync(PersonId, Arg.Any<CancellationToken>()).Returns(first.Task);
+        _service.GetExternalPersonAsync("2", Arg.Any<CancellationToken>())
+            .Returns(Person() with { ExternalId = "2", Name = "Agnes Varda" });
+        using var ctx = CreateContext();
+
+        var cut = RenderPage(ctx);
+        cut.Render(parameters => parameters.Add(page => page.ExternalId, "2"));
+        cut.WaitForAssertion(() => cut.Find(".person-name").TextContent.Should().Be("Agnes Varda"));
+
+        first.SetResult(Person());
+
+        cut.WaitForAssertion(() => cut.Find(".person-name").TextContent.Should().Be("Agnes Varda"));
+    }
 }

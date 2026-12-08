@@ -32,6 +32,8 @@ public static class MediaPageRoutes
                 && string.Equals(segments[1], "series", StringComparison.OrdinalIgnoreCase) => MediaPageKind.Series,
             "discover" when segments.Length == 3
                 && string.Equals(segments[1], "artists", StringComparison.OrdinalIgnoreCase) => MediaPageKind.Artist,
+            "discover" when segments.Length == 3
+                && string.Equals(segments[1], "persons", StringComparison.OrdinalIgnoreCase) => MediaPageKind.Person,
             "music" when segments.Length == 3
                 && string.Equals(segments[1], "artists", StringComparison.OrdinalIgnoreCase) => MediaPageKind.Artist,
             "persons" when segments.Length == 2 => MediaPageKind.Person,

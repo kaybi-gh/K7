@@ -1,0 +1,108 @@
+@namespace K7.Clients.Shared.UI.Components
+@implements IAsyncDisposable
+@inject IStringLocalizer<SharedResource> S
+
+@* The frame of a media page with a hero: a picture behind, the name and what there is to do
+   over it, then rows under it. The page of an artist of the catalog and the pages of the
+   titles the server does not have both fill it. *@
+@if (Loading)
+{
+    <div class="movie-page @Class" aria-busy="true">
+        <MediaHeroSkeleton DetailLayout="true" ShowCast="false" />
+    </div>
+}
+else if (Missing)
+{
+    <div class="media-hero-missing page-scrollable" data-testid="media-hero-missing">
+        <K7BackButton />
+        @MissingContent
+    </div>
+}
+else
+{
+    <div class="movie-page @Class"
+         style="@DominantColorCss.ToVariableStyle("--media-dominant-color", DominantColor)">
+        <MediaPageBackdrop ImageUrl="@BackdropUrl"
+                           HighResImageUrl="@BackdropHighResUrl"
+                           DominantColor="@DominantColor"
+                           ScrollTarget="@_scrollRoot" />
+        @* Moving down from the actions with the keyboard or a remote brings what is under the
+           hero into view, moving back up returns to it. *@
+        <div @ref="_scrollRoot"
+             class="movie-page-scroll media-page-scroll"
+             data-tv-scroll="@(HasBelowContent ? string.Empty : null)">
+            <div class="movie-main media-hero-main" data-tv-scroll-zone="main">
+                <K7BackButton />
+                <div class="media-hero movie-hero">
+                    <MediaHeroPoster Src="@PosterUrl" Square="SquarePoster" />
+                    <div class="media-hero-backdrop-zone">
+                        <h1 class="media-logo-title media-hero-title media-hero-name" data-testid="media-hero-name">@Title</h1>
+                    </div>
+                    <div class="media-hero-body">
+                        <div class="movie-hero-copy">
+                            @if (Facts is not null)
+                            {
+                                <div class="movie-meta">
+                                    @Facts
+                                </div>
+                            }
+
+                            @if (!string.IsNullOrEmpty(Note))
+                            {
+                                <p class="media-hero-note" data-testid="@NoteTestId">
+                                    @if (!string.IsNullOrEmpty(NoteIcon))
+                                    {
+                                        <K7Icon Icon="@NoteIcon" />
+                                    }
+                                    @Note
+                                </p>
+                            }
+
+                            @if (!TextHidden && !string.IsNullOrWhiteSpace(Tagline))
+                            {
+                                <p class="movie-tagline">@Tagline</p>
+                            }
+
+                            @if (!TextHidden && HasOverview)
+                            {
+                                <div class="media-hero-overview overview-clickable focusable"
+                                     tabindex="0"
+                                     role="button"
+                                     data-testid="media-hero-overview"
+                                     @onclick="OpenOverviewDialogAsync"
+                                     @onkeydown="OnOverviewKeyDownAsync">
+                                    <p class="movie-overview">@Overview</p>
+                                </div>
+                            }
+
+                            <div class="movie-actions" data-tv-scroll-zone="actions">
+                                @Actions
+                            </div>
+
+                            @AfterActions
+                        </div>
+                    </div>
+                </div>
+                @if (HasBelowContent)
+                {
+                    <div class="media-hero-scroll-hint" aria-hidden="true">
+                        <K7Icon Icon="@Phosphor.CaretDown" />
+                    </div>
+                }
+            </div>
+
+            @if (HasBelowContent)
+            {
+                <MediaPageContent Class="movie-page-content"
+                                  DominantColor="@DominantColor"
+                                  Tinted="@(DominantColor is not null)">
+                    <div class="movie-page-sections" data-tv-scroll-zone="below">
+                        <MediaSections>
+                            @ChildContent
+                        </MediaSections>
+                    </div>
+                </MediaPageContent>
+            }
+        </div>
+    </div>
+}

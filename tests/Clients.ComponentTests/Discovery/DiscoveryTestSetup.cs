@@ -30,6 +30,7 @@ internal static class DiscoveryTestSetup
         ctx.Services.AddSingleton(Substitute.For<IAmbientThemeService>());
         ctx.Services.AddSingleton(Substitute.For<IUserPreferencesService>());
         ctx.Services.AddSingleton(Substitute.For<IAudioPlayerService>());
+        ctx.Services.AddSingleton(new ThemeService());
         ctx.Services.AddSingleton(typeof(IStringLocalizer<>), typeof(EchoLocalizer<>));
 
         // The card, the carousel, the grid and the hero frame have their own tests: here they
@@ -39,7 +40,6 @@ internal static class DiscoveryTestSetup
         ctx.ComponentFactories.Add<CarouselItem, CarouselItemStub>();
         ctx.ComponentFactories.Add<K7VirtualGrid<WatchlistBrowseItem>, VirtualGridStub>();
         ctx.ComponentFactories.Add<K7VirtualGrid<ExternalTitleDto>, BrowseGridStub>();
-        ctx.ComponentFactories.AddStub<MediaPageBackdrop>();
         ctx.ComponentFactories.AddStub<MediaHeroPoster>();
         ctx.ComponentFactories.AddStub<MediaHeroSkeleton>();
         return ctx;

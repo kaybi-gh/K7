@@ -57,9 +57,6 @@ public partial class MusicArtistDetail : IAsyncDisposable
     private string? _backdropUrl;
     private string? _backdropHighResUrl;
     private string? _dominantColor;
-    private ElementReference _scrollRoot;
-    private bool _scrollInitialized;
-    private bool _initialFocusApplied;
     private List<MediaCardViewModel> _albums = [];
     private List<MediaCardViewModel> _similarArtists = [];
     private List<TrackViewModel> _topTracks = [];
@@ -80,34 +77,6 @@ public partial class MusicArtistDetail : IAsyncDisposable
         _metadataRefreshWatcher = new MediaMetadataRefreshWatcher(K7HubClient, InvokeAsync);
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_loading || _artist is null)
-            return;
-
-        // What moves the view between the hero and what is under it when the focus does, as
-        // on the page of a movie.
-        if (HasBelowContent)
-        {
-            if (!_scrollInitialized)
-                _scrollInitialized = await TvDetailScrollJs.TryInitAsync(JSRuntime, _scrollRoot);
-            else
-                await TvDetailScrollJs.TrySyncAsync(JSRuntime, _scrollRoot);
-        }
-
-        if (!_initialFocusApplied)
-        {
-            _initialFocusApplied = true;
-            try
-            {
-                await SpatialNav.FocusFirstAsync("[data-tv-scroll-zone='actions'] [data-initial-focus], [data-tv-scroll-zone='actions'] .focusable");
-            }
-            catch (InvalidOperationException)
-            {
-            }
-        }
-    }
-
     protected override async Task OnParametersSetAsync()
     {
         if (Guid.TryParse(Id, out var mediaId))
@@ -125,9 +94,6 @@ public partial class MusicArtistDetail : IAsyncDisposable
     {
         if (!isBackgroundRefresh && !isPicturesRefresh)
         {
-            // The page is drawn again from its skeleton: the element that scrolls is a new one.
-            _scrollInitialized = false;
-            _initialFocusApplied = false;
             _loading = true;
         }
 
@@ -211,9 +177,6 @@ public partial class MusicArtistDetail : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         _metadataRefreshWatcher?.Dispose();
-
-        if (_scrollInitialized)
-            await TvDetailScrollJs.TryDisposeAsync(JSRuntime, _scrollRoot);
     }
 
     private void ApplyArtistPictures(MusicArtistDto artist, DateTimeOffset? cacheVersion, bool isPicturesRefresh)
@@ -386,18 +349,6 @@ public partial class MusicArtistDetail : IAsyncDisposable
             await Audio.PlayShuffledAsync(queueItems, sourceKind: MusicSessionSourceKind.Artist, sourceId: _artist?.Id);
     }
 
-    private Task OpenBiographyDialogAsync()
-    {
-        if (_artist is null || string.IsNullOrWhiteSpace(_artist.Biography)) return Task.CompletedTask;
-
-        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Small, FullWidth = true };
-        var parameters = new K7DialogParameters
-        {
-            { "ContentText", _artist.Biography },
-            { "ButtonText", S["Cancel"].Value }
-        };
-        return DialogService.ShowAsync<OverviewDialog>(_artist.Title ?? L["Biography"], parameters, options);
-    }
 
     private List<AudioQueueItem> BuildQueueItems()
     {

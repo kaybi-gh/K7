@@ -1,5 +1,5 @@
-/* Same frame as the page of a person of the catalog (see Person.razor.css): a scoped
-   stylesheet has to repeat its rules. What is specific to this page is at the end. */
+/* Page of a person - viewport-locked hero with internal scroll. Shared by the page of a person
+   of the catalog and the page of a person the server does not have: one frame for both. */
 
 @property --media-dominant-color {
     syntax: '<color>';
@@ -155,10 +155,19 @@
     opacity: 0.6;
 }
 
+/* What takes the focus in the hero: the biography, then what the page adds under it. */
+
+.person-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+}
+
 /* Biography */
 
 .person-bio {
-    margin-top: var(--space-4);
     cursor: pointer;
     border-radius: var(--radius-md);
     padding: var(--space-2);
@@ -415,16 +424,7 @@
     scroll-margin-bottom: 64px;
 }
 
-/* What takes the focus in the hero: the biography, then the way to the catalog. */
-
-.external-person__actions {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-3);
-}
-
-.external-person-missing {
+.person-missing {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -432,11 +432,11 @@
 }
 
 @media (max-width: 599.98px) {
-    .external-person__actions {
+    .person-actions {
         align-items: center;
     }
 
-    .external-person-missing {
+    .person-missing {
         padding: var(--space-3);
     }
 }

@@ -375,7 +375,7 @@ html[data-theme="default-light"] .media-page-backdrop__scroll-fade {
     color: var(--color-text);
 }
 
-html[data-theme="default-light"] .artist-name {
+html[data-theme="default-light"] .media-hero-name {
     text-shadow: var(--media-copy-shadow);
 }
 
@@ -598,6 +598,11 @@ html[data-theme="default-light"] .artist-name {
         overflow: hidden;
         box-shadow: var(--shadow-lg);
         background: var(--color-surface-2);
+    }
+
+    /* The picture of an artist is square: the shape of a poster would cut the face. */
+    .media-pages--poster .media-hero-poster.media-hero-poster--square {
+        aspect-ratio: 1;
     }
 
     /* The poster pushes the title and details to the right, further than the side scrim of

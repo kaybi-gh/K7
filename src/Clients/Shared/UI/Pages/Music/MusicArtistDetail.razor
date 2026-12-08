@@ -12,210 +12,171 @@
    settings of its kind of page shape it like the page of a movie. *@
 @if (_loading)
 {
-    <div class="movie-page artist-page" aria-busy="true">
-        <MediaHeroSkeleton DetailLayout="true" ShowCast="false" />
-    </div>
+    <MediaHeroPageView Loading="true" Class="artist-page" />
 }
 else if (_artist is not null)
 {
-    <div class="movie-page artist-page"
-         style="@DominantColorCss.ToVariableStyle("--media-dominant-color", _dominantColor)">
-        <MediaPageBackdrop ImageUrl="@_backdropUrl"
-                           HighResImageUrl="@_backdropHighResUrl"
-                           DominantColor="@_dominantColor"
-                           ScrollTarget="@_scrollRoot" />
-        <div @ref="_scrollRoot"
-             class="movie-page-scroll media-page-scroll"
-             data-tv-scroll="@(HasBelowContent ? string.Empty : null)">
-            <div class="movie-main media-hero-main" data-tv-scroll-zone="main">
-                <K7BackButton />
-                <div class="media-hero movie-hero">
-                    <MediaHeroPoster Src="@_portraitUrl" />
-                    <div class="media-hero-backdrop-zone">
-                        <h1 class="media-logo-title media-hero-title artist-name">@_artist.Title</h1>
-                    </div>
-                    <div class="media-hero-body">
-                        <div class="movie-hero-copy">
-                            <div class="movie-meta">
-                                <div class="movie-meta-chips">
-                                    @if (_canRate)
-                                    {
-                                        <div class="artist-user-rating" @onclick:stopPropagation="true">
-                                            <RatingStars MediaId="_artist.Id" Value="_artistUserRating" Size="md" />
-                                        </div>
-                                    }
-                                    @if (!string.IsNullOrWhiteSpace(_artist.Country))
-                                    {
-                                        <K7Chip Variant="outlined" Size="sm" Icon="@Phosphor.Globe" Text="@_artist.Country" />
-                                    }
-                                    @if (_artist.ReleaseDate is DateOnly formedOn)
-                                    {
-                                        <K7Chip Variant="outlined" Size="sm" Icon="@Phosphor.Calendar" Text="@FormatFormationDate(formedOn)" />
-                                    }
-                                </div>
-                            </div>
-
-                            @if (!string.IsNullOrEmpty(_artist.Biography))
-                            {
-                                <div class="artist-bio overview-clickable focusable" tabindex="0" role="button" @onclick="OpenBiographyDialogAsync">
-                                    <p class="movie-overview artist-bio-text">@_artist.Biography</p>
-                                </div>
-                            }
-
-                            <div class="movie-actions artist-actions" data-tv-scroll-zone="actions">
-                                @if (_tracks.Count > 0 || _albums.Count > 0)
-                                {
-                                    <K7Button Variant="filled"
-                                              Color="primary"
-                                              StartIcon="@Phosphor.Play"
-                                              Size="lg"
-                                              Class="movie-actions-play"
-                                              OnClick="PlayAll"
-                                              data-initial-focus>
-                                        @S["PlayAll"]
-                                    </K7Button>
-                                    <K7Button Variant="outlined"
-                                              Color="primary"
-                                              Size="lg"
-                                              StartIcon="@Phosphor.Shuffle"
-                                              Class="artist-action"
-                                              OnClick="ShuffleAll">
-                                        @S["Shuffle"]
-                                    </K7Button>
-                                }
-                                <div class="artist-actions-secondary">
-                                    @if (_tracks.Count > 0)
-                                    {
-                                        <DownloadAllButton Items="GetDownloadRequests()" Label="@_artist.Title" />
-                                    }
-                                    @if (_musicIntelligenceAvailable || _isAdmin)
-                                    {
-                                        <K7Menu Title="@L["MoreActions"]">
-                                            <ActivatorContent>
-                                                <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="@L["MoreActions"]" />
-                                            </ActivatorContent>
-                                            <ChildContent>
-                                                @if (_musicIntelligenceAvailable)
-                                                {
-                                                    <K7MenuSection>
-                                                        <K7MenuItem Icon="users-three" OnClick="NavigateToSimilarArtistsAsync">@L["ViewSimilarArtists"]</K7MenuItem>
-                                                    </K7MenuSection>
-                                                }
-                                                @if (_isAdmin)
-                                                {
-                                                    <K7MenuSection>
-                                                        <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataDialogAsync">@L["EditMetadata"]</K7MenuItem>
-                                                        <K7MenuItem Icon="arrow-clockwise" OnClick="RefreshMetadataAsync">@L["RefreshMetadata"]</K7MenuItem>
-                                                    </K7MenuSection>
-                                                }
-                                                <ShareMenuSection MediaId="_artist.Id" MediaType="K7.Server.Domain.Enums.MediaType.MusicArtist" MediaTitle="@_artist.Title" />
-                                            </ChildContent>
-                                        </K7Menu>
-                                    }
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                @if (HasBelowContent)
+    <MediaHeroPageView Class="artist-page"
+                       Title="@_artist.Title"
+                       PosterUrl="@_portraitUrl"
+                       SquarePoster="true"
+                       BackdropUrl="@_backdropUrl"
+                       BackdropHighResUrl="@_backdropHighResUrl"
+                       DominantColor="@_dominantColor"
+                       Overview="@_artist.Biography"
+                       HasBelowContent="HasBelowContent">
+        <Facts>
+            <div class="movie-meta-chips">
+                @if (_canRate)
                 {
-                    <div class="media-hero-scroll-hint" aria-hidden="true">
-                        <K7Icon Icon="@Phosphor.CaretDown" />
+                    <div class="artist-user-rating" @onclick:stopPropagation="true">
+                        <RatingStars MediaId="_artist.Id" Value="_artistUserRating" Size="md" />
                     </div>
                 }
+                @if (!string.IsNullOrWhiteSpace(_artist.Country))
+                {
+                    <K7Chip Variant="outlined" Size="sm" Icon="@Phosphor.Globe" Text="@_artist.Country" />
+                }
+                @if (_artist.ReleaseDate is DateOnly formedOn)
+                {
+                    <K7Chip Variant="outlined" Size="sm" Icon="@Phosphor.Calendar" Text="@FormatFormationDate(formedOn)" />
+                }
             </div>
-
-            @if (HasBelowContent)
+        </Facts>
+        <Actions>
+            @if (_tracks.Count > 0 || _albums.Count > 0)
             {
-                <MediaPageContent Class="movie-page-content"
-                                  DominantColor="@_dominantColor"
-                                  Tinted="@(_dominantColor is not null)">
-                    <div class="movie-page-sections" data-tv-scroll-zone="below">
-                        <MediaSections>
-                            @if (_albums.Count > 0)
-                            {
-                                <div class="artist-albums-section" data-testid="artist-albums">
-                                    <Carousel Title="@L["AlbumsSection"]">
-                                        @foreach (var album in _albums)
-                                        {
-                                            <CarouselItem @key="album.Id">
-                                                <MediaCard Model="album" Variant="MediaCardVariant.Cover" Href="@($"/music/albums/{album.Id}")" OverlayEnabled="true" FooterVisible="true" />
-                                            </CarouselItem>
-                                        }
-                                    </Carousel>
-                                </div>
-                            }
-
-                            @if (_similarArtists.Count > 0)
-                            {
-                                <div class="artist-similar-section" data-testid="artist-similar">
-                                    <Carousel Title="@L["SimilarArtists"]">
-                                        @foreach (var artist in _similarArtists)
-                                        {
-                                            <CarouselItem @key="artist.Id">
-                                                <MediaCard Model="artist" Variant="MediaCardVariant.Cover" Href="@($"/music/artists/{artist.Id}")" OverlayEnabled="true" FooterVisible="true" />
-                                            </CarouselItem>
-                                        }
-                                    </Carousel>
-                                </div>
-                            }
-
-                            @if (_members.Count > 0)
-                            {
-                                <div class="artist-members-section" data-testid="artist-members">
-                                    <Carousel Title="@L["MembersSection"]">
-                                        @foreach (var member in _members)
-                                        {
-                                            <CarouselItem @key="member.Id">
-                                                <PersonRole LitePersonRoleDto="@member" />
-                                            </CarouselItem>
-                                        }
-                                    </Carousel>
-                                </div>
-                            }
-
-                            @if (_topTracks.Count > 0)
-                            {
-                                <section class="artist-top-tracks-section" aria-label="@L["TopTracks"]" data-testid="artist-top-tracks">
-                                    <h2 class="artist-section-title">@L["TopTracks"]</h2>
-                                    <K7Table Items="_topTracks"
-                                             TItem="TrackViewModel"
-                                             OnRowClick="@(args => OnTrackClick(args))"
-                                             RowClass="cursor-pointer">
-                                        <HeaderContent>
-                                            <th class="col-track-number">#</th>
-                                            <th>@S["Title"]</th>
-                                            <th class="col-duration">@S["Duration"]</th>
-                                            <th class="col-actions"></th>
-                                        </HeaderContent>
-                                        <RowTemplate>
-                                            <td>
-                                                @if (context.IsPlaying)
-                                                {
-                                                    <K7Icon Icon="@Phosphor.Equalizer" IconSize="@K7IconSize.Sm" Color="primary" />
-                                                }
-                                                else
-                                                {
-                                                    <span class="track-number">@context.Rank</span>
-                                                }
-                                            </td>
-                                            <td>
-                                                <span class="@(context.IsPlaying ? "track-playing" : "")">@context.Title</span>
-                                            </td>
-                                            <td class="col-duration">
-                                                <span class="track-duration">@FormatTime(context.Duration)</span>
-                                            </td>
-                                            <td>
-                                                <TrackContextMenu Track="BuildQueueItem(context)" UserRating="context.UserRating" />
-                                            </td>
-                                        </RowTemplate>
-                                    </K7Table>
-                                </section>
-                            }
-                        </MediaSections>
-                    </div>
-                </MediaPageContent>
+                <K7Button Variant="filled"
+                          Color="primary"
+                          StartIcon="@Phosphor.Play"
+                          Size="lg"
+                          Class="movie-actions-play"
+                          OnClick="PlayAll"
+                          data-initial-focus>
+                    @S["PlayAll"]
+                </K7Button>
+                <K7Button Variant="outlined"
+                          Color="primary"
+                          Size="lg"
+                          StartIcon="@Phosphor.Shuffle"
+                          Class="media-hero-action"
+                          OnClick="ShuffleAll">
+                    @S["Shuffle"]
+                </K7Button>
             }
-        </div>
-    </div>
+            <div class="media-hero-actions-secondary">
+                @if (_tracks.Count > 0)
+                {
+                    <DownloadAllButton Items="GetDownloadRequests()" Label="@_artist.Title" />
+                }
+                @if (_musicIntelligenceAvailable || _isAdmin)
+                {
+                    <K7Menu Title="@L["MoreActions"]">
+                        <ActivatorContent>
+                            <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="@L["MoreActions"]" />
+                        </ActivatorContent>
+                        <ChildContent>
+                            @if (_musicIntelligenceAvailable)
+                            {
+                                <K7MenuSection>
+                                    <K7MenuItem Icon="users-three" OnClick="NavigateToSimilarArtistsAsync">@L["ViewSimilarArtists"]</K7MenuItem>
+                                </K7MenuSection>
+                            }
+                            @if (_isAdmin)
+                            {
+                                <K7MenuSection>
+                                    <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataDialogAsync">@L["EditMetadata"]</K7MenuItem>
+                                    <K7MenuItem Icon="arrow-clockwise" OnClick="RefreshMetadataAsync">@L["RefreshMetadata"]</K7MenuItem>
+                                </K7MenuSection>
+                            }
+                            <ShareMenuSection MediaId="_artist.Id" MediaType="K7.Server.Domain.Enums.MediaType.MusicArtist" MediaTitle="@_artist.Title" />
+                        </ChildContent>
+                    </K7Menu>
+                }
+            </div>
+        </Actions>
+        <ChildContent>
+            @* What the artist is most listened for comes first, then the records. *@
+            @if (_topTracks.Count > 0)
+            {
+                <section class="artist-top-tracks-section" aria-label="@L["TopTracks"]" data-testid="artist-top-tracks">
+                    <h2 class="artist-section-title">@L["TopTracks"]</h2>
+                    <K7Table Items="_topTracks"
+                             TItem="TrackViewModel"
+                             OnRowClick="@(args => OnTrackClick(args))"
+                             RowClass="cursor-pointer">
+                        <HeaderContent>
+                            <th class="col-track-number">#</th>
+                            <th>@S["Title"]</th>
+                            <th class="col-duration">@S["Duration"]</th>
+                            <th class="col-actions"></th>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <td>
+                                @if (context.IsPlaying)
+                                {
+                                    <K7Icon Icon="@Phosphor.Equalizer" IconSize="@K7IconSize.Sm" Color="primary" />
+                                }
+                                else
+                                {
+                                    <span class="track-number">@context.Rank</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="@(context.IsPlaying ? "track-playing" : "")">@context.Title</span>
+                            </td>
+                            <td class="col-duration">
+                                <span class="track-duration">@FormatTime(context.Duration)</span>
+                            </td>
+                            <td>
+                                <TrackContextMenu Track="BuildQueueItem(context)" UserRating="context.UserRating" />
+                            </td>
+                        </RowTemplate>
+                    </K7Table>
+                </section>
+            }
+
+            @if (_albums.Count > 0)
+            {
+                <div class="artist-albums-section" data-testid="artist-albums">
+                    <Carousel Title="@L["AlbumsSection"]">
+                        @foreach (var album in _albums)
+                        {
+                            <CarouselItem @key="album.Id">
+                                <MediaCard Model="album" Variant="MediaCardVariant.Cover" Href="@($"/music/albums/{album.Id}")" OverlayEnabled="true" FooterVisible="true" />
+                            </CarouselItem>
+                        }
+                    </Carousel>
+                </div>
+            }
+
+            @if (_similarArtists.Count > 0)
+            {
+                <div class="artist-similar-section" data-testid="artist-similar">
+                    <Carousel Title="@L["SimilarArtists"]">
+                        @foreach (var artist in _similarArtists)
+                        {
+                            <CarouselItem @key="artist.Id">
+                                <MediaCard Model="artist" Variant="MediaCardVariant.Cover" Href="@($"/music/artists/{artist.Id}")" OverlayEnabled="true" FooterVisible="true" />
+                            </CarouselItem>
+                        }
+                    </Carousel>
+                </div>
+            }
+
+            @if (_members.Count > 0)
+            {
+                <div class="artist-members-section" data-testid="artist-members">
+                    <Carousel Title="@L["MembersSection"]">
+                        @foreach (var member in _members)
+                        {
+                            <CarouselItem @key="member.Id">
+                                <PersonRole LitePersonRoleDto="@member" />
+                            </CarouselItem>
+                        }
+                    </Carousel>
+                </div>
+            }
+        </ChildContent>
+    </MediaHeroPageView>
 }

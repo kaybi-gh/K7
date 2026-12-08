@@ -34,13 +34,11 @@ public partial class ExternalTitlePage : IDisposable
     private string? _previewSource;
     private string? _previewsFor;
     private int? _previewPosition;
-    private bool _scrollInitialized;
-    private bool _initialFocusApplied;
     private ExternalTitleDetailsDto? _title;
     private MediaType? _mediaType;
     private Timer? _progressTimer;
-    private ElementReference _scrollRoot;
     private bool _isLoading = true;
+    private bool _loadFailed;
     private bool _watchlistEnabled;
     private bool _busy;
     private bool _artistOptionsOpen;
@@ -66,8 +64,6 @@ public partial class ExternalTitlePage : IDisposable
     [Inject] private IAudioPlayerService AudioPlayer { get; set; } = default!;
 
     [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
-
-    [Inject] private ISpatialNavService SpatialNav { get; set; } = default!;
 
     /// <summary>The clock that tells how old the addresses of the previews are.</summary>
     public TimeProvider Time { get; set; } = TimeProvider.System;
@@ -105,9 +101,7 @@ public partial class ExternalTitlePage : IDisposable
         _title = null;
         _releaseGroups = [];
 
-        // The page is drawn again from its skeleton: the element that scrolls is a new one.
-        _scrollInitialized = false;
-        _initialFocusApplied = false;
+        _loadFailed = false;
         await StopPreviewAsync();
         _previews = new Dictionary<int, string>();
         _previewSource = null;
@@ -118,7 +112,7 @@ public partial class ExternalTitlePage : IDisposable
 
         try
         {
-            _watchlistEnabled = (await DiscoveryService.GetDiscoveryAvailabilityAsync(_disposal.Token)).WatchlistEnabled;
+            _watchlistEnabled = await ReadWatchlistEnabledAsync();
             await LoadAsync();
         }
         catch (OperationCanceledException)
@@ -132,34 +126,6 @@ public partial class ExternalTitlePage : IDisposable
         // The previews are an extra read at another service: the page shows without them.
         if (_title is { MediaType: MediaType.MusicAlbum, Tracks.Count: > 0 })
             LoadPreviewsThenRenderAsync(_title.ExternalId).FireAndForget();
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_isLoading || _title is null)
-            return;
-
-        // What moves the view between the hero and what is under it when the focus does, as
-        // on the page of a movie. The releases and the cast arrive with the title.
-        if (HasBelowContent && !IsAlbum)
-        {
-            if (!_scrollInitialized)
-                _scrollInitialized = await TvDetailScrollJs.TryInitAsync(JSRuntime, _scrollRoot);
-            else
-                await TvDetailScrollJs.TrySyncAsync(JSRuntime, _scrollRoot);
-        }
-
-        if (!_initialFocusApplied)
-        {
-            _initialFocusApplied = true;
-            try
-            {
-                await SpatialNav.FocusFirstAsync("[data-tv-scroll-zone='actions'] .focusable");
-            }
-            catch (InvalidOperationException)
-            {
-            }
-        }
     }
 
     [JSInvokable]
@@ -200,9 +166,6 @@ public partial class ExternalTitlePage : IDisposable
             StopModuleAsync(module).FireAndForget();
 
         _previewRef?.Dispose();
-
-        if (_scrollInitialized)
-            TvDetailScrollJs.TryDisposeAsync(JSRuntime, _scrollRoot).FireAndForget();
     }
 
     private static async Task StopModuleAsync(IJSObjectReference module)
@@ -342,6 +305,19 @@ public partial class ExternalTitlePage : IDisposable
             : $"{Math.Max(1, duration.Minutes)} min";
     }
 
+    // The watchlist is an extra of the page: when the server cannot say, the page shows without it.
+    private async Task<bool> ReadWatchlistEnabledAsync()
+    {
+        try
+        {
+            return (await DiscoveryService.GetDiscoveryAvailabilityAsync(_disposal.Token)).WatchlistEnabled;
+        }
+        catch (HttpRequestException)
+        {
+            return false;
+        }
+    }
+
     private async Task LoadAsync()
     {
         if (_mediaType is not { } mediaType)
@@ -354,10 +330,13 @@ public partial class ExternalTitlePage : IDisposable
         try
         {
             _title = await DiscoveryService.GetExternalTitleAsync(mediaType, ExternalId, _disposal.Token);
+            _loadFailed = false;
         }
         catch (HttpRequestException)
         {
-            _title = null;
+            // A refresh that fails leaves what the page already shows. Only a first read that
+            // fails has nothing to show, and says so with a way to try again.
+            _loadFailed = _title is null;
         }
 
         _releaseGroups = GroupReleases(_title);

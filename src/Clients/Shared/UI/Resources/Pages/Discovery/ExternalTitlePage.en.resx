@@ -22,6 +22,8 @@
   <data name="PageTitle" xml:space="preserve"><value>Title outside the catalog</value></data>
   <data name="NotFoundTitle" xml:space="preserve"><value>Title not found</value></data>
   <data name="NotFoundSubtitle" xml:space="preserve"><value>This title does not exist or your account may not see it.</value></data>
+  <data name="LoadFailedTitle" xml:space="preserve"><value>Title unavailable</value></data>
+  <data name="LoadFailedSubtitle" xml:space="preserve"><value>The server could not read this title. Try again in a moment.</value></data>
   <data name="KindMovie" xml:space="preserve"><value>Movie</value></data>
   <data name="KindSerie" xml:space="preserve"><value>Series</value></data>
   <data name="NotOnServer" xml:space="preserve"><value>Not on the server yet</value></data>

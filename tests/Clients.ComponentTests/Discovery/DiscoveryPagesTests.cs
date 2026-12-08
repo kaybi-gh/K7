@@ -1,5 +1,6 @@
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
+using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Pages.Discovery;
 using K7.Clients.Shared.UI.Pages.MySpace;
 using K7.Server.Domain.Enums;
@@ -195,6 +196,72 @@ public class DiscoveryPagesTests
     }
 
     [Test]
+    public void TitlePage_ShouldSayTheServerFailed_AndReadAgainOnDemand()
+    {
+        var down = true;
+        _service.GetExternalTitleAsync(MediaType.Movie, "603", Arg.Any<CancellationToken>())
+            .Returns(_ => down ? throw new HttpRequestException("down") : Task.FromResult<ExternalTitleDetailsDto?>(Details()));
+        using var ctx = CreateContext();
+
+        var cut = RenderTitlePage(ctx);
+
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("LoadFailedTitle"));
+        cut.Markup.Should().NotContain("NotFoundTitle", "a server that fails is not a title that does not exist");
+
+        down = false;
+        cut.Find("[data-testid='external-title-retry']").Click();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='media-hero-name']").TextContent.Should().Be("The Matrix"));
+    }
+
+    [Test]
+    public void TitlePage_ShouldKeepWhatItShows_WhenReadingItAgainFails()
+    {
+        var calls = 0;
+        _service.GetExternalTitleAsync(MediaType.Movie, "603", Arg.Any<CancellationToken>())
+            .Returns(_ => ++calls == 1 ? Task.FromResult<ExternalTitleDetailsDto?>(Details()) : throw new HttpRequestException("down"));
+        _service.CreateMediaRequestAsync(MediaType.Movie, "603", Arg.Any<CancellationToken>())
+            .Returns(new MediaRequestResult(DiscoveryTestSetup.Request("603", "The Matrix", MediaRequestStatus.Pending), null));
+        using var ctx = CreateContext();
+        var cut = RenderTitlePage(ctx);
+        cut.WaitForAssertion(() => cut.Find("[data-testid='external-title-request']").Should().NotBeNull());
+
+        cut.Find("[data-testid='external-title-request']").Click();
+
+        cut.WaitForAssertion(() => calls.Should().BeGreaterThan(1));
+        cut.Find("[data-testid='media-hero-name']").TextContent.Should().Be("The Matrix");
+        cut.Markup.Should().NotContain("LoadFailedTitle").And.NotContain("NotFoundTitle");
+    }
+
+    [Test]
+    public void TitlePage_ShouldShowTheTitleWithoutTheWatchlist_WhenTheServerCannotSayWhatIsOn()
+    {
+        SetTitle(Details());
+        _service.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>())
+            .Returns<DiscoveryAvailabilityDto>(_ => throw new HttpRequestException("down"));
+        using var ctx = CreateContext();
+
+        var cut = RenderTitlePage(ctx);
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='media-hero-name']").TextContent.Should().Be("The Matrix"));
+        cut.Markup.Should().NotContain("AddToWatchlist");
+    }
+
+    [Test]
+    public void TitlePage_ShouldOpenTheWholeOverview_WhenItIsClicked()
+    {
+        SetTitle(Details());
+        using var ctx = CreateContext();
+        var cut = RenderTitlePage(ctx);
+        cut.WaitForAssertion(() => cut.Find("[data-testid='media-hero-overview']").Should().NotBeNull());
+
+        cut.Find("[data-testid='media-hero-overview']").Click();
+
+        ctx.Services.GetRequiredService<IK7DialogService>().Received(1).ShowAsync<OverviewDialog>(
+            "The Matrix", Arg.Any<K7DialogParameters>(), Arg.Any<K7DialogOptions>());
+    }
+
+    [Test]
     public void TitlePage_ShouldDescribeTheTitle_AndOfferToRequestAndKeepIt()
     {
         SetTitle(Details(quotaRemaining: 2));
@@ -202,7 +269,7 @@ public class DiscoveryPagesTests
 
         var cut = RenderTitlePage(ctx);
 
-        cut.WaitForAssertion(() => cut.Find(".external-title__name").TextContent.Should().Be("The Matrix"));
+        cut.WaitForAssertion(() => cut.Find("[data-testid='media-hero-name']").TextContent.Should().Be("The Matrix"));
         cut.Markup.Should().Contain("A hacker learns the truth.").And.Contain("Runtime(2,16)").And.Contain("1999");
         cut.Markup.Should().Contain("Request").And.Contain("AddToWatchlist").And.Contain("QuotaRemaining(2)");
     }
