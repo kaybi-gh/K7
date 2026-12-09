@@ -141,6 +141,23 @@ public sealed class SonarrFulfiller(ArrApiClient api, MediaServiceSnapshotCache 
         return Pending(queue, searching, percent);
     }
 
+    /// <summary>
+    /// The series Sonarr monitors and has no episode of. Sonarr names a series by its TVDB id;
+    /// only Sonarr 4 also gives the TMDb id K7 knows a series by, so a Sonarr 3 lists none.
+    /// A series with some episodes is left to the catalog, which has it.
+    /// </summary>
+    public override Task<IReadOnlyList<MediaServiceTitle>> ReadWantedAsync(
+        MediaServiceDto service, CancellationToken cancellationToken = default) =>
+        ReadWantedAsync(
+            service,
+            "series",
+            series => IsTrue(series["monitored"])
+                && IntOf(series["statistics"]?["episodeFileCount"]) == 0
+                && IntOf(series["tmdbId"]) is > 0 and var tmdbId
+                    ? new MediaServiceTitle(MediaType.Serie, tmdbId.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                    : null,
+            cancellationToken);
+
     // A search of this series or of one of its seasons, or of every missing episode.
     private static bool IsSearchFor(ArrCommand command, int seriesId) => command.Name switch
     {

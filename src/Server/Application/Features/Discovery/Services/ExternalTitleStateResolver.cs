@@ -1,5 +1,6 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Services;
+using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
@@ -13,13 +14,27 @@ public readonly record struct ExternalTitleKey(MediaType MediaType, string Exter
 /// <param name="AccessibleMediaIds">The ones among them the account may open.</param>
 /// <param name="Wishes">The titles in the default wish collection of the account.</param>
 /// <param name="Requests">The latest request of each title, a refused one aside.</param>
+/// <param name="WantedByServices">
+/// The titles the catalog does not have that a media service (Radarr, Sonarr, Lidarr) watches for
+/// on its own, as <see cref="MediaServiceLibraryIndex"/> last read them.
+/// </param>
 public sealed record ExternalTitleStates(
     IReadOnlyDictionary<ExternalTitleKey, Guid> CatalogMediaIds,
     IReadOnlySet<Guid> AccessibleMediaIds,
     IReadOnlySet<ExternalTitleKey> Wishes,
-    IReadOnlyDictionary<ExternalTitleKey, MediaRequest> Requests)
+    IReadOnlyDictionary<ExternalTitleKey, MediaRequest> Requests,
+    IReadOnlySet<ExternalTitleKey>? WantedByServices = null)
 {
     public bool IsInCatalog(ExternalTitleKey key) => CatalogMediaIds.ContainsKey(key);
+
+    /// <summary>
+    /// A service fetches the title without a request of K7 being open for it: it reads as
+    /// requested, counts against nobody's quota and is listed in nobody's requests.
+    /// </summary>
+    public bool IsWantedByService(ExternalTitleKey key) =>
+        WantedByServices?.Contains(key) == true
+        && !IsInCatalog(key)
+        && !(Requests.TryGetValue(key, out var request) && request.IsOpen);
 
     public Guid? GetAccessibleMediaId(ExternalTitleKey key) =>
         CatalogMediaIds.TryGetValue(key, out var mediaId) && AccessibleMediaIds.Contains(mediaId) ? mediaId : null;
@@ -31,6 +46,11 @@ public sealed record ExternalTitleStates(
     /// </summary>
     public MediaRequestStatus? GetRequestStatus(ExternalTitleKey key)
     {
+        // Titles already monitored at a service show as accepted, the state a request has
+        // while the service fetches it.
+        if (IsWantedByService(key))
+            return MediaRequestStatus.Approved;
+
         if (!Requests.TryGetValue(key, out var request))
             return null;
 
@@ -44,7 +64,10 @@ public sealed record ExternalTitleStates(
 /// Finds, for titles of the provider, whether the server has them, whether the account keeps
 /// them in its default wish collection and whether someone asked for them.
 /// </summary>
-public sealed class ExternalTitleStateResolver(IApplicationDbContext context, MediaAccessFilter mediaAccessFilter)
+public sealed class ExternalTitleStateResolver(
+    IApplicationDbContext context,
+    MediaAccessFilter mediaAccessFilter,
+    MediaServiceLibraryIndex libraryIndex)
 {
     private const int QueryChunkSize = 500;
 
@@ -117,7 +140,10 @@ public sealed class ExternalTitleStateResolver(IApplicationDbContext context, Me
             accessible.UnionWith(await allowed.Select(m => m.Id).ToListAsync(cancellationToken));
         }
 
-        return new ExternalTitleStates(catalog, accessible, wishes, requests);
+        // Read from memory: the lists of the services are kept up to date in the background.
+        var wantedByServices = libraryIndex.FindWanted(wanted.Where(key => !catalog.ContainsKey(key)));
+
+        return new ExternalTitleStates(catalog, accessible, wishes, requests, wantedByServices);
     }
 
     public async Task<IReadOnlyList<ExternalTitleDto>> ToDtosAsync(
@@ -153,7 +179,8 @@ public sealed class ExternalTitleStateResolver(IApplicationDbContext context, Me
             Rating = title.Rating,
             CatalogMediaId = states.GetAccessibleMediaId(key),
             InWishes = states.Wishes.Contains(key),
-            RequestStatus = states.GetRequestStatus(key)
+            RequestStatus = states.GetRequestStatus(key),
+            InService = states.IsWantedByService(key)
         };
     }
 }

@@ -18233,6 +18233,9 @@
                 "$ref": "#/components/schemas/MediaRequestStatus"
               }
             ]
+          },
+          "inService": {
+            "type": "boolean"
           }
         }
       },

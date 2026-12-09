@@ -105,9 +105,12 @@ public class GetExternalTitleQueryHandler(
             ? await quotaService.GetRemainingAsync(userId, request.MediaType, access, cancellationToken)
             : null;
 
+        // A title a service already fetches on its own is shown as requested: asking for it
+        // again would only hand it over a second time. A series stays asked season by season.
         var canRequest = serie?.CanRequest
             ?? (mayRequest
                 && !inCatalog
+                && !states.IsWantedByService(key)
                 && mediaRequest is not { IsOpen: true }
                 && mediaRequest is not { IsFollowing: true }
                 && quotaRemaining is not 0);
@@ -135,6 +138,7 @@ public class GetExternalTitleQueryHandler(
             CatalogMediaId = summary.CatalogMediaId,
             InWishes = summary.InWishes,
             RequestStatus = summary.RequestStatus,
+            InService = summary.InService,
             Genres = details.Genres,
             ContentRating = details.ContentRating,
             RuntimeMinutes = details.RuntimeMinutes,

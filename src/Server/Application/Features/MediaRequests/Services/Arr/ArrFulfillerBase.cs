@@ -37,6 +37,25 @@ public abstract class ArrFulfillerBase(ArrApiClient api, MediaServiceSnapshotCac
     public abstract Task<FulfillmentProgress?> GetProgressAsync(
         MediaServiceDto service, string reference, CancellationToken cancellationToken = default);
 
+    public abstract Task<IReadOnlyList<MediaServiceTitle>> ReadWantedAsync(
+        MediaServiceDto service, CancellationToken cancellationToken = default);
+
+    /// <summary>Reads a whole list of the service, and keeps the titles <paramref name="wanted"/> picks.</summary>
+    protected async Task<IReadOnlyList<MediaServiceTitle>> ReadWantedAsync(
+        MediaServiceDto service, string path, Func<JsonNode, MediaServiceTitle?> wanted, CancellationToken cancellationToken)
+    {
+        var items = await Api.GetAsync(Connect(service), path, cancellationToken) as JsonArray
+            ?? throw new InvalidOperationException($"The service gave no list at '{path}'.");
+
+        return items.OfType<JsonNode>().Select(wanted).OfType<MediaServiceTitle>().ToList();
+    }
+
+    protected static bool IsTrue(JsonNode? node) => node is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;
+
+    protected static int IntOf(JsonNode? node) => node is JsonValue value && value.TryGetValue<int>(out var number) ? number : 0;
+
+    protected static string? TextOf(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+
     protected ArrConnection Connect(MediaServiceDto service) =>
         new(service.BaseUrl, service.ApiKey, ArrConnection.ApiVersionOf(Kind));
 

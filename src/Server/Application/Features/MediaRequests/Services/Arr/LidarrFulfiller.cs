@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Features.MediaRequests.Services.Arr;
@@ -77,6 +78,24 @@ public sealed class LidarrFulfiller(ArrApiClient api, MediaServiceSnapshotCache 
         });
         return Pending(queue, searching);
     }
+
+    /// <summary>
+    /// The albums Lidarr monitors and has no track of. An album of an artist Lidarr does not
+    /// monitor is not fetched, and is left out. Artists are not listed: following an artist in
+    /// Lidarr says nothing about which of its albums come.
+    /// </summary>
+    public override Task<IReadOnlyList<MediaServiceTitle>> ReadWantedAsync(
+        MediaServiceDto service, CancellationToken cancellationToken = default) =>
+        ReadWantedAsync(
+            service,
+            "album",
+            album => IsTrue(album["monitored"])
+                && (album["artist"]?["monitored"] is null || IsTrue(album["artist"]?["monitored"]))
+                && IntOf(album["statistics"]?["trackFileCount"]) == 0
+                && TextOf(album["foreignAlbumId"]) is { Length: > 0 } releaseGroupId
+                    ? new MediaServiceTitle(MediaType.MusicAlbum, releaseGroupId)
+                    : null,
+            cancellationToken);
 
     private async Task<JsonNode> AddAsync(
         ArrConnection connection,

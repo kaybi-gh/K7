@@ -3,6 +3,7 @@ using K7.Server.Application.Common.Models;
 using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Collections.Queries.GetCollectionItems;
 using K7.Server.Application.Features.Discovery.Services;
+using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Collections;
 using K7.Server.Domain.Entities.Medias;
@@ -94,7 +95,7 @@ public class GetCollectionItemsWithPaginationQueryHandlerTests
         _currentUser = Substitute.For<IUser>();
         _currentUser.Id.Returns(_userId);
         _handler = new GetCollectionItemsWithPaginationQueryHandler(
-            _context, _currentUser, new ExternalTitleStateResolver(_context, new MediaAccessFilter(_context)));
+            _context, _currentUser, new ExternalTitleStateResolver(_context, new MediaAccessFilter(_context), new MediaServiceLibraryIndex(TimeProvider.System)));
     }
 
     [TearDown]

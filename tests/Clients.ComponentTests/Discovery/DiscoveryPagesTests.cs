@@ -457,6 +457,19 @@ public class DiscoveryPagesTests
     }
 
     [Test]
+    public void TitlePage_ShouldShowTheTitleAsRequested_InsteadOfTheButton_WhenTheServiceAlreadyWatchesForIt()
+    {
+        SetTitle(Details(canRequest: false) with { InService = true, RequestStatus = MediaRequestStatus.Approved });
+        using var ctx = CreateContext();
+
+        var cut = RenderTitlePage(ctx);
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='external-title-in-service']").TextContent.Should()
+            .Contain("StatusApproved").And.Contain("InServiceHint"));
+        cut.FindAll("button").Select(b => b.TextContent.Trim()).Should().NotContain("Request");
+    }
+
+    [Test]
     public void TitlePage_ShouldGiveTheReason_WhenTheRequestWasDeclined()
     {
         SetTitle(Details(request: DiscoveryTestSetup.Request("603", "The Matrix", MediaRequestStatus.Declined, declineReason: "Too big")));

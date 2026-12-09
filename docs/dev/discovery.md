@@ -129,7 +129,7 @@ The settings separate the connection from its use. `DiscoverySettingsDto.Service
 
 `MediaServiceKinds` holds what is known of each kind: the media types it can fetch (`Supports`), its product name, an example address, and `NewId`, which gives a new service a short readable id (`radarr`, then `radarr-2`). That id is what a request stores in `FulfillerName`, so it never changes once given.
 
-`IMediaServiceDriver` talks to one kind of service: `Kind`, `IsReady(service, route)`, `SubmitAsync(service, route, target)` (returns the reference of the title at the service) and `GetProgressAsync(service, reference)`. A driver holds no settings: it is given the service and the route on each call.
+`IMediaServiceDriver` talks to one kind of service: `Kind`, `IsReady(service, route)`, `SubmitAsync(service, route, target)` (returns the reference of the title at the service), `GetProgressAsync(service, reference)` and `ReadWantedAsync(service)` (see [Titles the services already watch for](#titles-the-services-already-watch-for)). A driver holds no settings: it is given the service and the route on each call.
 
 | Driver | Service | Identifier | Notes |
 |---|---|---|---|
@@ -158,6 +158,14 @@ The three drivers go through `ArrApiClient` (named `HttpClient` `MediaRequests`,
 | `Waiting` | no line and no search: the last search found nothing, and the service picks a release up when one appears (RSS sync). A service that does not list its commands reads as waiting |
 
 Several lines of one title (the episodes of a series) give the state that moves the most (downloading, importing, queued, paused, warning), the percent from the sizes added once per download (`downloadId`: a season pack is one download for many lines) and the latest estimated completion time. Before the activity was read, a title with no line always read as searching, even long after the search had found nothing.
+
+### Titles the services already watch for
+
+A title Radarr, Sonarr or Lidarr monitors on its own reads as requested in K7 without being a `MediaRequest`, as Seerr does it.
+
+- **Reading.** `IMediaServiceDriver.ReadWantedAsync` reads the whole library of one service and keeps what it monitors and has no file of: `movie` of Radarr (`monitored`, not `hasFile`, by `tmdbId`), `series` of Sonarr (`monitored`, `statistics.episodeFileCount` 0, by `tmdbId`, which only Sonarr 4 gives: a Sonarr 3 lists nothing), `album` of Lidarr (`monitored`, its artist monitored when the answer says, `statistics.trackFileCount` 0, by `foreignAlbumId`, the release group). Lidarr artists are not listed: a monitored artist says nothing about which of its albums come. A title with a file is left to the catalog, which finds it at its scan.
+- **Keeping.** `MediaServiceLibraryIndex` (singleton) holds one list per service, keyed by its id and its address (`KeyOf`), so several services of a kind add up and an address that changed is a new service. `MediaServiceLibraryRefresher` reads every service of `DiscoverySettingsDto.Services` that has a driver, an address and a key, whatever the routes; a service that fails keeps its last list, logged at debug, and `Retain` drops the lists of services no longer set up. A list older than `MaxAge` (2 hours) is not believed. `MediaServiceLibrarySyncService` (a `BackgroundService`) refreshes 30 seconds after the start, every `RefreshInterval` (15 minutes) and 10 seconds after `RequestRefresh`, which `MediaRequestProcessor.SubmitAsync` calls after a hand-over and `UpdateDiscoverySettingsCommand` after a save. The calls go through `ArrApiClient`, under the time limit of its `HttpClient` (30 seconds).
+- **Showing.** `ExternalTitleStateResolver` reads the index from memory for the titles the catalog does not have (`ExternalTitleStates.WantedByServices`): a page never calls a service for a card. `IsWantedByService` is true when no open request exists for the title; `GetRequestStatus` then answers `Approved`, the state of a request its service fetches, and `ExternalTitleDto.InService` is set. So the rows, Browse, the search, the Known for row of a person, the wish collections and the demand of the admin list show it like an accepted request. `GetExternalTitle` leaves `CanRequest` false for it (a series keeps its seasons: `SerieRequestOptionsService` decides) and `ExternalTitlePage` shows the **Approved** chip and `InServiceHint` in place of the button. `CreateMediaRequestCommand` refuses it with `AlreadyRequested` (series asked by season aside), so nothing is handed over twice. No row is written: no quota is used and **My requests** lists nothing. A service never read, unreachable for long or not set up leaves the state unknown, and nothing is shown as an error.
 
 ### Reaching the catalog
 

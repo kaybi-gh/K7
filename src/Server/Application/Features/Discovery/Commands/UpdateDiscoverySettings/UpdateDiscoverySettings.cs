@@ -1,6 +1,7 @@
 using FluentValidation.Results;
 using K7.Server.Application.Common.Security;
 using K7.Server.Application.Features.Discovery.Services;
+using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Domain.Constants;
 using K7.Shared.Dtos.Discovery;
 
@@ -13,7 +14,7 @@ namespace K7.Server.Application.Features.Discovery.Commands.UpdateDiscoverySetti
 [Authorize(Roles = Roles.Administrator)]
 public record UpdateDiscoverySettingsCommand(DiscoverySettingsDto Settings) : IRequest;
 
-public class UpdateDiscoverySettingsCommandHandler(IDiscoverySettingsService settingsService)
+public class UpdateDiscoverySettingsCommandHandler(IDiscoverySettingsService settingsService, MediaServiceLibraryIndex libraryIndex)
     : IRequestHandler<UpdateDiscoverySettingsCommand>
 {
     public const string MissingApiKey = "The key of this service must be entered again.";
@@ -48,6 +49,9 @@ public class UpdateDiscoverySettingsCommandHandler(IDiscoverySettingsService set
         };
 
         await settingsService.SetAsync(settings, cancellationToken);
+
+        // A service added, moved or removed: what each one watches for is read again.
+        libraryIndex.RequestRefresh();
     }
 
     private static MediaServiceDto Normalize(MediaServiceDto service) =>

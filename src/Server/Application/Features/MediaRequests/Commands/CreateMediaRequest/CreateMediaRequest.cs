@@ -102,6 +102,10 @@ public class CreateMediaRequestCommandHandler(
                 if (states.Requests.TryGetValue(key, out var existing) && (existing.IsOpen || existing.IsFollowing))
                     throw new UnprocessableEntityException(AlreadyRequested);
 
+                // The service already fetches it on its own: the page offers no button for it.
+                if (states.IsWantedByService(key))
+                    throw new UnprocessableEntityException(AlreadyRequested);
+
                 if (await quotaService.GetRemainingAsync(userId, command.MediaType, access, cancellationToken) is 0)
                     throw new UnprocessableEntityException(QuotaExceeded);
             }

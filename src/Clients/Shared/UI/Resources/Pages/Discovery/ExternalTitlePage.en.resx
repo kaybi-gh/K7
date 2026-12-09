@@ -94,4 +94,5 @@
   <data name="FollowStopped" xml:space="preserve"><value>Follow stopped.</value></data>
   <data name="RequestedSeasons" xml:space="preserve"><value>Seasons {0}</value></data>
   <data name="RequestedWholeSeries" xml:space="preserve"><value>Whole series</value></data>
+  <data name="InServiceHint" xml:space="preserve"><value>The download service already watches for this title: it will arrive without a new request.</value></data>
 </root>

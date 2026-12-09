@@ -75,6 +75,17 @@ public sealed class RadarrFulfiller(ArrApiClient api, MediaServiceSnapshotCache 
         return Pending(queue, searching);
     }
 
+    /// <summary>The movies Radarr monitors and has no file of: Radarr fetches them on its own.</summary>
+    public override Task<IReadOnlyList<MediaServiceTitle>> ReadWantedAsync(
+        MediaServiceDto service, CancellationToken cancellationToken = default) =>
+        ReadWantedAsync(
+            service,
+            "movie",
+            movie => IsTrue(movie["monitored"]) && !IsTrue(movie["hasFile"]) && IntOf(movie["tmdbId"]) is > 0 and var tmdbId
+                ? new MediaServiceTitle(MediaType.Movie, tmdbId.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                : null,
+            cancellationToken);
+
     // A search of this movie, or of every missing movie, which includes it.
     private static bool IsSearchFor(ArrCommand command, int movieId) => command.Name switch
     {

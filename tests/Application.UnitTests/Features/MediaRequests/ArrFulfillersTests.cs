@@ -898,6 +898,92 @@ public class ArrFulfillersTests
             .Should().Contain("/music/Daft Punk/Discovery/01.flac");
     }
 
+    [Test]
+    public async Task Radarr_ReadWanted_ShouldListTheMonitoredMoviesWithoutAFile()
+    {
+        var radarr = new RadarrFulfiller(_api, new MediaServiceSnapshotCache(TimeProvider.System));
+        _http.Respond(HttpMethod.Get, "/api/v3/movie",
+            """
+            [{"id":1,"tmdbId":603,"monitored":true,"hasFile":false},
+             {"id":2,"tmdbId":604,"monitored":true,"hasFile":true},
+             {"id":3,"tmdbId":605,"monitored":false,"hasFile":false},
+             {"id":4,"tmdbId":0,"monitored":true,"hasFile":false}]
+            """);
+
+        var wanted = await radarr.ReadWantedAsync(Settings().Services[0]);
+
+        wanted.Should().Equal(new MediaServiceTitle(MediaType.Movie, "603"));
+    }
+
+    [Test]
+    public async Task Sonarr_ReadWanted_ShouldListTheMonitoredSeriesWithoutAnEpisode_ByTheirTmdbId()
+    {
+        var sonarr = new SonarrFulfiller(_api, new MediaServiceSnapshotCache(TimeProvider.System));
+        _http.Respond(HttpMethod.Get, "/api/v3/series",
+            """
+            [{"id":1,"tvdbId":371980,"tmdbId":95396,"monitored":true,"statistics":{"episodeFileCount":0}},
+             {"id":2,"tvdbId":81189,"tmdbId":1396,"monitored":true,"statistics":{"episodeFileCount":12}},
+             {"id":3,"tvdbId":121361,"monitored":true,"statistics":{"episodeFileCount":0}},
+             {"id":4,"tvdbId":1,"tmdbId":2,"monitored":false,"statistics":{"episodeFileCount":0}}]
+            """);
+
+        var wanted = await sonarr.ReadWantedAsync(Settings().Services[1]);
+
+        wanted.Should().Equal(new MediaServiceTitle(MediaType.Serie, "95396"));
+    }
+
+    [Test]
+    public async Task Lidarr_ReadWanted_ShouldListTheMonitoredAlbumsWithoutATrack_OfMonitoredArtists()
+    {
+        var lidarr = new LidarrFulfiller(_api, new MediaServiceSnapshotCache(TimeProvider.System));
+        _http.Respond(HttpMethod.Get, "/api/v1/album",
+            $$$"""
+            [{"id":1,"foreignAlbumId":"{{{ReleaseGroupId}}}","monitored":true,"artist":{"monitored":true},"statistics":{"trackFileCount":0}},
+             {"id":2,"foreignAlbumId":"other-1","monitored":true,"artist":{"monitored":false},"statistics":{"trackFileCount":0}},
+             {"id":3,"foreignAlbumId":"other-2","monitored":true,"statistics":{"trackFileCount":5}},
+             {"id":4,"foreignAlbumId":"other-3","monitored":false,"statistics":{"trackFileCount":0}}]
+            """);
+
+        var wanted = await lidarr.ReadWantedAsync(MusicSettings().Services[0]);
+
+        wanted.Should().Equal(new MediaServiceTitle(MediaType.MusicAlbum, ReleaseGroupId));
+    }
+
+    [Test]
+    public async Task ReadWanted_ShouldThrow_WhenTheServiceGivesNoList()
+    {
+        var radarr = new RadarrFulfiller(_api, new MediaServiceSnapshotCache(TimeProvider.System));
+        _http.Respond(HttpMethod.Get, "/api/v3/movie", "<html></html>", HttpStatusCode.OK, "text/html");
+
+        var act = () => radarr.ReadWantedAsync(Settings().Services[0]);
+
+        await act.Should().ThrowAsync<HttpRequestException>();
+    }
+
+    [Test]
+    public async Task SnapshotCache_ShouldShareOneReadBetweenCallers_AndReadAgainOnceItIsOld()
+    {
+        var time = new K7.Server.Application.UnitTests.Features.Discovery.TestTimeProvider(DateTimeOffset.UnixEpoch);
+        var cache = new MediaServiceSnapshotCache(time);
+        var reads = 0;
+        var release = new TaskCompletionSource();
+        async Task<int> ReadAsync(CancellationToken token)
+        {
+            Interlocked.Increment(ref reads);
+            await release.Task.WaitAsync(token);
+            return reads;
+        }
+
+        var first = cache.GetOrReadAsync("arr|radarr|activity", TimeSpan.FromSeconds(5), ReadAsync);
+        var second = cache.GetOrReadAsync("arr|radarr|activity", TimeSpan.FromSeconds(5), ReadAsync);
+        release.SetResult();
+        (await Task.WhenAll(first, second)).Should().Equal(1, 1);
+
+        (await cache.GetOrReadAsync("arr|radarr|activity", TimeSpan.FromSeconds(5), ReadAsync)).Should().Be(1);
+        time.Advance(TimeSpan.FromSeconds(6));
+        (await cache.GetOrReadAsync("arr|radarr|activity", TimeSpan.FromSeconds(5), ReadAsync)).Should().Be(2);
+    }
+
     private sealed record RecordedRequest(HttpMethod Method, string Url, string? ApiKey, string? Body);
 
     /// <summary>Answers by method and path, and remembers what was sent.</summary>

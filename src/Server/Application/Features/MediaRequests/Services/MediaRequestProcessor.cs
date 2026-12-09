@@ -19,6 +19,7 @@ public sealed class MediaRequestProcessor(
     ExternalMusicCatalogService music,
     IMediaRequestNotifier notifier,
     TimeProvider timeProvider,
+    MediaServiceLibraryIndex libraryIndex,
     ILogger<MediaRequestProcessor> logger)
 {
     /// <summary>The albums one request for an artist may ask for.</summary>
@@ -80,6 +81,9 @@ public sealed class MediaRequestProcessor(
         {
             request.FulfillerReference = await fulfiller.SubmitAsync(await BuildTargetAsync(request, cancellationToken), cancellationToken);
             request.FulfillerName = fulfiller.Name;
+
+            // The service watches for one more title: its list is read again soon.
+            libraryIndex.RequestRefresh();
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {

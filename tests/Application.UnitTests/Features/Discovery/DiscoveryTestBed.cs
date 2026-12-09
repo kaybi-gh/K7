@@ -72,13 +72,14 @@ internal sealed class DiscoveryTestBed : IDisposable
         ExternalCatalog = new ExternalCatalogService(
             Provider, Music, serverSettings, SettingsService, Catalog.Cache, Time, NullLogger<ExternalCatalogService>.Instance);
         Access = new DiscoveryAccessService(Context, CurrentUser, Identity, accessFilter, SettingsService);
-        States = new ExternalTitleStateResolver(Context, accessFilter);
+        Library = new MediaServiceLibraryIndex(Time);
+        States = new ExternalTitleStateResolver(Context, accessFilter, Library);
         GenreRows = new DiscoveryGenreRowService(Context, ExternalCatalog);
         UserSettings = new UserSettingsService(Context, new MemoryCache(new MemoryCacheOptions()));
         Policy = new MediaRequestPolicyService(UserSettings);
         Quota = new MediaRequestQuotaService(Context, Policy, Time);
         Processor = new MediaRequestProcessor(
-            Context, new ListedFulfillers(Fulfillers), ExternalCatalog, Music, Notifier, Time, NullLogger<MediaRequestProcessor>.Instance);
+            Context, new ListedFulfillers(Fulfillers), ExternalCatalog, Music, Notifier, Time, Library, NullLogger<MediaRequestProcessor>.Instance);
         Progress = new MediaRequestProgressReader(new ListedFulfillers(Fulfillers), Catalog.Cache, NullLogger<MediaRequestProgressReader>.Instance);
         Seasons = new SerieSeasonService(Context);
         Availability = new MediaRequestAvailabilityService(Context, Processor, Seasons, Time);
@@ -118,6 +119,9 @@ internal sealed class DiscoveryTestBed : IDisposable
     public ExternalMusicCatalogService Music { get; }
     public DiscoveryAccessService Access { get; }
     public ExternalTitleStateResolver States { get; }
+
+    /// <summary>What the media services watch for on their own: empty until a test sets a list.</summary>
+    public MediaServiceLibraryIndex Library { get; }
     public DiscoveryGenreRowService GenreRows { get; }
     public IUserSettingsService UserSettings { get; }
     public MediaRequestPolicyService Policy { get; }

@@ -1,6 +1,7 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Discovery.Services;
+using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Application.Features.Persons.Queries.GetPersonKnownFor;
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Collections;
@@ -77,7 +78,7 @@ public class GetPersonKnownForQueryHandlerTests
             _creditsProvider,
             _currentUser,
             new MediaAccessFilter(_context),
-            new ExternalTitleStateResolver(_context, new MediaAccessFilter(_context)));
+            new ExternalTitleStateResolver(_context, new MediaAccessFilter(_context), new MediaServiceLibraryIndex(TimeProvider.System)));
     }
 
     [TearDown]

@@ -37,7 +37,16 @@ public interface IMediaServiceDriver
 
     /// <summary>Null when the service no longer knows the reference.</summary>
     Task<FulfillmentProgress?> GetProgressAsync(MediaServiceDto service, string reference, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The titles the service watches for on its own and has no file of yet, by the identifier
+    /// of the metadata provider of K7. Throws when the service does not answer.
+    /// </summary>
+    Task<IReadOnlyList<MediaServiceTitle>> ReadWantedAsync(MediaServiceDto service, CancellationToken cancellationToken = default);
 }
+
+/// <summary>A title of the library of a service, named as K7 names it: TMDb id for a movie or a series, MusicBrainz release group for an album.</summary>
+public sealed record MediaServiceTitle(MediaType MediaType, string ExternalId);
 
 /// <summary>Gives the service the settings name for a kind of title, ready to use.</summary>
 public interface IMediaRequestFulfillerSource

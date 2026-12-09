@@ -215,7 +215,7 @@ public class MediaRequestServicesTests
     {
         DiscoverySettingsDto? saved = null;
         await _bed.SettingsService.SetAsync(Arg.Do<DiscoverySettingsDto>(settings => saved = settings), Arg.Any<CancellationToken>());
-        var handler = new UpdateDiscoverySettingsCommandHandler(_bed.SettingsService);
+        var handler = new UpdateDiscoverySettingsCommandHandler(_bed.SettingsService, _bed.Library);
 
         await handler.Handle(
             new UpdateDiscoverySettingsCommand(new DiscoverySettingsDto
@@ -299,7 +299,7 @@ public class MediaRequestServicesTests
         _bed.Settings = new DiscoverySettingsDto { Services = [Service() with { ApiKey = "movie-key" }] };
         DiscoverySettingsDto? saved = null;
         await _bed.SettingsService.SetAsync(Arg.Do<DiscoverySettingsDto>(settings => saved = settings), Arg.Any<CancellationToken>());
-        var handler = new UpdateDiscoverySettingsCommandHandler(_bed.SettingsService);
+        var handler = new UpdateDiscoverySettingsCommandHandler(_bed.SettingsService, _bed.Library);
 
         await handler.Handle(
             new UpdateDiscoverySettingsCommand(new DiscoverySettingsDto
@@ -318,7 +318,7 @@ public class MediaRequestServicesTests
     public async Task UpdateSettings_ShouldAskForTheKeyAgain_WhenTheAddressOfTheServiceChanged()
     {
         _bed.Settings = new DiscoverySettingsDto { Services = [Service() with { ApiKey = "movie-key" }] };
-        var handler = new UpdateDiscoverySettingsCommandHandler(_bed.SettingsService);
+        var handler = new UpdateDiscoverySettingsCommandHandler(_bed.SettingsService, _bed.Library);
 
         var act = () => handler.Handle(
             new UpdateDiscoverySettingsCommand(new DiscoverySettingsDto

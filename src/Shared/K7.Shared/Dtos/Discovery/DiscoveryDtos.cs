@@ -268,6 +268,13 @@ public record ExternalTitleDto
     /// <summary>The title is in the default wish collection of the account.</summary>
     public bool InWishes { get; init; }
     public MediaRequestStatus? RequestStatus { get; init; }
+
+    /// <summary>
+    /// The download service (Radarr, Sonarr, Lidarr) already watches for the title on its own,
+    /// without a request of K7: <see cref="RequestStatus"/> then reads as approved, and asking
+    /// for it again is not offered.
+    /// </summary>
+    public bool InService { get; init; }
 }
 
 public sealed record ExternalTitleDetailsDto : ExternalTitleDto

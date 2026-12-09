@@ -462,5 +462,15 @@ else
                 }
             </section>
         }
+        else if (_title.InService && _title.CatalogMediaId is null)
+        {
+            @* The download service watches for it on its own: the state replaces the button. *@
+            <section class="external-title__request" aria-label="@L["RequestSection"]" data-testid="external-title-in-service">
+                <div class="external-title__request-head">
+                    <MediaRequestStatusChip Status="MediaRequestStatus.Approved" />
+                </div>
+                <p class="external-title__hint">@L["InServiceHint"]</p>
+            </section>
+        }
     };
 }
