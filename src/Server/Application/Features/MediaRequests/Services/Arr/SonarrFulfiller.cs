@@ -11,9 +11,14 @@ namespace K7.Server.Application.Features.MediaRequests.Services.Arr;
 /// some seasons monitors those and searches them, and leaves the monitoring of the others as
 /// it was. A request for the whole series monitors every season, the ones to come included.
 /// </summary>
-public sealed class SonarrFulfiller(ArrApiClient api) : ArrFulfillerBase(api)
+public sealed class SonarrFulfiller(ArrApiClient api, MediaServiceSnapshotCache snapshots) : ArrFulfillerBase(api, snapshots)
 {
     public override string Kind => MediaServiceKinds.Sonarr;
+
+    protected override string QueueTitleField => "seriesId";
+
+    /// <summary>Sonarr 3 gives the season of a line only within its episode.</summary>
+    protected override string QueuePath => "queue/details?includeEpisode=true";
 
     public override async Task<string> SubmitAsync(
         MediaServiceDto service, MediaServiceRouteDto route, FulfillmentTarget target, CancellationToken cancellationToken = default)
@@ -117,10 +122,8 @@ public sealed class SonarrFulfiller(ArrApiClient api) : ArrFulfillerBase(api)
         MediaServiceDto service, string reference, CancellationToken cancellationToken = default)
     {
         var connection = Connect(service);
-        var id = Uri.EscapeDataString(reference);
-
-        var series = await Api.GetAsync(connection, $"series/{id}", cancellationToken);
-        if (series is null)
+        var series = await Api.GetAsync(connection, $"series/{Uri.EscapeDataString(reference)}", cancellationToken);
+        if (series is null || series["id"]?.GetValue<int>() is not { } seriesId)
             return null;
 
         var statistics = series["statistics"];
@@ -129,12 +132,20 @@ public sealed class SonarrFulfiller(ArrApiClient api) : ArrFulfillerBase(api)
         if (episodes > 0 && files >= episodes)
             return new FulfillmentProgress(MediaRequestProgressStates.Imported, 100, null);
 
-        var queue = await Api.GetAsync(connection, $"queue/details?seriesId={id}", cancellationToken);
-        if (ReadQueue(queue) is { } downloading)
-            return downloading;
+        var activity = await ReadActivityAsync(service, cancellationToken);
+        var queue = activity.Queue.Where(item => item.TitleId == seriesId).ToList();
+        var searching = activity.Commands.Any(command => IsSearchFor(command, seriesId));
 
         // Nothing is downloading: the share of episodes already there is the only figure.
         var percent = episodes > 0 && files > 0 ? files * 100.0 / episodes : (double?)null;
-        return new FulfillmentProgress(MediaRequestProgressStates.Searching, percent, null);
+        return Pending(queue, searching, percent);
     }
+
+    // A search of this series or of one of its seasons, or of every missing episode.
+    private static bool IsSearchFor(ArrCommand command, int seriesId) => command.Name switch
+    {
+        "SeriesSearch" or "SeasonSearch" => command.ParentId == seriesId,
+        "MissingEpisodeSearch" => command.ParentId is null || command.ParentId == seriesId,
+        _ => false
+    };
 }

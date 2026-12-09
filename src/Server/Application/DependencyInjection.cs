@@ -220,6 +220,7 @@ public static class DependencyInjection
         services.AddScoped<SerieFollowService>();
         services.AddScoped<SerieRequestOptionsService>();
         services.AddScoped<ArrApiClient>();
+        services.AddSingleton<MediaServiceSnapshotCache>();
         services.AddScoped<IMediaServiceDriver, RadarrFulfiller>();
         services.AddScoped<IMediaServiceDriver, SonarrFulfiller>();
         services.AddScoped<IMediaServiceDriver, LidarrFulfiller>();

@@ -6,9 +6,11 @@ using K7.Shared.Dtos.Discovery;
 namespace K7.Server.Application.Features.MediaRequests.Services.Arr;
 
 /// <summary>Hands movie requests to Radarr, which finds a release and downloads it.</summary>
-public sealed class RadarrFulfiller(ArrApiClient api) : ArrFulfillerBase(api)
+public sealed class RadarrFulfiller(ArrApiClient api, MediaServiceSnapshotCache snapshots) : ArrFulfillerBase(api, snapshots)
 {
     public override string Kind => MediaServiceKinds.Radarr;
+
+    protected override string QueueTitleField => "movieId";
 
     public override async Task<string> SubmitAsync(
         MediaServiceDto service, MediaServiceRouteDto route, FulfillmentTarget target, CancellationToken cancellationToken = default)
@@ -60,16 +62,24 @@ public sealed class RadarrFulfiller(ArrApiClient api) : ArrFulfillerBase(api)
         MediaServiceDto service, string reference, CancellationToken cancellationToken = default)
     {
         var connection = Connect(service);
-        var id = Uri.EscapeDataString(reference);
-
-        var movie = await Api.GetAsync(connection, $"movie/{id}", cancellationToken);
-        if (movie is null)
+        var movie = await Api.GetAsync(connection, $"movie/{Uri.EscapeDataString(reference)}", cancellationToken);
+        if (movie is null || movie["id"]?.GetValue<int>() is not { } movieId)
             return null;
 
         if (movie["hasFile"]?.GetValue<bool>() == true)
             return new FulfillmentProgress(MediaRequestProgressStates.Imported, 100, null);
 
-        var queue = await Api.GetAsync(connection, $"queue/details?movieId={id}", cancellationToken);
-        return ReadQueue(queue) ?? new FulfillmentProgress(MediaRequestProgressStates.Searching, null, null);
+        var activity = await ReadActivityAsync(service, cancellationToken);
+        var queue = activity.Queue.Where(item => item.TitleId == movieId).ToList();
+        var searching = activity.Commands.Any(command => IsSearchFor(command, movieId));
+        return Pending(queue, searching);
     }
+
+    // A search of this movie, or of every missing movie, which includes it.
+    private static bool IsSearchFor(ArrCommand command, int movieId) => command.Name switch
+    {
+        "MoviesSearch" => command.Ids.Contains(movieId),
+        "MissingMoviesSearch" => true,
+        _ => false
+    };
 }

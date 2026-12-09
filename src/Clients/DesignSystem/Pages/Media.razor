@@ -538,8 +538,13 @@
         <h3 class="ds-sub-heading">MediaRequestProgress</h3>
         <div class="ds-preview ds-preview--block ds-preview--narrow">
             <MediaRequestProgress Progress="@(new MediaRequestProgressDto { State = MediaRequestProgressStates.Searching })" />
+            <MediaRequestProgress Progress="@(new MediaRequestProgressDto { State = MediaRequestProgressStates.Waiting })" />
+            <MediaRequestProgress Progress="@(new MediaRequestProgressDto { State = MediaRequestProgressStates.Queued })" />
             <MediaRequestProgress Progress="@(new MediaRequestProgressDto { State = MediaRequestProgressStates.Downloading, Percent = 42, EstimatedCompletion = DateTimeOffset.UtcNow.AddMinutes(25) })" />
+            <MediaRequestProgress Progress="@(new MediaRequestProgressDto { State = MediaRequestProgressStates.Paused, Percent = 63 })" />
+            <MediaRequestProgress Progress="@(new MediaRequestProgressDto { State = MediaRequestProgressStates.Warning, Percent = 88 })" />
             <MediaRequestProgress Progress="@(new MediaRequestProgressDto { State = MediaRequestProgressStates.Importing, Percent = 100 })" />
+            <MediaRequestProgress Progress="@(new MediaRequestProgressDto { State = MediaRequestProgressStates.Imported, Percent = 100 })" />
         </div>
         <h3 class="ds-sub-heading">DiscoverKindPicker</h3>
         <p class="ds-description">The tabs of the Discover page (movies, series, music) as a button group. Only the kinds given show; with one, nothing does.</p>

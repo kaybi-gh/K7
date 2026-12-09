@@ -12,9 +12,11 @@ namespace K7.Server.Application.Features.MediaRequests.Services.Arr;
 /// added with that one album monitored, and nothing it releases later is fetched by Lidarr on
 /// its own. Lidarr is always asked by identifier, never by name.
 /// </summary>
-public sealed class LidarrFulfiller(ArrApiClient api) : ArrFulfillerBase(api)
+public sealed class LidarrFulfiller(ArrApiClient api, MediaServiceSnapshotCache snapshots) : ArrFulfillerBase(api, snapshots)
 {
     public override string Kind => MediaServiceKinds.Lidarr;
+
+    protected override string QueueTitleField => "albumId";
 
     /// <summary>An artist cannot be added to Lidarr without a metadata profile.</summary>
     public override bool IsReady(MediaServiceDto service, MediaServiceRouteDto route) =>
@@ -53,10 +55,8 @@ public sealed class LidarrFulfiller(ArrApiClient api) : ArrFulfillerBase(api)
         MediaServiceDto service, string reference, CancellationToken cancellationToken = default)
     {
         var connection = Connect(service);
-        var id = Uri.EscapeDataString(reference);
-
-        var album = await Api.GetAsync(connection, $"album/{id}", cancellationToken);
-        if (album is null)
+        var album = await Api.GetAsync(connection, $"album/{Uri.EscapeDataString(reference)}", cancellationToken);
+        if (album is null || album["id"]?.GetValue<int>() is not { } albumId)
             return null;
 
         var statistics = album["statistics"];
@@ -65,8 +65,17 @@ public sealed class LidarrFulfiller(ArrApiClient api) : ArrFulfillerBase(api)
         if (tracks > 0 && files >= tracks)
             return new FulfillmentProgress(MediaRequestProgressStates.Imported, 100, null);
 
-        var queue = await Api.GetAsync(connection, $"queue/details?albumIds={id}", cancellationToken);
-        return ReadQueue(queue) ?? new FulfillmentProgress(MediaRequestProgressStates.Searching, null, null);
+        var artistId = album["artistId"]?.GetValue<int>();
+        var activity = await ReadActivityAsync(service, cancellationToken);
+        var queue = activity.Queue.Where(item => item.TitleId == albumId).ToList();
+        var searching = activity.Commands.Any(command => command.Name switch
+        {
+            "AlbumSearch" => command.Ids.Contains(albumId),
+            "ArtistSearch" => artistId is not null && command.ParentId == artistId,
+            "MissingAlbumSearch" => true,
+            _ => false
+        });
+        return Pending(queue, searching);
     }
 
     private async Task<JsonNode> AddAsync(

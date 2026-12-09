@@ -1,17 +1,28 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using K7.Server.Application.Common.Interfaces;
-using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Features.MediaRequests.Services.Arr;
 
 /// <summary>What Radarr, Sonarr and Lidarr have in common: the settings and how a download queue reads.</summary>
-public abstract class ArrFulfillerBase(ArrApiClient api) : IMediaServiceDriver
+public abstract class ArrFulfillerBase(ArrApiClient api, MediaServiceSnapshotCache snapshots) : IMediaServiceDriver
 {
+    /// <summary>
+    /// How long the queue and the commands of a service are kept: every page that follows a
+    /// download reads the same answer, and the service is asked at most once in that time.
+    /// </summary>
+    public static readonly TimeSpan ActivityLifetime = TimeSpan.FromSeconds(5);
+
     protected ArrApiClient Api { get; } = api;
 
     public abstract string Kind { get; }
+
+    /// <summary>The field of a line of the queue that names its title: <c>movieId</c>, <c>seriesId</c> or <c>albumId</c>.</summary>
+    protected abstract string QueueTitleField { get; }
+
+    /// <summary>The address of the whole download queue.</summary>
+    protected virtual string QueuePath => "queue/details";
 
     /// <summary>All need an address and a key, and a quality profile and a root folder to add a title.</summary>
     public virtual bool IsReady(MediaServiceDto service, MediaServiceRouteDto route) =>
@@ -29,42 +40,49 @@ public abstract class ArrFulfillerBase(ArrApiClient api) : IMediaServiceDriver
     protected ArrConnection Connect(MediaServiceDto service) =>
         new(service.BaseUrl, service.ApiKey, ArrConnection.ApiVersionOf(Kind));
 
+    /// <summary>The key of everything kept for one service, its address included: a new address is a new service.</summary>
+    public static string SnapshotKeyOf(MediaServiceDto service) => $"arr|{service.Id}|{service.BaseUrl}|";
+
     /// <summary>
-    /// Reads the downloads of one title. Several can run at once (the episodes of a season):
-    /// sizes are added up and the latest end is kept. Null when nothing is queued.
+    /// The download queue and the running commands of the service, for all its titles at once,
+    /// shared between the requests and the viewers for <see cref="ActivityLifetime"/>.
     /// </summary>
-    protected static FulfillmentProgress? ReadQueue(JsonNode? queue)
+    protected Task<ArrActivity> ReadActivityAsync(MediaServiceDto service, CancellationToken cancellationToken) =>
+        snapshots.GetOrReadAsync(
+            SnapshotKeyOf(service) + "activity",
+            ActivityLifetime,
+            async token =>
+            {
+                var connection = Connect(service);
+                var queue = await Api.GetAsync(connection, QueuePath, token);
+
+                // Without the commands, a search running reads as waiting: the queue still counts.
+                JsonNode? commands = null;
+                try
+                {
+                    commands = await Api.GetAsync(connection, "command", token);
+                }
+                catch (HttpRequestException)
+                {
+                }
+
+                return new ArrActivity(ArrActivity.ReadQueue(queue, QueueTitleField), ArrActivity.ReadCommands(commands));
+            },
+            cancellationToken);
+
+    /// <summary>
+    /// Where a title that is not on the disk of the service stands: its downloads when some are
+    /// queued, else a search the service runs for it, else waiting for a release to appear.
+    /// </summary>
+    protected static FulfillmentProgress Pending(IReadOnlyCollection<ArrQueueItem> queue, bool searching, double? percentThere = null)
     {
-        if (queue is not JsonArray { Count: > 0 } items)
-            return null;
+        if (ArrActivity.Summarize(queue) is { } downloading)
+            return new FulfillmentProgress(downloading.State, downloading.Percent, downloading.EstimatedCompletion);
 
-        double size = 0;
-        double left = 0;
-        DateTimeOffset? end = null;
-        var importing = true;
-
-        foreach (var item in items)
-        {
-            if (item is null)
-                continue;
-
-            size += item["size"]?.GetValue<double>() ?? 0;
-            left += item["sizeleft"]?.GetValue<double>() ?? 0;
-
-            var state = item["trackedDownloadState"]?.GetValue<string>();
-            if (state is not ("importPending" or "importing" or "imported"))
-                importing = false;
-
-            var estimated = item["estimatedCompletionTime"]?.GetValue<string>();
-            if (DateTimeOffset.TryParse(estimated, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed)
-                && (end is null || parsed > end))
-                end = parsed;
-        }
-
-        var percent = size > 0 ? (size - left) / size * 100 : (double?)null;
-        return importing
-            ? new FulfillmentProgress(MediaRequestProgressStates.Importing, 100, null)
-            : new FulfillmentProgress(MediaRequestProgressStates.Downloading, percent, end);
+        return new FulfillmentProgress(
+            searching ? MediaRequestProgressStates.Searching : MediaRequestProgressStates.Waiting,
+            percentThere,
+            null);
     }
 
     protected static string FormatId(JsonNode? node) =>

@@ -39,8 +39,10 @@ public class ArrFulfillersTests
         Use(Settings());
 
         _api = new ArrApiClient(factory);
+        var snapshots = new MediaServiceSnapshotCache(TimeProvider.System);
         _source = new ConfiguredFulfillerSource(
-            _settings, [new RadarrFulfiller(_api), new SonarrFulfiller(_api), new LidarrFulfiller(_api)]);
+            _settings,
+            [new RadarrFulfiller(_api, snapshots), new SonarrFulfiller(_api, snapshots), new LidarrFulfiller(_api, snapshots)]);
         _radarr = (await _source.FindForAsync(MediaType.Movie))!;
         _sonarr = (await _source.FindForAsync(MediaType.Serie))!;
     }
@@ -305,8 +307,12 @@ public class ArrFulfillersTests
     public async Task Radarr_Progress_ShouldReadTheDownloadQueue()
     {
         _http.Respond(HttpMethod.Get, "/api/v3/movie/12", """{"id":12,"hasFile":false}""");
-        _http.Respond(HttpMethod.Get, "/api/v3/queue/details?movieId=12",
-            """[{"size":1000,"sizeleft":250,"trackedDownloadState":"downloading","estimatedCompletionTime":"2026-06-01T13:30:00Z"}]""");
+        _http.Respond(HttpMethod.Get, "/api/v3/queue/details",
+            """
+            [{"movieId":12,"size":1000,"sizeleft":250,"status":"downloading","trackedDownloadState":"downloading","estimatedCompletionTime":"2026-06-01T13:30:00Z"},
+             {"movieId":13,"size":1000,"sizeleft":1000,"status":"paused","trackedDownloadState":"downloading"}]
+            """);
+        _http.Respond(HttpMethod.Get, "/api/v3/command", "[]");
 
         var progress = await _radarr.GetProgressAsync("12");
 
@@ -316,10 +322,12 @@ public class ArrFulfillersTests
     }
 
     [Test]
-    public async Task Radarr_Progress_ShouldSaySearching_WhenNothingIsQueued()
+    public async Task Radarr_Progress_ShouldSaySearching_WhenASearchOfTheMovieRuns()
     {
-        _http.Respond(HttpMethod.Get, "/api/v3/movie/12", """{"id":12,"hasFile":false}""");
-        _http.Respond(HttpMethod.Get, "/api/v3/queue/details?movieId=12", "[]");
+        _http.Respond(HttpMethod.Get, "/api/v3/movie/12", """{"id":12,"hasFile":false,"monitored":true}""");
+        _http.Respond(HttpMethod.Get, "/api/v3/queue/details", "[]");
+        _http.Respond(HttpMethod.Get, "/api/v3/command",
+            """[{"name":"MoviesSearch","status":"started","body":{"movieIds":[12]}}]""");
 
         var progress = await _radarr.GetProgressAsync("12");
 
@@ -328,11 +336,44 @@ public class ArrFulfillersTests
     }
 
     [Test]
+    public async Task Radarr_Progress_ShouldSayWaiting_WhenTheSearchEndedWithNothingQueued()
+    {
+        // The movie was added (or Radarr already had it) and searched: the search is over,
+        // found nothing, and the movie stays monitored. It used to read "searching" forever.
+        _http.Respond(HttpMethod.Get, "/api/v3/movie/12", """{"id":12,"hasFile":false,"monitored":true}""");
+        _http.Respond(HttpMethod.Get, "/api/v3/queue/details", """[{"movieId":40,"size":10,"sizeleft":5}]""");
+        _http.Respond(HttpMethod.Get, "/api/v3/command",
+            """
+            [{"name":"MoviesSearch","status":"completed","body":{"movieIds":[12]}},
+             {"name":"MoviesSearch","status":"started","body":{"movieIds":[40]}},
+             {"name":"RssSync","status":"started","body":{}}]
+            """);
+
+        var progress = await _radarr.GetProgressAsync("12");
+
+        progress!.State.Should().Be(MediaRequestProgressStates.Waiting);
+        progress.Percent.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Radarr_Progress_ShouldSayWaiting_WhenTheServiceDoesNotListItsCommands()
+    {
+        _http.Respond(HttpMethod.Get, "/api/v3/movie/12", """{"id":12,"hasFile":false}""");
+        _http.Respond(HttpMethod.Get, "/api/v3/queue/details", "[]");
+        _http.Respond(HttpMethod.Get, "/api/v3/command", "", HttpStatusCode.InternalServerError);
+
+        var progress = await _radarr.GetProgressAsync("12");
+
+        progress!.State.Should().Be(MediaRequestProgressStates.Waiting);
+    }
+
+    [Test]
     public async Task Radarr_Progress_ShouldSayImporting_WhenTheDownloadIsDone()
     {
         _http.Respond(HttpMethod.Get, "/api/v3/movie/12", """{"id":12,"hasFile":false}""");
-        _http.Respond(HttpMethod.Get, "/api/v3/queue/details?movieId=12",
-            """[{"size":1000,"sizeleft":0,"trackedDownloadState":"importPending"}]""");
+        _http.Respond(HttpMethod.Get, "/api/v3/queue/details",
+            """[{"movieId":12,"size":1000,"sizeleft":0,"status":"completed","trackedDownloadState":"importPending"}]""");
+        _http.Respond(HttpMethod.Get, "/api/v3/command", "[]");
 
         var progress = await _radarr.GetProgressAsync("12");
 
@@ -348,6 +389,59 @@ public class ArrFulfillersTests
 
         progress!.State.Should().Be(MediaRequestProgressStates.Imported);
         progress.Percent.Should().Be(100);
+        _http.Requests.Should().ContainSingle("a movie on the disk of Radarr needs no queue");
+    }
+
+    [Test]
+    public async Task Radarr_Progress_ShouldReadTheQueueOnce_ForSeveralMovies()
+    {
+        _http.Respond(HttpMethod.Get, "/api/v3/movie/12", """{"id":12,"hasFile":false}""");
+        _http.Respond(HttpMethod.Get, "/api/v3/movie/13", """{"id":13,"hasFile":false}""");
+        _http.Respond(HttpMethod.Get, "/api/v3/queue/details",
+            """[{"movieId":13,"size":100,"sizeleft":50,"status":"queued","trackedDownloadState":"downloading"}]""");
+        _http.Respond(HttpMethod.Get, "/api/v3/command", "[]");
+
+        var first = await _radarr.GetProgressAsync("12");
+        var second = await _radarr.GetProgressAsync("13");
+
+        first!.State.Should().Be(MediaRequestProgressStates.Waiting);
+        second!.State.Should().Be(MediaRequestProgressStates.Queued);
+        _http.Requests.Count(r => r.Url.EndsWith("/queue/details", StringComparison.Ordinal)).Should().Be(1);
+        _http.Requests.Count(r => r.Url.EndsWith("/command", StringComparison.Ordinal)).Should().Be(1);
+    }
+
+    [TestCase("downloading", "downloading", "ok", MediaRequestProgressStates.Downloading)]
+    [TestCase("queued", "downloading", "ok", MediaRequestProgressStates.Queued)]
+    [TestCase("delay", null, null, MediaRequestProgressStates.Queued)]
+    [TestCase("paused", "downloading", "ok", MediaRequestProgressStates.Paused)]
+    [TestCase("warning", "downloading", "warning", MediaRequestProgressStates.Warning)]
+    [TestCase("downloading", "downloading", "warning", MediaRequestProgressStates.Warning)]
+    [TestCase("completed", "importBlocked", "warning", MediaRequestProgressStates.Warning)]
+    [TestCase("failed", "failedPending", "error", MediaRequestProgressStates.Warning)]
+    [TestCase("completed", "importPending", "ok", MediaRequestProgressStates.Importing)]
+    [TestCase("completed", "importing", "ok", MediaRequestProgressStates.Importing)]
+    [TestCase("completed", null, null, MediaRequestProgressStates.Importing)]
+    public void Activity_StateOf_ShouldReadTheStateOfTheDownload(string status, string? trackedState, string? trackedStatus, string expected)
+    {
+        var item = new ArrQueueItem(1, null, null, "d", 100, 50, status, trackedState, trackedStatus, null);
+
+        ArrActivity.StateOf(item).Should().Be(expected);
+    }
+
+    [Test]
+    public void Activity_Summarize_ShouldCountASeasonPackOnce_AndKeepTheMostActiveState()
+    {
+        ArrQueueItem[] items =
+        [
+            new(7, 1, 101, "pack", 1000, 400, "downloading", "downloading", "ok", null),
+            new(7, 1, 102, "pack", 1000, 400, "downloading", "downloading", "ok", null),
+            new(7, 2, 201, "single", 1000, 1000, "paused", "downloading", "ok", null)
+        ];
+
+        var summary = ArrActivity.Summarize(items);
+
+        summary!.Value.State.Should().Be(MediaRequestProgressStates.Downloading);
+        summary.Value.Percent.Should().Be(30);
     }
 
     [Test]
@@ -495,11 +589,13 @@ public class ArrFulfillersTests
     public async Task Sonarr_Progress_ShouldAddUpTheEpisodesBeingDownloaded()
     {
         _http.Respond(HttpMethod.Get, "/api/v3/series/7", """{"id":7,"statistics":{"episodeCount":10,"episodeFileCount":2}}""");
-        _http.Respond(HttpMethod.Get, "/api/v3/queue/details?seriesId=7",
+        _http.Respond(HttpMethod.Get, "/api/v3/queue/details?includeEpisode=true",
             """
-            [{"size":1000,"sizeleft":500,"trackedDownloadState":"downloading","estimatedCompletionTime":"2026-06-01T13:00:00Z"},
-             {"size":1000,"sizeleft":0,"trackedDownloadState":"importing","estimatedCompletionTime":"2026-06-01T14:00:00Z"}]
+            [{"seriesId":7,"size":1000,"sizeleft":500,"trackedDownloadState":"downloading","estimatedCompletionTime":"2026-06-01T13:00:00Z"},
+             {"seriesId":7,"size":1000,"sizeleft":0,"trackedDownloadState":"downloading","estimatedCompletionTime":"2026-06-01T14:00:00Z"},
+             {"seriesId":8,"size":1000,"sizeleft":1000,"trackedDownloadState":"downloading"}]
             """);
+        _http.Respond(HttpMethod.Get, "/api/v3/command", "[]");
 
         var progress = await _sonarr.GetProgressAsync("7");
 
@@ -512,12 +608,26 @@ public class ArrFulfillersTests
     public async Task Sonarr_Progress_ShouldGiveTheShareOfEpisodes_WhenNothingIsQueued()
     {
         _http.Respond(HttpMethod.Get, "/api/v3/series/7", """{"id":7,"statistics":{"episodeCount":10,"episodeFileCount":4}}""");
-        _http.Respond(HttpMethod.Get, "/api/v3/queue/details?seriesId=7", "[]");
+        _http.Respond(HttpMethod.Get, "/api/v3/queue/details?includeEpisode=true", "[]");
+        _http.Respond(HttpMethod.Get, "/api/v3/command", "[]");
+
+        var progress = await _sonarr.GetProgressAsync("7");
+
+        progress!.State.Should().Be(MediaRequestProgressStates.Waiting);
+        progress.Percent.Should().Be(40);
+    }
+
+    [Test]
+    public async Task Sonarr_Progress_ShouldSaySearching_WhileASeasonOfTheSeriesIsSearched()
+    {
+        _http.Respond(HttpMethod.Get, "/api/v3/series/7", """{"id":7,"statistics":{"episodeCount":10,"episodeFileCount":0}}""");
+        _http.Respond(HttpMethod.Get, "/api/v3/queue/details?includeEpisode=true", "[]");
+        _http.Respond(HttpMethod.Get, "/api/v3/command",
+            """[{"name":"SeasonSearch","status":"queued","body":{"seriesId":7,"seasonNumber":2}}]""");
 
         var progress = await _sonarr.GetProgressAsync("7");
 
         progress!.State.Should().Be(MediaRequestProgressStates.Searching);
-        progress.Percent.Should().Be(40);
     }
 
     [Test]
@@ -743,18 +853,22 @@ public class ArrFulfillersTests
     }
 
     [Test]
-    public async Task Lidarr_Progress_ShouldTellAnImportedAlbumFromOneStillSearched()
+    public async Task Lidarr_Progress_ShouldTellAnImportedAlbumFromOneSearchedAndOneWaiting()
     {
         Use(MusicSettings());
         var lidarr = await _source.FindForAsync(MediaType.MusicAlbum);
         _http.Respond(HttpMethod.Get, "/api/v1/album/77", """{"id":77,"statistics":{"trackCount":14,"trackFileCount":14}}""");
         _http.Respond(HttpMethod.Get, "/api/v1/album/78", """{"id":78,"statistics":{"trackCount":14,"trackFileCount":3}}""");
-        _http.Respond(HttpMethod.Get, "/api/v1/queue/details?albumIds=78", "[]");
+        _http.Respond(HttpMethod.Get, "/api/v1/album/79", """{"id":79,"artistId":5,"statistics":{"trackCount":14,"trackFileCount":0}}""");
+        _http.Respond(HttpMethod.Get, "/api/v1/queue/details", """[{"albumId":80,"size":10,"sizeleft":5}]""");
+        _http.Respond(HttpMethod.Get, "/api/v1/command", """[{"name":"ArtistSearch","status":"started","body":{"artistId":5}}]""");
 
         var imported = await lidarr!.GetProgressAsync("77");
-        var searching = await lidarr.GetProgressAsync("78");
+        var waiting = await lidarr.GetProgressAsync("78");
+        var searching = await lidarr.GetProgressAsync("79");
 
         imported!.State.Should().Be(MediaRequestProgressStates.Imported);
+        waiting!.State.Should().Be(MediaRequestProgressStates.Waiting);
         searching!.State.Should().Be(MediaRequestProgressStates.Searching);
     }
 

@@ -5,6 +5,7 @@ using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace K7.Clients.ComponentTests.Discovery;
 
@@ -554,5 +555,54 @@ public class DiscoveryComponentsTests
             .Add(progress => progress.Progress, new MediaRequestProgressDto { State = MediaRequestProgressStates.Searching }));
 
         cut.Find(".media-request-progress__state").TextContent.Should().Be("Searching");
+    }
+
+    [TestCase(MediaRequestProgressStates.Waiting, null, "Waiting")]
+    [TestCase(MediaRequestProgressStates.Waiting, 40.0, "WaitingPercent(40)")]
+    [TestCase(MediaRequestProgressStates.Queued, null, "Queued")]
+    [TestCase(MediaRequestProgressStates.Paused, 12.0, "PausedPercent(12)")]
+    [TestCase(MediaRequestProgressStates.Warning, 80.0, "Warning")]
+    [TestCase("SomethingNew", null, "Searching")]
+    public void Progress_ShouldNameEachStateOfTheService(string state, double? percent, string expected)
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<MediaRequestProgress>(parameters => parameters
+            .Add(progress => progress.Progress, new MediaRequestProgressDto { State = state, Percent = percent }));
+
+        cut.Find(".media-request-progress__state").TextContent.Should().Be(expected);
+    }
+
+    [TestCase("fr-FR", "Ajout \u00e0 la biblioth\u00e8que en cours")]
+    [TestCase("en-US", "Being added to the library")]
+    public void Progress_ShouldSayTheTitleIsBeingAddedToTheLibrary_WhenTheServiceHasTheFile(string culture, string expected)
+    {
+        var previous = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo(culture);
+        try
+        {
+            using var ctx = new BunitContext();
+            ctx.Services.AddLocalization(options => options.ResourcesPath = "Resources");
+
+            var cut = ctx.Render<MediaRequestProgress>(parameters => parameters
+                .Add(progress => progress.Progress, new MediaRequestProgressDto { State = MediaRequestProgressStates.Imported, Percent = 100 }));
+
+            cut.Find(".media-request-progress__state").TextContent.Should().Be(expected);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Test]
+    public void Progress_ShouldNotSpin_WhenTheServiceIsWaitingForARelease()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<MediaRequestProgress>(parameters => parameters
+            .Add(progress => progress.Progress, new MediaRequestProgressDto { State = MediaRequestProgressStates.Waiting }));
+
+        cut.FindAll(".k7-progress").Should().BeEmpty();
     }
 }

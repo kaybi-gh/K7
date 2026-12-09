@@ -19,8 +19,14 @@ public partial class MediaRequestProgress
             {
                 MediaRequestProgressStates.Downloading when percent is not null => string.Format(L["DownloadingPercent"], percent),
                 MediaRequestProgressStates.Downloading => L["Downloading"],
+                MediaRequestProgressStates.Queued => L["Queued"],
+                MediaRequestProgressStates.Paused when percent is not null => string.Format(L["PausedPercent"], percent),
+                MediaRequestProgressStates.Paused => L["Paused"],
+                MediaRequestProgressStates.Warning => L["Warning"],
                 MediaRequestProgressStates.Importing => L["Importing"],
                 MediaRequestProgressStates.Imported => L["Imported"],
+                MediaRequestProgressStates.Waiting when percent is not null => string.Format(L["WaitingPercent"], percent),
+                MediaRequestProgressStates.Waiting => L["Waiting"],
                 _ when percent is not null => string.Format(L["SearchingPercent"], percent),
                 _ => L["Searching"]
             };

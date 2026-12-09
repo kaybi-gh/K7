@@ -121,6 +121,8 @@ internal sealed class EchoLocalizer<T> : IStringLocalizer<T>
     {
         ["DownloadingPercent"] = 1,
         ["SearchingPercent"] = 1,
+        ["WaitingPercent"] = 1,
+        ["PausedPercent"] = 1,
         ["EtaMinutes"] = 1,
         ["EtaHours"] = 2,
         ["Runtime"] = 2,

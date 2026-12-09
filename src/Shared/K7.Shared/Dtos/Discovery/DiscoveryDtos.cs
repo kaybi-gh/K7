@@ -957,11 +957,36 @@ public sealed record MediaRequestProgressDto
     public DateTimeOffset? EstimatedCompletion { get; init; }
 }
 
+/// <summary>
+/// Where the service that fetches a title stands. A client that meets a state it does not know
+/// shows it as <see cref="Searching"/>.
+/// </summary>
 public static class MediaRequestProgressStates
 {
+    /// <summary>The service runs a search for the title now.</summary>
     public const string Searching = "Searching";
+
+    /// <summary>
+    /// The service watches for the title, but nothing is downloading and no search runs: the
+    /// last search found nothing, and the service will pick a release up when one appears.
+    /// </summary>
+    public const string Waiting = "Waiting";
+
+    /// <summary>A release was sent to the download client, which has not started it yet.</summary>
+    public const string Queued = "Queued";
+
     public const string Downloading = "Downloading";
+
+    /// <summary>The download client holds the download paused.</summary>
+    public const string Paused = "Paused";
+
+    /// <summary>The download stalled, failed or cannot be imported: the service needs a hand.</summary>
+    public const string Warning = "Warning";
+
+    /// <summary>The download is done and the service moves it into its library.</summary>
     public const string Importing = "Importing";
+
+    /// <summary>The service has the file: K7 adds it to its catalog at its next look at the library.</summary>
     public const string Imported = "Imported";
 }
 

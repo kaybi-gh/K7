@@ -24,8 +24,14 @@
   <data name="Downloading" xml:space="preserve"><value>Downloading</value></data>
   <data name="DownloadingPercent" xml:space="preserve"><value>Downloading: {0}%</value></data>
   <data name="Importing" xml:space="preserve"><value>Importing</value></data>
-  <data name="Imported" xml:space="preserve"><value>Imported, available soon</value></data>
+  <data name="Imported" xml:space="preserve"><value>Being added to the library</value></data>
   <data name="EtaSoon" xml:space="preserve"><value>less than a minute left</value></data>
   <data name="EtaMinutes" xml:space="preserve"><value>{0} min left</value></data>
   <data name="EtaHours" xml:space="preserve"><value>{0} h {1} left</value></data>
+  <data name="Waiting" xml:space="preserve"><value>Nothing found yet, waiting for a release</value></data>
+  <data name="WaitingPercent" xml:space="preserve"><value>Waiting for a release, {0}% already there</value></data>
+  <data name="Queued" xml:space="preserve"><value>Queued for download</value></data>
+  <data name="Paused" xml:space="preserve"><value>Download paused</value></data>
+  <data name="PausedPercent" xml:space="preserve"><value>Download paused: {0}%</value></data>
+  <data name="Warning" xml:space="preserve"><value>Download stuck, to be checked on the service</value></data>
 </root>

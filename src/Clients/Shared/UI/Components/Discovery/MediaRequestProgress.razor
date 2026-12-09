@@ -3,7 +3,7 @@
 @inject IStringLocalizer<MediaRequestProgress> L
 
 @* How far the download of a requested title is, as the service that handles it reports it. *@
-<div class="media-request-progress" role="status">
+<div class="media-request-progress" role="status" data-state="@Progress.State">
     <div class="media-request-progress__line">
         <span class="media-request-progress__state">@StateLabel</span>
         @if (EtaLabel is { } eta)
