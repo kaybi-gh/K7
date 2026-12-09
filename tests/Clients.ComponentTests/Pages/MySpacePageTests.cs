@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
@@ -8,6 +9,7 @@ using K7.Shared.Dtos;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Shares;
 using K7.Shared.Interfaces;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
@@ -23,6 +25,19 @@ public class MySpacePageTests
     private IFeatureAccessService _features = null!;
     private IDiscoveryService _discovery = null!;
     private IMediaSharingAccess _sharing = null!;
+
+    private string? _signedInUserId;
+
+    [SetUp]
+    public void NobodySignedIn() => _signedInUserId = null;
+
+    private sealed class SignedIn(string? userId) : AuthenticationStateProvider
+    {
+        public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
+            Task.FromResult(new AuthenticationState(new ClaimsPrincipal(userId is null
+                ? new ClaimsIdentity()
+                : new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId)], "test"))));
+    }
 
     private BunitContext CreateContext()
     {
@@ -42,6 +57,7 @@ public class MySpacePageTests
 
         ctx.Services.AddSingleton(localizer);
         ctx.Services.AddSingleton(_storage);
+        ctx.Services.AddSingleton<AuthenticationStateProvider>(_ => new SignedIn(_signedInUserId));
         ctx.Services.AddSingleton(_retrospectives);
         ctx.Services.AddSingleton(_features);
         ctx.Services.AddSingleton(_discovery);
@@ -144,6 +160,24 @@ public class MySpacePageTests
 
         cut.WaitForAssertion(() => _storage.Received().Set(PreferenceKeys.MY_SPACE_CACHE, Arg.Any<string>()));
         cut.Markup.Should().Contain("RetrospectiveDesc");
+    }
+
+    [Test]
+    public void Render_ShouldRememberForTheSignedInAccount_WhenTheDeviceNeverKeptAnAccount()
+    {
+        // A browser signed in with a password: no last account on the device.
+        _signedInUserId = UserId;
+        using var ctx = CreateContext();
+        _storage.Get(PreferenceKeys.LAST_ACTIVE_USER_ID).Returns((string?)null);
+        _storage.Get(PreferenceKeys.MY_SPACE_CACHE).Returns(JsonSerializer.Serialize(new { UserId, HasDiscover = true }));
+        _discovery.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>())
+            .Returns<DiscoveryAvailabilityDto>(_ => throw new HttpRequestException());
+
+        var cut = ctx.Render<MySpacePage>();
+
+        cut.Markup.Should().Contain("DiscoverDesc", "what the last visit found shows at once");
+        cut.WaitForAssertion(() => _storage.Received().Set(
+            PreferenceKeys.MY_SPACE_CACHE, Arg.Is<string>(json => json.Contains(UserId))));
     }
 
     [Test]

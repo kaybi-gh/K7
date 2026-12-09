@@ -1,9 +1,11 @@
 using System.Text.Json;
+using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Server.Domain.Enums;
 using K7.Shared;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 
 namespace K7.Clients.Shared.UI.Pages.MySpace;
 
@@ -17,6 +19,7 @@ public partial class MySpacePage
     [Inject] private IRetrospectiveService RetrospectiveService { get; set; } = default!;
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
     [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider AuthenticationState { get; set; } = default!;
 
     private int _playlistCount;
     private int _collectionCount;
@@ -42,7 +45,7 @@ public partial class MySpacePage
     /// </summary>
     protected override async Task OnInitializedAsync()
     {
-        var userId = DeviceStorage.Get(PreferenceKeys.LAST_ACTIVE_USER_ID);
+        var userId = await ReadUserIdAsync();
         ApplySnapshot(ReadSnapshot(userId));
 
         // Each answer is remembered as it comes: one call that hangs, or a visit that ends
@@ -55,6 +58,26 @@ public partial class MySpacePage
             RememberAsync(LoadCanShareAsync(), userId),
             RememberAsync(LoadHasRetrospectiveAsync(), userId),
             RememberAsync(LoadDiscoveryAsync(), userId));
+    }
+
+    // Whose snapshot it is. The device only remembers the last account where accounts are
+    // picked from a list (the apps, the profile screen): a browser signed in with a password
+    // never wrote it, and nothing was ever kept there. The session says who is signed in.
+    private async Task<string?> ReadUserIdAsync()
+    {
+        var remembered = DeviceStorage.Get(PreferenceKeys.LAST_ACTIVE_USER_ID);
+        if (!string.IsNullOrEmpty(remembered))
+            return remembered;
+
+        try
+        {
+            var state = await AuthenticationState.GetAuthenticationStateAsync();
+            return AuthIdentity.GetUserId(state.User);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private async Task RememberAsync(Task load, string? userId)
