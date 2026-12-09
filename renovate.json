@@ -98,6 +98,18 @@
       "description": "Group devcontainer feature updates",
       "matchManagers": ["devcontainer"],
       "groupName": "devcontainers"
+    },
+    {
+      "description": "Ardalis.GuardClauses 15+ requires a commercial license key (6.x is the last MIT release)",
+      "matchManagers": ["nuget"],
+      "matchPackageNames": ["Ardalis.GuardClauses"],
+      "allowedVersions": "<15"
+    },
+    {
+      "description": "MediatR 13+ requires a commercial license key (12.x is the last MIT-only release)",
+      "matchManagers": ["nuget"],
+      "matchPackageNames": ["MediatR"],
+      "allowedVersions": "<13"
     }
   ]
 }

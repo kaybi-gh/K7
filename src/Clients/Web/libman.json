@@ -3,7 +3,7 @@
   "defaultProvider": "cdnjs",
   "libraries": [
     {
-      "library": "bowser@2.11.0",
+      "library": "bowser@2.15.1",
       "destination": "wwwroot/dist/bowser/",
       "files": [
         "es5.min.js"

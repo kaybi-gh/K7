@@ -19,7 +19,7 @@
     },
     {
       "provider": "jsdelivr",
-      "library": "@fontsource/epilogue@5.0.8",
+      "library": "@fontsource/epilogue@5.3.1",
       "destination": "wwwroot/lib/fonts/epilogue",
       "files": [
         "latin-700.css",
@@ -30,7 +30,7 @@
     },
     {
       "provider": "jsdelivr",
-      "library": "@fontsource/manrope@5.0.8",
+      "library": "@fontsource/manrope@5.3.2",
       "destination": "wwwroot/lib/fonts/manrope",
       "files": [
         "latin-400.css",
@@ -70,7 +70,7 @@
     },
     {
       "provider": "jsdelivr",
-      "library": "@videojs/cdn@10.0.1",
+      "library": "@videojs/cdn@10.8.0",
       "destination": "wwwroot/dist/video.js/",
       "files": [
         "**/*.js",
@@ -80,7 +80,7 @@
     },
     {
       "provider": "jsdelivr",
-      "library": "lottie-web@5.12.2",
+      "library": "lottie-web@5.13.0",
       "destination": "wwwroot/dist/lottie/",
       "files": [
         "build/player/lottie_light.min.js"
@@ -88,7 +88,7 @@
     },
     {
       "provider": "jsdelivr",
-      "library": "flag-icons@7.3.2",
+      "library": "flag-icons@7.8.0",
       "destination": "wwwroot/dist/flag-icons/",
       "files": [
         "flags/4x3/fr.svg",
