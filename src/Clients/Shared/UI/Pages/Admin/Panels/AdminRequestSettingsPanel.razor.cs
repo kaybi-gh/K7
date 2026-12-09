@@ -78,6 +78,10 @@ public partial class AdminRequestSettingsPanel
         MediaRequestRights.MusicDiscography => L["RightMusicDiscography"],
         MediaRequestRights.MusicAlbum => L["RightMusicAlbum"],
         MediaRequestRights.MusicFollow => L["RightMusicFollow"],
+        MediaRequestRights.SerieWhole => L["RightSerieWhole"],
+        MediaRequestRights.SerieSeason => L["RightSerieSeason"],
+        MediaRequestRights.SerieUpcoming => L["RightSerieUpcoming"],
+        MediaRequestRights.SerieWatching => L["RightSerieWatching"],
         _ => right
     };
 
@@ -117,6 +121,12 @@ public partial class AdminRequestSettingsPanel
         Update(s => s with
         {
             DefaultRequestRights = s.DefaultRequestRights with { Music = MediaRequestRights.Normalize(rights, MediaRequestRights.Music) }
+        });
+
+    private void SetSerieRights(IReadOnlyList<string> rights) =>
+        Update(s => s with
+        {
+            DefaultRequestRights = s.DefaultRequestRights with { Series = MediaRequestRights.Normalize(rights, MediaRequestRights.Series) }
         });
 
     /// <summary>The groups of this page share its settings: only leaving the page loses the changes.</summary>

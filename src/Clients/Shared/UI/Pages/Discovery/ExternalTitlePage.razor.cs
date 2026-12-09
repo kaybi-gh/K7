@@ -2,6 +2,7 @@ using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components.Dialogs;
+using K7.Clients.Shared.UI.Components.Discovery;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
@@ -24,12 +25,7 @@ public partial class ExternalTitlePage : IDisposable
     public static readonly TimeSpan PreviewFreshness = TimeSpan.FromMinutes(10);
 
     private const string PreviewModulePath = "./_content/K7.Clients.Shared.UI/js/trackPreview.js";
-    private const string ArtistOptionsFocusTarget = "[data-testid='artist-options'] .focusable";
-    private const string RequestButtonFocusTarget =
-        "[data-testid='external-title-request'], [data-tv-scroll-zone='actions'] .focusable";
-
     private readonly CancellationTokenSource _disposal = new();
-    private readonly HashSet<string> _artistKinds = new(StringComparer.Ordinal) { MusicReleaseKinds.Album };
     private IReadOnlyList<ReleaseGroup> _releaseGroups = [];
     private IReadOnlyDictionary<int, string> _previews = new Dictionary<int, string>();
     private DotNetObjectReference<ExternalTitlePage>? _previewRef;
@@ -45,8 +41,6 @@ public partial class ExternalTitlePage : IDisposable
     private bool _loadFailed;
     private bool _wishesEnabled;
     private bool _busy;
-    private bool _artistOptionsOpen;
-    private string? _pendingFocus;
 
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
 
@@ -72,8 +66,6 @@ public partial class ExternalTitlePage : IDisposable
 
     [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
 
-    [Inject] private ISpatialNavService SpatialNav { get; set; } = default!;
-
     /// <summary>The clock that tells how old the addresses of the previews are.</summary>
     public TimeProvider Time { get; set; } = TimeProvider.System;
 
@@ -94,45 +86,19 @@ public partial class ExternalTitlePage : IDisposable
         _title is { CanRequest: true, QuotaRemaining: not null }
         || (_title is { Request: not null } title && (title.CatalogMediaId is null || IsArtist));
 
-    // What the switches of the artist panel say; the rights of the account may narrow it.
-    private bool FollowChosen { get; set; }
-
-    private bool UpcomingOnlyChosen { get; set; }
-
-    // What the rights of the account let a request for an artist do.
-    private bool MayRequestDiscography => _title?.RequestRights.Contains(MediaRequestRights.MusicDiscography) ?? false;
-
-    private bool MayFollow => _title?.RequestRights.Contains(MediaRequestRights.MusicFollow) ?? false;
-
-    // Without the discography, a request for an artist only follows what it releases next.
-    private bool ArtistFollows => MayFollow && (FollowChosen || !MayRequestDiscography);
-
-    private bool ArtistUpcomingOnly => ArtistFollows && (UpcomingOnlyChosen || !MayRequestDiscography);
+    // The account may ask for seasons of the series: a tile it may ask for opens the dialog.
+    private bool MayAskSeasons =>
+        _title is { CanRequest: true } title
+        && (title.RequestRights.Contains(MediaRequestRights.SerieSeason) || title.RequestRights.Contains(MediaRequestRights.SerieWhole))
+        && title.QuotaRemaining is not 0;
 
     private bool HasBelowContent =>
-        _title is { Tracks.Count: > 0 } or { Credits.Count: > 0 } || _releaseGroups.Count > 0;
+        _title is { Tracks.Count: > 0 } or { Credits.Count: > 0 } or { Seasons.Count: > 0 } || _releaseGroups.Count > 0;
 
     protected override void OnInitialized()
     {
         HubClient.MediaRequestUpdated += OnMediaRequestUpdated;
         AudioPlayer.PlaybackStateChanged += OnPlayerStateChanged;
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_pendingFocus is not { } target)
-            return;
-
-        // The options replace the button that opened them, and it comes back when they close:
-        // without this the focus is left on an element that is gone.
-        _pendingFocus = null;
-        try
-        {
-            await SpatialNav.FocusFirstAsync(target);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or JSException or JSDisconnectedException)
-        {
-        }
     }
 
     protected override async Task OnParametersSetAsync()
@@ -148,9 +114,6 @@ public partial class ExternalTitlePage : IDisposable
         _previews = new Dictionary<int, string>();
         _previewSource = null;
         _previewsFor = null;
-        _artistOptionsOpen = false;
-        FollowChosen = false;
-        UpcomingOnlyChosen = false;
 
         try
         {
@@ -441,14 +404,6 @@ public partial class ExternalTitlePage : IDisposable
         _ => credit.Character
     };
 
-    private void SetArtistKind(string kind, bool wanted)
-    {
-        if (wanted)
-            _artistKinds.Add(kind);
-        else
-            _artistKinds.Remove(kind);
-    }
-
     // The download moves while the page is open: its progress is read again until it ends.
     private void SyncProgressTimer()
     {
@@ -551,20 +506,17 @@ public partial class ExternalTitlePage : IDisposable
                 S,
                 _disposal.Token);
 
+    // A movie or an album is asked in one click; a series with seasons and an artist open the
+    // request dialog, which says what is asked.
     private Task OnRequestClickedAsync()
     {
-        if (!IsArtist)
-            return RequestAsync();
+        if (IsArtist)
+            return OpenArtistDialogAsync();
 
-        _artistOptionsOpen = true;
-        _pendingFocus = ArtistOptionsFocusTarget;
-        return Task.CompletedTask;
-    }
+        if (_title is { MediaType: MediaType.Serie, Seasons.Count: > 0 })
+            return OpenSerieDialogAsync([]);
 
-    private void CloseArtistOptions()
-    {
-        _artistOptionsOpen = false;
-        _pendingFocus = RequestButtonFocusTarget;
+        return RequestAsync();
     }
 
     private Task RequestAsync() =>
@@ -572,18 +524,129 @@ public partial class ExternalTitlePage : IDisposable
             ? Task.CompletedTask
             : SendRequestAsync(() => DiscoveryService.CreateMediaRequestAsync(_title.MediaType, _title.ExternalId, _disposal.Token));
 
-    private Task RequestArtistAsync()
+    private async Task OpenArtistDialogAsync()
     {
-        if (_title is null || _artistKinds.Count == 0)
-            return Task.CompletedTask;
+        if (_title is null || _busy)
+            return;
 
-        var options = new MediaRequestOptions
+        var choice = await ShowRequestDialogAsync(new K7DialogParameters<MediaRequestDialog>
         {
-            ReleaseKinds = MusicReleaseKinds.Normalize(_artistKinds),
-            FollowNewReleases = ArtistFollows,
-            SkipBackCatalog = ArtistUpcomingOnly
-        };
-        return SendRequestAsync(() => DiscoveryService.CreateArtistRequestAsync(_title.ExternalId, options, _disposal.Token));
+            { x => x.MediaType, MediaType.MusicArtist },
+            { x => x.RequestRights, _title.RequestRights },
+            { x => x.QuotaRemaining, _title.QuotaRemaining }
+        });
+        if (choice is null || _title is null)
+            return;
+
+        var externalId = _title.ExternalId;
+        await SendRequestAsync(() => DiscoveryService.CreateArtistRequestAsync(externalId, choice.Options, _disposal.Token));
+    }
+
+    private async Task OpenSerieDialogAsync(IReadOnlyList<int> seasons)
+    {
+        if (_title is null || _busy)
+            return;
+
+        var choice = await ShowRequestDialogAsync(new K7DialogParameters<MediaRequestDialog>
+        {
+            { x => x.MediaType, MediaType.Serie },
+            { x => x.Seasons, _title.Seasons },
+            { x => x.Follows, _title.SerieFollows },
+            { x => x.RequestRights, _title.RequestRights },
+            { x => x.QuotaRemaining, _title.QuotaRemaining },
+            { x => x.InitialSeasons, seasons }
+        });
+        if (choice is null || _title is null)
+            return;
+
+        var externalId = _title.ExternalId;
+        if (choice.FollowOnly)
+            await FollowAsync(externalId, choice.Options);
+        else
+            await SendRequestAsync(() => DiscoveryService.CreateSerieRequestAsync(externalId, choice.Options, _disposal.Token));
+    }
+
+    private async Task<MediaRequestChoice?> ShowRequestDialogAsync(K7DialogParameters<MediaRequestDialog> parameters)
+    {
+        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+        var title = string.Format(L["RequestSerieTitle"], _title?.Title);
+        var dialog = await DialogService.ShowAsync<MediaRequestDialog>(title, parameters, options);
+        var result = await dialog.Result;
+        return result is { Canceled: false, Data: MediaRequestChoice choice } ? choice : null;
+    }
+
+    private async Task FollowAsync(string externalId, MediaRequestOptions options)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        try
+        {
+            var result = await DiscoveryService.FollowSerieAsync(
+                externalId,
+                new SerieFollowRequest
+                {
+                    FollowUpcomingSeasons = options.FollowUpcomingSeasons,
+                    FollowWhileWatching = options.FollowWhileWatching
+                },
+                _disposal.Token);
+            if (result.Succeeded)
+            {
+                Snackbar.Add(
+                    result.Follows!.Any(f => !f.IsActive) ? L["FollowStartedPending"] : L["FollowStarted"],
+                    K7Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add(
+                    result.ErrorCode == MediaRequestErrorCodes.AlreadyRequested ? L["FollowExists"] : RefusalMessage(result.ErrorCode),
+                    K7Severity.Warning);
+            }
+
+            await LoadAsync();
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add(L["ActionFailed"], K7Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task StopFollowAsync(SerieFollowDto follow)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        try
+        {
+            await DiscoveryService.StopSerieFollowAsync(follow.Id, _disposal.Token);
+            Snackbar.Add(L["FollowStopped"], K7Severity.Success);
+            await LoadAsync();
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add(L["ActionFailed"], K7Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // "Seasons 2, 3" or "Whole series" beside a request for a series.
+    private string? RequestedSeasons(MediaRequestDto request)
+    {
+        if (request.MediaType != MediaType.Serie)
+            return null;
+
+        return request.WholeSeries || request.Seasons.Count == 0
+            ? L["RequestedWholeSeries"]
+            : string.Format(L["RequestedSeasons"], string.Join(", ", request.Seasons));
     }
 
     private async Task SendRequestAsync(Func<Task<MediaRequestResult>> send)
@@ -595,8 +658,6 @@ public partial class ExternalTitlePage : IDisposable
         try
         {
             var result = await send();
-            if (_artistOptionsOpen)
-                CloseArtistOptions();
             if (result.Succeeded)
             {
                 Snackbar.Add(

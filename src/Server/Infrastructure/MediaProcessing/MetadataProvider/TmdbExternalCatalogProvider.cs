@@ -78,7 +78,17 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
                 await ShowTrailersAsync(tmdbId, show.Videos?.Results, cancellationToken),
                 Credits: Credits(
                     (show.CreatedBy ?? []).Select(creator => (creator.Id, creator.Name, ExternalCreditJobs.Creator, creator.ProfilePath)),
-                    (show.Credits?.Cast ?? []).OrderBy(role => role.Order).Select(role => (role.Id, role.Name, role.Character, role.ProfilePath))));
+                    (show.Credits?.Cast ?? []).OrderBy(role => role.Order).Select(role => (role.Id, role.Name, role.Character, role.ProfilePath))),
+                Seasons: (show.Seasons ?? [])
+                    .Where(season => season is not null)
+                    .OrderBy(season => season.SeasonNumber)
+                    .Select(season => new ExternalSeason(
+                        season.SeasonNumber,
+                        NullIfEmpty(season.Name),
+                        season.EpisodeCount,
+                        season.AirDate is { } airDate ? DateOnly.FromDateTime(airDate) : null,
+                        ImageUrl(PosterSize, season.PosterPath)))
+                    .ToList());
         }
 
         var movie = await client.GetMovieAsync(

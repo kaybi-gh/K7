@@ -102,6 +102,7 @@ public static class DependencyInjection
         services.AddHostedService<MetadataRefreshSchedulerService>();
         services.AddHostedService<PeerSyncSchedulerService>();
         services.AddHostedService<ArtistFollowSchedulerService>();
+        services.AddHostedService<SerieFollowSchedulerService>();
         services.AddHostedService<MediaRequestSubmissionService>();
         services.AddHostedService<MusicDiscoveryWarmupService>();
         services.AddHostedService<LibraryScanSchedulerService>();
@@ -214,6 +215,9 @@ public static class DependencyInjection
         services.AddScoped<MediaIssueReader>();
         services.AddScoped<MediaIssueEventPublisher>();
         services.AddScoped<ArtistFollowService>();
+        services.AddScoped<SerieSeasonService>();
+        services.AddScoped<SerieFollowService>();
+        services.AddScoped<SerieRequestOptionsService>();
         services.AddScoped<ArrApiClient>();
         services.AddScoped<IMediaServiceDriver, RadarrFulfiller>();
         services.AddScoped<IMediaServiceDriver, SonarrFulfiller>();

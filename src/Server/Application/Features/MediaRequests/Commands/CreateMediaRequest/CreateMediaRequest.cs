@@ -20,8 +20,13 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.CreateMediaReque
 /// An artist can be asked for even when the server has some of its albums: the request brings
 /// the others. Following what an artist releases keeps fetching without anyone asking again,
 /// so it always waits for an administrator, whatever the server approves on its own.
-/// The rights of the account (<see cref="MediaRequestRights"/>) say which kinds of music
-/// request it may send: a request outside them is refused with <see cref="NotAllowed"/>.
+/// The rights of the account (<see cref="MediaRequestRights"/>) say which kinds of music and
+/// series request it may send: a request outside them is refused with <see cref="NotAllowed"/>.
+/// A series is asked for season by season: several requests of several accounts may ask for
+/// its seasons, never twice for the same one. The seasons asked that the server has or that
+/// an open request asks for are left out, and the request is refused when none is left. Each
+/// season counts against the quota of series. The follows the request starts belong to the
+/// series and are accepted with the request.
 /// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
 public record CreateMediaRequestCommand(MediaType MediaType, string ExternalId, MediaRequestOptions? Options = null)
@@ -35,6 +40,8 @@ public class CreateMediaRequestCommandHandler(
     ExternalTitleStateResolver stateResolver,
     MediaRequestQuotaService quotaService,
     MediaRequestPolicyService policyService,
+    SerieSeasonService seasonService,
+    SerieFollowService followService,
     MediaRequestProcessor processor,
     MediaRequestGate gate,
     MediaRequestSubmissionSignal submissions,
@@ -69,21 +76,35 @@ public class CreateMediaRequestCommandHandler(
         var providerName = catalog.GetProviderName(command.MediaType);
         var key = new ExternalTitleKey(command.MediaType, command.ExternalId);
 
+        // A series the provider lists the seasons of is asked for season by season.
+        var bySeason = command.MediaType == MediaType.Serie && details.Seasons is { Count: > 0 };
+
         MediaRequest request;
         using (await gate.EnterAsync(cancellationToken))
         {
-            var states = await stateResolver.ResolveAsync(
-                providerName, [key], userId, currentUser.SharedProfileId, cancellationToken);
+            IReadOnlyList<int> seasons = [];
+            if (bySeason)
+            {
+                seasons = await ChooseSeasonsAsync(providerName, details, command.Options, cancellationToken);
+                var remaining = await quotaService.GetRemainingAsync(userId, command.MediaType, access, cancellationToken);
+                if (remaining is { } left && left < seasons.Count)
+                    throw new UnprocessableEntityException(QuotaExceeded);
+            }
+            else
+            {
+                var states = await stateResolver.ResolveAsync(
+                    providerName, [key], userId, currentUser.SharedProfileId, cancellationToken);
 
-            if (!isArtist && states.IsInCatalog(key))
-                throw new UnprocessableEntityException(AlreadyInCatalog);
+                if (!isArtist && states.IsInCatalog(key))
+                    throw new UnprocessableEntityException(AlreadyInCatalog);
 
-            // An artist that is followed already brings what it releases: nothing more to ask.
-            if (states.Requests.TryGetValue(key, out var existing) && (existing.IsOpen || existing.IsFollowing))
-                throw new UnprocessableEntityException(AlreadyRequested);
+                // An artist that is followed already brings what it releases: nothing more to ask.
+                if (states.Requests.TryGetValue(key, out var existing) && (existing.IsOpen || existing.IsFollowing))
+                    throw new UnprocessableEntityException(AlreadyRequested);
 
-            if (await quotaService.GetRemainingAsync(userId, command.MediaType, access, cancellationToken) is 0)
-                throw new UnprocessableEntityException(QuotaExceeded);
+                if (await quotaService.GetRemainingAsync(userId, command.MediaType, access, cancellationToken) is 0)
+                    throw new UnprocessableEntityException(QuotaExceeded);
+            }
 
             request = new MediaRequest
             {
@@ -110,8 +131,28 @@ public class CreateMediaRequestCommandHandler(
                 request.SkipBackCatalog = follow && (command.Options?.SkipBackCatalog ?? false);
             }
 
+            if (command.MediaType == MediaType.Serie)
+            {
+                request.Seasons = MediaRequest.FormatSeasons(seasons);
+                request.WholeSeries = command.Options.AsksWholeSeries();
+            }
+
             // The albums an approved artist request brings are saved with it.
             context.MediaRequests.Add(request);
+
+            // The follows wait for the request: accepting it accepts them.
+            if (command.MediaType == MediaType.Serie && command.Options is { } options)
+            {
+                await followService.AddAsync(
+                    userId,
+                    providerName,
+                    details.Title,
+                    SerieFollowService.KindsOf(options.FollowUpcomingSeasons, options.FollowWhileWatching),
+                    request,
+                    active: false,
+                    cancellationToken);
+            }
+
             if (access.IsAdministrator || (access.Settings.AutoApproveRequests && !request.FollowNewReleases))
                 await processor.ApproveAsync(request, userId, cancellationToken);
 
@@ -154,12 +195,32 @@ public class CreateMediaRequestCommandHandler(
         return access.IsAdministrator ? dto : dto.WithoutFailureDetail();
     }
 
+    // The seasons the request asks that nobody has or asks for: the ones it names, or every one
+    // for the whole series. Refused when none is left.
+    private async Task<IReadOnlyList<int>> ChooseSeasonsAsync(
+        string providerName, ExternalTitleDetails details, MediaRequestOptions? options, CancellationToken cancellationToken)
+    {
+        var states = await seasonService.GetSeasonsAsync(providerName, details, cancellationToken);
+        var named = options is null || options.AsksWholeSeries()
+            ? states
+            : states.Where(s => options.Seasons.Contains(s.Number)).ToList();
+
+        var asked = named.Where(s => s.CanRequest).Select(s => s.Number).ToList();
+        if (asked.Count > 0)
+            return asked;
+
+        // Nothing left to ask: what the server has says it is there, the rest that it is asked for.
+        var onServer = named.Count > 0 && named.All(s => s.State is ExternalSeasonState.Present or ExternalSeasonState.Partial);
+        throw new UnprocessableEntityException(onServer ? AlreadyInCatalog : AlreadyRequested);
+    }
+
     private Task<bool> IsRequestedAsync(string providerName, CreateMediaRequestCommand command, CancellationToken cancellationToken) =>
         context.MediaRequests
             .AsNoTracking()
             .AnyAsync(
                 r => r.ProviderName == providerName
                     && r.MediaType == command.MediaType
+                    && r.MediaType != MediaType.Serie
                     && r.ExternalId == command.ExternalId
                     && (r.Status == MediaRequestStatus.Pending
                         || r.Status == MediaRequestStatus.Approved

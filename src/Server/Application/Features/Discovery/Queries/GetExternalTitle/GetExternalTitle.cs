@@ -13,7 +13,8 @@ namespace K7.Server.Application.Features.Discovery.Queries.GetExternalTitle;
 /// <summary>
 /// The page of a movie, a series, an artist or an album as the provider knows it, with what
 /// the server knows about it: in the catalog or not, in the wishes of the account, requested and how far
-/// the request is. An artist comes with what it released, each release with its own state.
+/// the request is. An artist comes with what it released, each release with its own state; a
+/// series with its seasons, each with its own state, and its follows.
 /// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
 public record GetExternalTitleQuery(MediaType MediaType, string ExternalId) : IRequest<ExternalTitleDetailsDto>;
@@ -27,6 +28,7 @@ public class GetExternalTitleQueryHandler(
     ExternalTitleStateResolver stateResolver,
     MediaRequestQuotaService quotaService,
     MediaRequestPolicyService policyService,
+    SerieRequestOptionsService serieOptions,
     MediaRequestProgressReader progressReader)
     : IRequestHandler<GetExternalTitleQuery, ExternalTitleDetailsDto>
 {
@@ -69,6 +71,10 @@ public class GetExternalTitleQueryHandler(
         var summary = ExternalTitleStateResolver.ToDto(details.Title, states);
 
         // The server having an artist does not close a request for its albums, nor forbid one.
+        // A series asked for season by season is not done because the server has some of it.
+        var serie = request.MediaType == MediaType.Serie && details.Seasons is { Count: > 0 }
+            ? await serieOptions.BuildAsync(userId, currentUser.IsInRole(Roles.Administrator), access, details, cancellationToken)
+            : null;
         var inCatalog = !isArtist && states.IsInCatalog(key);
 
         MediaRequestDto? requestDto = null;
@@ -80,7 +86,7 @@ public class GetExternalTitleQueryHandler(
                 .Select(u => u.DisplayName)
                 .FirstOrDefaultAsync(cancellationToken);
 
-            var progress = inCatalog ? null : await progressReader.GetAsync(mediaRequest, cancellationToken);
+            var progress = inCatalog && mediaRequest.Seasons is null ? null : await progressReader.GetAsync(mediaRequest, cancellationToken);
             var albums = isArtist
                 ? (await context.CountAlbumsAsync([mediaRequest.Id], cancellationToken)).GetValueOrDefault(mediaRequest.Id)
                 : default;
@@ -99,11 +105,12 @@ public class GetExternalTitleQueryHandler(
             ? await quotaService.GetRemainingAsync(userId, request.MediaType, access, cancellationToken)
             : null;
 
-        var canRequest = mayRequest
-            && !inCatalog
-            && mediaRequest is not { IsOpen: true }
-            && mediaRequest is not { IsFollowing: true }
-            && quotaRemaining is not 0;
+        var canRequest = serie?.CanRequest
+            ?? (mayRequest
+                && !inCatalog
+                && mediaRequest is not { IsOpen: true }
+                && mediaRequest is not { IsFollowing: true }
+                && quotaRemaining is not 0);
 
         // A person the server has opens on its own page, with what the catalog holds of them.
         var credits = details.Credits ?? [];
@@ -158,7 +165,9 @@ public class GetExternalTitleQueryHandler(
             CanUnfollow = mediaRequest is { IsFollowing: true }
                 && (mediaRequest.UserId == userId || currentUser.IsInRole(Roles.Administrator)),
             QuotaRemaining = quotaRemaining,
-            RequestRights = rights
+            RequestRights = rights,
+            Seasons = serie?.Seasons ?? [],
+            SerieFollows = serie?.Follows ?? []
         };
     }
 }

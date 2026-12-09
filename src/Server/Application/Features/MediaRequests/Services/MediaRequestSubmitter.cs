@@ -6,7 +6,7 @@ namespace K7.Server.Application.Features.MediaRequests.Services;
 
 /// <summary>
 /// Hands over the accepted requests no service heard about yet: the albums an artist request
-/// or a follow brought, a title whose hand-over was cut short, and what was accepted before
+/// or a follow brought, the seasons a followed series asked for, a title whose hand-over was cut short, and what was accepted before
 /// a service was set up for its kind of title. Each request is saved as soon as its service
 /// answered, so stopping in the middle loses nothing.
 /// </summary>
@@ -32,7 +32,7 @@ public sealed class MediaRequestSubmitter(
                     && r.MediaType != MediaType.MusicArtist
                     && r.FulfillerReference == null)
                 .ToListAsync(cancellationToken))
-            .Where(r => r.ParentRequestId is not null || r.DecidedAt is null || r.DecidedAt < limit)
+            .Where(r => r.ParentRequestId is not null || r.FromFollow || r.DecidedAt is null || r.DecidedAt < limit)
             .OrderBy(r => r.RequestedAt)
             .ToList();
 

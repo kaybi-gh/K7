@@ -7,7 +7,9 @@ namespace K7.Server.Application.Features.MediaRequests.Services.Arr;
 
 /// <summary>
 /// Hands series requests to Sonarr. Sonarr knows a series by its TVDB identifier, which the
-/// metadata provider gives along with its own. The whole series is asked for.
+/// metadata provider gives along with its own. Sonarr monitors season by season: a request for
+/// some seasons monitors those and searches them, and leaves the monitoring of the others as
+/// it was. A request for the whole series monitors every season, the ones to come included.
 /// </summary>
 public sealed class SonarrFulfiller(ArrApiClient api) : ArrFulfillerBase(api)
 {
@@ -21,24 +23,42 @@ public sealed class SonarrFulfiller(ArrApiClient api) : ArrFulfillerBase(api)
 
         var connection = Connect(service);
         var tvdbId = Uri.EscapeDataString(target.TvdbId);
+        var seasons = target.Seasons is { Count: > 0 } asked ? asked.ToHashSet() : null;
 
         // A series Sonarr already follows is searched again instead of being added twice.
         var existing = await Api.GetAsync(connection, $"series?tvdbId={tvdbId}", cancellationToken);
         if (existing is JsonArray { Count: > 0 } known && known[0] is { } knownSeries)
         {
-            // Sonarr only fetches a series it monitors.
-            if (knownSeries["monitored"]?.GetValue<bool>() == false)
+            var seriesId = knownSeries["id"]!.GetValue<int>();
+
+            // Sonarr only fetches what it monitors: the series and the seasons asked for.
+            var updated = knownSeries.DeepClone().AsObject();
+            var changed = knownSeries["monitored"]?.GetValue<bool>() == false;
+            updated["monitored"] = true;
+            changed |= MonitorSeasons(updated, seasons, keepOthers: true);
+            if (changed)
+                await Api.PutAsync(connection, $"series/{Uri.EscapeDataString(FormatId(knownSeries))}", updated, cancellationToken);
+
+            if (seasons is null)
             {
-                var monitored = knownSeries.DeepClone().AsObject();
-                monitored["monitored"] = true;
-                await Api.PutAsync(connection, $"series/{Uri.EscapeDataString(FormatId(knownSeries))}", monitored, cancellationToken);
+                await Api.PostAsync(
+                    connection,
+                    "command",
+                    new JsonObject { ["name"] = "SeriesSearch", ["seriesId"] = seriesId },
+                    cancellationToken);
+            }
+            else
+            {
+                foreach (var season in seasons.Order())
+                {
+                    await Api.PostAsync(
+                        connection,
+                        "command",
+                        new JsonObject { ["name"] = "SeasonSearch", ["seriesId"] = seriesId, ["seasonNumber"] = season },
+                        cancellationToken);
+                }
             }
 
-            await Api.PostAsync(
-                connection,
-                "command",
-                new JsonObject { ["name"] = "SeriesSearch", ["seriesId"] = knownSeries["id"]!.GetValue<int>() },
-                cancellationToken);
             return FormatId(knownSeries);
         }
 
@@ -52,13 +72,45 @@ public sealed class SonarrFulfiller(ArrApiClient api) : ArrFulfillerBase(api)
         series["rootFolderPath"] = route.RootFolderPath;
         series["monitored"] = true;
         series["seasonFolder"] = true;
-        series["addOptions"] = new JsonObject { ["monitor"] = "all", ["searchForMissingEpisodes"] = true };
+        if (seasons is null)
+        {
+            series["addOptions"] = new JsonObject { ["monitor"] = "all", ["searchForMissingEpisodes"] = true };
+        }
+        else
+        {
+            // Without a monitoring choice, Sonarr follows the flag of each season.
+            MonitorSeasons(series, seasons, keepOthers: false);
+            series["addOptions"] = new JsonObject { ["searchForMissingEpisodes"] = true, ["ignoreEpisodesWithFiles"] = true };
+        }
 
         // Sonarr 3 refuses a series without a language profile; Sonarr 4 ignores the field.
         if (series["languageProfileId"] is null || series["languageProfileId"]!.GetValue<int>() == 0)
             series["languageProfileId"] = 1;
 
         return FormatId(await Api.PostAsync(connection, "series", series, cancellationToken));
+    }
+
+    // Monitors the seasons asked for, every season but the specials when none is named. A season
+    // not asked for keeps its flag on a series Sonarr already has, and is left alone on a new one.
+    // Returns true when a flag changed.
+    private static bool MonitorSeasons(JsonObject series, HashSet<int>? asked, bool keepOthers)
+    {
+        if (series["seasons"] is not JsonArray seasons)
+            return false;
+
+        var changed = false;
+        foreach (var season in seasons.OfType<JsonObject>())
+        {
+            var number = season["seasonNumber"]?.GetValue<int>() ?? 0;
+            var wanted = asked is null ? number > 0 : asked.Contains(number);
+            var current = season["monitored"]?.GetValue<bool>() ?? false;
+            var monitored = wanted || (keepOthers && current);
+            if (monitored != current || season["monitored"] is null)
+                changed = true;
+            season["monitored"] = monitored;
+        }
+
+        return changed;
     }
 
     public override async Task<FulfillmentProgress?> GetProgressAsync(

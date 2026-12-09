@@ -118,4 +118,21 @@
   <data name="WishCount" xml:space="preserve">
     <value>{0} accounts</value>
   </data>
+  <data name="WholeSeries" xml:space="preserve"><value>Whole series</value></data>
+  <data name="SeasonsList" xml:space="preserve"><value>Seasons {0}</value></data>
+  <data name="FieldSeasons" xml:space="preserve"><value>Seasons</value></data>
+  <data name="FieldOrigin" xml:space="preserve"><value>Origin</value></data>
+  <data name="FromFollow" xml:space="preserve"><value>Asked by a follow of the series, outside the quota</value></data>
+  <data name="FollowChip" xml:space="preserve"><value>Follow</value></data>
+  <data name="FollowUpcoming" xml:space="preserve"><value>Upcoming seasons</value></data>
+  <data name="FollowWatching" xml:space="preserve"><value>While watching</value></data>
+  <data name="FollowActiveHint" xml:space="preserve"><value>The follow asks for seasons by itself, in the name of its author.</value></data>
+  <data name="FollowWaitingHint" xml:space="preserve"><value>The follow waits for your approval.</value></data>
+  <data name="FieldFollowKind" xml:space="preserve"><value>Follow</value></data>
+  <data name="FieldFollowedBy" xml:space="preserve"><value>Followed by</value></data>
+  <data name="StopFollow" xml:space="preserve"><value>Stop the follow</value></data>
+  <data name="StopFollowTitle" xml:space="preserve"><value>Stop the follow</value></data>
+  <data name="StopFollowMessage" xml:space="preserve"><value>No season of {0} will be asked by this follow any more.</value></data>
+  <data name="FollowApproved" xml:space="preserve"><value>Follow approved.</value></data>
+  <data name="FollowStopped" xml:space="preserve"><value>Follow stopped.</value></data>
 </root>

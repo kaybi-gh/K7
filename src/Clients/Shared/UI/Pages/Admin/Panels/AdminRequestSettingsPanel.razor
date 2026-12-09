@@ -77,7 +77,7 @@ else
                             <div>
                                 @QuotaRows("MovieQuotaLimit", "MovieQuotaDays", "QuotaLimitHint", _settings.MovieQuotaLimit, _settings.MovieQuotaDays,
                                     v => s => s with { MovieQuotaLimit = Limit(v) }, v => s => s with { MovieQuotaDays = Days(v) })
-                                @QuotaRows("SerieQuotaLimit", "SerieQuotaDays", "QuotaLimitHint", _settings.SerieQuotaLimit, _settings.SerieQuotaDays,
+                                @QuotaRows("SerieQuotaLimit", "SerieQuotaDays", "SerieQuotaLimitHint", _settings.SerieQuotaLimit, _settings.SerieQuotaDays,
                                     v => s => s with { SerieQuotaLimit = Limit(v) }, v => s => s with { SerieQuotaDays = Days(v) })
                                 @QuotaRows("MusicQuotaLimit", "MusicQuotaDays", "MusicQuotaLimitHint", _settings.MusicQuotaLimit, _settings.MusicQuotaDays,
                                     v => s => s with { MusicQuotaLimit = Limit(v) }, v => s => s with { MusicQuotaDays = Days(v) })
@@ -98,6 +98,22 @@ else
                                                   ValuesChanged="SetMusicRights"
                                                   Placeholder="@L["RightsNone"]">
                                             @foreach (var right in MediaRequestRights.Music)
+                                            {
+                                                var label = RightLabel(right);
+                                                <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
+                                            }
+                                        </K7Select>
+                                    </div>
+                                </K7SettingRow>
+                                <K7SettingRow Label="@L["RightsSeries"]" Hint="@L["RightsSeriesHint"]" Stacked="true">
+                                    <div data-testid="rights-series">
+                                        <K7Select TValue="string"
+                                                  Multiple="true"
+                                                  AriaLabel="@L["RightsSeries"]"
+                                                  Values="_settings.DefaultRequestRights.Series"
+                                                  ValuesChanged="SetSerieRights"
+                                                  Placeholder="@L["RightsNone"]">
+                                            @foreach (var right in MediaRequestRights.Series)
                                             {
                                                 var label = RightLabel(right);
                                                 <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>

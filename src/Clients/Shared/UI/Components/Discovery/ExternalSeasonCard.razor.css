@@ -1,0 +1,16 @@
+/* A carousel sizes the media cards that are its direct children. This wrapper sits between
+   the two, so it takes the slide width itself; anywhere else it fills its cell. */
+.external-season-card {
+    position: relative;
+    width: var(--carousel-slide-width, 100%);
+    min-width: 0;
+}
+
+/* Above the artwork, out of the way of the name under the card. */
+.external-season-card__badge {
+    position: absolute;
+    top: var(--space-2);
+    left: var(--space-2);
+    z-index: var(--z-above);
+    pointer-events: none;
+}

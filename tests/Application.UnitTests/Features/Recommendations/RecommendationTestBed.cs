@@ -287,7 +287,7 @@ internal sealed class RecommendationTestBed : IDisposable
         _connection.Dispose();
     }
 
-    private void AddFile(Guid mediaId)
+    public void AddFile(Guid mediaId)
     {
         var hash = ++_fileHash;
         Context.IndexedFiles.Add(new IndexedFile

@@ -85,4 +85,13 @@
   <data name="AddToCollection" xml:space="preserve">
     <value>Ajouter à une collection...</value>
   </data>
+  <data name="Seasons" xml:space="preserve"><value>Saisons</value></data>
+  <data name="RequestSerieTitle" xml:space="preserve"><value>Demander {0}</value></data>
+  <data name="QuotaRemainingSeasons" xml:space="preserve"><value>Saisons restantes sur la période : {0}</value></data>
+  <data name="FollowStarted" xml:space="preserve"><value>Suivi enregistré.</value></data>
+  <data name="FollowStartedPending" xml:space="preserve"><value>Suivi enregistré. Un administrateur doit le valider.</value></data>
+  <data name="FollowExists" xml:space="preserve"><value>Cette série est déjà suivie ainsi.</value></data>
+  <data name="FollowStopped" xml:space="preserve"><value>Suivi arrêté.</value></data>
+  <data name="RequestedSeasons" xml:space="preserve"><value>Saisons {0}</value></data>
+  <data name="RequestedWholeSeries" xml:space="preserve"><value>Série entière</value></data>
 </root>

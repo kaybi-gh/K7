@@ -39,7 +39,7 @@ public class MediaRequestPolicyTests
             Substitute.For<IDomainEventPublisher>(),
             NullLogger<MediaRequestEventPublisher>.Instance);
         _create = new CreateMediaRequestCommandHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy, _bed.Processor, _bed.Gate, _bed.Submissions, events, _bed.Time);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy, _bed.Seasons, _bed.SerieFollows, _bed.Processor, _bed.Gate, _bed.Submissions, events, _bed.Time);
     }
 
     [TearDown]
@@ -70,7 +70,7 @@ public class MediaRequestPolicyTests
         });
 
     private GetExternalTitleQueryHandler TitleHandler() =>
-        new(_bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.Progress);
+        new(_bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.SerieOptions, _bed.Progress);
 
     // ---- Rights: the rules -------------------------------------------------------------
 
@@ -78,7 +78,7 @@ public class MediaRequestPolicyTests
     public void Required_ShouldAskTheAlbumRight_ForAnAlbum()
     {
         MediaRequestRights.Required(MediaType.MusicAlbum).Should().Equal(MediaRequestRights.MusicAlbum);
-        MediaRequestRights.Required(MediaType.Movie).Should().BeEmpty("movies and series have no rights yet");
+        MediaRequestRights.Required(MediaType.Movie).Should().BeEmpty("movies have no rights");
     }
 
     [Test]

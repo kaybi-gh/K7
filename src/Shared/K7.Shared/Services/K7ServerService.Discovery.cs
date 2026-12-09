@@ -107,6 +107,47 @@ public partial class K7ServerService
         return await ReadMediaRequestResultAsync(response, cancellationToken);
     }
 
+    public async Task<MediaRequestResult> CreateSerieRequestAsync(string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsJsonAsync(
+            TitlePath("api/media-requests", MediaType.Serie, externalId), options, _serializerOptions, cancellationToken);
+        return await ReadMediaRequestResultAsync(response, cancellationToken);
+    }
+
+    public async Task<SerieRequestOptionsDto?> GetSerieRequestOptionsAsync(Guid serieId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.GetAsync($"api/media-requests/series/{serieId}/options", cancellationToken);
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
+            return null;
+
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+        return await response.Content.ReadFromJsonAsync<SerieRequestOptionsDto>(_serializerOptions, cancellationToken);
+    }
+
+    public async Task<SerieFollowResult> FollowSerieAsync(string externalId, SerieFollowRequest follow, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsJsonAsync(
+            $"api/media-requests/series/{Uri.EscapeDataString(externalId)}/follows", follow, _serializerOptions, cancellationToken);
+        if (response.StatusCode is HttpStatusCode.UnprocessableEntity or HttpStatusCode.Forbidden)
+            return new SerieFollowResult(null, await ReadProblemDetailAsync(response, cancellationToken));
+
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+        return new SerieFollowResult(
+            await response.Content.ReadFromJsonAsync<List<SerieFollowDto>>(_serializerOptions, cancellationToken) ?? [], null);
+    }
+
+    public async Task StopSerieFollowAsync(Guid followId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.DeleteAsync($"api/media-requests/series/follows/{followId}", cancellationToken);
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+    }
+
+    public async Task ApproveSerieFollowAsync(Guid followId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsync($"api/admin/media-requests/series-follows/{followId}/approve", content: null, cancellationToken);
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+    }
+
     public async Task DeleteMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.DeleteAsync($"api/media-requests/{requestId}", cancellationToken);

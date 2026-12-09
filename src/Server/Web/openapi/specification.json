@@ -7397,6 +7397,111 @@
         }
       }
     },
+    "/api/media-requests/series/{externalId}/follows": {
+      "post": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "FollowSerieEndpoint",
+        "parameters": [
+          {
+            "name": "externalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SerieFollowRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/media-requests/series/follows/{id}": {
+      "delete": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "StopSerieFollowEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/media-requests/series/{serieId}/options": {
+      "get": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "GetSerieRequestOptionsEndpoint",
+        "parameters": [
+          {
+            "name": "serieId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/media-requests/series-follows/{id}/approve": {
+      "post": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "ApproveSerieFollowEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/admin/discovery/arr-options": {
       "post": {
         "tags": [
@@ -23113,6 +23218,26 @@
           },
           "skipBackCatalog": {
             "type": "boolean"
+          },
+          "wholeSeries": {
+            "type": "boolean"
+          },
+          "seasons": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          "followUpcomingSeasons": {
+            "type": "boolean"
+          },
+          "followWhileWatching": {
+            "type": "boolean"
           }
         }
       },
@@ -23147,6 +23272,12 @@
         "type": "object",
         "properties": {
           "music": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "series": {
             "type": "array",
             "items": {
               "type": "string"
@@ -26140,6 +26271,17 @@
       "SeasonPageLayout": {
         "type": "integer"
       },
+      "SerieFollowRequest": {
+        "type": "object",
+        "properties": {
+          "followUpcomingSeasons": {
+            "type": "boolean"
+          },
+          "followWhileWatching": {
+            "type": "boolean"
+          }
+        }
+      },
       "ServerDiskVolumeDto": {
         "required": [
           "label",
@@ -28538,6 +28680,15 @@
             }
           },
           "musicRights": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "serieRights": {
             "type": [
               "null",
               "array"

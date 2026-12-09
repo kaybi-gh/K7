@@ -229,7 +229,6 @@ else
                        NoteTestId="external-title-not-on-server"
                        Tagline="@_title.Tagline"
                        Overview="@_title.Overview"
-                       TextHidden="_artistOptionsOpen"
                        HasBelowContent="HasBelowContent">
         <Facts>
             <div class="movie-meta-chips">
@@ -268,7 +267,7 @@ else
                 <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Play" Size="lg" Class="movie-actions-play" Href="@CatalogHref">@L["OpenInCatalog"]</K7Button>
             }
 
-            @if (_title.CanRequest && !_artistOptionsOpen)
+            @if (_title.CanRequest)
             {
                 <K7Button Variant="@(_title.CatalogMediaId is null ? "filled" : "outlined")"
                           Color="primary"
@@ -311,66 +310,28 @@ else
             }
         </Actions>
         <AfterActions>
-            @if (_artistOptionsOpen && _title.CanRequest)
-            {
-                @* A whole artist is a lot to fetch: the account says which kinds of release it wants. *@
-                <section class="external-title__options" aria-label="@L["ArtistOptionsTitle"]" data-testid="artist-options">
-                    <p class="external-title__options-title">@L["ArtistOptionsTitle"]</p>
-                    <div class="external-title__options-kinds">
-                        @foreach (var kind in MusicReleaseKinds.Requestable)
-                        {
-                            <span data-testid="@($"artist-option-{kind.ToLowerInvariant()}")">
-                                <K7Switch Label="@ReleaseKindLabel(kind)"
-                                          Value="@_artistKinds.Contains(kind)"
-                                          ValueChanged="@(value => SetArtistKind(kind, value))" />
-                            </span>
-                        }
-                    </div>
-                    @* The rights of the account say what it may ask: without the discography, a
-                       request only follows what comes next; without the follow, it never does. *@
-                    @if (MayRequestDiscography && MayFollow)
-                    {
-                        <div class="external-title__options-kinds">
-                            <span data-testid="artist-option-follow">
-                                <K7Switch Label="@L["OptionFollow"]"
-                                          Value="@FollowChosen"
-                                          ValueChanged="@((bool value) => FollowChosen = value)" />
-                            </span>
-                            @if (FollowChosen)
-                            {
-                                <span data-testid="artist-option-upcoming-only">
-                                    <K7Switch Label="@L["OptionUpcomingOnly"]"
-                                              Value="@UpcomingOnlyChosen"
-                                              ValueChanged="@((bool value) => UpcomingOnlyChosen = value)" />
-                                </span>
-                            }
-                        </div>
-                    }
-                    else if (MayFollow)
-                    {
-                        <p class="external-title__hint" data-testid="artist-option-follow-only">@L["FollowOnlyHint"]</p>
-                    }
-                    @if (ArtistFollows)
-                    {
-                        <p class="external-title__hint">@L["FollowHint"]</p>
-                    }
-                    <div class="external-title__options-actions">
-                        <K7Button Variant="filled"
-                                  Color="primary"
-                                  StartIcon="@Phosphor.PaperPlaneTilt"
-                                  Disabled="@(_busy || _artistKinds.Count == 0)"
-                                  data-testid="artist-options-send"
-                                  OnClick="RequestArtistAsync">
-                            @L["SendRequest"]
-                        </K7Button>
-                        <K7Button Variant="text" OnClick="CloseArtistOptions">@S["Cancel"]</K7Button>
-                    </div>
-                </section>
-            }
-
             @RequestState()
+
+            <SerieFollowLine Follows="_title.SerieFollows" Busy="_busy" OnStop="StopFollowAsync" />
         </AfterActions>
         <ChildContent>
+            @if (_title.Seasons.Count > 0)
+            {
+                @* The seasons the provider knows, each with where it stands. A season the
+                   account may ask for opens the request dialog with it ticked. *@
+                <div data-testid="external-title-seasons">
+                    <Carousel Title="@L["Seasons"]" ShowLoopBack="false">
+                        @foreach (var season in _title.Seasons)
+                        {
+                            <CarouselItem @key="season.Number">
+                                <ExternalSeasonCard Season="season"
+                                                    Clickable="@(MayAskSeasons && season.CanRequest)"
+                                                    OnClick="@(() => OpenSerieDialogAsync([season.Number]))" />
+                            </CarouselItem>
+                        }
+                    </Carousel>
+                </div>
+            }
             @foreach (var group in _releaseGroups)
             {
                 <div data-testid="@($"artist-releases-{group.Kind.ToLowerInvariant()}")">
@@ -425,7 +386,7 @@ else
 
         if (_title.CanRequest && _title.QuotaRemaining is { } remaining)
         {
-            <p class="external-title__hint">@string.Format(L["QuotaRemaining"], remaining)</p>
+            <p class="external-title__hint">@string.Format(_title.MediaType == MediaType.Serie ? L["QuotaRemainingSeasons"] : L["QuotaRemaining"], remaining)</p>
         }
 
         if (_title.Request is { } request && (_title.CatalogMediaId is null || IsArtist))
@@ -436,6 +397,10 @@ else
                     @if (!string.IsNullOrEmpty(request.RequestedByName))
                     {
                         <span class="external-title__hint">@string.Format(L["RequestedBy"], request.RequestedByName)</span>
+                    }
+                    @if (RequestedSeasons(request) is { } seasons)
+                    {
+                        <span class="external-title__hint" data-testid="external-title-request-seasons">@seasons</span>
                     }
                 </div>
 

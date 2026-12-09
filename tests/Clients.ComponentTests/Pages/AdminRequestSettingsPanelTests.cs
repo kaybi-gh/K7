@@ -508,6 +508,28 @@ public class AdminRequestSettingsPanelTests
     }
 
     [Test]
+    public void Rights_ShouldOfferEverySeriesRight_AndSaveTheOnesKept()
+    {
+        using var ctx = CreateContext(Settings());
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.RightsSection);
+
+        Options(cut, "rights-series").Should().Equal(
+            "RightSerieWhole {0}", "RightSerieSeason {0}", "RightSerieUpcoming {0}", "RightSerieWatching {0}");
+
+        Pick(cut, "rights-series", "RightSerieWhole {0}");
+        cut.Find(SaveButton).Click();
+
+        _discovery.Received(1).UpdateDiscoverySettingsAsync(
+            Arg.Is<DiscoverySettingsDto>(saved =>
+                saved.DefaultRequestRights.Series.SequenceEqual(new[]
+                {
+                    MediaRequestRights.SerieSeason, MediaRequestRights.SerieUpcoming, MediaRequestRights.SerieWatching
+                })
+                && saved.DefaultRequestRights.Music.SequenceEqual(MediaRequestRights.Music)),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
     public void Header_ShouldLeadBackToTheQueue()
     {
         using var ctx = CreateContext(Settings());

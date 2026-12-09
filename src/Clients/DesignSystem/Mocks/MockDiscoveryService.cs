@@ -236,6 +236,67 @@ public sealed class MockDiscoveryService : IDiscoveryService
     public Task<MediaRequestResult> CreateArtistRequestAsync(string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default) =>
         Task.FromResult(new MediaRequestResult(SampleRequests[0], null));
 
+    /// <summary>Five seasons of a series in every state a season can be in.</summary>
+    public static IReadOnlyList<ExternalSeasonDto> SampleSeasons { get; } =
+    [
+        new ExternalSeasonDto { Number = 1, Name = "Season 1", EpisodeCount = 8, AvailableEpisodeCount = 8, Year = 2019, State = ExternalSeasonState.Present },
+        new ExternalSeasonDto { Number = 2, Name = "Season 2", EpisodeCount = 10, AvailableEpisodeCount = 4, Year = 2021, State = ExternalSeasonState.Partial },
+        new ExternalSeasonDto { Number = 3, Name = "Season 3", EpisodeCount = 10, Year = 2023, State = ExternalSeasonState.Requested },
+        new ExternalSeasonDto { Number = 4, Name = "Season 4", EpisodeCount = 9, Year = 2025, State = ExternalSeasonState.Absent },
+        new ExternalSeasonDto { Number = 5, Name = "Season 5", EpisodeCount = 0, State = ExternalSeasonState.Absent }
+    ];
+
+    /// <summary>A series followed while watched, by another account.</summary>
+    public static IReadOnlyList<SerieFollowDto> SampleSerieFollows { get; } =
+    [
+        new SerieFollowDto
+        {
+            Id = Guid.Parse("5d1c64b5-0b61-4c43-9a5e-6c0b8d7a3a01"),
+            Kind = SerieFollowKind.Watching,
+            ExternalId = "105",
+            Title = "Glass Orchard",
+            UserId = Guid.Parse("5d1c64b5-0b61-4c43-9a5e-6c0b8d7a3a02"),
+            UserName = "Alex",
+            IsActive = true,
+            Created = new DateTimeOffset(2026, 11, 2, 20, 0, 0, TimeSpan.Zero),
+            CanStop = true
+        },
+        new SerieFollowDto
+        {
+            Id = Guid.Parse("5d1c64b5-0b61-4c43-9a5e-6c0b8d7a3a03"),
+            Kind = SerieFollowKind.Upcoming,
+            ExternalId = "105",
+            Title = "Glass Orchard",
+            UserId = Guid.Parse("5d1c64b5-0b61-4c43-9a5e-6c0b8d7a3a04"),
+            UserName = "Sam",
+            IsActive = false,
+            Created = new DateTimeOffset(2026, 12, 1, 9, 30, 0, TimeSpan.Zero),
+            CanStop = true
+        }
+    ];
+
+    public Task<MediaRequestResult> CreateSerieRequestAsync(string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new MediaRequestResult(SampleRequests[0], null));
+
+    public Task<SerieRequestOptionsDto?> GetSerieRequestOptionsAsync(Guid serieId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<SerieRequestOptionsDto?>(new SerieRequestOptionsDto
+        {
+            ExternalId = "105",
+            Title = "Glass Orchard",
+            Seasons = SampleSeasons,
+            Follows = SampleSerieFollows,
+            RequestRights = MediaRequestRights.Series,
+            QuotaRemaining = 3,
+            CanRequest = true
+        });
+
+    public Task<SerieFollowResult> FollowSerieAsync(string externalId, SerieFollowRequest follow, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new SerieFollowResult(SampleSerieFollows, null));
+
+    public Task StopSerieFollowAsync(Guid followId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task ApproveSerieFollowAsync(Guid followId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
     public Task DeleteMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     public Task UnfollowArtistAsync(Guid requestId, CancellationToken cancellationToken = default) => Task.CompletedTask;
@@ -247,6 +308,7 @@ public sealed class MockDiscoveryService : IDiscoveryService
             IssuesEnabled = _settings.IssuesEnabled,
             Requests = SampleRequests,
             Issues = SampleIssues,
+            SerieFollows = SampleSerieFollows,
             Demand =
             [
                 new WishDemandDto { MediaType = MediaType.Movie, ExternalId = "103", Title = "Low Tide", ReleaseYear = 2024, UserCount = 3, RequestStatus = MediaRequestStatus.Pending },

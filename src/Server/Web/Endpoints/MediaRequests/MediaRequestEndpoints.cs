@@ -1,11 +1,15 @@
 using K7.Server.Application.Features.MediaRequests.Commands.ApproveMediaRequest;
+using K7.Server.Application.Features.MediaRequests.Commands.ApproveSerieFollow;
 using K7.Server.Application.Features.MediaRequests.Commands.CreateMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Commands.DeclineMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Commands.DeleteMediaRequest;
+using K7.Server.Application.Features.MediaRequests.Commands.FollowSerie;
+using K7.Server.Application.Features.MediaRequests.Commands.StopSerieFollow;
 using K7.Server.Application.Features.MediaRequests.Commands.UnfollowArtist;
 using K7.Server.Application.Features.MediaRequests.Commands.UpdateUserMediaRequestPolicy;
 using K7.Server.Application.Features.MediaRequests.Queries.GetAdminMediaRequests;
 using K7.Server.Application.Features.MediaRequests.Queries.GetMyMediaRequests;
+using K7.Server.Application.Features.MediaRequests.Queries.GetSerieRequestOptions;
 using K7.Server.Application.Features.MediaRequests.Queries.GetUserMediaRequestPolicy;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
@@ -181,6 +185,82 @@ public class UpdateUserMediaRequestPolicyEndpoint : IEndpoint
             await sender.Send(new UpdateUserMediaRequestPolicyCommand(userId, policy), cancellationToken);
             return Results.NoContent();
         })
+        .RequireAuthorization(Policies.AdminOnly)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class FollowSerieEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapPost("/api/media-requests/series/{externalId}/follows", async (
+            string externalId,
+            [FromBody] SerieFollowRequest follow,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new FollowSerieCommand(externalId, follow), cancellationToken)))
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class StopSerieFollowEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapDelete("/api/media-requests/series/follows/{id:guid}", async (
+            Guid id,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            await sender.Send(new StopSerieFollowCommand(id), cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class GetSerieRequestOptionsEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/media-requests/series/{serieId:guid}/options", async (
+            Guid serieId,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetSerieRequestOptionsQuery(serieId), cancellationToken)))
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class ApproveSerieFollowEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapPost("/api/admin/media-requests/series-follows/{id:guid}/approve", async (
+            Guid id,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new ApproveSerieFollowCommand(id), cancellationToken)))
         .RequireAuthorization(Policies.AdminOnly)
         .WithName(type.Name)
         .WithTags(groupName);

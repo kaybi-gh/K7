@@ -1,0 +1,29 @@
+@namespace K7.Clients.Shared.UI.Components.Discovery
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<ExternalSeasonCard> L
+
+@* A season of a series as the metadata provider knows it. The card leads nowhere: a season
+   the server lacks opens the request dialog with it ticked, the others only tell where they
+   stand. *@
+<div class="external-season-card" data-testid="@($"external-season-{Season.Number}")" data-state="@StateName">
+    @if (Clickable)
+    {
+        <MediaCard Model="_model"
+                   Variant="MediaCardVariant.Poster"
+                   PlaceholderIcon="@Phosphor.Television"
+                   FooterVisible="true"
+                   ContextMenuEnabled="false"
+                   OnActivated="OnClick" />
+    }
+    else
+    {
+        <MediaCard Model="_model"
+                   Variant="MediaCardVariant.Poster"
+                   PlaceholderIcon="@Phosphor.Television"
+                   FooterVisible="true"
+                   ContextMenuEnabled="false" />
+    }
+    <div class="external-season-card__badge">
+        <K7Chip Size="sm" Variant="@ChipVariant" Color="@ChipColor" Icon="@ChipIcon">@StateLabel</K7Chip>
+    </div>
+</div>

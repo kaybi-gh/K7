@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209001737_WatchlistToWishCollections";
+    public override string LastMigrationId => "20261209012142_RequestSeriesBySeason";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -649,6 +649,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("TEXT");
 
+                b.Property<string>("Seasons")
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
                 b.Property<bool>("SkipBackCatalog")
                     .HasColumnType("INTEGER");
 
@@ -666,6 +670,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<Guid>("UserId")
                     .HasColumnType("TEXT");
+
+                b.Property<bool>("WholeSeries")
+                    .HasColumnType("INTEGER");
 
                 b.HasKey("Id");
 
@@ -685,9 +692,77 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex(new[] { "ProviderName", "ExternalId", "MediaType" }, "IX_MediaRequests_OpenTitle")
                     .IsUnique()
-                    .HasFilter("\"Status\" IN (1, 2, 5)");
+                    .HasFilter("\"Status\" IN (1, 2, 5) AND \"MediaType\" <> 4");
 
                 b.ToTable("MediaRequests");
+            });
+
+        modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.SerieFollow", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ActivatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Created")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CreatedBy")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ExternalId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Kind")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("LastModified")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("LastModifiedBy")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("PosterUrl")
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ProviderName")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("RequestId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RequestId")
+                    .HasDatabaseName("IX_SerieFollows_RequestId");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("IX_SerieFollows_UserId");
+
+                b.HasIndex(new[] { "ProviderName", "ExternalId", "Kind" }, "IX_SerieFollows_SerieKind")
+                    .IsUnique();
+
+                b.ToTable("SerieFollows");
             });
 
         modelBuilder.Entity("K7.Server.Domain.Entities.Download", b =>
@@ -4821,6 +4896,24 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("ParentRequest");
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.SerieFollow", b =>
+            {
+                b.HasOne("K7.Server.Domain.Entities.Discovery.MediaRequest", "Request")
+                    .WithMany()
+                    .HasForeignKey("RequestId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("K7.Server.Domain.Entities.Users.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Request");
 
                 b.Navigation("User");
             });

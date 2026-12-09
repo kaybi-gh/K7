@@ -221,4 +221,23 @@ public class MySpaceRequestsPageTests
         off.WaitForAssertion(() => off.Find("[data-testid='my-requests-empty']").Should().NotBeNull());
         off.FindAll("a[href='/discover']").Should().BeEmpty();
     }
+
+    [Test]
+    public void Render_ShouldSayWhichSeasonsASeriesRequestAsks_AndThatAFollowAskedIt()
+    {
+        var request = DiscoveryTestSetup.Request("1399", "Glass Orchard", MediaRequestStatus.Approved) with
+        {
+            MediaType = MediaType.Serie,
+            Seasons = [2, 3],
+            FromFollow = true
+        };
+        SetLists(requests: [request]);
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<MySpaceRequestsPage>();
+
+        cut.WaitForAssertion(() => cut.Find(Row).TextContent.Should().Contain("SeasonsList"));
+        cut.Find("[data-testid='my-request-seasons']").TextContent.Should().Contain("SeasonsList");
+        cut.Find("[data-testid='my-request-from-follow']").TextContent.Should().Contain("FromFollow");
+    }
 }

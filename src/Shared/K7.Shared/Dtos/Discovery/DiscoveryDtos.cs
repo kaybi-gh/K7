@@ -40,7 +40,7 @@ public sealed record DiscoverySettingsDto
     public int MovieQuotaLimit { get; init; }
     public int MovieQuotaDays { get; init; } = 7;
 
-    /// <summary>Series one user may request in <see cref="SerieQuotaDays"/> days. 0 means no limit.</summary>
+    /// <summary>Seasons one user may request in <see cref="SerieQuotaDays"/> days (a request made before seasons counts one). 0 means no limit.</summary>
     public int SerieQuotaLimit { get; init; }
     public int SerieQuotaDays { get; init; } = 7;
 
@@ -296,8 +296,16 @@ public sealed record ExternalTitleDetailsDto : ExternalTitleDto
     /// <summary>For an artist: its new releases are asked for, and the account may stop that.</summary>
     public bool CanUnfollow { get; init; }
 
-    /// <summary>Requests left in the current quota period. Null when there is no limit.</summary>
+    /// <summary>
+    /// Requests left in the current quota period, seasons for a series. Null when there is no limit.
+    /// </summary>
     public int? QuotaRemaining { get; init; }
+
+    /// <summary>For a series: its seasons at the provider, specials aside, each with where it stands on the server.</summary>
+    public IReadOnlyList<ExternalSeasonDto> Seasons { get; init; } = [];
+
+    /// <summary>For a series: what asks for its seasons on its own, and who started it.</summary>
+    public IReadOnlyList<SerieFollowDto> SerieFollows { get; init; } = [];
 
     /// <summary>
     /// What the account may ask for in the family of this title, among <see cref="MediaRequestRights"/>:
@@ -401,7 +409,10 @@ public static class MusicReleaseKinds
         Normalize((kinds ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 }
 
-/// <summary>What a request for a whole artist asks. Ignored for any other kind of title.</summary>
+/// <summary>
+/// What a request for a whole artist or for a series asks. The fields of the other kind are
+/// ignored; a movie and an album ask nothing.
+/// </summary>
 public sealed record MediaRequestOptions
 {
     /// <summary>Among <see cref="MusicReleaseKinds.Requestable"/>. Albums when empty.</summary>
@@ -412,6 +423,124 @@ public sealed record MediaRequestOptions
 
     /// <summary>With <see cref="FollowNewReleases"/>: leave what is already out alone.</summary>
     public bool SkipBackCatalog { get; init; }
+
+    /// <summary>
+    /// For a series: every season the server misses, and what Sonarr finds later. Also what a
+    /// request for a series that names no season asks.
+    /// </summary>
+    public bool WholeSeries { get; init; }
+
+    /// <summary>For a series: the numbers of the seasons asked for, when <see cref="WholeSeries"/> is off.</summary>
+    public List<int> Seasons { get; init; } = [];
+
+    /// <summary>For a series: ask for each season the provider announces from now on.</summary>
+    public bool FollowUpcomingSeasons { get; init; }
+
+    /// <summary>For a series: ask for the next season when someone nears the end of the last one the server has.</summary>
+    public bool FollowWhileWatching { get; init; }
+}
+
+public static class MediaRequestOptionsExtensions
+{
+    /// <summary>A request for a series that names no season asks for the whole series.</summary>
+    public static bool AsksWholeSeries(this MediaRequestOptions? options) =>
+        options is null || options.WholeSeries || options.Seasons.Count == 0;
+}
+
+/// <summary>The bounds of a request for seasons.</summary>
+public static class SerieSeasonRules
+{
+    /// <summary>Season numbers go from 1: season 0 holds the specials, which are never asked for.</summary>
+    public const int MinSeason = 1;
+
+    public const int MaxSeason = 500;
+
+    /// <summary>The seasons one request may name.</summary>
+    public const int MaxSeasons = 100;
+}
+
+/// <summary>Where a season of a series stands on the server.</summary>
+public enum ExternalSeasonState
+{
+    /// <summary>The server has no episode of it and nobody asked for it.</summary>
+    Absent = 0,
+
+    /// <summary>An open request asks for it.</summary>
+    Requested = 1,
+
+    /// <summary>The server has some of its episodes, fewer than the provider lists.</summary>
+    Partial = 2,
+
+    /// <summary>The server has every episode the provider lists.</summary>
+    Present = 3
+}
+
+/// <summary>One season of a series as the provider lists it, with where it stands on the server.</summary>
+public sealed record ExternalSeasonDto
+{
+    public required int Number { get; init; }
+    public string? Name { get; init; }
+
+    /// <summary>The episodes the provider lists, aired or announced.</summary>
+    public int EpisodeCount { get; init; }
+
+    /// <summary>The episodes of the season the server can play.</summary>
+    public int AvailableEpisodeCount { get; init; }
+    public int? Year { get; init; }
+    public string? PosterUrl { get; init; }
+    public ExternalSeasonState State { get; init; }
+
+    /// <summary>A request may ask for it: nothing of it is on the server and no open request asks for it.</summary>
+    public bool CanRequest => State == ExternalSeasonState.Absent;
+}
+
+/// <summary>One follow of a series. A series has at most one of each kind, whoever started it.</summary>
+public sealed record SerieFollowDto
+{
+    public required Guid Id { get; init; }
+    public required SerieFollowKind Kind { get; init; }
+    public required string ExternalId { get; init; }
+    public required string Title { get; init; }
+    public string? PosterUrl { get; init; }
+
+    /// <summary>The account that started it: the requests it makes are in its name.</summary>
+    public required Guid UserId { get; init; }
+    public string? UserName { get; init; }
+
+    /// <summary>An administrator accepted it, or the server accepts the requests of its author on its own.</summary>
+    public bool IsActive { get; init; }
+    public DateTimeOffset Created { get; init; }
+
+    /// <summary>The signed-in account may stop it: its author or an administrator.</summary>
+    public bool CanStop { get; init; }
+}
+
+/// <summary>What the follow of a series starts, when no season needs to be asked for with it.</summary>
+public sealed record SerieFollowRequest
+{
+    public bool FollowUpcomingSeasons { get; init; }
+    public bool FollowWhileWatching { get; init; }
+}
+
+/// <summary>
+/// What the request dialog of a series in the catalog needs: its seasons at the provider, where
+/// each stands, the follows, and what the account may ask.
+/// </summary>
+public sealed record SerieRequestOptionsDto
+{
+    public required string ExternalId { get; init; }
+    public required string Title { get; init; }
+    public IReadOnlyList<ExternalSeasonDto> Seasons { get; init; } = [];
+    public IReadOnlyList<SerieFollowDto> Follows { get; init; } = [];
+
+    /// <summary>Among <see cref="MediaRequestRights.Series"/>.</summary>
+    public IReadOnlyList<string> RequestRights { get; init; } = [];
+
+    /// <summary>Seasons left in the current quota period. Null when there is no limit.</summary>
+    public int? QuotaRemaining { get; init; }
+
+    /// <summary>The account may ask for series at all.</summary>
+    public bool CanRequest { get; init; }
 }
 
 /// <summary>One carousel of the discovery page: titles that share one reason to be proposed.</summary>
@@ -702,6 +831,15 @@ public sealed record MediaRequestDto
     /// <summary>For a whole artist: the ones among them the server has now.</summary>
     public int AvailableAlbumCount { get; init; }
 
+    /// <summary>For a series: the seasons asked for. Empty for a request made before seasons could be chosen.</summary>
+    public IReadOnlyList<int> Seasons { get; init; } = [];
+
+    /// <summary>For a series: the whole series was asked for, or the request predates the choice of seasons.</summary>
+    public bool WholeSeries { get; init; }
+
+    /// <summary>A follow asked for it, in the name of the account that started the follow.</summary>
+    public bool FromFollow { get; init; }
+
     public required MediaRequestStatus Status { get; init; }
     public required Guid RequestedByUserId { get; init; }
     public string? RequestedByName { get; init; }
@@ -752,6 +890,9 @@ public sealed record AdminMediaRequestsDto
 
     /// <summary>Problem reports are on on the server. When off, the problems already sent are still listed.</summary>
     public bool IssuesEnabled { get; init; }
+
+    /// <summary>The follows of series, waiting ones first.</summary>
+    public IReadOnlyList<SerieFollowDto> SerieFollows { get; init; } = [];
 
     /// <summary>The problems users reported, latest first: listed with the requests, apart from them.</summary>
     public IReadOnlyList<MediaIssueDto> Issues { get; init; } = [];

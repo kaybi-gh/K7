@@ -225,6 +225,8 @@ public partial class AdminMediaRequestsPanel
 
     private static string IssueKey(Guid issueId) => $"issue-{issueId:N}";
 
+    private static string FollowKey(Guid followId) => $"follow-{followId:N}";
+
     /// <summary>
     /// One line per title: each request, with the number of accounts that also keep its title
     /// in their wishes, then the wished titles nobody asked for, then each
@@ -236,7 +238,7 @@ public partial class AdminMediaRequestsPanel
         foreach (var item in data.Demand)
             demand[(item.MediaType, item.ExternalId)] = item;
 
-        var entries = new List<Entry>(data.Requests.Count + data.Demand.Count + data.Issues.Count);
+        var entries = new List<Entry>(data.Requests.Count + data.Demand.Count + data.Issues.Count + data.SerieFollows.Count);
         var requested = new HashSet<(MediaType, string)>();
         foreach (var request in data.Requests)
         {
@@ -271,6 +273,25 @@ public partial class AdminMediaRequestsPanel
                 null,
                 item.UserCount,
                 item.RequestStatus));
+        }
+
+        // The follows of series: the ones waiting for an administrator come first from the server.
+        foreach (var follow in data.SerieFollows)
+        {
+            entries.Add(new Entry(
+                FollowKey(follow.Id),
+                MediaType.Serie,
+                follow.ExternalId,
+                follow.Title,
+                null,
+                null,
+                follow.PosterUrl,
+                null,
+                0,
+                follow.IsActive ? MediaRequestStatus.Approved : MediaRequestStatus.Pending)
+            {
+                SerieFollow = follow
+            });
         }
 
         foreach (var issue in data.Issues)
@@ -351,9 +372,42 @@ public partial class AdminMediaRequestsPanel
         if (entry.Issue is { } issue)
             return $"{type} - {Labels.Problem(issue.Problem)} - {GetReporterName(issue)} - {FormatDay(issue.Created)}";
 
+        if (entry.SerieFollow is { } follow)
+            return $"{type} - {GetFollowKindLabel(follow.Kind)} - {follow.UserName ?? L["UnknownUser"]} - {FormatDay(follow.Created)}";
+
+        if (entry.Request is { MediaType: MediaType.Serie } serieRequest)
+            return $"{type} - {GetSeasonsLabel(serieRequest)} - {GetRequesterName(serieRequest)} - {FormatDay(serieRequest.Created)}";
+
         return entry.Request is { } request
             ? $"{type} - {GetRequesterName(request)} - {FormatDay(request.Created)}"
             : $"{type} - {GetUserCountLabel(entry.WishCount)}";
+    }
+
+    /// <summary>"Seasons 2, 3" or "Whole series" for a request of a series.</summary>
+    private string GetSeasonsLabel(MediaRequestDto request) =>
+        request.WholeSeries || request.Seasons.Count == 0
+            ? L["WholeSeries"]
+            : string.Format(L["SeasonsList"], string.Join(", ", request.Seasons));
+
+    private string GetFollowKindLabel(SerieFollowKind kind) =>
+        kind == SerieFollowKind.Watching ? L["FollowWatching"] : L["FollowUpcoming"];
+
+    private Task ApproveFollowAsync(SerieFollowDto follow) =>
+        RunAsync(follow.Id, () => Discovery.ApproveSerieFollowAsync(follow.Id), L["FollowApproved"]);
+
+    private async Task StopFollowAsync(SerieFollowDto follow)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["StopFollowTitle"],
+            string.Format(L["StopFollowMessage"], follow.Title),
+            yesText: L["StopFollow"],
+            cancelText: S["Cancel"]);
+        if (confirmed is not true)
+            return;
+
+        var done = await RunAsync(follow.Id, () => Discovery.StopSerieFollowAsync(follow.Id), L["FollowStopped"]);
+        if (done && ItemKey == FollowKey(follow.Id))
+            Navigation.NavigateTo(BasePath);
     }
 
     /// <summary>The former address leads to the new one, the sheet and the query kept.</summary>
@@ -645,16 +699,19 @@ public partial class AdminMediaRequestsPanel
     {
         public MediaIssueDto? Issue { get; init; }
 
+        /// <summary>Set on the line of a follow of a series.</summary>
+        public SerieFollowDto? SerieFollow { get; init; }
+
         public RequestEntryKind Kind =>
             Issue is not null ? RequestEntryKind.Problem
-            : Request is not null ? RequestEntryKind.Request
+            : Request is not null || SerieFollow is not null ? RequestEntryKind.Request
             : RequestEntryKind.Wish;
 
         /// <summary>When the request was made or the problem reported. None for a title that is only wished.</summary>
-        public DateTimeOffset? Created => Request?.Created ?? Issue?.Created;
+        public DateTimeOffset? Created => Request?.Created ?? Issue?.Created ?? SerieFollow?.Created;
 
-        public Guid? UserId => Request?.RequestedByUserId ?? Issue?.ReportedByUserId;
+        public Guid? UserId => Request?.RequestedByUserId ?? Issue?.ReportedByUserId ?? SerieFollow?.UserId;
 
-        public string? UserName => Request?.RequestedByName ?? Issue?.ReportedByName;
+        public string? UserName => Request?.RequestedByName ?? Issue?.ReportedByName ?? SerieFollow?.UserName;
     }
 }

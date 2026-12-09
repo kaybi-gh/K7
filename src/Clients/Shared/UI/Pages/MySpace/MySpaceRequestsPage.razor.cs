@@ -206,9 +206,17 @@ public partial class MySpaceRequestsPage
 
     private string GetRequestStatusLabel(MediaRequestStatus status) => L[$"Status{status}"];
 
+    /// <summary>"Seasons 2, 3" or "Whole series" for a request of a series.</summary>
+    private string GetSeasonsLabel(MediaRequestDto request) =>
+        request.WholeSeries || request.Seasons.Count == 0
+            ? L["WholeSeries"]
+            : string.Format(L["SeasonsList"], string.Join(", ", request.Seasons));
+
     private string GetRowSubtitle(Entry entry) => entry switch
     {
         { Issue: { } issue } => $"{Labels.Problem(issue.Problem)} - {FormatDay(issue.Created)}",
+        { Request: { MediaType: MediaType.Serie } serie } =>
+            $"{GetSeasonsLabel(serie)} - {string.Format(L["RequestedOn"], FormatDay(entry.Created))}",
         _ => string.IsNullOrWhiteSpace(entry.Subtitle)
             ? string.Format(L["RequestedOn"], FormatDay(entry.Created))
             : $"{entry.Subtitle} - {string.Format(L["RequestedOn"], FormatDay(entry.Created))}"

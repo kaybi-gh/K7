@@ -21,6 +21,10 @@ public class UpdateUserMediaRequestPolicyCommandValidator : AbstractValidator<Up
                 .Must(rights => rights!.Count <= MediaRequestRights.Music.Count && rights.All(r => MediaRequestRights.Music.Contains(r)))
                 .When(x => x.Policy.MusicRights is not null)
                 .WithMessage("Unknown music right.");
+            RuleFor(x => x.Policy.SerieRights)
+                .Must(rights => rights!.Count <= MediaRequestRights.Series.Count && rights.All(r => MediaRequestRights.Series.Contains(r)))
+                .When(x => x.Policy.SerieRights is not null)
+                .WithMessage("Unknown series right.");
         });
     }
 

@@ -34,7 +34,8 @@ public sealed class MediaRequestProcessor(
     /// <summary>
     /// Accepts the request, without telling any service: <see cref="SubmitAsync"/> does, once
     /// the request is saved. A request for an artist becomes one request per album, each
-    /// handed over on its own later.
+    /// handed over on its own later. The follows of a series started with the request are
+    /// accepted with it.
     /// </summary>
     public async Task ApproveAsync(MediaRequest request, Guid decidedByUserId, CancellationToken cancellationToken = default)
     {
@@ -46,6 +47,17 @@ public sealed class MediaRequestProcessor(
 
         if (request.MediaType == MediaType.MusicArtist)
             await ApproveArtistAsync(request, cancellationToken);
+        else if (request.MediaType == MediaType.Serie)
+        {
+            foreach (var follow in await FollowsOfAsync(request, cancellationToken))
+            {
+                if (follow.IsActive)
+                    continue;
+
+                follow.IsActive = true;
+                follow.ActivatedAt = request.DecidedAt;
+            }
+        }
     }
 
     /// <summary>
@@ -109,6 +121,13 @@ public sealed class MediaRequestProcessor(
         var declineReason = string.IsNullOrWhiteSpace(reason) ? null : Truncate(reason.Trim());
         Decline(request, decidedByUserId, declineReason, now);
 
+        // A follow that waited for this request is refused with it. One already accepted stays.
+        if (request.MediaType == MediaType.Serie)
+        {
+            context.SerieFollows.RemoveRange((await FollowsOfAsync(request, cancellationToken)).Where(f => !f.IsActive));
+            return;
+        }
+
         if (request.MediaType != MediaType.MusicArtist)
             return;
 
@@ -157,6 +176,20 @@ public sealed class MediaRequestProcessor(
         {
             logger.LogDebug(ex, "Request {RequestId} update could not be pushed", request.Id);
         }
+    }
+
+    // The follows started with the request, the ones not saved yet included.
+    private async Task<List<SerieFollow>> FollowsOfAsync(MediaRequest request, CancellationToken cancellationToken)
+    {
+        var requestId = request.Id;
+        var follows = context.SerieFollows.Local.Where(f => f.RequestId == requestId).ToList();
+        foreach (var saved in await context.SerieFollows.Where(f => f.RequestId == requestId).ToListAsync(cancellationToken))
+        {
+            if (!follows.Contains(saved))
+                follows.Add(saved);
+        }
+
+        return follows;
     }
 
     private async Task ApproveArtistAsync(MediaRequest request, CancellationToken cancellationToken)
@@ -307,13 +340,17 @@ public sealed class MediaRequestProcessor(
         }
 
         var details = await catalog.GetDetailsAsync(request.MediaType, request.ExternalId, cancellationToken);
+
+        // A series asked before seasons could be chosen, or as a whole, is fetched whole.
+        var seasons = request.MediaType == MediaType.Serie ? request.SeasonNumbers : [];
         return new FulfillmentTarget(
             request.MediaType,
             request.Title,
             request.ReleaseYear,
             TmdbId: string.Equals(request.ProviderName, "tmdb", StringComparison.OrdinalIgnoreCase) ? request.ExternalId : null,
             details?.TvdbId,
-            details?.ImdbId);
+            details?.ImdbId,
+            Seasons: request.WholeSeries || seasons.Count == 0 ? null : seasons);
     }
 
     private void MarkAvailable(MediaRequest request)

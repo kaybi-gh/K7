@@ -84,6 +84,10 @@ public partial class AdminUserRequestsSection
         MediaRequestRights.MusicDiscography => L["RightMusicDiscography"],
         MediaRequestRights.MusicAlbum => L["RightMusicAlbum"],
         MediaRequestRights.MusicFollow => L["RightMusicFollow"],
+        MediaRequestRights.SerieWhole => L["RightSerieWhole"],
+        MediaRequestRights.SerieSeason => L["RightSerieSeason"],
+        MediaRequestRights.SerieUpcoming => L["RightSerieUpcoming"],
+        MediaRequestRights.SerieWatching => L["RightSerieWatching"],
         _ => right
     };
 
@@ -126,6 +130,19 @@ public partial class AdminUserRequestsSection
         _data is null
             ? Task.CompletedTask
             : SaveAsync(_data.Policy with { MusicRights = MediaRequestRights.Normalize(rights, MediaRequestRights.Music) });
+
+    private Task SetSerieRightsModeAsync(bool custom)
+    {
+        if (_data is null)
+            return Task.CompletedTask;
+
+        return SaveAsync(_data.Policy with { SerieRights = custom ? [.. _data.DefaultRights.Series] : null });
+    }
+
+    private Task SetSerieRightsAsync(IReadOnlyList<string> rights) =>
+        _data is null
+            ? Task.CompletedTask
+            : SaveAsync(_data.Policy with { SerieRights = MediaRequestRights.Normalize(rights, MediaRequestRights.Series) });
 
     private async Task SaveAsync(UserMediaRequestPolicyDto policy)
     {

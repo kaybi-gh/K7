@@ -41,8 +41,20 @@ public class MediaRequest : BaseAuditableEntity
     public MediaRequest? ParentRequest { get; set; }
     public ICollection<MediaRequest> ChildRequests { get; set; } = [];
 
-    /// <summary>For an album of an artist request: it came out after the request, and the follow asked for it.</summary>
+    /// <summary>
+    /// A follow asked for it: an album of a followed artist that came out after the request, or
+    /// a season of a followed series. It counts against no quota.
+    /// </summary>
     public bool FromFollow { get; set; }
+
+    /// <summary>
+    /// For a series: the numbers of the seasons asked for, in order, separated by commas. Null for
+    /// a request made before seasons could be chosen, which stands for the whole series.
+    /// </summary>
+    public string? Seasons { get; set; }
+
+    /// <summary>For a series: the whole series was asked for, the seasons to come included.</summary>
+    public bool WholeSeries { get; set; }
 
     /// <summary>For an artist: the kinds of release asked for, separated by commas.</summary>
     public string? ReleaseKinds { get; set; }
@@ -75,4 +87,31 @@ public class MediaRequest : BaseAuditableEntity
 
     /// <summary>The title is neither in the catalog nor refused: the request still blocks a new one.</summary>
     public bool IsOpen => Status is MediaRequestStatus.Pending or MediaRequestStatus.Approved or MediaRequestStatus.Failed;
+
+    /// <summary>The seasons of <see cref="Seasons"/>. Empty when none is named.</summary>
+    public IReadOnlyList<int> SeasonNumbers => ParseSeasons(Seasons);
+
+    /// <summary>
+    /// What the request costs in its quota: one unit per season for a series, one for any other
+    /// title. A series asked before seasons could be chosen costs one, as it did then.
+    /// </summary>
+    public int QuotaCost => MediaType == MediaType.Serie ? Math.Max(1, SeasonNumbers.Count) : 1;
+
+    /// <summary>The numbers in order, each once, separated by commas. Null when there is none.</summary>
+    public static string? FormatSeasons(IEnumerable<int> seasons)
+    {
+        var ordered = seasons.Distinct().Order().ToList();
+        return ordered.Count == 0 ? null : string.Join(',', ordered);
+    }
+
+    public static IReadOnlyList<int> ParseSeasons(string? seasons) =>
+        string.IsNullOrWhiteSpace(seasons)
+            ? []
+            : seasons
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(part => int.TryParse(part, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number) ? number : -1)
+                .Where(number => number >= 0)
+                .Distinct()
+                .Order()
+                .ToList();
 }

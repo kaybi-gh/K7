@@ -27,6 +27,11 @@ public sealed record ExternalTitle(
     string? ParentExternalId = null,
     DateOnly? ReleaseDate = null);
 
+/// <summary>One season of a series at the provider. Season 0 holds the specials.</summary>
+/// <param name="EpisodeCount">The episodes the provider lists, aired or announced.</param>
+/// <param name="AirDate">When its first episode airs or aired. Null when the provider has no date yet.</param>
+public sealed record ExternalSeason(int Number, string? Name, int EpisodeCount, DateOnly? AirDate, string? PosterUrl);
+
 /// <summary>One track of an album at the provider.</summary>
 public sealed record ExternalTrack(int Position, string Title, int? DurationSeconds);
 
@@ -56,7 +61,8 @@ public sealed record ExternalTitleDetails(
     string? ImdbId,
     IReadOnlyList<TrailerInfo>? Trailers = null,
     IReadOnlyList<ExternalTrack>? Tracks = null,
-    IReadOnlyList<ExternalCredit>? Credits = null);
+    IReadOnlyList<ExternalCredit>? Credits = null,
+    IReadOnlyList<ExternalSeason>? Seasons = null);
 
 /// <summary>One page of a list the provider serves in pages.</summary>
 public sealed record ExternalTitlePage(IReadOnlyList<ExternalTitle> Titles, bool HasMore)

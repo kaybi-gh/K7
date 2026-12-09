@@ -10,11 +10,14 @@ namespace K7.Server.Application.Features.MediaRequests.Services;
 /// <summary>
 /// Closes the requests whose title reached the catalog. It does not matter how the title came:
 /// a service that fetched it, or an administrator who added the file. A request for an artist
-/// is closed by the first of its albums that arrives: the others keep their own request.
+/// is closed by the first of its albums that arrives: the others keep their own request. A
+/// request for seasons of a series is closed once each of its seasons has a playable episode;
+/// one made before seasons could be chosen, by the series itself.
 /// </summary>
 public sealed class MediaRequestAvailabilityService(
     IApplicationDbContext context,
     MediaRequestProcessor processor,
+    SerieSeasonService seasons,
     TimeProvider timeProvider)
 {
     /// <summary>Closes the requests whose title is in the catalog and returns them.</summary>
@@ -61,9 +64,25 @@ public sealed class MediaRequestAvailabilityService(
                 continue;
 
             var inCatalog = await FindInCatalogAsync(context, group.Key, values, cancellationToken);
+            var candidates = group
+                .Where(r => r.MediaType != MediaType.MusicArtist && inCatalog.Contains((r.MediaType, r.ExternalId)))
+                .ToList();
 
-            arrived.AddRange(group.Where(r =>
-                r.MediaType != MediaType.MusicArtist && inCatalog.Contains((r.MediaType, r.ExternalId))));
+            arrived.AddRange(candidates.Where(r => r.MediaType != MediaType.Serie || r.SeasonNumbers.Count == 0));
+
+            // A series in the catalog may still miss the seasons a request asked for.
+            var catalogSeasons = new Dictionary<string, Dictionary<int, int>>(StringComparer.Ordinal);
+            foreach (var request in candidates.Where(r => r.MediaType == MediaType.Serie && r.SeasonNumbers.Count > 0))
+            {
+                if (!catalogSeasons.TryGetValue(request.ExternalId, out var present))
+                {
+                    present = await seasons.ReadCatalogSeasonsAsync(group.Key, request.ExternalId, cancellationToken);
+                    catalogSeasons[request.ExternalId] = present;
+                }
+
+                if (request.SeasonNumbers.All(season => present.GetValueOrDefault(season) > 0))
+                    arrived.Add(request);
+            }
         }
 
         // An artist request follows its albums: the ones that just arrived, or one closed earlier.

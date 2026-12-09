@@ -32,9 +32,13 @@ public static class DiscoveryMappings
             SkipBackCatalog = request.SkipBackCatalog,
             AlbumCount = albums.Total,
             AvailableAlbumCount = albums.Available,
+            Seasons = request.MediaType == MediaType.Serie ? request.SeasonNumbers : [],
+            WholeSeries = request.MediaType == MediaType.Serie && (request.WholeSeries || request.Seasons is null),
+            FromFollow = request.FromFollow,
 
-            // An artist the catalog has says nothing about a request for its albums.
-            Status = request.IsOpen && inCatalog && request.MediaType != MediaType.MusicArtist
+            // An artist the catalog has says nothing about a request for its albums, nor a
+            // series about a request for some of its seasons.
+            Status = request.IsOpen && inCatalog && request.MediaType != MediaType.MusicArtist && request.Seasons is null
                 ? MediaRequestStatus.Available
                 : request.Status,
             RequestedByUserId = request.UserId,
@@ -46,6 +50,22 @@ public static class DiscoveryMappings
             Fulfiller = request.FulfillerName,
             CatalogMediaId = catalogMediaId,
             Progress = progress
+        };
+
+    /// <param name="canStop">The viewer may stop the follow: its author or an administrator.</param>
+    public static SerieFollowDto ToDto(this SerieFollow follow, string? userName, bool canStop) =>
+        new()
+        {
+            Id = follow.Id,
+            Kind = follow.Kind,
+            ExternalId = follow.ExternalId,
+            Title = follow.Title,
+            PosterUrl = follow.PosterUrl,
+            UserId = follow.UserId,
+            UserName = userName,
+            IsActive = follow.IsActive,
+            Created = follow.Created,
+            CanStop = canStop
         };
 
     /// <summary>

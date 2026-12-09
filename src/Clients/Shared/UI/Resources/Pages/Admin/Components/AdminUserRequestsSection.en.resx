@@ -6,7 +6,7 @@
   <data name="Requests" xml:space="preserve"><value>Requests</value></data>
   <data name="AdministratorHint" xml:space="preserve"><value>An administrator has no quota and no limit on rights.</value></data>
   <data name="QuotaMovie" xml:space="preserve"><value>Movie quota</value></data>
-  <data name="QuotaSerie" xml:space="preserve"><value>Series quota</value></data>
+  <data name="QuotaSerie" xml:space="preserve"><value>Season quota</value></data>
   <data name="QuotaAlbum" xml:space="preserve"><value>Album quota</value></data>
   <data name="QuotaArtist" xml:space="preserve"><value>Artist quota</value></data>
   <data name="ServerQuota" xml:space="preserve"><value>Server: {0} over {1} days</value></data>
@@ -27,4 +27,11 @@
   <data name="RightMusicFollow" xml:space="preserve"><value>New releases of an artist</value></data>
   <data name="Saved" xml:space="preserve"><value>Requests of the account saved</value></data>
   <data name="SaveFailed" xml:space="preserve"><value>Saving failed: {0}</value></data>
+  <data name="RightSerieWhole" xml:space="preserve"><value>A whole series</value></data>
+  <data name="RightSerieSeason" xml:space="preserve"><value>Chosen seasons</value></data>
+  <data name="RightSerieUpcoming" xml:space="preserve"><value>Follow upcoming seasons</value></data>
+  <data name="RightSerieWatching" xml:space="preserve"><value>Follow while watching</value></data>
+  <data name="RightsSeries" xml:space="preserve"><value>Series rights</value></data>
+  <data name="RightsSeriesHint" xml:space="preserve"><value>What this account may request. No value: it cannot request series.</value></data>
+  <data name="RightsSeriesValues" xml:space="preserve"><value>Allowed series requests</value></data>
 </root>

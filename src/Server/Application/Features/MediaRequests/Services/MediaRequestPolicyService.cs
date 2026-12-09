@@ -63,7 +63,10 @@ public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
             return family;
 
         var policy = await GetAsync(userId, cancellationToken);
-        return MediaRequestRights.Normalize(policy.MusicRights ?? access.Settings.DefaultRequestRights.Music, family);
+        var rights = mediaType == MediaType.Serie
+            ? policy.SerieRights ?? access.Settings.DefaultRequestRights.Series
+            : policy.MusicRights ?? access.Settings.DefaultRequestRights.Music;
+        return MediaRequestRights.Normalize(rights, family);
     }
 
     /// <summary>True when the rights of the account cover every value the request needs.</summary>
@@ -119,6 +122,7 @@ public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
                     entry => entry.Value.Mode == MediaRequestQuotaMode.Unlimited
                         ? new MediaRequestQuotaOverrideDto { Mode = MediaRequestQuotaMode.Unlimited }
                         : entry.Value),
-            MusicRights = policy?.MusicRights is { } rights ? MediaRequestRights.Normalize(rights, MediaRequestRights.Music) : null
+            MusicRights = policy?.MusicRights is { } rights ? MediaRequestRights.Normalize(rights, MediaRequestRights.Music) : null,
+            SerieRights = policy?.SerieRights is { } serieRights ? MediaRequestRights.Normalize(serieRights, MediaRequestRights.Series) : null
         };
 }

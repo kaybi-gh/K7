@@ -12,8 +12,8 @@ namespace K7.Server.Application.Features.MediaRequests.Queries.GetAdminMediaRequ
 /// <summary>
 /// One place for an administrator to see what users want: their requests, the titles kept
 /// in wish collections that the server does not have, with how many users keep each, and the
-/// problems they reported on the catalog. Requests and problems are separate rows the page
-/// merges into one list.
+/// problems they reported on the catalog, and the follows of series. Requests, problems and
+/// follows are separate rows the page merges into one list.
 /// </summary>
 [Authorize(Roles = Roles.Administrator)]
 public record GetAdminMediaRequestsQuery : IRequest<AdminMediaRequestsDto>;
@@ -31,6 +31,21 @@ public class GetAdminMediaRequestsQueryHandler(
 
     private const int MaxDemandScan = 300;
     private const int MaxDemand = 100;
+
+    // The follows that wait first, then the latest.
+    private async Task<IReadOnlyList<SerieFollowDto>> ReadFollowsAsync(CancellationToken cancellationToken)
+    {
+        var rows = await context.SerieFollows
+            .AsNoTracking()
+            .Select(f => new { Follow = f, UserName = f.User.DisplayName })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .OrderBy(r => r.Follow.IsActive)
+            .ThenByDescending(r => r.Follow.Created)
+            .Select(r => r.Follow.ToDto(r.UserName, canStop: true))
+            .ToList();
+    }
 
     public async Task<AdminMediaRequestsDto> Handle(GetAdminMediaRequestsQuery request, CancellationToken cancellationToken)
     {
@@ -137,7 +152,8 @@ public class GetAdminMediaRequestsQueryHandler(
                 .Take(MaxDemand)
                 .ToList(),
             IssuesEnabled = settings.IssuesEnabled,
-            Issues = await issueReader.ListAsync(userId: null, cancellationToken)
+            Issues = await issueReader.ListAsync(userId: null, cancellationToken),
+            SerieFollows = await ReadFollowsAsync(cancellationToken)
         };
     }
 }

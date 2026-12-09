@@ -398,6 +398,80 @@ public class ArrFulfillersTests
     }
 
     [Test]
+    public async Task Sonarr_Submit_ShouldMonitorOnlyTheAskedSeasons_WhenItAddsTheSeries()
+    {
+        _http.Respond(HttpMethod.Get, "/api/v3/series?tvdbId=371980", "[]");
+        _http.Respond(HttpMethod.Get, "/api/v3/series/lookup?term=tvdb:371980",
+            """[{"title":"Severance","tvdbId":371980,"seasons":[{"seasonNumber":0},{"seasonNumber":1},{"seasonNumber":2},{"seasonNumber":3}]}]""");
+        _http.Respond(HttpMethod.Post, "/api/v3/series", """{"id":7}""", HttpStatusCode.Created);
+
+        await _sonarr.SubmitAsync(Serie() with { Seasons = [2, 3] });
+
+        var body = JsonDocument.Parse(_http.Requests.Single(r => r.Method == HttpMethod.Post).Body!).RootElement;
+        var monitored = body.GetProperty("seasons").EnumerateArray()
+            .ToDictionary(s => s.GetProperty("seasonNumber").GetInt32(), s => s.GetProperty("monitored").GetBoolean());
+        monitored.Should().BeEquivalentTo(new Dictionary<int, bool> { [0] = false, [1] = false, [2] = true, [3] = true });
+        var addOptions = body.GetProperty("addOptions");
+        addOptions.TryGetProperty("monitor", out _).Should().BeFalse("Sonarr follows the flag of each season without a monitoring choice");
+        addOptions.GetProperty("searchForMissingEpisodes").GetBoolean().Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Sonarr_Submit_ShouldMonitorAndSearchTheAskedSeasons_WhenSonarrAlreadyHasTheSeries()
+    {
+        _http.Respond(HttpMethod.Get, "/api/v3/series?tvdbId=371980",
+            """[{"id":7,"tvdbId":371980,"monitored":true,"seasons":[{"seasonNumber":1,"monitored":true},{"seasonNumber":2,"monitored":false},{"seasonNumber":3,"monitored":false}]}]""");
+        _http.Respond(HttpMethod.Put, "/api/v3/series/7", """{"id":7}""", HttpStatusCode.Accepted);
+        _http.Respond(HttpMethod.Post, "/api/v3/command", """{"id":1}""", HttpStatusCode.Created);
+
+        await _sonarr.SubmitAsync(Serie() with { Seasons = [3] });
+
+        var update = JsonDocument.Parse(_http.Requests.Single(r => r.Method == HttpMethod.Put).Body!).RootElement;
+        var monitored = update.GetProperty("seasons").EnumerateArray()
+            .ToDictionary(s => s.GetProperty("seasonNumber").GetInt32(), s => s.GetProperty("monitored").GetBoolean());
+        monitored.Should().BeEquivalentTo(
+            new Dictionary<int, bool> { [1] = true, [2] = false, [3] = true },
+            "a season another request asked for stays monitored, one nobody asked for stays aside");
+        var command = JsonDocument.Parse(_http.Requests.Single(r => r.Method == HttpMethod.Post).Body!).RootElement;
+        command.GetProperty("name").GetString().Should().Be("SeasonSearch");
+        command.GetProperty("seriesId").GetInt32().Should().Be(7);
+        command.GetProperty("seasonNumber").GetInt32().Should().Be(3);
+    }
+
+    [Test]
+    public async Task Sonarr_Submit_ShouldOnlySearch_WhenTheAskedSeasonsAreAlreadyMonitored()
+    {
+        _http.Respond(HttpMethod.Get, "/api/v3/series?tvdbId=371980",
+            """[{"id":7,"tvdbId":371980,"monitored":true,"seasons":[{"seasonNumber":1,"monitored":true},{"seasonNumber":2,"monitored":true}]}]""");
+        _http.Respond(HttpMethod.Post, "/api/v3/command", """{"id":1}""", HttpStatusCode.Created);
+
+        await _sonarr.SubmitAsync(Serie() with { Seasons = [1, 2] });
+
+        _http.Requests.Should().NotContain(r => r.Method == HttpMethod.Put);
+        _http.Requests.Where(r => r.Method == HttpMethod.Post)
+            .Select(r => JsonDocument.Parse(r.Body!).RootElement.GetProperty("seasonNumber").GetInt32())
+            .Should().Equal(1, 2);
+    }
+
+    [Test]
+    public async Task Sonarr_Submit_ShouldMonitorEverySeasonButTheSpecials_WhenTheWholeSeriesIsAskedOfAKnownSeries()
+    {
+        _http.Respond(HttpMethod.Get, "/api/v3/series?tvdbId=371980",
+            """[{"id":7,"tvdbId":371980,"monitored":true,"seasons":[{"seasonNumber":0,"monitored":false},{"seasonNumber":1,"monitored":false}]}]""");
+        _http.Respond(HttpMethod.Put, "/api/v3/series/7", """{"id":7}""", HttpStatusCode.Accepted);
+        _http.Respond(HttpMethod.Post, "/api/v3/command", """{"id":1}""", HttpStatusCode.Created);
+
+        await _sonarr.SubmitAsync(Serie());
+
+        var update = JsonDocument.Parse(_http.Requests.Single(r => r.Method == HttpMethod.Put).Body!).RootElement;
+        update.GetProperty("seasons").EnumerateArray()
+            .Select(s => s.GetProperty("monitored").GetBoolean())
+            .Should().Equal(false, true);
+        JsonDocument.Parse(_http.Requests.Single(r => r.Method == HttpMethod.Post).Body!).RootElement
+            .GetProperty("name").GetString().Should().Be("SeriesSearch");
+    }
+
+    [Test]
     public async Task Sonarr_Submit_ShouldThrow_WhenTheSeriesHasNoTvdbIdentifier()
     {
         var act = () => _sonarr.SubmitAsync(Serie(tvdbId: null));

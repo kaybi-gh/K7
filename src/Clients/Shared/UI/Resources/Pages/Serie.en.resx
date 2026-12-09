@@ -34,4 +34,17 @@
   <data name="MarkSerieWatched" xml:space="preserve"><value>Mark series as watched</value></data>
   <data name="MarkSerieUnwatched" xml:space="preserve"><value>Mark series as unwatched</value></data>
   <data name="NotFound" xml:space="preserve"><value>Series not found</value></data>
+  <data name="RequestMissingSeasons" xml:space="preserve"><value>Request the missing seasons</value></data>
+  <data name="RequestSeasonsTitle" xml:space="preserve"><value>Request seasons of {0}</value></data>
+  <data name="RequestSent" xml:space="preserve"><value>Request sent.</value></data>
+  <data name="RequestSentPending" xml:space="preserve"><value>Request sent. An administrator has to approve it.</value></data>
+  <data name="RequestErrorAlreadyInCatalog" xml:space="preserve"><value>These seasons are already on the server.</value></data>
+  <data name="RequestErrorAlreadyRequested" xml:space="preserve"><value>These seasons were already requested.</value></data>
+  <data name="RequestErrorQuotaExceeded" xml:space="preserve"><value>Your season quota is reached.</value></data>
+  <data name="RequestErrorNotAllowed" xml:space="preserve"><value>You may not make this request.</value></data>
+  <data name="RequestActionFailed" xml:space="preserve"><value>The action failed. Try again.</value></data>
+  <data name="FollowStarted" xml:space="preserve"><value>Follow saved.</value></data>
+  <data name="FollowStartedPending" xml:space="preserve"><value>Follow saved. An administrator has to approve it.</value></data>
+  <data name="FollowExists" xml:space="preserve"><value>This series is already followed that way.</value></data>
+  <data name="FollowStopped" xml:space="preserve"><value>Follow stopped.</value></data>
 </root>

@@ -229,6 +229,14 @@
                                     <RequestKindChip Kind="RequestEntryKind.Problem" />
                                     <MediaIssueStatusChip Status="rowIssue.Status" />
                                 }
+                                else if (entry.SerieFollow is { } rowFollow)
+                                {
+                                    <K7Chip Size="sm" Variant="outlined" Icon="bell-ringing">@L["FollowChip"]</K7Chip>
+                                    @if (!rowFollow.IsActive)
+                                    {
+                                        <MediaRequestStatusChip Status="MediaRequestStatus.Pending" />
+                                    }
+                                }
                                 else
                                 {
                                     @if (entry.Request is not null && entry.WishCount > 0)
@@ -319,6 +327,63 @@
                         </div>
                     </div>
                 }
+                else if (selected?.SerieFollow is { } follow)
+                {
+                    var busy = _busyId is not null;
+
+                    <div class="media-request-sheet" data-testid="serie-follow-sheet">
+                        <div class="media-request-sheet__identity">
+                            @if (!string.IsNullOrEmpty(selected.PosterUrl))
+                            {
+                                <img class="media-request-sheet__poster" src="@selected.PosterUrl" alt="" />
+                            }
+                            <div class="media-request-sheet__identity-text">
+                                <div class="media-request-sheet__chips">
+                                    <K7Chip Size="sm" Variant="outlined" Icon="bell-ringing">@L["FollowChip"]</K7Chip>
+                                    @if (!follow.IsActive)
+                                    {
+                                        <MediaRequestStatusChip Status="MediaRequestStatus.Pending" />
+                                    }
+                                    <K7Chip Size="sm" Color="default">@GetTypeLabel(MediaType.Serie)</K7Chip>
+                                </div>
+                                <span class="media-request-sheet__note">@(follow.IsActive ? L["FollowActiveHint"] : L["FollowWaitingHint"])</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <K7SettingRow Label="@L["FieldFollowKind"]">
+                                <span class="media-request-sheet__value" data-testid="serie-follow-kind">@GetFollowKindLabel(follow.Kind)</span>
+                            </K7SettingRow>
+                            <K7SettingRow Label="@L["FieldFollowedBy"]">
+                                <span class="media-request-sheet__value">@(string.IsNullOrWhiteSpace(follow.UserName) ? L["UnknownUser"] : follow.UserName)</span>
+                            </K7SettingRow>
+                            <K7SettingRow Label="@L["FieldRequestedOn"]">
+                                <span class="media-request-sheet__value">@FormatDate(follow.Created)</span>
+                            </K7SettingRow>
+                        </div>
+
+                        <h6 class="media-request-sheet__heading">@L["SectionActions"]</h6>
+                        <div class="media-request-sheet__actions">
+                            @if (!follow.IsActive)
+                            {
+                                <K7SheetAction Icon="@Phosphor.Check"
+                                               Label="@L["Approve"]"
+                                               Disabled="busy"
+                                               Class="serie-follow-approve"
+                                               OnClick="@(() => ApproveFollowAsync(follow))" />
+                            }
+                            <K7SheetAction Icon="@Phosphor.BellSlash"
+                                           Label="@L["StopFollow"]"
+                                           Disabled="busy"
+                                           Class="serie-follow-stop"
+                                           OnClick="@(() => StopFollowAsync(follow))" />
+                            <K7SheetAction Icon="@Phosphor.ArrowSquareOut"
+                                           Label="@L["OpenTitle"]"
+                                           Class="media-request-open"
+                                           OnClick="@(() => OpenTitle(selected))" />
+                        </div>
+                    </div>
+                }
                 else if (selected is not null)
                 {
                     var request = selected.Request;
@@ -395,6 +460,18 @@
                                         </span>
                                     </K7SettingRow>
                                 }
+                            }
+                            @if (request is { MediaType: MediaType.Serie })
+                            {
+                                <K7SettingRow Label="@L["FieldSeasons"]">
+                                    <span class="media-request-sheet__value" data-testid="media-request-seasons">@GetSeasonsLabel(request)</span>
+                                </K7SettingRow>
+                            }
+                            @if (request is { FromFollow: true })
+                            {
+                                <K7SettingRow Label="@L["FieldOrigin"]">
+                                    <span class="media-request-sheet__value" data-testid="media-request-from-follow">@L["FromFollow"]</span>
+                                </K7SettingRow>
                             }
                             @if (request is not null)
                             {

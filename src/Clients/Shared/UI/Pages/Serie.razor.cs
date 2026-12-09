@@ -5,8 +5,10 @@ using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Components.Dialogs;
+using K7.Clients.Shared.UI.Components.Discovery;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities;
 using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Enums;
@@ -26,6 +28,7 @@ public partial class Serie : IAsyncDisposable
     [Inject] private ILibraryService LibraryService { get; set; } = default!;
     [Inject] private K7HubClient K7HubClient { get; set; } = default!;
     [Inject] private IMediaIssueAccess IssueAccess { get; set; } = default!;
+    [Inject] private IDiscoveryService Discovery { get; set; } = default!;
     [Parameter]
     public required string Id { get; set; }
 
@@ -46,6 +49,8 @@ public partial class Serie : IAsyncDisposable
     private bool _canRate;
     private bool _isAdmin;
     private bool _canReportIssues;
+    private bool _requestBusy;
+    private SerieRequestOptionsDto? _requestOptions;
     private bool _permissionsLoaded;
     private bool _isTv;
     private int? _serieUserRating;
@@ -139,6 +144,13 @@ public partial class Serie : IAsyncDisposable
         StateHasChanged();
     }
 
+    // The account may ask for seasons and the provider knows some the server lacks.
+    private bool CanAskMissingSeasons =>
+        _requestOptions is { } options
+        && options.Seasons.Any(s => s.CanRequest)
+        && (options.RequestRights.Contains(MediaRequestRights.SerieSeason) || options.RequestRights.Contains(MediaRequestRights.SerieWhole))
+        && options.QuotaRemaining is not 0;
+
     private bool HasTvBelowContent =>
         (_serie?.PersonRoles?.Count ?? 0) > 0 || _similarMedia.Count > 0 || _samePersonMedia.Count > 0;
 
@@ -169,7 +181,111 @@ public partial class Serie : IAsyncDisposable
         }
 
         await LoadSerieAsync();
+        await LoadRequestOptionsAsync();
     }
+
+    // What the account may ask about the series; nothing when the series is not known to the
+    // provider or the account may not ask.
+    private async Task LoadRequestOptionsAsync()
+    {
+        if (!Guid.TryParse(Id, out var serieId))
+        {
+            _requestOptions = null;
+            return;
+        }
+
+        try
+        {
+            _requestOptions = await Discovery.GetSerieRequestOptionsAsync(serieId);
+        }
+        catch (HttpRequestException)
+        {
+            _requestOptions = null;
+        }
+    }
+
+    private async Task OpenMissingSeasonsDialogAsync()
+    {
+        if (_requestOptions is not { } requestOptions || _requestBusy)
+            return;
+
+        var parameters = new K7DialogParameters<MediaRequestDialog>
+        {
+            { x => x.MediaType, MediaType.Serie },
+            { x => x.Seasons, requestOptions.Seasons },
+            { x => x.Follows, requestOptions.Follows },
+            { x => x.RequestRights, requestOptions.RequestRights },
+            { x => x.QuotaRemaining, requestOptions.QuotaRemaining }
+        };
+        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+        var dialog = await DialogService.ShowAsync<MediaRequestDialog>(
+            string.Format(L["RequestSeasonsTitle"], requestOptions.Title), parameters, options);
+        var result = await dialog.Result;
+        if (result is not { Canceled: false, Data: MediaRequestChoice choice })
+            return;
+
+        await RunRequestActionAsync(async () =>
+        {
+            if (choice.FollowOnly)
+            {
+                var follow = await Discovery.FollowSerieAsync(
+                    requestOptions.ExternalId,
+                    new SerieFollowRequest
+                    {
+                        FollowUpcomingSeasons = choice.Options.FollowUpcomingSeasons,
+                        FollowWhileWatching = choice.Options.FollowWhileWatching
+                    });
+                if (follow.Succeeded)
+                    Snackbar.Add(follow.Follows!.Any(f => !f.IsActive) ? L["FollowStartedPending"] : L["FollowStarted"], K7Severity.Success);
+                else
+                    Snackbar.Add(RequestRefusal(follow.ErrorCode, follow: true), K7Severity.Warning);
+                return;
+            }
+
+            var request = await Discovery.CreateSerieRequestAsync(requestOptions.ExternalId, choice.Options);
+            if (request.Succeeded)
+                Snackbar.Add(request.Request!.Status == MediaRequestStatus.Pending ? L["RequestSentPending"] : L["RequestSent"], K7Severity.Success);
+            else
+                Snackbar.Add(RequestRefusal(request.ErrorCode, follow: false), K7Severity.Warning);
+        });
+    }
+
+    private Task StopSerieFollowAsync(SerieFollowDto follow) =>
+        RunRequestActionAsync(async () =>
+        {
+            await Discovery.StopSerieFollowAsync(follow.Id);
+            Snackbar.Add(L["FollowStopped"], K7Severity.Success);
+        });
+
+    private async Task RunRequestActionAsync(Func<Task> action)
+    {
+        if (_requestBusy)
+            return;
+
+        _requestBusy = true;
+        try
+        {
+            await action();
+            await LoadRequestOptionsAsync();
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add(L["RequestActionFailed"], K7Severity.Error);
+        }
+        finally
+        {
+            _requestBusy = false;
+        }
+    }
+
+    private string RequestRefusal(string? errorCode, bool follow) => errorCode switch
+    {
+        MediaRequestErrorCodes.AlreadyRequested when follow => L["FollowExists"],
+        MediaRequestErrorCodes.AlreadyInCatalog => L["RequestErrorAlreadyInCatalog"],
+        MediaRequestErrorCodes.AlreadyRequested => L["RequestErrorAlreadyRequested"],
+        MediaRequestErrorCodes.QuotaExceeded => L["RequestErrorQuotaExceeded"],
+        _ => L["RequestErrorNotAllowed"]
+    };
 
     private async Task LoadSerieAsync(bool isBackgroundRefresh = false, bool isPicturesRefresh = false)
     {

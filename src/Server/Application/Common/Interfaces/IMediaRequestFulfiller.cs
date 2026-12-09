@@ -3,6 +3,7 @@ using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Common.Interfaces;
 
+/// <param name="Seasons">For a series: the seasons to fetch. Null for the whole series, the seasons to come included.</param>
 public sealed record FulfillmentTarget(
     MediaType MediaType,
     string Title,
@@ -12,7 +13,8 @@ public sealed record FulfillmentTarget(
     string? ImdbId,
     string? MusicBrainzArtistId = null,
     string? MusicBrainzReleaseGroupId = null,
-    string? ArtistName = null);
+    string? ArtistName = null,
+    IReadOnlyList<int>? Seasons = null);
 
 /// <param name="State">One of <c>MediaRequestProgressStates</c>.</param>
 /// <param name="Percent">From 0 to 100. Null when the service gives no figure.</param>

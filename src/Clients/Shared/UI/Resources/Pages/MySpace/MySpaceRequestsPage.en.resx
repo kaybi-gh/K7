@@ -42,4 +42,9 @@
   <data name="Unfollowed" xml:space="preserve"><value>Follow stopped</value></data>
   <data name="LoadFailed" xml:space="preserve"><value>Loading failed.</value></data>
   <data name="ActionFailed" xml:space="preserve"><value>That did not work. Try again.</value></data>
+  <data name="WholeSeries" xml:space="preserve"><value>Whole series</value></data>
+  <data name="SeasonsList" xml:space="preserve"><value>Seasons {0}</value></data>
+  <data name="FieldSeasons" xml:space="preserve"><value>Seasons</value></data>
+  <data name="FieldOrigin" xml:space="preserve"><value>Origin</value></data>
+  <data name="FromFollow" xml:space="preserve"><value>Asked by a follow of the series, outside the quota</value></data>
 </root>

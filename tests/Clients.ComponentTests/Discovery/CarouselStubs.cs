@@ -59,6 +59,9 @@ internal sealed class MediaCardStub : ComponentBase
 
     [Parameter] public RenderFragment? ContextMenuContent { get; set; }
 
+    /// <summary>A card that opens something in place of a page: a click on the stub raises it.</summary>
+    [Parameter] public EventCallback OnActivated { get; set; }
+
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Others { get; set; }
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
@@ -66,22 +69,24 @@ internal sealed class MediaCardStub : ComponentBase
         builder.OpenElement(0, "a");
         builder.AddAttribute(1, "class", Selected ? "stub-card stub-card--selected" : "stub-card");
         builder.AddAttribute(2, "href", Href);
-        builder.AddContent(3, Model?.Title);
+        if (OnActivated.HasDelegate)
+            builder.AddAttribute(3, "onclick", OnActivated);
+        builder.AddContent(4, Model?.Title);
         builder.CloseElement();
 
         if (!string.IsNullOrEmpty(Model?.AdditionalInformations))
         {
-            builder.OpenElement(4, "span");
-            builder.AddAttribute(5, "class", "stub-card-info");
-            builder.AddContent(6, Model.AdditionalInformations);
+            builder.OpenElement(5, "span");
+            builder.AddAttribute(6, "class", "stub-card-info");
+            builder.AddContent(7, Model.AdditionalInformations);
             builder.CloseElement();
         }
 
         if (ContextMenuEnabled && ContextMenuContent is not null)
         {
-            builder.OpenElement(7, "div");
-            builder.AddAttribute(8, "class", "stub-menu");
-            builder.AddContent(9, ContextMenuContent);
+            builder.OpenElement(8, "div");
+            builder.AddAttribute(9, "class", "stub-menu");
+            builder.AddContent(10, ContextMenuContent);
             builder.CloseElement();
         }
     }

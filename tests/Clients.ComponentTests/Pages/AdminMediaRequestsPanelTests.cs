@@ -1000,4 +1000,60 @@ public class AdminMediaRequestsPanelTests
 
         _snackbar.Received(1).Add(Arg.Is<string>(m => m.StartsWith("ReportGone", StringComparison.Ordinal)), K7Severity.Warning, Arg.Any<string?>());
     }
+
+    private static SerieFollowDto SerieFollow(bool active) => new()
+    {
+        Id = Guid.NewGuid(),
+        Kind = SerieFollowKind.Upcoming,
+        ExternalId = "1399",
+        Title = "Glass Orchard",
+        UserId = Guid.NewGuid(),
+        UserName = "Alice",
+        IsActive = active,
+        Created = new DateTimeOffset(2026, 11, 2, 10, 0, 0, TimeSpan.Zero),
+        CanStop = true
+    };
+
+    [Test]
+    public void Render_ShouldSayWhichSeasonsASeriesRequestAsks()
+    {
+        var seasons = Request(MediaRequestStatus.Pending, "Glass Orchard", mediaType: MediaType.Serie) with { Seasons = [2, 3] };
+        var whole = Request(MediaRequestStatus.Pending, "Severance", externalId: "95396", mediaType: MediaType.Serie) with { WholeSeries = true };
+        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [seasons, whole] });
+
+        var cut = RenderOpen(ctx, Key(seasons));
+
+        cut.FindAll(Row)[0].TextContent.Should().Contain("SeasonsList");
+        cut.FindAll(Row)[1].TextContent.Should().Contain("WholeSeries");
+        cut.Find("[data-testid='media-request-seasons']").TextContent.Should().Contain("SeasonsList");
+    }
+
+    [Test]
+    public void FollowSheet_ShouldApproveAWaitingFollow_AndStopIt()
+    {
+        var follow = SerieFollow(active: false);
+        using var ctx = CreateContext(new AdminMediaRequestsDto { SerieFollows = [follow] });
+        var cut = RenderOpen(ctx, $"follow-{follow.Id:N}");
+        cut.Find("[data-testid='serie-follow-sheet']");
+        cut.Find(Row).TextContent.Should().Contain("FollowUpcoming").And.Contain("FollowChip");
+
+        cut.Find(".serie-follow-approve").Click();
+        cut.WaitForAssertion(() => _discovery.Received(1).ApproveSerieFollowAsync(follow.Id, Arg.Any<CancellationToken>()));
+
+        DialogReturns<K7.Clients.Shared.UI.Components.Dialogs.K7MessageBoxDialog>(K7DialogResult.Ok<bool?>(true));
+        cut.Find(".serie-follow-stop").Click();
+        cut.WaitForAssertion(() => _discovery.Received(1).StopSerieFollowAsync(follow.Id, Arg.Any<CancellationToken>()));
+    }
+
+    [Test]
+    public void FollowSheet_ShouldNotOfferToApproveAnActiveFollow()
+    {
+        var follow = SerieFollow(active: true);
+        using var ctx = CreateContext(new AdminMediaRequestsDto { SerieFollows = [follow] });
+
+        var cut = RenderOpen(ctx, $"follow-{follow.Id:N}");
+
+        cut.FindAll(".serie-follow-approve").Should().BeEmpty();
+        cut.Find(".serie-follow-stop");
+    }
 }

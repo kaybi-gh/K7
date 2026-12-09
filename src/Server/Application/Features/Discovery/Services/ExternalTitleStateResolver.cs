@@ -26,14 +26,15 @@ public sealed record ExternalTitleStates(
 
     /// <summary>
     /// A request whose title reached the catalog reads as available, even before the row is
-    /// updated. An artist the catalog has says nothing about a request for its albums.
+    /// updated. An artist the catalog has says nothing about a request for its albums, nor a
+    /// series about a request for some of its seasons.
     /// </summary>
     public MediaRequestStatus? GetRequestStatus(ExternalTitleKey key)
     {
         if (!Requests.TryGetValue(key, out var request))
             return null;
 
-        return request.IsOpen && key.MediaType != MediaType.MusicArtist && IsInCatalog(key)
+        return request.IsOpen && key.MediaType != MediaType.MusicArtist && request.Seasons is null && IsInCatalog(key)
             ? MediaRequestStatus.Available
             : request.Status;
     }

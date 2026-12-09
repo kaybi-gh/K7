@@ -7,6 +7,7 @@ using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Entities.Users;
 using K7.Server.Domain.Enums;
+using K7.Server.Domain.Events;
 using K7.Shared.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -109,6 +110,10 @@ public class SetMediaWatchStateCommandHandler(
             }
         }
 
+        // A series followed while watched may need its next season: told once the marks are saved.
+        if (request.Watched && notifications.Count > 0 && SerieOf(media) is { } watchedSerieId)
+            existingStates[notifications[0].MediaId].AddDomainEvent(new SerieEpisodesWatchedEvent(userId, watchedSerieId));
+
         if (request.Watched && episodeToComplete is { } episodeId)
             await bookmarkService.OnEpisodeCompletedAsync(userId, sharedProfileId: null, episodeId, timeNow, cancellationToken);
         else if (request.Watched && request.Scope == WatchStateScope.Season)
@@ -183,6 +188,14 @@ public class SetMediaWatchStateCommandHandler(
 
         return new SetMediaWatchStateResult(notifications.Select(n => n.MediaId).ToList());
     }
+
+    private static Guid? SerieOf(BaseMedia media) => media switch
+    {
+        SerieEpisode episode => episode.SerieId,
+        SerieSeason season => season.SerieId,
+        Serie serie => serie.Id,
+        _ => null
+    };
 
     private static void ValidateScope(BaseMedia media, WatchStateScope scope)
     {

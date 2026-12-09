@@ -3,6 +3,7 @@
 @using K7.Shared.Dtos.Discovery
 @using K7.Clients.Shared.UI.Components.Discovery
 @using K7.Clients.DesignSystem.Mocks
+@inject IK7DialogService DialogService
 
 <PageTitle>Media - K7 Design System</PageTitle>
 
@@ -487,6 +488,29 @@
                 </RequestListRow>
             }
         </div>
+        <h3 class="ds-sub-heading">ExternalSeasonCard</h3>
+        <p class="ds-description">The seasons of a series as the provider knows them, on the page of a series outside the catalog. A tile leads nowhere: a missing season the account may ask for opens <code>MediaRequestDialog</code> with it ticked (<code>Clickable</code>, <code>OnClick</code>); the others only show their state (on the server, partly on the server, requested, missing).</p>
+        <div class="ds-preview ds-preview--block">
+            <Carousel Title="Seasons" ShowLoopBack="false">
+                @foreach (var season in MockDiscoveryService.SampleSeasons)
+                {
+                    <CarouselItem @key="season.Number">
+                        <ExternalSeasonCard Season="season" Clickable="season.CanRequest" OnClick="@(() => OpenSerieRequestDialogAsync([season.Number]))" />
+                    </CarouselItem>
+                }
+            </Carousel>
+        </div>
+        <h3 class="ds-sub-heading">SerieFollowLine</h3>
+        <p class="ds-description">The "Followed seasons" line of a series: who follows the upcoming seasons, who follows it while watching, a follow still waiting for an administrator, and "Stop" for the author or an administrator (<code>CanStop</code>).</p>
+        <div class="ds-preview ds-preview--block ds-preview--narrow">
+            <SerieFollowLine Follows="MockDiscoveryService.SampleSerieFollows" />
+        </div>
+        <h3 class="ds-sub-heading">MediaRequestDialog</h3>
+        <p class="ds-description">The request of a series or an artist. A series: "The whole series" (off when the quota has fewer seasons left than the series lacks) or a tick list of seasons, those on the server or already asked shown and not tickable, ticks capped at the quota; the two follows when the series does not have them yet; the remaining quota. An artist: the kinds of release and the follow of its next releases. Only what the rights allow is offered. Movies and albums keep the one-click request.</p>
+        <div class="ds-preview">
+            <K7Button Variant="outlined" StartIcon="@Phosphor.PaperPlaneTilt" OnClick="@(() => OpenSerieRequestDialogAsync([]))">Request a series</K7Button>
+            <K7Button Variant="outlined" StartIcon="@Phosphor.PaperPlaneTilt" OnClick="OpenArtistRequestDialogAsync">Request an artist</K7Button>
+        </div>
         <h3 class="ds-sub-heading">MediaIssueDetails</h3>
         <p class="ds-description">The rows of a reported problem. The queue of the administrators adds the reporter (<code>ShowReporter</code>) and the link to the playback report (<code>ReportContent</code>).</p>
         <div class="ds-preview ds-preview--block ds-preview--narrow">
@@ -564,6 +588,30 @@
 
 @code {
     private sealed record AlbumViewTrack(int Number, string Title, string Duration);
+
+    private Task OpenSerieRequestDialogAsync(IReadOnlyList<int> seasons) =>
+        DialogService.ShowAsync<MediaRequestDialog>(
+            "Request Glass Orchard",
+            new K7DialogParameters<MediaRequestDialog>
+            {
+                { x => x.MediaType, MediaType.Serie },
+                { x => x.Seasons, MockDiscoveryService.SampleSeasons },
+                { x => x.Follows, MockDiscoveryService.SampleSerieFollows.Take(1).ToList() },
+                { x => x.RequestRights, MediaRequestRights.Series },
+                { x => x.QuotaRemaining, 3 },
+                { x => x.InitialSeasons, seasons }
+            },
+            new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true });
+
+    private Task OpenArtistRequestDialogAsync() =>
+        DialogService.ShowAsync<MediaRequestDialog>(
+            "Request Lena Marlowe",
+            new K7DialogParameters<MediaRequestDialog>
+            {
+                { x => x.MediaType, MediaType.MusicArtist },
+                { x => x.RequestRights, MediaRequestRights.Music }
+            },
+            new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true });
 
     private readonly List<AlbumViewTrack> _albumViewTracks =
     [

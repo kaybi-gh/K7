@@ -5,8 +5,8 @@ namespace K7.Shared.Dtos.Discovery;
 /// <summary>
 /// What an account may ask for, one set of values per family of media. A family whose set is
 /// empty cannot be asked for at all. Movies have no choice to make: the switch of the kind and
-/// the capability of the account are enough. A family added later (series by season, upcoming
-/// seasons...) gets its own constants and its own list, without touching the others.
+/// the capability of the account are enough. A family added later gets its own constants and
+/// its own list, without touching the others.
 /// </summary>
 public static class MediaRequestRights
 {
@@ -22,6 +22,21 @@ public static class MediaRequestRights
     /// <summary>Every value of the music family, in the order they are shown.</summary>
     public static IReadOnlyList<string> Music { get; } = [MusicDiscography, MusicAlbum, MusicFollow];
 
+    /// <summary>A whole series: every season the server misses, and the ones it will get.</summary>
+    public const string SerieWhole = "serie.whole";
+
+    /// <summary>Seasons of a series chosen one by one.</summary>
+    public const string SerieSeason = "serie.season";
+
+    /// <summary>The seasons a series announces from now on, asked for as they come.</summary>
+    public const string SerieUpcoming = "serie.upcoming";
+
+    /// <summary>The next season of a series, asked for when someone nears the end of the last one the server has.</summary>
+    public const string SerieWatching = "serie.watching";
+
+    /// <summary>Every value of the series family, in the order they are shown.</summary>
+    public static IReadOnlyList<string> Series { get; } = [SerieWhole, SerieSeason, SerieUpcoming, SerieWatching];
+
     /// <summary>The values of <paramref name="family"/> among <paramref name="rights"/>, each once, in the order of the family.</summary>
     public static List<string> Normalize(IEnumerable<string>? rights, IReadOnlyList<string> family)
     {
@@ -33,12 +48,15 @@ public static class MediaRequestRights
     public static IReadOnlyList<string> FamilyOf(MediaType mediaType) => mediaType switch
     {
         MediaType.MusicAlbum or MediaType.MusicArtist => Music,
+        MediaType.Serie => Series,
         _ => []
     };
 
     /// <summary>
     /// The values a request needs, all of them. A request for an artist asks for its
     /// discography, unless it only follows what comes next; following needs its own value.
+    /// A request for a series asks for the whole series when it names no season, for seasons
+    /// one by one otherwise, plus the value of each follow it starts.
     /// </summary>
     public static IReadOnlyList<string> Required(MediaType mediaType, MediaRequestOptions? options = null)
     {
@@ -55,9 +73,24 @@ public static class MediaRequestRights
                 if (follow)
                     required.Add(MusicFollow);
                 return required;
+            case MediaType.Serie:
+                var serie = new List<string>(3) { options.AsksWholeSeries() ? SerieWhole : SerieSeason };
+                serie.AddRange(FollowsOf(options));
+                return serie;
             default:
                 return [];
         }
+    }
+
+    /// <summary>The values the follows of a series need, without what the request itself asks.</summary>
+    public static IReadOnlyList<string> FollowsOf(MediaRequestOptions? options)
+    {
+        var follows = new List<string>(2);
+        if (options?.FollowUpcomingSeasons == true)
+            follows.Add(SerieUpcoming);
+        if (options?.FollowWhileWatching == true)
+            follows.Add(SerieWatching);
+        return follows;
     }
 
     /// <summary>True when some request of this kind fits the rights: a page offers the button then.</summary>
@@ -65,6 +98,7 @@ public static class MediaRequestRights
     {
         MediaType.MusicAlbum => rights.Contains(MusicAlbum),
         MediaType.MusicArtist => rights.Contains(MusicDiscography) || rights.Contains(MusicFollow),
+        MediaType.Serie => Series.Any(rights.Contains),
         _ => true
     };
 }
@@ -74,6 +108,12 @@ public sealed record MediaRequestRightsDto
 {
     /// <summary>Among <see cref="MediaRequestRights.Music"/>. Every value by default.</summary>
     public List<string> Music { get; init; } = [.. MediaRequestRights.Music];
+
+    /// <summary>
+    /// Among <see cref="MediaRequestRights.Series"/>. Every value by default, which is also what
+    /// a server saved before the family existed reads.
+    /// </summary>
+    public List<string> Series { get; init; } = [.. MediaRequestRights.Series];
 }
 
 /// <summary>The four quotas a request counts against, one per kind of title.</summary>
@@ -138,13 +178,16 @@ public sealed record UserMediaRequestPolicyDto
     /// <summary>Among <see cref="MediaRequestRights.Music"/>. Null follows <see cref="DiscoverySettingsDto.DefaultRequestRights"/>.</summary>
     public List<string>? MusicRights { get; init; }
 
+    /// <summary>Among <see cref="MediaRequestRights.Series"/>. Null follows <see cref="DiscoverySettingsDto.DefaultRequestRights"/>.</summary>
+    public List<string>? SerieRights { get; init; }
+
     /// <summary>The override of one kind, the server when there is none.</summary>
     public MediaRequestQuotaOverrideDto QuotaOf(string kind) =>
         Quotas.TryGetValue(kind, out var quota) && quota is not null ? quota : new MediaRequestQuotaOverrideDto();
 
     /// <summary>Nothing differs from the server.</summary>
     public bool IsDefault =>
-        MusicRights is null && Quotas.Values.All(q => q is null || q.Mode == MediaRequestQuotaMode.Server);
+        MusicRights is null && SerieRights is null && Quotas.Values.All(q => q is null || q.Mode == MediaRequestQuotaMode.Server);
 }
 
 /// <summary>What the sheet of an account in the admin shows about its requests.</summary>

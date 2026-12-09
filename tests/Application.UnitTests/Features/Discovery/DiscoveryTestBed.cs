@@ -75,7 +75,20 @@ internal sealed class DiscoveryTestBed : IDisposable
         Processor = new MediaRequestProcessor(
             Context, new ListedFulfillers(Fulfillers), ExternalCatalog, Music, Notifier, Time, NullLogger<MediaRequestProcessor>.Instance);
         Progress = new MediaRequestProgressReader(new ListedFulfillers(Fulfillers), Catalog.Cache, NullLogger<MediaRequestProgressReader>.Instance);
-        Availability = new MediaRequestAvailabilityService(Context, Processor, Time);
+        Seasons = new SerieSeasonService(Context);
+        Availability = new MediaRequestAvailabilityService(Context, Processor, Seasons, Time);
+        SerieFollows = new SerieFollowService(
+            Context,
+            ExternalCatalog,
+            Seasons,
+            Processor,
+            Access,
+            Gate,
+            Submissions,
+            new MediaRequestEventPublisher(Context, FollowEvents, NullLogger<MediaRequestEventPublisher>.Instance),
+            Time,
+            NullLogger<SerieFollowService>.Instance);
+        SerieOptions = new SerieRequestOptionsService(ExternalCatalog, Seasons, SerieFollows, Policy, Quota);
     }
 
     public RecommendationTestBed Catalog { get; }
@@ -123,6 +136,12 @@ internal sealed class DiscoveryTestBed : IDisposable
             NullLogger<MediaRequestSubmitter>.Instance).SubmitWaitingAsync();
     public MediaRequestProgressReader Progress { get; }
     public MediaRequestAvailabilityService Availability { get; }
+    public SerieSeasonService Seasons { get; }
+    public SerieFollowService SerieFollows { get; }
+    public SerieRequestOptionsService SerieOptions { get; }
+
+    /// <summary>What the follows of series told the notification rules.</summary>
+    public IDomainEventPublisher FollowEvents { get; } = Substitute.For<IDomainEventPublisher>();
 
     public void SetRole(string role) => _role = role;
 
@@ -141,6 +160,71 @@ internal sealed class DiscoveryTestBed : IDisposable
         Provider.GetDetailsAsync(mediaType, externalId, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new ExternalTitleDetails(summary, ["Drama"], contentRating, 100, null, tvdbId, null));
         return summary;
+    }
+
+    /// <summary>
+    /// Makes the provider know a series with seasons, each given as its number, its episode
+    /// count and the day it airs (null when not dated yet).
+    /// </summary>
+    public ExternalTitle AddSerieTitle(
+        string externalId, string title, string? tvdbId, params (int Number, int Episodes, DateOnly? AirDate)[] seasons)
+    {
+        var summary = new ExternalTitle(MediaType.Serie, externalId, title, 2020, $"https://img/{externalId}.jpg", null, null, 8.1);
+        Provider.GetDetailsAsync(MediaType.Serie, externalId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new ExternalTitleDetails(
+                summary,
+                ["Drama"],
+                null,
+                50,
+                null,
+                tvdbId,
+                null,
+                Seasons: seasons.Select(s => new ExternalSeason(s.Number, $"Season {s.Number}", s.Episodes, s.AirDate, null)).ToList()));
+        return summary;
+    }
+
+    /// <summary>
+    /// Adds a series to the catalog under <paramref name="externalId"/>, with the given number of
+    /// playable episodes in each season. Returns the series and its episodes by season.
+    /// </summary>
+    public (Guid SerieId, Dictionary<int, List<Guid>> Episodes) AddCatalogSerie(
+        string title, string externalId, params (int Number, int Episodes)[] seasons)
+    {
+        var serieId = Guid.NewGuid();
+        Context.Medias.Add(new K7.Server.Domain.Entities.Medias.Serie { Id = serieId, Title = title });
+        Context.MediaLibraryAvailabilities.Add(
+            new K7.Server.Domain.Entities.MediaLibraryAvailability { MediaId = serieId, LibraryId = Catalog.LibraryId });
+        Catalog.AddExternalId(serieId, "tmdb", externalId);
+
+        var episodes = new Dictionary<int, List<Guid>>();
+        foreach (var (number, count) in seasons)
+        {
+            var seasonId = Guid.NewGuid();
+            Context.Medias.Add(new K7.Server.Domain.Entities.Medias.SerieSeason
+            {
+                Id = seasonId,
+                SerieId = serieId,
+                Title = $"Season {number}",
+                SeasonNumber = number
+            });
+            episodes[number] = [];
+            for (var i = 1; i <= count; i++)
+            {
+                var episodeId = Guid.NewGuid();
+                Context.Medias.Add(new K7.Server.Domain.Entities.Medias.SerieEpisode
+                {
+                    Id = episodeId,
+                    SerieId = serieId,
+                    SeasonId = seasonId,
+                    Title = $"Episode {i}",
+                    EpisodeNumber = i
+                });
+                Catalog.AddFile(episodeId);
+                episodes[number].Add(episodeId);
+            }
+        }
+
+        return (serieId, episodes);
     }
 
     /// <summary>Makes the music provider know an artist.</summary>

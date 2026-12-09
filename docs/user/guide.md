@@ -345,7 +345,7 @@ K7 can show you movies, series, albums and artists the server does not have yet.
 Opening a title shows its page, laid out like the page of a movie or a series of the server: artwork, year, duration, genres and overview. **Trailer** plays the trailer when the provider has one. Two more actions follow.
 
 - **Add to my wishes** keeps the title in your default wish collection; **Remove from my wishes** takes it out. **Add to a collection** chooses another wish collection. It is free and unlimited, and it asks nobody for anything. See [Wishes](#wishes).
-- **Request** asks the server for the title. The administrator may limit the number of requests over a period (the page shows what you have left) and may review each request before it goes on. Movies, series, albums and whole artists each have their own limit.
+- **Request** asks the server for the title. The administrator may limit the number of requests over a period (the page shows what you have left) and may review each request before it goes on. Movies, series, albums and whole artists each have their own limit. The limit of series counts seasons: asking for three seasons uses three.
 
 A request is **Pending** until an administrator approves it, unless requests are approved automatically. Once **Approved**, the page shows where it stands when the server can tell: searching, downloading with a percentage and the time left, importing. It becomes **Available** when the title is on the server, and its page then leads to the regular one. A **Declined** request shows the reason the administrator gave.
 
@@ -363,6 +363,11 @@ Under the hero, the page of a movie or a series lists its **cast and crew**: who
 - A followed artist shows **New releases followed** on its page. **Stop following** (on that page, or in the sheet of the request under My Space -> My requests) ends the follow; the albums already asked for stay.
 - An artist the server already has can still be requested: the request is about the albums that are missing.
 - Your administrator chooses what your account may ask for in music: single albums, the discography of an artist, the new releases of an artist, or none of them. A button you are not allowed to use is not shown. When you may only follow new releases, **Request this artist** follows the artist from now on and leaves what is already out alone. Your administrator can also give your account its own quotas.
+- The page of a **series** lists its **Seasons**, each with where it stands: on the server, partly on the server, requested, or missing. Choosing a missing season opens the request with that season ticked. **Request** opens the same window: tick **The whole series** or the seasons you want, then **Send the request**. Only missing seasons can be ticked, and you cannot tick more seasons than your limit has left; **The whole series** stays off when the missing seasons are more than that. The request is **Available** once each season you asked for is on the server. **My requests** says which seasons a request asks ("Seasons 2, 3") or "Whole series".
+- On the page of a series of your library, **Request the missing seasons** opens the same window, with the seasons the server does not have.
+- The same window offers two follows. **Upcoming seasons** asks for each new season of the series when it comes out (K7 checks once a day). **While watching** asks for the next season when anyone on the server has two episodes or fewer left to watch in the last season the server has. A series has at most one follow of each kind: a follow somebody already started is not offered. A follow starts when an administrator accepts it, or at once when requests are approved automatically. What a follow asks for is in the name of whoever started it and does not count in their limit. You can start a follow without asking for any season.
+- A followed series shows **Followed seasons** on its page, with who started each follow. **Stop** ends a follow; whoever started it and the administrators can stop it. The seasons already asked for stay.
+- Your administrator chooses what your account may ask for in series: the whole series, single seasons, and each of the two follows. All four are allowed unless your administrator changed it.
 
 Your statistics page (**My Space -> Statistics**) also sums up your requests and your wishes: how many titles you asked for over the period and where they stand, how many reached the server and how long it took on average, how many titles you wished over the period and how many of them the server now has.
 
@@ -370,7 +375,7 @@ Your administrator can set up notifications that tell when a request is approved
 
 **My Space -> My requests** (`/my-space/requests`) gathers in one list what you asked of the server: your requests and the problems you reported, newest first. Your wishes are not listed there: they are in your wish collections. Each line says what it is and where it stands. Search by title, or keep one kind (**Requests**, **Problems**) and one status with the two lists beside the search. Selecting a line opens its sheet beside the list:
 
-- a **request** shows its status and progress, and the reason when it was declined. **Cancel the request** takes it back while it is still pending; **Stop following** ends the follow of an artist.
+- a **request** shows its status and progress, and the reason when it was declined. **Cancel the request** takes it back while it is still pending; **Stop following** ends the follow of an artist. A request a follow made says so (**Origin**).
 - a **problem** shows what you reported, the track and your comment, then the answer of the administrator once it is closed. **Cancel the report** takes it back while it is still open.
 
 **Open the title** goes to its page. The entry shows in My Space as soon as your account can request titles or report problems.

@@ -95,6 +95,38 @@
                         }
                     </div>
                 </K7SettingRow>
+                <K7SettingRow Label="@L["RightsSeries"]" Hint="@L["RightsSeriesHint"]" Stacked="true">
+                    <div class="user-requests__quota">
+                        <div data-testid="user-rights-series-mode">
+                            <K7Select TValue="bool"
+                                      AriaLabel="@L["RightsSeries"]"
+                                      Value="@(data.Policy.SerieRights is not null)"
+                                      ValueChanged="SetSerieRightsModeAsync"
+                                      Disabled="_saving">
+                                <K7SelectItem TValue="bool" Value="false" Text="@string.Format(L["RightsServer"], RightsLabel(data.DefaultRights.Series))" />
+                                <K7SelectItem TValue="bool" Value="true" Text="@L["RightsCustom"]" />
+                            </K7Select>
+                        </div>
+                        @if (data.Policy.SerieRights is { } serieRights)
+                        {
+                            <div data-testid="user-rights-series">
+                                <K7Select TValue="string"
+                                          Multiple="true"
+                                          AriaLabel="@L["RightsSeriesValues"]"
+                                          Values="serieRights"
+                                          ValuesChanged="SetSerieRightsAsync"
+                                          Placeholder="@L["RightsNone"]"
+                                          Disabled="_saving">
+                                    @foreach (var right in MediaRequestRights.Series)
+                                    {
+                                        var label = RightLabel(right);
+                                        <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
+                                    }
+                                </K7Select>
+                            </div>
+                        }
+                    </div>
+                </K7SettingRow>
             </div>
         }
     </section>

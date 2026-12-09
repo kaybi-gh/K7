@@ -3,6 +3,7 @@
 @using K7.Shared.Dtos.Entities.PersonRoles
 @using K7.Server.Domain.Enums
 @using K7.Clients.Shared.UI.Components.Dialogs
+@using K7.Clients.Shared.UI.Components.Discovery
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IMediaService k7ServerService
 @inject IK7ServerService apiClient
@@ -206,6 +207,28 @@ else if (_serie is not null)
                         </AuthorizeView>
                     </div>
                 </div>
+
+                @if (_requestOptions is { } requestOptions)
+                {
+                    @* The seasons the provider knows and the server lacks may be asked from here,
+                       and the follows of the series are listed. *@
+                    <div class="serie-requests mt-4" data-testid="serie-requests">
+                        @if (CanAskMissingSeasons)
+                        {
+                            <div>
+                                <K7Button Variant="outlined"
+                                          Color="primary"
+                                          StartIcon="@Phosphor.PaperPlaneTilt"
+                                          Disabled="_requestBusy"
+                                          data-testid="serie-request-missing-seasons"
+                                          OnClick="OpenMissingSeasonsDialogAsync">
+                                    @L["RequestMissingSeasons"]
+                                </K7Button>
+                            </div>
+                        }
+                        <SerieFollowLine Follows="requestOptions.Follows" Busy="_requestBusy" OnStop="StopSerieFollowAsync" />
+                    </div>
+                }
                 </div>
             </div>
             </div>

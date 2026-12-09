@@ -23,8 +23,8 @@
   <data name="QuotasHint" xml:space="preserve"><value>How many requests one user may make over a period, for each kind of media. A limit of 0 means unlimited.</value></data>
   <data name="MovieQuotaLimit" xml:space="preserve"><value>Movies per period</value></data>
   <data name="MovieQuotaDays" xml:space="preserve"><value>Period for movies (days)</value></data>
-  <data name="SerieQuotaLimit" xml:space="preserve"><value>Series per period</value></data>
-  <data name="SerieQuotaDays" xml:space="preserve"><value>Period for series (days)</value></data>
+  <data name="SerieQuotaLimit" xml:space="preserve"><value>Seasons per period</value></data>
+  <data name="SerieQuotaDays" xml:space="preserve"><value>Period for seasons (days)</value></data>
   <data name="MusicQuotaLimit" xml:space="preserve"><value>Albums per period</value></data>
   <data name="MusicQuotaLimitHint" xml:space="preserve"><value>0 = unlimited. The albums a requested artist brings do not count.</value></data>
   <data name="MusicQuotaDays" xml:space="preserve"><value>Period for albums (days)</value></data>
@@ -51,4 +51,11 @@
   <data name="MusicHint" xml:space="preserve"><value>A request for an artist becomes one request per album: K7 lists what the artist released itself and sends each album to the service.</value></data>
   <data name="IssuesEnabled" xml:space="preserve"><value>Problem reports</value></data>
   <data name="IssuesEnabledHint" xml:space="preserve"><value>Allowed users report a problem on a media (picture, sound, subtitles, details). The reports reach the request queue.</value></data>
+  <data name="RightSerieWhole" xml:space="preserve"><value>A whole series</value></data>
+  <data name="RightSerieSeason" xml:space="preserve"><value>Chosen seasons</value></data>
+  <data name="RightSerieUpcoming" xml:space="preserve"><value>Follow upcoming seasons</value></data>
+  <data name="RightSerieWatching" xml:space="preserve"><value>Follow while watching</value></data>
+  <data name="RightsSeries" xml:space="preserve"><value>Series</value></data>
+  <data name="RightsSeriesHint" xml:space="preserve"><value>No value chosen: series cannot be requested.</value></data>
+  <data name="SerieQuotaLimitHint" xml:space="preserve"><value>0 = unlimited. The series quota counts seasons: a whole series counts as many as its seasons. Seasons asked by a follow do not count.</value></data>
 </root>

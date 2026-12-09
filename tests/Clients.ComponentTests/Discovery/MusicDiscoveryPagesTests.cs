@@ -1,6 +1,7 @@
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.UI.Components;
+using K7.Clients.Shared.UI.Components.Discovery;
 using K7.Clients.Shared.UI.Pages.Discovery;
 using K7.Clients.Shared.UI.Pages.MySpace;
 using K7.Server.Domain.Enums;
@@ -298,100 +299,52 @@ public class MusicDiscoveryPagesTests
         cut.Find("[data-testid=artist-releases-album] a.stub-card").GetAttribute("href").Should().Be("/discover/albums/a1");
     }
 
-    [Test]
-    public void ArtistPage_ShouldAskWhichKindsOfRelease_BeforeItSendsTheRequest()
+    // The request dialog answers with what it chose; it has its own tests.
+    private static void Choose(BunitContext ctx, MediaRequestChoice? choice)
     {
-        _service.GetExternalTitleAsync(MediaType.MusicArtist, ArtistId, Arg.Any<CancellationToken>()).Returns(ArtistDetails());
-        MediaRequestOptions? sent = null;
-        _service.CreateArtistRequestAsync(ArtistId, Arg.Do<MediaRequestOptions>(options => sent = options), Arg.Any<CancellationToken>())
-            .Returns(new MediaRequestResult(ArtistRequest(MediaRequestStatus.Approved, 3, 0), null));
-        using var ctx = CreateContext();
-        var cut = RenderPage(ctx, "artists", ArtistId);
-        cut.WaitForAssertion(() => cut.Find("[data-testid=external-title-request]"));
-        cut.FindAll("[data-testid=artist-options]").Should().BeEmpty();
-
-        cut.Find("[data-testid=external-title-request]").Click();
-
-        cut.Find("[data-testid=artist-option-album] input").HasAttribute("checked").Should().BeTrue("albums are asked for unless said otherwise");
-        cut.Find("[data-testid=artist-option-ep] input").HasAttribute("checked").Should().BeFalse();
-        _service.DidNotReceive().CreateArtistRequestAsync(Arg.Any<string>(), Arg.Any<MediaRequestOptions>(), Arg.Any<CancellationToken>());
-        var focus = ctx.Services.GetRequiredService<ISpatialNavService>();
-        cut.WaitForAssertion(() => focus.Received(1).FocusFirstAsync("[data-testid='artist-options'] .focusable"));
-
-        cut.Find("[data-testid=artist-option-ep] input").Change(true);
-        cut.Find("[data-testid=artist-options-send]").Click();
-
-        cut.WaitForAssertion(() => _snackbar.Received(1).Add("RequestSent", K7Severity.Success, Arg.Any<string?>()));
-        sent!.ReleaseKinds.Should().Equal(MusicReleaseKinds.Album, MusicReleaseKinds.Ep);
-        cut.FindAll("[data-testid=artist-options]").Should().BeEmpty();
-        cut.WaitForAssertion(() => focus.Received(1).FocusFirstAsync(
-            "[data-testid='external-title-request'], [data-tv-scroll-zone='actions'] .focusable"));
+        var dialogs = ctx.Services.GetRequiredService<IK7DialogService>();
+        var reference = Substitute.For<IK7DialogReference>();
+        reference.Result.Returns(choice is null ? K7DialogResult.Cancel() : K7DialogResult.Ok(choice));
+        dialogs.ShowAsync<MediaRequestDialog>(Arg.Any<string>(), Arg.Any<K7DialogParameters>(), Arg.Any<K7DialogOptions>())
+            .Returns(reference);
     }
 
     [Test]
-    public void ArtistPage_ShouldSendTheFollow_AndOfferToLeaveWhatIsOutAlone()
+    public void ArtistPage_ShouldOpenTheRequestDialog_AndSendWhatItChose()
     {
         _service.GetExternalTitleAsync(MediaType.MusicArtist, ArtistId, Arg.Any<CancellationToken>()).Returns(ArtistDetails());
         MediaRequestOptions? sent = null;
         _service.CreateArtistRequestAsync(ArtistId, Arg.Do<MediaRequestOptions>(options => sent = options), Arg.Any<CancellationToken>())
             .Returns(new MediaRequestResult(ArtistRequest(MediaRequestStatus.Pending, 0, 0), null));
         using var ctx = CreateContext();
+        var options = new MediaRequestOptions { ReleaseKinds = [MusicReleaseKinds.Album, MusicReleaseKinds.Ep], FollowNewReleases = true };
+        Choose(ctx, new MediaRequestChoice(options, false));
         var cut = RenderPage(ctx, "artists", ArtistId);
         cut.WaitForAssertion(() => cut.Find("[data-testid=external-title-request]"));
-        cut.Find("[data-testid=external-title-request]").Click();
-        cut.FindAll("[data-testid=artist-option-upcoming-only]").Should().BeEmpty("it only means something with a follow");
 
-        cut.Find("[data-testid=artist-option-follow] input").Change(true);
-        cut.Markup.Should().Contain("FollowHint");
-        cut.Find("[data-testid=artist-option-upcoming-only] input").Change(true);
-        cut.Find("[data-testid=artist-options-send]").Click();
+        cut.Find("[data-testid=external-title-request]").Click();
 
         cut.WaitForAssertion(() => _snackbar.Received(1).Add("RequestSentPending", K7Severity.Success, Arg.Any<string?>()));
-        sent!.FollowNewReleases.Should().BeTrue();
-        sent.SkipBackCatalog.Should().BeTrue();
+        sent.Should().BeSameAs(options);
+        ctx.Services.GetRequiredService<IK7DialogService>().Received(1).ShowAsync<MediaRequestDialog>(
+            Arg.Any<string>(),
+            Arg.Is<K7DialogParameters>(p => (MediaType)p["MediaType"]! == MediaType.MusicArtist
+                && ((IReadOnlyList<string>)p["RequestRights"]!).SequenceEqual(MediaRequestRights.Music)),
+            Arg.Any<K7DialogOptions>());
     }
 
     [Test]
-    public void ArtistPage_ShouldOfferNoFollow_WhenTheRightsOfTheAccountLeaveItOut()
+    public void ArtistPage_ShouldSendNothing_WhenTheDialogIsClosed()
     {
-        _service.GetExternalTitleAsync(MediaType.MusicArtist, ArtistId, Arg.Any<CancellationToken>())
-            .Returns(ArtistDetails(rights: [MediaRequestRights.MusicDiscography, MediaRequestRights.MusicAlbum]));
-        MediaRequestOptions? sent = null;
-        _service.CreateArtistRequestAsync(ArtistId, Arg.Do<MediaRequestOptions>(options => sent = options), Arg.Any<CancellationToken>())
-            .Returns(new MediaRequestResult(ArtistRequest(MediaRequestStatus.Pending, 0, 0), null));
+        _service.GetExternalTitleAsync(MediaType.MusicArtist, ArtistId, Arg.Any<CancellationToken>()).Returns(ArtistDetails());
         using var ctx = CreateContext();
+        Choose(ctx, null);
         var cut = RenderPage(ctx, "artists", ArtistId);
         cut.WaitForAssertion(() => cut.Find("[data-testid=external-title-request]"));
 
         cut.Find("[data-testid=external-title-request]").Click();
 
-        cut.FindAll("[data-testid=artist-option-follow]").Should().BeEmpty();
-        cut.FindAll("[data-testid=artist-option-follow-only]").Should().BeEmpty();
-        cut.Find("[data-testid=artist-options-send]").Click();
-        cut.WaitForAssertion(() => sent.Should().NotBeNull());
-        sent!.FollowNewReleases.Should().BeFalse();
-    }
-
-    [Test]
-    public void ArtistPage_ShouldOnlyFollowWhatComesNext_WhenTheAccountHasNoRightToTheDiscography()
-    {
-        _service.GetExternalTitleAsync(MediaType.MusicArtist, ArtistId, Arg.Any<CancellationToken>())
-            .Returns(ArtistDetails(rights: [MediaRequestRights.MusicFollow]));
-        MediaRequestOptions? sent = null;
-        _service.CreateArtistRequestAsync(ArtistId, Arg.Do<MediaRequestOptions>(options => sent = options), Arg.Any<CancellationToken>())
-            .Returns(new MediaRequestResult(ArtistRequest(MediaRequestStatus.Pending, 0, 0), null));
-        using var ctx = CreateContext();
-        var cut = RenderPage(ctx, "artists", ArtistId);
-        cut.WaitForAssertion(() => cut.Find("[data-testid=external-title-request]"));
-
-        cut.Find("[data-testid=external-title-request]").Click();
-
-        cut.FindAll("[data-testid=artist-option-follow]").Should().BeEmpty("the follow is the only choice");
-        cut.Find("[data-testid=artist-option-follow-only]").TextContent.Should().Contain("FollowOnlyHint");
-        cut.Find("[data-testid=artist-options-send]").Click();
-        cut.WaitForAssertion(() => sent.Should().NotBeNull());
-        sent!.FollowNewReleases.Should().BeTrue();
-        sent.SkipBackCatalog.Should().BeTrue();
+        _service.DidNotReceive().CreateArtistRequestAsync(Arg.Any<string>(), Arg.Any<MediaRequestOptions>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -422,20 +375,6 @@ public class MusicDiscoveryPagesTests
 
         cut.WaitForAssertion(() => cut.Find("[data-testid=artist-following]"));
         cut.FindAll("[data-testid=artist-unfollow]").Should().BeEmpty();
-    }
-
-    [Test]
-    public void ArtistPage_ShouldNotSendARequestForNothing()
-    {
-        _service.GetExternalTitleAsync(MediaType.MusicArtist, ArtistId, Arg.Any<CancellationToken>()).Returns(ArtistDetails());
-        using var ctx = CreateContext();
-        var cut = RenderPage(ctx, "artists", ArtistId);
-        cut.WaitForAssertion(() => cut.Find("[data-testid=external-title-request]"));
-        cut.Find("[data-testid=external-title-request]").Click();
-
-        cut.Find("[data-testid=artist-option-album] input").Change(false);
-
-        cut.Find("[data-testid=artist-options-send]").HasAttribute("disabled").Should().BeTrue();
     }
 
     [Test]

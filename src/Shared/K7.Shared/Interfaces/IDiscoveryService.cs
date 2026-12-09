@@ -66,6 +66,24 @@ public interface IDiscoveryService
     /// <summary>Asks for a whole artist: which kinds of release, and whether to follow what it releases.</summary>
     Task<MediaRequestResult> CreateArtistRequestAsync(string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default);
 
+    /// <summary>Asks for seasons of a series, or the whole of it, and starts the follows chosen with them.</summary>
+    Task<MediaRequestResult> CreateSerieRequestAsync(string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// What the page of a series of the catalog needs to ask for the seasons the server misses.
+    /// Null when the account may not ask for series or the provider does not know the series.
+    /// </summary>
+    Task<SerieRequestOptionsDto?> GetSerieRequestOptionsAsync(Guid serieId, CancellationToken cancellationToken = default);
+
+    /// <summary>Starts follows of a series without asking for a season. On a refusal the result carries the code the server gave.</summary>
+    Task<SerieFollowResult> FollowSerieAsync(string externalId, SerieFollowRequest follow, CancellationToken cancellationToken = default);
+
+    /// <summary>Stops a follow of a series: its author or an administrator.</summary>
+    Task StopSerieFollowAsync(Guid followId, CancellationToken cancellationToken = default);
+
+    /// <summary>Accepts a follow of a series that waits (administrators).</summary>
+    Task ApproveSerieFollowAsync(Guid followId, CancellationToken cancellationToken = default);
+
     Task DeleteMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default);
 
     /// <summary>Stops asking for what the artist of a request releases.</summary>
@@ -114,4 +132,9 @@ public interface IDiscoveryService
 public sealed record MediaRequestResult(MediaRequestDto? Request, string? ErrorCode)
 {
     public bool Succeeded => Request is not null;
+}
+
+public sealed record SerieFollowResult(IReadOnlyList<SerieFollowDto>? Follows, string? ErrorCode)
+{
+    public bool Succeeded => Follows is not null;
 }

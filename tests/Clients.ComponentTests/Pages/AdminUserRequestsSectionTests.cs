@@ -176,6 +176,27 @@ public class AdminUserRequestsSectionTests
     }
 
     [Test]
+    public void SerieRights_ShouldStartFromTheServer_ThenSaveWhatIsTicked()
+    {
+        using var ctx = CreateContext(Data());
+        var cut = Render(ctx);
+        cut.FindAll("[data-testid='user-rights-series']").Should().BeEmpty("the rights of the server apply");
+
+        Pick(cut, "user-rights-series-mode", "RightsCustom {0}");
+        _discovery.Received(1).UpdateUserMediaRequestPolicyAsync(
+            UserId,
+            Arg.Is<UserMediaRequestPolicyDto>(policy => policy.SerieRights!.SequenceEqual(MediaRequestRights.Series) && policy.MusicRights == null),
+            Arg.Any<CancellationToken>());
+
+        Pick(cut, "user-rights-series", "RightSerieWatching {0}");
+        _discovery.Received(1).UpdateUserMediaRequestPolicyAsync(
+            UserId,
+            Arg.Is<UserMediaRequestPolicyDto>(policy => policy.SerieRights!.SequenceEqual(
+                new[] { MediaRequestRights.SerieWhole, MediaRequestRights.SerieSeason, MediaRequestRights.SerieUpcoming })),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
     public void Rights_ShouldFollowTheServerAgain_WhenItsDefaultIsPicked()
     {
         using var ctx = CreateContext(Data(policy: new UserMediaRequestPolicyDto { MusicRights = [] }));

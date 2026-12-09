@@ -21,17 +21,21 @@ public class MediaRequestConfiguration : IEntityTypeConfiguration<MediaRequest>
         builder.Property(r => r.FailureReason).HasMaxLength(1000);
         builder.Property(r => r.FulfillerName).HasMaxLength(50);
         builder.Property(r => r.FulfillerReference).HasMaxLength(100);
+        builder.Property(r => r.Seasons).HasMaxLength(500);
         builder.Ignore(r => r.IsOpen);
         builder.Ignore(r => r.IsFollowing);
+        builder.Ignore(r => r.SeasonNumbers);
+        builder.Ignore(r => r.QuotaCost);
 
         builder.HasIndex(r => new { r.ProviderName, r.ExternalId, r.MediaType })
             .HasDatabaseName("IX_MediaRequests_Title");
 
         // One title has one request at a time: pending (1), approved (2) or failed (5). Two
-        // accounts asking at the same instant cannot both be written.
+        // accounts asking at the same instant cannot both be written. A series (4) is asked for
+        // season by season, so it may have several: the request gate keeps their seasons apart.
         builder.HasIndex(r => new { r.ProviderName, r.ExternalId, r.MediaType }, "IX_MediaRequests_OpenTitle")
             .IsUnique()
-            .HasFilter("\"Status\" IN (1, 2, 5)");
+            .HasFilter("\"Status\" IN (1, 2, 5) AND \"MediaType\" <> 4");
 
         builder.HasIndex(r => new { r.UserId, r.MediaType, r.RequestedAt })
             .HasDatabaseName("IX_MediaRequests_UserId_MediaType_RequestedAt");

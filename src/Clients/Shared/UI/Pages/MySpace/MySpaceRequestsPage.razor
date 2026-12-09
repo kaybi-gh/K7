@@ -184,6 +184,18 @@
                                         </span>
                                     </K7SettingRow>
                                 }
+                                @if (selected.Request is { MediaType: MediaType.Serie } serieRequest)
+                                {
+                                    <K7SettingRow Label="@L["FieldSeasons"]">
+                                        <span class="my-request-sheet__value" data-testid="my-request-seasons">@GetSeasonsLabel(serieRequest)</span>
+                                    </K7SettingRow>
+                                }
+                                @if (selected.Request is { FromFollow: true })
+                                {
+                                    <K7SettingRow Label="@L["FieldOrigin"]">
+                                        <span class="my-request-sheet__value" data-testid="my-request-from-follow">@L["FromFollow"]</span>
+                                    </K7SettingRow>
+                                }
                                 @if (selected.Request is { IsFollowing: true })
                                 {
                                     <K7SettingRow Label="@L["FieldFollow"]">

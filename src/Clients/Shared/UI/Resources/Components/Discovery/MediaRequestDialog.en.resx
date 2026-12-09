@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="StateAbsent" xml:space="preserve"><value>Missing</value></data>
+  <data name="StateRequested" xml:space="preserve"><value>Requested</value></data>
+  <data name="StatePartial" xml:space="preserve"><value>Partly on the server</value></data>
+  <data name="StatePresent" xml:space="preserve"><value>On the server</value></data>
+  <data name="WholeSeries" xml:space="preserve"><value>The whole series</value></data>
+  <data name="WholeOverQuota" xml:space="preserve"><value>Your quota does not allow the whole series ({0} seasons).</value></data>
+  <data name="Seasons" xml:space="preserve"><value>Seasons</value></data>
+  <data name="SeasonNumber" xml:space="preserve"><value>Season {0}</value></data>
+  <data name="Episodes" xml:space="preserve"><value>{0} episodes</value></data>
+  <data name="Follows" xml:space="preserve"><value>Follow the series</value></data>
+  <data name="FollowUpcoming" xml:space="preserve"><value>Upcoming seasons</value></data>
+  <data name="FollowUpcomingHint" xml:space="preserve"><value>Each newly announced season will be requested automatically.</value></data>
+  <data name="FollowWatching" xml:space="preserve"><value>While watching</value></data>
+  <data name="FollowWatchingHint" xml:space="preserve"><value>The next season will be requested when two episodes are left to watch in the last season on the server.</value></data>
+  <data name="UpcomingTaken" xml:space="preserve"><value>Upcoming seasons are already followed by {0}.</value></data>
+  <data name="WatchingTaken" xml:space="preserve"><value>The series is already followed while watching by {0}.</value></data>
+  <data name="ArtistKinds" xml:space="preserve"><value>What do you want from this artist?</value></data>
+  <data name="KindAlbums" xml:space="preserve"><value>Albums</value></data>
+  <data name="KindEps" xml:space="preserve"><value>EPs</value></data>
+  <data name="KindSingles" xml:space="preserve"><value>Singles</value></data>
+  <data name="OptionFollow" xml:space="preserve"><value>Follow new releases</value></data>
+  <data name="OptionUpcomingOnly" xml:space="preserve"><value>Upcoming releases only</value></data>
+  <data name="FollowHint" xml:space="preserve"><value>New releases will be requested automatically. An administrator has to approve the follow.</value></data>
+  <data name="FollowOnlyHint" xml:space="preserve"><value>You may only follow what this artist releases next.</value></data>
+  <data name="QuotaSeasons" xml:space="preserve"><value>Seasons left for the period: {0}</value></data>
+  <data name="Quota" xml:space="preserve"><value>Requests left for the period: {0}</value></data>
+  <data name="Send" xml:space="preserve"><value>Send the request</value></data>
+</root>
