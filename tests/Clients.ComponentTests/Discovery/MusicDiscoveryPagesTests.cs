@@ -95,7 +95,7 @@ public class MusicDiscoveryPagesTests
         [.. cut.FindAll("a.stub-card").Select(card => card.TextContent)];
 
     [Test]
-    public async Task Discover_ShouldSearchMoviesSeriesAndMusic_WhenNoKindIsChosen()
+    public async Task Discover_ShouldSearchMoviesSeriesAndMusic_WhateverTheTab()
     {
         using var ctx = CreateContext();
         var cut = ctx.Render<DiscoverPage>();
@@ -110,24 +110,40 @@ public class MusicDiscoveryPagesTests
     }
 
     [Test]
-    public async Task Discover_ShouldOnlyAskTheSourceOfTheChosenKind()
+    public async Task Discover_ShouldPutTheSectionsOfTheTabFirst_WithoutSearchingAgain()
     {
+        using var ctx = CreateContext();
+        var cut = ctx.Render<DiscoverPage>();
+        cut.WaitForAssertion(() => cut.FindAll(".discover-page__actions [role=radio]").Should().HaveCount(3));
+
+        Choose(cut, "Music");
+        await SearchAsync(cut, "daft");
+
+        cut.WaitForAssertion(() => Cards(cut).Should().Equal("Daft Punk", "Discovery", "The Matrix"));
+
+        Choose(cut, "Movies");
+
+        cut.WaitForAssertion(() => Cards(cut).Should().Equal("The Matrix", "Daft Punk", "Discovery"));
+        await _service.Received(1).SearchExternalMusicAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _service.Received(1).SearchExternalTitlesAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Discover_ShouldOnlyAskTheSourcesOfTheKindsTheAccountHas()
+    {
+        _service.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>()).Returns(new DiscoveryAvailabilityDto
+        {
+            DiscoverEnabled = true,
+            MusicDiscoverEnabled = true
+        });
         using var ctx = CreateContext();
         var cut = ctx.Render<DiscoverPage>();
         cut.WaitForAssertion(() => cut.FindAll(".discover-page__actions").Should().HaveCount(1));
 
-        Choose(cut, "TabMusic");
         await SearchAsync(cut, "daft");
 
         cut.WaitForAssertion(() => Cards(cut).Should().Equal("Daft Punk", "Discovery"));
         await _service.DidNotReceive().SearchExternalTitlesAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
-        cut.Markup.Should().NotContain("/discover/browse", "the Browse view lists movies and series only");
-
-        // Changing the kind searches again, at the other source.
-        Choose(cut, "TabMovies");
-
-        cut.WaitForAssertion(() => Cards(cut).Should().Equal("The Matrix"));
-        await _service.Received(1).SearchExternalMusicAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -141,7 +157,7 @@ public class MusicDiscoveryPagesTests
         await SearchAsync(cut, "matrix");
 
         cut.WaitForAssertion(() => Cards(cut).Should().Contain("The Matrix"));
-        navigation.Uri.Should().EndWith("?q=matrix");
+        navigation.Uri.Should().EndWith("?kind=movies&q=matrix", "the tab and the search are both in the address");
 
         // The page is opened again at that address, as coming back from the page of a title does.
         var back = ctx.Render<DiscoverPage>();
@@ -219,20 +235,19 @@ public class MusicDiscoveryPagesTests
         In("series").Should().Equal("Matrix the series");
         In("artists").Should().Equal("Daft Punk");
         In("albums").Should().Equal("Discovery");
-        cut.FindAll(".discover-page__grid").Should().BeEmpty("with every kind shown, each one is a row to scroll");
+        cut.FindAll(".stub-carousel").Should().HaveCount(4, "each kind is a row to scroll");
 
-        // A kind chosen alone shows in full, with how many titles were found.
-        Choose(cut, "TabMusic");
+        // The music tab puts the music first, still as rows, and keeps the other kinds.
+        Choose(cut, "Music");
         cut.WaitForAssertion(() => cut.FindAll(".discover-page__results").Select(s => s.GetAttribute("data-testid")).Should().Equal(
-            "discover-results-artists", "discover-results-albums"));
-        cut.FindAll(".discover-page__grid").Should().HaveCount(2);
-        cut.Find("[data-testid='discover-results-albums'] .discover-page__results-count").TextContent.Should().Be("1");
+            "discover-results-artists", "discover-results-albums", "discover-results-movies", "discover-results-series"));
+        cut.FindAll(".stub-carousel").Should().HaveCount(4);
     }
 
     [Test]
-    public void Discover_ShouldAddTheRowsOfMusicAfterTheOthers_AndKeepThemAloneWhenMusicIsChosen()
+    public void Discover_ShouldShowTheRowsOfMusic_OnTheMusicTabOnly()
     {
-        _service.GetDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
+        _service.GetDiscoveryRowsAsync(Arg.Any<MediaType>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
         [
             new DiscoveryRowDto
             {
@@ -258,17 +273,19 @@ public class MusicDiscoveryPagesTests
 
         var cut = ctx.Render<DiscoverPage>();
 
+        cut.WaitForAssertion(() => cut.FindAll(".stub-carousel h2").Select(h => h.TextContent).Should().Equal("RowTrending"));
+
+        Choose(cut, "Music");
+
         cut.WaitForAssertion(() => cut.FindAll(".stub-carousel h2").Select(h => h.TextContent)
-            .Should().Equal("RowTrending", "RowMusicSimilarArtists(Daft Punk)", "RowMusicGaps"));
-
-        Choose(cut, "TabMusic");
-
-        cut.FindAll(".stub-carousel h2").Select(h => h.TextContent).Should().Equal("RowMusicSimilarArtists(Daft Punk)", "RowMusicGaps");
+            .Should().Equal("RowMusicSimilarArtists(Daft Punk)", "RowMusicGaps"));
         cut.Markup.Should().NotContain("Movie 1");
+        // The music rows have no Browse list to open.
+        cut.FindAll(".stub-carousel-actions a").Should().BeEmpty();
 
-        Choose(cut, "TabMovies");
+        Choose(cut, "Movies");
 
-        cut.FindAll(".stub-carousel h2").Select(h => h.TextContent).Should().Equal("RowTrending");
+        cut.WaitForAssertion(() => cut.FindAll(".stub-carousel h2").Select(h => h.TextContent).Should().Equal("RowTrending"));
     }
 
     [Test]
@@ -277,10 +294,12 @@ public class MusicDiscoveryPagesTests
         _service.GetMusicDiscoveryRowsAsync(Arg.Any<CancellationToken>())
             .Returns<Task<IReadOnlyList<DiscoveryRowDto>>>(_ => throw new HttpRequestException("down"));
         using var ctx = CreateContext();
-
         var cut = ctx.Render<DiscoverPage>();
+        cut.WaitForAssertion(() => cut.FindAll(".discover-page__actions [role=radio]").Should().HaveCount(3));
 
-        cut.WaitForAssertion(() => cut.Markup.Should().Contain("EmptyTitle"));
+        Choose(cut, "Music");
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='discover-rows-music']").InnerHtml.Should().Contain("EmptyTitle"));
     }
 
     [Test]
@@ -528,6 +547,26 @@ public class MusicDiscoveryPagesTests
 
         cut.WaitForAssertion(() => cut.FindAll(".external-title__track--playing").Should().BeEmpty());
         module.Invocations["stop"].Should().ContainSingle();
+    }
+
+    [TestCase(true, 0.8, 0.8, Description = "muted by a movie or a song: the preview is still heard")]
+    [TestCase(false, 0.0, 0.5, Description = "volume down to nothing: a middle volume")]
+    [TestCase(true, 0.0, 0.5)]
+    public void AlbumPage_ShouldLetAPreviewBeHeard_WhenThePlayerIsMutedOrSilent(bool muted, double playerVolume, double expected)
+    {
+        SetAlbumWithPreviews(1);
+        using var ctx = CreateContext();
+        var module = SetPreviewModule(ctx);
+        var player = ctx.Services.GetRequiredService<IAudioPlayerService>();
+        player.IsMuted.Returns(muted);
+        player.Volume.Returns(playerVolume);
+        var cut = RenderPage(ctx, "albums", AlbumId);
+        cut.WaitForAssertion(() => cut.FindAll("[data-testid^=track-preview-]").Should().HaveCount(1));
+
+        cut.Find("[data-testid=track-preview-1]").Click();
+
+        cut.WaitForAssertion(() => module.Invocations["play"].Should().ContainSingle());
+        module.Invocations["play"].Single().Arguments[1].Should().Be(expected);
     }
 
     [Test]

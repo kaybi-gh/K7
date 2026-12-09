@@ -68,6 +68,11 @@
                 <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
                     <Actions>
                         <K7ResultCount Count="filtered.Count" />
+                        @if (_isAdministrator)
+                        {
+                            <K7Button Variant="text" Color="secondary" Href="/admin/requests" EndIcon="@Phosphor.ArrowRight"
+                                      data-testid="my-requests-admin-link">@L["AllRequests"]</K7Button>
+                        }
                         @if (_discoverEnabled)
                         {
                             <K7Button Variant="text" Color="secondary" Href="/discover" EndIcon="@Phosphor.ArrowRight">@L["Discover"]</K7Button>

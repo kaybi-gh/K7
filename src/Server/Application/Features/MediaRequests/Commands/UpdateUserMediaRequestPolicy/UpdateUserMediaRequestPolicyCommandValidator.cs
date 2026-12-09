@@ -17,6 +17,10 @@ public class UpdateUserMediaRequestPolicyCommandValidator : AbstractValidator<Up
                 .WithMessage("Unknown kind of quota.")
                 .Must(quotas => quotas.Values.All(BeValid))
                 .WithMessage($"A quota of its own needs a limit from 1 to {UpdateDiscoverySettingsCommandValidator.MaxQuotaLimit} and a period from 1 to {UpdateDiscoverySettingsCommandValidator.MaxQuotaDays} days.");
+            RuleFor(x => x.Policy.MovieRights)
+                .Must(rights => rights!.Count <= MediaRequestRights.Movies.Count && rights.All(r => MediaRequestRights.Movies.Contains(r)))
+                .When(x => x.Policy.MovieRights is not null)
+                .WithMessage("Unknown movie right.");
             RuleFor(x => x.Policy.MusicRights)
                 .Must(rights => rights!.Count <= MediaRequestRights.Music.Count && rights.All(r => MediaRequestRights.Music.Contains(r)))
                 .When(x => x.Policy.MusicRights is not null)

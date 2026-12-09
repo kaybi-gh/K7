@@ -109,11 +109,26 @@ public class MySpacePageTests
 
         cut.WaitForAssertion(() => cut.Markup.Should().NotContain("ReviewsDesc"));
         cut.Markup.Should().Contain("RetrospectiveDesc");
-        _storage.Received(1).Set(
+        _storage.Received().Set(
             PreferenceKeys.MY_SPACE_CACHE,
             Arg.Is<string>(json => json.Contains("\"UserId\":\"user-1\"")
                 && json.Contains("\"CanRate\":false")
                 && json.Contains("\"HasRetrospective\":true")));
+    }
+
+    [Test]
+    public void Render_ShouldRememberWhatAnswered_WhenOneCallNeverAnswers()
+    {
+        using var ctx = CreateContext();
+        _features.HasCapabilityAsync(Capability.CanRate).Returns(true);
+        _retrospectives.GetRetrospectiveAvailabilityAsync(Arg.Any<CancellationToken>())
+            .Returns(new TaskCompletionSource<RetrospectiveAvailabilityDto>().Task);
+
+        ctx.Render<MySpacePage>();
+
+        _storage.Received().Set(
+            PreferenceKeys.MY_SPACE_CACHE,
+            Arg.Is<string>(json => json.Contains("\"CanRate\":true")));
     }
 
     [Test]
@@ -127,7 +142,7 @@ public class MySpacePageTests
 
         var cut = ctx.Render<MySpacePage>();
 
-        cut.WaitForAssertion(() => _storage.Received(1).Set(PreferenceKeys.MY_SPACE_CACHE, Arg.Any<string>()));
+        cut.WaitForAssertion(() => _storage.Received().Set(PreferenceKeys.MY_SPACE_CACHE, Arg.Any<string>()));
         cut.Markup.Should().Contain("RetrospectiveDesc");
     }
 
@@ -141,7 +156,7 @@ public class MySpacePageTests
 
         var cut = ctx.Render<MySpacePage>();
 
-        cut.WaitForAssertion(() => _storage.Received(1).Set(
+        cut.WaitForAssertion(() => _storage.Received().Set(
             PreferenceKeys.MY_SPACE_CACHE, Arg.Is<string>(json => json.Contains("\"CanShare\":true"))));
         cut.Markup.Should().Contain("SharesDesc");
     }
@@ -156,7 +171,7 @@ public class MySpacePageTests
 
         var cut = ctx.Render<MySpacePage>();
 
-        cut.WaitForAssertion(() => _storage.Received(1).Set(
+        cut.WaitForAssertion(() => _storage.Received().Set(
             PreferenceKeys.MY_SPACE_CACHE, Arg.Is<string>(json => json.Contains("\"HasDiscover\":true"))));
         cut.Markup.Should().Contain("DiscoverDesc");
     }
@@ -180,7 +195,7 @@ public class MySpacePageTests
 
         var cut = ctx.Render<MySpacePage>();
 
-        cut.WaitForAssertion(() => _storage.Received(1).Set(PreferenceKeys.MY_SPACE_CACHE, Arg.Any<string>()));
+        cut.WaitForAssertion(() => _storage.Received().Set(PreferenceKeys.MY_SPACE_CACHE, Arg.Any<string>()));
         cut.Markup.Should().NotContain("DiscoverDesc").And.NotContain("RequestsDesc");
     }
 

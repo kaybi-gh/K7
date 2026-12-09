@@ -49,7 +49,8 @@ else
             <K7SettingsSplit IndexLabel="@L["Title"]"
                              DetailTitle="@GetSectionTitle(section)"
                              BackHref="@BasePath"
-                             DetailOpen="IsSectionOpen">
+                             DetailOpen="IsSectionOpen"
+                             Panels="@(section == QuotasSection ? QuotaPanels : [])">
                 <Header>
                     <div class="admin-page-intro">
                         <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
@@ -73,22 +74,22 @@ else
                     @switch (section)
                     {
                         case QuotasSection:
+                            @* The quotas themselves are in one panel per kind of media, below. *@
+                            @PerAccountCallout("QuotasPerAccount", "quotas-per-account")
                             <p class="settings-field-hint">@L["QuotasHint"]</p>
-                            <div>
-                                @QuotaRows("MovieQuotaLimit", "MovieQuotaDays", "QuotaLimitHint", _settings.MovieQuotaLimit, _settings.MovieQuotaDays,
-                                    v => s => s with { MovieQuotaLimit = Limit(v) }, v => s => s with { MovieQuotaDays = Days(v) })
-                                @QuotaRows("SerieQuotaLimit", "SerieQuotaDays", "SerieQuotaLimitHint", _settings.SerieQuotaLimit, _settings.SerieQuotaDays,
-                                    v => s => s with { SerieQuotaLimit = Limit(v) }, v => s => s with { SerieQuotaDays = Days(v) })
-                                @QuotaRows("MusicQuotaLimit", "MusicQuotaDays", "MusicQuotaLimitHint", _settings.MusicQuotaLimit, _settings.MusicQuotaDays,
-                                    v => s => s with { MusicQuotaLimit = Limit(v) }, v => s => s with { MusicQuotaDays = Days(v) })
-                                @QuotaRows("ArtistQuotaLimit", "ArtistQuotaDays", "ArtistQuotaLimitHint", _settings.ArtistQuotaLimit, _settings.ArtistQuotaDays,
-                                    v => s => s with { ArtistQuotaLimit = Limit(v) }, v => s => s with { ArtistQuotaDays = Days(v) })
-                            </div>
                             break;
 
                         case RightsSection:
+                            @PerAccountCallout("RightsPerAccount", "rights-per-account")
                             <p class="settings-field-hint">@L["RightsHint"]</p>
                             <div>
+                                <K7SettingRow Label="@L["RightsMovies"]" Hint="@L["RightsMoviesHint"]">
+                                    <div data-testid="rights-movies">
+                                        <K7Switch AriaLabel="@L["RightsMovies"]"
+                                                  Value="@_settings.DefaultRequestRights.Movies.Contains(MediaRequestRights.MovieRequest)"
+                                                  ValueChanged="SetMovieRight" />
+                                    </div>
+                                </K7SettingRow>
                                 <K7SettingRow Label="@L["RightsMusic"]" Hint="@L["RightsMusicHint"]" Stacked="true">
                                     <div data-testid="rights-music">
                                         <K7Select TValue="string"
@@ -120,6 +121,7 @@ else
                                             }
                                         </K7Select>
                                     </div>
+                                    <p class="settings-field-hint" data-testid="rights-series-watching-hint">@L["RightSerieWatchingHint"]</p>
                                 </K7SettingRow>
                             </div>
                             break;
@@ -166,17 +168,21 @@ else
                                 </K7SettingRow>
                                 @if (_settings.RequestsEnabled)
                                 {
-                                    <K7SettingRow Label="@L["MovieRequestsEnabled"]">
-                                        <K7Switch AriaLabel="@L["MovieRequestsEnabled"]" Value="_settings.MovieRequestsEnabled"
-                                                  ValueChanged="@(v => Update(s => s with { MovieRequestsEnabled = v }))" />
-                                    </K7SettingRow>
-                                    <K7SettingRow Label="@L["SerieRequestsEnabled"]">
-                                        <K7Switch AriaLabel="@L["SerieRequestsEnabled"]" Value="_settings.SerieRequestsEnabled"
-                                                  ValueChanged="@(v => Update(s => s with { SerieRequestsEnabled = v }))" />
-                                    </K7SettingRow>
-                                    <K7SettingRow Label="@L["MusicRequestsEnabled"]" Hint="@L["MusicRequestsEnabledHint"]">
-                                        <K7Switch AriaLabel="@L["MusicRequestsEnabled"]" Value="_settings.MusicRequestsEnabled"
-                                                  ValueChanged="@(v => Update(s => s with { MusicRequestsEnabled = v }))" />
+                                    <K7SettingRow Label="@L["RequestableKinds"]" Hint="@L["RequestableKindsHint"]">
+                                        <div data-testid="requestable-kinds">
+                                            <K7Select TValue="MediaType"
+                                                      Multiple="true"
+                                                      AriaLabel="@L["RequestableKinds"]"
+                                                      Values="RequestableKinds"
+                                                      ValuesChanged="SetRequestableKinds"
+                                                      Placeholder="@L["RequestableKindsNone"]">
+                                                @foreach (var kind in AllKinds)
+                                                {
+                                                    var label = KindLabel(kind);
+                                                    <K7SelectItem @key="kind" TValue="MediaType" Value="kind" Text="@label">@label</K7SelectItem>
+                                                }
+                                            </K7Select>
+                                        </div>
                                     </K7SettingRow>
                                 }
                                 <K7SettingRow Label="@L["AutoApproveRequests"]" Hint="@L["AutoApproveRequestsHint"]">
@@ -216,6 +222,38 @@ else
             @L["BackToQueue"]
         </K7Button>
     };
+
+    // The quotas and the rights live elsewhere too: each account may have its own, set in its sheet.
+    private RenderFragment PerAccountCallout(string textKey, string testId) => __builder =>
+    {
+        <K7Alert Severity="K7Severity.Info" Variant="outlined">
+            <span data-testid="@testId">
+                @L[textKey]
+                <a class="request-settings__link focusable" href="@UsersPath">@L["UsersLink"]</a>
+            </span>
+        </K7Alert>
+    };
+
+    // The music has two quotas: the albums and the artists.
+    private RenderFragment MusicQuotaRows(DiscoverySettingsDto settings) => __builder =>
+    {
+        @QuotaRows("MusicQuotaLimit", "MusicQuotaDays", "MusicQuotaLimitHint", settings.MusicQuotaLimit, settings.MusicQuotaDays,
+            v => s => s with { MusicQuotaLimit = Limit(v) }, v => s => s with { MusicQuotaDays = Days(v) })
+        @QuotaRows("ArtistQuotaLimit", "ArtistQuotaDays", "ArtistQuotaLimitHint", settings.ArtistQuotaLimit, settings.ArtistQuotaDays,
+            v => s => s with { ArtistQuotaLimit = Limit(v) }, v => s => s with { ArtistQuotaDays = Days(v) })
+    };
+
+    // One panel per kind of media, under the section: movies, series, music.
+    private IReadOnlyList<SettingsPanel> QuotaPanels => _settings is not { } settings
+        ? []
+        :
+        [
+            new(L["KindMovies"], QuotaRows("MovieQuotaLimit", "MovieQuotaDays", "QuotaLimitHint", settings.MovieQuotaLimit, settings.MovieQuotaDays,
+                v => s => s with { MovieQuotaLimit = Limit(v) }, v => s => s with { MovieQuotaDays = Days(v) }), "quotas-movies"),
+            new(L["KindSeries"], QuotaRows("SerieQuotaLimit", "SerieQuotaDays", "SerieQuotaLimitHint", settings.SerieQuotaLimit, settings.SerieQuotaDays,
+                v => s => s with { SerieQuotaLimit = Limit(v) }, v => s => s with { SerieQuotaDays = Days(v) }), "quotas-series"),
+            new(L["KindMusic"], MusicQuotaRows(settings), "quotas-music")
+        ];
 
     // The limit and the period of one kind of title, side by side in the list.
     private RenderFragment QuotaRows(

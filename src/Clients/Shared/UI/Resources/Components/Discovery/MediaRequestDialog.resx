@@ -32,7 +32,7 @@
   <data name="FollowUpcoming" xml:space="preserve"><value>Saisons à venir</value></data>
   <data name="FollowUpcomingHint" xml:space="preserve"><value>Chaque nouvelle saison annoncée sera demandée automatiquement.</value></data>
   <data name="FollowWatching" xml:space="preserve"><value>Au fil du visionnage</value></data>
-  <data name="FollowWatchingHint" xml:space="preserve"><value>La saison suivante sera demandée quand il restera deux épisodes à voir dans la dernière saison du serveur.</value></data>
+  <data name="FollowWatchingHint" xml:space="preserve"><value>La saison suivante sera demandée quand il restera deux épisodes ou moins à voir dans la dernière saison que le serveur a, quel que soit le compte qui regarde.</value></data>
   <data name="UpcomingTaken" xml:space="preserve"><value>Les saisons à venir sont déjà suivies par {0}.</value></data>
   <data name="WatchingTaken" xml:space="preserve"><value>La série est déjà suivie au fil du visionnage par {0}.</value></data>
   <data name="ArtistKinds" xml:space="preserve"><value>Que voulez-vous de cet artiste ?</value></data>

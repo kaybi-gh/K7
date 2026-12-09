@@ -2,20 +2,28 @@
 @using K7.Shared.Dtos.Discovery
 @inject IStringLocalizer<DiscoveryRowsEditor> L
 
-@* The kinds of rows of the Discover page: drag to order them, switch one off to hide it. *@
+@* The kinds of rows of one tab of the Discover page (movies, series or music): pick the tab,
+   drag to order its rows, switch one off to hide it. *@
 <div class="discovery-rows-editor">
-    <K7SortableList TItem="DiscoveryRowPreferenceDto"
-                    Items="Rows"
-                    ItemKey="@(row => row.Kind)"
-                    Disabled="Disabled"
-                    Reordered="NotifyAsync">
-        <div class="discovery-rows-editor__info @(context.Enabled ? "" : "discovery-rows-editor__info--off")">
-            <span class="discovery-rows-editor__name">@L[$"Kind{context.Kind}"]</span>
-            <span class="discovery-rows-editor__hint">@L[$"Kind{context.Kind}Hint"]</span>
+    @if (Kind is { } kind)
+    {
+        <DiscoverKindPicker Kinds="Kinds" Value="kind" ValueChanged="OnKindChanged" />
+        <div data-testid="@($"discovery-rows-{DiscoverKinds.ToSegment(kind)}")">
+            <K7SortableList @key="kind"
+                            TItem="DiscoveryRowPreferenceDto"
+                            Items="Rows"
+                            ItemKey="@(row => row.Kind)"
+                            Disabled="Disabled"
+                            Reordered="NotifyAsync">
+                <div class="discovery-rows-editor__info @(context.Enabled ? "" : "discovery-rows-editor__info--off")">
+                    <span class="discovery-rows-editor__name">@L[$"Kind{context.Kind}"]</span>
+                    <span class="discovery-rows-editor__hint">@L[$"Kind{context.Kind}Hint"]</span>
+                </div>
+                <K7Switch AriaLabel="@L[$"Kind{context.Kind}"]"
+                          Value="context.Enabled"
+                          ValueChanged="@(value => SetEnabledAsync(context, value))"
+                          Disabled="Disabled" />
+            </K7SortableList>
         </div>
-        <K7Switch AriaLabel="@L[$"Kind{context.Kind}"]"
-                  Value="context.Enabled"
-                  ValueChanged="@(value => SetEnabledAsync(context, value))"
-                  Disabled="Disabled" />
-    </K7SortableList>
+    }
 </div>

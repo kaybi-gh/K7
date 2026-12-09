@@ -89,6 +89,10 @@
             <K7OptionList TValue="string" Options="_optionListOptions" AriaLabel="Next episode" @bind-Value="_optionListValue" />
             <K7OptionList TValue="string" Options="_optionListOptions" AriaLabel="Disabled" Value="@("wait")" Disabled="true" />
         </div>
+        <p class="ds-description">Outlined, with chevrons: for a list that stands alone in a dialog and leads to a next step. An option may carry an icon.</p>
+        <div class="ds-preview ds-preview--column">
+            <K7OptionList TValue="string" Options="_optionListOptions" AriaLabel="Outlined" Outlined="true" Chevrons="true" @bind-Value="_optionListValue" />
+        </div>
     </section>
 
     <section id="k7-theme-picker" class="ds-section">
@@ -102,13 +106,14 @@
 
     <section id="k7-settings-split" class="ds-section">
         <h2>K7SettingsSplit</h2>
-        <p class="ds-description">Index of <code>K7SettingsNavItem</code> plus one sub-page. Side by side when the window is at least 1100px. Narrower windows show the index, then the sub-page.</p>
+        <p class="ds-description">Index of <code>K7SettingsNavItem</code> plus one sub-page. Side by side when the window is at least 1100px. Narrower windows show the index, then the sub-page. <code>Panels</code> adds more groups of the sub-page, each in its own panel under it.</p>
         <div class="ds-preview ds-preview--column">
             <K7SettingsSplit IndexLabel="Video playback"
                              DetailTitle="Next episode"
                              BackHref="/settings#k7-settings-split"
                              DetailOpen="true"
                              ExtraTitle="Credits"
+                             Panels="_splitPanels"
                              SaveState="SettingsSaveState.Saved">
                 <Extra>
                     <K7SettingRow Label="Skip credits" Hint="Jump to the next episode when the credits start.">
@@ -159,6 +164,16 @@
     private bool _settingRowSwitch = true;
     private string? _settingRowFont = "Default";
     private bool _splitExtraSwitch = true;
+    private bool _splitPanelSwitch;
+
+    private IReadOnlyList<SettingsPanel> _splitPanels => [new("Recap", SplitPanelContent)];
+
+    private RenderFragment SplitPanelContent => __builder =>
+    {
+        <K7SettingRow Label="Skip recaps" Hint="Jump past the recap at the start of an episode.">
+            <K7Switch AriaLabel="Skip recaps" @bind-Value="_splitPanelSwitch" />
+        </K7SettingRow>
+    };
     private string? _settingRowPrompt = "Never";
     private string? _optionListValue = "countdown";
     private string? _themePickerValue = BuiltInThemes.DefaultDarkId;

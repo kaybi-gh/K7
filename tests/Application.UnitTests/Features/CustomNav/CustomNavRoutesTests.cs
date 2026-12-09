@@ -59,6 +59,14 @@ public class CustomNavRoutesTests
     }
 
     [Test]
+    public void TryNormalize_ShouldMapTheFormerDiscoverSettings_WhenAShortcutStillPointsAtThem()
+    {
+        CustomNavRoutes.TryNormalize("/admin/discovery", out var normalized).Should().BeTrue();
+        normalized.Should().Be("/admin/interface/discover");
+        CustomNavRoutes.Find("/admin/interface/discover")!.AdminOnly.Should().BeTrue();
+    }
+
+    [Test]
     public void TryNormalize_ShouldRejectUnknownAdminPath()
     {
         CustomNavRoutes.TryNormalize("/admin/streams", out _).Should().BeFalse();

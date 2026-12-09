@@ -15,6 +15,15 @@ public partial class K7OptionList<TValue>
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public string? Class { get; set; }
 
+    /// <summary>
+    /// Draws each option as a bordered row. For a list that stands alone in a dialog, where
+    /// borderless rows read as plain text.
+    /// </summary>
+    [Parameter] public bool Outlined { get; set; }
+
+    /// <summary>Ends each option that is not picked with a chevron: picking it leads to a next step.</summary>
+    [Parameter] public bool Chevrons { get; set; }
+
     private async Task OnOptionClicked(TValue value)
     {
         if (EqualityComparer<TValue>.Default.Equals(value, Value))

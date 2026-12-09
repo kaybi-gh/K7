@@ -23,16 +23,19 @@
                 }
                 else
                 {
-                    @foreach (var language in Preferences.Languages)
-                    {
-                        <span class="discovery-content-editor__picked">
-                            @if (LanguageFlag(language) is { } flag)
-                            {
-                                <span class="fi fi-@flag"></span>
-                            }
-                            @LanguageName(language)
-                        </span>
-                    }
+                    @* The same joined segments as a select of several values, with the flag of each language. *@
+                    <span class="k7-select-segments" title="@string.Join(", ", Preferences.Languages.Select(LanguageName))">
+                        @foreach (var language in Preferences.Languages)
+                        {
+                            <span class="k7-select-segment">
+                                @if (LanguageFlag(language) is { } flag)
+                                {
+                                    <span class="fi fi-@flag discovery-content-editor__flag"></span>
+                                }
+                                @LanguageName(language)
+                            </span>
+                        }
+                    </span>
                 }
             </SelectedContent>
             <ChildContent>

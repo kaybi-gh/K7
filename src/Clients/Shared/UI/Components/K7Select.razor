@@ -33,20 +33,41 @@
                 @ref="_button"
                 @onclick="Toggle"
                 @onclick:stopPropagation="true">
-            <span class="k7-select-text">
-                @if (SelectedContent is not null)
-                {
-                    @SelectedContent
-                }
-                else if (SelectedItemContent is { } itemContent)
-                {
-                    @itemContent
-                }
-                else
-                {
-                    @DisplayText
-                }
-            </span>
+            @if (SelectedContent is null && TickedTexts is { Count: > 0 } ticked)
+            {
+                @* Several values: one segment each, joined like a button group, on one line. Past
+                   MaxSegments a last segment counts the others ("+2"); a segment that does not
+                   fit is cut with an ellipsis. The full list is the title. *@
+                <span class="k7-select-text" title="@string.Join(", ", ticked)">
+                    <span class="k7-select-segments">
+                        @foreach (var text in ticked.Take(MaxSegments))
+                        {
+                            <span class="k7-select-segment">@text</span>
+                        }
+                        @if (ticked.Count > MaxSegments)
+                        {
+                            <span class="k7-select-segment k7-select-segment--more">+@(ticked.Count - MaxSegments)</span>
+                        }
+                    </span>
+                </span>
+            }
+            else
+            {
+                <span class="k7-select-text">
+                    @if (SelectedContent is not null)
+                    {
+                        @SelectedContent
+                    }
+                    else if (SelectedItemContent is { } itemContent)
+                    {
+                        @itemContent
+                    }
+                    else
+                    {
+                        @DisplayText
+                    }
+                </span>
+            }
             @if (Clearable && HasValue)
             {
                 <button type="button" class="k7-select-clear" tabindex="-1"

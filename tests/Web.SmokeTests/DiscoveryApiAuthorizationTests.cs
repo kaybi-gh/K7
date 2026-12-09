@@ -61,6 +61,7 @@ public class DiscoveryApiAuthorizationTests
         ("GET", "/api/discovery/browse/Movie"),
         ("GET", "/api/discovery/genres/Movie"),
         ("GET", "/api/discovery/rows"),
+        ("GET", "/api/discovery/rows?mediaType=Serie"),
         ("GET", "/api/discovery/music-rows"),
         ("GET", "/api/discovery/preferences"),
         ("PUT", "/api/discovery/preferences"),
@@ -240,6 +241,23 @@ public class DiscoveryApiAuthorizationTests
         requests.StatusCode.Should().Be(HttpStatusCode.OK);
         wishes.StatusCode.Should().Be(HttpStatusCode.OK);
         issues.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Test]
+    public async Task Rows_ShouldTakeTheKindTheAppSends_AndRefuseMusic()
+    {
+        var client = CreateCaller(_userKey);
+
+        // The address the app sends for the movies and the series tabs; the music has its own rows.
+        var movies = await client.GetAsync("/api/discovery/rows?mediaType=Movie");
+        var series = await client.GetAsync("/api/discovery/rows?mediaType=Serie");
+        var music = await client.GetAsync("/api/discovery/rows?mediaType=MusicAlbum");
+
+        // The address is understood: the handler answers (the page is off on a new server), the
+        // kind is not refused as a bad request.
+        movies.StatusCode.Should().BeOneOf(HttpStatusCode.OK, HttpStatusCode.Forbidden);
+        series.StatusCode.Should().BeOneOf(HttpStatusCode.OK, HttpStatusCode.Forbidden);
+        music.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Test]

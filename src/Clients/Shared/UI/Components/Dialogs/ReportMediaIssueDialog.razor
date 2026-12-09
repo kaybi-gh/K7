@@ -15,6 +15,8 @@
                           Options="_categoryOptions"
                           Value="_category"
                           ValueChanged="OnCategoryChanged"
+                          Outlined="true"
+                          Chevrons="true"
                           AriaLabel="@L["Category"]"
                           Disabled="_sending" />
         </div>
@@ -27,6 +29,7 @@
                               Options="_problemOptions"
                               Value="_problem"
                               ValueChanged="OnProblemChanged"
+                              Outlined="true"
                               AriaLabel="@L["Problem"]"
                               Disabled="_sending" />
             </div>
@@ -43,7 +46,13 @@
                     <K7SelectItem TValue="int" Value="UnknownTrack" Text="@Labels.TrackUnknown" />
                     @foreach (var track in CurrentTracks)
                     {
-                        <K7SelectItem TValue="int" Value="track.Index" Text="@track.Label" />
+                        <K7SelectItem TValue="int" Value="track.Index" Text="@track.Label">
+                            @if (track.CountryCode is { } country)
+                            {
+                                <span class="fi fi-@country"></span>
+                            }
+                            @track.Label
+                        </K7SelectItem>
                     }
                 </K7Select>
             </div>

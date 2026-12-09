@@ -78,7 +78,7 @@ public class MediaRequestPolicyTests
     public void Required_ShouldAskTheAlbumRight_ForAnAlbum()
     {
         MediaRequestRights.Required(MediaType.MusicAlbum).Should().Equal(MediaRequestRights.MusicAlbum);
-        MediaRequestRights.Required(MediaType.Movie).Should().BeEmpty("movies have no rights");
+        MediaRequestRights.Required(MediaType.Movie).Should().Equal(MediaRequestRights.MovieRequest);
     }
 
     [Test]
@@ -101,7 +101,65 @@ public class MediaRequestPolicyTests
         MediaRequestRights.AllowsAny(MediaType.MusicArtist, [MediaRequestRights.MusicDiscography]).Should().BeTrue();
         MediaRequestRights.AllowsAny(MediaType.MusicArtist, [MediaRequestRights.MusicAlbum]).Should().BeFalse();
         MediaRequestRights.AllowsAny(MediaType.MusicAlbum, []).Should().BeFalse();
-        MediaRequestRights.AllowsAny(MediaType.Movie, []).Should().BeTrue();
+        MediaRequestRights.AllowsAny(MediaType.Movie, []).Should().BeFalse();
+        MediaRequestRights.AllowsAny(MediaType.Movie, [MediaRequestRights.MovieRequest]).Should().BeTrue();
+    }
+
+    [Test]
+    public void MovieRight_ShouldBeGivenByDefault_AndBeTheOnlyRightOfItsFamily()
+    {
+        new MediaRequestRightsDto().Movies.Should().Equal(MediaRequestRights.MovieRequest);
+        MediaRequestRights.FamilyOf(MediaType.Movie).Should().Equal(MediaRequestRights.MovieRequest);
+        new UserMediaRequestPolicyDto().MovieRights.Should().BeNull("an account follows the server by default");
+        new UserMediaRequestPolicyDto { MovieRights = [] }.IsDefault.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Create_ShouldRefuseAMovie_WhenTheServerTakesTheMovieRightAway()
+    {
+        _bed.Settings = _bed.Settings with { DefaultRequestRights = new MediaRequestRightsDto { Movies = [] } };
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+
+        var act = () => _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        (await act.Should().ThrowAsync<UnprocessableEntityException>())
+            .WithMessage(CreateMediaRequestCommandHandler.NotAllowed);
+        (await _bed.Context.MediaRequests.CountAsync()).Should().Be(0);
+    }
+
+    [Test]
+    public async Task Create_ShouldRefuseAMovie_WhenTheAccountMayNotRequestMovies()
+    {
+        await _bed.Policy.SetAsync(_bed.UserId, new UserMediaRequestPolicyDto { MovieRights = [] });
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+
+        var act = () => _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        (await act.Should().ThrowAsync<UnprocessableEntityException>())
+            .WithMessage(CreateMediaRequestCommandHandler.NotAllowed);
+    }
+
+    [Test]
+    public async Task Create_ShouldTakeAMovie_WhenTheAccountMayRequestMoviesUnlikeTheServer()
+    {
+        _bed.Settings = _bed.Settings with { DefaultRequestRights = new MediaRequestRightsDto { Movies = [] } };
+        await _bed.Policy.SetAsync(_bed.UserId, new UserMediaRequestPolicyDto { MovieRights = [MediaRequestRights.MovieRequest] });
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+
+        var dto = await _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Pending);
+    }
+
+    [Test]
+    public async Task Title_ShouldOfferNoRequest_WhenTheAccountMayNotRequestMovies()
+    {
+        await _bed.Policy.SetAsync(_bed.UserId, new UserMediaRequestPolicyDto { MovieRights = [] });
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+
+        var title = await TitleHandler().Handle(new GetExternalTitleQuery(MediaType.Movie, "10"), CancellationToken.None);
+
+        title.CanRequest.Should().BeFalse("the page hides its request button");
     }
 
     [Test]
@@ -278,7 +336,7 @@ public class MediaRequestPolicyTests
     public async Task Quota_ShouldBeLifted_WhenTheAccountIsUnlimited()
     {
         _bed.Settings = _bed.Settings with { MovieQuotaLimit = 1 };
-        await SetOwnQuotaAsync(MediaRequestQuotaKinds.Movie, MediaRequestQuotaMode.Unlimited);
+        await SetOwnQuotaAsync(MediaRequestQuotaKinds.Movie, MediaRequestQuotaMode.Unlimited, days: 30);
         _bed.AddRequest(MediaType.Movie, "10");
         await _bed.SaveAsync();
         var access = await _bed.Access.GetAsync();
@@ -336,14 +394,29 @@ public class MediaRequestPolicyTests
             {
                 ["book"] = new() { Mode = MediaRequestQuotaMode.Custom },
                 [MediaRequestQuotaKinds.Serie] = new() { Mode = MediaRequestQuotaMode.Server },
-                [MediaRequestQuotaKinds.Artist] = new() { Mode = MediaRequestQuotaMode.Unlimited, Limit = 40 }
+                [MediaRequestQuotaKinds.Artist] = new() { Mode = MediaRequestQuotaMode.Unlimited, Limit = 40, Days = 8 },
+                [MediaRequestQuotaKinds.Album] = new() { Mode = MediaRequestQuotaMode.Unlimited, Days = 0 }
             },
             MusicRights = ["music.album", "nope"]
         });
 
-        policy.Quotas.Keys.Should().Equal(MediaRequestQuotaKinds.Artist);
-        policy.Quotas[MediaRequestQuotaKinds.Artist].Limit.Should().Be(1, "an unlimited quota keeps no figure");
+        policy.Quotas.Keys.Should().BeEquivalentTo([MediaRequestQuotaKinds.Artist, MediaRequestQuotaKinds.Album]);
+        policy.Quotas[MediaRequestQuotaKinds.Artist].Limit.Should().Be(1, "an unlimited quota keeps no limit");
+        policy.Quotas[MediaRequestQuotaKinds.Artist].Days.Should().Be(8, "the period typed next to no limit reads back");
+        policy.Quotas[MediaRequestQuotaKinds.Album].Days.Should().Be(7, "a period out of bounds becomes the default one");
         policy.MusicRights.Should().Equal(MediaRequestRights.MusicAlbum);
+    }
+
+    [Test]
+    public async Task Get_ShouldGiveBackThePeriodOfAnUnlimitedQuota_AsSaved()
+    {
+        await SetOwnQuotaAsync(MediaRequestQuotaKinds.Movie, MediaRequestQuotaMode.Unlimited, limit: 0, days: 8);
+
+        var policy = await _bed.Policy.GetAsync(_bed.UserId);
+
+        policy.QuotaOf(MediaRequestQuotaKinds.Movie).Should().Be(
+            new MediaRequestQuotaOverrideDto { Mode = MediaRequestQuotaMode.Unlimited, Days = 8 });
+        policy.IsDefault.Should().BeFalse();
     }
 
     // ---- Administration of one account ------------------------------------------------------
@@ -441,6 +514,27 @@ public class MediaRequestPolicyTests
         IsValid(WithQuota(MediaRequestQuotaKinds.Artist, new() { Mode = MediaRequestQuotaMode.Unlimited, Limit = 0, Days = 0 })).Should().BeTrue();
         IsValid(new UserMediaRequestPolicyDto { MusicRights = [] }).Should().BeTrue();
         IsValid(new UserMediaRequestPolicyDto { MusicRights = [.. MediaRequestRights.Music] }).Should().BeTrue();
+        IsValid(new UserMediaRequestPolicyDto { MovieRights = [] }).Should().BeTrue();
+        IsValid(new UserMediaRequestPolicyDto { MovieRights = [MediaRequestRights.MovieRequest] }).Should().BeTrue();
+    }
+
+    [Test]
+    public void PolicyValidator_ShouldRefuseARightOfAnotherFamily_AsAMovieRight() =>
+        IsValid(new UserMediaRequestPolicyDto { MovieRights = [MediaRequestRights.MusicAlbum] }).Should().BeFalse();
+
+    [Test]
+    public void SettingsValidator_ShouldAcceptNoMovieRight_AndRefuseAnUnknownOne()
+    {
+        var validator = new UpdateDiscoverySettingsCommandValidator();
+
+        validator.Validate(new UpdateDiscoverySettingsCommand(new DiscoverySettingsDto
+        {
+            DefaultRequestRights = new MediaRequestRightsDto { Movies = [] }
+        })).IsValid.Should().BeTrue();
+        validator.Validate(new UpdateDiscoverySettingsCommand(new DiscoverySettingsDto
+        {
+            DefaultRequestRights = new MediaRequestRightsDto { Movies = ["movie.everything"] }
+        })).IsValid.Should().BeFalse();
     }
 
     [Test]

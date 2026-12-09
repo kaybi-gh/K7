@@ -30,6 +30,11 @@ public class UpdateDiscoverySettingsCommandValidator : AbstractValidator<UpdateD
             RuleFor(x => x.Settings.SerieRoute).NotNull();
             RuleFor(x => x.Settings.MusicRoute).NotNull();
             RuleFor(x => x.Settings.DefaultRequestRights).NotNull();
+            RuleFor(x => x.Settings.DefaultRequestRights.Movies)
+                .NotNull()
+                .Must(rights => rights.Count <= MediaRequestRights.Movies.Count && rights.All(r => MediaRequestRights.Movies.Contains(r)))
+                .WithMessage("Unknown movie right.")
+                .When(x => x.Settings.DefaultRequestRights is not null);
             RuleFor(x => x.Settings.DefaultRequestRights.Music)
                 .NotNull()
                 .Must(rights => rights.Count <= MediaRequestRights.Music.Count && rights.All(r => MediaRequestRights.Music.Contains(r)))

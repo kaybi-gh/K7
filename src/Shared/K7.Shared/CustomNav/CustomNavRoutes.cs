@@ -32,7 +32,7 @@ public static class CustomNavRoutes
         new("/admin/devices", "devices", "RouteAdminDevices", true),
         new("/admin/restrictions", "shield", "RouteAdminRestrictions", true),
         new("/admin/requests", "paper-plane-tilt", "RouteAdminMediaRequests", true),
-        new("/admin/discovery", "compass", "RouteAdminDiscovery", true),
+        new("/admin/interface/discover", "compass", "RouteAdminDiscovery", true),
         new("/admin/media-services", "hard-drives", "RouteAdminMediaServices", true),
         new("/admin/authentication", "lock", "RouteAdminAuthentication", true),
         new("/admin/general", "gear", "RouteAdminGeneral", true),
@@ -105,6 +105,9 @@ public static class CustomNavRoutes
             path = "/admin/dashboard";
         if (string.Equals(path, "/admin/media-requests", StringComparison.OrdinalIgnoreCase))
             path = "/admin/requests";
+        // The Discover settings moved to the interface settings, with the rows of the page.
+        if (string.Equals(path, "/admin/discovery", StringComparison.OrdinalIgnoreCase))
+            path = "/admin/interface/discover";
 
         if (path.Contains("//", StringComparison.Ordinal) || path.Length > CustomNavLimits.MaxRouteLength)
             return false;

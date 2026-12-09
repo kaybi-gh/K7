@@ -47,6 +47,13 @@
     max-width: 100%;
 }
 
+/* A wrapper around the control must not hold the row open: a select with many values would
+   push past the edge instead of cutting its text. */
+.k7-setting-row__control ::deep > * {
+    min-width: 0;
+    max-width: 100%;
+}
+
 /* Selects and inputs keep a readable fixed width instead of stretching across the page. */
 .k7-setting-row__control ::deep .k7-field {
     width: 18rem;

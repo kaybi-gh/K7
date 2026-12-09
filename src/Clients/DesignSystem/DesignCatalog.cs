@@ -140,6 +140,7 @@ public static class DesignCatalog
             new DesignSection("collections", "Playlists"),
             new DesignSection("playback", "Playback"),
             new DesignSection("sharing", "Sharing"),
+            new DesignSection("users", "Users"),
             new DesignSection("sync-play", "Sync play"),
             new DesignSection("pickers", "Pickers", "K7IconPickerDialog", "K7EmojiPickerDialog", "K7CoverPickerDialog"))
     ];

@@ -32,17 +32,13 @@
   <data name="RowBecauseYouLike" xml:space="preserve"><value>Because you like {0}</value></data>
   <data name="RowTrending" xml:space="preserve"><value>Trending, not on the server</value></data>
   <data name="RowTrakt" xml:space="preserve"><value>Recommended by Trakt</value></data>
-  <data name="TabAll" xml:space="preserve"><value>All</value></data>
   <data name="TabMovies" xml:space="preserve"><value>Movies</value></data>
   <data name="TabSeries" xml:space="preserve"><value>Series</value></data>
   <data name="Customize" xml:space="preserve"><value>Customize</value></data>
-  <data name="EmptyFilterTitle" xml:space="preserve"><value>Nothing to suggest in this category</value></data>
   <data name="SuggestionsTitle" xml:space="preserve"><value>Picked for you</value></data>
   <data name="Browse" xml:space="preserve"><value>Browse</value></data>
   <data name="SeeAll" xml:space="preserve"><value>See all</value></data>
   <data name="RowUpcoming" xml:space="preserve"><value>Coming soon</value></data>
-  <data name="MediaFilter" xml:space="preserve"><value>Media type</value></data>
-  <data name="TabMusic" xml:space="preserve"><value>Music</value></data>
   <data name="RowMusicFromYourArtists" xml:space="preserve"><value>New from your artists</value></data>
   <data name="RowMusicSimilarArtists" xml:space="preserve"><value>In the vein of {0}</value></data>
   <data name="RowMusicGaps" xml:space="preserve"><value>Discographies to complete</value></data>
@@ -51,4 +47,5 @@
   <data name="RowMusicTrendingArtists" xml:space="preserve"><value>Trending artists</value></data>
   <data name="SectionArtists" xml:space="preserve"><value>Artists</value></data>
   <data name="SectionAlbums" xml:space="preserve"><value>Albums</value></data>
+  <data name="RowGenreShortcuts" xml:space="preserve"><value>Browse by genre</value></data>
 </root>

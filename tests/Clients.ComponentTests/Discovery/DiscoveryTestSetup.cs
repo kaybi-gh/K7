@@ -33,8 +33,10 @@ internal static class DiscoveryTestSetup
         ctx.Services.AddSingleton(Substitute.For<IK7DialogService>());
         ctx.Services.AddSingleton(Substitute.For<IAmbientThemeService>());
         ctx.Services.AddSingleton(Substitute.For<IUserPreferencesService>());
+        ctx.Services.AddSingleton(Substitute.For<IDeviceStorageService>());
         ctx.Services.AddSingleton(Substitute.For<IAudioPlayerService>());
         ctx.Services.AddSingleton(Substitute.For<IMediaIssueAccess>());
+        ctx.Services.AddSingleton(Substitute.For<IMediaCardContextMenuService>());
         ctx.Services.AddSingleton(new ThemeService());
         ctx.Services.AddSingleton(typeof(IStringLocalizer<>), typeof(EchoLocalizer<>));
 
@@ -62,7 +64,7 @@ internal static class DiscoveryTestSetup
             RequestsEnabled = requests,
             IssuesEnabled = issues
         });
-        service.GetDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)[]);
+        service.GetDiscoveryRowsAsync(Arg.Any<MediaType>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)[]);
         service.GetMusicDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)[]);
         service.GetExternalGenresAsync(Arg.Any<MediaType>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<ExternalGenreDto>)[]);
         service.BrowseExternalTitlesAsync(Arg.Any<ExternalBrowseRequest>(), Arg.Any<CancellationToken>())

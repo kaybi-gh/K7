@@ -1,4 +1,5 @@
 using K7.Clients.Shared.UI.Helpers;
+using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
@@ -21,6 +22,9 @@ public partial class AdminRequestSettingsPanel
     public const string SeriesSection = "series";
     public const string MusicSection = "music";
 
+    // The list of the accounts: each sheet can set quotas and rights of its own.
+    public const string UsersPath = "/admin/users";
+
     // Same bounds as the server.
     private const int MaxQuotaLimit = 1000;
     private const int MaxQuotaDays = 365;
@@ -34,6 +38,8 @@ public partial class AdminRequestSettingsPanel
         new(SeriesSection, Phosphor.Television, "SeriesTitle", "SeriesDescription"),
         new(MusicSection, Phosphor.MusicNotes, "MusicTitle", "MusicDescription")
     ];
+
+    private static readonly IReadOnlyList<MediaType> AllKinds = DiscoverKinds.Available(true, true, true);
 
     private readonly SettingsFormTracker<DiscoverySettingsDto> _formTracker = new();
     private DiscoverySettingsDto? _settings;
@@ -65,6 +71,12 @@ public partial class AdminRequestSettingsPanel
 
     private bool IsDirty => _settings is not null && _formTracker.IsDirty(_settings);
 
+    /// <summary>The kinds of media that can be requested, as the settings being edited say.</summary>
+    private IReadOnlyList<MediaType> RequestableKinds =>
+        _settings is { } settings
+            ? DiscoverKinds.Available(settings.MovieRequestsEnabled, settings.SerieRequestsEnabled, settings.MusicRequestsEnabled)
+            : [];
+
     /// <summary>The address of one group of these settings.</summary>
     public static string SectionHref(string section) => $"{BasePath}/{section}";
 
@@ -72,6 +84,13 @@ public partial class AdminRequestSettingsPanel
 
     private string GetSectionTitle(string section) =>
         L[Sections.First(s => s.Key == section).TitleKey];
+
+    private string KindLabel(MediaType kind) => kind switch
+    {
+        MediaType.Serie => L["KindSeries"],
+        MediaType.MusicAlbum => L["KindMusic"],
+        _ => L["KindMovies"]
+    };
 
     private string RightLabel(string right) => right switch
     {
@@ -116,6 +135,22 @@ public partial class AdminRequestSettingsPanel
 
         _settings = update(_settings);
     }
+
+    // One select for the three switches of the kinds: the settings keep their booleans.
+    private void SetRequestableKinds(IReadOnlyList<MediaType> kinds) =>
+        Update(s => s with
+        {
+            MovieRequestsEnabled = kinds.Contains(MediaType.Movie),
+            SerieRequestsEnabled = kinds.Contains(MediaType.Serie),
+            MusicRequestsEnabled = kinds.Contains(MediaType.MusicAlbum)
+        });
+
+    // The movies have one right: asking for a movie.
+    private void SetMovieRight(bool allowed) =>
+        Update(s => s with
+        {
+            DefaultRequestRights = s.DefaultRequestRights with { Movies = allowed ? [MediaRequestRights.MovieRequest] : [] }
+        });
 
     private void SetMusicRights(IReadOnlyList<string> rights) =>
         Update(s => s with

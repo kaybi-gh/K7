@@ -19,6 +19,7 @@ public sealed class MusicDiscoveryRowsService(
     ExternalCatalogService catalog,
     ExternalMusicCatalogService music,
     ExternalTitleStateResolver stateResolver,
+    DiscoveryGenreRowService genreRows,
     TimeProvider timeProvider)
 {
     /// <summary>The albums the server must have from an artist before the missing ones are suggested.</summary>
@@ -38,8 +39,8 @@ public sealed class MusicDiscoveryRowsService(
         // The kinds the account wants, in its order. A kind it turned off is not even asked
         // to the provider.
         var chosen = DiscoveryPreferencesRules.Normalize(preferences);
-        var kinds = chosen.Rows
-            .Where(r => r.Enabled && DiscoveryRowKinds.IsMusic(r.Kind))
+        var kinds = chosen.MusicRows
+            .Where(r => r.Enabled)
             .Select(r => r.Kind)
             .ToList();
         if (kinds.Count == 0)
@@ -93,6 +94,12 @@ public sealed class MusicDiscoveryRowsService(
                 Subject = plan.Subject,
                 Items = allowed.Select(t => ExternalTitleStateResolver.ToDto(t, states)).ToList()
             });
+        }
+
+        if (kinds.Contains(DiscoveryRowKinds.GenreShortcuts)
+            && await genreRows.GetRowAsync(userId, MediaType.MusicAlbum, ageGate, cancellationToken) is { } genreRow)
+        {
+            DiscoveryGenreRowService.Insert(rows, genreRow, kinds);
         }
 
         return rows;

@@ -1,0 +1,100 @@
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<AdminUserRequestsDialog> L
+@inject IStringLocalizer<SharedResource> S
+
+@* The quotas and the rights of one account, with the very fields of the requests settings of
+   the server: a limit and a period per kind of title, a switch for movies, a choice of rights
+   for series and music. They open on what applies to the account. A value equal to the one of
+   the server follows the server. One tab per kind of media keeps the dialog short. Nothing is
+   saved before Save. *@
+<div class="k7-dialog-content user-requests-dialog" data-testid="user-requests-dialog">
+    <K7Tabs TValue="string" Tabs="Tabs" Value="_tab" ValueChanged="@(tab => _tab = tab)" />
+    @if (_tab == MoviesTab)
+    {
+    <section class="user-requests-dialog__group" data-testid="user-requests-movies">
+        <K7SettingRow Label="@L["RightsMovies"]" Hint="@L["RightsMoviesHint"]">
+            <div data-testid="user-rights-movies">
+                <K7Switch AriaLabel="@L["RightsMovies"]" Value="_movies" ValueChanged="@(value => _movies = value)" />
+            </div>
+        </K7SettingRow>
+        @QuotaRows(MediaRequestQuotaKinds.Movie)
+    </section>
+    }
+    else if (_tab == SeriesTab)
+    {
+    <section class="user-requests-dialog__group" data-testid="user-requests-series">
+        <K7SettingRow Label="@L["RightsSeries"]" Hint="@($"{L["RightsSeriesHint"]} {L["RightSerieWatchingHint"]}")" Stacked="true">
+            <div data-testid="user-rights-series">
+                <K7Select TValue="string"
+                          Multiple="true"
+                          AriaLabel="@L["RightsSeries"]"
+                          Values="_series"
+                          ValuesChanged="@(rights => _series = MediaRequestRights.Normalize(rights, MediaRequestRights.Series))"
+                          Placeholder="@L["RightsNone"]">
+                    @foreach (var right in MediaRequestRights.Series)
+                    {
+                        var label = RightLabel(right);
+                        <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
+                    }
+                </K7Select>
+            </div>
+        </K7SettingRow>
+        @QuotaRows(MediaRequestQuotaKinds.Serie)
+    </section>
+    }
+    else
+    {
+    <section class="user-requests-dialog__group" data-testid="user-requests-music">
+        <K7SettingRow Label="@L["RightsMusic"]" Hint="@L["RightsMusicHint"]" Stacked="true">
+            <div data-testid="user-rights-music">
+                <K7Select TValue="string"
+                          Multiple="true"
+                          AriaLabel="@L["RightsMusic"]"
+                          Values="_music"
+                          ValuesChanged="@(rights => _music = MediaRequestRights.Normalize(rights, MediaRequestRights.Music))"
+                          Placeholder="@L["RightsNone"]">
+                    @foreach (var right in MediaRequestRights.Music)
+                    {
+                        var label = RightLabel(right);
+                        <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
+                    }
+                </K7Select>
+            </div>
+        </K7SettingRow>
+        @QuotaRows(MediaRequestQuotaKinds.Album)
+        @QuotaRows(MediaRequestQuotaKinds.Artist)
+    </section>
+    }
+</div>
+<div class="k7-dialog-actions">
+    <div class="user-requests-dialog__reset">
+        <K7Button Variant="text"
+                  StartIcon="@Phosphor.ArrowCounterClockwise"
+                  Disabled="BuildPolicy().IsDefault"
+                  data-testid="user-requests-reset"
+                  OnClick="ResetToServer">@L["ResetToServer"]</K7Button>
+    </div>
+    <K7Button data-testid="user-requests-cancel" OnClick="Cancel">@S["Cancel"]</K7Button>
+    <K7Button Color="primary" Variant="filled" data-testid="user-requests-save" OnClick="Save">@S["Save"]</K7Button>
+</div>
+
+@code {
+    // The limit and the period of one kind of title, as the settings of the server show them.
+    private RenderFragment QuotaRows(string kind) => __builder =>
+    {
+        var quota = _quotas[kind];
+        <K7SettingRow Label="@LimitLabel(kind)" Hint="@($"{L["QuotaLimitHint"]} {ServerQuotaLabel(kind)}")">
+            <K7TextField TValue="int" aria-label="@LimitLabel(kind)" Type="number" min="0" max="@MaxQuotaLimit"
+                         data-testid="@($"user-quota-{kind}-limit")"
+                         Value="quota.Limit"
+                         ValueChanged="@(v => _quotas[kind] = quota with { Limit = Math.Clamp(v, 0, MaxQuotaLimit) })" />
+        </K7SettingRow>
+        @* Always open, as on the settings of the server: without a limit the period counts nothing but is kept. *@
+        <K7SettingRow Label="@DaysLabel(kind)" Hint="@L["QuotaDaysHint"]">
+            <K7TextField TValue="int" aria-label="@DaysLabel(kind)" Type="number" min="1" max="@MaxQuotaDays"
+                         data-testid="@($"user-quota-{kind}-days")"
+                         Value="quota.Days"
+                         ValueChanged="@(v => _quotas[kind] = quota with { Days = Math.Clamp(v, 1, MaxQuotaDays) })" />
+        </K7SettingRow>
+    };
+}

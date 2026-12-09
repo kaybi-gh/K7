@@ -34,6 +34,17 @@
                     @Detail
                 </div>
             </section>
+            @foreach (var panel in Panels)
+            {
+                <section class="k7-settings-split__panel k7-settings-split__panel--extra" data-testid="@panel.TestId">
+                    <header class="k7-settings-split__header">
+                        <h5 class="k7-settings-split__title">@panel.Title</h5>
+                    </header>
+                    <div class="k7-settings-split__body">
+                        @panel.Content
+                    </div>
+                </section>
+            }
             @if (Extra is not null && !ExtraLeads)
             {
                 @ExtraPanel

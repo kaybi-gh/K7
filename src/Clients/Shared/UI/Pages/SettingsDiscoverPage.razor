@@ -20,7 +20,7 @@
             else
             {
                 <p class="settings-field-hint">@L["Description"]</p>
-                <DiscoveryRowsEditor Rows="_preferences.Rows" OnChanged="OnRowsChanged" />
+                <DiscoveryRowsEditor Preferences="_preferences" Kinds="_kinds" OnChanged="OnRowsChanged" />
                 <DiscoveryContentEditor Preferences="_preferences" OnChanged="OnRowsChanged" />
             }
         </InterfaceSettingsSplit>

@@ -1,9 +1,12 @@
 using System.Globalization;
 using K7.Clients.Shared.Helpers;
+using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components.Discovery;
 using K7.Clients.Shared.UI.Helpers;
+using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
+using K7.Shared;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
@@ -41,15 +44,19 @@ public partial class MySpaceRequestsPage
     private bool _requestsEnabled;
     private bool _issuesEnabled;
     private bool _discoverEnabled;
+    private bool _isAdministrator;
     private string? _appliedKind;
     private string _search = "";
     private string _kindFilter = "";
     private string _statusFilter = "";
+    private string? _rememberedFilters;
 
     [Inject] private IDiscoveryService Discovery { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private K7HubClient HubClient { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
+    [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
+    [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
 
     /// <summary>Line whose sheet is open. None shows the list, plus the first sheet on wide screens.</summary>
     [Parameter] public string? ItemKey { get; set; }
@@ -109,7 +116,9 @@ public partial class MySpaceRequestsPage
 
     protected override async Task OnInitializedAsync()
     {
+        RestoreFilters();
         HubClient.MediaRequestUpdated += OnMediaRequestUpdated;
+        await LoadIsAdministratorAsync();
         HubClient.MediaIssueUpdated += OnMediaIssueUpdated;
         await LoadPageAsync();
     }
@@ -124,6 +133,61 @@ public partial class MySpaceRequestsPage
         _appliedKind = Kind;
         if (_kinds.Any(kind => RequestKindChip.ToFilterValue(kind) == Kind))
             OnKindFilterChanged(Kind);
+    }
+
+    protected override void OnAfterRender(bool firstRender) => RememberFilters();
+
+    // The filters last left on this device come back; a kind named by the address wins after.
+    private void RestoreFilters()
+    {
+        try
+        {
+            _rememberedFilters = DeviceStorage.Get(PreferenceKeys.MY_REQUESTS_FILTERS);
+        }
+        catch (Exception)
+        {
+            // A storage the device cannot read only loses the remembered filters.
+            return;
+        }
+
+        var parts = (_rememberedFilters ?? "").Split('|');
+        if (parts.Length != 2)
+            return;
+
+        if (_kinds.Any(kind => RequestKindChip.ToFilterValue(kind) == parts[0]))
+            _kindFilter = parts[0];
+        if (StatusOptions.Any(option => option.Value == parts[1]))
+            _statusFilter = parts[1];
+    }
+
+    // An administrator gets a way to the requests of everybody from their own.
+    private async Task LoadIsAdministratorAsync()
+    {
+        try
+        {
+            _isAdministrator = await FeatureAccess.GetRoleAsync() == Roles.Administrator;
+        }
+        catch (Exception)
+        {
+            _isAdministrator = false;
+        }
+    }
+
+    private void RememberFilters()
+    {
+        var filters = $"{_kindFilter}|{_statusFilter}";
+        if (filters == (string.IsNullOrEmpty(_rememberedFilters) ? "|" : _rememberedFilters))
+            return;
+
+        _rememberedFilters = filters;
+        try
+        {
+            DeviceStorage.Set(PreferenceKeys.MY_REQUESTS_FILTERS, filters);
+        }
+        catch (Exception)
+        {
+            // A full or private-mode storage must not break the page.
+        }
     }
 
     public async ValueTask DisposeAsync()

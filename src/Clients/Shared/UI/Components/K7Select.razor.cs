@@ -70,6 +70,15 @@ public partial class K7Select<TValue> : IAsyncDisposable
         }
     }
 
+    /// <summary>How many ticked values show as segments in <see cref="Multiple"/> mode before the rest is counted ("+2").</summary>
+    [Parameter] public int MaxSegments { get; set; } = 3;
+
+    /// <summary>The texts of the ticked items in <see cref="Multiple"/> mode, in the order of the items. Null otherwise.</summary>
+    private IReadOnlyList<string>? TickedTexts =>
+        Multiple
+            ? [.. _items.Where(i => IsSelected(i.Value)).Select(i => i.DisplayText ?? i.Value?.ToString() ?? "")]
+            : null;
+
     private SelectItemRegistration<TValue>? SelectedItem =>
         _items.FirstOrDefault(i => EqualityComparer<TValue>.Default.Equals(i.Value, Value));
 

@@ -30,6 +30,32 @@ public class K7OptionListTests
     }
 
     [Test]
+    public void Render_ShouldOutlineTheRowsAndEndTheOthersWithAChevron_WhenAsked()
+    {
+        using var ctx = new BunitContext();
+
+        var cut = ctx.Render<K7OptionList<string>>(p => p
+            .Add(c => c.Options, Options)
+            .Add(c => c.Value, "b")
+            .Add(c => c.Outlined, true)
+            .Add(c => c.Chevrons, true));
+
+        cut.Find(".k7-option-list").ClassList.Should().Contain("k7-option-list--outlined");
+        cut.FindAll(".k7-option-list__chevron").Should().HaveCount(2, "the picked option shows its check instead");
+    }
+
+    [Test]
+    public void Render_ShouldShowNoChevronAndNoIcon_ByDefault()
+    {
+        using var ctx = new BunitContext();
+
+        var cut = ctx.Render<K7OptionList<string>>(p => p.Add(c => c.Options, Options));
+
+        cut.FindAll(".k7-option-list__chevron, .k7-option-list__icon").Should().BeEmpty();
+        cut.Find(".k7-option-list").ClassList.Should().NotContain("k7-option-list--outlined");
+    }
+
+    [Test]
     public void Click_ShouldRaiseValueChanged_WhenOptionIsNotSelected()
     {
         // Arrange

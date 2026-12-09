@@ -1,5 +1,6 @@
 using System.Text.Json;
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Features.Discovery.Commands.UpdateDiscoverySettings;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Settings;
@@ -63,9 +64,12 @@ public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
             return family;
 
         var policy = await GetAsync(userId, cancellationToken);
-        var rights = mediaType == MediaType.Serie
-            ? policy.SerieRights ?? access.Settings.DefaultRequestRights.Series
-            : policy.MusicRights ?? access.Settings.DefaultRequestRights.Music;
+        var rights = mediaType switch
+        {
+            MediaType.Movie => policy.MovieRights ?? access.Settings.DefaultRequestRights.Movies,
+            MediaType.Serie => policy.SerieRights ?? access.Settings.DefaultRequestRights.Series,
+            _ => policy.MusicRights ?? access.Settings.DefaultRequestRights.Music
+        };
         return MediaRequestRights.Normalize(rights, family);
     }
 
@@ -110,7 +114,12 @@ public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
         return quota is { Limit: > 0 } ? quota : null;
     }
 
-    /// <summary>Known kinds and known rights only; a quota that follows the server is not kept.</summary>
+    /// <summary>
+    /// Known kinds and known rights only; a quota that follows the server is not kept. An
+    /// unlimited quota keeps no limit but keeps its period, which counts nothing and is only
+    /// there to read back what the administrator typed; a period out of bounds becomes the
+    /// default one.
+    /// </summary>
     public static UserMediaRequestPolicyDto Normalize(UserMediaRequestPolicyDto? policy) =>
         new()
         {
@@ -120,9 +129,15 @@ public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
                 .ToDictionary(
                     entry => entry.Key,
                     entry => entry.Value.Mode == MediaRequestQuotaMode.Unlimited
-                        ? new MediaRequestQuotaOverrideDto { Mode = MediaRequestQuotaMode.Unlimited }
+                        ? Unlimited(entry.Value.Days)
                         : entry.Value),
+            MovieRights = policy?.MovieRights is { } movieRights ? MediaRequestRights.Normalize(movieRights, MediaRequestRights.Movies) : null,
             MusicRights = policy?.MusicRights is { } rights ? MediaRequestRights.Normalize(rights, MediaRequestRights.Music) : null,
             SerieRights = policy?.SerieRights is { } serieRights ? MediaRequestRights.Normalize(serieRights, MediaRequestRights.Series) : null
         };
+
+    private static MediaRequestQuotaOverrideDto Unlimited(int days) =>
+        days is >= 1 and <= UpdateDiscoverySettingsCommandValidator.MaxQuotaDays
+            ? new MediaRequestQuotaOverrideDto { Mode = MediaRequestQuotaMode.Unlimited, Days = days }
+            : new MediaRequestQuotaOverrideDto { Mode = MediaRequestQuotaMode.Unlimited };
 }

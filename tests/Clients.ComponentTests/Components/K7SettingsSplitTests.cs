@@ -112,6 +112,37 @@ public class K7SettingsSplitTests
     }
 
     [Test]
+    public void Render_ShouldAddOnePanelPerGroup_UnderTheSubPage_WhenPanelsAreSet()
+    {
+        // Arrange
+        using var ctx = new BunitContext();
+        IReadOnlyList<SettingsPanel> panels =
+        [
+            new("Movies", builder => builder.AddMarkupContent(0, "<span>movie quota</span>"), "quotas-movies"),
+            new("Music", builder => builder.AddMarkupContent(0, "<span>album quota</span>"), "quotas-music")
+        ];
+
+        // Act
+        var cut = ctx.Render<K7SettingsSplit>(p => p
+            .Add(c => c.IndexLabel, "Requests")
+            .Add(c => c.DetailTitle, "Quotas")
+            .Add(c => c.BackHref, "/admin/requests/settings")
+            .Add(c => c.Index, "<span>index</span>")
+            .Add(c => c.Detail, "<span>detail</span>")
+            .Add(c => c.Panels, panels));
+
+        // Assert
+        var sections = cut.FindAll(".k7-settings-split__panel");
+        sections.Should().HaveCount(3);
+        sections[0].QuerySelector(".k7-settings-split__title")!.TextContent.Should().Be("Quotas");
+        sections.Skip(1).Select(s => s.GetAttribute("data-testid")).Should().Equal("quotas-movies", "quotas-music");
+        sections[1].ClassList.Should().Contain("k7-settings-split__panel--extra");
+        sections[1].QuerySelector(".k7-settings-split__title")!.TextContent.Should().Be("Movies");
+        sections[2].TextContent.Should().Contain("album quota");
+        cut.FindAll(".k7-settings-split__back").Should().ContainSingle();
+    }
+
+    [Test]
     public void Render_ShouldShowTheSaveIndicatorInTheFooter_WhenSaveStateIsSet()
     {
         // Arrange

@@ -8,6 +8,7 @@ using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
 using K7.Clients.Shared.UI.Pages.Admin.Panels;
 using K7.Server.Domain.Enums;
+using K7.Shared;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
@@ -32,6 +33,11 @@ public class AdminMediaRequestsPanelTests
     private IDiagnosticReportSaver _saver = null!;
     private IK7DialogService _dialogs = null!;
     private IK7Snackbar _snackbar = null!;
+    private IDeviceStorageService _storage = null!;
+    private string? _rememberedFilters;
+
+    [SetUp]
+    public void ForgetTheFilters() => _rememberedFilters = null;
 
     private BunitContext CreateContext(AdminMediaRequestsDto data)
     {
@@ -48,6 +54,10 @@ public class AdminMediaRequestsPanelTests
 
         _dialogs = Substitute.For<IK7DialogService>();
         ctx.Services.AddSingleton(_dialogs);
+
+        _storage = Substitute.For<IDeviceStorageService>();
+        _storage.Get(PreferenceKeys.ADMIN_REQUESTS_FILTERS).Returns(_ => _rememberedFilters);
+        ctx.Services.AddSingleton(_storage);
 
         _snackbar = Substitute.For<IK7Snackbar>();
         ctx.Services.AddSingleton(_snackbar);
@@ -809,6 +819,38 @@ public class AdminMediaRequestsPanelTests
         cut.FindAll(Row).Select(row => row.GetAttribute("data-kind")).Should().Equal("problem", "request", "wish");
         var problem = cut.FindAll(Row)[0];
         problem.TextContent.Should().Contain("StatusOpen").And.Contain("ProblemAudioOutOfSync").And.Contain("Bob");
+    }
+
+    [Test]
+    public void Render_ShouldOpenOnTheFiltersAndTheOrderLastLeftOnTheDevice()
+    {
+        _rememberedFilters = "problem||||title";
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests = [Request(MediaRequestStatus.Pending)],
+            Issues = [Issue()]
+        });
+
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        RowTitles(cut).Should().Equal("Arrival");
+        _storage.DidNotReceive().Set(PreferenceKeys.ADMIN_REQUESTS_FILTERS, Arg.Any<string>());
+    }
+
+    [Test]
+    public void KindFilter_ShouldBeRememberedOnTheDevice_WhenItChanges()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            Requests = [Request(MediaRequestStatus.Pending)],
+            Issues = [Issue()]
+        });
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+        _storage.DidNotReceive().Set(PreferenceKeys.ADMIN_REQUESTS_FILTERS, Arg.Any<string>());
+
+        Pick(cut, "media-requests-filter-kind", "KindProblem");
+
+        _storage.Received().Set(PreferenceKeys.ADMIN_REQUESTS_FILTERS, "problem|||0|newest");
     }
 
     [Test]

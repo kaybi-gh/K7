@@ -2,17 +2,22 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="Title" xml:space="preserve"><value>Découverte</value></data>
-  <data name="Subtitle" xml:space="preserve"><value>Page Découverte et extraits audio des titres absents du serveur.</value></data>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DiscoveryTitle" xml:space="preserve"><value>Page Découverte</value></data>
   <data name="LoadFailed" xml:space="preserve"><value>Impossible de charger les réglages</value></data>
   <data name="Retry" xml:space="preserve"><value>Réessayer</value></data>
   <data name="SaveSuccess" xml:space="preserve"><value>Réglages enregistrés</value></data>
   <data name="RequestsShortcut" xml:space="preserve"><value>Paramètres des demandes</value></data>
   <data name="DiscoverEnabled" xml:space="preserve"><value>Page Découverte</value></data>
-  <data name="DiscoverEnabledHint" xml:space="preserve"><value>Propose des titres d'après l'historique et les goûts de chacun. Chaque type de média se coupe séparément.</value></data>
-  <data name="MovieDiscoverEnabled" xml:space="preserve"><value>Suggérer des films</value></data>
-  <data name="SerieDiscoverEnabled" xml:space="preserve"><value>Suggérer des séries</value></data>
-  <data name="MusicDiscoverEnabled" xml:space="preserve"><value>Suggérer de la musique</value></data>
+  <data name="DiscoverEnabledHint" xml:space="preserve"><value>Propose des titres d'après l'historique et les goûts de chacun.</value></data>
+  <data name="DiscoverOff" xml:space="preserve"><value>La page Découverte est désactivée : rallumez-la ci-dessus pour choisir ses lignes.</value></data>
+  <data name="DiscoverKinds" xml:space="preserve"><value>Types de médias suggérés</value></data>
+  <data name="DiscoverKindsHint" xml:space="preserve"><value>Chaque type est un onglet de la page, avec ses propres lignes.</value></data>
+  <data name="DiscoverKindsNone" xml:space="preserve"><value>Aucun</value></data>
+  <data name="KindMovies" xml:space="preserve"><value>Films</value></data>
+  <data name="KindSeries" xml:space="preserve"><value>Séries</value></data>
+  <data name="KindMusic" xml:space="preserve"><value>Musique</value></data>
   <data name="MusicPreviewsEnabled" xml:space="preserve"><value>Extraits audio</value></data>
   <data name="MusicPreviewsEnabledHint" xml:space="preserve"><value>La page d'un album propose d'écouter 30 secondes de chaque piste. Les extraits sont demandés à Deezer avec le nom de l'artiste et de l'album.</value></data>
   <data name="CatalogCache" xml:space="preserve"><value>Durée du cache</value></data>

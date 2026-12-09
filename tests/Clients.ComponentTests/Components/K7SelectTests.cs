@@ -60,7 +60,8 @@ public class K7SelectTests
         cut.FindAll(".k7-select-option")[0].Click();
 
         cut.WaitForAssertion(() => values.Should().Equal(1, 3));
-        cut.WaitForAssertion(() => cut.Find(".k7-select-text").TextContent.Should().Be("One, Three"));
+        cut.WaitForAssertion(() => cut.FindAll(".k7-select-segment").Select(s => s.TextContent).Should().Equal("One", "Three"));
+        cut.Find(".k7-select-text").GetAttribute("title").Should().Be("One, Three");
         cut.FindAll(".k7-select-option--selected").Should().HaveCount(2);
         cut.Find("[role=listbox]").HasAttribute("aria-multiselectable").Should().BeTrue();
         cut.FindAll(".k7-select-wrap--open").Should().ContainSingle();
@@ -68,6 +69,56 @@ public class K7SelectTests
         cut.FindAll(".k7-select-option")[2].Click();
 
         cut.WaitForAssertion(() => values.Should().Equal(1));
+    }
+
+    [Test]
+    public void Multiple_ShouldShowTheValuesAsOneLineOfSegments_WithTheFullListAsItsTitle()
+    {
+        using var ctx = new BunitContext();
+        ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
+        List<int> values = [1, 2, 3];
+
+        var cut = ctx.Render<K7Select<int>>(parameters => parameters
+            .Add(select => select.Multiple, true)
+            .Add(select => select.Values, values)
+            .Add(select => select.ChildContent, Items((1, "One"), (2, "Two"), (3, "Three"))));
+
+        // One track holding one segment per value: the style keeps it on one line and cuts it with an ellipsis.
+        cut.FindAll(".k7-select-text .k7-select-segments").Should().ContainSingle();
+        cut.FindAll(".k7-select-segments .k7-select-segment").Select(s => s.TextContent).Should().Equal("One", "Two", "Three");
+        cut.Find(".k7-select-text").GetAttribute("title").Should().Be("One, Two, Three");
+    }
+
+    [Test]
+    public void Multiple_ShouldCountTheValuesPastTheSegmentsShown()
+    {
+        using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
+        List<int> values = [1, 2, 3, 4, 5];
+
+        var cut = ctx.Render<K7Select<int>>(parameters => parameters
+            .Add(select => select.Multiple, true)
+            .Add(select => select.Values, values)
+            .Add(select => select.ChildContent, Items((1, "One"), (2, "Two"), (3, "Three"), (4, "Four"), (5, "Five"))));
+
+        cut.FindAll(".k7-select-segment").Select(s => s.TextContent).Should().Equal("One", "Two", "Three", "+2");
+        cut.Find(".k7-select-segment--more").TextContent.Should().Be("+2");
+        cut.Find(".k7-select-text").GetAttribute("title").Should().Be("One, Two, Three, Four, Five");
+    }
+
+    [Test]
+    public void Single_ShouldShowItsValueAsText_WithoutSegments()
+    {
+        using var ctx = new BunitContext();
+        ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
+
+        var cut = ctx.Render<K7Select<int>>(parameters => parameters
+            .Add(select => select.Value, 2)
+            .Add(select => select.ChildContent, Items((1, "One"), (2, "Two"))));
+
+        cut.FindAll(".k7-select-segment").Should().BeEmpty();
+        cut.Find(".k7-select-text").TextContent.Trim().Should().Be("Two");
     }
 
     [Test]

@@ -20,8 +20,8 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.CreateMediaReque
 /// An artist can be asked for even when the server has some of its albums: the request brings
 /// the others. Following what an artist releases keeps fetching without anyone asking again,
 /// so it always waits for an administrator, whatever the server approves on its own.
-/// The rights of the account (<see cref="MediaRequestRights"/>) say which kinds of music and
-/// series request it may send: a request outside them is refused with <see cref="NotAllowed"/>.
+/// The rights of the account (<see cref="MediaRequestRights"/>) say whether it may ask for a
+/// movie and which kinds of music and series request it may send: a request outside them is refused with <see cref="NotAllowed"/>.
 /// A series is asked for season by season: several requests of several accounts may ask for
 /// its seasons, never twice for the same one. The seasons asked that the server has or that
 /// an open request asks for are left out, and the request is refused when none is left. Each

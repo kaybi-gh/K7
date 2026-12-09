@@ -541,14 +541,31 @@
             <MediaRequestProgress Progress="@(new MediaRequestProgressDto { State = MediaRequestProgressStates.Downloading, Percent = 42, EstimatedCompletion = DateTimeOffset.UtcNow.AddMinutes(25) })" />
             <MediaRequestProgress Progress="@(new MediaRequestProgressDto { State = MediaRequestProgressStates.Importing, Percent = 100 })" />
         </div>
+        <h3 class="ds-sub-heading">DiscoverKindPicker</h3>
+        <p class="ds-description">The tabs of the Discover page (movies, series, music) as a button group. Only the kinds given show; with one, nothing does.</p>
+        <div class="ds-preview">
+            <DiscoverKindPicker Kinds="_allDiscoverKinds" @bind-Value="_pickedDiscoverKind" />
+            <DiscoverKindPicker Kinds="_videoDiscoverKinds" @bind-Value="_pickedVideoKind" />
+        </div>
+        <h3 class="ds-sub-heading">DiscoverGenreRow</h3>
+        <p class="ds-description">The row of genre shortcuts of a tab of the Discover page: one compact <code>K7CategoryCard</code> per genre, toned from the theme by <code>DiscoverGenreTones</code>, each opening the Browse view of the kind filtered on the genre. The server puts the genres the account played lately first.</p>
+        <div class="ds-preview ds-preview--block">
+            <DiscoverGenreRow Title="Browse by genre" MediaType="MediaType.Movie" Genres="MockDiscoveryService.SampleGenres(MediaType.Movie)" />
+            <DiscoverGenreRow Title="Browse by genre" MediaType="MediaType.MusicAlbum" Genres="MockDiscoveryService.SampleGenres(MediaType.MusicAlbum)" />
+        </div>
         <h3 class="ds-sub-heading">DiscoveryRowsEditor</h3>
-        <p class="ds-description">The kinds of rows of the Discover page: drag to order them, switch one off to hide it. The same editor serves the personal settings and the default of the server.</p>
+        <p class="ds-description">The kinds of rows of one tab of the Discover page: pick the tab, drag to order its rows, switch one off to hide it. Each tab has its own rows. The same editor serves the personal settings and the default of the server; <code>Kinds</code> gives the tabs that are on.</p>
         <div class="ds-preview ds-preview--column ds-preview--narrow">
-            <DiscoveryRowsEditor Rows="_discoveryRows" />
+            <DiscoveryRowsEditor Preferences="_discoveryRows" Kinds="_allDiscoverKinds" />
+        </div>
+        <h3 class="ds-sub-heading">DiscoveryRowsEditor, one kind</h3>
+        <p class="ds-description">With one kind on, no selector shows.</p>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <DiscoveryRowsEditor Preferences="_discoveryRowsMusic" Kinds="_musicDiscoverKinds" />
         </div>
         <h3 class="ds-sub-heading">DiscoveryRowsEditor, disabled</h3>
         <div class="ds-preview ds-preview--column ds-preview--narrow">
-            <DiscoveryRowsEditor Rows="_discoveryRowsDisabled" Disabled="true" />
+            <DiscoveryRowsEditor Preferences="_discoveryRowsDisabled" Kinds="_allDiscoverKinds" Disabled="true" />
         </div>
         <h3 class="ds-sub-heading">DiscoveryContentEditor</h3>
         <p class="ds-description">Which titles the suggestions and the Browse view keep: the original languages (none picked means all), the country whose release dates count, and whether available or requested titles show. It changes the choices in place and tells the page with <code>OnChanged</code>.</p>
@@ -622,10 +639,22 @@
 
     private readonly MediaCardPreferencesDto _cardPreferences = new() { Default = new() };
 
-    private readonly List<DiscoveryRowPreferenceDto> _discoveryRows = DiscoveryPreferencesRules.Normalize(null).Rows;
+    private static readonly IReadOnlyList<MediaType> _allDiscoverKinds = DiscoverKinds.Available(true, true, true);
 
-    private readonly List<DiscoveryRowPreferenceDto> _discoveryRowsDisabled = DiscoveryPreferencesRules.Normalize(
-        new DiscoveryPreferencesDto { Rows = [new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Trakt, Enabled = false }] }).Rows;
+    private static readonly IReadOnlyList<MediaType> _videoDiscoverKinds = DiscoverKinds.Available(true, true, false);
+
+    private static readonly IReadOnlyList<MediaType> _musicDiscoverKinds = DiscoverKinds.Available(false, false, true);
+
+    private MediaType _pickedDiscoverKind = MediaType.Serie;
+
+    private MediaType _pickedVideoKind = MediaType.Movie;
+
+    private readonly DiscoveryPreferencesDto _discoveryRows = DiscoveryPreferencesRules.Normalize(null);
+
+    private readonly DiscoveryPreferencesDto _discoveryRowsMusic = DiscoveryPreferencesRules.Normalize(null);
+
+    private readonly DiscoveryPreferencesDto _discoveryRowsDisabled = DiscoveryPreferencesRules.Normalize(
+        new DiscoveryPreferencesDto { MovieRows = [new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Trakt, Enabled = false }] });
 
     private readonly DiscoveryPreferencesDto _discoveryContent = new() { Languages = ["fr", "en"], Region = "FR", HideRequested = true };
 

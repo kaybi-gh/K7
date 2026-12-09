@@ -32,7 +32,7 @@
   <data name="FollowUpcoming" xml:space="preserve"><value>Upcoming seasons</value></data>
   <data name="FollowUpcomingHint" xml:space="preserve"><value>Each newly announced season will be requested automatically.</value></data>
   <data name="FollowWatching" xml:space="preserve"><value>While watching</value></data>
-  <data name="FollowWatchingHint" xml:space="preserve"><value>The next season will be requested when two episodes are left to watch in the last season on the server.</value></data>
+  <data name="FollowWatchingHint" xml:space="preserve"><value>The next season will be requested when two episodes or fewer remain unwatched in the last season the server has, whichever account watches.</value></data>
   <data name="UpcomingTaken" xml:space="preserve"><value>Upcoming seasons are already followed by {0}.</value></data>
   <data name="WatchingTaken" xml:space="preserve"><value>The series is already followed while watching by {0}.</value></data>
   <data name="ArtistKinds" xml:space="preserve"><value>What do you want from this artist?</value></data>

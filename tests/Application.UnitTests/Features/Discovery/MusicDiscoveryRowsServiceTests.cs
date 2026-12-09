@@ -34,7 +34,7 @@ public class MusicDiscoveryRowsServiceTests
         _bed.MusicProvider.GetPopularArtistsAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<ExternalTitle>>([.. Enumerable.Range(90, 10).Select(Artist)]));
 
-        _service = new MusicDiscoveryRowsService(_bed.Context, _taste, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Time);
+        _service = new MusicDiscoveryRowsService(_bed.Context, _taste, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.GenreRows, _bed.Time);
     }
 
     [TearDown]
@@ -125,9 +125,12 @@ public class MusicDiscoveryRowsServiceTests
         var rows = await GetRowsAsync();
 
         rows.Select(r => r.Kind).Should().Equal(
-            DiscoveryRowKinds.MusicNewReleases, DiscoveryRowKinds.MusicTrendingAlbums, DiscoveryRowKinds.MusicTrendingArtists);
-        rows[0].Items.Select(i => i.ExternalId).Should().Equal([Id(4), Id(5), Id(6)], "a single is not a new release worth a card");
-        rows[2].Items.Should().OnlyContain(i => i.MediaType == MediaType.MusicArtist);
+            DiscoveryRowKinds.GenreShortcuts,
+            DiscoveryRowKinds.MusicNewReleases,
+            DiscoveryRowKinds.MusicTrendingAlbums,
+            DiscoveryRowKinds.MusicTrendingArtists);
+        rows[1].Items.Select(i => i.ExternalId).Should().Equal([Id(4), Id(5), Id(6)], "a single is not a new release worth a card");
+        rows[3].Items.Should().OnlyContain(i => i.MediaType == MediaType.MusicArtist);
         await _bed.MusicProvider.DidNotReceive().GetSimilarArtistsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
@@ -163,7 +166,7 @@ public class MusicDiscoveryRowsServiceTests
 
         var rows = await GetRowsAsync();
 
-        rows.Should().BeEmpty();
+        rows.Should().ContainSingle().Which.Kind.Should().Be(DiscoveryRowKinds.GenreShortcuts, "the genres hold no title");
     }
 
     [Test]
@@ -252,7 +255,7 @@ public class MusicDiscoveryRowsServiceTests
 
         var rows = await GetRowsAsync(new AgeRestrictionGate(new DateOnly(2015, 1, 1), HideUnratedTitles: true));
 
-        rows.Should().BeEmpty("music has no certification");
+        rows.Should().BeEmpty("music has no certification, so even its genres would lead to an empty list");
     }
 
     [Test]
@@ -281,5 +284,35 @@ public class MusicDiscoveryRowsServiceTests
         var rows = await handler.Handle(new GetMusicDiscoveryRowsQuery(), CancellationToken.None);
 
         rows.Select(r => r.Kind).Should().Equal(DiscoveryRowKinds.MusicTrendingArtists, DiscoveryRowKinds.MusicTrendingAlbums);
+    }
+
+    [Test]
+    public async Task GetRows_ShouldStartWithTheGenresOfTheProvider_TheOnesTheAccountListensToFirst()
+    {
+        var (_, trackIds) = _bed.Catalog.AddAlbum("Kind of Blue", genres: ["Jazz"]);
+        _bed.Catalog.AddCompletedState(trackIds[0]);
+        await _bed.SaveAsync();
+        SetList(ListKind.TrendingAlbums, Album(1, 90), Album(2, 90), Album(3, 91));
+
+        var rows = await GetRowsAsync(preferences: Only(DiscoveryRowKinds.GenreShortcuts, DiscoveryRowKinds.MusicTrendingAlbums));
+
+        rows.Select(r => r.Kind).Should().Equal(DiscoveryRowKinds.GenreShortcuts, DiscoveryRowKinds.MusicTrendingAlbums);
+        var genres = rows[0].Genres;
+        genres.Should().HaveCount(DiscoveryGenreRowService.MaxGenres);
+        genres[0].Should().Be(new ExternalGenreDto { Id = "jazz", Name = "Jazz" });
+        genres.Skip(1).Select(g => g.Id).Should().Equal(
+            MusicBrowseGenres.For("fr").Select(g => g.Id).Where(id => id != "jazz").Take(DiscoveryGenreRowService.MaxGenres - 1),
+            "the other genres follow in the order of the list");
+        rows[0].Items.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task GetRows_ShouldPutTheGenresWhereTheAccountOrderedThem()
+    {
+        SetList(ListKind.TrendingAlbums, Album(1, 90), Album(2, 90), Album(3, 91));
+
+        var rows = await GetRowsAsync(preferences: Only(DiscoveryRowKinds.MusicTrendingAlbums, DiscoveryRowKinds.GenreShortcuts));
+
+        rows.Select(r => r.Kind).Should().Equal(DiscoveryRowKinds.MusicTrendingAlbums, DiscoveryRowKinds.GenreShortcuts);
     }
 }

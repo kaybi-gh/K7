@@ -6,9 +6,9 @@
 
 <PageTitle>@L["PageTitle"]</PageTitle>
 
-@* Titles the server does not have: one bar with the kind, a search and the way into the Browse
-   view, which lists everything, then the carousels picked for the account, each with the
-   reason it is shown. *@
+@* Titles the server does not have: one bar with the kind (movies, series or music), a search and
+   the way into the Browse view, which lists everything, then the carousels picked for the
+   account in that kind, each with the reason it is shown. *@
 <div class="discover-page page-scrollable">
     <header class="discover-page__header">
         <div class="discover-page__heading">
@@ -18,13 +18,9 @@
         @if (_enabled)
         {
             <div class="discover-page__actions">
-                @if (ShowsMediaFilter)
+                @if (_kind is { } kind)
                 {
-                    <K7ButtonGroup TValue="MediaType?"
-                                   Options="MediaOptions"
-                                   Value="_mediaFilter"
-                                   ValueChanged="OnMediaFilterChangedAsync"
-                                   AriaLabel="@L["MediaFilter"]" />
+                    <DiscoverKindPicker Kinds="_kinds" Value="kind" ValueChanged="OnKindChangedAsync" />
                 }
                 <K7TextField @bind-Value="_query"
                              Placeholder="@L["SearchHint"]"
@@ -33,9 +29,9 @@
                              Class="discover-page__input"
                              DebounceInterval="400"
                              OnDebounceIntervalElapsed="@((string? value) => OnQueryDebouncedAsync(value))" />
-                @if (!MusicOnly)
+                @if (_kind is not null)
                 {
-                    <K7Button Variant="outlined" Href="@BrowseHref()" StartIcon="@Phosphor.SquaresFour">@L["Browse"]</K7Button>
+                    <K7Button Variant="outlined" Href="@BrowseHref()" StartIcon="@Phosphor.SquaresFour" data-testid="discover-browse">@L["Browse"]</K7Button>
                 }
                 <K7Button Variant="text" Color="secondary" Href="/settings/interface/discover" StartIcon="@Phosphor.SlidersHorizontal">@L["Customize"]</K7Button>
             </div>
@@ -44,7 +40,105 @@
 
     @if (_isLoading)
     {
-        <div aria-busy="true">
+        @RowsSkeleton
+    }
+    else if (_loadFailed)
+    {
+        @* The server did not say what is on: that is not a discovery that is switched off. *@
+        <K7EmptyState Icon="@Phosphor.CloudWarning" Title="@S["LoadFailedTitle"]" Subtitle="@S["LoadFailedSubtitle"]">
+            <ActionContent>
+                <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowClockwise" data-testid="load-retry" OnClick="RetryAsync">@S["TryAgain"]</K7Button>
+            </ActionContent>
+        </K7EmptyState>
+    }
+    else if (!_enabled || _kind is null)
+    {
+        <K7EmptyState Icon="@Phosphor.Prohibit" Title="@L["DisabledTitle"]" Subtitle="@L["DisabledSubtitle"]" />
+    }
+    else if (IsSearching)
+    {
+        @* What is typed is searched a moment later: until then nothing says "no result". *@
+        @if (_searchLoading || (!SearchSettled && _resultSections.Count == 0))
+        {
+            <div class="discover-page__state">
+                <K7Spinner />
+            </div>
+        }
+        else if (_resultSections.Count == 0)
+        {
+            <K7EmptyState Icon="@Phosphor.SmileyMeh" Title="@string.Format(L["NoResults"], _query)" Compact="true" />
+        }
+        else
+        {
+            @* One section per kind of title, each under its name and as a row to scroll: an
+               artist is not looked for among movies. The kind of the tab comes first. *@
+            @foreach (var section in _resultSections)
+            {
+                <section class="discover-page__results" data-testid="@($"discover-results-{section.Key}")" aria-label="@section.Title">
+                    <Carousel Title="@section.Title" ShowLoopBack="false">
+                        @foreach (var title in section.Items)
+                        {
+                            <CarouselItem @key="@Key(title)">
+                                @Card(title)
+                            </CarouselItem>
+                        }
+                    </Carousel>
+                </section>
+            }
+            @if (_searchPending)
+            {
+                @* One source answered and shows its titles; the other is still searching. *@
+                <div class="discover-page__state discover-page__state--more" aria-busy="true" data-testid="discover-results-pending">
+                    <K7Spinner />
+                </div>
+            }
+        }
+    }
+    else if (_rowsLoading)
+    {
+        @RowsSkeleton
+    }
+    else
+    {
+        <section class="discover-page__section" aria-label="@L["SuggestionsTitle"]" data-testid="@($"discover-rows-{DiscoverKinds.ToSegment(_kind.Value)}")">
+            @if (_rows.Count == 0)
+            {
+                <K7EmptyState Icon="@Phosphor.Compass" Title="@L["EmptyTitle"]" Subtitle="@L["EmptySubtitle"]" Compact="true" />
+            }
+            @foreach (var row in _rows)
+            {
+                if (row.Kind == DiscoveryRowKinds.GenreShortcuts)
+                {
+                    @* Genres, no title: each leads to the Browse view of the tab filtered on it. *@
+                    <DiscoverGenreRow @key="row.Kind" Title="@L["RowGenreShortcuts"]" MediaType="_kind.Value" Genres="row.Genres" />
+                    continue;
+                }
+                var seeAll = SeeAllHref(row);
+                <Carousel Title="@RowTitle(row)" ShowLoopBack="false">
+                    <HeaderActions>
+                        @if (seeAll is not null)
+                        {
+                            <K7Button Variant="text" Color="secondary" Size="sm" Href="@seeAll" EndIcon="@Phosphor.ArrowRight">@L["SeeAll"]</K7Button>
+                        }
+                    </HeaderActions>
+                    <ChildContent>
+                        @foreach (var title in row.Items)
+                        {
+                            <CarouselItem @key="@Key(title)">
+                                @Card(title)
+                            </CarouselItem>
+                        }
+                    </ChildContent>
+                </Carousel>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    private RenderFragment RowsSkeleton => __builder =>
+    {
+        <div aria-busy="true" data-testid="discover-rows-loading">
             @for (var row = 0; row < 3; row++)
             {
                 <Carousel Skeleton="true">
@@ -57,145 +151,19 @@
                 </Carousel>
             }
         </div>
-    }
-    else if (_loadFailed)
+    };
+
+    private RenderFragment Card(ExternalTitleDto title) => __builder =>
     {
-        @* The server did not say what is on: that is not a discovery that is switched off. *@
-        <K7EmptyState Icon="@Phosphor.CloudWarning" Title="@S["LoadFailedTitle"]" Subtitle="@S["LoadFailedSubtitle"]">
-            <ActionContent>
-                <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowClockwise" data-testid="load-retry" OnClick="RetryAsync">@S["TryAgain"]</K7Button>
-            </ActionContent>
-        </K7EmptyState>
-    }
-    else if (!_enabled)
-    {
-        <K7EmptyState Icon="@Phosphor.Prohibit" Title="@L["DisabledTitle"]" Subtitle="@L["DisabledSubtitle"]" />
-    }
-    else
-    {
-        @if (IsSearching)
-        {
-            @* What is typed is searched a moment later: until then nothing says "no result". *@
-            @if (_searchLoading || (!SearchSettled && _visibleResults.Count == 0))
-            {
-                <div class="discover-page__state">
-                    <K7Spinner />
-                </div>
-            }
-            else if (_visibleResults.Count == 0)
-            {
-                <K7EmptyState Icon="@Phosphor.SmileyMeh" Title="@string.Format(L["NoResults"], _query)" Compact="true" />
-            }
-            else
-            {
-                @* One section per kind of title, each under its name: an artist is not looked
-                   for among movies. With every kind shown, each one is a row to scroll, so the
-                   last kind is not pages below the first; a kind chosen alone shows in full. *@
-                @foreach (var section in _resultSections)
-                {
-                    <section class="discover-page__results" data-testid="@($"discover-results-{section.Key}")" aria-label="@section.Title">
-                        @if (_mediaFilter is null)
-                        {
-                            <Carousel Title="@section.Title" ShowLoopBack="false">
-                                @foreach (var title in section.Items)
-                                {
-                                    <CarouselItem @key="@Key(title)">
-                                        <ExternalTitleCard MediaType="title.MediaType"
-                                                           ExternalId="@title.ExternalId"
-                                                           Title="@title.Title"
-                                                           ReleaseYear="title.ReleaseYear"
-                                                           Subtitle="@title.Subtitle"
-                                                           PosterUrl="@title.PosterUrl"
-                                                           CatalogMediaId="title.CatalogMediaId"
-                                                           InWishes="title.InWishes"
-                                                           WishesMenuEnabled="_wishesEnabled"
-                                                           RequestStatus="title.RequestStatus" />
-                                    </CarouselItem>
-                                }
-                            </Carousel>
-                        }
-                        else
-                        {
-                            <h2 class="discover-page__results-title">
-                                @section.Title
-                                <span class="discover-page__results-count">@section.Items.Count</span>
-                            </h2>
-                            <div class="discover-page__grid">
-                                @foreach (var title in section.Items)
-                                {
-                                    <ExternalTitleCard @key="@Key(title)"
-                                                       MediaType="title.MediaType"
-                                                       ExternalId="@title.ExternalId"
-                                                       Title="@title.Title"
-                                                       ReleaseYear="title.ReleaseYear"
-                                                       Subtitle="@title.Subtitle"
-                                                       PosterUrl="@title.PosterUrl"
-                                                       CatalogMediaId="title.CatalogMediaId"
-                                                       InWishes="title.InWishes"
-                                                       WishesMenuEnabled="_wishesEnabled"
-                                                       RequestStatus="title.RequestStatus" />
-                                }
-                            </div>
-                        }
-                    </section>
-                }
-                @if (_searchPending)
-                {
-                    @* One source answered and shows its titles; the other is still searching. *@
-                    <div class="discover-page__state discover-page__state--more" aria-busy="true" data-testid="discover-results-pending">
-                        <K7Spinner />
-                    </div>
-                }
-            }
-        }
-        else
-        {
-            <section class="discover-page__section" aria-label="@L["SuggestionsTitle"]">
-                @if (_visibleRows.Count == 0 && _musicRowsLoading)
-                {
-                    @* The rows of music come after the others: nothing says "empty" before they answered. *@
-                    <div class="discover-page__state" aria-busy="true">
-                        <K7Spinner />
-                    </div>
-                }
-                else if (_rows.Count == 0 && _musicRows.Count == 0)
-                {
-                    <K7EmptyState Icon="@Phosphor.Compass" Title="@L["EmptyTitle"]" Subtitle="@L["EmptySubtitle"]" Compact="true" />
-                }
-                else if (_visibleRows.Count == 0)
-                {
-                    <K7EmptyState Icon="@Phosphor.Compass" Title="@L["EmptyFilterTitle"]" Compact="true" />
-                }
-            @foreach (var row in _visibleRows)
-            {
-                var seeAll = SeeAllHref(row);
-                <Carousel Title="@RowTitle(row)" ShowLoopBack="false">
-                    <HeaderActions>
-                        @if (seeAll is not null)
-                        {
-                            <K7Button Variant="text" Color="secondary" Size="sm" Href="@seeAll" EndIcon="@Phosphor.ArrowRight">@L["SeeAll"]</K7Button>
-                        }
-                    </HeaderActions>
-                    <ChildContent>
-                    @foreach (var title in row.Items)
-                    {
-                        <CarouselItem @key="@Key(title)">
-                            <ExternalTitleCard MediaType="title.MediaType"
-                                               ExternalId="@title.ExternalId"
-                                               Title="@title.Title"
-                                               ReleaseYear="title.ReleaseYear"
-                                               Subtitle="@title.Subtitle"
-                                               PosterUrl="@title.PosterUrl"
-                                               CatalogMediaId="title.CatalogMediaId"
-                                               InWishes="title.InWishes"
-                                               WishesMenuEnabled="_wishesEnabled"
-                                               RequestStatus="title.RequestStatus" />
-                        </CarouselItem>
-                    }
-                    </ChildContent>
-                </Carousel>
-            }
-            </section>
-        }
-    }
-</div>
+        <ExternalTitleCard MediaType="title.MediaType"
+                           ExternalId="@title.ExternalId"
+                           Title="@title.Title"
+                           ReleaseYear="title.ReleaseYear"
+                           Subtitle="@title.Subtitle"
+                           PosterUrl="@title.PosterUrl"
+                           CatalogMediaId="title.CatalogMediaId"
+                           InWishes="title.InWishes"
+                           WishesMenuEnabled="_wishesEnabled"
+                           RequestStatus="title.RequestStatus" />
+    };
+}

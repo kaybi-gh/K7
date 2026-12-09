@@ -1,0 +1,15 @@
+@namespace K7.Clients.Shared.UI.Components.Discovery
+@using K7.Server.Domain.Enums
+@inject IStringLocalizer<DiscoverKindPicker> L
+
+@* Movies, series or music: the tabs of the Discover page and of its row settings. With one
+   kind only there is nothing to choose between, and nothing shows. *@
+@if (Kinds.Count > 1)
+{
+    <K7ButtonGroup TValue="MediaType"
+                   Options="Options"
+                   Value="Value"
+                   ValueChanged="ValueChanged"
+                   AriaLabel="@L["AriaLabel"]"
+                   Class="@Class" />
+}

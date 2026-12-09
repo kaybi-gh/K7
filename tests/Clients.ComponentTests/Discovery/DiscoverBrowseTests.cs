@@ -192,6 +192,24 @@ public class DiscoverBrowseTests
         });
     }
 
+    [TestCase(MediaType.Movie, "18")]
+    [TestCase(MediaType.Serie, "10765")]
+    [TestCase(MediaType.MusicAlbum, "hip hop")]
+    public void Browse_ShouldOpenFilteredOnTheGenre_OfACardOfTheDiscoverPage(MediaType mediaType, string genreId)
+    {
+        SetPages(1);
+        var genre = new ExternalGenreDto { Id = genreId, Name = "Genre" };
+        _service.GetExternalGenresAsync(mediaType, Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<ExternalGenreDto>)[new ExternalGenreDto { Id = "1", Name = "Other" }, genre]);
+        using var ctx = CreateContext(K7.Clients.Shared.UI.Components.Discovery.DiscoverGenreRow.Href(mediaType, genre));
+
+        var cut = ctx.Render<DiscoverBrowsePage>();
+
+        cut.WaitForAssertion(() => _asked.Should().NotBeEmpty());
+        _asked[0].MediaType.Should().Be(mediaType);
+        _asked[0].GenreId.Should().Be(genreId);
+    }
+
     [Test]
     public void Browse_ShouldIgnoreAGenreTheProviderDoesNotHave()
     {

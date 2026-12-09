@@ -1,0 +1,23 @@
+/* Same width as the shortcuts of the custom navigation, which use the same compact card. */
+.discover-genre-row__card {
+    width: 200px;
+    flex: 0 0 200px;
+    min-width: 200px;
+    max-width: 200px;
+}
+
+.discover-genre-row__card ::deep .k7-category-card {
+    width: 200px;
+    min-width: 0;
+    max-width: 200px;
+}
+
+@media (max-width: 599.98px) {
+    .discover-genre-row__card,
+    .discover-genre-row__card ::deep .k7-category-card {
+        width: 160px;
+        flex-basis: 160px;
+        min-width: 160px;
+        max-width: 160px;
+    }
+}

@@ -1,73 +1,61 @@
 using K7.Clients.Shared.Helpers;
+using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
-using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
+using K7.Shared;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 
 namespace K7.Clients.Shared.UI.Pages.Discovery;
 
+/// <summary>
+/// Titles the server does not have, one kind at a time: movies, series or music. The kind is in
+/// the address (<c>?kind=</c>), so going back finds the same tab, and the device remembers the
+/// last one for the next visit. Only the rows of the tab shown are asked for. The search looks
+/// in every kind the account has, the kind of the tab first.
+/// </summary>
 public partial class DiscoverPage : IDisposable
 {
     private const int MinQueryLength = 2;
 
-    // A filtered row with a couple of titles looks broken in a carousel: it is left out.
-    private const int MinFilteredRowSize = 3;
-
-    // The search, in the address of the page.
+    // The search and the tab, in the address of the page.
     private const string SearchParameter = "q";
+    private const string KindParameter = "kind";
 
     private readonly CancellationTokenSource _disposal = new();
+
+    // The rows of each tab already read: coming back to a tab does not ask again.
+    private readonly Dictionary<MediaType, IReadOnlyList<DiscoveryRowDto>> _rowsByKind = [];
+    private IReadOnlyList<MediaType> _kinds = [];
+    private MediaType? _kind;
     private IReadOnlyList<DiscoveryRowDto> _rows = [];
-    private IReadOnlyList<DiscoveryRowDto> _musicRows = [];
-    private IReadOnlyList<DiscoveryRowDto> _visibleRows = [];
     private IReadOnlyList<ExternalTitleDto> _searchResults = [];
-    private IReadOnlyList<ExternalTitleDto> _visibleResults = [];
     private IReadOnlyList<ResultSection> _resultSections = [];
-    private MediaType? _mediaFilter;
-    private DiscoveryAvailabilityDto _availability = new();
     private string? _query;
     private string? _settledQuery;
     private bool _isLoading = true;
     private bool _loadFailed;
     private bool _enabled;
     private bool _wishesEnabled;
+    private bool _rowsLoading;
     private bool _searchLoading;
     private bool _searchPending;
-    private bool _musicRowsLoading;
     private int _searchVersion;
+    private int _rowsVersion;
 
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
 
     [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
 
+    [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
+
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
-    /// <summary>The kinds of title suggested to this account. A kind the server switched off has no entry.</summary>
-    private IReadOnlyList<ButtonGroupOption<MediaType?>> MediaOptions
-    {
-        get
-        {
-            var options = new List<ButtonGroupOption<MediaType?>>(4) { new(null, L["TabAll"]) };
-            if (_availability.MovieDiscoverEnabled)
-                options.Add(new(MediaType.Movie, L["TabMovies"]));
-            if (_availability.SerieDiscoverEnabled)
-                options.Add(new(MediaType.Serie, L["TabSeries"]));
-            if (_availability.MusicDiscoverEnabled)
-                options.Add(new(MediaType.MusicAlbum, L["TabMusic"]));
-            return options;
-        }
-    }
+    private bool HasVideo => _kinds.Contains(MediaType.Movie) || _kinds.Contains(MediaType.Serie);
 
-    // With one kind only there is nothing to choose between.
-    private bool ShowsMediaFilter => MediaOptions.Count > 2;
-
-    private bool HasVideoRows => _availability.MovieDiscoverEnabled || _availability.SerieDiscoverEnabled;
-
-    // The selector has one entry for music: it stands for the artists and for their albums.
-    private bool MusicOnly => _mediaFilter == MediaType.MusicAlbum;
+    private bool HasMusic => _kinds.Contains(MediaType.MusicAlbum);
 
     private bool IsSearching => (_query?.Trim().Length ?? 0) >= MinQueryLength;
 
@@ -88,8 +76,9 @@ public partial class DiscoverPage : IDisposable
         try
         {
             var availability = await DiscoveryService.GetDiscoveryAvailabilityAsync(_disposal.Token);
-            _availability = availability;
             _enabled = availability.DiscoverEnabled;
+            _kinds = DiscoverKinds.Available(
+                availability.MovieDiscoverEnabled, availability.SerieDiscoverEnabled, availability.MusicDiscoverEnabled);
             // Wishes are a kind of collection: the menu of a card follows the right to keep collections.
             _wishesEnabled = await FeatureAccess.HasCapabilityAsync(Capability.CanCreatePlaylist);
         }
@@ -106,47 +95,64 @@ public partial class DiscoverPage : IDisposable
             return;
         }
 
-        try
-        {
-            if (_enabled && HasVideoRows)
-                _rows = await DiscoveryService.GetDiscoveryRowsAsync(_disposal.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-        catch (HttpRequestException)
-        {
-            // The page then shows as empty: the rows depend on a service outside the server.
-            _rows = [];
-        }
-
-        ApplyMediaFilter();
+        // The tab of the address (going back), else the one this device last opened, else the first.
+        _kind = DiscoverKinds.Resolve(
+            _kinds,
+            DiscoverKinds.Parse(ReadAddressParameter(KindParameter)),
+            DiscoverKinds.Parse(ReadStoredKind()));
+        WriteKindToAddress();
         _isLoading = false;
         PerfTrace.Mark("Discover", "ready");
 
-        // The sources of music are slower: the page shows without them and adds them when they answer.
-        if (_enabled && _availability.MusicDiscoverEnabled)
+        if (_enabled && _kind is { } kind)
         {
-            _musicRowsLoading = true;
-            LoadMusicRowsAsync().FireAndForget();
-        }
+            // Coming back from the page of a title finds the search as it was left: the address keeps it.
+            if (ReadAddressParameter(SearchParameter) is { Length: >= MinQueryLength } query)
+                OnQueryDebouncedAsync(query).FireAndForget();
 
-        // Coming back from the page of a title finds the search as it was left: the address keeps it.
-        if (_enabled && ReadQueryFromAddress() is { } query)
-            await OnQueryDebouncedAsync(query);
+            await ShowRowsAsync(kind);
+        }
     }
 
-    private string? ReadQueryFromAddress()
+    /// <summary>
+    /// The address always names the tab shown, also when it was taken from the device or is
+    /// the first one, or when the address named a tab the account does not have: a link or a
+    /// reload then opens the same tab. It replaces the address in place, so the history gets
+    /// no entry; the search stays in it.
+    /// </summary>
+    private void WriteKindToAddress()
+    {
+        if (!_enabled || _kind is not { } kind)
+            return;
+
+        var segment = DiscoverKinds.ToSegment(kind);
+        if (!string.Equals(ReadAddressParameter(KindParameter), segment, StringComparison.Ordinal))
+            Navigation.NavigateTo(Navigation.GetUriWithQueryParameter(KindParameter, segment), replace: true);
+    }
+
+    private string? ReadStoredKind()
+    {
+        try
+        {
+            return DeviceStorage.Get(PreferenceKeys.DISCOVER_KIND);
+        }
+        catch (Exception)
+        {
+            // A storage the device cannot read only loses the remembered tab.
+            return null;
+        }
+    }
+
+    private string? ReadAddressParameter(string name)
     {
         var query = new Uri(Navigation.Uri).Query.TrimStart('?');
         foreach (var pair in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
         {
             var cut = pair.IndexOf('=');
-            if (cut > 0 && pair[..cut] == SearchParameter)
+            if (cut > 0 && pair[..cut] == name)
             {
                 var text = Uri.UnescapeDataString(pair[(cut + 1)..].Replace('+', ' ')).Trim();
-                return text.Length >= MinQueryLength ? text : null;
+                return text.Length > 0 ? text : null;
             }
         }
 
@@ -159,12 +165,46 @@ public partial class DiscoverPage : IDisposable
         _disposal.Dispose();
     }
 
-    private async Task LoadMusicRowsAsync()
+    private async Task OnKindChangedAsync(MediaType kind)
     {
-        IReadOnlyList<DiscoveryRowDto> rows = [];
+        if (kind == _kind || !_kinds.Contains(kind))
+            return;
+
+        _kind = kind;
+        DeviceStorage.Set(PreferenceKeys.DISCOVER_KIND, DiscoverKinds.ToSegment(kind));
+        WriteKindToAddress();
+
+        // The search covers every kind: only the order of its sections follows the tab.
+        _resultSections = ToSections(_searchResults);
+        await ShowRowsAsync(kind);
+    }
+
+    /// <summary>
+    /// The rows of one tab: movies and series from the provider of titles, music from its own
+    /// provider, which is slower. A failure shows the tab as empty: the rows depend on services
+    /// outside the server.
+    /// </summary>
+    private async Task ShowRowsAsync(MediaType kind)
+    {
+        var version = ++_rowsVersion;
+        if (_rowsByKind.TryGetValue(kind, out var known))
+        {
+            _rows = known;
+            _rowsLoading = false;
+            return;
+        }
+
+        _rows = [];
+        _rowsLoading = true;
+        StateHasChanged();
+
+        IReadOnlyList<DiscoveryRowDto> rows;
         try
         {
-            rows = await DiscoveryService.GetMusicDiscoveryRowsAsync(_disposal.Token) ?? [];
+            rows = kind == MediaType.MusicAlbum
+                ? await DiscoveryService.GetMusicDiscoveryRowsAsync(_disposal.Token) ?? []
+                : await DiscoveryService.GetDiscoveryRowsAsync(kind, _disposal.Token) ?? [];
+            _rowsByKind[kind] = rows;
         }
         catch (OperationCanceledException)
         {
@@ -172,14 +212,15 @@ public partial class DiscoverPage : IDisposable
         }
         catch (HttpRequestException)
         {
+            rows = [];
         }
 
-        if (_disposal.IsCancellationRequested)
+        // Another tab was picked meanwhile: its rows are the ones to show.
+        if (version != _rowsVersion || _disposal.IsCancellationRequested)
             return;
 
-        _musicRows = rows;
-        _musicRowsLoading = false;
-        ApplyMediaFilter();
+        _rows = rows;
+        _rowsLoading = false;
         await InvokeAsync(StateHasChanged);
     }
 
@@ -193,25 +234,25 @@ public partial class DiscoverPage : IDisposable
         if (!IsSearching)
         {
             _searchResults = [];
+            _resultSections = [];
             _searchLoading = false;
             _searchPending = false;
-            ApplyMediaFilter();
             return;
         }
 
         _searchLoading = true;
         _searchPending = false;
-        StateHasChanged();
+        await InvokeAsync(StateHasChanged);
 
-        // Movies and series come from one source, music from another: each is asked only when
-        // the selector shows it, and one failing does not hide the other.
+        // Movies and series come from one source, music from another: each is asked when the
+        // account has that kind, and one failing does not hide the other.
         var text = value!.Trim();
         try
         {
-            var videos = MusicOnly
-                ? Task.FromResult<IReadOnlyList<ExternalTitleDto>>([])
-                : SearchSafelyAsync(() => DiscoveryService.SearchExternalTitlesAsync(text, _disposal.Token));
-            var music = _mediaFilter is null || MusicOnly
+            var videos = HasVideo
+                ? SearchSafelyAsync(() => DiscoveryService.SearchExternalTitlesAsync(text, _disposal.Token))
+                : Task.FromResult<IReadOnlyList<ExternalTitleDto>>([]);
+            var music = HasMusic
                 ? SearchSafelyAsync(() => DiscoveryService.SearchExternalMusicAsync(text, _disposal.Token))
                 : Task.FromResult<IReadOnlyList<ExternalTitleDto>>([]);
 
@@ -220,13 +261,14 @@ public partial class DiscoverPage : IDisposable
             if (version != _searchVersion)
                 return;
 
-            if (first == videos && !music.IsCompleted && (await videos).Count > 0)
+            var other = first == videos ? music : videos;
+            if (!other.IsCompleted && (await first).Count > 0)
             {
-                _searchResults = await videos;
+                _searchResults = await first;
+                _resultSections = ToSections(_searchResults);
                 _searchLoading = false;
                 _searchPending = true;
-                ApplyMediaFilter();
-                StateHasChanged();
+                await InvokeAsync(StateHasChanged);
             }
 
             var results = (IReadOnlyList<ExternalTitleDto>)[.. await videos, .. await music];
@@ -236,10 +278,11 @@ public partial class DiscoverPage : IDisposable
                 return;
 
             _searchResults = results;
+            _resultSections = ToSections(results);
             _searchLoading = false;
             _searchPending = false;
             _settledQuery = text;
-            ApplyMediaFilter();
+            await InvokeAsync(StateHasChanged);
         }
         catch (OperationCanceledException)
         {
@@ -258,68 +301,49 @@ public partial class DiscoverPage : IDisposable
         }
     }
 
-    private async Task OnMediaFilterChangedAsync(MediaType? mediaType)
+    /// <summary>
+    /// What was found, one section per kind the account has, each in the order its source gave:
+    /// the sections of the tab first, then the others in their usual order.
+    /// </summary>
+    private IReadOnlyList<ResultSection> ToSections(IReadOnlyList<ExternalTitleDto> results)
     {
-        _mediaFilter = mediaType;
-        ApplyMediaFilter();
-
-        // What was searched depends on the selector: the search runs again for the new one.
-        if (IsSearching)
-            await OnQueryDebouncedAsync(_query);
-    }
-
-    // The tabs narrow what the server sent: rows keep their reason and lose the other kind.
-    private void ApplyMediaFilter()
-    {
-        IReadOnlyList<DiscoveryRowDto> rows = [.. _rows, .. _musicRows];
-        if (_mediaFilter is null)
+        var sections = new List<ResultSection>(4);
+        if (_kinds.Contains(MediaType.Movie))
+            sections.Add(new ResultSection("movies", MediaType.Movie, L["TabMovies"], [.. results.Where(t => t.MediaType == MediaType.Movie)]));
+        if (_kinds.Contains(MediaType.Serie))
+            sections.Add(new ResultSection("series", MediaType.Serie, L["TabSeries"], [.. results.Where(t => t.MediaType == MediaType.Serie)]));
+        if (HasMusic)
         {
-            _visibleRows = rows;
-            _visibleResults = _searchResults;
-        }
-        else
-        {
-            _visibleRows = rows
-                .Select(row => row with { Items = row.Items.Where(IsShown).ToList() })
-                .Where(row => row.Items.Count >= MinFilteredRowSize)
-                .ToList();
-            _visibleResults = _searchResults.Where(IsShown).ToList();
+            sections.Add(new ResultSection("artists", MediaType.MusicAlbum, L["SectionArtists"], [.. results.Where(t => t.MediaType == MediaType.MusicArtist)]));
+            sections.Add(new ResultSection("albums", MediaType.MusicAlbum, L["SectionAlbums"], [.. results.Where(t => t.MediaType == MediaType.MusicAlbum)]));
         }
 
-        _resultSections = ToSections(_visibleResults);
+        return
+        [
+            .. sections
+                .Where(section => section.Items.Count > 0)
+                .OrderBy(section => section.Kind == _kind ? 0 : 1)
+        ];
     }
 
-    // What was found, one kind after the other, each in the order its source gave.
-    private IReadOnlyList<ResultSection> ToSections(IReadOnlyList<ExternalTitleDto> results) =>
-        new[]
-            {
-                new ResultSection("movies", L["TabMovies"], results.Where(t => t.MediaType == MediaType.Movie).ToList()),
-                new ResultSection("series", L["TabSeries"], results.Where(t => t.MediaType == MediaType.Serie).ToList()),
-                new ResultSection("artists", L["SectionArtists"], results.Where(t => t.MediaType == MediaType.MusicArtist).ToList()),
-                new ResultSection("albums", L["SectionAlbums"], results.Where(t => t.MediaType == MediaType.MusicAlbum).ToList())
-            }
-            .Where(section => section.Items.Count > 0)
-            .ToList();
-
-    private bool IsShown(ExternalTitleDto title) =>
-        MusicOnly ? ExternalTitleRoutes.IsMusic(title.MediaType) : title.MediaType == _mediaFilter;
-
-    // The tab of the page carries over: browsing from the series tab opens the series.
+    // The tab of the page carries over: browsing from the series tab opens the series, from
+    // the music tab the albums.
     private string BrowseHref(
-        MediaType? mediaType = null,
         ExternalBrowsePeriod period = ExternalBrowsePeriod.Any,
-        ExternalBrowseSort sort = ExternalBrowseSort.Popularity,
-        string? genreName = null) =>
-        DiscoverBrowseRoutes.Href(new DiscoverBrowseQuery
+        string? genreName = null)
+    {
+        var kind = _kind ?? MediaType.Movie;
+        return DiscoverBrowseRoutes.Href(new DiscoverBrowseQuery
         {
-            MediaType = mediaType ?? (MusicOnly ? null : _mediaFilter) ?? MediaType.Movie,
+            MediaType = kind,
             Period = period,
-            Sort = sort,
+            Sort = DiscoverBrowseRoutes.DefaultSort(kind),
             GenreName = genreName
         });
+    }
 
     // Only the rows the Browse view can list in full lead to it: the others are about one
-    // title or one person, which it has no filter for.
+    // title or one person, which it has no filter for. The music rows have none either.
     private string? SeeAllHref(DiscoveryRowDto row) => row.Kind switch
     {
         DiscoveryRowKinds.Trending => BrowseHref(),
@@ -344,7 +368,8 @@ public partial class DiscoverPage : IDisposable
         _ => L["RowTrending"]
     };
 
-    private sealed record ResultSection(string Key, string Title, IReadOnlyList<ExternalTitleDto> Items);
+    /// <summary>One kind of title found by the search. <see cref="Kind"/> is the tab it belongs to.</summary>
+    private sealed record ResultSection(string Key, MediaType Kind, string Title, IReadOnlyList<ExternalTitleDto> Items);
 
     private static string Key(ExternalTitleDto title) => $"{ExternalTitleRoutes.ToKind(title.MediaType)}-{title.ExternalId}";
 }

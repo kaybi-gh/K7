@@ -1,11 +1,15 @@
+using Bunit.TestDoubles;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
+using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Pages.Discovery;
 using K7.Server.Domain.Enums;
+using K7.Shared;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Interfaces;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace K7.Clients.ComponentTests.Discovery;
@@ -70,13 +74,13 @@ public class DiscoveryPagesTests
         var cut = ctx.Render<DiscoverPage>();
 
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("DisabledTitle"));
-        _service.DidNotReceive().GetDiscoveryRowsAsync(Arg.Any<CancellationToken>());
+        _service.DidNotReceive().GetDiscoveryRowsAsync(Arg.Any<MediaType>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
     public void Discover_ShouldTitleEachRowWithItsReason()
     {
-        _service.GetDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
+        _service.GetDiscoveryRowsAsync(Arg.Any<MediaType>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
         [
             new DiscoveryRowDto
             {
@@ -117,7 +121,7 @@ public class DiscoveryPagesTests
     public void Discover_ShouldLeadToTheBrowseView_FromTheRowsItCanListInFull()
     {
         ExternalTitleDto[] titles = [.. Enumerable.Range(1, 3).Select(i => DiscoveryTestSetup.Title($"{i}", $"Movie {i}"))];
-        _service.GetDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
+        _service.GetDiscoveryRowsAsync(Arg.Any<MediaType>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
         [
             new DiscoveryRowDto { Kind = DiscoveryRowKinds.BecauseYouWatched, Subject = "Dune", Items = titles },
             new DiscoveryRowDto { Kind = DiscoveryRowKinds.BecauseYouLike, Subject = "Science Fiction", Items = titles },
@@ -153,22 +157,32 @@ public class DiscoveryPagesTests
         cut.FindAll("h1, h2").Should().ContainSingle();
     }
 
+    private static void Choose(IRenderedComponent<DiscoverPage> cut, string tab) =>
+        cut.FindAll(".discover-page__actions [role=radio]").Single(option => option.TextContent.Trim() == tab).Click();
+
     [Test]
     public void Discover_ShouldBrowseTheChosenKind()
     {
         using var ctx = CreateContext();
         var cut = ctx.Render<DiscoverPage>();
-        cut.WaitForAssertion(() => cut.FindAll(".discover-page__actions [role=radio]").Should().HaveCount(4));
+        cut.WaitForAssertion(() => cut.FindAll(".discover-page__actions [role=radio]").Select(tab => tab.TextContent.Trim())
+            .Should().Equal("Movies", "Series", "Music"));
 
-        cut.FindAll(".discover-page__actions [role=radio]").Single(tab => tab.TextContent.Trim() == "TabSeries").Click();
+        Choose(cut, "Series");
 
-        cut.Find(".discover-page__actions a").GetAttribute("href").Should().Be("/discover/browse?type=series");
+        cut.Find("[data-testid='discover-browse']").GetAttribute("href").Should().Be("/discover/browse?type=series");
+
+        // The music tab browses the albums.
+        Choose(cut, "Music");
+
+        cut.Find("[data-testid='discover-browse']").GetAttribute("href").Should().StartWith("/discover/browse?type=");
+        cut.Find("[data-testid='discover-browse']").GetAttribute("href").Should().NotBe("/discover/browse?type=series");
     }
 
     [Test]
     public void Discover_ShouldStayUsable_WhenTheRowsCannotBeRead()
     {
-        _service.GetDiscoveryRowsAsync(Arg.Any<CancellationToken>())
+        _service.GetDiscoveryRowsAsync(Arg.Any<MediaType>(), Arg.Any<CancellationToken>())
             .Returns<IReadOnlyList<DiscoveryRowDto>>(_ => throw new HttpRequestException());
         using var ctx = CreateContext();
 
@@ -543,7 +557,7 @@ public class DiscoveryPagesTests
     [Test]
     public void Discover_ShouldOfferTheWishesInTheMenuOfACard()
     {
-        _service.GetDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
+        _service.GetDiscoveryRowsAsync(Arg.Any<MediaType>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
         [
             new DiscoveryRowDto { Kind = DiscoveryRowKinds.Trending, Items = [DiscoveryTestSetup.Title("5", "Flow")] }
         ]);
@@ -558,56 +572,101 @@ public class DiscoveryPagesTests
     }
 
     [Test]
-    public void Discover_ShouldKeepOnlyOneKindOfTitle_WhenAKindIsChosen()
+    public void Discover_ShouldAskTheRowsOfTheTabShownOnly_AndEachTabOnce()
     {
-        ExternalTitleDto[] movies = [.. Enumerable.Range(1, 3).Select(i => DiscoveryTestSetup.Title($"1{i}", $"Movie {i}"))];
-        ExternalTitleDto[] series =
+        _service.GetDiscoveryRowsAsync(MediaType.Movie, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
         [
-            .. Enumerable.Range(1, 3).Select(i => DiscoveryTestSetup.Title($"2{i}", $"Show {i}") with { MediaType = MediaType.Serie })
-        ];
-        _service.GetDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
+            new DiscoveryRowDto { Kind = DiscoveryRowKinds.Trending, Items = [DiscoveryTestSetup.Title("1", "Movie 1")] }
+        ]);
+        _service.GetDiscoveryRowsAsync(MediaType.Serie, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
         [
-            new DiscoveryRowDto { Kind = DiscoveryRowKinds.Trending, Items = [.. movies, .. series] },
-            new DiscoveryRowDto { Kind = DiscoveryRowKinds.Trakt, Items = [.. movies.Take(2), .. series] }
+            new DiscoveryRowDto { Kind = DiscoveryRowKinds.Upcoming, Items = [DiscoveryTestSetup.Title("2", "Show 1") with { MediaType = MediaType.Serie }] }
         ]);
         using var ctx = CreateContext();
         var cut = ctx.Render<DiscoverPage>();
-        cut.WaitForAssertion(() => cut.FindAll(".stub-carousel").Count.Should().Be(2));
+        cut.WaitForAssertion(() => cut.FindAll("a.stub-card").Select(a => a.TextContent).Should().Equal("Movie 1"));
+        cut.Find("[data-testid='discover-rows-movies']");
+        _service.DidNotReceive().GetDiscoveryRowsAsync(MediaType.Serie, Arg.Any<CancellationToken>());
+        _service.DidNotReceive().GetMusicDiscoveryRowsAsync(Arg.Any<CancellationToken>());
 
-        cut.FindAll(".discover-page__actions [role=radio]").Single(tab => tab.TextContent.Trim() == "TabMovies").Click();
+        Choose(cut, "Series");
 
-        // The second row has two movies only: too short to stay.
-        cut.FindAll(".stub-carousel h2").Select(h => h.TextContent).Should().Equal("RowTrending");
-        cut.FindAll("a.stub-card").Select(a => a.TextContent).Should().Equal("Movie 1", "Movie 2", "Movie 3");
+        cut.WaitForAssertion(() => cut.FindAll("a.stub-card").Select(a => a.TextContent).Should().Equal("Show 1"));
+        cut.FindAll(".stub-carousel h2").Select(h => h.TextContent).Should().Equal("RowUpcoming");
 
-        cut.FindAll(".discover-page__actions [role=radio]").Single(tab => tab.TextContent.Trim() == "TabSeries").Click();
+        Choose(cut, "Movies");
 
-        cut.FindAll(".stub-carousel").Count.Should().Be(2);
-        cut.Markup.Should().NotContain("Movie 1");
+        cut.WaitForAssertion(() => cut.FindAll("a.stub-card").Select(a => a.TextContent).Should().Equal("Movie 1"));
+        _service.Received(1).GetDiscoveryRowsAsync(MediaType.Movie, Arg.Any<CancellationToken>());
+        _service.Received(1).GetDiscoveryRowsAsync(MediaType.Serie, Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public void Discover_ShouldSayACategoryIsEmpty_WhenAKindLeavesNothing()
+    public void Discover_ShouldPutTheTabInTheAddress_AndRememberItOnTheDevice()
     {
-        _service.GetDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
-        [
-            new DiscoveryRowDto { Kind = DiscoveryRowKinds.Trending, Items = [DiscoveryTestSetup.Title("5", "Flow")] }
-        ]);
         using var ctx = CreateContext();
+        var navigation = ctx.Services.GetRequiredService<NavigationManager>();
+        var storage = ctx.Services.GetRequiredService<IDeviceStorageService>();
         var cut = ctx.Render<DiscoverPage>();
-        cut.WaitForAssertion(() => cut.Markup.Should().Contain("Flow"));
+        cut.WaitForAssertion(() => cut.FindAll(".discover-page__actions [role=radio]").Should().HaveCount(3));
 
-        cut.FindAll(".discover-page__actions [role=radio]").Single(tab => tab.TextContent.Trim() == "TabSeries").Click();
+        Choose(cut, "Music");
 
-        cut.Markup.Should().Contain("EmptyFilterTitle");
-        cut.Markup.Should().NotContain("Flow");
+        navigation.Uri.Should().EndWith("?kind=music");
+        storage.Received(1).Set(PreferenceKeys.DISCOVER_KIND, "music");
+        cut.WaitForAssertion(() => cut.Find("[data-testid='discover-rows-music']"));
+    }
+
+    [Test]
+    public void Discover_ShouldOpenTheTabOfTheAddress_BeforeTheOneOfTheDevice()
+    {
+        using var ctx = CreateContext();
+        ctx.Services.GetRequiredService<IDeviceStorageService>().Get(PreferenceKeys.DISCOVER_KIND, Arg.Any<string?>()).Returns("music");
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/discover?kind=series");
+
+        var cut = ctx.Render<DiscoverPage>();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='discover-rows-series']"));
+        cut.Find(".k7-button-group-item--active").TextContent.Trim().Should().Be("Series");
+        _service.DidNotReceive().GetMusicDiscoveryRowsAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Discover_ShouldOpenTheTabTheDeviceRemembers_WhenTheAddressNamesNone()
+    {
+        using var ctx = CreateContext();
+        ctx.Services.GetRequiredService<IDeviceStorageService>().Get(PreferenceKeys.DISCOVER_KIND, Arg.Any<string?>()).Returns("music");
+
+        var cut = ctx.Render<DiscoverPage>();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='discover-rows-music']"));
+        _service.DidNotReceive().GetDiscoveryRowsAsync(Arg.Any<MediaType>(), Arg.Any<CancellationToken>());
+        _service.Received(1).GetMusicDiscoveryRowsAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Discover_ShouldOpenTheFirstTab_WhenTheRememberedOneIsNoLongerSuggested()
+    {
+        _service.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>()).Returns(new DiscoveryAvailabilityDto
+        {
+            DiscoverEnabled = true,
+            SerieDiscoverEnabled = true,
+            MusicDiscoverEnabled = true
+        });
+        using var ctx = CreateContext();
+        ctx.Services.GetRequiredService<IDeviceStorageService>().Get(PreferenceKeys.DISCOVER_KIND, Arg.Any<string?>()).Returns("movies");
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/discover?kind=movies");
+
+        var cut = ctx.Render<DiscoverPage>();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='discover-rows-series']"));
     }
 
     [Test]
     public void Discover_ShouldNotOfferTheWishesInTheMenu_WhenTheAccountMayNotKeepCollections()
     {
         _wishes = false;
-        _service.GetDiscoveryRowsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
+        _service.GetDiscoveryRowsAsync(Arg.Any<MediaType>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
         [
             new DiscoveryRowDto { Kind = DiscoveryRowKinds.Trending, Items = [DiscoveryTestSetup.Title("5", "Flow")] }
         ]);
@@ -631,7 +690,7 @@ public class DiscoveryPagesTests
 
         var cut = ctx.Render<DiscoverPage>();
 
-        cut.FindAll(".k7-button-group-item").Select(item => item.TextContent.Trim()).Should().Equal("TabAll", "TabMovies", "TabSeries");
+        cut.WaitForAssertion(() => cut.FindAll(".k7-button-group-item").Select(item => item.TextContent.Trim()).Should().Equal("Movies", "Series"));
         _service.DidNotReceive().GetMusicDiscoveryRowsAsync(Arg.Any<CancellationToken>());
     }
 
@@ -647,8 +706,97 @@ public class DiscoveryPagesTests
 
         var cut = ctx.Render<DiscoverPage>();
 
+        cut.WaitForAssertion(() => cut.Find("[data-testid='discover-rows-music']"));
         cut.FindAll(".k7-button-group-item").Should().BeEmpty();
-        _service.DidNotReceive().GetDiscoveryRowsAsync(Arg.Any<CancellationToken>());
+        _service.DidNotReceive().GetDiscoveryRowsAsync(Arg.Any<MediaType>(), Arg.Any<CancellationToken>());
         _service.Received(1).GetMusicDiscoveryRowsAsync(Arg.Any<CancellationToken>());
+        cut.Find("[data-testid='discover-browse']").GetAttribute("href").Should().StartWith("/discover/browse?type=", "music can be browsed too");
+    }
+
+    [Test]
+    public void Discover_ShouldWriteTheTabToTheAddressAtOnce_InPlace_WhenTheAddressNamesNone()
+    {
+        using var ctx = CreateContext();
+        var navigation = ctx.Services.GetRequiredService<BunitNavigationManager>();
+
+        var cut = ctx.Render<DiscoverPage>();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='discover-rows-movies']"));
+        navigation.Uri.Should().EndWith("/?kind=movies");
+        navigation.History.Should().ContainSingle().Which.Options.ReplaceHistoryEntry.Should().BeTrue("the tab adds no entry to the history");
+        _service.Received(1).GetDiscoveryRowsAsync(MediaType.Movie, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Discover_ShouldWriteTheTabTheDeviceRemembers_ToTheAddress()
+    {
+        using var ctx = CreateContext();
+        ctx.Services.GetRequiredService<IDeviceStorageService>().Get(PreferenceKeys.DISCOVER_KIND, Arg.Any<string?>()).Returns("music");
+        var navigation = ctx.Services.GetRequiredService<NavigationManager>();
+
+        var cut = ctx.Render<DiscoverPage>();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='discover-rows-music']"));
+        navigation.Uri.Should().EndWith("/?kind=music");
+    }
+
+    [Test]
+    public void Discover_ShouldCorrectTheAddress_WhenItNamesAKindTheAccountDoesNotHave_AndKeepTheSearch()
+    {
+        _service.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>()).Returns(new DiscoveryAvailabilityDto
+        {
+            DiscoverEnabled = true,
+            SerieDiscoverEnabled = true
+        });
+        _service.SearchExternalTitlesAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<ExternalTitleDto>)[]);
+        using var ctx = CreateContext();
+        var navigation = ctx.Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("/discover?kind=movies&q=dune");
+
+        var cut = ctx.Render<DiscoverPage>();
+
+        cut.WaitForAssertion(() => navigation.Uri.Should().Contain("kind=series").And.Contain("q=dune"));
+    }
+
+    [Test]
+    public void Discover_ShouldLeaveTheAddressAlone_WhenItAlreadyNamesTheTab()
+    {
+        using var ctx = CreateContext();
+        var navigation = ctx.Services.GetRequiredService<BunitNavigationManager>();
+        navigation.NavigateTo("/discover?kind=series");
+
+        var cut = ctx.Render<DiscoverPage>();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='discover-rows-series']"));
+        navigation.History.Should().ContainSingle("only the navigation of the test is there");
+    }
+
+    [TestCase(MediaType.Movie, "movies", "/discover/browse?genre=18")]
+    [TestCase(MediaType.Serie, "series", "/discover/browse?type=series&genre=18")]
+    public void Discover_ShouldShowTheGenresOfTheTab_EachLeadingToTheBrowseViewFilteredOnIt(MediaType mediaType, string kind, string expected)
+    {
+        _service.GetDiscoveryRowsAsync(mediaType, Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DiscoveryRowDto>)
+        [
+            new DiscoveryRowDto
+            {
+                Kind = DiscoveryRowKinds.GenreShortcuts,
+                Genres = [new ExternalGenreDto { Id = "18", Name = "Drame" }, new ExternalGenreDto { Id = "35", Name = "Comédie" }]
+            },
+            new DiscoveryRowDto { Kind = DiscoveryRowKinds.Trending, Items = [DiscoveryTestSetup.Title("5", "Flow") with { MediaType = mediaType }] }
+        ]);
+        using var ctx = CreateContext();
+        var navigation = ctx.Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo($"/discover?kind={kind}");
+
+        var cut = ctx.Render<DiscoverPage>();
+
+        cut.WaitForAssertion(() => cut.FindAll(".stub-carousel h2").Select(h => h.TextContent).Should().Equal("RowGenreShortcuts", "RowTrending"));
+        cut.FindAll("[data-testid='discover-genres'] .k7-category-card__title").Select(t => t.TextContent)
+            .Should().Equal("Drame", "Comédie");
+        cut.FindAll("[data-testid='discover-genres'] a.stub-card").Should().BeEmpty("the genres list no title");
+
+        cut.Find("[data-testid='discover-genre-18']").Click();
+
+        navigation.Uri.Should().EndWith(expected);
     }
 }

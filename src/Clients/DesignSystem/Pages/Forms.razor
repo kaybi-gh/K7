@@ -22,7 +22,7 @@
 
     <section id="k7-select" class="ds-section">
         <h2>K7Select</h2>
-        <p class="ds-description">Options are <code>K7SelectItem</code> children. Clearable selects can return to an empty value. With <code>Multiple</code> the list stays open, several items can be ticked, and <code>Values</code> / <code>ValuesChanged</code> replace <code>Value</code>; an item can carry a flag (<code>fi fi-xx</code>).</p>
+        <p class="ds-description">Options are <code>K7SelectItem</code> children. Clearable selects can return to an empty value. With <code>Multiple</code> the list stays open, several items can be ticked, and <code>Values</code> / <code>ValuesChanged</code> replace <code>Value</code>; the ticked values show as joined segments in the look of <code>K7ButtonGroup</code>, on one line: past <code>MaxSegments</code> (3) the rest is counted ("+2"), and a segment that does not fit is cut with an ellipsis (the full list is the tooltip). An item can carry a flag (<code>fi fi-xx</code>).</p>
         <div class="ds-preview ds-preview--column ds-preview--narrow">
             <K7Select TValue="string" Label="Genre" @bind-Value="_genre">
                 <K7SelectItem Value="@("action")" Text="Action">Action</K7SelectItem>
@@ -39,6 +39,14 @@
                 <K7SelectItem Value="@("en")" Text="English"><span class="fi fi-gb"></span> English</K7SelectItem>
                 <K7SelectItem Value="@("ja")" Text="Japanese"><span class="fi fi-jp"></span> Japanese</K7SelectItem>
                 <K7SelectItem Value="@("ko")" Text="Korean"><span class="fi fi-kr"></span> Korean</K7SelectItem>
+            </K7Select>
+            <K7Select TValue="string" Label="Multiple, too many to fit" Multiple="true" Values="_manyLanguages" ValuesChanged="@(values => _manyLanguages = values)">
+                <K7SelectItem Value="@("fr")" Text="French">French</K7SelectItem>
+                <K7SelectItem Value="@("en")" Text="English">English</K7SelectItem>
+                <K7SelectItem Value="@("ja")" Text="Japanese">Japanese</K7SelectItem>
+                <K7SelectItem Value="@("ko")" Text="Korean">Korean</K7SelectItem>
+                <K7SelectItem Value="@("de")" Text="German">German</K7SelectItem>
+                <K7SelectItem Value="@("it")" Text="Italian">Italian</K7SelectItem>
             </K7Select>
             <K7Select TValue="string" Label="Disabled" Disabled="true">
                 <K7SelectItem Value="@("x")" Text="Disabled option">Disabled option</K7SelectItem>
@@ -175,6 +183,7 @@
     private string? _genre;
     private string? _genre2;
     private IReadOnlyList<string> _languages = ["fr", "en"];
+    private IReadOnlyList<string> _manyLanguages = ["fr", "en", "ja", "ko", "de", "it"];
     private string? _search;
     private DateOnly? _dateFrom;
     private DateOnly? _dateTo;

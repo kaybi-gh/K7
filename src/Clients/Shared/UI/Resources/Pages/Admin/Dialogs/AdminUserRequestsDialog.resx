@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="ServerQuota" xml:space="preserve"><value>Serveur : {0} sur {1} jours</value></data>
+  <data name="ServerQuotaUnlimited" xml:space="preserve"><value>Serveur : illimité</value></data>
+  <data name="RightsMusic" xml:space="preserve"><value>Droits sur la musique</value></data>
+  <data name="RightsMusicHint" xml:space="preserve"><value>Ce que ce compte peut demander. Aucune valeur : il ne peut pas demander de musique.</value></data>
+  <data name="RightsNone" xml:space="preserve"><value>Aucune demande</value></data>
+  <data name="RightMusicDiscography" xml:space="preserve"><value>Discographie d'un artiste</value></data>
+  <data name="RightMusicAlbum" xml:space="preserve"><value>Un album</value></data>
+  <data name="RightMusicFollow" xml:space="preserve"><value>Nouveautés d'un artiste</value></data>
+  <data name="RightSerieWhole" xml:space="preserve"><value>Une série entière</value></data>
+  <data name="RightSerieSeason" xml:space="preserve"><value>Des saisons choisies</value></data>
+  <data name="RightSerieUpcoming" xml:space="preserve"><value>Saisons à venir</value></data>
+  <data name="RightSerieWatching" xml:space="preserve"><value>Au fil du visionnage</value></data>
+  <data name="RightsSeries" xml:space="preserve"><value>Droits sur les séries</value></data>
+  <data name="RightsSeriesHint" xml:space="preserve"><value>Ce que ce compte peut demander. Aucune valeur : il ne peut pas demander de série.</value></data>
+  <data name="RightsMovies" xml:space="preserve"><value>Demander des films</value></data>
+  <data name="RightsMoviesHint" xml:space="preserve"><value>Ce compte peut-il demander des films ?</value></data>
+  <data name="RightSerieWatchingHint" xml:space="preserve"><value>Au fil du visionnage : la saison suivante est demandée quand il reste deux épisodes ou moins à voir dans la dernière saison que le serveur a, quel que soit le compte qui regarde.</value></data>
+  <data name="ResetToServer" xml:space="preserve"><value>Revenir aux valeurs du serveur</value></data>
+  <data name="KindMovies" xml:space="preserve"><value>Films</value></data>
+  <data name="KindSeries" xml:space="preserve"><value>Séries</value></data>
+  <data name="KindMusic" xml:space="preserve"><value>Musique</value></data>
+  <data name="MovieQuotaLimit" xml:space="preserve"><value>Films par période</value></data>
+  <data name="MovieQuotaDays" xml:space="preserve"><value>Période pour les films (jours)</value></data>
+  <data name="SerieQuotaLimit" xml:space="preserve"><value>Saisons par période</value></data>
+  <data name="SerieQuotaDays" xml:space="preserve"><value>Période pour les saisons (jours)</value></data>
+  <data name="AlbumQuotaLimit" xml:space="preserve"><value>Albums par période</value></data>
+  <data name="AlbumQuotaDays" xml:space="preserve"><value>Période pour les albums (jours)</value></data>
+  <data name="ArtistQuotaLimit" xml:space="preserve"><value>Artistes par période</value></data>
+  <data name="ArtistQuotaDays" xml:space="preserve"><value>Période pour les artistes (jours)</value></data>
+  <data name="QuotaLimitHint" xml:space="preserve"><value>0 = illimité.</value></data>
+  <data name="QuotaDaysHint" xml:space="preserve"><value>Durée de la période, en jours.</value></data>
+</root>

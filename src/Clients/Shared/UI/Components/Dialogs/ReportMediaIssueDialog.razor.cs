@@ -66,7 +66,7 @@ public partial class ReportMediaIssueDialog
         _categoryOptions =
         [
             .. MediaIssueCatalog.CategoriesFor(MediaType)
-                .Select(category => new ButtonGroupOption<string>(category, Labels.Category(category)))
+                .Select(category => new ButtonGroupOption<string>(category, Labels.Category(category), CategoryIcon(category)))
         ];
     }
 
@@ -86,8 +86,17 @@ public partial class ReportMediaIssueDialog
             if (video is null)
                 return;
 
-            _audioTracks = [.. video.AudioTracks.Select(track => new TrackOption(track.Index, AudioTrackDisplayHelper.FormatLabel(track)))];
-            _subtitleTracks = [.. video.SubtitleTracks.Select(track => new TrackOption(track.Index, SubtitleLabel(track)))];
+            _audioTracks =
+            [
+                .. video.AudioTracks.Select(track => new TrackOption(
+                    track.Index,
+                    AudioTrackDisplayHelper.FormatLabel(track),
+                    Flag(LanguageNormalizer.ResolveTrackLanguage(track.Language, track.Name))))
+            ];
+            _subtitleTracks =
+            [
+                .. video.SubtitleTracks.Select(track => new TrackOption(track.Index, SubtitleLabel(track), Flag(track.Language)))
+            ];
         }
         catch (Exception)
         {
@@ -180,5 +189,18 @@ public partial class ReportMediaIssueDialog
         return AudioTrackDisplayHelper.FormatSubtitleLabel(track, type);
     }
 
-    private sealed record TrackOption(int Index, string Label);
+    // The flag of the language of a track, as the playback options show it: it is what the eye looks for.
+    private static string? Flag(string? language) =>
+        SupportedLanguages.FindByCode(language ?? "")?.CountryCode;
+
+    private static string CategoryIcon(string category) => category switch
+    {
+        MediaIssueCatalog.Categories.Video => Phosphor.MonitorPlay,
+        MediaIssueCatalog.Categories.Audio => Phosphor.SpeakerHigh,
+        MediaIssueCatalog.Categories.Subtitles => Phosphor.Subtitles,
+        MediaIssueCatalog.Categories.Metadata => Phosphor.Info,
+        _ => Phosphor.DotsThree
+    };
+
+    private sealed record TrackOption(int Index, string Label, string? CountryCode);
 }

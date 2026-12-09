@@ -45,15 +45,21 @@ public partial class MySpacePage
         var userId = DeviceStorage.Get(PreferenceKeys.LAST_ACTIVE_USER_ID);
         ApplySnapshot(ReadSnapshot(userId));
 
+        // Each answer is remembered as it comes: one call that hangs, or a visit that ends
+        // before the slowest answered, must not lose what the others found.
         await Task.WhenAll(
-            LoadCanRateAsync(),
-            LoadPlaylistsCountAsync(),
-            LoadCollectionsCountAsync(),
-            LoadHasMusicLibraryAsync(),
-            LoadCanShareAsync(),
-            LoadHasRetrospectiveAsync(),
-            LoadDiscoveryAsync());
+            RememberAsync(LoadCanRateAsync(), userId),
+            RememberAsync(LoadPlaylistsCountAsync(), userId),
+            RememberAsync(LoadCollectionsCountAsync(), userId),
+            RememberAsync(LoadHasMusicLibraryAsync(), userId),
+            RememberAsync(LoadCanShareAsync(), userId),
+            RememberAsync(LoadHasRetrospectiveAsync(), userId),
+            RememberAsync(LoadDiscoveryAsync(), userId));
+    }
 
+    private async Task RememberAsync(Task load, string? userId)
+    {
+        await load;
         PersistSnapshot(userId);
     }
 

@@ -43,18 +43,24 @@ public sealed class MockDiscoveryService : IDiscoveryService
             MusicDiscoverEnabled = true
         });
 
-    public Task<IReadOnlyList<DiscoveryRowDto>> GetDiscoveryRowsAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<DiscoveryRowDto>>(
+    // The rows of one tab hold that kind only, as the server builds them.
+    public Task<IReadOnlyList<DiscoveryRowDto>> GetDiscoveryRowsAsync(MediaType mediaType, CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<ExternalTitleDto> items = [.. SampleTitles.Select(t => t with { MediaType = mediaType })];
+        return Task.FromResult<IReadOnlyList<DiscoveryRowDto>>(
         [
-            new DiscoveryRowDto { Kind = DiscoveryRowKinds.BecauseYouWatched, Subject = "Dune", Items = SampleTitles },
-            new DiscoveryRowDto { Kind = DiscoveryRowKinds.BecauseYouLike, Subject = "Drama", Items = SampleTitles },
-            new DiscoveryRowDto { Kind = DiscoveryRowKinds.Trending, Items = SampleTitles },
-            new DiscoveryRowDto { Kind = DiscoveryRowKinds.Upcoming, Items = SampleTitles }
+            new DiscoveryRowDto { Kind = DiscoveryRowKinds.GenreShortcuts, Genres = SampleGenres(mediaType) },
+            new DiscoveryRowDto { Kind = DiscoveryRowKinds.BecauseYouWatched, Subject = "Dune", Items = items },
+            new DiscoveryRowDto { Kind = DiscoveryRowKinds.BecauseYouLike, Subject = "Drama", Items = items },
+            new DiscoveryRowDto { Kind = DiscoveryRowKinds.Trending, Items = items },
+            new DiscoveryRowDto { Kind = DiscoveryRowKinds.Upcoming, Items = items }
         ]);
+    }
 
     public Task<IReadOnlyList<DiscoveryRowDto>> GetMusicDiscoveryRowsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<DiscoveryRowDto>>(
         [
+            new DiscoveryRowDto { Kind = DiscoveryRowKinds.GenreShortcuts, Genres = SampleGenres(MediaType.MusicAlbum) },
             new DiscoveryRowDto { Kind = DiscoveryRowKinds.MusicSimilarArtists, Subject = "Paper Lanterns", Items = SampleArtists },
             new DiscoveryRowDto { Kind = DiscoveryRowKinds.MusicGaps, Items = SampleAlbums },
             new DiscoveryRowDto { Kind = DiscoveryRowKinds.MusicNewReleases, Items = SampleAlbums }
@@ -85,19 +91,30 @@ public sealed class MockDiscoveryService : IDiscoveryService
     }
 
     public Task<IReadOnlyList<ExternalGenreDto>> GetExternalGenresAsync(MediaType mediaType, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<ExternalGenreDto>>(mediaType == MediaType.MusicAlbum
-            ?
-            [
-                new ExternalGenreDto { Id = "electronic", Name = "Electronic" },
-                new ExternalGenreDto { Id = "jazz", Name = "Jazz" },
-                new ExternalGenreDto { Id = "rock", Name = "Rock" }
-            ]
-            :
-            [
-                new ExternalGenreDto { Id = "18", Name = "Drama" },
-                new ExternalGenreDto { Id = "35", Name = "Comedy" },
-                new ExternalGenreDto { Id = "53", Name = "Thriller" }
-            ]);
+        Task.FromResult(SampleGenres(mediaType));
+
+    /// <summary>Genres of the provider for one kind, as the Browse view and the row of genres get them.</summary>
+    public static IReadOnlyList<ExternalGenreDto> SampleGenres(MediaType mediaType) => mediaType == MediaType.MusicAlbum
+        ?
+        [
+            new ExternalGenreDto { Id = "electronic", Name = "Electronic" },
+            new ExternalGenreDto { Id = "jazz", Name = "Jazz" },
+            new ExternalGenreDto { Id = "rock", Name = "Rock" },
+            new ExternalGenreDto { Id = "hip hop", Name = "Hip hop" },
+            new ExternalGenreDto { Id = "soul", Name = "Soul" },
+            new ExternalGenreDto { Id = "classical", Name = "Classical" }
+        ]
+        :
+        [
+            new ExternalGenreDto { Id = "18", Name = "Drama" },
+            new ExternalGenreDto { Id = "35", Name = "Comedy" },
+            new ExternalGenreDto { Id = "53", Name = "Thriller" },
+            new ExternalGenreDto { Id = "878", Name = "Science Fiction" },
+            new ExternalGenreDto { Id = "16", Name = "Animation" },
+            new ExternalGenreDto { Id = "99", Name = "Documentary" },
+            new ExternalGenreDto { Id = "27", Name = "Horror" },
+            new ExternalGenreDto { Id = "10749", Name = "Romance" }
+        ];
 
     public Task<IReadOnlyList<ExternalTitleDto>> SearchExternalTitlesAsync(string query, CancellationToken cancellationToken = default) =>
         Task.FromResult(SampleTitles);

@@ -1,35 +1,119 @@
 @page "/admin/interface/discover"
 @layout AdminLayout
 @using K7.Clients.Shared.UI.Components.Discovery
+@using K7.Server.Domain.Enums
 @using K7.Shared.Dtos.Discovery
 @inject IStringLocalizer<DiscoveryRowsEditor> L
+@inject IStringLocalizer<AdminDiscoverRowsPanel> La
 @inject IStringLocalizer<SharedResource> S
 
 <PageTitle>@L["PageTitle"]</PageTitle>
 
+@* Leaving with changes that were not saved asks first. *@
+<NavigationLock OnBeforeInternalNavigation="OnBeforeNavigationAsync" ConfirmExternalNavigation="IsDirty" />
+
+@* The Discover page of the server: first its own group (on or off, the kinds it suggests, how
+   long the lists of the providers are kept, the audio previews), then the rows every account
+   gets by default, one tab at a time, and which titles they keep. One action bar saves both. *@
 <div class="settings-form-page settings-form-page--section-actions">
     <div class="settings-form-page__body">
-        <InterfaceSettingsSplit Section="@InterfaceSettingsSections.Discover" Admin="true">
+        <InterfaceSettingsSplit Section="@InterfaceSettingsSections.Discover"
+                                Admin="true"
+                                Extra="@(_settings is null ? null : DiscoveryPanel)"
+                                ExtraTitle="@La["DiscoveryTitle"]"
+                                ExtraFirst="true">
             @if (_isLoading)
             {
                 <K7ProgressBar Indeterminate="true" />
             }
+            else if (_settings is null)
+            {
+                <K7EmptyState Icon="@Phosphor.Compass" Title="@La["LoadFailed"]" Compact="true">
+                    <ActionContent>
+                        <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowsClockwise" OnClick="LoadAsync">@La["Retry"]</K7Button>
+                    </ActionContent>
+                </K7EmptyState>
+            }
+            else if (!_settings.DiscoverEnabled)
+            {
+                <p class="settings-field-hint" data-testid="discover-off">@La["DiscoverOff"]</p>
+            }
             else
             {
                 <p class="settings-field-hint">@L["DescriptionAdmin"]</p>
-                <DiscoveryRowsEditor Rows="_preferences.Rows" Disabled="_saving" OnChanged="StateHasChanged" />
+                <DiscoveryRowsEditor Preferences="_preferences" Kinds="Kinds" Disabled="_saving" OnChanged="StateHasChanged" />
                 <DiscoveryContentEditor Preferences="_preferences" Disabled="_saving" OnChanged="StateHasChanged" />
             }
         </InterfaceSettingsSplit>
     </div>
 
-    @if (!_isLoading)
+    @if (!_isLoading && _settings is not null)
     {
         <K7SettingsActionBar IsDirty="IsDirty"
                              IsSaving="_saving"
-                             ResetDisabled="@(!IsDirty && DiscoveryPreferencesRules.IsBuiltIn(_preferences))"
+                             ResetDisabled="@(!PreferencesDirty && DiscoveryPreferencesRules.IsBuiltIn(_preferences))"
                              OnSave="SaveAsync"
                              OnCancel="CancelChanges"
                              OnResetToDefaults="ResetAsync" />
     }
 </div>
+
+@code {
+    private RenderFragment DiscoveryPanel => __builder =>
+    {
+        if (_settings is not { } settings)
+            return;
+
+        <div data-testid="discovery-settings">
+            <K7SettingRow Label="@La["DiscoverEnabled"]" Hint="@La["DiscoverEnabledHint"]">
+                <K7Switch AriaLabel="@La["DiscoverEnabled"]" Value="settings.DiscoverEnabled" Disabled="_saving"
+                          ValueChanged="@(v => Update(s => s with { DiscoverEnabled = v }))" />
+            </K7SettingRow>
+            @if (settings.DiscoverEnabled)
+            {
+                <K7SettingRow Label="@La["DiscoverKinds"]" Hint="@La["DiscoverKindsHint"]">
+                    <div data-testid="discover-kinds">
+                        <K7Select TValue="MediaType"
+                                  Multiple="true"
+                                  AriaLabel="@La["DiscoverKinds"]"
+                                  Values="Kinds"
+                                  ValuesChanged="SetKinds"
+                                  Placeholder="@La["DiscoverKindsNone"]"
+                                  Disabled="_saving">
+                            @foreach (var kind in AllKinds)
+                            {
+                                var label = KindLabel(kind);
+                                <K7SelectItem @key="kind" TValue="MediaType" Value="kind" Text="@label">@label</K7SelectItem>
+                            }
+                        </K7Select>
+                    </div>
+                </K7SettingRow>
+            }
+            <K7SettingRow Label="@La["CatalogCache"]" Hint="@La["CatalogCacheHint"]">
+                <K7Select TValue="int"
+                          AriaLabel="@La["CatalogCache"]"
+                          Value="DiscoveryCacheRules.Normalize(settings.CatalogCacheHours)"
+                          ValueChanged="@(v => Update(s => s with { CatalogCacheHours = v }))"
+                          Disabled="_saving">
+                    @foreach (var hours in DiscoveryCacheRules.Choices)
+                    {
+                        var label = CacheLabel(hours);
+                        <K7SelectItem Value="hours" Text="@label">@label</K7SelectItem>
+                    }
+                </K7Select>
+            </K7SettingRow>
+            <K7SettingRow Label="@La["MusicPreviewsEnabled"]" Hint="@La["MusicPreviewsEnabledHint"]">
+                <K7Switch AriaLabel="@La["MusicPreviewsEnabled"]" Value="settings.MusicPreviewsEnabled" Disabled="_saving"
+                          ValueChanged="@(v => Update(s => s with { MusicPreviewsEnabled = v }))" />
+            </K7SettingRow>
+            <K7Button Variant="text"
+                      Color="secondary"
+                      Size="sm"
+                      Href="@AdminRequestSettingsPanel.BasePath"
+                      EndIcon="@Phosphor.ArrowRight"
+                      data-testid="discovery-requests-link">
+                @La["RequestsShortcut"]
+            </K7Button>
+        </div>
+    };
+}

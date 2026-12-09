@@ -1,10 +1,12 @@
 using System.Globalization;
+using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.Services.Diagnostics;
 using K7.Clients.Shared.UI.Components.Discovery;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
 using K7.Server.Domain.Enums;
+using K7.Shared;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
@@ -71,6 +73,7 @@ public partial class AdminMediaRequestsPanel
     private string _requesterFilter = "";
     private int _periodDays;
     private string _sort = SortNewest;
+    private string? _rememberedFilters;
 
     [Inject] private IDiscoveryService Discovery { get; set; } = default!;
     [Inject] private IDiagnosticsService Diagnostics { get; set; } = default!;
@@ -79,6 +82,7 @@ public partial class AdminMediaRequestsPanel
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private K7HubClient HubClient { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
+    [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
 
     /// <summary>Line whose sheet is open. None shows the list, plus the first sheet on wide screens.</summary>
     [Parameter] public string? ItemKey { get; set; }
@@ -165,6 +169,7 @@ public partial class AdminMediaRequestsPanel
     protected override async Task OnInitializedAsync()
     {
         RedirectFromLegacyAddress();
+        RestoreFilters();
 
         // The hub only tells an administrator about their own requests and problems: the
         // refresh button covers those of everybody else.
@@ -420,6 +425,76 @@ public partial class AdminMediaRequestsPanel
             return;
 
         Navigation.NavigateTo(BasePath + path[LegacyBasePath.Length..] + uri.Query, replace: true);
+    }
+
+    protected override void OnAfterRender(bool firstRender) => RememberFilters();
+
+    private string CurrentFilters =>
+        $"{_kindFilter}|{_statusFilter}|{_typeFilter}|{_periodDays.ToString(CultureInfo.InvariantCulture)}|{_sort}";
+
+    // The filters and the order last left on this device come back. The account is not
+    // remembered: it comes from a link, and a list silently narrowed to one person misleads.
+    private void RestoreFilters()
+    {
+        try
+        {
+            _rememberedFilters = DeviceStorage.Get(PreferenceKeys.ADMIN_REQUESTS_FILTERS);
+        }
+        catch (Exception)
+        {
+            // A storage the device cannot read only loses the remembered filters.
+            return;
+        }
+
+        var parts = (_rememberedFilters ?? "").Split('|');
+        if (parts.Length != 5)
+            return;
+
+        if (parts[0] is "request" or "problem" or "wish")
+            _kindFilter = parts[0];
+        if (parts[1] == WishesOnlyFilter
+            || Enum.TryParse<MediaRequestStatus>(parts[1], out _)
+            || (parts[1].StartsWith(IssueStatusPrefix, StringComparison.Ordinal)
+                && Enum.TryParse<MediaIssueStatus>(parts[1][IssueStatusPrefix.Length..], out _)))
+        {
+            _statusFilter = parts[1];
+        }
+
+        if (Enum.TryParse<MediaType>(parts[2], out _))
+            _typeFilter = parts[2];
+        if (int.TryParse(parts[3], CultureInfo.InvariantCulture, out var days) && _periods.Contains(days))
+            _periodDays = days;
+        if (parts[4] is SortNewest or SortOldest or SortMostWanted or SortTitle)
+            _sort = parts[4];
+
+        // A state that does not go with the kind would leave the list empty.
+        OnKindFilterChanged(_kindFilter);
+        _rememberedFilters = CurrentFilters;
+    }
+
+    private void RememberFilters()
+    {
+        var filters = CurrentFilters;
+        if (filters == _rememberedFilters)
+            return;
+
+        // Nothing chosen and nothing kept: there is nothing to write.
+        var untouched = $"|||0|{SortNewest}";
+        if (_rememberedFilters is null && filters == untouched)
+        {
+            _rememberedFilters = filters;
+            return;
+        }
+
+        _rememberedFilters = filters;
+        try
+        {
+            DeviceStorage.Set(PreferenceKeys.ADMIN_REQUESTS_FILTERS, filters);
+        }
+        catch (Exception)
+        {
+            // A full or private-mode storage must not break the page.
+        }
     }
 
     private void ResetFilters()

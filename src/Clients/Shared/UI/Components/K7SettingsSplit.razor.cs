@@ -36,6 +36,13 @@ public partial class K7SettingsSplit
 
     private bool ExtraLeads => Extra is not null && ExtraFirst;
 
+    /// <summary>
+    /// More groups of the current sub-page, each in its own panel right under
+    /// <see cref="Detail"/>: for a sub-page whose settings read better split in parts (one per
+    /// kind of media, for instance) than as one long list.
+    /// </summary>
+    [Parameter] public IReadOnlyList<SettingsPanel> Panels { get; set; } = [];
+
     /// <summary>Actions under the index that apply to the whole page, e.g. reset to defaults.</summary>
     [Parameter] public RenderFragment? Footer { get; set; }
 

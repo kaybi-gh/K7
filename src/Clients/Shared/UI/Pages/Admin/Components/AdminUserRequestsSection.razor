@@ -2,19 +2,27 @@
 @inject IStringLocalizer<AdminUserRequestsSection> L
 
 @* The requests of one account in its sheet: a shortcut to the queue filtered on it (its
-   requests and the problems it reported), then the quotas and the rights set for it apart from
-   the server. Shown while requests or problem reports are on; the quotas and rights only while
-   requests are. Each change is saved at once, like the role and the switch above it. *@
+   requests and the problems it reported), then a way to its quotas and rights apart from the
+   server, edited in a dialog, with one line saying whether it has any. Shown while requests or
+   problem reports are on; the quotas and rights only while requests are. *@
 @if (_data is { } data && (data.RequestsEnabled || data.IssuesEnabled))
 {
     <section class="user-requests" data-testid="user-requests" aria-label="@L["Title"]">
         <h6 class="user-requests__heading">@L["Title"]</h6>
         <div class="user-requests__actions">
             <K7SheetAction Icon="@Phosphor.PaperPlaneTilt"
-                           Label="@L["Requests"]"
+                           Label="@L["ViewRequests"]"
                            Badges="CountBadges(data)"
                            Class="user-requests__queue"
                            OnClick="OpenQueue" />
+            @if (data.RequestsEnabled && !IsAdministrator)
+            {
+                <K7SheetAction Icon="@Phosphor.SlidersHorizontal"
+                               Label="@L["Configure"]"
+                               Class="user-requests__configure"
+                               Disabled="_saving"
+                               OnClick="ConfigureAsync" />
+            }
         </div>
 
         @if (data.RequestsEnabled && IsAdministrator)
@@ -23,111 +31,9 @@
         }
         else if (data.RequestsEnabled)
         {
-            <div>
-                @foreach (var kind in MediaRequestQuotaKinds.All)
-                {
-                    var quota = data.Policy.QuotaOf(kind);
-                    <K7SettingRow @key="kind" Label="@QuotaLabel(kind)" Hint="@ServerQuotaLabel(data, kind)" Stacked="true">
-                        <div class="user-requests__quota" data-testid="@($"user-quota-{kind}")">
-                            <div data-testid="@($"user-quota-{kind}-mode")">
-                                <K7Select TValue="MediaRequestQuotaMode"
-                                          AriaLabel="@QuotaLabel(kind)"
-                                          Value="quota.Mode"
-                                          ValueChanged="@(mode => SetQuotaModeAsync(kind, mode))"
-                                          Disabled="_saving">
-                                    <K7SelectItem TValue="MediaRequestQuotaMode" Value="MediaRequestQuotaMode.Server" Text="@L["QuotaServer"]" />
-                                    <K7SelectItem TValue="MediaRequestQuotaMode" Value="MediaRequestQuotaMode.Custom" Text="@L["QuotaCustom"]" />
-                                    <K7SelectItem TValue="MediaRequestQuotaMode" Value="MediaRequestQuotaMode.Unlimited" Text="@L["QuotaUnlimited"]" />
-                                </K7Select>
-                            </div>
-                            @if (quota.Mode == MediaRequestQuotaMode.Custom)
-                            {
-                                <div class="user-requests__quota-fields">
-                                    <K7TextField TValue="int"
-                                                 Label="@L["QuotaLimit"]"
-                                                 aria-label="@($"{QuotaLabel(kind)} {L["QuotaLimit"]}")"
-                                                 Type="number" min="1" max="@MaxQuotaLimit"
-                                                 Value="quota.Limit"
-                                                 Disabled="_saving"
-                                                 ValueChanged="@(v => SetQuotaAsync(kind, quota with { Limit = Math.Clamp(v, 1, MaxQuotaLimit) }))" />
-                                    <K7TextField TValue="int"
-                                                 Label="@L["QuotaDays"]"
-                                                 aria-label="@($"{QuotaLabel(kind)} {L["QuotaDays"]}")"
-                                                 Type="number" min="1" max="@MaxQuotaDays"
-                                                 Value="quota.Days"
-                                                 Disabled="_saving"
-                                                 ValueChanged="@(v => SetQuotaAsync(kind, quota with { Days = Math.Clamp(v, 1, MaxQuotaDays) }))" />
-                                </div>
-                            }
-                        </div>
-                    </K7SettingRow>
-                }
-
-                <K7SettingRow Label="@L["RightsMusic"]" Hint="@L["RightsMusicHint"]" Stacked="true">
-                    <div class="user-requests__quota">
-                        <div data-testid="user-rights-music-mode">
-                            <K7Select TValue="bool"
-                                      AriaLabel="@L["RightsMusic"]"
-                                      Value="@(data.Policy.MusicRights is not null)"
-                                      ValueChanged="SetMusicRightsModeAsync"
-                                      Disabled="_saving">
-                                <K7SelectItem TValue="bool" Value="false" Text="@string.Format(L["RightsServer"], RightsLabel(data.DefaultRights.Music))" />
-                                <K7SelectItem TValue="bool" Value="true" Text="@L["RightsCustom"]" />
-                            </K7Select>
-                        </div>
-                        @if (data.Policy.MusicRights is { } rights)
-                        {
-                            <div data-testid="user-rights-music">
-                                <K7Select TValue="string"
-                                          Multiple="true"
-                                          AriaLabel="@L["RightsMusicValues"]"
-                                          Values="rights"
-                                          ValuesChanged="SetMusicRightsAsync"
-                                          Placeholder="@L["RightsNone"]"
-                                          Disabled="_saving">
-                                    @foreach (var right in MediaRequestRights.Music)
-                                    {
-                                        var label = RightLabel(right);
-                                        <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
-                                    }
-                                </K7Select>
-                            </div>
-                        }
-                    </div>
-                </K7SettingRow>
-                <K7SettingRow Label="@L["RightsSeries"]" Hint="@L["RightsSeriesHint"]" Stacked="true">
-                    <div class="user-requests__quota">
-                        <div data-testid="user-rights-series-mode">
-                            <K7Select TValue="bool"
-                                      AriaLabel="@L["RightsSeries"]"
-                                      Value="@(data.Policy.SerieRights is not null)"
-                                      ValueChanged="SetSerieRightsModeAsync"
-                                      Disabled="_saving">
-                                <K7SelectItem TValue="bool" Value="false" Text="@string.Format(L["RightsServer"], RightsLabel(data.DefaultRights.Series))" />
-                                <K7SelectItem TValue="bool" Value="true" Text="@L["RightsCustom"]" />
-                            </K7Select>
-                        </div>
-                        @if (data.Policy.SerieRights is { } serieRights)
-                        {
-                            <div data-testid="user-rights-series">
-                                <K7Select TValue="string"
-                                          Multiple="true"
-                                          AriaLabel="@L["RightsSeriesValues"]"
-                                          Values="serieRights"
-                                          ValuesChanged="SetSerieRightsAsync"
-                                          Placeholder="@L["RightsNone"]"
-                                          Disabled="_saving">
-                                    @foreach (var right in MediaRequestRights.Series)
-                                    {
-                                        var label = RightLabel(right);
-                                        <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
-                                    }
-                                </K7Select>
-                            </div>
-                        }
-                    </div>
-                </K7SettingRow>
-            </div>
+            <p class="user-requests__hint" data-testid="user-requests-summary">
+                @(data.Policy.IsDefault ? L["SummaryServer"] : L["SummaryCustom"])
+            </p>
         }
     </section>
 }

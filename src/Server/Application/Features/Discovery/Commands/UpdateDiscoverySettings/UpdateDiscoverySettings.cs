@@ -41,6 +41,7 @@ public class UpdateDiscoverySettingsCommandHandler(IDiscoverySettingsService set
             MusicRoute = Normalize(request.Settings.MusicRoute),
             DefaultRequestRights = new MediaRequestRightsDto
             {
+                Movies = MediaRequestRights.Normalize(request.Settings.DefaultRequestRights.Movies, MediaRequestRights.Movies),
                 Music = MediaRequestRights.Normalize(request.Settings.DefaultRequestRights.Music, MediaRequestRights.Music),
                 Series = MediaRequestRights.Normalize(request.Settings.DefaultRequestRights.Series, MediaRequestRights.Series)
             }

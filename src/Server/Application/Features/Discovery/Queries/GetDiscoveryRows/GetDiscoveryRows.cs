@@ -8,9 +8,13 @@ using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Features.Discovery.Queries.GetDiscoveryRows;
 
-/// <summary>The carousels of the Discover page of the signed-in account.</summary>
+/// <summary>
+/// The carousels of the Discover page of the signed-in account, for one tab: movies
+/// (<see cref="MediaType.Movie"/>) or series (<see cref="MediaType.Serie"/>). Null, as an app of
+/// before the tabs sends it, mixes both kinds.
+/// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
-public record GetDiscoveryRowsQuery : IRequest<IReadOnlyList<DiscoveryRowDto>>;
+public record GetDiscoveryRowsQuery(MediaType? MediaType = null) : IRequest<IReadOnlyList<DiscoveryRowDto>>;
 
 public class GetDiscoveryRowsQueryHandler(
     IUser currentUser,
@@ -27,13 +31,13 @@ public class GetDiscoveryRowsQueryHandler(
         var access = await accessService.GetAsync(cancellationToken);
         var movies = access.CanDiscover(MediaType.Movie);
         var series = access.CanDiscover(MediaType.Serie);
-        if (!movies && !series)
+        if (request.MediaType is { } asked ? !access.CanDiscover(asked) : !movies && !series)
             throw new ForbiddenAccessException();
 
         var preferences = await preferencesService.GetEffectiveAsync(userId, cancellationToken);
         var rows = await rowsService.GetRowsAsync(
-            userId, currentUser.SharedProfileId, access.AgeGate, preferences, cancellationToken);
-        if (movies && series)
+            userId, currentUser.SharedProfileId, access.AgeGate, preferences, request.MediaType, cancellationToken);
+        if (request.MediaType is not null || (movies && series))
             return rows;
 
         // One of the two kinds is switched off: its titles leave the rows, and a row left empty goes.

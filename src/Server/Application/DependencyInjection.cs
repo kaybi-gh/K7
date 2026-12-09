@@ -190,6 +190,7 @@ public static class DependencyInjection
         services.AddScoped<TraktRecommendationSource>();
         services.AddScoped<IRecommendationSource>(sp => sp.GetRequiredService<TraktRecommendationSource>());
         services.AddScoped<ITraktRecommendationReader>(sp => sp.GetRequiredService<TraktRecommendationSource>());
+        services.AddScoped<DiscoveryGenreRowService>();
         services.AddScoped<DiscoveryRowsService>();
         services.AddScoped<MusicDiscoveryRowsService>();
         services.AddScoped<DiscoveryPreferencesService>();

@@ -95,8 +95,8 @@ public class GetExternalTitleQueryHandler(
                 requestDto = requestDto.WithoutFailureDetail();
         }
 
-        // The rights of the account tell which buttons the page offers: an album needs its own
-        // right, an artist the discography or the follow one.
+        // The rights of the account tell which buttons the page offers: a movie and an album
+        // need their own right, an artist the discography or the follow one.
         IReadOnlyList<string> rights = access.CanRequest(request.MediaType)
             ? await policyService.GetRightsAsync(userId, request.MediaType, access, cancellationToken)
             : [];

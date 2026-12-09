@@ -1,7 +1,7 @@
 @namespace K7.Clients.Shared.UI.Components
 @typeparam TValue
 
-<div class="k7-option-list @Class" role="radiogroup" aria-label="@AriaLabel">
+<div class="k7-option-list @(Outlined ? "k7-option-list--outlined" : "") @Class" role="radiogroup" aria-label="@AriaLabel">
     @foreach (var option in Options)
     {
         var opt = option;
@@ -12,11 +12,23 @@
                 aria-checked="@(isActive ? "true" : "false")"
                 disabled="@Disabled"
                 @onclick="() => OnOptionClicked(opt.Value)">
+            @if (!string.IsNullOrEmpty(opt.Icon))
+            {
+                <span class="k7-option-list__icon" aria-hidden="true">
+                    <K7Icon Icon="@opt.Icon" />
+                </span>
+            }
             <span class="k7-option-list__label">@opt.Label</span>
             <span class="k7-option-list__mark" aria-hidden="true">
                 @if (isActive)
                 {
                     <K7Icon Icon="@Phosphor.Check" IconSize="@K7IconSize.Sm" />
+                }
+                else if (Chevrons)
+                {
+                    <span class="k7-option-list__chevron">
+                        <K7Icon Icon="@Phosphor.CaretRight" IconSize="@K7IconSize.Sm" />
+                    </span>
                 }
             </span>
         </button>

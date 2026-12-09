@@ -1,0 +1,25 @@
+@namespace K7.Clients.Shared.UI.Components.Discovery
+@using K7.Shared.Dtos.Discovery
+
+@* A row of genres on a tab of the Discover page: one compact card per genre, each opening the
+   Browse view of the kind of the tab filtered on it. A shortcut: it lists no title. *@
+@if (Genres.Count > 0)
+{
+    <section class="discover-genre-row" data-testid="discover-genres">
+        <Carousel Title="@Title" ShowLoopBack="false">
+            @foreach (var genre in Genres)
+            {
+                <CarouselItem @key="genre.Id">
+                    <div class="discover-genre-row__card">
+                        <K7CategoryCard Title="@genre.Name"
+                                        GradientStart="@DiscoverGenreTones.For(genre.Id)"
+                                        IconColor="@DiscoverGenreTones.For(genre.Id)"
+                                        Class="k7-category-card--sm"
+                                        data-testid="@($"discover-genre-{genre.Id}")"
+                                        OnClick="@(() => Open(genre))" />
+                    </div>
+                </CarouselItem>
+            }
+        </Carousel>
+    </section>
+}

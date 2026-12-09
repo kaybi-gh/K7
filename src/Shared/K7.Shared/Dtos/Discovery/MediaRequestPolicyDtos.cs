@@ -4,12 +4,17 @@ namespace K7.Shared.Dtos.Discovery;
 
 /// <summary>
 /// What an account may ask for, one set of values per family of media. A family whose set is
-/// empty cannot be asked for at all. Movies have no choice to make: the switch of the kind and
-/// the capability of the account are enough. A family added later gets its own constants and
-/// its own list, without touching the others.
+/// empty cannot be asked for at all. A family added later gets its own constants and its own
+/// list, without touching the others.
 /// </summary>
 public static class MediaRequestRights
 {
+    /// <summary>A movie.</summary>
+    public const string MovieRequest = "movie.request";
+
+    /// <summary>Every value of the movie family. One value: the settings show it as a switch.</summary>
+    public static IReadOnlyList<string> Movies { get; } = [MovieRequest];
+
     /// <summary>The whole discography of an artist: a request for an artist that takes what is already out.</summary>
     public const string MusicDiscography = "music.discography";
 
@@ -47,6 +52,7 @@ public static class MediaRequestRights
     /// <summary>The values a family offers. Empty for a kind of media that has no choice.</summary>
     public static IReadOnlyList<string> FamilyOf(MediaType mediaType) => mediaType switch
     {
+        MediaType.Movie => Movies,
         MediaType.MusicAlbum or MediaType.MusicArtist => Music,
         MediaType.Serie => Series,
         _ => []
@@ -62,6 +68,8 @@ public static class MediaRequestRights
     {
         switch (mediaType)
         {
+            case MediaType.Movie:
+                return [MovieRequest];
             case MediaType.MusicAlbum:
                 return [MusicAlbum];
             case MediaType.MusicArtist:
@@ -96,6 +104,7 @@ public static class MediaRequestRights
     /// <summary>True when some request of this kind fits the rights: a page offers the button then.</summary>
     public static bool AllowsAny(MediaType mediaType, IReadOnlyCollection<string> rights) => mediaType switch
     {
+        MediaType.Movie => rights.Contains(MovieRequest),
         MediaType.MusicAlbum => rights.Contains(MusicAlbum),
         MediaType.MusicArtist => rights.Contains(MusicDiscography) || rights.Contains(MusicFollow),
         MediaType.Serie => Series.Any(rights.Contains),
@@ -106,6 +115,12 @@ public static class MediaRequestRights
 /// <summary>The rights of the server, given to an account that has none of its own.</summary>
 public sealed record MediaRequestRightsDto
 {
+    /// <summary>
+    /// Among <see cref="MediaRequestRights.Movies"/>. Every value by default, which is also what
+    /// a server saved before the family existed reads.
+    /// </summary>
+    public List<string> Movies { get; init; } = [.. MediaRequestRights.Movies];
+
     /// <summary>Among <see cref="MediaRequestRights.Music"/>. Every value by default.</summary>
     public List<string> Music { get; init; } = [.. MediaRequestRights.Music];
 
@@ -162,7 +177,11 @@ public sealed record MediaRequestQuotaOverrideDto
     /// <summary>Only read in <see cref="MediaRequestQuotaMode.Custom"/>: from 1.</summary>
     public int Limit { get; init; } = 1;
 
-    /// <summary>Only read in <see cref="MediaRequestQuotaMode.Custom"/>.</summary>
+    /// <summary>
+    /// Counted in <see cref="MediaRequestQuotaMode.Custom"/>. Also kept in
+    /// <see cref="MediaRequestQuotaMode.Unlimited"/>, where nothing is counted, so the period an
+    /// administrator typed next to a limit of 0 reads back as typed.
+    /// </summary>
     public int Days { get; init; } = 7;
 }
 
@@ -174,6 +193,9 @@ public sealed record UserMediaRequestPolicyDto
     /// <see cref="MediaRequestQuotaMode.Server"/>, follows the server.
     /// </summary>
     public Dictionary<string, MediaRequestQuotaOverrideDto> Quotas { get; init; } = [];
+
+    /// <summary>Among <see cref="MediaRequestRights.Movies"/>. Null follows <see cref="DiscoverySettingsDto.DefaultRequestRights"/>.</summary>
+    public List<string>? MovieRights { get; init; }
 
     /// <summary>Among <see cref="MediaRequestRights.Music"/>. Null follows <see cref="DiscoverySettingsDto.DefaultRequestRights"/>.</summary>
     public List<string>? MusicRights { get; init; }
@@ -187,7 +209,7 @@ public sealed record UserMediaRequestPolicyDto
 
     /// <summary>Nothing differs from the server.</summary>
     public bool IsDefault =>
-        MusicRights is null && SerieRights is null && Quotas.Values.All(q => q is null || q.Mode == MediaRequestQuotaMode.Server);
+        MovieRights is null && MusicRights is null && SerieRights is null && Quotas.Values.All(q => q is null || q.Mode == MediaRequestQuotaMode.Server);
 }
 
 /// <summary>What the sheet of an account in the admin shows about its requests.</summary>

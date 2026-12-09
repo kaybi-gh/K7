@@ -12,7 +12,8 @@ public interface IDiscoveryService
     /// <summary>What the signed-in account may use. Everything is off when the call fails.</summary>
     Task<DiscoveryAvailabilityDto> GetDiscoveryAvailabilityAsync(CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<DiscoveryRowDto>> GetDiscoveryRowsAsync(CancellationToken cancellationToken = default);
+    /// <summary>The rows of one tab of the Discover page: movies or series, each row of that kind only.</summary>
+    Task<IReadOnlyList<DiscoveryRowDto>> GetDiscoveryRowsAsync(MediaType mediaType, CancellationToken cancellationToken = default);
 
     /// <summary>The rows of artists and albums. Slower than the others: asked apart, after them.</summary>
     Task<IReadOnlyList<DiscoveryRowDto>> GetMusicDiscoveryRowsAsync(CancellationToken cancellationToken = default);

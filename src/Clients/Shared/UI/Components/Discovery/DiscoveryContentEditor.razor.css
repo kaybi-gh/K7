@@ -14,9 +14,6 @@
     width: 100%;
 }
 
-.discovery-content-editor__picked {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    margin-inline-end: var(--space-3);
+.discovery-content-editor__flag {
+    margin-inline-end: var(--space-1);
 }

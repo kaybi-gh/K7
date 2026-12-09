@@ -11,7 +11,8 @@ namespace K7.Server.Application.Features.Discovery.Services;
 /// <summary>
 /// Builds the carousels of the Discover page: titles the server does not have, each row with
 /// the reason it is shown. The reasons come from what the account watched and from its taste
-/// profile, which is what a request manager outside K7 cannot know.
+/// profile, which is what a request manager outside K7 cannot know. Each tab of the page asks
+/// for its own kind of title, so every row holds movies only or series only.
 /// </summary>
 public sealed class DiscoveryRowsService(
     IApplicationDbContext context,
@@ -19,7 +20,8 @@ public sealed class DiscoveryRowsService(
     ITasteProfileService tasteProfileService,
     ITraktRecommendationReader traktReader,
     ExternalCatalogService catalog,
-    ExternalTitleStateResolver stateResolver)
+    ExternalTitleStateResolver stateResolver,
+    DiscoveryGenreRowService genreRows)
 {
     public const int RowSize = 20;
 
@@ -36,12 +38,14 @@ public sealed class DiscoveryRowsService(
         Guid? sharedProfileId,
         AgeRestrictionGate? ageGate,
         DiscoveryPreferencesDto? preferences = null,
+        MediaType? mediaType = null,
         CancellationToken cancellationToken = default)
     {
-        // The kinds the account wants, in its order. A kind it turned off is not even asked
-        // to the provider.
+        // The kinds the account wants for that tab, in its order. A kind it turned off is not
+        // even asked to the provider. Without a kind of media (an app of before the tabs), the
+        // rows mix movies and series and follow the choices of the movies.
         var chosen = DiscoveryPreferencesRules.Normalize(preferences);
-        var kinds = chosen.Rows
+        var kinds = DiscoveryPreferencesRules.RowsOf(chosen, mediaType ?? MediaType.Movie)
             .Where(r => r.Enabled)
             .Select(r => r.Kind)
             .ToList();
@@ -53,15 +57,19 @@ public sealed class DiscoveryRowsService(
 
         var plans = new List<RowPlan>();
         if (kinds.Contains(DiscoveryRowKinds.BecauseYouWatched))
-            plans.AddRange(await PlanWatchedRowsAsync(userId, cancellationToken));
+            plans.AddRange(await PlanWatchedRowsAsync(userId, mediaType, cancellationToken));
         if (people || genres)
-            plans.AddRange(await PlanTasteRowsAsync(userId, people, genres, cancellationToken));
+            plans.AddRange(await PlanTasteRowsAsync(userId, people, genres, mediaType, cancellationToken));
         if (kinds.Contains(DiscoveryRowKinds.Trending))
-            plans.Add(new RowPlan(DiscoveryRowKinds.Trending, null, await catalog.GetTrendingAsync(chosen, cancellationToken)));
+            plans.Add(new RowPlan(DiscoveryRowKinds.Trending, null, await catalog.GetTrendingAsync(chosen, mediaType, cancellationToken)));
         if (kinds.Contains(DiscoveryRowKinds.Upcoming))
-            plans.Add(new RowPlan(DiscoveryRowKinds.Upcoming, null, await catalog.GetUpcomingAsync(chosen, cancellationToken)));
-        if (kinds.Contains(DiscoveryRowKinds.Trakt) && await PlanTraktRowAsync(userId, cancellationToken) is { } traktRow)
+            plans.Add(new RowPlan(DiscoveryRowKinds.Upcoming, null, await catalog.GetUpcomingAsync(chosen, mediaType, cancellationToken)));
+        if (kinds.Contains(DiscoveryRowKinds.Trakt) && await PlanTraktRowAsync(userId, mediaType, cancellationToken) is { } traktRow)
             plans.Add(traktRow);
+
+        // The lists of the provider mix both kinds and are kept that way: the tab keeps its own.
+        if (mediaType is { } only)
+            plans = [.. plans.Select(p => p with { Titles = [.. p.Titles.Where(t => t.MediaType == only)] })];
 
         // The rows of each reason come in turn, so that one reason does not fill the page.
         plans = Interleave(plans, kinds);
@@ -98,10 +106,19 @@ public sealed class DiscoveryRowsService(
             });
         }
 
+        // The genres lead to the Browse view of one kind: the mixed rows of an older app, which
+        // would not know this row either, have none.
+        if (mediaType is { } tab
+            && kinds.Contains(DiscoveryRowKinds.GenreShortcuts)
+            && await genreRows.GetRowAsync(userId, tab, ageGate, cancellationToken) is { } genreRow)
+        {
+            DiscoveryGenreRowService.Insert(rows, genreRow, kinds);
+        }
+
         return rows;
     }
 
-    private async Task<List<RowPlan>> PlanWatchedRowsAsync(Guid userId, CancellationToken cancellationToken)
+    private async Task<List<RowPlan>> PlanWatchedRowsAsync(Guid userId, MediaType? mediaType, CancellationToken cancellationToken)
     {
         var seeds = await seedProvider.GetSeedsAsync(userId, cancellationToken);
         if (seeds.Count == 0)
@@ -138,6 +155,10 @@ public sealed class DiscoveryRowsService(
             if (!mediaById.TryGetValue(seedId, out var media) || media.ExternalId is null || string.IsNullOrWhiteSpace(media.Title))
                 continue;
 
+            // The provider recommends titles of the same kind: a tab starts from its own kind.
+            if (mediaType is { } only && only != (media.IsShow ? MediaType.Serie : MediaType.Movie))
+                continue;
+
             var titles = await catalog.GetRecommendationsAsync(
                 media.IsShow ? MediaType.Serie : MediaType.Movie, media.ExternalId, cancellationToken);
             plans.Add(new RowPlan(DiscoveryRowKinds.BecauseYouWatched, media.Title, titles));
@@ -147,7 +168,7 @@ public sealed class DiscoveryRowsService(
     }
 
     private async Task<List<RowPlan>> PlanTasteRowsAsync(
-        Guid userId, bool withPeople, bool withGenres, CancellationToken cancellationToken)
+        Guid userId, bool withPeople, bool withGenres, MediaType? mediaType, CancellationToken cancellationToken)
     {
         var profile = await tasteProfileService.GetAsync(userId, cancellationToken);
         var liked = profile.Affinities
@@ -181,7 +202,11 @@ public sealed class DiscoveryRowsService(
                 if (!externalIdByPerson.TryGetValue(person.EntityId!.Value, out var externalId))
                     continue;
 
+                // A person known for the other kind of title gives way to the next one.
                 var titles = await catalog.GetPersonTitlesAsync(externalId, cancellationToken);
+                if (titles.Count(t => mediaType is null || t.MediaType == mediaType) < MinRowSize)
+                    continue;
+
                 plans.Add(new RowPlan(DiscoveryRowKinds.MoreFromPerson, person.DisplayName, titles));
             }
         }
@@ -195,14 +220,18 @@ public sealed class DiscoveryRowsService(
         return plans;
     }
 
-    private async Task<RowPlan?> PlanTraktRowAsync(Guid userId, CancellationToken cancellationToken)
+    private async Task<RowPlan?> PlanTraktRowAsync(Guid userId, MediaType? mediaType, CancellationToken cancellationToken)
     {
         // Trakt gives identifiers only: this row is for a provider whose identifiers it lists.
         if (!string.Equals(catalog.ProviderName, "tmdb", StringComparison.OrdinalIgnoreCase))
             return null;
 
         var recommendations = await traktReader.GetUserRecommendationsAsync(userId, cancellationToken);
-        var wanted = recommendations.Where(r => !string.IsNullOrEmpty(r.Tmdb)).Take(TraktTitles).ToList();
+        var wanted = recommendations
+            .Where(r => !string.IsNullOrEmpty(r.Tmdb))
+            .Where(r => mediaType is null || mediaType == (r.IsShow ? MediaType.Serie : MediaType.Movie))
+            .Take(TraktTitles)
+            .ToList();
         if (wanted.Count == 0)
             return null;
 

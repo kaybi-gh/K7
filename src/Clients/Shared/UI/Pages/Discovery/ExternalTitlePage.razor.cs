@@ -24,6 +24,8 @@ public partial class ExternalTitlePage : IDisposable
     /// </summary>
     public static readonly TimeSpan PreviewFreshness = TimeSpan.FromMinutes(10);
 
+    private const double MinPreviewVolume = 0.05;
+    private const double FallbackPreviewVolume = 0.5;
     private const string PreviewModulePath = "./_content/K7.Clients.Shared.UI/js/trackPreview.js";
     private readonly CancellationTokenSource _disposal = new();
     private IReadOnlyList<ReleaseGroup> _releaseGroups = [];
@@ -221,6 +223,12 @@ public partial class ExternalTitlePage : IDisposable
         _previewsReadAt = Time.GetUtcNow();
     }
 
+    // A preview is asked for by hand, on a page that has no volume control: the muted state a
+    // movie or a song left behind must not make it silent. It plays at the volume of the player,
+    // or at a middle one when that volume is down to nothing.
+    private static double PreviewVolume(double playerVolume) =>
+        double.IsFinite(playerVolume) && playerVolume >= MinPreviewVolume ? Math.Min(playerVolume, 1) : FallbackPreviewVolume;
+
     private Task TogglePreviewAsync(int position) =>
         _previewPosition == position ? StopPreviewAsync() : PlayPreviewAsync(position);
 
@@ -249,7 +257,7 @@ public partial class ExternalTitlePage : IDisposable
         {
             _previewModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", _disposal.Token, PreviewModulePath);
             _previewRef ??= DotNetObjectReference.Create(this);
-            var volume = AudioPlayer.IsMuted ? 0 : Math.Clamp(AudioPlayer.Volume, 0, 1);
+            var volume = PreviewVolume(AudioPlayer.Volume);
             started = _previewModule is not null
                 && await _previewModule.InvokeAsync<bool>("play", _disposal.Token, url, volume, _previewRef);
         }

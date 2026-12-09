@@ -56,6 +56,5 @@
   <data name="Shares" xml:space="preserve"><value>Public shares</value></data>
   <data name="Retrospectives" xml:space="preserve"><value>Retrospectives</value></data>
   <data name="MediaRequests" xml:space="preserve"><value>Media requests</value></data>
-  <data name="Discovery" xml:space="preserve"><value>Discovery</value></data>
   <data name="MediaServices" xml:space="preserve"><value>Media services</value></data>
 </root>

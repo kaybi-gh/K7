@@ -412,16 +412,19 @@ public class AdminRequestSettingsPanelTests
     }
 
     [Test]
-    public void General_ShouldOfferOneSwitchPerKindOfMedia_OnlyWhileRequestsAreOn()
+    public void General_ShouldOfferOneListOfTheRequestableKinds_OnlyWhileRequestsAreOn()
     {
         using var ctx = CreateContext(Settings());
 
         var cut = RenderSection(ctx, AdminRequestSettingsPanel.GeneralSection);
 
-        cut.FindAll("[aria-label^='MusicRequestsEnabled']").Should().BeEmpty("requests are off as a whole");
+        cut.FindAll("[data-testid='requestable-kinds']").Should().BeEmpty("requests are off as a whole");
 
         cut.Find("[aria-label^='RequestsEnabled'] input").Change(true);
-        cut.Find("[aria-label^='MusicRequestsEnabled'] input").Change(false);
+        Options(cut, "requestable-kinds").Should().Equal("KindMovies {0}", "KindSeries {0}", "KindMusic {0}");
+        cut.FindAll("[data-testid='requestable-kinds'] .k7-select-segment").Select(s => s.TextContent)
+            .Should().Equal("KindMovies {0}", "KindSeries {0}", "KindMusic {0}");
+        Pick(cut, "requestable-kinds", "KindMusic {0}");
         cut.Find("[aria-label^='AutoApproveRequests'] input").Change(true);
         cut.Find(SaveButton).Click();
 
@@ -429,8 +432,51 @@ public class AdminRequestSettingsPanelTests
             Arg.Is<DiscoverySettingsDto>(saved =>
                 saved.RequestsEnabled
                 && saved.MovieRequestsEnabled
+                && saved.SerieRequestsEnabled
                 && !saved.MusicRequestsEnabled
                 && saved.AutoApproveRequests),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Quotas_ShouldShowOneBorderedGroupPerKindOfMedia_UnderACalloutToTheAccounts()
+    {
+        using var ctx = CreateContext(Settings());
+
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.QuotasSection);
+
+        cut.FindAll(".k7-settings-split__panel--extra").Select(panel => panel.GetAttribute("data-testid"))
+            .Should().Equal("quotas-movies", "quotas-series", "quotas-music");
+        cut.Find("[data-testid='quotas-music'] [aria-label^='ArtistQuotaLimit']");
+        cut.Find("[data-testid='quotas-movies'] [aria-label^='MovieQuotaLimit']");
+        cut.Find(".k7-alert [data-testid='quotas-per-account'] a").GetAttribute("href").Should().Be("/admin/users");
+    }
+
+    [Test]
+    public void Rights_ShouldPointAtTheAccounts_AndExplainTheFollowWhileWatching()
+    {
+        using var ctx = CreateContext(Settings());
+
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.RightsSection);
+
+        cut.Find(".k7-alert [data-testid='rights-per-account'] a").GetAttribute("href").Should().Be("/admin/users");
+        cut.Find("[data-testid='rights-series-watching-hint']").TextContent.Should().Contain("RightSerieWatchingHint");
+        cut.FindAll(".k7-settings-split__panel--extra").Should().BeEmpty("only the quotas are split in groups");
+    }
+
+    [Test]
+    public void Rights_ShouldSwitchTheRightToRequestMovies()
+    {
+        using var ctx = CreateContext(Settings());
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.RightsSection);
+
+        IsChecked(cut, "RightsMovies").Should().BeTrue("movies can be requested by default");
+        cut.Find("[aria-label^='RightsMovies'] input").Change(false);
+        cut.Find(SaveButton).Click();
+
+        _discovery.Received(1).UpdateDiscoverySettingsAsync(
+            Arg.Is<DiscoverySettingsDto>(saved => saved.DefaultRequestRights.Movies.Count == 0
+                && saved.DefaultRequestRights.Series.SequenceEqual(MediaRequestRights.Series)),
             Arg.Any<CancellationToken>());
     }
 

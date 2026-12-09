@@ -11,11 +11,7 @@
   <data name="GeneralTitle" xml:space="preserve"><value>Général</value></data>
   <data name="GeneralDescription" xml:space="preserve"><value>Demandes par type de média et approbation.</value></data>
   <data name="RequestsEnabled" xml:space="preserve"><value>Demandes</value></data>
-  <data name="RequestsEnabledHint" xml:space="preserve"><value>Les utilisateurs demandent l'ajout d'un titre absent du serveur. Chaque type de média se coupe séparément.</value></data>
-  <data name="MovieRequestsEnabled" xml:space="preserve"><value>Demandes de films</value></data>
-  <data name="SerieRequestsEnabled" xml:space="preserve"><value>Demandes de séries</value></data>
-  <data name="MusicRequestsEnabled" xml:space="preserve"><value>Demandes de musique</value></data>
-  <data name="MusicRequestsEnabledHint" xml:space="preserve"><value>Albums et artistes. Désactivé, les artistes suivis ne demandent plus leurs nouveautés.</value></data>
+  <data name="RequestsEnabledHint" xml:space="preserve"><value>Les utilisateurs demandent l'ajout d'un titre absent du serveur.</value></data>
   <data name="AutoApproveRequests" xml:space="preserve"><value>Approuver automatiquement</value></data>
   <data name="AutoApproveRequestsHint" xml:space="preserve"><value>Désactivé, chaque demande attend la décision d'un administrateur.</value></data>
   <data name="QuotasTitle" xml:space="preserve"><value>Quotas</value></data>
@@ -53,9 +49,21 @@
   <data name="IssuesEnabledHint" xml:space="preserve"><value>Les utilisateurs autorisés signalent un problème sur un média (image, son, sous-titres, informations). Les signalements arrivent dans la file des demandes.</value></data>
   <data name="RightSerieWhole" xml:space="preserve"><value>Une série entière</value></data>
   <data name="RightSerieSeason" xml:space="preserve"><value>Des saisons choisies</value></data>
-  <data name="RightSerieUpcoming" xml:space="preserve"><value>Suivre les saisons à venir</value></data>
-  <data name="RightSerieWatching" xml:space="preserve"><value>Suivre au fil du visionnage</value></data>
+  <data name="RightSerieUpcoming" xml:space="preserve"><value>Saisons à venir</value></data>
+  <data name="RightSerieWatching" xml:space="preserve"><value>Au fil du visionnage</value></data>
   <data name="RightsSeries" xml:space="preserve"><value>Séries</value></data>
   <data name="RightsSeriesHint" xml:space="preserve"><value>Aucune valeur choisie : les séries ne peuvent pas être demandées.</value></data>
   <data name="SerieQuotaLimitHint" xml:space="preserve"><value>0 = illimité. Le quota des séries compte les saisons : une série entière compte autant que ses saisons. Les saisons demandées par un suivi ne comptent pas.</value></data>
+  <data name="RequestableKinds" xml:space="preserve"><value>Types de médias demandables</value></data>
+  <data name="RequestableKindsHint" xml:space="preserve"><value>Les types que les utilisateurs peuvent demander. La musique couvre les albums et les artistes : sans elle, les artistes suivis ne demandent plus leurs nouveautés.</value></data>
+  <data name="RequestableKindsNone" xml:space="preserve"><value>Aucun</value></data>
+  <data name="KindMovies" xml:space="preserve"><value>Films</value></data>
+  <data name="KindSeries" xml:space="preserve"><value>Séries</value></data>
+  <data name="KindMusic" xml:space="preserve"><value>Musique</value></data>
+  <data name="QuotasPerAccount" xml:space="preserve"><value>Ces quotas peuvent aussi être réglés compte par compte, depuis la liste des utilisateurs.</value></data>
+  <data name="RightsPerAccount" xml:space="preserve"><value>Ces droits peuvent aussi être réglés compte par compte, depuis la liste des utilisateurs.</value></data>
+  <data name="UsersLink" xml:space="preserve"><value>Voir les utilisateurs</value></data>
+  <data name="RightsMovies" xml:space="preserve"><value>Demander des films</value></data>
+  <data name="RightsMoviesHint" xml:space="preserve"><value>Désactivé, les films ne peuvent pas être demandés.</value></data>
+  <data name="RightSerieWatchingHint" xml:space="preserve"><value>Au fil du visionnage : la saison suivante est demandée quand il reste deux épisodes ou moins à voir dans la dernière saison que le serveur a, quel que soit le compte qui regarde.</value></data>
 </root>

@@ -14,28 +14,106 @@ public class DiscoveryComponentsTests
     private static readonly DateTimeOffset _now = new(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
 
     [Test]
-    public void RowsEditor_ShouldListTheKindsInOrder_AndTellWhenOneIsSwitchedOff()
+    public void RowsEditor_ShouldListTheRowsOfTheFirstKindInOrder_AndTellWhenOneIsSwitchedOff()
     {
         using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
-        var rows = DiscoveryPreferencesRules.Normalize(new DiscoveryPreferencesDto
+        var preferences = DiscoveryPreferencesRules.Normalize(new DiscoveryPreferencesDto
         {
-            Rows = [new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Trakt }]
-        }).Rows;
+            MovieRows = [new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Trakt }]
+        });
         var changes = 0;
 
         var cut = ctx.Render<DiscoveryRowsEditor>(parameters => parameters
-            .Add(editor => editor.Rows, rows)
+            .Add(editor => editor.Preferences, preferences)
+            .Add(editor => editor.Kinds, DiscoverKinds.Available(true, true, true))
             .Add(editor => editor.OnChanged, () => changes++));
 
+        cut.Find("[data-testid='discovery-rows-movies']");
         cut.FindAll(".discovery-rows-editor__name").Select(name => name.TextContent)
-            .Should().StartWith("KindTrakt").And.HaveCount(DiscoveryPreferencesRules.Kinds.Count);
+            .Should().StartWith(["KindGenreShortcuts", "KindTrakt"], "the genres, added after the choice was saved, come first")
+            .And.HaveCount(DiscoveryPreferencesRules.VideoKinds.Count);
 
-        cut.FindComponents<K7.Clients.Shared.UI.Components.K7Switch>()[0]
-            .InvokeAsync(() => cut.FindComponents<K7.Clients.Shared.UI.Components.K7Switch>()[0].Instance.ValueChanged.InvokeAsync(false));
+        cut.FindComponents<K7.Clients.Shared.UI.Components.K7Switch>()[1]
+            .InvokeAsync(() => cut.FindComponents<K7.Clients.Shared.UI.Components.K7Switch>()[1].Instance.ValueChanged.InvokeAsync(false));
 
-        rows[0].Enabled.Should().BeFalse();
+        preferences.MovieRows[1].Enabled.Should().BeFalse();
+        preferences.SerieRows.Should().OnlyContain(row => row.Enabled, "each kind has rows of its own");
         changes.Should().Be(1);
         cut.FindAll(".discovery-rows-editor__info--off").Should().ContainSingle();
+    }
+
+    [Test]
+    public void RowsEditor_ShouldShowTheRowsOfTheKindPicked_WhenAnotherTabIsChosen()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+        var preferences = DiscoveryPreferencesRules.Normalize(new DiscoveryPreferencesDto
+        {
+            SerieRows = [new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Upcoming }]
+        });
+
+        var cut = ctx.Render<DiscoveryRowsEditor>(parameters => parameters
+            .Add(editor => editor.Preferences, preferences)
+            .Add(editor => editor.Kinds, DiscoverKinds.Available(true, true, true)));
+
+        cut.FindAll(".k7-button-group-item").Select(item => item.TextContent.Trim())
+            .Should().Equal("Movies", "Series", "Music");
+        cut.FindAll(".k7-button-group-item")[1].Click();
+
+        cut.Find("[data-testid='discovery-rows-series']");
+        cut.FindAll(".discovery-rows-editor__name")[1].TextContent.Should().Be("KindUpcoming");
+
+        cut.FindAll(".k7-button-group-item")[2].Click();
+
+        cut.Find("[data-testid='discovery-rows-music']");
+        cut.FindAll(".discovery-rows-editor__name").Select(name => name.TextContent)
+            .Should().HaveCount(DiscoveryRowKinds.Music.Count)
+            .And.OnlyContain(name => name.StartsWith("KindMusic", StringComparison.Ordinal) || name == "KindGenreShortcuts");
+    }
+
+    [Test]
+    public void RowsEditor_ShouldOfferNoTabs_WhenOneKindIsOn()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<DiscoveryRowsEditor>(parameters => parameters
+            .Add(editor => editor.Preferences, DiscoveryPreferencesRules.Normalize(null))
+            .Add(editor => editor.Kinds, DiscoverKinds.Available(false, true, false)));
+
+        cut.FindAll(".k7-button-group").Should().BeEmpty();
+        cut.Find("[data-testid='discovery-rows-series']");
+    }
+
+    [Test]
+    public void RowsEditor_ShouldShowNothing_WhenNoKindIsOn()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<DiscoveryRowsEditor>(parameters => parameters
+            .Add(editor => editor.Preferences, DiscoveryPreferencesRules.Normalize(null))
+            .Add(editor => editor.Kinds, []));
+
+        cut.FindAll(".discovery-rows-editor__name").Should().BeEmpty();
+    }
+
+    [TestCase(true, true, true, new[] { MediaType.Movie, MediaType.Serie, MediaType.MusicAlbum })]
+    [TestCase(false, true, true, new[] { MediaType.Serie, MediaType.MusicAlbum })]
+    [TestCase(false, false, false, new MediaType[0])]
+    public void Kinds_ShouldListTheTabsThatAreOn_InTheirUsualOrder(bool movies, bool series, bool music, MediaType[] expected)
+    {
+        DiscoverKinds.Available(movies, series, music).Should().Equal(expected);
+    }
+
+    [Test]
+    public void Kinds_ShouldPickTheFirstCandidateOffered_ElseTheFirstTab()
+    {
+        IReadOnlyList<MediaType> offered = [MediaType.Serie, MediaType.MusicAlbum];
+
+        DiscoverKinds.Resolve(offered, MediaType.Movie, MediaType.MusicAlbum).Should().Be(MediaType.MusicAlbum);
+        DiscoverKinds.Resolve(offered, null, null).Should().Be(MediaType.Serie);
+        DiscoverKinds.Resolve([], MediaType.Movie).Should().BeNull();
+        DiscoverKinds.Parse("Music").Should().Be(MediaType.MusicAlbum);
+        DiscoverKinds.Parse("albums").Should().BeNull();
+        DiscoverKinds.ToSegment(MediaType.Serie).Should().Be("series");
     }
 
     private static IReadOnlyList<AngleSharp.Dom.IElement> LanguageOptions(IRenderedComponent<DiscoveryContentEditor> cut) =>
@@ -73,7 +151,8 @@ public class DiscoveryComponentsTests
 
         var cut = ctx.Render<DiscoveryContentEditor>(parameters => parameters.Add(editor => editor.Preferences, preferences));
 
-        cut.FindAll(".discovery-content-editor__picked .fi").Select(flag => flag.ClassName).Should().Equal("fi fi-gb", "fi fi-in");
+        cut.FindAll(".k7-select-segments .k7-select-segment .fi").Select(flag => flag.ClassName)
+            .Should().Equal("fi fi-gb discovery-content-editor__flag", "fi fi-in discovery-content-editor__flag");
         LanguageOptions(cut).Should().OnlyContain(option => option.QuerySelector(".fi") != null);
         cut.FindAll(".k7-select-text .fi.fi-fr").Should().ContainSingle();
         cut.FindAll(".k7-select-option .fi.fi-us").Should().ContainSingle();

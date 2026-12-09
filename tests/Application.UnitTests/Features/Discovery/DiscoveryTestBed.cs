@@ -52,6 +52,10 @@ internal sealed class DiscoveryTestBed : IDisposable
         Provider.BrowseAsync(Arg.Any<ExternalBrowseRequest>(), Arg.Any<ExternalBrowseScope>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(ExternalTitlePage.Empty);
 
+        // Nor does it give genres unless a test says so: the rows then have no row of genres.
+        Provider.GetGenresAsync(Arg.Any<MediaType>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<ExternalGenre>>([]));
+
         MusicProvider = Substitute.For<IExternalMusicCatalogProvider>();
         MusicProvider.ProviderName.Returns(MusicProviderName);
         MusicProvider.SearchAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -69,6 +73,7 @@ internal sealed class DiscoveryTestBed : IDisposable
             Provider, Music, serverSettings, SettingsService, Catalog.Cache, Time, NullLogger<ExternalCatalogService>.Instance);
         Access = new DiscoveryAccessService(Context, CurrentUser, Identity, accessFilter, SettingsService);
         States = new ExternalTitleStateResolver(Context, accessFilter);
+        GenreRows = new DiscoveryGenreRowService(Context, ExternalCatalog);
         UserSettings = new UserSettingsService(Context, new MemoryCache(new MemoryCacheOptions()));
         Policy = new MediaRequestPolicyService(UserSettings);
         Quota = new MediaRequestQuotaService(Context, Policy, Time);
@@ -113,6 +118,7 @@ internal sealed class DiscoveryTestBed : IDisposable
     public ExternalMusicCatalogService Music { get; }
     public DiscoveryAccessService Access { get; }
     public ExternalTitleStateResolver States { get; }
+    public DiscoveryGenreRowService GenreRows { get; }
     public IUserSettingsService UserSettings { get; }
     public MediaRequestPolicyService Policy { get; }
     public MediaRequestQuotaService Quota { get; }

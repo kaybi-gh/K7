@@ -11258,6 +11258,15 @@
           "Discovery"
         ],
         "operationId": "GetDiscoveryRowsEndpoint",
+        "parameters": [
+          {
+            "name": "mediaType",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/MediaType"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -17509,6 +17518,24 @@
       "DiscoveryPreferencesDto": {
         "type": "object",
         "properties": {
+          "movieRows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryRowPreferenceDto"
+            }
+          },
+          "serieRows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryRowPreferenceDto"
+            }
+          },
+          "musicRows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryRowPreferenceDto"
+            }
+          },
           "rows": {
             "type": "array",
             "items": {
@@ -23271,6 +23298,12 @@
       "MediaRequestRightsDto": {
         "type": "object",
         "properties": {
+          "movies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "music": {
             "type": "array",
             "items": {
@@ -28677,6 +28710,15 @@
             "type": "object",
             "additionalProperties": {
               "$ref": "#/components/schemas/MediaRequestQuotaOverrideDto"
+            }
+          },
+          "movieRights": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
             }
           },
           "musicRights": {

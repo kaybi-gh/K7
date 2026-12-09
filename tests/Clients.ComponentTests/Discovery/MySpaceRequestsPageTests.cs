@@ -1,7 +1,10 @@
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
+using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Pages.MySpace;
+using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
+using K7.Shared;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
@@ -96,6 +99,63 @@ public class MySpaceRequestsPageTests
         cut.FindAll("[data-testid='my-requests-filter-kind'] .k7-select-option").Select(o => o.TextContent.Trim())
             .Should().NotContain("KindWish", "wishes live in the wish collections");
         cut.Markup.Should().Contain("StatusOpen").And.Contain("StatusPending");
+    }
+
+    [Test]
+    public void Render_ShouldOpenOnTheFiltersLastLeftOnTheDevice()
+    {
+        SetLists(
+            requests: [DiscoveryTestSetup.Request("2", "Sicario", MediaRequestStatus.Pending)],
+            issues: [Issue("Arrival")]);
+        using var ctx = CreateContext();
+        ctx.Services.GetRequiredService<IDeviceStorageService>()
+            .Get(PreferenceKeys.MY_REQUESTS_FILTERS).Returns("problem|");
+
+        var cut = ctx.Render<MySpaceRequestsPage>();
+
+        cut.WaitForAssertion(() => RowKinds(cut).Should().Equal("problem"));
+    }
+
+    [Test]
+    public void KindFilter_ShouldBeRememberedOnTheDevice_WhenItChanges()
+    {
+        SetLists(
+            requests: [DiscoveryTestSetup.Request("2", "Sicario", MediaRequestStatus.Pending)],
+            issues: [Issue("Arrival")]);
+        using var ctx = CreateContext();
+        var storage = ctx.Services.GetRequiredService<IDeviceStorageService>();
+        var cut = ctx.Render<MySpaceRequestsPage>();
+        cut.WaitForAssertion(() => RowTitles(cut).Should().HaveCount(2));
+        storage.DidNotReceive().Set(PreferenceKeys.MY_REQUESTS_FILTERS, Arg.Any<string>());
+
+        Pick(cut, "my-requests-filter-kind", "KindProblem");
+
+        cut.WaitForAssertion(() => storage.Received().Set(PreferenceKeys.MY_REQUESTS_FILTERS, "problem|"));
+    }
+
+    [Test]
+    public void Render_ShouldLeadAnAdministratorToTheRequestsOfEverybody()
+    {
+        SetLists(requests: [DiscoveryTestSetup.Request("2", "Sicario", MediaRequestStatus.Pending)]);
+        using var ctx = CreateContext();
+        ctx.Services.GetRequiredService<IFeatureAccessService>().GetRoleAsync().Returns(Roles.Administrator);
+
+        var cut = ctx.Render<MySpaceRequestsPage>();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='my-requests-admin-link']").GetAttribute("href").Should().Be("/admin/requests"));
+    }
+
+    [Test]
+    public void Render_ShouldNotOfferTheRequestsOfEverybody_ToAUser()
+    {
+        SetLists(requests: [DiscoveryTestSetup.Request("2", "Sicario", MediaRequestStatus.Pending)]);
+        using var ctx = CreateContext();
+        ctx.Services.GetRequiredService<IFeatureAccessService>().GetRoleAsync().Returns(Roles.User);
+
+        var cut = ctx.Render<MySpaceRequestsPage>();
+
+        cut.WaitForAssertion(() => RowTitles(cut).Should().HaveCount(1));
+        cut.FindAll("[data-testid='my-requests-admin-link']").Should().BeEmpty();
     }
 
     [Test]

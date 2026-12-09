@@ -553,10 +553,23 @@ public sealed record DiscoveryRowDto
     public string? Subject { get; init; }
 
     public IReadOnlyList<ExternalTitleDto> Items { get; init; } = [];
+
+    /// <summary>
+    /// The genres of a <see cref="DiscoveryRowKinds.GenreShortcuts"/> row, each a way into the
+    /// Browse view of the kind of the tab. Empty for the other rows, which hold titles.
+    /// </summary>
+    public IReadOnlyList<ExternalGenreDto> Genres { get; init; } = [];
 }
 
 public static class DiscoveryRowKinds
 {
+    /// <summary>
+    /// A row of genres, no title: each card opens the Browse view filtered on its genre. The
+    /// genres the account watched or listened to lately come first. Movies, series and music
+    /// all have it.
+    /// </summary>
+    public const string GenreShortcuts = "GenreShortcuts";
+
     public const string BecauseYouWatched = "BecauseYouWatched";
     public const string MoreFromPerson = "MoreFromPerson";
     public const string BecauseYouLike = "BecauseYouLike";
@@ -580,6 +593,7 @@ public static class DiscoveryRowKinds
     /// <summary>The rows of artists and albums, in the order the page shows them when nothing was chosen.</summary>
     public static IReadOnlyList<string> Music { get; } =
     [
+        GenreShortcuts,
         MusicFromYourArtists,
         MusicSimilarArtists,
         MusicGaps,
@@ -588,6 +602,7 @@ public static class DiscoveryRowKinds
         MusicTrendingArtists
     ];
 
+    /// <summary>A kind of row of the music tab. <see cref="GenreShortcuts"/> is one, and a video kind too.</summary>
     public static bool IsMusic(string? kind) => kind is not null && Music.Contains(kind);
 }
 
@@ -693,6 +708,21 @@ public sealed record ExternalGenreDto
 /// </summary>
 public sealed class DiscoveryPreferencesDto
 {
+    /// <summary>The rows of the movies tab: the kinds of <see cref="DiscoveryPreferencesRules.VideoKinds"/>.</summary>
+    public List<DiscoveryRowPreferenceDto> MovieRows { get; set; } = [];
+
+    /// <summary>The rows of the series tab: the same kinds as the movies, with their own order and switches.</summary>
+    public List<DiscoveryRowPreferenceDto> SerieRows { get; set; } = [];
+
+    /// <summary>The rows of the music tab: the kinds of <see cref="DiscoveryRowKinds.Music"/>.</summary>
+    public List<DiscoveryRowPreferenceDto> MusicRows { get; set; } = [];
+
+    /// <summary>
+    /// The single list of every kind saved before the rows were split by kind of media. Read only
+    /// when the three lists above are all empty: its video rows then go to the movies and to the
+    /// series, its music rows to the music. <see cref="DiscoveryPreferencesRules.Normalize"/> fills
+    /// it again with the movie rows and the music rows, for the apps that only read this list.
+    /// </summary>
     public List<DiscoveryRowPreferenceDto> Rows { get; set; } = [];
 
     /// <summary>
@@ -724,42 +754,70 @@ public sealed class DiscoveryRowPreferenceDto
 
 public static class DiscoveryPreferencesRules
 {
-    /// <summary>Every kind of row, in the order the page shows them when nothing was chosen.</summary>
-    public static IReadOnlyList<string> Kinds { get; } =
+    public const int MaxLanguages = 30;
+
+    // The kinds that go first, not last, in choices saved before they existed: a row of
+    // shortcuts belongs at the top of a tab.
+    private static readonly IReadOnlyList<string> _leadingKinds = [DiscoveryRowKinds.GenreShortcuts];
+
+    /// <summary>The rows of movies and of series, in the order a tab shows them when nothing was chosen.</summary>
+    public static IReadOnlyList<string> VideoKinds { get; } =
     [
+        DiscoveryRowKinds.GenreShortcuts,
         DiscoveryRowKinds.BecauseYouWatched,
         DiscoveryRowKinds.MoreFromPerson,
         DiscoveryRowKinds.BecauseYouLike,
         DiscoveryRowKinds.Trending,
         DiscoveryRowKinds.Upcoming,
-        DiscoveryRowKinds.Trakt,
-        .. DiscoveryRowKinds.Music
+        DiscoveryRowKinds.Trakt
     ];
 
-    /// <summary>
-    /// The same choices with every kind listed once: an unknown kind is dropped, and a kind the
-    /// choices do not name (one added since they were saved) comes last, shown.
-    /// </summary>
-    public const int MaxLanguages = 30;
+    /// <summary>Every kind of row once, video then music. <see cref="DiscoveryRowKinds.GenreShortcuts"/> belongs to both.</summary>
+    public static IReadOnlyList<string> Kinds { get; } = [.. VideoKinds, .. DiscoveryRowKinds.Music.Except(VideoKinds)];
 
+    /// <summary>
+    /// The kinds of row of one kind of media: movies and series have the video kinds, an artist
+    /// or an album the music kinds.
+    /// </summary>
+    public static IReadOnlyList<string> KindsOf(MediaType mediaType) =>
+        mediaType is MediaType.MusicAlbum or MediaType.MusicArtist ? DiscoveryRowKinds.Music : VideoKinds;
+
+    /// <summary>The rows chosen for one kind of media (see <see cref="KindsOf"/>).</summary>
+    public static List<DiscoveryRowPreferenceDto> RowsOf(DiscoveryPreferencesDto preferences, MediaType mediaType) =>
+        mediaType switch
+        {
+            MediaType.Serie => preferences.SerieRows,
+            MediaType.MusicAlbum or MediaType.MusicArtist => preferences.MusicRows,
+            _ => preferences.MovieRows
+        };
+
+    /// <summary>
+    /// The same choices with every kind listed once in each list: an unknown kind is dropped,
+    /// and a kind the choices do not name (one added since they were saved) comes last, shown,
+    /// except <see cref="DiscoveryRowKinds.GenreShortcuts"/>, which comes first.
+    /// Choices saved as one list (<see cref="DiscoveryPreferencesDto.Rows"/>) are read as the
+    /// video rows of both the movies and the series, and the music rows of the music.
+    /// </summary>
     public static DiscoveryPreferencesDto Normalize(DiscoveryPreferencesDto? preferences)
     {
-        var rows = new List<DiscoveryRowPreferenceDto>(Kinds.Count);
-        foreach (var row in preferences?.Rows ?? [])
+        var movies = preferences?.MovieRows;
+        var series = preferences?.SerieRows;
+        var music = preferences?.MusicRows;
+        if (IsEmpty(movies) && IsEmpty(series) && IsEmpty(music) && preferences?.Rows is { Count: > 0 } single)
         {
-            if (row is not null && Kinds.Contains(row.Kind) && rows.All(r => r.Kind != row.Kind))
-                rows.Add(new DiscoveryRowPreferenceDto { Kind = row.Kind, Enabled = row.Enabled });
+            movies = single;
+            series = single;
+            music = single;
         }
 
-        foreach (var kind in Kinds)
-        {
-            if (rows.All(r => r.Kind != kind))
-                rows.Add(new DiscoveryRowPreferenceDto { Kind = kind });
-        }
-
+        var movieRows = NormalizeRows(movies, VideoKinds);
+        var musicRows = NormalizeRows(music, DiscoveryRowKinds.Music);
         return new DiscoveryPreferencesDto
         {
-            Rows = rows,
+            MovieRows = movieRows,
+            SerieRows = NormalizeRows(series, VideoKinds),
+            MusicRows = musicRows,
+            Rows = NormalizeRows([.. movieRows, .. musicRows], Kinds),
             Languages = NormalizeLanguages(preferences?.Languages),
             Region = NormalizeRegion(preferences?.Region),
             HideAvailable = preferences?.HideAvailable ?? false,
@@ -771,12 +829,45 @@ public static class DiscoveryPreferencesRules
     public static bool IsBuiltIn(DiscoveryPreferencesDto? preferences)
     {
         var normalized = Normalize(preferences);
-        return normalized.Rows.All(r => r.Enabled)
-            && normalized.Rows.Select(r => r.Kind).SequenceEqual(Kinds)
+        return IsBuiltIn(normalized.MovieRows, VideoKinds)
+            && IsBuiltIn(normalized.SerieRows, VideoKinds)
+            && IsBuiltIn(normalized.MusicRows, DiscoveryRowKinds.Music)
             && normalized.Languages.Count == 0
             && normalized.Region is null
             && !normalized.HideAvailable
             && !normalized.HideRequested;
+    }
+
+    private static bool IsEmpty(List<DiscoveryRowPreferenceDto>? rows) => rows is null || rows.Count == 0;
+
+    private static bool IsBuiltIn(List<DiscoveryRowPreferenceDto> rows, IReadOnlyList<string> kinds) =>
+        rows.All(r => r.Enabled) && rows.Select(r => r.Kind).SequenceEqual(kinds);
+
+    private static List<DiscoveryRowPreferenceDto> NormalizeRows(
+        IEnumerable<DiscoveryRowPreferenceDto?>? source, IReadOnlyList<string> kinds)
+    {
+        var rows = new List<DiscoveryRowPreferenceDto>(kinds.Count);
+        foreach (var row in source ?? [])
+        {
+            if (row is not null && kinds.Contains(row.Kind) && rows.All(r => r.Kind != row.Kind))
+                rows.Add(new DiscoveryRowPreferenceDto { Kind = row.Kind, Enabled = row.Enabled });
+        }
+
+        // A kind the choices do not name was added since they were saved: it is shown, last,
+        // or first for a leading kind (in the built-in order, which also starts with it).
+        var leading = 0;
+        foreach (var kind in kinds)
+        {
+            if (rows.Any(r => r.Kind == kind))
+                continue;
+
+            if (_leadingKinds.Contains(kind))
+                rows.Insert(leading++, new DiscoveryRowPreferenceDto { Kind = kind });
+            else
+                rows.Add(new DiscoveryRowPreferenceDto { Kind = kind });
+        }
+
+        return rows;
     }
 
     /// <summary>Two or three letter codes in lower case, each once. Anything else is dropped.</summary>

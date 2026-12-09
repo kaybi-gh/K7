@@ -26,8 +26,9 @@ public partial class K7ServerService
             ?? new DiscoveryAvailabilityDto();
     }
 
-    public async Task<IReadOnlyList<DiscoveryRowDto>> GetDiscoveryRowsAsync(CancellationToken cancellationToken = default) =>
-        await HttpClient.GetFromJsonAsync<List<DiscoveryRowDto>>("api/discovery/rows", _serializerOptions, cancellationToken) ?? [];
+    public async Task<IReadOnlyList<DiscoveryRowDto>> GetDiscoveryRowsAsync(MediaType mediaType, CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromJsonAsync<List<DiscoveryRowDto>>(
+            $"api/discovery/rows?mediaType={mediaType}", _serializerOptions, cancellationToken) ?? [];
 
     public async Task<IReadOnlyList<DiscoveryRowDto>> GetMusicDiscoveryRowsAsync(CancellationToken cancellationToken = default) =>
         await HttpClient.GetFromJsonAsync<List<DiscoveryRowDto>>("api/discovery/music-rows", _serializerOptions, cancellationToken) ?? [];

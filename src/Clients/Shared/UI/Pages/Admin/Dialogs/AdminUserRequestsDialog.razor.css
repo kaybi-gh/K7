@@ -1,0 +1,17 @@
+.user-requests-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+/* The fields of the kind of media whose tab is open. */
+.user-requests-dialog__group {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* Back to the server stands apart from Cancel and Save, at the other end of the bar. */
+.user-requests-dialog__reset {
+    margin-inline-end: auto;
+}

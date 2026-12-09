@@ -7,6 +7,7 @@
   <data name="Title" xml:space="preserve"><value>Mes demandes</value></data>
   <data name="Subtitle" xml:space="preserve"><value>Les titres que vous avez demandés et les problèmes que vous avez signalés.</value></data>
   <data name="Discover" xml:space="preserve"><value>Découverte</value></data>
+  <data name="AllRequests" xml:space="preserve"><value>Toutes les demandes</value></data>
   <data name="DisabledTitle" xml:space="preserve"><value>Demandes indisponibles</value></data>
   <data name="DisabledSubtitle" xml:space="preserve"><value>Les demandes et le signalement de problèmes sont désactivés sur ce serveur.</value></data>
   <data name="EmptyTitle" xml:space="preserve"><value>Rien pour le moment</value></data>

@@ -97,33 +97,36 @@ public sealed class ExternalCatalogService(
             cancellationToken);
 
     /// <summary>
-    /// What is watched the most right now. When <paramref name="preferences"/> name original
-    /// languages, the titles in another one are left out, and the most popular movies and
-    /// series in those languages complete the list so the row does not come out thin.
+    /// What is watched the most right now: the movies or the series only when
+    /// <paramref name="mediaType"/> names one, both when it is null. When
+    /// <paramref name="preferences"/> name original languages, the titles in another one are
+    /// left out, and the most popular titles of the same kind in those languages complete the
+    /// list so the row does not come out thin. The list of the provider is kept once for both
+    /// kinds; the kind is picked after it.
     /// </summary>
     public async Task<IReadOnlyList<ExternalTitle>> GetTrendingAsync(
-        DiscoveryPreferencesDto? preferences = null, CancellationToken cancellationToken = default)
+        DiscoveryPreferencesDto? preferences = null, MediaType? mediaType = null, CancellationToken cancellationToken = default)
     {
         var trending = await GetListAsync(
             "trending",
             null,
             language => provider.GetTrendingAsync(language, cancellationToken),
             cancellationToken);
+        var ofKind = trending.Where(t => mediaType is null || t.MediaType == mediaType).ToList();
 
         var languages = DiscoveryPreferencesRules.NormalizeLanguages(preferences?.Languages);
         if (languages.Count == 0)
-            return trending;
+            return ofKind;
 
-        var kept = trending
+        var kept = ofKind
             .Where(t => string.IsNullOrEmpty(t.OriginalLanguage) || languages.Contains(t.OriginalLanguage.ToLowerInvariant()))
             .ToList();
         if (kept.Count >= TrendingFillSize)
             return kept;
 
-        var movies = await BrowseAsync(new ExternalBrowseRequest { MediaType = MediaType.Movie }, preferences, cancellationToken);
-        var shows = await BrowseAsync(new ExternalBrowseRequest { MediaType = MediaType.Serie }, preferences, cancellationToken);
+        var popular = await BrowseKindsAsync(ExternalBrowsePeriod.Any, preferences, mediaType, cancellationToken);
         return kept
-            .Concat(Alternate(movies.Titles, shows.Titles))
+            .Concat(popular)
             .DistinctBy(t => (t.MediaType, t.ExternalId))
             .ToList();
     }
@@ -227,14 +230,25 @@ public sealed class ExternalCatalogService(
         return page;
     }
 
-    /// <summary>Movies and series that are not out yet, the most awaited first, alternated.</summary>
-    public async Task<IReadOnlyList<ExternalTitle>> GetUpcomingAsync(
-        DiscoveryPreferencesDto? preferences = null, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Titles that are not out yet, the most awaited first: the movies or the series only when
+    /// <paramref name="mediaType"/> names one, both alternated when it is null.
+    /// </summary>
+    public Task<IReadOnlyList<ExternalTitle>> GetUpcomingAsync(
+        DiscoveryPreferencesDto? preferences = null, MediaType? mediaType = null, CancellationToken cancellationToken = default) =>
+        BrowseKindsAsync(ExternalBrowsePeriod.Upcoming, preferences, mediaType, cancellationToken);
+
+    // The first page of the Browse view for one kind, or of both kinds alternated.
+    private async Task<IReadOnlyList<ExternalTitle>> BrowseKindsAsync(
+        ExternalBrowsePeriod period, DiscoveryPreferencesDto? preferences, MediaType? mediaType, CancellationToken cancellationToken)
     {
+        if (mediaType is { } only)
+            return (await BrowseAsync(new ExternalBrowseRequest { MediaType = only, Period = period }, preferences, cancellationToken)).Titles;
+
         var movies = await BrowseAsync(
-            new ExternalBrowseRequest { MediaType = MediaType.Movie, Period = ExternalBrowsePeriod.Upcoming }, preferences, cancellationToken);
+            new ExternalBrowseRequest { MediaType = MediaType.Movie, Period = period }, preferences, cancellationToken);
         var shows = await BrowseAsync(
-            new ExternalBrowseRequest { MediaType = MediaType.Serie, Period = ExternalBrowsePeriod.Upcoming }, preferences, cancellationToken);
+            new ExternalBrowseRequest { MediaType = MediaType.Serie, Period = period }, preferences, cancellationToken);
 
         return Alternate(movies.Titles, shows.Titles);
     }

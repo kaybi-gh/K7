@@ -116,6 +116,15 @@
         </div>
     </section>
 
+    <section id="users" class="ds-section">
+        <h2>Users</h2>
+        <p class="ds-description"><code>AdminUserRequestsDialog</code> edits the quotas and the request rights of one account from its sheet in the admin: each quota follows the server, has its own limit or none, each right is the server default or a choice of its own. <strong>Back to the server values</strong> empties every choice; nothing is kept before <strong>Save</strong>.</p>
+        <div class="ds-preview ds-preview--bare">
+            <K7Button OnClick="() => ShowUserRequests(custom: false)">Configure requests</K7Button>
+            <K7Button OnClick="() => ShowUserRequests(custom: true)">Configure requests, own settings</K7Button>
+        </div>
+    </section>
+
     <section id="sync-play" class="ds-section">
         <h2>Sync play</h2>
         <div class="ds-preview ds-preview--bare">
@@ -261,6 +270,37 @@
         var result = await reference.Result;
         if (!result.Canceled)
             Snackbar.Add($"Note: \"{result.Data}\"", K7Severity.Info);
+    }
+
+    private async Task ShowUserRequests(bool custom)
+    {
+        var data = new K7.Shared.Dtos.Discovery.AdminUserMediaRequestsDto
+        {
+            RequestsEnabled = true,
+            RequestCount = 3,
+            ServerQuotas = K7.Shared.Dtos.Discovery.MediaRequestQuotaKinds.All.ToDictionary(
+                kind => kind, _ => new K7.Shared.Dtos.Discovery.MediaRequestQuotaDto { Limit = 5, Days = 7 }),
+            Policy = custom
+                ? new K7.Shared.Dtos.Discovery.UserMediaRequestPolicyDto
+                {
+                    Quotas = new()
+                    {
+                        [K7.Shared.Dtos.Discovery.MediaRequestQuotaKinds.Movie] = new() { Mode = K7.Shared.Dtos.Discovery.MediaRequestQuotaMode.Custom, Limit = 2, Days = 30 },
+                        [K7.Shared.Dtos.Discovery.MediaRequestQuotaKinds.Album] = new() { Mode = K7.Shared.Dtos.Discovery.MediaRequestQuotaMode.Unlimited }
+                    },
+                    MovieRights = [],
+                    MusicRights = [K7.Shared.Dtos.Discovery.MediaRequestRights.MusicAlbum]
+                }
+                : new K7.Shared.Dtos.Discovery.UserMediaRequestPolicyDto()
+        };
+        var p = new K7DialogParameters<K7.Clients.Shared.UI.Pages.Admin.Dialogs.AdminUserRequestsDialog>();
+        p.Add(x => x.Data, data);
+        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+        var reference = await DialogService.ShowAsync<K7.Clients.Shared.UI.Pages.Admin.Dialogs.AdminUserRequestsDialog>(
+            "Configure requests", p, options);
+        var result = await reference.Result;
+        if (!result.Canceled && result.Data is K7.Shared.Dtos.Discovery.UserMediaRequestPolicyDto policy)
+            Snackbar.Add(policy.IsDefault ? "Saved: server values" : "Saved: settings of this account", K7Severity.Success);
     }
 
     private async Task ShowShareLinkDialog()
