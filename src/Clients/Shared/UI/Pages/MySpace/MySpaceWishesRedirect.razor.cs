@@ -5,8 +5,6 @@ namespace K7.Clients.Shared.UI.Pages.MySpace;
 /// <summary>Leads to the default wish collection of the account, made by the server the first time it is asked for.</summary>
 public partial class MySpaceWishesRedirect
 {
-    public const string LegacyWatchlistPath = "/my-space/watchlist";
-
     public const string WishesPath = "/my-space/wishes";
 
     [Inject] private ICollectionService Collections { get; set; } = default!;

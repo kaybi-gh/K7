@@ -3,10 +3,10 @@ using K7.Server.Domain.Events;
 
 namespace K7.Server.Application.Features.Notifications.Services.Descriptors;
 
-public class WatchlistTitleAvailableEventDescriptor : INotificationEventDescriptor
+public class WishTitleAvailableEventDescriptor : INotificationEventDescriptor
 {
-    public string EventTypeName => nameof(WatchlistTitleAvailableEvent);
-    public string DisplayNameKey => "EventWatchlistTitleAvailableEvent";
+    public string EventTypeName => nameof(WishTitleAvailableEvent);
+    public string DisplayNameKey => "EventWishTitleAvailableEvent";
     public NotificationEventCategory Category => NotificationEventCategory.Request;
     public string DefaultTitleTemplate => "Wished title available";
     public string DefaultBodyTemplate =>

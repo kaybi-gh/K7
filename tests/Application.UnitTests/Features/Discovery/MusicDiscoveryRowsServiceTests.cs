@@ -108,10 +108,10 @@ public class MusicDiscoveryRowsServiceTests
         new()
         {
             HideRequested = hideRequested,
-            Rows =
+            MusicRows =
             [
                 .. kinds.Select(k => new DiscoveryRowPreferenceDto { Kind = k }),
-                .. DiscoveryPreferencesRules.Kinds.Except(kinds).Select(k => new DiscoveryRowPreferenceDto { Kind = k, Enabled = false })
+                .. DiscoveryRowKinds.Music.Except(kinds).Select(k => new DiscoveryRowPreferenceDto { Kind = k, Enabled = false })
             ]
         };
 

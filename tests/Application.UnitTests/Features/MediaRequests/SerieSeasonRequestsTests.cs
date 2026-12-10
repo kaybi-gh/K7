@@ -144,7 +144,7 @@ public class SerieSeasonRequestsTests
     [Test]
     public async Task Create_ShouldHandSonarrOnlyTheAskedSeasons()
     {
-        _bed.Settings = _bed.Settings with { AutoApproveRequests = true };
+        _bed.Settings = _bed.Settings with { DefaultRequestRights = new() { AutoApproval = [.. MediaRequestRights.AutoApproval] } };
         var sonarr = AddSonarr();
         AddShow();
 
@@ -158,7 +158,7 @@ public class SerieSeasonRequestsTests
     [Test]
     public async Task Create_ShouldHandSonarrTheWholeSeries_WhenTheWholeSeriesIsAsked()
     {
-        _bed.Settings = _bed.Settings with { AutoApproveRequests = true };
+        _bed.Settings = _bed.Settings with { DefaultRequestRights = new() { AutoApproval = [.. MediaRequestRights.AutoApproval] } };
         var sonarr = AddSonarr();
         AddShow();
 
@@ -308,7 +308,7 @@ public class SerieSeasonRequestsTests
     [Test]
     public async Task Create_ShouldStartTheFollowsAtOnce_WhenRequestsAreApprovedAutomatically()
     {
-        _bed.Settings = _bed.Settings with { AutoApproveRequests = true };
+        _bed.Settings = _bed.Settings with { DefaultRequestRights = new() { AutoApproval = [.. MediaRequestRights.AutoApproval] } };
         AddShow();
 
         await AskAsync(new MediaRequestOptions { Seasons = [1], FollowUpcomingSeasons = true });

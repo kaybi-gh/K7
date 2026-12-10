@@ -178,7 +178,7 @@ public class GetDiscoveryRowsEndpoint : IEndpoint
         var groupName = type.Namespace!.Split('.').Last();
 
         endpointRouteBuilder.MapGet("/api/discovery/rows", async (
-            [FromQuery] MediaType? mediaType,
+            [FromQuery] MediaType mediaType,
             [FromServices] ISender sender,
             CancellationToken cancellationToken) =>
             Results.Ok(await sender.Send(new GetDiscoveryRowsQuery(mediaType), cancellationToken)))

@@ -17,9 +17,6 @@ public partial class AdminMediaRequestsPanel
 {
     public const string BasePath = "/admin/requests";
 
-    /// <summary>The former address of the page, which still leads to it.</summary>
-    public const string LegacyBasePath = "/admin/media-requests";
-
     /// <summary>Name of the query parameter that opens the list filtered on one account (its id, "N" format).</summary>
     public const string RequesterQuery = "requester";
 
@@ -180,7 +177,6 @@ public partial class AdminMediaRequestsPanel
 
     protected override async Task OnInitializedAsync()
     {
-        RedirectFromLegacyAddress();
         RestoreFilters();
 
         // The hub only tells an administrator about their own requests and problems: the
@@ -449,18 +445,6 @@ public partial class AdminMediaRequestsPanel
         var done = await RunAsync(follow.Id, () => Discovery.StopSerieFollowAsync(follow.Id), L["FollowStopped"]);
         if (done && ItemKey == FollowKey(follow.Id))
             Navigation.NavigateTo(BasePath);
-    }
-
-    /// <summary>The former address leads to the new one, the sheet and the query kept.</summary>
-    private void RedirectFromLegacyAddress()
-    {
-        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
-        var path = "/" + Navigation.ToBaseRelativePath(uri.GetLeftPart(UriPartial.Path)).Trim('/');
-        if (!path.Equals(LegacyBasePath, StringComparison.OrdinalIgnoreCase)
-            && !path.StartsWith(LegacyBasePath + "/", StringComparison.OrdinalIgnoreCase))
-            return;
-
-        Navigation.NavigateTo(BasePath + path[LegacyBasePath.Length..] + uri.Query, replace: true);
     }
 
     protected override void OnAfterRender(bool firstRender) => RememberFilters();

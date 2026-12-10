@@ -11406,6 +11406,7 @@
           {
             "name": "mediaType",
             "in": "query",
+            "required": true,
             "schema": {
               "$ref": "#/components/schemas/MediaType"
             }
@@ -17701,12 +17702,6 @@
               "$ref": "#/components/schemas/DiscoveryRowPreferenceDto"
             }
           },
-          "rows": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DiscoveryRowPreferenceDto"
-            }
-          },
           "languages": {
             "type": "array",
             "items": {
@@ -17791,9 +17786,6 @@
             "type": "boolean"
           },
           "musicRequestsEnabled": {
-            "type": "boolean"
-          },
-          "autoApproveRequests": {
             "type": "boolean"
           },
           "movieQuotaLimit": {
@@ -23621,10 +23613,7 @@
             }
           },
           "autoApproval": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "type": "string"
             }

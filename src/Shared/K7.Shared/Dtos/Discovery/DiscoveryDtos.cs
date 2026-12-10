@@ -38,14 +38,6 @@ public sealed record DiscoverySettingsDto
     /// <summary>Albums and artists can be asked for.</summary>
     public bool MusicRequestsEnabled { get; init; } = true;
 
-    /// <summary>
-    /// The former switch of the whole server: every request accepted at once. Read only while
-    /// <see cref="MediaRequestRightsDto.AutoApproval"/> was never saved, as the server default of
-    /// the auto-approval right of every kind (<see cref="DefaultAutoApproval"/>). Saving the
-    /// settings writes that right and sets this switch when it covers every kind.
-    /// </summary>
-    public bool AutoApproveRequests { get; init; }
-
     /// <summary>Movies one user may request in <see cref="MovieQuotaDays"/> days. 0 means no limit.</summary>
     public int MovieQuotaLimit { get; init; }
     public int MovieQuotaDays { get; init; } = 7;
@@ -127,13 +119,10 @@ public sealed record DiscoverySettingsDto
 
     /// <summary>
     /// The kinds whose requests are accepted at once for an account that has no right of its
-    /// own (<see cref="MediaRequestRights.AutoApproval"/>). A server that never saved the right
-    /// reads its former switch: every kind when it was on, none otherwise.
+    /// own (<see cref="MediaRequestRights.AutoApproval"/>). None by default.
     /// </summary>
     public List<string> DefaultAutoApproval() =>
-        MediaRequestRights.Normalize(
-            DefaultRequestRights.AutoApproval ?? (AutoApproveRequests ? MediaRequestRights.AutoApproval : []),
-            MediaRequestRights.AutoApproval);
+        MediaRequestRights.Normalize(DefaultRequestRights.AutoApproval, MediaRequestRights.AutoApproval);
 
     /// <summary>The number of accounts that accepts a pending request of this kind. 0 means off.</summary>
     public int ApprovalThreshold(MediaType mediaType) => mediaType switch
@@ -891,14 +880,6 @@ public sealed class DiscoveryPreferencesDto
     public List<DiscoveryRowPreferenceDto> MusicRows { get; set; } = [];
 
     /// <summary>
-    /// The single list of every kind saved before the rows were split by kind of media. Read only
-    /// when the three lists above are all empty: its video rows then go to the movies and to the
-    /// series, its music rows to the music. <see cref="DiscoveryPreferencesRules.Normalize"/> fills
-    /// it again with the movie rows and the music rows, for the apps that only read this list.
-    /// </summary>
-    public List<DiscoveryRowPreferenceDto> Rows { get; set; } = [];
-
-    /// <summary>
     /// Original languages (ISO 639-1) the suggestions and the Browse view keep. Empty for every
     /// language. The search and the rows about a person are not narrowed.
     /// </summary>
@@ -928,10 +909,6 @@ public sealed class DiscoveryRowPreferenceDto
 public static class DiscoveryPreferencesRules
 {
     public const int MaxLanguages = 30;
-
-    // The kinds that go first, not last, in choices saved before they existed: a row of
-    // shortcuts belongs at the top of a tab.
-    private static readonly IReadOnlyList<string> _leadingKinds = [DiscoveryRowKinds.GenreShortcuts];
 
     /// <summary>
     /// The rows of movies and of series, in the order a tab shows them when nothing was chosen:
@@ -969,37 +946,20 @@ public static class DiscoveryPreferencesRules
 
     /// <summary>
     /// The same choices with every kind listed once in each list: an unknown kind is dropped,
-    /// and a kind the choices do not name (one added since they were saved) comes last, shown,
-    /// except <see cref="DiscoveryRowKinds.GenreShortcuts"/>, which comes first.
-    /// Choices saved as one list (<see cref="DiscoveryPreferencesDto.Rows"/>) are read as the
-    /// video rows of both the movies and the series, and the music rows of the music.
+    /// and a kind the choices do not name comes last, shown. Nothing chosen gives the built-in
+    /// order.
     /// </summary>
-    public static DiscoveryPreferencesDto Normalize(DiscoveryPreferencesDto? preferences)
-    {
-        var movies = preferences?.MovieRows;
-        var series = preferences?.SerieRows;
-        var music = preferences?.MusicRows;
-        if (IsEmpty(movies) && IsEmpty(series) && IsEmpty(music) && preferences?.Rows is { Count: > 0 } single)
+    public static DiscoveryPreferencesDto Normalize(DiscoveryPreferencesDto? preferences) =>
+        new()
         {
-            movies = single;
-            series = single;
-            music = single;
-        }
-
-        var movieRows = NormalizeRows(movies, VideoKinds);
-        var musicRows = NormalizeRows(music, DiscoveryRowKinds.Music);
-        return new DiscoveryPreferencesDto
-        {
-            MovieRows = movieRows,
-            SerieRows = NormalizeRows(series, VideoKinds),
-            MusicRows = musicRows,
-            Rows = NormalizeRows([.. movieRows, .. musicRows], Kinds),
+            MovieRows = NormalizeRows(preferences?.MovieRows, VideoKinds),
+            SerieRows = NormalizeRows(preferences?.SerieRows, VideoKinds),
+            MusicRows = NormalizeRows(preferences?.MusicRows, DiscoveryRowKinds.Music),
             Languages = NormalizeLanguages(preferences?.Languages),
             Region = NormalizeRegion(preferences?.Region),
             HideAvailable = preferences?.HideAvailable ?? false,
             HideRequested = preferences?.HideRequested ?? false
         };
-    }
 
     /// <summary>True when the choices show every kind in the built-in order and narrow nothing.</summary>
     public static bool IsBuiltIn(DiscoveryPreferencesDto? preferences)
@@ -1014,8 +974,6 @@ public static class DiscoveryPreferencesRules
             && !normalized.HideRequested;
     }
 
-    private static bool IsEmpty(List<DiscoveryRowPreferenceDto>? rows) => rows is null || rows.Count == 0;
-
     private static bool IsBuiltIn(List<DiscoveryRowPreferenceDto> rows, IReadOnlyList<string> kinds) =>
         rows.All(r => r.Enabled) && rows.Select(r => r.Kind).SequenceEqual(kinds);
 
@@ -1029,19 +987,9 @@ public static class DiscoveryPreferencesRules
                 rows.Add(new DiscoveryRowPreferenceDto { Kind = row.Kind, Enabled = row.Enabled });
         }
 
-        // A kind the choices do not name was added since they were saved: it is shown, last,
-        // or first for a leading kind (in the built-in order, which also starts with it).
-        var leading = 0;
-        foreach (var kind in kinds)
-        {
-            if (rows.Any(r => r.Kind == kind))
-                continue;
-
-            if (_leadingKinds.Contains(kind))
-                rows.Insert(leading++, new DiscoveryRowPreferenceDto { Kind = kind });
-            else
-                rows.Add(new DiscoveryRowPreferenceDto { Kind = kind });
-        }
+        // A kind the choices do not name is shown, last, in the built-in order.
+        foreach (var kind in kinds.Where(kind => rows.All(r => r.Kind != kind)))
+            rows.Add(new DiscoveryRowPreferenceDto { Kind = kind });
 
         return rows;
     }

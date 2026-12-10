@@ -1,7 +1,6 @@
 using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Discovery.Commands.UpdateDiscoverySettings;
-using K7.Server.Application.Features.Discovery.Queries.GetDiscoverySettings;
 using K7.Server.Application.Features.MediaRequests.Commands.CreateMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Commands.FollowSerie;
 using K7.Server.Application.Features.MediaRequests.Commands.JoinMediaRequest;
@@ -58,11 +57,10 @@ public class MediaRequestAutoApprovalTests
     }
 
     [Test]
-    public void DefaultAutoApproval_ShouldReadTheFormerSwitch_WhileTheRightWasNeverSaved()
+    public void DefaultAutoApproval_ShouldBeEmptyByDefault_AndKeepKnownRightsOnly()
     {
-        new DiscoverySettingsDto { AutoApproveRequests = true }.DefaultAutoApproval().Should().Equal(MediaRequestRights.AutoApproval);
         new DiscoverySettingsDto().DefaultAutoApproval().Should().BeEmpty();
-        new DiscoverySettingsDto { AutoApproveRequests = true, DefaultRequestRights = new() { AutoApproval = [MediaRequestRights.SerieAuto] } }
+        new DiscoverySettingsDto { DefaultRequestRights = new() { AutoApproval = ["nope", MediaRequestRights.SerieAuto] } }
             .DefaultAutoApproval().Should().Equal(MediaRequestRights.SerieAuto);
     }
 
@@ -93,7 +91,7 @@ public class MediaRequestAutoApprovalTests
     public async Task Create_ShouldWait_WhenTheAccountLostTheRightTheServerGives()
     {
         _bed.AddTitle(MediaType.Movie, "10", "Dune");
-        _bed.Settings = _bed.Settings with { AutoApproveRequests = true };
+        _bed.Settings = _bed.Settings with { DefaultRequestRights = new() { AutoApproval = [.. MediaRequestRights.AutoApproval] } };
         await GiveAsync();
 
         var dto = await Create().Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
@@ -173,16 +171,6 @@ public class MediaRequestAutoApprovalTests
         new UpdateDiscoverySettingsCommandValidator()
             .Validate(new UpdateDiscoverySettingsCommand(new DiscoverySettingsDto { DefaultRequestRights = new() { AutoApproval = ["nope"] } }))
             .IsValid.Should().BeFalse();
-    }
-
-    [Test]
-    public async Task Settings_ShouldReadAndWriteTheRight_FromTheFormerSwitch()
-    {
-        _bed.Settings = _bed.Settings with { AutoApproveRequests = true };
-
-        var read = await new GetDiscoverySettingsQueryHandler(_bed.SettingsService).Handle(new GetDiscoverySettingsQuery(), CancellationToken.None);
-
-        read.DefaultRequestRights.AutoApproval.Should().Equal(MediaRequestRights.AutoApproval);
     }
 
     // ---- Requests start from Discover --------------------------------------------------

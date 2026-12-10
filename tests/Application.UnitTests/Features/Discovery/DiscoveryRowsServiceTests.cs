@@ -53,11 +53,16 @@ public class DiscoveryRowsServiceTests
             .Returns(new TasteProfile(affinities, new HashSet<Guid>(), affinities.Length, DateTimeOffset.UtcNow));
 
     private Task<IReadOnlyList<DiscoveryRowDto>> GetRowsAsync(
-        AgeRestrictionGate? ageGate = null, DiscoveryPreferencesDto? preferences = null, MediaType? mediaType = null) =>
-        _service.GetRowsAsync(_bed.UserId, null, ageGate, preferences, mediaType);
+        AgeRestrictionGate? ageGate = null, DiscoveryPreferencesDto? preferences = null, MediaType mediaType = MediaType.Movie) =>
+        _service.GetRowsAsync(_bed.UserId, null, ageGate, mediaType, preferences);
 
+    // The same rows for the movies and the series.
     private static DiscoveryPreferencesDto Preferences(params (string Kind, bool Enabled)[] rows) =>
-        new() { Rows = [.. rows.Select(r => new DiscoveryRowPreferenceDto { Kind = r.Kind, Enabled = r.Enabled })] };
+        new()
+        {
+            MovieRows = [.. rows.Select(r => new DiscoveryRowPreferenceDto { Kind = r.Kind, Enabled = r.Enabled })],
+            SerieRows = [.. rows.Select(r => new DiscoveryRowPreferenceDto { Kind = r.Kind, Enabled = r.Enabled })]
+        };
 
     private GetDiscoveryRowsQueryHandler CreateHandler(DiscoveryPreferencesDto? own = null)
     {
@@ -134,7 +139,7 @@ public class DiscoveryRowsServiceTests
         _bed.Provider.GetRecommendationsAsync(MediaType.Serie, "95396", Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(recommended);
 
-        var rows = await GetRowsAsync();
+        var rows = await GetRowsAsync(mediaType: MediaType.Serie);
 
         rows.Should().ContainSingle().Which.Subject.Should().Be("Severance");
     }
@@ -250,6 +255,7 @@ public class DiscoveryRowsServiceTests
             new TraktRecommendation(false, null, "tt1", null),
             new TraktRecommendation(false, "802", null, null),
             new TraktRecommendation(true, "804", null, null),
+            new TraktRecommendation(false, "803", null, null),
             new TraktRecommendation(false, "999", null, null)
         ]);
 
@@ -258,31 +264,7 @@ public class DiscoveryRowsServiceTests
         var row = rows.Should().ContainSingle().Subject;
         row.Kind.Should().Be(DiscoveryRowKinds.Trakt);
         row.Items.Select(i => (i.MediaType, i.ExternalId)).Should().Equal(
-            (MediaType.Movie, "801"), (MediaType.Movie, "802"), (MediaType.Serie, "804"));
-    }
-
-    [Test]
-    public async Task GetRows_ShouldAddARowOfUpcomingTitles_MoviesAndSeriesInTurn()
-    {
-        var movies = Titles("60", 3);
-        var shows = Titles("61", 3, MediaType.Serie);
-        _bed.Provider.BrowseAsync(
-                Arg.Is<ExternalBrowseRequest>(r => r.MediaType == MediaType.Movie && r.Period == ExternalBrowsePeriod.Upcoming),
-                Arg.Any<ExternalBrowseScope>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new ExternalTitlePage(movies, true));
-        _bed.Provider.BrowseAsync(
-                Arg.Is<ExternalBrowseRequest>(r => r.MediaType == MediaType.Serie && r.Period == ExternalBrowsePeriod.Upcoming),
-                Arg.Any<ExternalBrowseScope>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new ExternalTitlePage(shows, true));
-
-        var rows = await GetRowsAsync();
-
-        var row = rows.Single();
-        row.Kind.Should().Be(DiscoveryRowKinds.Upcoming);
-        row.Items.Select(i => (i.MediaType, i.ExternalId)).Should().Equal(
-            (MediaType.Movie, "601"), (MediaType.Serie, "611"),
-            (MediaType.Movie, "602"), (MediaType.Serie, "612"),
-            (MediaType.Movie, "603"), (MediaType.Serie, "613"));
+            [(MediaType.Movie, "801"), (MediaType.Movie, "802"), (MediaType.Movie, "803")], "the series goes to the series tab");
     }
 
     [Test]
@@ -326,7 +308,7 @@ public class DiscoveryRowsServiceTests
 
         var rows = await GetRowsAsync(preferences: new DiscoveryPreferencesDto
         {
-            Rows = [new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Trending }],
+            MovieRows = [new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Trending }],
             Languages = ["fr"]
         });
 
@@ -486,12 +468,11 @@ public class DiscoveryRowsServiceTests
         await act.Should().ThrowAsync<ForbiddenAccessException>();
     }
 
-    [TestCase(null, true)]
     [TestCase(MediaType.Movie, true)]
     [TestCase(MediaType.Serie, true)]
     [TestCase(MediaType.MusicAlbum, false)]
     [TestCase(MediaType.MusicArtist, false)]
-    public void Validator_ShouldOnlyTakeMoviesOrSeries(MediaType? mediaType, bool valid) =>
+    public void Validator_ShouldOnlyTakeMoviesOrSeries(MediaType mediaType, bool valid) =>
         new GetDiscoveryRowsQueryValidator().Validate(new GetDiscoveryRowsQuery(mediaType)).IsValid.Should().Be(valid);
 
     [Test]
@@ -500,7 +481,7 @@ public class DiscoveryRowsServiceTests
         SetTrending(Titles("", 3));
         var handler = CreateHandler(Preferences((DiscoveryRowKinds.Trending, false)));
 
-        var rows = await handler.Handle(new GetDiscoveryRowsQuery(), CancellationToken.None);
+        var rows = await handler.Handle(new GetDiscoveryRowsQuery(MediaType.Movie), CancellationToken.None);
 
         rows.Should().BeEmpty();
     }
@@ -511,7 +492,7 @@ public class DiscoveryRowsServiceTests
         _bed.Settings = new DiscoverySettingsDto { DiscoverEnabled = false };
         var handler = CreateHandler();
 
-        var act = () => handler.Handle(new GetDiscoveryRowsQuery(), CancellationToken.None);
+        var act = () => handler.Handle(new GetDiscoveryRowsQuery(MediaType.Movie), CancellationToken.None);
 
         await act.Should().ThrowAsync<ForbiddenAccessException>();
     }
@@ -522,7 +503,7 @@ public class DiscoveryRowsServiceTests
         SetTrending(Titles("", 3));
         var handler = CreateHandler();
 
-        var rows = await handler.Handle(new GetDiscoveryRowsQuery(), CancellationToken.None);
+        var rows = await handler.Handle(new GetDiscoveryRowsQuery(MediaType.Movie), CancellationToken.None);
 
         rows.Should().ContainSingle().Which.Kind.Should().Be(DiscoveryRowKinds.Trending);
     }
@@ -565,18 +546,6 @@ public class DiscoveryRowsServiceTests
             .Should().Equal(DiscoveryRowKinds.Trending, DiscoveryRowKinds.GenreShortcuts);
         (await GetRowsAsync(preferences: off, mediaType: MediaType.Movie)).Select(r => r.Kind)
             .Should().Equal(DiscoveryRowKinds.Trending);
-    }
-
-    [Test]
-    public async Task GetRows_ShouldGiveNoGenres_ToAnAppOfBeforeTheTabs()
-    {
-        SetGenres(MediaType.Movie, ("28", "Action"));
-        SetTrending(Titles("70", 3));
-
-        var rows = await GetRowsAsync();
-
-        rows.Select(r => r.Kind).Should().Equal(DiscoveryRowKinds.Trending);
-        await _bed.Provider.DidNotReceive().GetGenresAsync(Arg.Any<MediaType>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     // Two movies watched (Dune the latest) and two genres liked, each with titles of its own.

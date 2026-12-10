@@ -115,7 +115,7 @@ public class MediaRequestEventPublisherTests
             new MediaRequestDeclinedEvent(request, "viewer"),
             new MediaRequestFailedEvent(request, "viewer"),
             new MediaRequestAvailableEvent(request, "viewer"),
-            new WatchlistTitleAvailableEvent(item, "viewer")
+            new WishTitleAvailableEvent(item, "viewer")
         ];
 
         foreach (var domainEvent in events)
@@ -137,7 +137,7 @@ public class MediaRequestEventPublisherTests
         Type[] events =
         [
             typeof(MediaRequestPendingEvent), typeof(MediaRequestApprovedEvent), typeof(MediaRequestDeclinedEvent),
-            typeof(MediaRequestFailedEvent), typeof(MediaRequestAvailableEvent), typeof(WatchlistTitleAvailableEvent)
+            typeof(MediaRequestFailedEvent), typeof(MediaRequestAvailableEvent), typeof(WishTitleAvailableEvent)
         ];
 
         foreach (var eventType in events)
@@ -202,7 +202,7 @@ public class MediaRequestEventPublisherTests
         await _bed.SaveAsync();
         await Handler().Handle(ScanCompleted(), CancellationToken.None);
 
-        await _published.Received(1).PublishAsync(Arg.Any<WatchlistTitleAvailableEvent>(), Arg.Any<CancellationToken>());
+        await _published.Received(1).PublishAsync(Arg.Any<WishTitleAvailableEvent>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -216,6 +216,6 @@ public class MediaRequestEventPublisherTests
         await Handler().Handle(new MediaMetadataRefreshedEvent(dune), CancellationToken.None);
 
         item.MediaId.Should().Be(duneId);
-        await _published.Received(1).PublishAsync(Arg.Any<WatchlistTitleAvailableEvent>(), Arg.Any<CancellationToken>());
+        await _published.Received(1).PublishAsync(Arg.Any<WishTitleAvailableEvent>(), Arg.Any<CancellationToken>());
     }
 }

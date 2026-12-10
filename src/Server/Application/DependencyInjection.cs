@@ -281,7 +281,7 @@ public static class DependencyInjection
         services.AddSingleton<INotificationEventDescriptor, MediaRequestDeclinedEventDescriptor>();
         services.AddSingleton<INotificationEventDescriptor, MediaRequestFailedEventDescriptor>();
         services.AddSingleton<INotificationEventDescriptor, MediaRequestAvailableEventDescriptor>();
-        services.AddSingleton<INotificationEventDescriptor, WatchlistTitleAvailableEventDescriptor>();
+        services.AddSingleton<INotificationEventDescriptor, WishTitleAvailableEventDescriptor>();
         services.AddSingleton<INotificationEventDescriptor, MediaIssueOpenedEventDescriptor>();
         services.AddSingleton<INotificationEventDescriptor, MediaIssueClosedEventDescriptor>();
         services.AddSingleton<INotificationEventDescriptor, UserCreatedEventDescriptor>();
@@ -331,7 +331,7 @@ public static class DependencyInjection
         services.AddTransient<INotificationHandler<MediaRequestDeclinedEvent>, OutboundNotificationEventHandler<MediaRequestDeclinedEvent>>();
         services.AddTransient<INotificationHandler<MediaRequestFailedEvent>, OutboundNotificationEventHandler<MediaRequestFailedEvent>>();
         services.AddTransient<INotificationHandler<MediaRequestAvailableEvent>, OutboundNotificationEventHandler<MediaRequestAvailableEvent>>();
-        services.AddTransient<INotificationHandler<WatchlistTitleAvailableEvent>, OutboundNotificationEventHandler<WatchlistTitleAvailableEvent>>();
+        services.AddTransient<INotificationHandler<WishTitleAvailableEvent>, OutboundNotificationEventHandler<WishTitleAvailableEvent>>();
         services.AddTransient<INotificationHandler<MediaIssueOpenedEvent>, OutboundNotificationEventHandler<MediaIssueOpenedEvent>>();
         services.AddTransient<INotificationHandler<MediaIssueClosedEvent>, OutboundNotificationEventHandler<MediaIssueClosedEvent>>();
         services.AddTransient<INotificationHandler<UserCreatedEvent>, OutboundNotificationEventHandler<UserCreatedEvent>>();

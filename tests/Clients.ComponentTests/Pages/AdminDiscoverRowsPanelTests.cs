@@ -271,23 +271,6 @@ public class AdminDiscoverRowsPanelTests
         navigation.Uri.Should().EndWith("/admin/users");
     }
 
-    [TestCase(null, "/admin/interface/discover")]
-    [TestCase("quotas", "/admin/requests/settings/quotas")]
-    [TestCase("movies", "/admin/requests/settings/movies")]
-    [TestCase("Series", "/admin/requests/settings/series")]
-    [TestCase("music", "/admin/requests/settings/music")]
-    [TestCase("features", "/admin/interface/discover")]
-    [TestCase("anything", "/admin/interface/discover")]
-    public void FormerAddress_ShouldLeadWhereItsSettingsLiveNow(string? section, string expected)
-    {
-        using var ctx = CreateContext(Settings());
-        var navigation = ctx.Services.GetRequiredService<NavigationManager>();
-
-        ctx.Render<AdminDiscoveryRedirect>(p => p.Add(c => c.Section, section));
-
-        navigation.Uri.Should().EndWith(expected);
-    }
-
     /// <summary>Each key is its own text, followed by its first argument so a formatted value stays visible.</summary>
     private sealed class KeyLocalizer<T> : IStringLocalizer<T>
     {

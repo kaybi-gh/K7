@@ -79,7 +79,7 @@ public class ExternalCatalogServiceTests
         _bed.Provider.GetTrendingAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns<Task<IReadOnlyList<ExternalTitle>>>(_ => throw new HttpRequestException("down"));
 
-        var titles = await _bed.ExternalCatalog.GetTrendingAsync();
+        var titles = await _bed.ExternalCatalog.GetTrendingAsync(MediaType.Movie);
 
         titles.Should().BeEmpty();
     }

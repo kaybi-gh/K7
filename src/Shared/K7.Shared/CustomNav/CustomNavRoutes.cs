@@ -98,16 +98,8 @@ public static class CustomNavRoutes
             path = "/settings/home-layout";
         if (string.Equals(path, "/settings/report", StringComparison.OrdinalIgnoreCase))
             path = "/settings/device";
-        // The watchlist became the wish collections: its address leads to the collections.
-        if (string.Equals(path, "/my-space/watchlist", StringComparison.OrdinalIgnoreCase))
-            path = "/my-space/collections";
         if (string.Equals(path, "/admin", StringComparison.OrdinalIgnoreCase))
             path = "/admin/dashboard";
-        if (string.Equals(path, "/admin/media-requests", StringComparison.OrdinalIgnoreCase))
-            path = "/admin/requests";
-        // The Discover settings moved to the interface settings, with the rows of the page.
-        if (string.Equals(path, "/admin/discovery", StringComparison.OrdinalIgnoreCase))
-            path = "/admin/interface/discover";
 
         if (path.Contains("//", StringComparison.Ordinal) || path.Length > CustomNavLimits.MaxRouteLength)
             return false;

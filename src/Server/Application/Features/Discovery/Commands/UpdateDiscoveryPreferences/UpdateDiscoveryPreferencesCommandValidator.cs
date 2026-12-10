@@ -19,9 +19,5 @@ public class UpdateDiscoveryPreferencesCommandValidator : AbstractValidator<Upda
             .Must(row => row is not null && DiscoveryRowKinds.IsMusic(row.Kind))
             .When(x => x.Preferences?.MusicRows is not null)
             .WithMessage("Unknown kind of music row.");
-        RuleForEach(x => x.Preferences.Rows)
-            .Must(row => row is not null && DiscoveryPreferencesRules.Kinds.Contains(row.Kind))
-            .When(x => x.Preferences?.Rows is not null)
-            .WithMessage("Unknown kind of row.");
     }
 }

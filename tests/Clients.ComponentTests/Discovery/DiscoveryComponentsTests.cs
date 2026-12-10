@@ -32,7 +32,7 @@ public class DiscoveryComponentsTests
         cut.Find("[data-testid='discovery-rows-movies']");
         cut.Find("[data-testid='discovery-rows-note']").TextContent.Should().Be("PersonalRowsInTurn");
         cut.FindAll(".discovery-rows-editor__name").Select(name => name.TextContent)
-            .Should().StartWith(["KindGenreShortcuts", "KindTrakt"], "the genres, added after the choice was saved, come first")
+            .Should().StartWith(["KindTrakt", "KindGenreShortcuts"], "a kind the choice does not name comes after it")
             .And.HaveCount(DiscoveryPreferencesRules.VideoKinds.Count);
 
         cut.FindComponents<K7.Clients.Shared.UI.Components.K7Switch>()[1]
@@ -62,7 +62,7 @@ public class DiscoveryComponentsTests
         cut.FindAll(".k7-button-group-item")[1].Click();
 
         cut.Find("[data-testid='discovery-rows-series']");
-        cut.FindAll(".discovery-rows-editor__name")[1].TextContent.Should().Be("KindUpcoming");
+        cut.FindAll(".discovery-rows-editor__name")[0].TextContent.Should().Be("KindUpcoming");
 
         cut.FindAll(".k7-button-group-item")[2].Click();
 

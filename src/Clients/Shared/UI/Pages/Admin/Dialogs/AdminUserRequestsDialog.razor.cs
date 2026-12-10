@@ -56,8 +56,7 @@ public partial class AdminUserRequestsDialog
 
     /// <summary>
     /// Fills the fields with what a policy gives the account: its own choices, else those of the
-    /// server. An unlimited quota shows the period it was saved with. One saved before the period
-    /// was kept holds the default period (7 days), shown as is: it counts nothing while unlimited.
+    /// server. An unlimited quota shows the period it was saved with.
     /// </summary>
     private void Show(UserMediaRequestPolicyDto policy)
     {

@@ -580,9 +580,9 @@ public class WishCollectionsTests
         before.Should().Be(0);
         first.Should().Be(2);
         second.Should().Be(0);
-        await published.Received(2).PublishAsync(Arg.Any<K7.Server.Domain.Events.WatchlistTitleAvailableEvent>(), Arg.Any<CancellationToken>());
+        await published.Received(2).PublishAsync(Arg.Any<K7.Server.Domain.Events.WishTitleAvailableEvent>(), Arg.Any<CancellationToken>());
         await published.Received(1).PublishAsync(
-            Arg.Is<K7.Server.Domain.Events.WatchlistTitleAvailableEvent>(e => e.UserName == "viewer" && e.MediaTitle == "Title 10" && e.MediaType == MediaType.Movie),
+            Arg.Is<K7.Server.Domain.Events.WishTitleAvailableEvent>(e => e.UserName == "viewer" && e.MediaTitle == "Title 10" && e.MediaType == MediaType.Movie),
             Arg.Any<CancellationToken>());
         mine.MediaId.Should().Be(duneId);
         mine.ExternalId.Should().Be("10", "the entry keeps the title it was wished as");
@@ -615,7 +615,7 @@ public class WishCollectionsTests
 
         await arrivals.CheckAsync();
 
-        await published.Received(1).PublishAsync(Arg.Any<K7.Server.Domain.Events.WatchlistTitleAvailableEvent>(), Arg.Any<CancellationToken>());
+        await published.Received(1).PublishAsync(Arg.Any<K7.Server.Domain.Events.WishTitleAvailableEvent>(), Arg.Any<CancellationToken>());
         (await ItemsOf(inDefault.CollectionId)).Should().ContainSingle().Which.MediaId.Should().Be(duneId);
         (await ItemsOf(films.Id)).Should().ContainSingle().Which.MediaId.Should().Be(duneId);
     }
@@ -624,7 +624,7 @@ public class WishCollectionsTests
     public async Task Arrival_ShouldRememberTheArrival_EvenWhenARuleCannotBeTold()
     {
         var published = Substitute.For<IDomainEventPublisher>();
-        published.PublishAsync(Arg.Any<K7.Server.Domain.Events.WatchlistTitleAvailableEvent>(), Arg.Any<CancellationToken>())
+        published.PublishAsync(Arg.Any<K7.Server.Domain.Events.WishTitleAvailableEvent>(), Arg.Any<CancellationToken>())
             .Returns(_ => throw new InvalidOperationException("rule down"));
         var arrivals = new WishArrivalService(_bed.Context, published, _bed.Time, NullLogger<WishArrivalService>.Instance);
         var item = _bed.AddWish(MediaType.Movie, "10");

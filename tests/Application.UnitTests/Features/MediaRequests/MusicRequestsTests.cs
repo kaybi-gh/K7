@@ -83,7 +83,7 @@ public class MusicRequestsTests
     [Test]
     public async Task Create_ShouldHandAnAlbumOverWithItsMusicBrainzIdentifiers()
     {
-        _bed.Settings = _bed.Settings with { AutoApproveRequests = true };
+        _bed.Settings = _bed.Settings with { DefaultRequestRights = new() { AutoApproval = [.. MediaRequestRights.AutoApproval] } };
         var lidarr = AddLidarr();
         _bed.AddMusicAlbum(Discovery, "Discovery", Artist);
 
@@ -217,7 +217,7 @@ public class MusicRequestsTests
     [Test]
     public async Task Create_ShouldWaitForAnAdministrator_WhenNewReleasesAreToBeFollowed_EvenWithAutomaticApproval()
     {
-        _bed.Settings = _bed.Settings with { AutoApproveRequests = true };
+        _bed.Settings = _bed.Settings with { DefaultRequestRights = new() { AutoApproval = [.. MediaRequestRights.AutoApproval] } };
         AddDiscography();
 
         var dto = await _create.Handle(

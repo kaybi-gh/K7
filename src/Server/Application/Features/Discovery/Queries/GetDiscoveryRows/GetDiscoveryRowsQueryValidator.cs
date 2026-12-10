@@ -8,7 +8,7 @@ public class GetDiscoveryRowsQueryValidator : AbstractValidator<GetDiscoveryRows
     {
         // Music has its own rows (GetMusicDiscoveryRowsQuery).
         RuleFor(x => x.MediaType)
-            .Must(mediaType => mediaType is null or MediaType.Movie or MediaType.Serie)
+            .Must(mediaType => mediaType is MediaType.Movie or MediaType.Serie)
             .WithMessage("The rows are for movies or for series.");
     }
 }

@@ -8,6 +8,9 @@ public interface ISecretProtector
 {
     string Protect(string secret);
 
-    /// <summary>Returns the secret. A value that was never protected is returned as it is.</summary>
+    /// <summary>
+    /// Returns the secret. A value this protector did not write (never protected, or protected
+    /// with keys the server no longer has) is lost: it comes back empty, to be typed again.
+    /// </summary>
     string Unprotect(string protectedSecret);
 }

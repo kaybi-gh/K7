@@ -149,29 +149,20 @@ public static class MediaRequestRights
 /// <summary>The rights of the server, given to an account that has none of its own.</summary>
 public sealed record MediaRequestRightsDto
 {
-    /// <summary>
-    /// Among <see cref="MediaRequestRights.Movies"/>. Every value by default, which is also what
-    /// a server saved before the family existed reads.
-    /// </summary>
+    /// <summary>Among <see cref="MediaRequestRights.Movies"/>. Every value by default.</summary>
     public List<string> Movies { get; init; } = [.. MediaRequestRights.Movies];
 
     /// <summary>Among <see cref="MediaRequestRights.Music"/>. Every value by default.</summary>
     public List<string> Music { get; init; } = [.. MediaRequestRights.Music];
 
-    /// <summary>
-    /// Among <see cref="MediaRequestRights.Series"/>. Every value by default, which is also what
-    /// a server saved before the family existed reads.
-    /// </summary>
+    /// <summary>Among <see cref="MediaRequestRights.Series"/>. Every value by default.</summary>
     public List<string> Series { get; init; } = [.. MediaRequestRights.Series];
 
     /// <summary>Among <see cref="MediaRequestRights.Advanced"/>. None by default.</summary>
     public List<string> Advanced { get; init; } = [];
 
-    /// <summary>
-    /// Among <see cref="MediaRequestRights.AutoApproval"/>. Null on a server that never saved it:
-    /// <see cref="DiscoverySettingsDto.DefaultAutoApproval"/> then reads the former switch.
-    /// </summary>
-    public List<string>? AutoApproval { get; init; }
+    /// <summary>Among <see cref="MediaRequestRights.AutoApproval"/>. None by default.</summary>
+    public List<string> AutoApproval { get; init; } = [];
 }
 
 /// <summary>The four quotas a request counts against, one per kind of title.</summary>

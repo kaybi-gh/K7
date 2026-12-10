@@ -138,12 +138,12 @@ public sealed class WishArrivalService(
             .GroupBy(i => (i.Collection.UserId, i.ProviderName, i.ExternalMediaType, i.ExternalId))
             .Select(g => g.First());
         foreach (var item in events)
-            await PublishSafelyAsync(new WatchlistTitleAvailableEvent(item, item.Collection.User?.DisplayName), cancellationToken);
+            await PublishSafelyAsync(new WishTitleAvailableEvent(item, item.Collection.User?.DisplayName), cancellationToken);
 
         return arrived.Count;
     }
 
-    private async Task PublishSafelyAsync(WatchlistTitleAvailableEvent domainEvent, CancellationToken cancellationToken)
+    private async Task PublishSafelyAsync(WishTitleAvailableEvent domainEvent, CancellationToken cancellationToken)
     {
         try
         {

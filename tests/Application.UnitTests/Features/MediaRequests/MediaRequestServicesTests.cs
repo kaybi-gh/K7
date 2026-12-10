@@ -237,7 +237,7 @@ public class MediaRequestServicesTests
         public string Protect(string secret) => secret.Length == 0 ? secret : $"sealed:{secret}";
 
         public string Unprotect(string protectedSecret) =>
-            protectedSecret.StartsWith("sealed:", StringComparison.Ordinal) ? protectedSecret["sealed:".Length..] : protectedSecret;
+            protectedSecret.StartsWith("sealed:", StringComparison.Ordinal) ? protectedSecret["sealed:".Length..] : string.Empty;
     }
 
     private static (DiscoverySettingsService Service, Func<string?> Stored) SettingsStore(string? json = null)
@@ -300,7 +300,7 @@ public class MediaRequestServicesTests
     }
 
     [Test]
-    public async Task Settings_ShouldReadAKeySavedBeforeKeysWereEncrypted()
+    public async Task Settings_ShouldDropAKeyThatWasNotEncrypted()
     {
         var (service, _) = SettingsStore("""
             { "services": [{ "id": "radarr", "kind": "radarr", "name": "Radarr", "baseUrl": "http://radarr:7878", "apiKey": "plain" }] }
@@ -308,7 +308,7 @@ public class MediaRequestServicesTests
 
         var read = await service.GetAsync();
 
-        read.Services.Should().ContainSingle().Which.ApiKey.Should().Be("plain");
+        read.Services.Should().ContainSingle().Which.HasApiKey.Should().BeFalse("only a key the server encrypted is read back");
     }
 
     [Test]

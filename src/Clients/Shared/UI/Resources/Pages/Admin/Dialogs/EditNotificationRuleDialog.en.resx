@@ -160,7 +160,7 @@
   <data name="EventMediaRequestDeclinedEvent" xml:space="preserve"><value>Request declined</value></data>
   <data name="EventMediaRequestFailedEvent" xml:space="preserve"><value>Request failed</value></data>
   <data name="EventMediaRequestAvailableEvent" xml:space="preserve"><value>Requested title available</value></data>
-  <data name="EventWatchlistTitleAvailableEvent" xml:space="preserve"><value>Wished title available</value></data>
+  <data name="EventWishTitleAvailableEvent" xml:space="preserve"><value>Wished title available</value></data>
   <data name="EventMediaIssueOpenedEvent" xml:space="preserve"><value>Problem reported</value></data>
   <data name="EventMediaIssueClosedEvent" xml:space="preserve"><value>Problem handled</value></data>
 </root>

@@ -120,7 +120,7 @@ public class MediaRequestVoicesTests
     public async Task Join_ShouldApproveTheRequest_WhenTheServerApprovesOnItsOwn()
     {
         var request = await AddPendingMovieAsync();
-        _bed.Settings = _bed.Settings with { AutoApproveRequests = true };
+        _bed.Settings = _bed.Settings with { DefaultRequestRights = new() { AutoApproval = [.. MediaRequestRights.AutoApproval] } };
 
         var dto = await Join().Handle(new JoinMediaRequestCommand(request.Id), CancellationToken.None);
 
@@ -173,7 +173,7 @@ public class MediaRequestVoicesTests
         var refused = _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Declined, _author);
         refused.DecidedByUserId = _author;
         var request = await AddPendingMovieAsync();
-        _bed.Settings = _bed.Settings with { AutoApproveRequests = true };
+        _bed.Settings = _bed.Settings with { DefaultRequestRights = new() { AutoApproval = [.. MediaRequestRights.AutoApproval] } };
 
         var dto = await Join().Handle(new JoinMediaRequestCommand(request.Id), CancellationToken.None);
 
@@ -321,7 +321,7 @@ public class MediaRequestVoicesTests
     [Test]
     public async Task Create_ShouldKeepTheAutoApprovalOfTheAuthor()
     {
-        _bed.Settings = _bed.Settings with { AutoApproveRequests = true };
+        _bed.Settings = _bed.Settings with { DefaultRequestRights = new() { AutoApproval = [.. MediaRequestRights.AutoApproval] } };
         _bed.AddTitle(MediaType.Movie, "10", "Dune");
 
         await Create().Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);

@@ -219,20 +219,6 @@ public class AdminMediaRequestsPanelTests
             .Find("[data-testid='media-requests-settings']").GetAttribute("href").Should().Be("/admin/requests/settings");
     }
 
-    [TestCase("/admin/media-requests", "/admin/requests")]
-    [TestCase("/admin/media-requests/series-1396", "/admin/requests/series-1396")]
-    [TestCase("/admin/media-requests?requester=abc", "/admin/requests?requester=abc")]
-    public void FormerAddress_ShouldLeadToTheNewOne(string former, string expected)
-    {
-        using var ctx = CreateContext(new AdminMediaRequestsDto());
-        var navigation = ctx.Services.GetRequiredService<NavigationManager>();
-        navigation.NavigateTo(former);
-
-        ctx.Render<AdminMediaRequestsPanel>();
-
-        new Uri(navigation.Uri).PathAndQuery.Should().Be(expected);
-    }
-
     [Test]
     public void Filter_ShouldKeepTheRequestsOfOneAccount_WhenTheAddressNamesIt()
     {

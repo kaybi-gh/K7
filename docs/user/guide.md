@@ -388,7 +388,7 @@ Your administrator can set up notifications that tell when a request is approved
 
 ### Wishes
 
-What you would like the server to have, or want to keep for later, goes into a **wish collection**. Your account has one from the start, **My wishes**: it is the default, the one **Add to my wishes** fills in one click. The address `/my-space/wishes` (and the former `/my-space/watchlist`) opens it. If you had a watchlist before, its titles are in **My wishes**, in the same order.
+What you would like the server to have, or want to keep for later, goes into a **wish collection**. Your account has one from the start, **My wishes**: it is the default, the one **Add to my wishes** fills in one click. The address `/my-space/wishes` opens it.
 
 - **From a title the server does not have:** **Add to my wishes** on its page or in the menu of its card. **Add to a collection** offers only wish collections, of the same kind of media or of any kind.
 - **From a title of the catalog:** the menu of its page (movie, series, artist, album...) has the same **Add to my wishes** / **Remove from my wishes** entry, and **Add to a collection** for any of your collections.

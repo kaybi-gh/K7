@@ -78,7 +78,7 @@ public class MediaRequestHandlersTests
     [Test]
     public async Task Create_ShouldHandTheTitleOver_WhenTheServerApprovesAutomatically()
     {
-        _bed.Settings = _bed.Settings with { AutoApproveRequests = true };
+        _bed.Settings = _bed.Settings with { DefaultRequestRights = new() { AutoApproval = [.. MediaRequestRights.AutoApproval] } };
         _bed.AddTitle(MediaType.Serie, "10", "Severance", tvdbId: "371980");
         AddFulfiller("radarr", MediaType.Movie);
         var sonarr = AddFulfiller("sonarr", MediaType.Serie);
@@ -114,7 +114,7 @@ public class MediaRequestHandlersTests
     [Test]
     public async Task Create_ShouldSkipAServiceThatIsNotConfigured()
     {
-        _bed.Settings = _bed.Settings with { AutoApproveRequests = true };
+        _bed.Settings = _bed.Settings with { DefaultRequestRights = new() { AutoApproval = [.. MediaRequestRights.AutoApproval] } };
         _bed.AddTitle(MediaType.Movie, "10", "Dune");
         var radarr = AddFulfiller("radarr", MediaType.Movie, configured: false);
 
@@ -128,7 +128,7 @@ public class MediaRequestHandlersTests
     [Test]
     public async Task Create_ShouldKeepTheRequestAsFailed_WhenTheServiceRefuses()
     {
-        _bed.Settings = _bed.Settings with { AutoApproveRequests = true };
+        _bed.Settings = _bed.Settings with { DefaultRequestRights = new() { AutoApproval = [.. MediaRequestRights.AutoApproval] } };
         _bed.AddTitle(MediaType.Movie, "10", "Dune");
         var radarr = AddFulfiller("radarr", MediaType.Movie);
         radarr.SubmitAsync(Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>())

@@ -59,11 +59,14 @@ public class CustomNavRoutesTests
     }
 
     [Test]
-    public void TryNormalize_ShouldMapTheFormerDiscoverSettings_WhenAShortcutStillPointsAtThem()
+    public void TryNormalize_ShouldKeepTheDiscoverSettings_AndRejectAddressesThatNeverShipped()
     {
-        CustomNavRoutes.TryNormalize("/admin/discovery", out var normalized).Should().BeTrue();
+        CustomNavRoutes.TryNormalize("/admin/interface/discover", out var normalized).Should().BeTrue();
         normalized.Should().Be("/admin/interface/discover");
         CustomNavRoutes.Find("/admin/interface/discover")!.AdminOnly.Should().BeTrue();
+        CustomNavRoutes.TryNormalize("/admin/discovery", out _).Should().BeFalse();
+        CustomNavRoutes.TryNormalize("/admin/media-requests", out _).Should().BeFalse();
+        CustomNavRoutes.TryNormalize("/my-space/watchlist", out _).Should().BeFalse();
     }
 
     [Test]

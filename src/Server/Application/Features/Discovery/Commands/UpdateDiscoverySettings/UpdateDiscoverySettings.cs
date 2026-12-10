@@ -39,19 +39,16 @@ public class UpdateDiscoverySettingsCommandHandler(
         if (missing.Count > 0)
             throw new Common.Exceptions.ValidationException(missing);
 
-        // The auto-approval right is written from now on; the former switch only says it covers every kind.
-        var autoApproval = request.Settings.DefaultAutoApproval();
         var settings = request.Settings with
         {
             Services = services,
-            AutoApproveRequests = autoApproval.Count == MediaRequestRights.AutoApproval.Count,
             DefaultRequestRights = new MediaRequestRightsDto
             {
                 Movies = MediaRequestRights.Normalize(request.Settings.DefaultRequestRights.Movies, MediaRequestRights.Movies),
                 Music = MediaRequestRights.Normalize(request.Settings.DefaultRequestRights.Music, MediaRequestRights.Music),
                 Series = MediaRequestRights.Normalize(request.Settings.DefaultRequestRights.Series, MediaRequestRights.Series),
                 Advanced = MediaRequestRights.Normalize(request.Settings.DefaultRequestRights.Advanced, MediaRequestRights.Advanced),
-                AutoApproval = autoApproval
+                AutoApproval = request.Settings.DefaultAutoApproval()
             }
         };
 

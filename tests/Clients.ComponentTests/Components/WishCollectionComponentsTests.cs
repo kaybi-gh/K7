@@ -227,15 +227,14 @@ public class WishCollectionComponentsTests
         cut.Markup.Should().Contain("VisibilityScope");
     }
 
-    [TestCase(MySpaceWishesRedirect.LegacyWatchlistPath)]
-    [TestCase(MySpaceWishesRedirect.WishesPath)]
-    public void Redirect_ShouldLeadToTheDefaultWishCollection(string path)
+    [Test]
+    public void Redirect_ShouldLeadToTheDefaultWishCollection()
     {
         using var ctx = CreateContext();
         var id = Guid.NewGuid();
         _collections.GetWishesAsync(Arg.Any<CancellationToken>()).Returns(new WishesDto { CollectionId = id, Title = WishesDto.DefaultTitle });
         var navigation = ctx.Services.GetRequiredService<NavigationManager>();
-        navigation.NavigateTo(path);
+        navigation.NavigateTo(MySpaceWishesRedirect.WishesPath);
 
         ctx.Render<MySpaceWishesRedirect>();
 

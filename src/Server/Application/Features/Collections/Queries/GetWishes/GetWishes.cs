@@ -8,8 +8,8 @@ using K7.Shared.Dtos.Entities.Collections;
 namespace K7.Server.Application.Features.Collections.Queries.GetWishes;
 
 /// <summary>
-/// The default wish collection of the account: where the former watchlist address leads and
-/// what the one-click "my wishes" actions use. It is made the first time it is asked for.
+/// The default wish collection of the account: where <c>/my-space/wishes</c> leads and what
+/// the one-click "my wishes" actions use. It is made the first time it is asked for.
 /// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
 public record GetWishesQuery : IRequest<WishesDto>;

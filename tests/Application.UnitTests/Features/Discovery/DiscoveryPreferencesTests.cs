@@ -35,7 +35,7 @@ public class DiscoveryPreferencesTests
     }
 
     private static DiscoveryPreferencesDto Preferences(params (string Kind, bool Enabled)[] rows) =>
-        new() { Rows = [.. rows.Select(r => new DiscoveryRowPreferenceDto { Kind = r.Kind, Enabled = r.Enabled })] };
+        new() { MovieRows = [.. rows.Select(r => new DiscoveryRowPreferenceDto { Kind = r.Kind, Enabled = r.Enabled })] };
 
     private void SetOwn(string json) =>
         _userSettings.GetAsync(_userId, UserSettingKeys.DiscoveryPreferences, Arg.Any<CancellationToken>()).Returns(json);
@@ -47,10 +47,9 @@ public class DiscoveryPreferencesTests
     [Test]
     public void Normalize_ShouldListEveryKindInTheBuiltInOrder_WhenNothingWasChosen()
     {
-        var rows = DiscoveryPreferencesRules.Normalize(null).Rows;
+        var preferences = DiscoveryPreferencesRules.Normalize(null);
 
-        rows.Select(r => r.Kind).Should().Equal(DiscoveryPreferencesRules.Kinds);
-        rows.Should().OnlyContain(r => r.Enabled);
+        preferences.MovieRows.Concat(preferences.SerieRows).Concat(preferences.MusicRows).Should().OnlyContain(r => r.Enabled);
         DiscoveryPreferencesRules.IsBuiltIn(null).Should().BeTrue();
     }
 
@@ -69,83 +68,23 @@ public class DiscoveryPreferencesTests
     }
 
     [Test]
-    public void Normalize_ShouldUpgradeTheSingleListOfAnOlderChoice_VideoToMoviesAndSeries_MusicToMusic()
+    public void Normalize_ShouldAddAMissingKindLast_AndKeepASavedPlaceAndSwitch()
     {
-        var old = new DiscoveryPreferencesDto
-        {
-            Rows =
-            [
-                new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.MusicGaps, Enabled = false },
-                new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Trakt, Enabled = false },
-                new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Upcoming }
-            ]
-        };
-
-        var upgraded = DiscoveryPreferencesRules.Normalize(old);
-
-        foreach (var rows in new[] { upgraded.MovieRows, upgraded.SerieRows })
-        {
-            rows.Select(r => r.Kind).Should()
-                .StartWith([DiscoveryRowKinds.GenreShortcuts, DiscoveryRowKinds.Trakt, DiscoveryRowKinds.Upcoming]).And.HaveCount(7);
-            rows[1].Enabled.Should().BeFalse();
-            rows.Where(r => r.Kind != DiscoveryRowKinds.Trakt).Should().OnlyContain(r => r.Enabled);
-        }
-
-        upgraded.MusicRows.Select(r => r.Kind).Should().StartWith([DiscoveryRowKinds.GenreShortcuts, DiscoveryRowKinds.MusicGaps]);
-        upgraded.MusicRows[1].Enabled.Should().BeFalse();
-        upgraded.MusicRows.Should().HaveCount(7);
-        // The movie and series lists are two lists: changing one leaves the other alone.
-        upgraded.MovieRows[1].Enabled = true;
-        upgraded.SerieRows[1].Enabled.Should().BeFalse();
-    }
-
-    [Test]
-    public void Normalize_ShouldPreferTheListsPerKind_OverTheSingleListOfOlderApps()
-    {
-        var both = new DiscoveryPreferencesDto
-        {
-            Rows = [new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Trakt, Enabled = false }],
-            SerieRows = [new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Upcoming, Enabled = false }]
-        };
-
-        var normalized = DiscoveryPreferencesRules.Normalize(both);
-
-        normalized.SerieRows[1].Kind.Should().Be(DiscoveryRowKinds.Upcoming);
-        normalized.MovieRows.Should().OnlyContain(r => r.Enabled, "the old list is only read when no list per kind was saved");
-    }
-
-    [Test]
-    public void Normalize_ShouldFillTheSingleList_ForOlderApps()
-    {
-        var normalized = DiscoveryPreferencesRules.Normalize(new DiscoveryPreferencesDto
-        {
-            MovieRows = [new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Trakt, Enabled = false }]
-        });
-
-        normalized.Rows.Select(r => r.Kind).Should().BeEquivalentTo(DiscoveryPreferencesRules.Kinds);
-        normalized.Rows[1].Kind.Should().Be(DiscoveryRowKinds.Trakt);
-        normalized.Rows[1].Enabled.Should().BeFalse();
-    }
-
-    [Test]
-    public void Normalize_ShouldPutTheGenresFirst_InChoicesSavedBeforeThem_AndKeepThemWhereTheAccountMovedThem()
-    {
-        var before = new DiscoveryPreferencesDto
+        var saved = new DiscoveryPreferencesDto
         {
             MovieRows = [new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Trending }],
             SerieRows =
             [
                 new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Upcoming },
                 new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.GenreShortcuts, Enabled = false }
-            ],
-            MusicRows = [new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.MusicGaps }]
+            ]
         };
 
-        var normalized = DiscoveryPreferencesRules.Normalize(before);
+        var normalized = DiscoveryPreferencesRules.Normalize(saved);
 
-        normalized.MovieRows.Select(r => r.Kind).Should().StartWith([DiscoveryRowKinds.GenreShortcuts, DiscoveryRowKinds.Trending]);
-        normalized.MovieRows[0].Enabled.Should().BeTrue();
-        normalized.MusicRows.Select(r => r.Kind).Should().StartWith([DiscoveryRowKinds.GenreShortcuts, DiscoveryRowKinds.MusicGaps]);
+        normalized.MovieRows.Select(r => r.Kind).Should().Equal(
+            [DiscoveryRowKinds.Trending, .. DiscoveryPreferencesRules.VideoKinds.Except([DiscoveryRowKinds.Trending])]);
+        normalized.MovieRows.Should().OnlyContain(r => r.Enabled);
         normalized.SerieRows.Select(r => (r.Kind, r.Enabled)).Should()
             .StartWith([(DiscoveryRowKinds.Upcoming, true), (DiscoveryRowKinds.GenreShortcuts, false)], "a saved place and switch are kept");
         DiscoveryPreferencesRules.Normalize(normalized).Should().BeEquivalentTo(normalized, "normalizing twice changes nothing");
@@ -199,7 +138,7 @@ public class DiscoveryPreferencesTests
     }
 
     [Test]
-    public void Normalize_ShouldKeepTheChoices_DropWhatItDoesNotKnow_AndAddWhatIsMissingLast_TheGenresFirst()
+    public void Normalize_ShouldKeepTheChoices_DropWhatItDoesNotKnow_AndAddWhatIsMissingLast()
     {
         var preferences = Preferences(
             (DiscoveryRowKinds.Trakt, true),
@@ -207,18 +146,17 @@ public class DiscoveryPreferencesTests
             (DiscoveryRowKinds.Trending, false),
             (DiscoveryRowKinds.Trakt, false));
 
-        var rows = DiscoveryPreferencesRules.Normalize(preferences).Rows;
+        var rows = DiscoveryPreferencesRules.Normalize(preferences).MovieRows;
 
         rows.Select(r => (r.Kind, r.Enabled)).Should().Equal(
         [
-            (DiscoveryRowKinds.GenreShortcuts, true),
             (DiscoveryRowKinds.Trakt, true),
             (DiscoveryRowKinds.Trending, false),
+            (DiscoveryRowKinds.GenreShortcuts, true),
             (DiscoveryRowKinds.Upcoming, true),
             (DiscoveryRowKinds.BecauseYouWatched, true),
             (DiscoveryRowKinds.MoreFromPerson, true),
-            (DiscoveryRowKinds.BecauseYouLike, true),
-            .. DiscoveryRowKinds.Music.Except([DiscoveryRowKinds.GenreShortcuts]).Select(kind => (kind, true))
+            (DiscoveryRowKinds.BecauseYouLike, true)
         ]);
         DiscoveryPreferencesRules.IsBuiltIn(preferences).Should().BeFalse();
     }
@@ -229,10 +167,10 @@ public class DiscoveryPreferencesTests
         SetOwn(JsonSerializer.Serialize(Preferences((DiscoveryRowKinds.Trending, false))));
         SetDefault(Preferences((DiscoveryRowKinds.Trakt, false)));
 
-        var rows = (await _service.GetEffectiveAsync(_userId)).Rows;
+        var rows = (await _service.GetEffectiveAsync(_userId)).MovieRows;
 
-        rows[1].Kind.Should().Be(DiscoveryRowKinds.Trending);
-        rows[1].Enabled.Should().BeFalse();
+        rows[0].Kind.Should().Be(DiscoveryRowKinds.Trending);
+        rows[0].Enabled.Should().BeFalse();
         rows.Single(r => r.Kind == DiscoveryRowKinds.Trakt).Enabled.Should().BeTrue();
     }
 
@@ -241,10 +179,10 @@ public class DiscoveryPreferencesTests
     {
         SetDefault(Preferences((DiscoveryRowKinds.Trakt, false)));
 
-        var rows = (await _service.GetEffectiveAsync(_userId)).Rows;
+        var rows = (await _service.GetEffectiveAsync(_userId)).MovieRows;
 
-        rows[1].Kind.Should().Be(DiscoveryRowKinds.Trakt);
-        rows[1].Enabled.Should().BeFalse();
+        rows[0].Kind.Should().Be(DiscoveryRowKinds.Trakt);
+        rows[0].Enabled.Should().BeFalse();
     }
 
     [Test]
@@ -273,7 +211,7 @@ public class DiscoveryPreferencesTests
 
         var preferences = await handler.Handle(new GetDiscoveryPreferencesQuery(), CancellationToken.None);
 
-        preferences.Rows[1].Kind.Should().Be(DiscoveryRowKinds.Trending);
+        preferences.MovieRows[0].Kind.Should().Be(DiscoveryRowKinds.Trending);
     }
 
     [Test]
@@ -299,9 +237,9 @@ public class DiscoveryPreferencesTests
         await _userSettings.Received(1).SetAsync(
             _userId,
             UserSettingKeys.DiscoveryPreferences,
-            Arg.Is<string>(json => Saved(json).Rows.Count == DiscoveryPreferencesRules.Kinds.Count
-                && Saved(json).Rows[1].Kind == DiscoveryRowKinds.Trakt
-                && !Saved(json).Rows[1].Enabled),
+            Arg.Is<string>(json => Saved(json).MovieRows.Count == DiscoveryPreferencesRules.VideoKinds.Count
+                && Saved(json).MovieRows[0].Kind == DiscoveryRowKinds.Trakt
+                && !Saved(json).MovieRows[0].Enabled),
             Arg.Any<CancellationToken>());
     }
 
@@ -328,10 +266,10 @@ public class DiscoveryPreferencesTests
         await new DeleteDefaultDiscoveryPreferencesCommandHandler(_service)
             .Handle(new DeleteDefaultDiscoveryPreferencesCommand(), CancellationToken.None);
 
-        read.Rows[1].Kind.Should().Be(DiscoveryRowKinds.Trakt);
+        read.MovieRows[0].Kind.Should().Be(DiscoveryRowKinds.Trakt);
         await _serverSettings.Received(1).SetAsync(
             ServerSettingKeys.DiscoveryPreferences,
-            Arg.Is<string>(json => Saved(json).Rows[1].Kind == DiscoveryRowKinds.Trending),
+            Arg.Is<string>(json => Saved(json).MovieRows[0].Kind == DiscoveryRowKinds.Trending),
             Arg.Any<CancellationToken>());
         await _serverSettings.Received(1).RemoveAsync(ServerSettingKeys.DiscoveryPreferences, Arg.Any<CancellationToken>());
     }

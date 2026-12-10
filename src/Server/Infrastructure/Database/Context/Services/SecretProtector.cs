@@ -18,7 +18,7 @@ public sealed class SecretProtector(IDataProtectionProvider dataProtectionProvid
     public string Unprotect(string protectedSecret)
     {
         if (string.IsNullOrEmpty(protectedSecret) || !protectedSecret.StartsWith(Prefix, StringComparison.Ordinal))
-            return protectedSecret;
+            return string.Empty;
 
         try
         {

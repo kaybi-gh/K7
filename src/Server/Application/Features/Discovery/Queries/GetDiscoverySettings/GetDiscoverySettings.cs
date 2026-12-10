@@ -15,14 +15,6 @@ public record GetDiscoverySettingsQuery : IRequest<DiscoverySettingsDto>;
 public class GetDiscoverySettingsQueryHandler(IDiscoverySettingsService settingsService)
     : IRequestHandler<GetDiscoverySettingsQuery, DiscoverySettingsDto>
 {
-    public async Task<DiscoverySettingsDto> Handle(GetDiscoverySettingsQuery request, CancellationToken cancellationToken)
-    {
-        var settings = DiscoverySettingsService.WithoutKeys(await settingsService.GetAsync(cancellationToken));
-
-        // The page edits the auto-approval right: a server that saved only the former switch reads it as that right.
-        return settings with
-        {
-            DefaultRequestRights = settings.DefaultRequestRights with { AutoApproval = settings.DefaultAutoApproval() }
-        };
-    }
+    public async Task<DiscoverySettingsDto> Handle(GetDiscoverySettingsQuery request, CancellationToken cancellationToken) =>
+        DiscoverySettingsService.WithoutKeys(await settingsService.GetAsync(cancellationToken));
 }

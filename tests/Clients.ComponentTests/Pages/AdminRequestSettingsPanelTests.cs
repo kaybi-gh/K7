@@ -62,7 +62,6 @@ public class AdminRequestSettingsPanelTests
     {
         DiscoverEnabled = true,
         RequestsEnabled = false,
-        AutoApproveRequests = false,
         MovieQuotaLimit = 5,
         MovieQuotaDays = 7,
         SerieQuotaLimit = 2,
@@ -555,9 +554,9 @@ public class AdminRequestSettingsPanelTests
     }
 
     [Test]
-    public void Rights_ShouldReadTheFormerSwitch_AsTheAutoApprovalOfEveryKind()
+    public void Rights_ShouldShowTheAutoApprovalOfEveryKindSaved()
     {
-        using var ctx = CreateContext(Settings() with { AutoApproveRequests = true });
+        using var ctx = CreateContext(Settings() with { DefaultRequestRights = new() { AutoApproval = [.. MediaRequestRights.AutoApproval] } });
 
         var cut = RenderSection(ctx, AdminRequestSettingsPanel.RightsSection);
 
@@ -576,7 +575,7 @@ public class AdminRequestSettingsPanelTests
         cut.Find(SaveButton).Click();
 
         _discovery.Received(1).UpdateDiscoverySettingsAsync(
-            Arg.Is<DiscoverySettingsDto>(saved => saved.DefaultRequestRights.AutoApproval!.SequenceEqual(new[] { MediaRequestRights.SerieAuto })),
+            Arg.Is<DiscoverySettingsDto>(saved => saved.DefaultRequestRights.AutoApproval.SequenceEqual(new[] { MediaRequestRights.SerieAuto })),
             Arg.Any<CancellationToken>());
     }
 
