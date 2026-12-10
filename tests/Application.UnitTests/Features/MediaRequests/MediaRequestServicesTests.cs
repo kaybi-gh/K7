@@ -156,17 +156,11 @@ public class MediaRequestServicesTests
         new UpdateDiscoverySettingsCommandValidator().Validate(new UpdateDiscoverySettingsCommand(settings)).IsValid;
 
     [Test]
-    public void SettingsValidator_ShouldAcceptServices_WithOrWithoutAKindOfTitleSentToThem()
+    public void SettingsValidator_ShouldAcceptSeveralServicesOfOneKind()
     {
         var services = new List<MediaServiceDto> { Service(), Service("sonarr", MediaServiceKinds.Sonarr), Service("radarr-2") };
 
         IsValid(new DiscoverySettingsDto { Services = services }).Should().BeTrue();
-        IsValid(new DiscoverySettingsDto
-        {
-            Services = services,
-            MovieRoute = new MediaServiceRouteDto { ServiceId = "radarr-2", QualityProfileId = 1, RootFolderPath = "/movies" },
-            SerieRoute = new MediaServiceRouteDto { ServiceId = "sonarr", QualityProfileId = 2, RootFolderPath = "/tv" }
-        }).Should().BeTrue();
     }
 
     [TestCase("ftp://radarr", "key")]
@@ -198,38 +192,43 @@ public class MediaRequestServicesTests
         }).Should().BeFalse();
     }
 
-    [Test]
-    public void SettingsValidator_ShouldRefuseAKindOfTitleSentToAServiceThatCannotTakeIt()
-    {
-        var complete = new MediaServiceRouteDto { ServiceId = "radarr", QualityProfileId = 1, RootFolderPath = "/media" };
-
-        IsValid(new DiscoverySettingsDto { Services = [Service()], SerieRoute = complete }).Should().BeFalse("Radarr does not fetch series");
-        IsValid(new DiscoverySettingsDto { MovieRoute = complete }).Should().BeFalse("no such service");
-        IsValid(new DiscoverySettingsDto { Services = [Service()], MovieRoute = complete with { QualityProfileId = 0 } }).Should().BeFalse();
-        IsValid(new DiscoverySettingsDto { Services = [Service()], MovieRoute = complete with { RootFolderPath = " " } }).Should().BeFalse();
-        IsValid(new DiscoverySettingsDto { Services = [Service()], MovieRoute = complete }).Should().BeTrue();
-    }
+    private UpdateDiscoverySettingsCommandHandler Handler() =>
+        new(_bed.SettingsService, _bed.Context, _bed.Destinations, _bed.Library);
 
     [Test]
-    public async Task UpdateSettings_ShouldTidyServicesAndForgetWhatARouteWithoutServiceHeld()
+    public async Task UpdateSettings_ShouldTidyTheServices()
     {
         DiscoverySettingsDto? saved = null;
         await _bed.SettingsService.SetAsync(Arg.Do<DiscoverySettingsDto>(settings => saved = settings), Arg.Any<CancellationToken>());
-        var handler = new UpdateDiscoverySettingsCommandHandler(_bed.SettingsService, _bed.Library);
 
-        await handler.Handle(
+        await Handler().Handle(
             new UpdateDiscoverySettingsCommand(new DiscoverySettingsDto
             {
-                Services = [Service() with { Name = " ", BaseUrl = " http://radarr:7878/ ", ApiKey = " key " }],
-                MovieRoute = new MediaServiceRouteDto { ServiceId = " radarr ", QualityProfileId = 4, RootFolderPath = " /movies " },
-                SerieRoute = new MediaServiceRouteDto { QualityProfileId = 6, RootFolderPath = "/tv" }
+                Services = [Service() with { Name = " ", BaseUrl = " http://radarr:7878/ ", ApiKey = " key " }]
             }),
             CancellationToken.None);
 
         saved!.Services.Should().ContainSingle().Which.Should().Be(
             new MediaServiceDto { Id = "radarr", Kind = MediaServiceKinds.Radarr, Name = "Radarr", BaseUrl = "http://radarr:7878", ApiKey = "key", HasApiKey = true });
-        saved.MovieRoute.Should().Be(new MediaServiceRouteDto { ServiceId = "radarr", QualityProfileId = 4, RootFolderPath = "/movies" });
-        saved.SerieRoute.Should().Be(new MediaServiceRouteDto());
+    }
+
+    [Test]
+    public async Task UpdateSettings_ShouldRemoveTheDestinationsOfADeletedService_AndKeepADefault()
+    {
+        _bed.Settings = new DiscoverySettingsDto { Services = [Service() with { ApiKey = "k" }, Service("radarr-2") with { ApiKey = "k" }] };
+        var films = _bed.AddLibrary("Films", LibraryMediaType.Movie);
+        var uhd = _bed.AddLibrary("Films 4K", LibraryMediaType.Movie);
+        _bed.AddDestination(films.Id, LibraryMediaType.Movie, "radarr", isDefault: true);
+        _bed.AddDestination(uhd.Id, LibraryMediaType.Movie, "radarr-2", isDefault: false);
+        await _bed.SaveAsync();
+
+        await Handler().Handle(
+            new UpdateDiscoverySettingsCommand(new DiscoverySettingsDto { Services = [Service("radarr-2") with { ApiKey = "", HasApiKey = true }] }),
+            CancellationToken.None);
+
+        var left = await _bed.Context.LibraryRequestDestinations.AsNoTracking().ToListAsync();
+        left.Should().ContainSingle().Which.LibraryId.Should().Be(uhd.Id);
+        left[0].IsDefault.Should().BeTrue("the default left with its service: the one left takes its place");
     }
 
     // Stands for the encryption of the server: what it protected reads "sealed:...".
@@ -332,7 +331,7 @@ public class MediaRequestServicesTests
         _bed.Settings = new DiscoverySettingsDto { Services = [Service() with { ApiKey = "movie-key" }] };
         DiscoverySettingsDto? saved = null;
         await _bed.SettingsService.SetAsync(Arg.Do<DiscoverySettingsDto>(settings => saved = settings), Arg.Any<CancellationToken>());
-        var handler = new UpdateDiscoverySettingsCommandHandler(_bed.SettingsService, _bed.Library);
+        var handler = Handler();
 
         await handler.Handle(
             new UpdateDiscoverySettingsCommand(new DiscoverySettingsDto
@@ -351,7 +350,7 @@ public class MediaRequestServicesTests
     public async Task UpdateSettings_ShouldAskForTheKeyAgain_WhenTheAddressOfTheServiceChanged()
     {
         _bed.Settings = new DiscoverySettingsDto { Services = [Service() with { ApiKey = "movie-key" }] };
-        var handler = new UpdateDiscoverySettingsCommandHandler(_bed.SettingsService, _bed.Library);
+        var handler = Handler();
 
         var act = () => handler.Handle(
             new UpdateDiscoverySettingsCommand(new DiscoverySettingsDto

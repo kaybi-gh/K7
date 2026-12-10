@@ -1,29 +1,48 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Discovery.Services;
+using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Features.MediaRequests.Services;
 
 /// <summary>
-/// Reads in the settings which service takes a kind of title, and pairs it with the driver of
-/// its kind. Adding a kind of service is a driver and an entry in <see cref="MediaServiceKinds"/>.
+/// Reads where the requests of a library go (<see cref="LibraryRequestDestination"/>), finds the
+/// service in the settings, and pairs it with the driver of its kind. Adding a kind of service
+/// is a driver and an entry in <see cref="MediaServiceKinds"/>.
 /// </summary>
-public sealed class ConfiguredFulfillerSource(IDiscoverySettingsService settingsService, IEnumerable<IMediaServiceDriver> drivers)
+public sealed class ConfiguredFulfillerSource(
+    IDiscoverySettingsService settingsService,
+    IApplicationDbContext context,
+    IEnumerable<IMediaServiceDriver> drivers)
     : IMediaRequestFulfillerSource
 {
-    public async Task<IMediaRequestFulfiller?> FindForAsync(MediaType mediaType, CancellationToken cancellationToken = default)
+    public async Task<IMediaRequestFulfiller?> FindForAsync(
+        MediaType mediaType, Guid? libraryId = null, int? qualityProfileId = null, CancellationToken cancellationToken = default)
     {
-        var settings = await settingsService.GetAsync(cancellationToken);
-        if (RouteOf(settings, mediaType) is not { ServiceId: { Length: > 0 } serviceId } route)
+        if (RequestDestinationService.LibraryTypeOf(mediaType) is not { } libraryType)
             return null;
 
-        var service = settings.Services.FirstOrDefault(s => s.Id == serviceId);
+        var candidates = await context.LibraryRequestDestinations
+            .AsNoTracking()
+            .Where(d => d.MediaType == libraryType && (d.IsDefault || d.LibraryId == libraryId))
+            .ToListAsync(cancellationToken);
+        var asked = libraryId is null ? null : candidates.FirstOrDefault(d => d.LibraryId == libraryId);
+        var destination = asked ?? candidates.FirstOrDefault(d => d.IsDefault);
+        if (destination is null)
+            return null;
+
+        var settings = await settingsService.GetAsync(cancellationToken);
+        var service = settings.Services.FirstOrDefault(s => s.Id == destination.ServiceId);
         if (service is null || !MediaServiceKinds.Supports(service.Kind, mediaType))
             return null;
 
+        // A profile chosen for another library belongs to its service: the default library keeps its own.
+        var route = RouteOf(destination, asked is not null ? qualityProfileId : null);
         var driver = drivers.FirstOrDefault(d => d.Kind == service.Kind);
-        return driver is not null && driver.IsReady(service, route) ? new ConfiguredFulfiller(driver, service, route) : null;
+        return driver is not null && driver.IsReady(service, route)
+            ? new ConfiguredFulfiller(driver, service, route, destination.LibraryId)
+            : null;
     }
 
     public async Task<IMediaRequestFulfiller?> FindByNameAsync(string name, CancellationToken cancellationToken = default)
@@ -34,24 +53,26 @@ public sealed class ConfiguredFulfillerSource(IDiscoverySettingsService settings
         if (service is null || driver is null)
             return null;
 
-        // Reading a progress needs the connection only: the route of the service, if it still has one, comes along.
-        var route = new[] { settings.MovieRoute, settings.SerieRoute, settings.MusicRoute }.FirstOrDefault(r => r.ServiceId == service.Id)
-            ?? new MediaServiceRouteDto();
-        return new ConfiguredFulfiller(driver, service, route);
+        // Reading a progress needs the connection only.
+        return new ConfiguredFulfiller(driver, service, new MediaServiceRouteDto { ServiceId = service.Id }, null);
     }
 
-    private static MediaServiceRouteDto? RouteOf(DiscoverySettingsDto settings, MediaType mediaType) => mediaType switch
+    /// <summary>What the driver is given to add a title to the library of <paramref name="destination"/>.</summary>
+    public static MediaServiceRouteDto RouteOf(LibraryRequestDestination destination, int? qualityProfileId = null) => new()
     {
-        MediaType.Movie => settings.MovieRoute,
-        MediaType.Serie => settings.SerieRoute,
-        MediaType.MusicAlbum or MediaType.MusicArtist => settings.MusicRoute,
-        _ => null
+        ServiceId = destination.ServiceId,
+        QualityProfileId = qualityProfileId is > 0 ? qualityProfileId.Value : destination.QualityProfileId,
+        RootFolderPath = destination.RootFolderPath,
+        MetadataProfileId = destination.MetadataProfileId ?? 0,
+        SeriesType = destination.SeriesType
     };
 
-    private sealed class ConfiguredFulfiller(IMediaServiceDriver driver, MediaServiceDto service, MediaServiceRouteDto route)
+    private sealed class ConfiguredFulfiller(IMediaServiceDriver driver, MediaServiceDto service, MediaServiceRouteDto route, Guid? libraryId)
         : IMediaRequestFulfiller
     {
         public string Name => service.Id;
+
+        public Guid? LibraryId => libraryId;
 
         public bool Supports(MediaType mediaType) => MediaServiceKinds.Supports(service.Kind, mediaType);
 

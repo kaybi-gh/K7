@@ -102,6 +102,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<MediaRequest> MediaRequests => Set<MediaRequest>();
     public DbSet<MediaIssue> MediaIssues => Set<MediaIssue>();
     public DbSet<SerieFollow> SerieFollows => Set<SerieFollow>();
+    public DbSet<LibraryRequestDestination> LibraryRequestDestinations => Set<LibraryRequestDestination>();
     public DbSet<VisibilityGrant> VisibilityGrants => Set<VisibilityGrant>();
     public DbSet<MetadataTag> MetadataTags => Set<MetadataTag>();
     public DbSet<MediaMetadataTag> MediaMetadataTags => Set<MediaMetadataTag>();

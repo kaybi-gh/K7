@@ -73,9 +73,27 @@ public sealed class MediaRequestProcessor(
         if (request.MediaType == MediaType.MusicArtist)
             return false;
 
-        var fulfiller = await fulfillers.FindForAsync(request.MediaType, cancellationToken);
+        var fulfiller = await fulfillers.FindForAsync(
+            request.MediaType, request.DestinationLibraryId, request.QualityProfileId, cancellationToken);
         if (fulfiller is null)
             return false;
+
+        // The library asked for lost its destination (or the request predates them): the title
+        // goes to the default library of its type, with the profile of that library.
+        if (fulfiller.LibraryId is { } libraryId && libraryId != request.DestinationLibraryId)
+        {
+            if (request.DestinationLibraryId is not null)
+            {
+                logger.LogInformation(
+                    "Request {RequestId} goes to the default library {LibraryId}: the one asked for has no destination any more",
+                    request.Id,
+                    libraryId);
+            }
+
+            request.DestinationLibraryId = libraryId;
+            request.QualityProfileId = null;
+            request.QualityProfileName = null;
+        }
 
         try
         {
@@ -198,7 +216,8 @@ public sealed class MediaRequestProcessor(
 
     private async Task ApproveArtistAsync(MediaRequest request, CancellationToken cancellationToken)
     {
-        request.FulfillerName = (await fulfillers.FindForAsync(request.MediaType, cancellationToken))?.Name;
+        request.FulfillerName = (await fulfillers.FindForAsync(
+            request.MediaType, request.DestinationLibraryId, request.QualityProfileId, cancellationToken))?.Name;
 
         // Only what comes out from now on was asked for: the request is done, the follow goes on.
         if (request is { FollowNewReleases: true, SkipBackCatalog: true })
@@ -302,6 +321,9 @@ public sealed class MediaRequestProcessor(
                 DecidedAt = now,
                 DecidedByUserId = artistRequest.DecidedByUserId
             };
+
+            // The albums go where the artist was asked for.
+            RequestDestinationService.Inherit(child, artistRequest);
             context.MediaRequests.Add(child);
             added.Add(child);
         }

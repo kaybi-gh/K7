@@ -1,0 +1,93 @@
+@using K7.Server.Domain.Enums
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<LibraryDestinationList> L
+
+@* The libraries of one type and where their requests go. A row opens the dialog that chooses
+   the service, the folder and the profile among what the service lists. Each service is read
+   once for the whole list, to tell a folder or a profile it no longer has. *@
+<div class="library-destinations" data-testid="@($"destinations-{TestId}")">
+    @if (Candidates.Count == 0)
+    {
+        <K7Alert Severity="K7Severity.Info" Variant="outlined">
+            <span data-testid="@($"destinations-{TestId}-no-service")">@L["NoService"]</span>
+        </K7Alert>
+        <div class="library-destinations__link">
+            <K7Button Variant="outlined" Href="@ServicesHref" EndIcon="@Phosphor.ArrowRight">@L["ManageServices"]</K7Button>
+        </div>
+    }
+    else
+    {
+        @foreach (var service in UnreachableServices)
+        {
+            <div class="library-destinations__alert">
+                <K7Alert Severity="K7Severity.Warning" Variant="outlined">
+                    <span data-testid="@($"destinations-{TestId}-unreachable")">@string.Format(L["ServiceUnreachable"], service.Name)</span>
+                </K7Alert>
+                <K7Button Variant="outlined" Size="sm" StartIcon="@Phosphor.ArrowsClockwise" OnClick="@(() => ReadAsync(service))">@L["Retry"]</K7Button>
+            </div>
+        }
+
+        @if (OfType.Count > 0 && !OfType.Any(l => l.Destination is not null))
+        {
+            <K7Alert Severity="K7Severity.Info" Variant="outlined">
+                <span data-testid="@($"destinations-{TestId}-none-linked")">@L["NoneLinked"]</span>
+            </K7Alert>
+        }
+    }
+
+    @if (OfType.Count == 0)
+    {
+        <p class="settings-field-hint" data-testid="@($"destinations-{TestId}-no-library")">@L["NoLibrary"]</p>
+    }
+
+    <div class="library-destinations__rows">
+        @foreach (var library in OfType)
+        {
+            var destination = library.Destination;
+            var canOpen = !library.IsFederated && Candidates.Count > 0;
+            <div @key="library.LibraryId" data-testid="destination-row">
+                <K7EntityRow Title="@library.Title"
+                             Subtitle="@Summary(library)"
+                             Dimmed="@(destination is null)"
+                             Disabled="@(!canOpen)"
+                             OnClick="@(() => OpenAsync(library))">
+                    <Leading>
+                        <K7Icon Icon="@Icon" IconSize="@K7IconSize.Md" />
+                    </Leading>
+                    <Trailing>
+                        @if (library.IsFederated)
+                        {
+                            <K7Chip Size="sm" Variant="outlined">@L["ChipFederated"]</K7Chip>
+                        }
+                        else if (destination is null)
+                        {
+                            <K7Chip Size="sm" Variant="outlined" Class="chip-not-linked">@L["ChipNotLinked"]</K7Chip>
+                        }
+                        else
+                        {
+                            @if (destination.IsDefault)
+                            {
+                                <K7Chip Size="sm" Variant="filled" Color="primary" Class="chip-default">@L["ChipDefault"]</K7Chip>
+                            }
+                            @switch (StateOf(destination))
+                            {
+                                case DestinationState.Unreachable:
+                                    <K7Chip Size="sm" Color="warning" Class="chip-unreachable">@L["ChipUnreachable"]</K7Chip>
+                                    break;
+                                case DestinationState.FolderMissing:
+                                    <K7Chip Size="sm" Color="warning" Class="chip-folder-missing">@L["ChipFolderMissing"]</K7Chip>
+                                    break;
+                                case DestinationState.ProfileMissing:
+                                    <K7Chip Size="sm" Color="warning" Class="chip-profile-missing">@L["ChipProfileMissing"]</K7Chip>
+                                    break;
+                                case DestinationState.ServiceMissing:
+                                    <K7Chip Size="sm" Color="warning" Class="chip-service-missing">@L["ChipServiceMissing"]</K7Chip>
+                                    break;
+                            }
+                        }
+                    </Trailing>
+                </K7EntityRow>
+            </div>
+        }
+    </div>
+</div>

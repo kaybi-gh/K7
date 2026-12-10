@@ -52,6 +52,19 @@ public static class DiscoveryMappings
             Progress = progress
         };
 
+    public static LibraryDestinationDto ToDto(this LibraryRequestDestination destination) =>
+        new()
+        {
+            LibraryId = destination.LibraryId,
+            ServiceId = destination.ServiceId,
+            RootFolderPath = destination.RootFolderPath,
+            QualityProfileId = destination.QualityProfileId,
+            QualityProfileName = destination.QualityProfileName,
+            MetadataProfileId = destination.MetadataProfileId,
+            SeriesType = destination.SeriesType,
+            IsDefault = destination.IsDefault
+        };
+
     /// <param name="canStop">The viewer may stop the follow: its author or an administrator.</param>
     public static SerieFollowDto ToDto(this SerieFollow follow, string? userName, bool canStop) =>
         new()

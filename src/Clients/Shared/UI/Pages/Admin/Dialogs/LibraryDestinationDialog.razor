@@ -1,0 +1,127 @@
+@using K7.Server.Domain.Enums
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<LibraryDestinationDialog> L
+@inject IStringLocalizer<SharedResource> S
+
+@* Where the requests of one library go. The folder and the profiles are the ones the service
+   lists: never a path derived from the library. A value the service no longer lists stays
+   shown, struck out, and must be replaced. When the service does not answer, the saved values
+   stay as they are and the fields are locked. *@
+<div class="k7-dialog-content library-destination-dialog" data-testid="library-destination-dialog">
+    <K7SettingRow Label="@L["Service"]">
+        <div data-testid="destination-service">
+            <K7Select TValue="string" Value="@(_serviceId ?? "")" ValueChanged="SetServiceAsync" AriaLabel="@L["Service"]">
+                @foreach (var service in Services)
+                {
+                    <K7SelectItem @key="service.Id" TValue="string" Value="service.Id" Text="@service.Name">@service.Name</K7SelectItem>
+                }
+            </K7Select>
+        </div>
+    </K7SettingRow>
+
+    @if (Selected is not null)
+    {
+        @if (_loading)
+        {
+            <K7ProgressBar Indeterminate="true" />
+        }
+        else if (Unreachable)
+        {
+            <div class="library-destination-dialog__error">
+                <K7Alert Severity="K7Severity.Warning" Variant="outlined">
+                    <span data-testid="destination-unreachable">@string.Format(L["Unreachable"], Selected.Name, _options?.Error ?? L["UnknownError"])</span>
+                </K7Alert>
+                <K7Button Variant="outlined" Size="sm" StartIcon="@Phosphor.ArrowsClockwise" OnClick="ReadAsync">@L["Retry"]</K7Button>
+            </div>
+        }
+
+        <K7SettingRow Label="@L["RootFolder"]" Hint="@string.Format(L["RootFolderHint"], Selected.Name)">
+            <div data-testid="destination-folder">
+                <K7Select TValue="string" Value="_rootFolder" ValueChanged="@(path => _rootFolder = path ?? "")" Disabled="Locked" AriaLabel="@L["RootFolder"]">
+                    <K7SelectItem TValue="string" Value="@("")" Text="@L["NotSelected"]">@L["NotSelected"]</K7SelectItem>
+                    @foreach (var folder in RootFolders)
+                    {
+                        var gone = IsFolderGone(folder);
+                        var text = gone ? string.Format(L["Gone"], folder, Selected.Name) : folder;
+                        <K7SelectItem @key="folder" TValue="string" Value="folder" Text="@text" Disabled="gone">
+                            <span class="@(gone ? "library-destination-dialog__gone" : null)">@text</span>
+                        </K7SelectItem>
+                    }
+                </K7Select>
+            </div>
+        </K7SettingRow>
+
+        <K7SettingRow Label="@L["QualityProfile"]">
+            <div data-testid="destination-profile">
+                <K7Select TValue="int" Value="_profileId" ValueChanged="@(id => _profileId = id)" Disabled="Locked" AriaLabel="@L["QualityProfile"]">
+                    <K7SelectItem TValue="int" Value="0" Text="@L["NotSelected"]">@L["NotSelected"]</K7SelectItem>
+                    @foreach (var profile in QualityProfiles)
+                    {
+                        var gone = IsProfileGone(profile.Id);
+                        var text = gone ? string.Format(L["Gone"], profile.Name, Selected.Name) : profile.Name;
+                        <K7SelectItem @key="profile.Id" TValue="int" Value="profile.Id" Text="@text" Disabled="gone">
+                            <span class="@(gone ? "library-destination-dialog__gone" : null)">@text</span>
+                        </K7SelectItem>
+                    }
+                </K7Select>
+            </div>
+        </K7SettingRow>
+
+        @if (IsSonarr)
+        {
+            <K7SettingRow Label="@L["SeriesType"]" Hint="@L["SeriesTypeHint"]">
+                <div data-testid="destination-series-type">
+                    <K7Select TValue="string" Value="_seriesType" ValueChanged="@(type => _seriesType = SonarrSeriesTypes.Normalize(type))" AriaLabel="@L["SeriesType"]">
+                        @foreach (var type in SonarrSeriesTypes.All)
+                        {
+                            var label = SeriesTypeLabel(type);
+                            <K7SelectItem @key="type" TValue="string" Value="type" Text="@label">@label</K7SelectItem>
+                        }
+                    </K7Select>
+                </div>
+            </K7SettingRow>
+        }
+
+        @if (NeedsMetadataProfile)
+        {
+            <K7SettingRow Label="@L["MetadataProfile"]" Hint="@L["MetadataProfileHint"]">
+                <div data-testid="destination-metadata">
+                    <K7Select TValue="int" Value="_metadataProfileId" ValueChanged="@(id => _metadataProfileId = id)" Disabled="Locked" AriaLabel="@L["MetadataProfile"]">
+                        <K7SelectItem TValue="int" Value="0" Text="@L["NotSelected"]">@L["NotSelected"]</K7SelectItem>
+                        @foreach (var profile in MetadataProfiles)
+                        {
+                            var gone = IsMetadataGone(profile.Id);
+                            var text = gone ? string.Format(L["Gone"], profile.Name, Selected.Name) : profile.Name;
+                            <K7SelectItem @key="profile.Id" TValue="int" Value="profile.Id" Text="@text" Disabled="gone">
+                                <span class="@(gone ? "library-destination-dialog__gone" : null)">@text</span>
+                            </K7SelectItem>
+                        }
+                    </K7Select>
+                </div>
+            </K7SettingRow>
+        }
+
+        <K7SettingRow Label="@L["Default"]" Hint="@DefaultHint">
+            <div data-testid="destination-default">
+                <K7Switch AriaLabel="@L["Default"]" Value="_isDefault" Disabled="@(OtherDestinations == 0)" ValueChanged="@(value => _isDefault = value)" />
+            </div>
+        </K7SettingRow>
+
+        @if (Problem is { } problem)
+        {
+            <K7Alert Severity="K7Severity.Warning" Variant="outlined">
+                <span data-testid="destination-problem">@problem</span>
+            </K7Alert>
+        }
+    }
+</div>
+<div class="k7-dialog-actions">
+    @if (Library.Destination is not null)
+    {
+        <div class="library-destination-dialog__remove">
+            <K7Button Variant="text" Color="error" StartIcon="@Phosphor.LinkBreak" data-testid="destination-remove" OnClick="Remove">@L["Remove"]</K7Button>
+        </div>
+    }
+    <K7Button data-testid="destination-cancel" OnClick="Cancel">@S["Cancel"]</K7Button>
+    <K7Button Color="primary" Variant="filled" Disabled="@(!CanSave)" data-testid="destination-save" OnClick="Save">@L["Validate"]</K7Button>
+</div>

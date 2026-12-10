@@ -34,5 +34,11 @@ public class SerieFollowConfiguration : IEntityTypeConfiguration<SerieFollow>
             .WithMany()
             .HasForeignKey(f => f.RequestId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        // The follow outlives the library its seasons went to.
+        builder.HasOne(f => f.DestinationLibrary)
+            .WithMany()
+            .HasForeignKey(f => f.DestinationLibraryId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

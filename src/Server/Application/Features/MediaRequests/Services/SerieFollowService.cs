@@ -33,6 +33,7 @@ public sealed class SerieFollowService(
     MediaRequestGate gate,
     MediaRequestSubmissionSignal submissions,
     MediaRequestEventPublisher events,
+    RequestDestinationService destinations,
     TimeProvider timeProvider,
     ILogger<SerieFollowService> logger)
 {
@@ -91,7 +92,8 @@ public sealed class SerieFollowService(
                 PosterUrl = MediaRequestProcessor.FitPosterUrl(title.PosterUrl),
                 IsActive = active,
                 ActivatedAt = active ? now : null,
-                RequestId = request?.Id
+                RequestId = request?.Id,
+                DestinationLibraryId = request?.DestinationLibraryId
             };
             context.SerieFollows.Add(follow);
             added.Add(follow);
@@ -270,6 +272,7 @@ public sealed class SerieFollowService(
                 RequestedAt = now,
                 DecidedAt = now
             };
+            await ApplyDestinationAsync(request, follow, cancellationToken);
             context.MediaRequests.Add(request);
             try
             {
@@ -290,6 +293,26 @@ public sealed class SerieFollowService(
         logger.LogInformation(
             "Follow {FollowId} of series {ExternalId} asked for seasons {Seasons}", follow.Id, follow.ExternalId, request.Seasons);
         return request;
+    }
+
+    // The seasons go to the library of the follow, else to the one of the request it was
+    // started with (with its profile), else to the default one.
+    private async Task ApplyDestinationAsync(MediaRequest request, SerieFollow follow, CancellationToken cancellationToken)
+    {
+        var origin = follow.RequestId is { } requestId
+            ? await context.MediaRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == requestId, cancellationToken)
+            : null;
+        var libraryId = follow.DestinationLibraryId ?? origin?.DestinationLibraryId;
+        var destination = libraryId is null
+            ? null
+            : await context.LibraryRequestDestinations.AsNoTracking().FirstOrDefaultAsync(d => d.LibraryId == libraryId, cancellationToken);
+        if (destination is not null && origin is not null && origin.DestinationLibraryId == destination.LibraryId)
+        {
+            RequestDestinationService.Inherit(request, origin);
+            return;
+        }
+
+        await destinations.ApplyAsync(request, destination, cancellationToken: cancellationToken);
     }
 
     // A follow asks nothing while series requests are off or its author may no longer ask.

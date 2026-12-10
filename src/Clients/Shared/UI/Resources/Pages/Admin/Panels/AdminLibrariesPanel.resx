@@ -75,5 +75,10 @@
   <data name="ActionRematch" xml:space="preserve"><value>Réidentifier tous les fichiers</value></data>
   <data name="ActionDelete" xml:space="preserve"><value>Supprimer la bibliothèque</value></data>
   <data name="FieldGroup" xml:space="preserve"><value>Groupe</value></data>
+  <data name="FieldDestination" xml:space="preserve"><value>Destination des demandes</value></data>
+  <data name="FieldDestinationHint" xml:space="preserve"><value>Service, dossier et profil où partent les demandes de cette bibliothèque.</value></data>
+  <data name="DestinationNone" xml:space="preserve"><value>Non reliée : pas proposée lors d'une demande</value></data>
+  <data name="DestinationDefault" xml:space="preserve"><value>par défaut</value></data>
+  <data name="DestinationEdit" xml:space="preserve"><value>Modifier</value></data>
 </root>
 

@@ -16,7 +16,7 @@ namespace K7.Server.Application.Features.MediaRequests.Queries.GetArrConnectionO
 public record GetArrConnectionOptionsQuery(string BaseUrl, string ApiKey, string? Kind = null, string? ServiceId = null)
     : IRequest<ArrConnectionResultDto>;
 
-public class GetArrConnectionOptionsQueryHandler(ArrApiClient api, IDiscoverySettingsService settingsService)
+public class GetArrConnectionOptionsQueryHandler(ArrApiClient api, ArrOptionsReader options, IDiscoverySettingsService settingsService)
     : IRequestHandler<GetArrConnectionOptionsQuery, ArrConnectionResultDto>
 {
     public async Task<ArrConnectionResultDto> Handle(GetArrConnectionOptionsQuery request, CancellationToken cancellationToken)
@@ -28,7 +28,16 @@ public class GetArrConnectionOptionsQueryHandler(ArrApiClient api, IDiscoverySet
             ApiKey = (request.ApiKey ?? string.Empty).Trim()
         };
         if (asked.ApiKey.Length == 0 && asked.Id.Length > 0)
-            asked = DiscoverySettingsService.WithKeptKey(asked, (await settingsService.GetAsync(cancellationToken)).Services);
+        {
+            var services = (await settingsService.GetAsync(cancellationToken)).Services;
+
+            // A saved service, unchanged: what it listed a moment ago is good enough.
+            if (services.FirstOrDefault(s => s.Id == asked.Id && s.BaseUrl == asked.BaseUrl) is { } saved
+                && (request.Kind is null || request.Kind == saved.Kind))
+                return await options.ReadAsync(saved, cancellationToken);
+
+            asked = DiscoverySettingsService.WithKeptKey(asked, services);
+        }
 
         return await api.ReadOptionsAsync(
             new ArrConnection(asked.BaseUrl, asked.ApiKey, ArrConnection.ApiVersionOf(request.Kind)),

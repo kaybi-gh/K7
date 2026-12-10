@@ -46,6 +46,7 @@ public class CreateMediaRequestCommandHandler(
     MediaRequestGate gate,
     MediaRequestSubmissionSignal submissions,
     MediaRequestEventPublisher events,
+    RequestDestinationService destinations,
     TimeProvider timeProvider)
     : IRequestHandler<CreateMediaRequestCommand, MediaRequestDto>
 {
@@ -140,6 +141,9 @@ public class CreateMediaRequestCommandHandler(
                 request.Seasons = MediaRequest.FormatSeasons(seasons);
                 request.WholeSeries = command.Options.AsksWholeSeries();
             }
+
+            // Where it goes is decided now: a default changed later does not move it.
+            await destinations.ApplyAsync(request, cancellationToken: cancellationToken);
 
             // The albums an approved artist request brings are saved with it.
             context.MediaRequests.Add(request);

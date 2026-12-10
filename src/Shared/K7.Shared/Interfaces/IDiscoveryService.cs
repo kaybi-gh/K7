@@ -134,6 +134,13 @@ public interface IDiscoveryService
 
     /// <summary>Tests an address and a key, and lists the profiles and folders to choose from.</summary>
     Task<ArrConnectionResultDto> GetArrConnectionOptionsAsync(ArrConnectionRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Every library with where its requests go, and the services without their keys (administrators).</summary>
+    Task<AdminRequestDestinationsDto> GetRequestDestinationsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Replaces the destinations of one type of library (administrators).</summary>
+    Task UpdateLibraryDestinationsAsync(
+        LibraryMediaType mediaType, IReadOnlyList<LibraryDestinationDto> destinations, CancellationToken cancellationToken = default);
 }
 
 public sealed record MediaRequestResult(MediaRequestDto? Request, string? ErrorCode)

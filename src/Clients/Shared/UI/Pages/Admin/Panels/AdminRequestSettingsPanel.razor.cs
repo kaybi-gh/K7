@@ -9,8 +9,9 @@ namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
 /// <summary>
 /// The settings of the requests: the switches, the quotas, the rights an account gets by
-/// default and the service each kind of title goes to. It saves the same settings as the
-/// Discovery page and the services page, and only overwrites its own fields.
+/// default, and where the requests of each library go. It saves the same settings as the
+/// Discovery page and the services page, and only overwrites its own fields; the destinations
+/// of a type of library are saved on their own, when they changed.
 /// </summary>
 public partial class AdminRequestSettingsPanel
 {
@@ -39,10 +40,14 @@ public partial class AdminRequestSettingsPanel
         new(MusicSection, Phosphor.MusicNotes, "MusicTitle", "MusicDescription")
     ];
 
+    private static readonly LibraryMediaType[] DestinationTypes = [LibraryMediaType.Movie, LibraryMediaType.Serie, LibraryMediaType.Music];
+
     private static readonly IReadOnlyList<MediaType> AllKinds = DiscoverKinds.Available(true, true, true);
 
     private readonly SettingsFormTracker<DiscoverySettingsDto> _formTracker = new();
     private DiscoverySettingsDto? _settings;
+    private IReadOnlyList<AdminDestinationLibraryDto> _libraries = [];
+    private IReadOnlyList<AdminDestinationLibraryDto> _savedLibraries = [];
     private bool _loading = true;
     private bool _saving;
 
@@ -69,7 +74,11 @@ public partial class AdminRequestSettingsPanel
 
     private bool IsSectionOpen => !string.IsNullOrEmpty(Section);
 
-    private bool IsDirty => _settings is not null && _formTracker.IsDirty(_settings);
+    private bool IsDirty => _settings is not null && (_formTracker.IsDirty(_settings) || ChangedDestinationTypes.Count > 0);
+
+    /// <summary>The types of library whose destinations were changed and not saved.</summary>
+    private List<LibraryMediaType> ChangedDestinationTypes =>
+        [.. DestinationTypes.Where(type => !DestinationsOf(_libraries, type).SequenceEqual(DestinationsOf(_savedLibraries, type)))];
 
     /// <summary>The kinds of media that can be requested, as the settings being edited say.</summary>
     private IReadOnlyList<MediaType> RequestableKinds =>
@@ -111,6 +120,7 @@ public partial class AdminRequestSettingsPanel
         {
             _settings = await Discovery.GetDiscoverySettingsAsync();
             _formTracker.Capture(_settings);
+            _libraries = _savedLibraries = (await Discovery.GetRequestDestinationsAsync()).Libraries;
         }
         catch (Exception ex)
         {
@@ -123,6 +133,11 @@ public partial class AdminRequestSettingsPanel
             _loading = false;
         }
     }
+
+    private static IEnumerable<LibraryDestinationDto> DestinationsOf(IReadOnlyList<AdminDestinationLibraryDto> libraries, LibraryMediaType type) =>
+        libraries.Where(l => l.MediaType == type && l.Destination is not null).Select(l => l.Destination!).OrderBy(d => d.LibraryId);
+
+    private void SetLibraries(IReadOnlyList<AdminDestinationLibraryDto> libraries) => _libraries = libraries;
 
     private static int Limit(int value) => Math.Clamp(value, 0, MaxQuotaLimit);
 
@@ -193,6 +208,7 @@ public partial class AdminRequestSettingsPanel
             return;
 
         _settings = _formTracker.Restore();
+        _libraries = _savedLibraries;
     }
 
     /// <summary>
@@ -217,10 +233,7 @@ public partial class AdminRequestSettingsPanel
             MusicQuotaDays = edited.MusicQuotaDays,
             ArtistQuotaLimit = edited.ArtistQuotaLimit,
             ArtistQuotaDays = edited.ArtistQuotaDays,
-            DefaultRequestRights = edited.DefaultRequestRights,
-            MovieRoute = edited.MovieRoute,
-            SerieRoute = edited.SerieRoute,
-            MusicRoute = edited.MusicRoute
+            DefaultRequestRights = edited.DefaultRequestRights
         };
 
     private async Task SaveAsync()
@@ -231,11 +244,21 @@ public partial class AdminRequestSettingsPanel
         _saving = true;
         try
         {
-            var latest = await Discovery.GetDiscoverySettingsAsync();
-            var saved = Merge(latest, _settings);
-            await Discovery.UpdateDiscoverySettingsAsync(saved);
-            _settings = saved;
-            _formTracker.Capture(saved);
+            if (_formTracker.IsDirty(_settings))
+            {
+                var latest = await Discovery.GetDiscoverySettingsAsync();
+                var saved = Merge(latest, _settings);
+                await Discovery.UpdateDiscoverySettingsAsync(saved);
+                _settings = saved;
+                _formTracker.Capture(saved);
+            }
+
+            var changed = ChangedDestinationTypes;
+            foreach (var type in changed)
+                await Discovery.UpdateLibraryDestinationsAsync(type, [.. DestinationsOf(_libraries, type)]);
+            if (changed.Count > 0)
+                _libraries = _savedLibraries = (await Discovery.GetRequestDestinationsAsync()).Libraries;
+
             Snackbar.Add(L["SaveSuccess"], K7Severity.Success);
         }
         catch (Exception ex)

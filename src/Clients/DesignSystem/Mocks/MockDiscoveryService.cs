@@ -18,9 +18,51 @@ public sealed class MockDiscoveryService : IDiscoveryService
             new MediaServiceDto { Id = "radarr", Kind = MediaServiceKinds.Radarr, Name = "Radarr", BaseUrl = "http://radarr:7878", HasApiKey = true },
             new MediaServiceDto { Id = "radarr-2", Kind = MediaServiceKinds.Radarr, Name = "Radarr 4K", BaseUrl = "http://radarr-4k:7878", HasApiKey = true },
             new MediaServiceDto { Id = "sonarr", Kind = MediaServiceKinds.Sonarr, Name = "Sonarr", BaseUrl = "http://sonarr:8989", HasApiKey = true }
-        ],
-        MovieRoute = new MediaServiceRouteDto { ServiceId = "radarr", QualityProfileId = 1, RootFolderPath = "/media" }
+        ]
     };
+
+    /// <summary>Libraries of every state: default, linked, not linked, federated.</summary>
+    private readonly List<AdminDestinationLibraryDto> _libraries =
+    [
+        new()
+        {
+            LibraryId = Guid.Parse("11111111-0000-0000-0000-000000000001"),
+            Title = "Films",
+            MediaType = LibraryMediaType.Movie,
+            Destination = new LibraryDestinationDto
+            {
+                LibraryId = Guid.Parse("11111111-0000-0000-0000-000000000001"),
+                ServiceId = "radarr",
+                RootFolderPath = "/media",
+                QualityProfileId = 1,
+                QualityProfileName = "HD-1080p",
+                IsDefault = true
+            }
+        },
+        new()
+        {
+            LibraryId = Guid.Parse("11111111-0000-0000-0000-000000000002"),
+            Title = "Films 4K",
+            MediaType = LibraryMediaType.Movie,
+            Destination = new LibraryDestinationDto
+            {
+                LibraryId = Guid.Parse("11111111-0000-0000-0000-000000000002"),
+                ServiceId = "radarr-2",
+                RootFolderPath = "/movies-uhd",
+                QualityProfileId = 2,
+                QualityProfileName = "UHD"
+            }
+        },
+        new() { LibraryId = Guid.Parse("11111111-0000-0000-0000-000000000003"), Title = "Courts metrages", MediaType = LibraryMediaType.Movie },
+        new()
+        {
+            LibraryId = Guid.Parse("11111111-0000-0000-0000-000000000004"),
+            Title = "Films famille",
+            MediaType = LibraryMediaType.Movie,
+            IsFederated = true
+        },
+        new() { LibraryId = Guid.Parse("11111111-0000-0000-0000-000000000005"), Title = "Series", MediaType = LibraryMediaType.Serie }
+    ];
 
     public static IReadOnlyList<ExternalTitleDto> SampleTitles { get; } =
     [
@@ -420,9 +462,24 @@ public sealed class MockDiscoveryService : IDiscoveryService
         {
             Success = true,
             Version = "5.0.0",
-            QualityProfiles = [new ArrQualityProfileDto { Id = 1, Name = "HD-1080p" }],
-            RootFolders = ["/media"]
+            QualityProfiles = [new ArrQualityProfileDto { Id = 1, Name = "HD-1080p" }, new ArrQualityProfileDto { Id = 2, Name = "UHD" }],
+            RootFolders = ["/media", "/movies-uhd"]
         });
+
+    public Task<AdminRequestDestinationsDto> GetRequestDestinationsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(new AdminRequestDestinationsDto { Libraries = [.. _libraries], Services = _settings.Services });
+
+    public Task UpdateLibraryDestinationsAsync(
+        LibraryMediaType mediaType, IReadOnlyList<LibraryDestinationDto> destinations, CancellationToken cancellationToken = default)
+    {
+        for (var i = 0; i < _libraries.Count; i++)
+        {
+            if (_libraries[i].MediaType == mediaType)
+                _libraries[i] = _libraries[i] with { Destination = destinations.FirstOrDefault(d => d.LibraryId == _libraries[i].LibraryId) };
+        }
+
+        return Task.CompletedTask;
+    }
 
     public static IReadOnlyList<MediaRequestDto> SampleRequests { get; } =
     [

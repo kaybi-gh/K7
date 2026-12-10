@@ -12,6 +12,7 @@ using K7.Server.Application.UnitTests.Features.Discovery;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace K7.Server.Application.UnitTests.Features.MediaRequests;
 
@@ -24,6 +25,9 @@ public class ArrFulfillersTests
     private IMediaRequestFulfiller _radarr = null!;
     private IMediaRequestFulfiller _sonarr = null!;
     private ArrApiClient _api = null!;
+    private DiscoveryTestBed _bed = null!;
+    private Guid _films;
+    private Guid _series;
 
     private const string ArtistId = "056e4f3e-d505-4dad-8ec1-d04f521cbb56";
     private const string ReleaseGroupId = "48117b90-a16e-34ca-a514-19c702df1158";
@@ -38,10 +42,18 @@ public class ArrFulfillersTests
         _settings = Substitute.For<IDiscoverySettingsService>();
         Use(Settings());
 
+        _bed = new DiscoveryTestBed();
+        _films = _bed.AddLibrary("Films", LibraryMediaType.Movie).Id;
+        _series = _bed.AddLibrary("Series", LibraryMediaType.Serie).Id;
+        _bed.AddDestination(_films, LibraryMediaType.Movie, "radarr", isDefault: true, rootFolder: "/movies", qualityProfileId: 4);
+        _bed.AddDestination(_series, LibraryMediaType.Serie, "sonarr", isDefault: true, rootFolder: "/tv", qualityProfileId: 6);
+        await _bed.SaveAsync();
+
         _api = new ArrApiClient(factory);
         var snapshots = new MediaServiceSnapshotCache(TimeProvider.System);
         _source = new ConfiguredFulfillerSource(
             _settings,
+            _bed.Context,
             [new RadarrFulfiller(_api, snapshots), new SonarrFulfiller(_api, snapshots), new LidarrFulfiller(_api, snapshots)]);
         _radarr = (await _source.FindForAsync(MediaType.Movie))!;
         _sonarr = (await _source.FindForAsync(MediaType.Serie))!;
@@ -56,22 +68,26 @@ public class ArrFulfillersTests
         [
             Service("radarr", MediaServiceKinds.Radarr, "http://radarr:7878", "radarr-key"),
             Service("sonarr", MediaServiceKinds.Sonarr, "http://sonarr:8989/", "sonarr-key")
-        ],
-        MovieRoute = new MediaServiceRouteDto { ServiceId = "radarr", QualityProfileId = 4, RootFolderPath = "/movies" },
-        SerieRoute = new MediaServiceRouteDto { ServiceId = "sonarr", QualityProfileId = 6, RootFolderPath = "/tv" }
+        ]
     };
 
-    private static DiscoverySettingsDto MusicSettings(int metadataProfileId = 2) => Settings() with
+    private static DiscoverySettingsDto MusicSettings() => Settings() with
     {
-        Services = [Service("lidarr", MediaServiceKinds.Lidarr, "http://lidarr:8686", "lidarr-key")],
-        MusicRoute = new MediaServiceRouteDto
-        {
-            ServiceId = "lidarr",
-            QualityProfileId = 3,
-            MetadataProfileId = metadataProfileId,
-            RootFolderPath = "/music"
-        }
+        Services = [Service("lidarr", MediaServiceKinds.Lidarr, "http://lidarr:8686", "lidarr-key")]
     };
+
+    // The music library goes to Lidarr, with the metadata profile given.
+    private async Task UseMusicAsync(int metadataProfileId = 2)
+    {
+        Use(MusicSettings());
+        await _bed.Context.LibraryRequestDestinations.Where(d => d.MediaType == LibraryMediaType.Music).ExecuteDeleteAsync();
+        var music = _bed.Context.Libraries.Local.FirstOrDefault(l => l.MediaType == LibraryMediaType.Music)
+            ?? _bed.AddLibrary("Music", LibraryMediaType.Music);
+        _bed.AddDestination(
+            music.Id, LibraryMediaType.Music, "lidarr", isDefault: true, rootFolder: "/music", qualityProfileId: 3,
+            metadataProfileId: metadataProfileId);
+        await _bed.SaveAsync();
+    }
 
     private static FulfillmentTarget Album() =>
         new(MediaType.MusicAlbum, "Discovery", 2001, null, null, null, ArtistId, ReleaseGroupId, "Daft Punk");
@@ -80,7 +96,11 @@ public class ArrFulfillersTests
         _settings.GetAsync(Arg.Any<CancellationToken>()).Returns(settings);
 
     [TearDown]
-    public void TearDown() => _http.Dispose();
+    public void TearDown()
+    {
+        _http.Dispose();
+        _bed.Dispose();
+    }
 
     private static FulfillmentTarget Movie(string? tmdbId = "603") =>
         new(MediaType.Movie, "The Matrix", 1999, tmdbId, null, null);
@@ -100,26 +120,26 @@ public class ArrFulfillersTests
     }
 
     [Test]
-    public async Task FindFor_ShouldGiveNothing_WhenNoServiceIsChosenOrItsRouteIsHalfFilled()
+    public async Task FindFor_ShouldGiveNothing_WhenTheTypeHasNoDestinationOrItIsHalfFilled()
     {
-        Use(Settings() with
-        {
-            MovieRoute = new MediaServiceRouteDto { QualityProfileId = 4, RootFolderPath = "/movies" },
-            SerieRoute = new MediaServiceRouteDto { ServiceId = "sonarr", QualityProfileId = 0, RootFolderPath = "/tv" }
-        });
+        await _bed.Context.LibraryRequestDestinations.Where(d => d.MediaType == LibraryMediaType.Movie).ExecuteDeleteAsync();
+        await _bed.Context.LibraryRequestDestinations
+            .Where(d => d.MediaType == LibraryMediaType.Serie)
+            .ExecuteUpdateAsync(d => d.SetProperty(x => x.QualityProfileId, 0));
 
         (await _source.FindForAsync(MediaType.Movie)).Should().BeNull();
         (await _source.FindForAsync(MediaType.Serie)).Should().BeNull();
     }
 
     [Test]
-    public async Task FindFor_ShouldGiveNothing_WhenTheChosenServiceIsGoneOrCannotFetchThatKind()
+    public async Task FindFor_ShouldGiveNothing_WhenTheServiceIsGoneOrCannotFetchThatKind()
     {
-        Use(Settings() with
-        {
-            MovieRoute = new MediaServiceRouteDto { ServiceId = "sonarr", QualityProfileId = 4, RootFolderPath = "/movies" },
-            SerieRoute = new MediaServiceRouteDto { ServiceId = "deleted", QualityProfileId = 6, RootFolderPath = "/tv" }
-        });
+        await _bed.Context.LibraryRequestDestinations
+            .Where(d => d.MediaType == LibraryMediaType.Movie)
+            .ExecuteUpdateAsync(d => d.SetProperty(x => x.ServiceId, "sonarr"));
+        await _bed.Context.LibraryRequestDestinations
+            .Where(d => d.MediaType == LibraryMediaType.Serie)
+            .ExecuteUpdateAsync(d => d.SetProperty(x => x.ServiceId, "deleted"));
 
         (await _source.FindForAsync(MediaType.Movie)).Should().BeNull();
         (await _source.FindForAsync(MediaType.Serie)).Should().BeNull();
@@ -129,33 +149,35 @@ public class ArrFulfillersTests
     [Test]
     public async Task FindFor_ShouldGiveNothing_WhenNoDriverKnowsTheKindOfTheService()
     {
-        Use(Settings() with
-        {
-            Services = [Service("holyarrs", "holyarrs", "http://holyarrs", "key")],
-            MovieRoute = new MediaServiceRouteDto { ServiceId = "holyarrs", QualityProfileId = 1, RootFolderPath = "/movies" }
-        });
+        Use(Settings() with { Services = [Service("holyarrs", "holyarrs", "http://holyarrs", "key")] });
+        await _bed.Context.LibraryRequestDestinations
+            .Where(d => d.MediaType == LibraryMediaType.Movie)
+            .ExecuteUpdateAsync(d => d.SetProperty(x => x.ServiceId, "holyarrs"));
 
         (await _source.FindForAsync(MediaType.Movie)).Should().BeNull();
         (await _source.FindByNameAsync("holyarrs")).Should().BeNull();
     }
 
     [Test]
-    public async Task FindFor_ShouldTalkToTheChosenInstance_WhenTwoServicesHaveTheSameKind()
+    public async Task FindFor_ShouldSendToTheLibraryAsked_WithItsInstanceFolderAndProfile()
     {
         var settings = Settings();
         Use(settings with
         {
-            Services = [.. settings.Services, Service("radarr-2", MediaServiceKinds.Radarr, "http://radarr-4k:7878", "second-key")],
-            MovieRoute = new MediaServiceRouteDto { ServiceId = "radarr-2", QualityProfileId = 9, RootFolderPath = "/movies-4k" }
+            Services = [.. settings.Services, Service("radarr-2", MediaServiceKinds.Radarr, "http://radarr-4k:7878", "second-key")]
         });
+        var uhd = _bed.AddLibrary("Films 4K", LibraryMediaType.Movie).Id;
+        _bed.AddDestination(uhd, LibraryMediaType.Movie, "radarr-2", rootFolder: "/movies-4k", qualityProfileId: 9);
+        await _bed.SaveAsync();
         _http.Respond(HttpMethod.Get, "/api/v3/movie?tmdbId=603", "[]");
         _http.Respond(HttpMethod.Get, "/api/v3/movie/lookup/tmdb?tmdbId=603", """{"title":"The Matrix","tmdbId":603}""");
         _http.Respond(HttpMethod.Post, "/api/v3/movie", """{"id":12,"tmdbId":603}""", HttpStatusCode.Created);
 
-        var fulfiller = await _source.FindForAsync(MediaType.Movie);
+        var fulfiller = await _source.FindForAsync(MediaType.Movie, uhd);
         await fulfiller!.SubmitAsync(Movie());
 
         fulfiller.Name.Should().Be("radarr-2");
+        fulfiller.LibraryId.Should().Be(uhd);
         var post = _http.Requests.Single(r => r.Method == HttpMethod.Post);
         post.ApiKey.Should().Be("second-key");
         var body = JsonDocument.Parse(post.Body!).RootElement;
@@ -164,9 +186,40 @@ public class ArrFulfillersTests
     }
 
     [Test]
-    public async Task FindByName_ShouldStillReachAService_WhenItNoLongerTakesRequests()
+    public async Task FindFor_ShouldSendTheProfileChosen_InPlaceOfTheOneOfTheLibrary()
     {
-        Use(Settings() with { MovieRoute = new MediaServiceRouteDto() });
+        _http.Respond(HttpMethod.Get, "/api/v3/movie?tmdbId=603", "[]");
+        _http.Respond(HttpMethod.Get, "/api/v3/movie/lookup/tmdb?tmdbId=603", """{"title":"The Matrix","tmdbId":603}""");
+        _http.Respond(HttpMethod.Post, "/api/v3/movie", """{"id":12,"tmdbId":603}""", HttpStatusCode.Created);
+
+        var fulfiller = await _source.FindForAsync(MediaType.Movie, _films, qualityProfileId: 7);
+        await fulfiller!.SubmitAsync(Movie());
+
+        var body = JsonDocument.Parse(_http.Requests.Single(r => r.Method == HttpMethod.Post).Body!).RootElement;
+        body.GetProperty("qualityProfileId").GetInt32().Should().Be(7);
+        body.GetProperty("rootFolderPath").GetString().Should().Be("/movies");
+    }
+
+    [Test]
+    public async Task FindFor_ShouldFallBackOnTheDefault_WithItsOwnProfile_WhenTheLibraryAskedHasNoDestination()
+    {
+        var gone = Guid.NewGuid();
+
+        var fulfiller = await _source.FindForAsync(MediaType.Movie, gone, qualityProfileId: 7);
+
+        fulfiller!.LibraryId.Should().Be(_films);
+        _http.Respond(HttpMethod.Get, "/api/v3/movie?tmdbId=603", "[]");
+        _http.Respond(HttpMethod.Get, "/api/v3/movie/lookup/tmdb?tmdbId=603", """{"title":"The Matrix","tmdbId":603}""");
+        _http.Respond(HttpMethod.Post, "/api/v3/movie", """{"id":12,"tmdbId":603}""", HttpStatusCode.Created);
+        await fulfiller.SubmitAsync(Movie());
+        var body = JsonDocument.Parse(_http.Requests.Single(r => r.Method == HttpMethod.Post).Body!).RootElement;
+        body.GetProperty("qualityProfileId").GetInt32().Should().Be(4, "a profile chosen for another library belongs to its service");
+    }
+
+    [Test]
+    public async Task FindByName_ShouldStillReachAService_WhenNoLibraryGoesToIt()
+    {
+        await _bed.Context.LibraryRequestDestinations.ExecuteDeleteAsync();
         _http.Respond(HttpMethod.Get, "/api/v3/movie/12", """{"id":12,"hasFile":true}""");
 
         var fulfiller = await _source.FindByNameAsync("radarr");
@@ -450,6 +503,29 @@ public class ArrFulfillersTests
         _http.Respond(HttpMethod.Get, "/api/v3/movie/12", "", HttpStatusCode.NotFound);
 
         (await _radarr.GetProgressAsync("12")).Should().BeNull();
+    }
+
+    [TestCase(null, "standard")]
+    [TestCase("anime", "anime")]
+    [TestCase("daily", "daily")]
+    public async Task Sonarr_Submit_ShouldSendTheSeriesTypeOfTheLibrary_WithItsFolderAndProfile(string? seriesType, string expected)
+    {
+        await _bed.Context.LibraryRequestDestinations
+            .Where(d => d.MediaType == LibraryMediaType.Serie)
+            .ExecuteUpdateAsync(d => d
+                .SetProperty(x => x.SeriesType, seriesType)
+                .SetProperty(x => x.RootFolderPath, "/anime"));
+        _http.Respond(HttpMethod.Get, "/api/v3/series?tvdbId=371980", "[]");
+        _http.Respond(HttpMethod.Get, "/api/v3/series/lookup?term=tvdb:371980", """[{"title":"Frieren","tvdbId":371980,"seasons":[{"seasonNumber":1}]}]""");
+        _http.Respond(HttpMethod.Post, "/api/v3/series", """{"id":7}""", HttpStatusCode.Created);
+
+        var sonarr = await _source.FindForAsync(MediaType.Serie, _series);
+        await sonarr!.SubmitAsync(Serie());
+
+        var body = JsonDocument.Parse(_http.Requests.Single(r => r.Method == HttpMethod.Post).Body!).RootElement;
+        body.GetProperty("seriesType").GetString().Should().Be(expected);
+        body.GetProperty("rootFolderPath").GetString().Should().Be("/anime");
+        body.GetProperty("qualityProfileId").GetInt32().Should().Be(6);
     }
 
     [Test]
@@ -786,22 +862,22 @@ public class ArrFulfillersTests
     }
 
     [Test]
-    public async Task Lidarr_ShouldTakeAlbumsAndArtists_OnceItsRouteHasAMetadataProfile()
+    public async Task Lidarr_ShouldTakeAlbumsAndArtists_OnceItsDestinationHasAMetadataProfile()
     {
-        Use(MusicSettings());
+        await UseMusicAsync();
         var lidarr = await _source.FindForAsync(MediaType.MusicAlbum);
 
         lidarr!.Name.Should().Be("lidarr");
         (await _source.FindForAsync(MediaType.MusicArtist)).Should().NotBeNull();
 
-        Use(MusicSettings(metadataProfileId: 0));
+        await UseMusicAsync(metadataProfileId: 0);
         (await _source.FindForAsync(MediaType.MusicAlbum)).Should().BeNull("an artist cannot be added without a metadata profile");
     }
 
     [Test]
     public async Task Lidarr_Submit_ShouldAddTheAlbumWithItsArtist_MonitorItAloneAndSearchIt()
     {
-        Use(MusicSettings());
+        await UseMusicAsync();
         _http.Respond(HttpMethod.Get, $"/api/v1/album?foreignAlbumId={ReleaseGroupId}", "[]");
         _http.Respond(
             HttpMethod.Get,
@@ -837,7 +913,7 @@ public class ArrFulfillersTests
     [Test]
     public async Task Lidarr_Submit_ShouldMonitorAndSearchAnAlbumItAlreadyLists()
     {
-        Use(MusicSettings());
+        await UseMusicAsync();
         _http.Respond(
             HttpMethod.Get, $"/api/v1/album?foreignAlbumId={ReleaseGroupId}", """[{"id":77,"monitored":false,"artistId":5}]""");
         _http.Respond(HttpMethod.Put, "/api/v1/album/monitor", "{}", HttpStatusCode.Accepted);
@@ -862,7 +938,7 @@ public class ArrFulfillersTests
     [Test]
     public async Task Lidarr_Submit_ShouldLeaveAMonitoredAlbumAlone_AndOnlySearchIt()
     {
-        Use(MusicSettings());
+        await UseMusicAsync();
         _http.Respond(
             HttpMethod.Get, $"/api/v1/album?foreignAlbumId={ReleaseGroupId}", """[{"id":77,"monitored":true,"artistId":5}]""");
         _http.Respond(HttpMethod.Get, "/api/v1/artist/5", """{"id":5,"monitored":true}""");
@@ -877,7 +953,7 @@ public class ArrFulfillersTests
     [Test]
     public async Task Lidarr_Submit_ShouldRefuse_WhenLidarrDoesNotKnowTheAlbumOrTheIdentifierIsMissing()
     {
-        Use(MusicSettings());
+        await UseMusicAsync();
         _http.Respond(HttpMethod.Get, $"/api/v1/album?foreignAlbumId={ReleaseGroupId}", "[]");
         _http.Respond(HttpMethod.Get, $"/api/v1/album/lookup?term=lidarr:{ReleaseGroupId}", "[]");
         var lidarr = await _source.FindForAsync(MediaType.MusicAlbum);
@@ -893,7 +969,7 @@ public class ArrFulfillersTests
     [Test]
     public async Task Lidarr_Progress_ShouldTellAnImportedAlbumFromOneSearchedAndOneWaiting()
     {
-        Use(MusicSettings());
+        await UseMusicAsync();
         var lidarr = await _source.FindForAsync(MediaType.MusicAlbum);
         _http.Respond(HttpMethod.Get, "/api/v1/album/77", """{"id":77,"statistics":{"trackCount":14,"trackFileCount":14}}""");
         _http.Respond(HttpMethod.Get, "/api/v1/album/78", """{"id":78,"statistics":{"trackCount":14,"trackFileCount":3}}""");

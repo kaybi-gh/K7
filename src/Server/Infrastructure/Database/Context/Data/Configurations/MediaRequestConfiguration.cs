@@ -22,6 +22,7 @@ public class MediaRequestConfiguration : IEntityTypeConfiguration<MediaRequest>
         builder.Property(r => r.FulfillerName).HasMaxLength(50);
         builder.Property(r => r.FulfillerReference).HasMaxLength(100);
         builder.Property(r => r.Seasons).HasMaxLength(500);
+        builder.Property(r => r.QualityProfileName).HasMaxLength(200);
         builder.Ignore(r => r.IsOpen);
         builder.Ignore(r => r.IsFollowing);
         builder.Ignore(r => r.SeasonNumbers);
@@ -56,6 +57,12 @@ public class MediaRequestConfiguration : IEntityTypeConfiguration<MediaRequest>
             .WithMany()
             .HasForeignKey(r => r.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // The request outlives the library it was going to: it then goes to the default one.
+        builder.HasOne(r => r.DestinationLibrary)
+            .WithMany()
+            .HasForeignKey(r => r.DestinationLibraryId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         // The request outlives the account that decided it.
         builder.HasOne<User>()

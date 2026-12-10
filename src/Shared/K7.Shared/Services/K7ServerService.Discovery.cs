@@ -268,6 +268,21 @@ public partial class K7ServerService
             ?? new ArrConnectionResultDto { Success = false };
     }
 
+    public async Task<AdminRequestDestinationsDto> GetRequestDestinationsAsync(CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromJsonAsync<AdminRequestDestinationsDto>("api/admin/media-requests/destinations", _serializerOptions, cancellationToken)
+            ?? new AdminRequestDestinationsDto();
+
+    public async Task UpdateLibraryDestinationsAsync(
+        LibraryMediaType mediaType, IReadOnlyList<LibraryDestinationDto> destinations, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PutAsJsonAsync(
+            $"api/admin/media-requests/destinations/{mediaType}",
+            new UpdateLibraryDestinationsRequest { Destinations = [.. destinations] },
+            _serializerOptions,
+            cancellationToken);
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+    }
+
     public Task<DiscoveryPreferencesDto> GetDiscoveryPreferencesAsync(CancellationToken cancellationToken = default) =>
         GetDiscoveryPreferencesAsync("api/discovery/preferences", cancellationToken);
 

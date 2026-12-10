@@ -1,8 +1,11 @@
+using AngleSharp.Dom;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.UI;
 using K7.Clients.Shared.UI.Pages.Admin.Components;
+using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
 using K7.Clients.Shared.UI.Pages.Admin.Panels;
+using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
@@ -27,6 +30,8 @@ public class AdminRequestSettingsPanelTests
 
         _discovery = Substitute.For<IDiscoveryService>();
         _discovery.GetDiscoverySettingsAsync(Arg.Any<CancellationToken>()).Returns(settings);
+        _discovery.GetRequestDestinationsAsync(Arg.Any<CancellationToken>())
+            .Returns(new AdminRequestDestinationsDto { Libraries = Libraries(), Services = settings.Services });
         ctx.Services.AddSingleton(_discovery);
 
         _snackbar = Substitute.For<IK7Snackbar>();
@@ -37,7 +42,7 @@ public class AdminRequestSettingsPanelTests
         ctx.Services.AddSingleton(_dialogs);
         ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
         AddLocalizer<AdminRequestSettingsPanel>(ctx);
-        AddLocalizer<MediaRouteSettings>(ctx);
+        AddLocalizer<LibraryDestinationList>(ctx);
         AddLocalizer<SharedResource>(ctx);
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         return ctx;
@@ -67,9 +72,64 @@ public class AdminRequestSettingsPanelTests
             new MediaServiceDto { Id = "radarr", Kind = MediaServiceKinds.Radarr, Name = "Radarr", BaseUrl = "http://radarr:7878", HasApiKey = true },
             new MediaServiceDto { Id = "radarr-2", Kind = MediaServiceKinds.Radarr, Name = "Radarr 4K", BaseUrl = "http://radarr-4k:7878", HasApiKey = true },
             new MediaServiceDto { Id = "sonarr", Kind = MediaServiceKinds.Sonarr, Name = "Sonarr", BaseUrl = "http://sonarr:8989", HasApiKey = true }
-        ],
-        MovieRoute = new MediaServiceRouteDto { ServiceId = "radarr", QualityProfileId = 4, RootFolderPath = "/media/movies" }
+        ]
     };
+
+    private static readonly Guid FilmsId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+    private static readonly Guid UhdId = Guid.Parse("00000000-0000-0000-0000-000000000002");
+    private static readonly Guid ShortsId = Guid.Parse("00000000-0000-0000-0000-000000000003");
+    private static readonly Guid ShowsId = Guid.Parse("00000000-0000-0000-0000-000000000004");
+
+    /// <summary>Films is the default, Films 4K goes to the other Radarr, Shorts and Shows are not linked.</summary>
+    private static List<AdminDestinationLibraryDto> Libraries() =>
+    [
+        new()
+        {
+            LibraryId = FilmsId,
+            Title = "Films",
+            MediaType = LibraryMediaType.Movie,
+            Destination = new LibraryDestinationDto
+            {
+                LibraryId = FilmsId,
+                ServiceId = "radarr",
+                RootFolderPath = "/media/movies",
+                QualityProfileId = 4,
+                QualityProfileName = "HD-1080p",
+                IsDefault = true
+            }
+        },
+        new()
+        {
+            LibraryId = UhdId,
+            Title = "Films 4K",
+            MediaType = LibraryMediaType.Movie,
+            Destination = new LibraryDestinationDto
+            {
+                LibraryId = UhdId,
+                ServiceId = "radarr-2",
+                RootFolderPath = "/gone",
+                QualityProfileId = 6,
+                QualityProfileName = "Ultra-HD"
+            }
+        },
+        new() { LibraryId = ShortsId, Title = "Shorts", MediaType = LibraryMediaType.Movie },
+        new() { LibraryId = ShowsId, Title = "Shows", MediaType = LibraryMediaType.Serie }
+    ];
+
+    private static List<IElement> Rows(IRenderedComponent<AdminRequestSettingsPanel> cut) =>
+        [.. cut.FindAll("[data-testid='destination-row']")];
+
+    private static string Chips(IElement row) =>
+        string.Join(",", row.QuerySelectorAll(".k7-chip").Select(c => c.TextContent.Trim()));
+
+    /// <summary>The destination dialog answers with <paramref name="result"/>, or is cancelled.</summary>
+    private void DialogReturns(LibraryDestinationDialogResult? result)
+    {
+        var reference = Substitute.For<IK7DialogReference>();
+        reference.Result.Returns(Task.FromResult(result is null ? K7DialogResult.Cancel() : K7DialogResult.Ok(result)));
+        _dialogs.ShowAsync<LibraryDestinationDialog>(Arg.Any<string>(), Arg.Any<K7DialogParameters?>(), Arg.Any<K7DialogOptions?>())
+            .Returns(reference);
+    }
 
     private static ArrConnectionResultDto Choices() => new()
     {
@@ -115,11 +175,10 @@ public class AdminRequestSettingsPanelTests
         cut.Find("[aria-label^='SerieQuotaDays']").GetAttribute("value").Should().Be("30");
 
         Open(cut, AdminRequestSettingsPanel.MoviesSection);
-        cut.Find("[data-testid='route-movie-service'] .k7-select-text").TextContent.Trim().Should().Be("Radarr");
+        Rows(cut).Select(r => r.QuerySelector(".k7-entity-row__title")!.TextContent.Trim()).Should().Equal("Films", "Films 4K", "Shorts");
 
         Open(cut, AdminRequestSettingsPanel.SeriesSection);
-        cut.Find("[data-testid='route-serie-service'] .k7-select-text").TextContent.Should().Contain("NoneSelected");
-        cut.FindAll("[data-testid='route-serie-profile']").Should().BeEmpty("a profile belongs to a service");
+        Rows(cut).Should().ContainSingle().Which.QuerySelector(".k7-entity-row__title")!.TextContent.Trim().Should().Be("Shows");
     }
 
     [Test]
@@ -162,7 +221,7 @@ public class AdminRequestSettingsPanelTests
         cut.Find(".k7-settings-split__title").TextContent.Should().Contain("QuotasTitle");
         cut.FindAll("[aria-label^='MovieQuotaLimit']").Should().NotBeEmpty();
         cut.FindAll("[aria-label^='RequestsEnabled']").Should().BeEmpty();
-        cut.FindAll("[data-testid='route-movie']").Should().BeEmpty();
+        cut.FindAll("[data-testid='destinations-movie']").Should().BeEmpty();
     }
 
     [Test]
@@ -176,7 +235,26 @@ public class AdminRequestSettingsPanelTests
     }
 
     [Test]
-    public void Route_ShouldKeepTheSavedProfileAndFolderInTheSelects_WhenTheServiceDoesNotAnswer()
+    public void Destinations_ShouldShowWhereEachLibraryGoes_WithItsBadges()
+    {
+        using var ctx = CreateContext(Settings());
+        _discovery.GetArrConnectionOptionsAsync(Arg.Any<ArrConnectionRequest>(), Arg.Any<CancellationToken>()).Returns(Choices());
+
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.MoviesSection);
+
+        var rows = Rows(cut);
+        rows[0].QuerySelector(".k7-entity-row__subtitle")!.TextContent.Should().Be("Radarr - /media/movies - HD-1080p");
+        Chips(rows[0]).Should().Be("ChipDefault {0}");
+        Chips(rows[1]).Should().Be("ChipFolderMissing {0}", "Radarr 4K does not list /gone");
+        Chips(rows[2]).Should().Be("ChipNotLinked {0}");
+        _discovery.Received(1).GetArrConnectionOptionsAsync(
+            Arg.Is<ArrConnectionRequest>(r => r.ServiceId == "radarr" && r.ApiKey == ""), Arg.Any<CancellationToken>());
+        _discovery.Received(1).GetArrConnectionOptionsAsync(
+            Arg.Is<ArrConnectionRequest>(r => r.ServiceId == "radarr-2"), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Destinations_ShouldSayAServiceIsUnreachable_AndReadItAgainOnRetry()
     {
         using var ctx = CreateContext(Settings());
         _discovery.GetArrConnectionOptionsAsync(Arg.Any<ArrConnectionRequest>(), Arg.Any<CancellationToken>())
@@ -184,9 +262,26 @@ public class AdminRequestSettingsPanelTests
 
         var cut = RenderSection(ctx, AdminRequestSettingsPanel.MoviesSection);
 
-        cut.Find("[data-testid='route-movie-error']").TextContent.Should().Contain("LoadFailed Radarr Unauthorized");
-        cut.Find("[data-testid='route-movie-profile'] .k7-select-text").TextContent.Should().Contain("ProfileById 4");
-        cut.Find("[data-testid='route-movie-folder'] .k7-select-text").TextContent.Should().Contain("/media/movies");
+        Chips(Rows(cut)[0]).Should().Be("ChipDefault {0},ChipUnreachable {0}");
+        cut.FindAll("[data-testid='destinations-movie-unreachable']").Should().HaveCount(2);
+        Rows(cut)[0].QuerySelector(".k7-entity-row__subtitle")!.TextContent.Should().Contain("HD-1080p", "the name kept with the destination");
+
+        _discovery.GetArrConnectionOptionsAsync(Arg.Any<ArrConnectionRequest>(), Arg.Any<CancellationToken>()).Returns(Choices());
+        cut.FindAll(".library-destinations__alert .k7-btn")[0].Click();
+
+        Chips(Rows(cut)[0]).Should().Be("ChipDefault {0}");
+        cut.FindAll("[data-testid='destinations-movie-unreachable']").Should().ContainSingle();
+    }
+
+    [Test]
+    public void Destinations_ShouldSayNothingCanBeRequested_WhenNoLibraryIsLinked()
+    {
+        using var ctx = CreateContext(Settings());
+
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.SeriesSection);
+
+        cut.FindAll("[data-testid='destinations-serie-none-linked']").Should().ContainSingle();
+        _discovery.DidNotReceive().GetArrConnectionOptionsAsync(Arg.Any<ArrConnectionRequest>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -216,17 +311,12 @@ public class AdminRequestSettingsPanelTests
     public void Save_ShouldSendTheEditedSettings_WhenFieldsChanged()
     {
         using var ctx = CreateContext(Settings());
-        _discovery.GetArrConnectionOptionsAsync(Arg.Any<ArrConnectionRequest>(), Arg.Any<CancellationToken>()).Returns(Choices());
         var cut = RenderSection(ctx);
 
         // Each group keeps its edits while another one is open: they are saved together.
         cut.Find("[aria-label^='RequestsEnabled'] input").Change(true);
         Open(cut, AdminRequestSettingsPanel.QuotasSection);
         cut.Find("[aria-label^='MovieQuotaLimit']").Change("0");
-        Open(cut, AdminRequestSettingsPanel.SeriesSection);
-        Pick(cut, "route-serie-service", "Sonarr");
-        Pick(cut, "route-serie-profile", "Ultra-HD");
-        Pick(cut, "route-serie-folder", "/media/movies-4k");
         cut.Find(SaveButton).Click();
 
         _discovery.Received(1).UpdateDiscoverySettingsAsync(
@@ -234,12 +324,85 @@ public class AdminRequestSettingsPanelTests
                 saved.RequestsEnabled
                 && saved.MovieQuotaLimit == 0
                 && saved.SerieQuotaLimit == 2
-                && saved.SerieRoute == new MediaServiceRouteDto { ServiceId = "sonarr", QualityProfileId = 6, RootFolderPath = "/media/movies-4k" }
-                && saved.MovieRoute == Settings().MovieRoute
                 && saved.Services.Count == 3
                 && saved.Services[0].HasApiKey),
             Arg.Any<CancellationToken>());
+        _discovery.DidNotReceive().UpdateLibraryDestinationsAsync(
+            Arg.Any<LibraryMediaType>(), Arg.Any<IReadOnlyList<LibraryDestinationDto>>(), Arg.Any<CancellationToken>());
         cut.Find(SaveButton).HasAttribute("disabled").Should().BeTrue();
+    }
+
+    [Test]
+    public void Destinations_ShouldSaveTheTypeThatChanged_AndMoveTheDefault_WhenALibraryBecomesTheDefault()
+    {
+        using var ctx = CreateContext(Settings());
+        _discovery.GetArrConnectionOptionsAsync(Arg.Any<ArrConnectionRequest>(), Arg.Any<CancellationToken>()).Returns(Choices());
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.MoviesSection);
+        DialogReturns(new LibraryDestinationDialogResult(new LibraryDestinationDto
+        {
+            LibraryId = ShortsId,
+            ServiceId = "radarr",
+            RootFolderPath = "/media/movies-4k",
+            QualityProfileId = 6,
+            QualityProfileName = "Ultra-HD",
+            IsDefault = true
+        }));
+
+        Rows(cut)[2].QuerySelector(".k7-entity-row")!.Click();
+
+        Chips(Rows(cut)[0]).Should().BeEmpty("one default per type");
+        Chips(Rows(cut)[2]).Should().Be("ChipDefault {0}");
+        cut.Find(SaveButton).HasAttribute("disabled").Should().BeFalse();
+        cut.Find(SaveButton).Click();
+
+        _discovery.Received(1).UpdateLibraryDestinationsAsync(
+            LibraryMediaType.Movie,
+            Arg.Is<IReadOnlyList<LibraryDestinationDto>>(list =>
+                list.Count == 3
+                && list.Single(d => d.IsDefault).LibraryId == ShortsId
+                && list.Single(d => d.LibraryId == ShortsId).RootFolderPath == "/media/movies-4k"),
+            Arg.Any<CancellationToken>());
+        _discovery.DidNotReceive().UpdateDiscoverySettingsAsync(Arg.Any<DiscoverySettingsDto>(), Arg.Any<CancellationToken>());
+        _discovery.DidNotReceive().UpdateLibraryDestinationsAsync(
+            LibraryMediaType.Serie, Arg.Any<IReadOnlyList<LibraryDestinationDto>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Destinations_ShouldMakeAnotherLibraryTheDefault_WhenTheDefaultIsUnlinked()
+    {
+        using var ctx = CreateContext(Settings());
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.MoviesSection);
+        DialogReturns(new LibraryDestinationDialogResult(null));
+
+        Rows(cut)[0].QuerySelector(".k7-entity-row")!.Click();
+
+        Chips(Rows(cut)[0]).Should().Be("ChipNotLinked {0}");
+        Chips(Rows(cut)[1]).Should().StartWith("ChipDefault {0}");
+    }
+
+    [Test]
+    public void Destinations_ShouldChangeNothing_WhenTheDialogIsCancelled()
+    {
+        using var ctx = CreateContext(Settings());
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.MoviesSection);
+        DialogReturns(null);
+
+        Rows(cut)[2].QuerySelector(".k7-entity-row")!.Click();
+
+        cut.Find(SaveButton).HasAttribute("disabled").Should().BeTrue();
+    }
+
+    [Test]
+    public void Cancel_ShouldRestoreTheSavedDestinations()
+    {
+        using var ctx = CreateContext(Settings());
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.MoviesSection);
+        DialogReturns(new LibraryDestinationDialogResult(null));
+        Rows(cut)[0].QuerySelector(".k7-entity-row")!.Click();
+
+        cut.Find(".k7-settings-action-bar__primary .k7-btn--outlined").Click();
+
+        Chips(Rows(cut)[0]).Should().StartWith("ChipDefault {0}");
     }
 
     [Test]
@@ -288,127 +451,14 @@ public class AdminRequestSettingsPanelTests
     }
 
     [Test]
-    public void Route_ShouldReadTheProfilesAndFoldersOfTheChosenService_WhenItsGroupOpens()
-    {
-        using var ctx = CreateContext(Settings());
-        _discovery.GetArrConnectionOptionsAsync(Arg.Any<ArrConnectionRequest>(), Arg.Any<CancellationToken>()).Returns(Choices());
-
-        var cut = RenderSection(ctx, AdminRequestSettingsPanel.MoviesSection);
-
-        _discovery.Received(1).GetArrConnectionOptionsAsync(
-            Arg.Is<ArrConnectionRequest>(request =>
-                request.BaseUrl == "http://radarr:7878" && request.ApiKey == "" && request.ServiceId == "radarr"),
-            Arg.Any<CancellationToken>());
-        Options(cut, "route-movie-profile").Should().Contain(["HD-1080p", "Ultra-HD"]);
-        cut.Find("[data-testid='route-movie-profile'] .k7-select-text").TextContent.Should().Contain("HD-1080p");
-        Options(cut, "route-movie-folder").Should().Contain(["/media/movies", "/media/movies-4k"]);
-        cut.FindAll("[data-testid='route-movie-incomplete']").Should().BeEmpty();
-    }
-
-    [Test]
-    public void Route_ShouldOfferOnlyTheServicesThatTakeThatKindOfTitle()
-    {
-        using var ctx = CreateContext(Settings());
-
-        var cut = RenderSection(ctx, AdminRequestSettingsPanel.MoviesSection);
-        Options(cut, "route-movie-service").Should().Equal("NoneSelected {0}", "Radarr", "Radarr 4K");
-
-        Open(cut, AdminRequestSettingsPanel.SeriesSection);
-        Options(cut, "route-serie-service").Should().Equal("NoneSelected {0}", "Sonarr");
-    }
-
-    [Test]
-    public void Route_ShouldSaveTheChosenProfile_WhenOneIsPicked()
-    {
-        using var ctx = CreateContext(Settings());
-        _discovery.GetArrConnectionOptionsAsync(Arg.Any<ArrConnectionRequest>(), Arg.Any<CancellationToken>()).Returns(Choices());
-        var cut = RenderSection(ctx, AdminRequestSettingsPanel.MoviesSection);
-
-        Pick(cut, "route-movie-profile", "Ultra-HD");
-        cut.Find(SaveButton).Click();
-
-        _discovery.Received(1).UpdateDiscoverySettingsAsync(
-            Arg.Is<DiscoverySettingsDto>(saved => saved.MovieRoute.ServiceId == "radarr" && saved.MovieRoute.QualityProfileId == 6),
-            Arg.Any<CancellationToken>());
-    }
-
-    [Test]
-    public void Route_ShouldStartWithoutProfileAndFolder_AndReadTheNewService_WhenAnotherOneIsChosen()
-    {
-        using var ctx = CreateContext(Settings());
-        _discovery.GetArrConnectionOptionsAsync(Arg.Any<ArrConnectionRequest>(), Arg.Any<CancellationToken>()).Returns(Choices());
-        var cut = RenderSection(ctx, AdminRequestSettingsPanel.MoviesSection);
-
-        Pick(cut, "route-movie-service", "Radarr 4K");
-
-        _discovery.Received(1).GetArrConnectionOptionsAsync(
-            Arg.Is<ArrConnectionRequest>(request => request.BaseUrl == "http://radarr-4k:7878" && request.ApiKey == "" && request.ServiceId == "radarr-2"),
-            Arg.Any<CancellationToken>());
-        cut.Find("[data-testid='route-movie-profile'] .k7-select-text").TextContent.Should().Contain("NotSelected");
-        cut.FindAll("[data-testid='route-movie-incomplete']").Should().ContainSingle();
-        cut.Find(SaveButton).Click();
-        _discovery.Received(1).UpdateDiscoverySettingsAsync(
-            Arg.Is<DiscoverySettingsDto>(saved => saved.MovieRoute == new MediaServiceRouteDto { ServiceId = "radarr-2" }),
-            Arg.Any<CancellationToken>());
-    }
-
-    [Test]
-    public void Route_ShouldSendNothingAnymore_WhenNoServiceIsChosen()
-    {
-        using var ctx = CreateContext(Settings());
-        var cut = RenderSection(ctx, AdminRequestSettingsPanel.MoviesSection);
-
-        Pick(cut, "route-movie-service", "NoneSelected {0}");
-        cut.Find(SaveButton).Click();
-
-        cut.FindAll("[data-testid='route-movie-profile']").Should().BeEmpty();
-        _discovery.Received(1).UpdateDiscoverySettingsAsync(
-            Arg.Is<DiscoverySettingsDto>(saved => saved.MovieRoute == new MediaServiceRouteDto() && saved.Services.Count == 3),
-            Arg.Any<CancellationToken>());
-    }
-
-    [Test]
-    public void Route_ShouldPointAtTheServicesPage_WhenNoServiceTakesThatKindOfTitle()
+    public void Destinations_ShouldPointAtTheServicesPage_WhenNoServiceTakesThatKindOfTitle()
     {
         using var ctx = CreateContext(Settings() with { Services = [Settings().Services[0]] });
 
         var cut = RenderSection(ctx, AdminRequestSettingsPanel.SeriesSection);
 
-        cut.FindAll("[data-testid='route-serie-none']").Should().ContainSingle();
-        cut.FindAll("[data-testid='route-serie-service']").Should().BeEmpty();
-        cut.Find("[data-testid='route-serie'] a").GetAttribute("href").Should().Be("/admin/media-services");
-        _discovery.DidNotReceive().GetArrConnectionOptionsAsync(Arg.Any<ArrConnectionRequest>(), Arg.Any<CancellationToken>());
-    }
-
-    [Test]
-    public void Route_ShouldAskLidarrForAMetadataProfile_AndSaveItWithTheMusicRoute()
-    {
-        var settings = Settings();
-        settings = settings with
-        {
-            Services =
-            [
-                .. settings.Services,
-                new MediaServiceDto { Id = "lidarr", Kind = MediaServiceKinds.Lidarr, Name = "Lidarr", BaseUrl = "http://lidarr:8686", ApiKey = "lidarr-test-key" }
-            ],
-            MusicRoute = new MediaServiceRouteDto { ServiceId = "lidarr", QualityProfileId = 4, RootFolderPath = "/media/movies" }
-        };
-        using var ctx = CreateContext(settings);
-        _discovery.GetArrConnectionOptionsAsync(Arg.Any<ArrConnectionRequest>(), Arg.Any<CancellationToken>())
-            .Returns(Choices() with { MetadataProfiles = [new ArrQualityProfileDto { Id = 2, Name = "Standard" }] });
-        var cut = RenderSection(ctx, AdminRequestSettingsPanel.MusicSection);
-
-        _discovery.Received().GetArrConnectionOptionsAsync(
-            Arg.Is<ArrConnectionRequest>(request => request.Kind == MediaServiceKinds.Lidarr), Arg.Any<CancellationToken>());
-        Options(cut, "route-music-service").Should().Contain("Lidarr").And.NotContain("Radarr");
-        cut.Markup.Should().Contain("IncompleteMusic", "the route has no metadata profile yet");
-
-        Pick(cut, "route-music-metadata", "Standard");
-        cut.Find(SaveButton).Click();
-
-        _discovery.Received(1).UpdateDiscoverySettingsAsync(
-            Arg.Is<DiscoverySettingsDto>(saved => saved.MusicRoute.ServiceId == "lidarr" && saved.MusicRoute.MetadataProfileId == 2),
-            Arg.Any<CancellationToken>());
+        cut.FindAll("[data-testid='destinations-serie-no-service']").Should().ContainSingle();
+        cut.Find("[data-testid='destinations-serie'] a").GetAttribute("href").Should().Be("/admin/media-services");
     }
 
     [Test]

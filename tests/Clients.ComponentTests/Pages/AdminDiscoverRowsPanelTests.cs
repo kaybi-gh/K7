@@ -57,8 +57,7 @@ public class AdminDiscoverRowsPanelTests
         Services =
         [
             new MediaServiceDto { Id = "radarr", Kind = MediaServiceKinds.Radarr, Name = "Radarr", BaseUrl = "http://radarr:7878", HasApiKey = true }
-        ],
-        MovieRoute = new MediaServiceRouteDto { ServiceId = "radarr", QualityProfileId = 4, RootFolderPath = "/media/movies" }
+        ]
     };
 
     private static bool IsChecked(IRenderedComponent<AdminDiscoverRowsPanel> cut, string ariaLabel) =>

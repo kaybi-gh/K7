@@ -71,8 +71,15 @@ public sealed record MediaServiceTitle(MediaType MediaType, string ExternalId);
 /// <summary>Gives the service the settings name for a kind of title, ready to use.</summary>
 public interface IMediaRequestFulfillerSource
 {
-    /// <summary>The service chosen for <paramref name="mediaType"/>. Null when none is chosen or it is not ready.</summary>
-    Task<IMediaRequestFulfiller?> FindForAsync(MediaType mediaType, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// The service of the destination of <paramref name="libraryId"/>, or of the default
+    /// destination of the type when that library has none (any more). Null when the type has
+    /// no destination or its service is not ready: the request is then handled by hand.
+    /// <paramref name="qualityProfileId"/> replaces the profile of the destination, only when
+    /// the library asked for is the one found.
+    /// </summary>
+    Task<IMediaRequestFulfiller?> FindForAsync(
+        MediaType mediaType, Guid? libraryId = null, int? qualityProfileId = null, CancellationToken cancellationToken = default);
 
     /// <summary>The service a request was handed to, by the name stored on it. Null when it was removed.</summary>
     Task<IMediaRequestFulfiller?> FindByNameAsync(string name, CancellationToken cancellationToken = default);
@@ -86,6 +93,9 @@ public interface IMediaRequestFulfiller
 {
     /// <summary>Stored on the request, so its progress is read at the same service later: the id of the service.</summary>
     string Name { get; }
+
+    /// <summary>The library whose destination this is. Null when found by name, to read a progress.</summary>
+    Guid? LibraryId => null;
 
     bool Supports(MediaType mediaType);
 

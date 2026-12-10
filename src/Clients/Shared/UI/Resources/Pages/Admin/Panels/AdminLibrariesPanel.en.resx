@@ -75,5 +75,10 @@
   <data name="ActionRematch" xml:space="preserve"><value>Rematch all files</value></data>
   <data name="ActionDelete" xml:space="preserve"><value>Delete the library</value></data>
   <data name="FieldGroup" xml:space="preserve"><value>Group</value></data>
+  <data name="FieldDestination" xml:space="preserve"><value>Request destination</value></data>
+  <data name="FieldDestinationHint" xml:space="preserve"><value>Service, folder and profile the requests of this library go to.</value></data>
+  <data name="DestinationNone" xml:space="preserve"><value>Not linked: not offered when requesting</value></data>
+  <data name="DestinationDefault" xml:space="preserve"><value>default</value></data>
+  <data name="DestinationEdit" xml:space="preserve"><value>Edit</value></data>
 </root>
 

@@ -221,6 +221,7 @@ public static class DependencyInjection
         services.AddScoped<SerieFollowService>();
         services.AddScoped<SerieRequestOptionsService>();
         services.AddScoped<ArrApiClient>();
+        services.AddScoped<ArrOptionsReader>();
         services.AddSingleton<MediaServiceSnapshotCache>();
         services.AddSingleton<MediaServiceLibraryIndex>();
         services.AddScoped<MediaServiceLibraryRefresher>();
@@ -228,6 +229,7 @@ public static class DependencyInjection
         services.AddScoped<IMediaServiceDriver, SonarrFulfiller>();
         services.AddScoped<IMediaServiceDriver, LidarrFulfiller>();
         services.AddScoped<IMediaRequestFulfillerSource, ConfiguredFulfillerSource>();
+        services.AddScoped<RequestDestinationService>();
         services.AddScoped<IOpenSubsonicService, OpenSubsonicService>();
 
         // Outbound Notifications

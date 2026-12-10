@@ -56,3 +56,11 @@
     flex-direction: column;
     gap: var(--space-1);
 }
+
+/* Where the requests go, with the link that changes it. */
+.library-sheet__destination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}

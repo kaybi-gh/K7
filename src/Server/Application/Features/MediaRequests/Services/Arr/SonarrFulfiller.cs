@@ -75,6 +75,7 @@ public sealed class SonarrFulfiller(ArrApiClient api, MediaServiceSnapshotCache 
         series = series.DeepClone().AsObject();
         series["qualityProfileId"] = route.QualityProfileId;
         series["rootFolderPath"] = route.RootFolderPath;
+        series["seriesType"] = SonarrSeriesTypes.Normalize(route.SeriesType);
         series["monitored"] = true;
         series["seasonFolder"] = true;
         if (seasons is null)

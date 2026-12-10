@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Service" xml:space="preserve"><value>Service</value></data>
+  <data name="Unreachable" xml:space="preserve"><value>{0} does not answer: {1}. The saved values are kept.</value></data>
+  <data name="UnreachableNew" xml:space="preserve"><value>This service does not answer: its folders and profiles cannot be read.</value></data>
+  <data name="UnknownError" xml:space="preserve"><value>unknown error</value></data>
+  <data name="Retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="RootFolder" xml:space="preserve"><value>Root folder</value></data>
+  <data name="RootFolderHint" xml:space="preserve"><value>A folder {0} knows. K7 must see this same path in the library.</value></data>
+  <data name="QualityProfile" xml:space="preserve"><value>Quality profile</value></data>
+  <data name="MetadataProfile" xml:space="preserve"><value>Metadata profile</value></data>
+  <data name="MetadataProfileHint" xml:space="preserve"><value>Used when the service discovers an artist. K7 picks the albums to fetch itself.</value></data>
+  <data name="SeriesType" xml:space="preserve"><value>Series type</value></data>
+  <data name="SeriesTypeHint" xml:space="preserve"><value>Sent to Sonarr with every series of this library.</value></data>
+  <data name="SeriesTypeStandard" xml:space="preserve"><value>Standard</value></data>
+  <data name="SeriesTypeAnime" xml:space="preserve"><value>Anime</value></data>
+  <data name="SeriesTypeDaily" xml:space="preserve"><value>Daily</value></data>
+  <data name="NotSelected" xml:space="preserve"><value>Not chosen</value></data>
+  <data name="ProfileById" xml:space="preserve"><value>Profile no. {0}</value></data>
+  <data name="Gone" xml:space="preserve"><value>{0} (missing from {1})</value></data>
+  <data name="GoneChoose" xml:space="preserve"><value>A choice no longer exists in the service: choose another one.</value></data>
+  <data name="Incomplete" xml:space="preserve"><value>Choose a folder and the profiles to validate.</value></data>
+  <data name="Default" xml:space="preserve"><value>Default library</value></data>
+  <data name="DefaultHint" xml:space="preserve"><value>Preselected when several libraries are offered.</value></data>
+  <data name="DefaultOnly" xml:space="preserve"><value>Only linked library of this kind: it is the default library.</value></data>
+  <data name="DefaultMoves" xml:space="preserve"><value>Another linked library will become the default library.</value></data>
+  <data name="Remove" xml:space="preserve"><value>Unlink</value></data>
+  <data name="Validate" xml:space="preserve"><value>Validate</value></data>
+</root>

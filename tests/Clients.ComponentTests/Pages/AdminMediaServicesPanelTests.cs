@@ -3,6 +3,7 @@ using K7.Clients.Shared.Models;
 using K7.Clients.Shared.UI;
 using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Pages.Admin.Panels;
+using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
@@ -42,6 +43,11 @@ public class AdminMediaServicesPanelTests
                 }),
                 Arg.Any<CancellationToken>())
             .Returns(Task.CompletedTask);
+        // Like the server: deleting a service removes the destinations that named it.
+        _discovery.GetRequestDestinationsAsync(Arg.Any<CancellationToken>()).Returns(_ => new AdminRequestDestinationsDto
+        {
+            Libraries = [.. Libraries().Where(l => current.Services.Any(s => s.Id == l.Destination!.ServiceId))]
+        });
         ctx.Services.AddSingleton(_discovery);
 
         _dialogs = Substitute.For<IK7DialogService>();
@@ -66,7 +72,7 @@ public class AdminMediaServicesPanelTests
             new LocalizedString(call.Arg<string>(), $"{call.Arg<string>()} {{0}}"));
         foreach (var twoValues in new[] { "TestSuccessVersion", "DeleteMessageUsed" })
             localizer[twoValues].Returns(new LocalizedString(twoValues, $"{twoValues} {{0}} {{1}}"));
-        foreach (var plain in new[] { "TypeMovies", "TypeSeries", "Unused" })
+        foreach (var plain in new[] { "Unused" })
             localizer[plain].Returns(new LocalizedString(plain, plain));
         ctx.Services.AddSingleton(localizer);
     }
@@ -83,10 +89,27 @@ public class AdminMediaServicesPanelTests
             Service("radarr", MediaServiceKinds.Radarr, "Radarr", "http://radarr:7878"),
             Service("radarr-2", MediaServiceKinds.Radarr, "Radarr 4K", "http://radarr-4k:7878"),
             Service("sonarr", MediaServiceKinds.Sonarr, "Sonarr", "http://sonarr:8989")
-        ],
-        MovieRoute = new MediaServiceRouteDto { ServiceId = "radarr-2", QualityProfileId = 4, RootFolderPath = "/movies" },
-        SerieRoute = new MediaServiceRouteDto { ServiceId = "sonarr", QualityProfileId = 6, RootFolderPath = "/tv" }
+        ]
     };
+
+    private static List<AdminDestinationLibraryDto> Libraries() =>
+    [
+        Linked("Films 4K", LibraryMediaType.Movie, "radarr-2"),
+        Linked("Kids 4K", LibraryMediaType.Movie, "radarr-2"),
+        Linked("Shows", LibraryMediaType.Serie, "sonarr")
+    ];
+
+    private static AdminDestinationLibraryDto Linked(string title, LibraryMediaType type, string serviceId)
+    {
+        var id = Guid.NewGuid();
+        return new AdminDestinationLibraryDto
+        {
+            LibraryId = id,
+            Title = title,
+            MediaType = type,
+            Destination = new LibraryDestinationDto { LibraryId = id, ServiceId = serviceId, RootFolderPath = "/media", QualityProfileId = 1 }
+        };
+    }
 
     private static IRenderedComponent<AdminMediaServicesPanel> RenderOpen(BunitContext ctx, string? itemKey = null) =>
         ctx.Render<AdminMediaServicesPanel>(p => p.Add(c => c.ItemKey, itemKey));
@@ -110,8 +133,8 @@ public class AdminMediaServicesPanelTests
         rows.Select(row => row.QuerySelector(".k7-entity-row__title")!.TextContent.Trim()).Should().Equal("Radarr", "Radarr 4K", "Sonarr");
         rows[0].QuerySelector(".k7-entity-row__subtitle")!.TextContent.Should().Be("Radarr - http://radarr:7878");
         rows[0].QuerySelector(".k7-entity-row__trailing")!.TextContent.Trim().Should().Be("Unused");
-        rows[1].QuerySelector(".k7-entity-row__trailing")!.TextContent.Trim().Should().Be("TypeMovies");
-        rows[2].QuerySelector(".k7-entity-row__trailing")!.TextContent.Trim().Should().Be("TypeSeries");
+        rows[1].QuerySelectorAll(".k7-entity-row__trailing .k7-chip").Select(c => c.TextContent.Trim()).Should().Equal("Films 4K", "Kids 4K");
+        rows[2].QuerySelector(".k7-entity-row__trailing")!.TextContent.Trim().Should().Be("Shows");
         rows.Select(row => row.QuerySelector("a")!.GetAttribute("href")).Should().Equal(
             "/admin/media-services/radarr", "/admin/media-services/radarr-2", "/admin/media-services/sonarr");
     }
@@ -166,7 +189,7 @@ public class AdminMediaServicesPanelTests
         cut.Find("[data-testid='media-service-name']").GetAttribute("value").Should().Be("Radarr 4K");
         cut.Find(Url).GetAttribute("value").Should().Be("http://radarr-4k:7878");
         cut.Find(ApiKey).GetAttribute("type").Should().Be("password");
-        cut.Find("[data-testid='media-service-uses']").TextContent.Trim().Should().Be("TypeMovies");
+        cut.Find("[data-testid='media-service-uses']").TextContent.Trim().Should().Be("Films 4K, Kids 4K");
         cut.FindAll("[data-testid='media-service-kind']").Should().BeEmpty("the kind of a service is chosen once");
         cut.Find("[data-testid='media-service-webhook-url']").GetAttribute("value")
             .Should().EndWith("/api/media-requests/import-notifications");
@@ -204,7 +227,6 @@ public class AdminMediaServicesPanelTests
             new MediaServiceDto { Id = "radarr", Kind = MediaServiceKinds.Radarr, Name = "Main", BaseUrl = "http://radarr.lan:7878", ApiKey = "new-key", HasApiKey = true },
             Settings().Services[1],
             Settings().Services[2]);
-        _saved.MovieRoute.Should().Be(Settings().MovieRoute);
         _saved.MovieQuotaLimit.Should().Be(5);
         _saved.RequestsEnabled.Should().BeTrue();
         cut.Find(Save).HasAttribute("disabled").Should().BeTrue();
@@ -282,7 +304,6 @@ public class AdminMediaServicesPanelTests
             ApiKey = "kids-key",
             HasApiKey = true
         });
-        _saved.MovieRoute.Should().Be(Settings().MovieRoute, "a new service takes nothing until it is chosen");
         ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/admin/media-services/radarr-3");
     }
 
@@ -341,7 +362,7 @@ public class AdminMediaServicesPanelTests
     }
 
     [Test]
-    public void Delete_ShouldRemoveTheServiceAndFreeTheRequestsItReceived_WhenConfirmed()
+    public void Delete_ShouldNameTheLibrariesThatLoseTheirDestination_AndRemoveTheService_WhenConfirmed()
     {
         using var ctx = CreateContext(Settings());
         ConfirmReturns(K7DialogResult.Ok<bool?>(true));
@@ -349,9 +370,12 @@ public class AdminMediaServicesPanelTests
 
         cut.Find(".media-service-delete").Click();
 
+        _dialogs.Received(1).ShowAsync<K7MessageBoxDialog>(
+            Arg.Any<string>(),
+            Arg.Is<K7DialogParameters?>(p => p != null && Equals(p["Message"], "DeleteMessageUsed Radarr 4K Films 4K, Kids 4K")),
+            Arg.Any<K7DialogOptions?>());
         _saved!.Services.Select(service => service.Id).Should().Equal("radarr", "sonarr");
-        _saved.MovieRoute.Should().Be(new MediaServiceRouteDto());
-        _saved.SerieRoute.Should().Be(Settings().SerieRoute);
+        cut.FindAll("[data-testid='media-service']")[1].QuerySelector(".k7-entity-row__trailing")!.TextContent.Trim().Should().Be("Shows");
         ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/admin/media-services");
         cut.FindAll(Row).Should().HaveCount(2);
     }

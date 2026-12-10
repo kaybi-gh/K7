@@ -35,4 +35,11 @@ public class SerieFollow : BaseAuditableEntity
     /// <summary>The request it was started with. Accepting the request accepts it; refusing the request drops it.</summary>
     public Guid? RequestId { get; set; }
     public MediaRequest? Request { get; set; }
+
+    /// <summary>
+    /// The library the seasons it asks for go to. Null: the one of the request it was started
+    /// with, else the default one.
+    /// </summary>
+    public Guid? DestinationLibraryId { get; set; }
+    public Library? DestinationLibrary { get; set; }
 }

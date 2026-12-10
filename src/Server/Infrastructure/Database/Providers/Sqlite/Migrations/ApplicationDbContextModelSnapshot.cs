@@ -16,12 +16,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209012142_RequestSeriesBySeason";
+    public override string LastMigrationId => "20261209235957_AddLibraryRequestDestinations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
-        modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+        modelBuilder.HasAnnotation("ProductVersion", "11.0.1");
 
         modelBuilder.Entity("DeviceUser", b =>
             {
@@ -461,6 +461,71 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Devices");
             });
 
+        modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.LibraryRequestDestination", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Created")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CreatedBy")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("LastModified")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("LastModifiedBy")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("LibraryId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("MediaType")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int?>("MetadataProfileId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("QualityProfileId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("QualityProfileName")
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("RootFolderPath")
+                    .IsRequired()
+                    .HasMaxLength(1024)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("SeriesType")
+                    .HasMaxLength(20)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ServiceId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex(new[] { "MediaType" }, "IX_LibraryRequestDestinations_Default")
+                    .IsUnique()
+                    .HasFilter("\"IsDefault\"");
+
+                b.HasIndex(new[] { "LibraryId" }, "IX_LibraryRequestDestinations_LibraryId")
+                    .IsUnique();
+
+                b.ToTable("LibraryRequestDestinations");
+            });
+
         modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.MediaIssue", b =>
             {
                 b.Property<Guid>("Id")
@@ -589,6 +654,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(1000)
                     .HasColumnType("TEXT");
 
+                b.Property<Guid?>("DestinationLibraryId")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("ExternalId")
                     .IsRequired()
                     .HasMaxLength(64)
@@ -632,6 +700,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("ProviderName")
                     .IsRequired()
                     .HasMaxLength(50)
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("QualityProfileId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("QualityProfileName")
+                    .HasMaxLength(200)
                     .HasColumnType("TEXT");
 
                 b.Property<string>("ReleaseKind")
@@ -678,6 +753,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("DecidedByUserId");
 
+                b.HasIndex("DestinationLibraryId");
+
                 b.HasIndex("ParentRequestId")
                     .HasDatabaseName("IX_MediaRequests_ParentRequestId");
 
@@ -711,6 +788,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<string>("CreatedBy")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("DestinationLibraryId")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("ExternalId")
@@ -752,6 +832,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");
+
+                b.HasIndex("DestinationLibraryId");
 
                 b.HasIndex("RequestId")
                     .HasDatabaseName("IX_SerieFollows_RequestId");
@@ -4851,6 +4933,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("WebDeviceDetails");
             });
 
+        modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.LibraryRequestDestination", b =>
+            {
+                b.HasOne("K7.Server.Domain.Entities.Library", "Library")
+                    .WithMany()
+                    .HasForeignKey("LibraryId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Library");
+            });
+
         modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.MediaIssue", b =>
             {
                 b.HasOne("K7.Server.Domain.Entities.ClientDiagnosticArchive", null)
@@ -4884,6 +4977,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("DecidedByUserId")
                     .OnDelete(DeleteBehavior.SetNull);
 
+                b.HasOne("K7.Server.Domain.Entities.Library", "DestinationLibrary")
+                    .WithMany()
+                    .HasForeignKey("DestinationLibraryId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("K7.Server.Domain.Entities.Discovery.MediaRequest", "ParentRequest")
                     .WithMany("ChildRequests")
                     .HasForeignKey("ParentRequestId")
@@ -4895,6 +4993,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
+                b.Navigation("DestinationLibrary");
+
                 b.Navigation("ParentRequest");
 
                 b.Navigation("User");
@@ -4902,6 +5002,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.SerieFollow", b =>
             {
+                b.HasOne("K7.Server.Domain.Entities.Library", "DestinationLibrary")
+                    .WithMany()
+                    .HasForeignKey("DestinationLibraryId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("K7.Server.Domain.Entities.Discovery.MediaRequest", "Request")
                     .WithMany()
                     .HasForeignKey("RequestId")
@@ -4912,6 +5017,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+
+                b.Navigation("DestinationLibrary");
 
                 b.Navigation("Request");
 

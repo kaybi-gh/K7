@@ -129,33 +129,33 @@ else
                         case MoviesSection:
                             <div class="request-settings__group">
                                 <p class="settings-field-hint">@L["MoviesDescription"]</p>
-                                <MediaRouteSettings @key="MoviesSection"
-                                                    MediaType="MediaType.Movie"
-                                                    Services="_settings.Services"
-                                                    Value="_settings.MovieRoute"
-                                                    ValueChanged="@(v => Update(s => s with { MovieRoute = v }))" />
+                                <LibraryDestinationList @key="MoviesSection"
+                                                        MediaType="LibraryMediaType.Movie"
+                                                        Libraries="_libraries"
+                                                        Services="_settings.Services"
+                                                        LibrariesChanged="SetLibraries" />
                             </div>
                             break;
 
                         case SeriesSection:
                             <div class="request-settings__group">
                                 <p class="settings-field-hint">@L["SeriesDescription"]</p>
-                                <MediaRouteSettings @key="SeriesSection"
-                                                    MediaType="MediaType.Serie"
-                                                    Services="_settings.Services"
-                                                    Value="_settings.SerieRoute"
-                                                    ValueChanged="@(v => Update(s => s with { SerieRoute = v }))" />
+                                <LibraryDestinationList @key="SeriesSection"
+                                                        MediaType="LibraryMediaType.Serie"
+                                                        Libraries="_libraries"
+                                                        Services="_settings.Services"
+                                                        LibrariesChanged="SetLibraries" />
                             </div>
                             break;
 
                         case MusicSection:
                             <div class="request-settings__group">
                                 <p class="settings-field-hint">@L["MusicDescription"]</p>
-                                <MediaRouteSettings @key="MusicSection"
-                                                    MediaType="MediaType.MusicAlbum"
-                                                    Services="_settings.Services"
-                                                    Value="_settings.MusicRoute"
-                                                    ValueChanged="@(v => Update(s => s with { MusicRoute = v }))" />
+                                <LibraryDestinationList @key="MusicSection"
+                                                        MediaType="LibraryMediaType.Music"
+                                                        Libraries="_libraries"
+                                                        Services="_settings.Services"
+                                                        LibrariesChanged="SetLibraries" />
                                 <p class="settings-field-hint">@L["MusicHint"]</p>
                             </div>
                             break;

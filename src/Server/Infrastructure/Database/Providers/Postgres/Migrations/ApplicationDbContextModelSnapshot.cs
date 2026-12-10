@@ -17,13 +17,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209012230_RequestSeriesBySeason";
+    public override string LastMigrationId => "20261209235953_AddLibraryRequestDestinations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
@@ -457,6 +457,69 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Devices");
             });
 
+        modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.LibraryRequestDestination", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("Created")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatedBy")
+                    .HasColumnType("text");
+
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTimeOffset>("LastModified")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifiedBy")
+                    .HasColumnType("text");
+
+                b.Property<Guid>("LibraryId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("MediaType")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("MetadataProfileId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("QualityProfileId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("QualityProfileName")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("RootFolderPath")
+                    .IsRequired()
+                    .HasMaxLength(1024)
+                    .HasColumnType("character varying(1024)");
+
+                b.Property<string>("SeriesType")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("ServiceId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.HasKey("Id");
+
+                b.HasIndex(new[] { "MediaType" }, "IX_LibraryRequestDestinations_Default")
+                    .IsUnique()
+                    .HasFilter("\"IsDefault\"");
+
+                b.HasIndex(new[] { "LibraryId" }, "IX_LibraryRequestDestinations_LibraryId")
+                    .IsUnique();
+
+                b.ToTable("LibraryRequestDestinations");
+            });
+
         modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.MediaIssue", b =>
             {
                 b.Property<Guid>("Id")
@@ -581,6 +644,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(1000)
                     .HasColumnType("character varying(1000)");
 
+                b.Property<Guid?>("DestinationLibraryId")
+                    .HasColumnType("uuid");
+
                 b.Property<string>("ExternalId")
                     .IsRequired()
                     .HasMaxLength(64)
@@ -625,6 +691,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("character varying(50)");
 
+                b.Property<int?>("QualityProfileId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("QualityProfileName")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
                 b.Property<string>("ReleaseKind")
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)");
@@ -668,6 +741,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("DecidedByUserId");
 
+                b.HasIndex("DestinationLibraryId");
+
                 b.HasIndex("ParentRequestId")
                     .HasDatabaseName("IX_MediaRequests_ParentRequestId");
 
@@ -701,6 +776,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("CreatedBy")
                     .HasColumnType("text");
+
+                b.Property<Guid?>("DestinationLibraryId")
+                    .HasColumnType("uuid");
 
                 b.Property<string>("ExternalId")
                     .IsRequired()
@@ -740,6 +818,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid");
 
                 b.HasKey("Id");
+
+                b.HasIndex("DestinationLibraryId");
 
                 b.HasIndex("RequestId")
                     .HasDatabaseName("IX_SerieFollows_RequestId");
@@ -4790,6 +4870,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("WebDeviceDetails");
             });
 
+        modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.LibraryRequestDestination", b =>
+            {
+                b.HasOne("K7.Server.Domain.Entities.Library", "Library")
+                    .WithMany()
+                    .HasForeignKey("LibraryId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Library");
+            });
+
         modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.MediaIssue", b =>
             {
                 b.HasOne("K7.Server.Domain.Entities.ClientDiagnosticArchive", null)
@@ -4823,6 +4914,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("DecidedByUserId")
                     .OnDelete(DeleteBehavior.SetNull);
 
+                b.HasOne("K7.Server.Domain.Entities.Library", "DestinationLibrary")
+                    .WithMany()
+                    .HasForeignKey("DestinationLibraryId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("K7.Server.Domain.Entities.Discovery.MediaRequest", "ParentRequest")
                     .WithMany("ChildRequests")
                     .HasForeignKey("ParentRequestId")
@@ -4834,6 +4930,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
+                b.Navigation("DestinationLibrary");
+
                 b.Navigation("ParentRequest");
 
                 b.Navigation("User");
@@ -4841,6 +4939,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.SerieFollow", b =>
             {
+                b.HasOne("K7.Server.Domain.Entities.Library", "DestinationLibrary")
+                    .WithMany()
+                    .HasForeignKey("DestinationLibraryId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("K7.Server.Domain.Entities.Discovery.MediaRequest", "Request")
                     .WithMany()
                     .HasForeignKey("RequestId")
@@ -4851,6 +4954,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+
+                b.Navigation("DestinationLibrary");
 
                 b.Navigation("Request");
 

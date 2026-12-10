@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Service" xml:space="preserve"><value>Service</value></data>
+  <data name="Unreachable" xml:space="preserve"><value>{0} ne répond pas : {1}. Les valeurs enregistrées sont gardées.</value></data>
+  <data name="UnreachableNew" xml:space="preserve"><value>Ce service ne répond pas : ses dossiers et ses profils ne peuvent pas être lus.</value></data>
+  <data name="UnknownError" xml:space="preserve"><value>erreur inconnue</value></data>
+  <data name="Retry" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="RootFolder" xml:space="preserve"><value>Dossier racine</value></data>
+  <data name="RootFolderHint" xml:space="preserve"><value>Un dossier que {0} connaît. K7 doit voir ce même chemin dans la bibliothèque.</value></data>
+  <data name="QualityProfile" xml:space="preserve"><value>Profil de qualité</value></data>
+  <data name="MetadataProfile" xml:space="preserve"><value>Profil de métadonnées</value></data>
+  <data name="MetadataProfileHint" xml:space="preserve"><value>Utilisé quand le service découvre un artiste. K7 choisit lui-même les albums à récupérer.</value></data>
+  <data name="SeriesType" xml:space="preserve"><value>Type de série</value></data>
+  <data name="SeriesTypeHint" xml:space="preserve"><value>Envoyé à Sonarr avec chaque série de cette bibliothèque.</value></data>
+  <data name="SeriesTypeStandard" xml:space="preserve"><value>Standard</value></data>
+  <data name="SeriesTypeAnime" xml:space="preserve"><value>Anime</value></data>
+  <data name="SeriesTypeDaily" xml:space="preserve"><value>Quotidienne</value></data>
+  <data name="NotSelected" xml:space="preserve"><value>Non choisi</value></data>
+  <data name="ProfileById" xml:space="preserve"><value>Profil n. {0}</value></data>
+  <data name="Gone" xml:space="preserve"><value>{0} (absent de {1})</value></data>
+  <data name="GoneChoose" xml:space="preserve"><value>Un choix n'existe plus dans le service : choisissez-en un autre.</value></data>
+  <data name="Incomplete" xml:space="preserve"><value>Choisissez un dossier et les profils pour valider.</value></data>
+  <data name="Default" xml:space="preserve"><value>Bibliothèque par défaut</value></data>
+  <data name="DefaultHint" xml:space="preserve"><value>Présélectionnée quand plusieurs bibliothèques sont proposées.</value></data>
+  <data name="DefaultOnly" xml:space="preserve"><value>Seule bibliothèque reliée de ce type : elle est la bibliothèque par défaut.</value></data>
+  <data name="DefaultMoves" xml:space="preserve"><value>Une autre bibliothèque reliée deviendra la bibliothèque par défaut.</value></data>
+  <data name="Remove" xml:space="preserve"><value>Délier</value></data>
+  <data name="Validate" xml:space="preserve"><value>Valider</value></data>
+</root>

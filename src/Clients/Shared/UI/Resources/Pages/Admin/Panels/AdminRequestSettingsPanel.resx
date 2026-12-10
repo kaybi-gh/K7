@@ -39,11 +39,11 @@
   <data name="RightMusicAlbum" xml:space="preserve"><value>Un album</value></data>
   <data name="RightMusicFollow" xml:space="preserve"><value>Nouveautés d'un artiste</value></data>
   <data name="MoviesTitle" xml:space="preserve"><value>Films</value></data>
-  <data name="MoviesDescription" xml:space="preserve"><value>Service qui reçoit les demandes de films approuvées.</value></data>
+  <data name="MoviesDescription" xml:space="preserve"><value>Bibliothèques de films et le service où partent leurs demandes.</value></data>
   <data name="SeriesTitle" xml:space="preserve"><value>Séries</value></data>
-  <data name="SeriesDescription" xml:space="preserve"><value>Service qui reçoit les demandes de séries approuvées.</value></data>
+  <data name="SeriesDescription" xml:space="preserve"><value>Bibliothèques de séries et le service où partent leurs demandes.</value></data>
   <data name="MusicTitle" xml:space="preserve"><value>Musique</value></data>
-  <data name="MusicDescription" xml:space="preserve"><value>Service qui reçoit les demandes d'albums approuvées.</value></data>
+  <data name="MusicDescription" xml:space="preserve"><value>Bibliothèques de musique et le service où partent leurs demandes.</value></data>
   <data name="MusicHint" xml:space="preserve"><value>Une demande d'artiste devient une demande par album : K7 liste lui-même ce que l'artiste a sorti et envoie chaque album au service.</value></data>
   <data name="IssuesEnabled" xml:space="preserve"><value>Signalement de problèmes</value></data>
   <data name="IssuesEnabledHint" xml:space="preserve"><value>Les utilisateurs autorisés signalent un problème sur un média (image, son, sous-titres, informations). Les signalements arrivent dans la file des demandes.</value></data>

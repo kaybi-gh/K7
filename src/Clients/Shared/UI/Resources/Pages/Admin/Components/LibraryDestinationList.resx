@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="NoService" xml:space="preserve"><value>Aucun service configuré ne gère ce type de titre. Une demande approuvée attend que le titre arrive dans une bibliothèque.</value></data>
+  <data name="ManageServices" xml:space="preserve"><value>Configurer les services média</value></data>
+  <data name="ServiceUnreachable" xml:space="preserve"><value>{0} ne répond pas : les dossiers et les profils de ses bibliothèques ne peuvent pas être vérifiés.</value></data>
+  <data name="Retry" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="NoneLinked" xml:space="preserve"><value>Aucune bibliothèque n'est reliée : ce type de titre ne peut pas être demandé. Choisissez une bibliothèque pour la relier à un service.</value></data>
+  <data name="NoLibrary" xml:space="preserve"><value>Aucune bibliothèque de ce type sur ce serveur.</value></data>
+  <data name="Federated" xml:space="preserve"><value>Bibliothèque d'un autre serveur : ses demandes partent vers ce serveur.</value></data>
+  <data name="NotLinkedHint" xml:space="preserve"><value>Pas proposée lors d'une demande</value></data>
+  <data name="ChipFederated" xml:space="preserve"><value>Fédérée</value></data>
+  <data name="ChipNotLinked" xml:space="preserve"><value>Non reliée</value></data>
+  <data name="ChipDefault" xml:space="preserve"><value>Par défaut</value></data>
+  <data name="ChipUnreachable" xml:space="preserve"><value>Service injoignable</value></data>
+  <data name="ChipFolderMissing" xml:space="preserve"><value>Dossier absent</value></data>
+  <data name="ChipProfileMissing" xml:space="preserve"><value>Profil absent</value></data>
+  <data name="ChipServiceMissing" xml:space="preserve"><value>Service supprimé</value></data>
+  <data name="DialogTitle" xml:space="preserve"><value>Destination de {0}</value></data>
+</root>

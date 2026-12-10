@@ -17,6 +17,7 @@ public partial class AdminMediaServicesPanel
     private const string WebhookPath = "api/media-requests/import-notifications";
 
     private DiscoverySettingsDto? _settings;
+    private IReadOnlyList<AdminDestinationLibraryDto> _libraries = [];
     private MediaServiceDto? _draft;
     private string? _draftKey;
     private ArrConnectionResultDto? _result;
@@ -119,18 +120,9 @@ public partial class AdminMediaServicesPanel
         return kinds.Count(k => k.Supported) == 1 ? kinds.First(k => k.Supported).Icon : Phosphor.HardDrives;
     }
 
-    /// <summary>The kinds of title the discovery settings send to this service.</summary>
-    private List<string> GetUses(MediaServiceDto service)
-    {
-        var uses = new List<string>(3);
-        if (_settings?.MovieRoute.ServiceId == service.Id)
-            uses.Add(L["TypeMovies"]);
-        if (_settings?.SerieRoute.ServiceId == service.Id)
-            uses.Add(L["TypeSeries"]);
-        if (_settings?.MusicRoute.ServiceId == service.Id)
-            uses.Add(L["TypeMusic"]);
-        return uses;
-    }
+    /// <summary>The libraries whose requests go to this service.</summary>
+    private List<string> GetUses(MediaServiceDto service) =>
+        [.. _libraries.Where(l => l.Destination?.ServiceId == service.Id).Select(l => l.Title)];
 
     private string SuccessMessage(string kindName) =>
         string.IsNullOrWhiteSpace(_result?.Version)
@@ -143,6 +135,7 @@ public partial class AdminMediaServicesPanel
         try
         {
             _settings = await Discovery.GetDiscoverySettingsAsync();
+            await LoadLibrariesAsync();
             _draftKey = null;
             SyncDraft();
         }
@@ -155,6 +148,19 @@ public partial class AdminMediaServicesPanel
         finally
         {
             _loading = false;
+        }
+    }
+
+    // Which libraries use a service is a help, not a must: the page works without it.
+    private async Task LoadLibrariesAsync()
+    {
+        try
+        {
+            _libraries = (await Discovery.GetRequestDestinationsAsync()).Libraries;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _libraries = [];
         }
     }
 
@@ -279,18 +285,14 @@ public partial class AdminMediaServicesPanel
         if (confirmed is not true)
             return;
 
-        // The kinds of title this service took go back to "no service".
+        // The server removes the destinations of the libraries that named it.
         var deleted = await SaveSettingsAsync(
-            latest => latest with
-            {
-                Services = [.. latest.Services.Where(s => s.Id != service.Id)],
-                MovieRoute = latest.MovieRoute.ServiceId == service.Id ? new MediaServiceRouteDto() : latest.MovieRoute,
-                SerieRoute = latest.SerieRoute.ServiceId == service.Id ? new MediaServiceRouteDto() : latest.SerieRoute,
-                MusicRoute = latest.MusicRoute.ServiceId == service.Id ? new MediaServiceRouteDto() : latest.MusicRoute
-            },
+            latest => latest with { Services = [.. latest.Services.Where(s => s.Id != service.Id)] },
             L["DeleteSuccess"]);
         if (!deleted)
             return;
+
+        await LoadLibrariesAsync();
 
         _draftKey = null;
         Navigation.NavigateTo(BasePath, replace: true);

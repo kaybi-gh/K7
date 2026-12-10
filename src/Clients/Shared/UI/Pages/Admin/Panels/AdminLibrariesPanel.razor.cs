@@ -5,8 +5,10 @@ using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Diagnostics;
+using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities;
 using K7.Shared.Dtos.Requests;
+using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Logging;
 
@@ -16,6 +18,7 @@ public partial class AdminLibrariesPanel : IDisposable
 {
     [Inject] private ILibraryService K7ServerService { get; set; } = default!;
     [Inject] private IDiagnosticsService DiagnosticsService { get; set; } = default!;
+    [Inject] private IDiscoveryService Discovery { get; set; } = default!;
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private NavigationManager NavigationManager { get; set; } = default!;
@@ -29,6 +32,7 @@ public partial class AdminLibrariesPanel : IDisposable
     private string _search = "";
     private List<LibraryDto>? _libraries;
     private Dictionary<Guid, string> _groupTitles = [];
+    private AdminRequestDestinationsDto? _destinations;
     private Dictionary<Guid, int> _libraryIssueCountMap = [];
     private Dictionary<Guid, LibraryStatisticsDto> _libraryStatsMap = [];
     private Dictionary<Guid, IReadOnlyList<KeyValuePair<MediaType, int>>> _orderedMediaCountsMap = [];
@@ -163,12 +167,45 @@ public partial class AdminLibrariesPanel : IDisposable
         }
     }
 
+    private async Task LoadDestinations()
+    {
+        try
+        {
+            _destinations = await Discovery.GetRequestDestinationsAsync(_cts.Token);
+        }
+        catch
+        {
+            // Best effort: the sheet just omits the destination line.
+            _destinations = null;
+        }
+    }
+
+    /// <summary>Where the requests of a library go, in one line: service, folder, profile.</summary>
+    private string? GetDestinationSummary(LibraryDto library)
+    {
+        if (_destinations?.Libraries.FirstOrDefault(l => l.LibraryId == library.Id)?.Destination is not { } destination)
+            return null;
+
+        var service = _destinations.Services.FirstOrDefault(s => s.Id == destination.ServiceId)?.Name ?? destination.ServiceId;
+        var parts = new[] { service, destination.RootFolderPath, destination.QualityProfileName }.Where(p => !string.IsNullOrEmpty(p));
+        var summary = string.Join(" - ", parts);
+        return destination.IsDefault ? $"{summary} ({L["DestinationDefault"]})" : summary;
+    }
+
+    private static string GetDestinationHref(LibraryDto library) =>
+        AdminRequestSettingsPanel.SectionHref(library.MediaType switch
+        {
+            LibraryMediaType.Serie => AdminRequestSettingsPanel.SeriesSection,
+            LibraryMediaType.Music => AdminRequestSettingsPanel.MusicSection,
+            _ => AdminRequestSettingsPanel.MoviesSection
+        });
+
     private string? GetGroupTitle(LibraryDto library) =>
         _groupTitles.GetValueOrDefault(library.LibraryGroupId) is { Length: > 0 } title ? title : null;
 
     private async Task LoadSecondaryDataAsync()
     {
-        await Task.WhenAll(LoadIssueCounts(), LoadStatistics(), LoadGroupTitles());
+        await Task.WhenAll(LoadIssueCounts(), LoadStatistics(), LoadGroupTitles(), LoadDestinations());
         await InvokeAsync(StateHasChanged);
     }
 

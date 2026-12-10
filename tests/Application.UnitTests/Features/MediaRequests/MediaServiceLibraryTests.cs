@@ -42,6 +42,7 @@ public class MediaServiceLibraryTests
             _bed.Gate,
             _bed.Submissions,
             new MediaRequestEventPublisher(_bed.Context, Substitute.For<IDomainEventPublisher>(), NullLogger<MediaRequestEventPublisher>.Instance),
+            _bed.Destinations,
             _bed.Time);
     }
 

@@ -148,6 +148,15 @@
                                 </K7SettingRow>
                             }
                         }
+                        @if (isLocal && _destinations is not null)
+                        {
+                            <K7SettingRow Label="@L["FieldDestination"]" Hint="@L["FieldDestinationHint"]">
+                                <span class="library-sheet__destination" data-testid="library-destination">
+                                    <span class="library-sheet__value">@(GetDestinationSummary(library) ?? L["DestinationNone"])</span>
+                                    <K7Button Variant="text" Size="sm" Href="@GetDestinationHref(library)">@L["DestinationEdit"]</K7Button>
+                                </span>
+                            </K7SettingRow>
+                        }
                         @if (stats is not null)
                         {
                             <K7SettingRow Label="@L["FieldContent"]">

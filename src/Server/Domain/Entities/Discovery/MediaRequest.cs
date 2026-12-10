@@ -81,6 +81,20 @@ public class MediaRequest : BaseAuditableEntity
 
     public DateTimeOffset? AvailableAt { get; set; }
 
+    /// <summary>
+    /// The library the title goes to, chosen when the request was made (the default one of its
+    /// type when the requester had no choice), so changing the default later moves nothing.
+    /// Null for a request made before destinations, or when no library of its type had one.
+    /// </summary>
+    public Guid? DestinationLibraryId { get; set; }
+    public Library? DestinationLibrary { get; set; }
+
+    /// <summary>The quality profile the title is added with, kept when the request was made. Null: the one of the destination.</summary>
+    public int? QualityProfileId { get; set; }
+
+    /// <summary>The name of that profile then, shown when the service does not answer.</summary>
+    public string? QualityProfileName { get; set; }
+
     /// <summary>An accepted request for an artist that keeps asking for what the artist releases.</summary>
     public bool IsFollowing =>
         FollowNewReleases && Status is MediaRequestStatus.Approved or MediaRequestStatus.Available or MediaRequestStatus.Failed;

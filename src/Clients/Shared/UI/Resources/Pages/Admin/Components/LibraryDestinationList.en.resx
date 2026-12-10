@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="NoService" xml:space="preserve"><value>No configured service handles this kind of title. An approved request waits for the title to reach a library.</value></data>
+  <data name="ManageServices" xml:space="preserve"><value>Set up media services</value></data>
+  <data name="ServiceUnreachable" xml:space="preserve"><value>{0} does not answer: the folders and profiles of its libraries cannot be checked.</value></data>
+  <data name="Retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="NoneLinked" xml:space="preserve"><value>No library is linked: this kind of title cannot be requested. Choose a library to link it to a service.</value></data>
+  <data name="NoLibrary" xml:space="preserve"><value>No library of this kind on this server.</value></data>
+  <data name="Federated" xml:space="preserve"><value>Library of another server: its requests go to that server.</value></data>
+  <data name="NotLinkedHint" xml:space="preserve"><value>Not offered when requesting</value></data>
+  <data name="ChipFederated" xml:space="preserve"><value>Federated</value></data>
+  <data name="ChipNotLinked" xml:space="preserve"><value>Not linked</value></data>
+  <data name="ChipDefault" xml:space="preserve"><value>Default</value></data>
+  <data name="ChipUnreachable" xml:space="preserve"><value>Service unreachable</value></data>
+  <data name="ChipFolderMissing" xml:space="preserve"><value>Folder missing</value></data>
+  <data name="ChipProfileMissing" xml:space="preserve"><value>Profile missing</value></data>
+  <data name="ChipServiceMissing" xml:space="preserve"><value>Service deleted</value></data>
+  <data name="DialogTitle" xml:space="preserve"><value>Destination of {0}</value></data>
+</root>

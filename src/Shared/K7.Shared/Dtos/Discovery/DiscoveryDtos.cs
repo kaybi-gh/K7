@@ -66,17 +66,11 @@ public sealed record DiscoverySettingsDto
     /// </summary>
     public MediaRequestRightsDto DefaultRequestRights { get; init; } = new();
 
-    /// <summary>The services that can fetch a title, each set up once.</summary>
+    /// <summary>
+    /// The services that can fetch a title, each set up once. Where each library sends its
+    /// requests is kept with the libraries (<see cref="LibraryDestinationDto"/>).
+    /// </summary>
     public List<MediaServiceDto> Services { get; init; } = [];
-
-    /// <summary>Which service receives the approved movie requests, and how.</summary>
-    public MediaServiceRouteDto MovieRoute { get; init; } = new();
-
-    /// <summary>Which service receives the approved series requests, and how.</summary>
-    public MediaServiceRouteDto SerieRoute { get; init; } = new();
-
-    /// <summary>Which service receives the approved album requests, and how.</summary>
-    public MediaServiceRouteDto MusicRoute { get; init; } = new();
 
     /// <summary>How long a list read at the provider is kept, in hours. One of <see cref="DiscoveryCacheRules.Choices"/>.</summary>
     public int CatalogCacheHours { get; init; } = DiscoveryCacheRules.DefaultHours;
@@ -150,16 +144,33 @@ public sealed record MediaServiceDto
     public bool HasApiKey { get; init; }
 }
 
-/// <summary>The service one kind of title is sent to, with what the service needs for that kind.</summary>
+/// <summary>What a driver is given to add a title: the destination of a library, with the profile a request chose.</summary>
 public sealed record MediaServiceRouteDto
 {
-    /// <summary>Id of a <see cref="MediaServiceDto"/>. Null or empty: nothing is sent, an administrator adds the title.</summary>
+    /// <summary>Id of a <see cref="MediaServiceDto"/>.</summary>
     public string? ServiceId { get; init; }
     public int QualityProfileId { get; init; }
     public string RootFolderPath { get; init; } = "";
 
     /// <summary>Only for a kind of service that has metadata profiles (<see cref="MediaServiceKinds.NeedsMetadataProfile"/>).</summary>
     public int MetadataProfileId { get; init; }
+
+    /// <summary>Only for Sonarr: one of <see cref="SonarrSeriesTypes"/>. Null adds a series as standard.</summary>
+    public string? SeriesType { get; init; }
+}
+
+/// <summary>How Sonarr numbers the episodes of a series it adds. It comes from the library, never from the requester.</summary>
+public static class SonarrSeriesTypes
+{
+    public const string Standard = "standard";
+    public const string Anime = "anime";
+    public const string Daily = "daily";
+
+    public static IReadOnlyList<string> All { get; } = [Standard, Anime, Daily];
+
+    /// <summary>A known type, or <see cref="Standard"/>.</summary>
+    public static string Normalize(string? seriesType) =>
+        All.FirstOrDefault(t => string.Equals(t, seriesType?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? Standard;
 }
 
 /// <summary>The kinds of service K7 can hand a request to.</summary>

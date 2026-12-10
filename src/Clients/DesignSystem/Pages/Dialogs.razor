@@ -7,6 +7,7 @@
 @using K7.Shared.Dtos.Entities.Metadatas.Files.Tracks
 @inject IK7DialogService DialogService
 @inject IK7Snackbar Snackbar
+@inject K7.Shared.Interfaces.IDiscoveryService Discovery
 @inject IDeviceService DeviceService
 
 <PageTitle>Dialogs - K7 Design System</PageTitle>
@@ -125,6 +126,20 @@
         </div>
     </section>
 
+    <section id="destinations" class="ds-section">
+        <h2>Request destinations</h2>
+        <p class="ds-description"><code>LibraryDestinationList</code> lists the libraries of one type in the request settings, each with the service, the folder and the profile its requests go to, and the badges <strong>Default</strong>, <strong>Not linked</strong>, <strong>Service unreachable</strong> and <strong>Folder missing</strong>. A row opens <code>LibraryDestinationDialog</code>, whose selects are filled from the service. The sample Radarr 4K lists <code>/movies-uhd</code>: every row reads as reachable here.</p>
+        <div class="ds-preview ds-preview--bare">
+            @if (_destinations is not null)
+            {
+                <K7.Clients.Shared.UI.Pages.Admin.Components.LibraryDestinationList MediaType="LibraryMediaType.Movie"
+                                                                                    Libraries="_destinations.Libraries"
+                                                                                    Services="_destinations.Services"
+                                                                                    LibrariesChanged="@(libraries => _destinations = _destinations with { Libraries = libraries })" />
+            }
+        </div>
+    </section>
+
     <section id="sync-play" class="ds-section">
         <h2>Sync play</h2>
         <div class="ds-preview ds-preview--bare">
@@ -152,6 +167,10 @@
 </div>
 
 @code {
+    private K7.Shared.Dtos.Discovery.AdminRequestDestinationsDto? _destinations;
+
+    protected override async Task OnInitializedAsync() => _destinations = await Discovery.GetRequestDestinationsAsync();
+
     private static readonly MovieDto _demoMovie = new()
     {
         Id = Guid.NewGuid(),

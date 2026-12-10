@@ -1,4 +1,5 @@
 using FluentValidation.Results;
+using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Security;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Features.MediaRequests.Services;
@@ -14,7 +15,11 @@ namespace K7.Server.Application.Features.Discovery.Commands.UpdateDiscoverySetti
 [Authorize(Roles = Roles.Administrator)]
 public record UpdateDiscoverySettingsCommand(DiscoverySettingsDto Settings) : IRequest;
 
-public class UpdateDiscoverySettingsCommandHandler(IDiscoverySettingsService settingsService, MediaServiceLibraryIndex libraryIndex)
+public class UpdateDiscoverySettingsCommandHandler(
+    IDiscoverySettingsService settingsService,
+    IApplicationDbContext context,
+    RequestDestinationService defaults,
+    MediaServiceLibraryIndex libraryIndex)
     : IRequestHandler<UpdateDiscoverySettingsCommand>
 {
     public const string MissingApiKey = "The key of this service must be entered again.";
@@ -37,9 +42,6 @@ public class UpdateDiscoverySettingsCommandHandler(IDiscoverySettingsService set
         var settings = request.Settings with
         {
             Services = services,
-            MovieRoute = Normalize(request.Settings.MovieRoute),
-            SerieRoute = Normalize(request.Settings.SerieRoute),
-            MusicRoute = Normalize(request.Settings.MusicRoute),
             DefaultRequestRights = new MediaRequestRightsDto
             {
                 Movies = MediaRequestRights.Normalize(request.Settings.DefaultRequestRights.Movies, MediaRequestRights.Movies),
@@ -49,6 +51,12 @@ public class UpdateDiscoverySettingsCommandHandler(IDiscoverySettingsService set
         };
 
         await settingsService.SetAsync(settings, cancellationToken);
+
+        // A service removed takes along the destinations that named it (the page asked first):
+        // those libraries are no longer offered until linked again.
+        var ids = services.Select(s => s.Id).ToList();
+        await context.LibraryRequestDestinations.Where(d => !ids.Contains(d.ServiceId)).ExecuteDeleteAsync(cancellationToken);
+        await defaults.RepairAsync(cancellationToken);
 
         // A service added, moved or removed: what each one watches for is read again.
         libraryIndex.RequestRefresh();
@@ -61,10 +69,4 @@ public class UpdateDiscoverySettingsCommandHandler(IDiscoverySettingsService set
             BaseUrl = service.BaseUrl.Trim().TrimEnd('/'),
             ApiKey = service.ApiKey.Trim()
         };
-
-    // A route without a service keeps nothing: what it held belonged to the service it named.
-    private static MediaServiceRouteDto Normalize(MediaServiceRouteDto route) =>
-        string.IsNullOrWhiteSpace(route.ServiceId)
-            ? new MediaServiceRouteDto()
-            : route with { ServiceId = route.ServiceId.Trim(), RootFolderPath = route.RootFolderPath.Trim() };
 }

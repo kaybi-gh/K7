@@ -7582,6 +7582,52 @@
         }
       }
     },
+    "/api/admin/media-requests/destinations": {
+      "get": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "GetRequestDestinationsEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/media-requests/destinations/{mediaType}": {
+      "put": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "UpdateLibraryDestinationsEndpoint",
+        "parameters": [
+          {
+            "name": "mediaType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/LibraryMediaType"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLibraryDestinationsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/media-issues": {
       "post": {
         "tags": [
@@ -17738,15 +17784,6 @@
               "$ref": "#/components/schemas/MediaServiceDto"
             }
           },
-          "movieRoute": {
-            "$ref": "#/components/schemas/MediaServiceRouteDto"
-          },
-          "serieRoute": {
-            "$ref": "#/components/schemas/MediaServiceRouteDto"
-          },
-          "musicRoute": {
-            "$ref": "#/components/schemas/MediaServiceRouteDto"
-          },
           "catalogCacheHours": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -19014,6 +19051,56 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "LibraryDestinationDto": {
+        "required": [
+          "libraryId"
+        ],
+        "type": "object",
+        "properties": {
+          "libraryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serviceId": {
+            "type": "string"
+          },
+          "rootFolderPath": {
+            "type": "string"
+          },
+          "qualityProfileId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "qualityProfileName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "metadataProfileId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "seriesType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isDefault": {
+            "type": "boolean"
           }
         }
       },
@@ -23506,36 +23593,6 @@
           }
         }
       },
-      "MediaServiceRouteDto": {
-        "type": "object",
-        "properties": {
-          "serviceId": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "qualityProfileId": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "rootFolderPath": {
-            "type": "string"
-          },
-          "metadataProfileId": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          }
-        }
-      },
       "MediaStateItem": {
         "required": [
           "mediaId"
@@ -27944,6 +28001,17 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "UpdateLibraryDestinationsRequest": {
+        "type": "object",
+        "properties": {
+          "destinations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryDestinationDto"
+            }
           }
         }
       },

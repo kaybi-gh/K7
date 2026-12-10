@@ -1,0 +1,23 @@
+.library-destinations {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.library-destinations__link {
+    margin-top: var(--space-1);
+}
+
+.library-destinations__alert {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+}
+
+.library-destinations__rows {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}

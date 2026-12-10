@@ -82,6 +82,7 @@ internal sealed class DiscoveryTestBed : IDisposable
             Context, new ListedFulfillers(Fulfillers), ExternalCatalog, Music, Notifier, Time, Library, NullLogger<MediaRequestProcessor>.Instance);
         Progress = new MediaRequestProgressReader(new ListedFulfillers(Fulfillers), Catalog.Cache, NullLogger<MediaRequestProgressReader>.Instance);
         Seasons = new SerieSeasonService(Context);
+        Destinations = new RequestDestinationService(Context);
         Availability = new MediaRequestAvailabilityService(Context, Processor, Seasons, Time);
         SerieFollows = new SerieFollowService(
             Context,
@@ -92,6 +93,7 @@ internal sealed class DiscoveryTestBed : IDisposable
             Gate,
             Submissions,
             new MediaRequestEventPublisher(Context, FollowEvents, NullLogger<MediaRequestEventPublisher>.Instance),
+            Destinations,
             Time,
             NullLogger<SerieFollowService>.Instance);
         SerieOptions = new SerieRequestOptionsService(ExternalCatalog, Seasons, SerieFollows, Policy, Quota);
@@ -128,6 +130,7 @@ internal sealed class DiscoveryTestBed : IDisposable
     public MediaRequestQuotaService Quota { get; }
     public MediaRequestProcessor Processor { get; }
     public MediaRequestGate Gate { get; } = new();
+    public RequestDestinationService Destinations { get; }
     public MediaRequestSubmissionSignal Submissions { get; } = new();
 
     /// <summary>
@@ -365,6 +368,55 @@ internal sealed class DiscoveryTestBed : IDisposable
 
     public Task SaveAsync() => Context.SaveChangesAsync();
 
+    /// <summary>Adds a local library of the given type, in a group of its own (unsaved).</summary>
+    public K7.Server.Domain.Entities.Library AddLibrary(string title, LibraryMediaType mediaType, Guid? peerServerId = null)
+    {
+        var group = new K7.Server.Domain.Entities.LibraryGroup { Id = Guid.NewGuid(), Title = title, MediaType = mediaType };
+        var library = new K7.Server.Domain.Entities.Library
+        {
+            Id = Guid.NewGuid(),
+            LibraryGroupId = group.Id,
+            MediaType = mediaType,
+            Title = title,
+            MetadataProviderName = mediaType == LibraryMediaType.Music ? MusicProviderName : "tmdb",
+            MetadataLanguage = "fr",
+            MetadataFallbackLanguage = "en",
+            PeerServerId = peerServerId
+        };
+        Context.LibraryGroups.Add(group);
+        Context.Libraries.Add(library);
+        return library;
+    }
+
+    /// <summary>Sends the requests of a library to a service (unsaved).</summary>
+    public LibraryRequestDestination AddDestination(
+        Guid libraryId,
+        LibraryMediaType mediaType,
+        string serviceId,
+        bool isDefault = false,
+        string rootFolder = "/media",
+        int qualityProfileId = 1,
+        string? qualityProfileName = "HD",
+        int? metadataProfileId = null,
+        string? seriesType = null)
+    {
+        var destination = new LibraryRequestDestination
+        {
+            Id = Guid.NewGuid(),
+            LibraryId = libraryId,
+            MediaType = mediaType,
+            ServiceId = serviceId,
+            RootFolderPath = rootFolder,
+            QualityProfileId = qualityProfileId,
+            QualityProfileName = qualityProfileName,
+            MetadataProfileId = metadataProfileId,
+            SeriesType = seriesType,
+            IsDefault = isDefault
+        };
+        Context.LibraryRequestDestinations.Add(destination);
+        return destination;
+    }
+
     private static string ProviderOf(MediaType mediaType) =>
         ExternalMusicCatalogService.IsMusic(mediaType) ? MusicProviderName : "tmdb";
 
@@ -372,7 +424,8 @@ internal sealed class DiscoveryTestBed : IDisposable
 
     private sealed class ListedFulfillers(List<IMediaRequestFulfiller> fulfillers) : IMediaRequestFulfillerSource
     {
-        public Task<IMediaRequestFulfiller?> FindForAsync(MediaType mediaType, CancellationToken cancellationToken = default) =>
+        public Task<IMediaRequestFulfiller?> FindForAsync(
+            MediaType mediaType, Guid? libraryId = null, int? qualityProfileId = null, CancellationToken cancellationToken = default) =>
             Task.FromResult(fulfillers.FirstOrDefault(fulfiller => fulfiller.Supports(mediaType)));
 
         public Task<IMediaRequestFulfiller?> FindByNameAsync(string name, CancellationToken cancellationToken = default) =>
