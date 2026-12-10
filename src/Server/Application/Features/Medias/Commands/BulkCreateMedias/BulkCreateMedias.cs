@@ -9,6 +9,7 @@ using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Entities.Metadatas;
 using K7.Server.Domain.Enums;
+using K7.Server.Domain.Helpers;
 using K7.Server.Domain.Interfaces;
 using K7.Shared;
 using K7.Shared.Dtos.Requests;
@@ -748,7 +749,7 @@ public class BulkCreateMediasCommandHandler(
         {
             foreach (var (provider, value) in externalIds)
             {
-                if (string.IsNullOrWhiteSpace(provider) || string.IsNullOrWhiteSpace(value))
+                if (!MediaExternalIdRules.IsValid(provider, value))
                     continue;
 
                 if (media.ExternalIds.Any(e =>

@@ -237,6 +237,10 @@
                         <K7IconButton Icon="@Phosphor.Trash" OnClick="@(() => RemoveExternalId(entry))"
                                       Title="@L["Delete"]" Disabled="@IsExternalIdsLocked()" />
                     </div>
+                    @if (entry.Error is not null)
+                    {
+                        <span class="k7-field-error external-id-error" data-testid="external-id-error">@entry.Error</span>
+                    }
                 }
                 <K7Button Variant="text" StartIcon="@Phosphor.Plus" OnClick="AddExternalId"
                           Class="add-external-id-btn" Disabled="@IsExternalIdsLocked()">

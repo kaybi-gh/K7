@@ -11,6 +11,7 @@ using K7.Server.Domain.Entities.Metadatas.Files;
 using K7.Server.Domain.Entities.Ratings;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Events;
+using K7.Server.Domain.Helpers;
 using K7.Server.Domain.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -76,6 +77,13 @@ public class EnrichSerieTmdbSupplementalCommandHandler(
         SupplementalEpisodeMetadataResolver.MergeMetadataProviderRatings(
             serie,
             supplementalSerieMetadata?.Ratings);
+
+        // TheTVDB often knows no TMDb id: keep the one TMDb answered with, so the series is
+        // found again in lists read at TMDb (Discover, Trakt, requests).
+        var supplementalTmdbId = supplementalSerieMetadata?.ExternalIds
+            .FirstOrDefault(e => e.ProviderName == MediaExternalIdRules.TmdbProviderName)?.Value;
+        if (supplementalTmdbId is not null && !serie.IsFieldLocked(nameof(Serie.ExternalIds)))
+            MediaExternalIdRules.Merge(serie.ExternalIds, MediaExternalIdRules.TmdbProviderName, supplementalTmdbId, serie.Id);
 
         if (!serie.IsFieldLocked(nameof(Serie.PersonRoles))
             && supplementalSerieMetadata?.PersonRoles is { Count: > 0 })

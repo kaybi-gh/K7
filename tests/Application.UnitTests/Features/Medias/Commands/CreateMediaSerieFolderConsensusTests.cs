@@ -77,7 +77,7 @@ public class CreateMediaSerieFolderConsensusTests
         _serieProvider = Substitute.For<ISerieMetadataProvider>();
         _serieProvider.ProviderName.Returns("tmdb");
         _serieProvider.SearchSerieAsync(Arg.Any<MediaIdentification>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns("tmdb-wrong-show");
+            .Returns("901");
 
         var services = new ServiceCollection();
         services.AddKeyedSingleton("tmdb", _serieProvider);
@@ -131,7 +131,7 @@ public class CreateMediaSerieFolderConsensusTests
             DirectoryPath,
             season: 1,
             episode: 1,
-            externalId: "tmdb-cool-show");
+            externalId: "902");
         var newFile = await SeedSerieIndexedFileAsync(
             DirectoryPath,
             "Cool Show - S01E02.mkv",
@@ -172,7 +172,7 @@ public class CreateMediaSerieFolderConsensusTests
             DirectoryPath,
             season: 1,
             episode: 1,
-            externalId: "tmdb-cool-show");
+            externalId: "902");
         var newFile = await SeedSerieIndexedFileAsync(
             OtherSerieDirectoryPath,
             "Other Show - S01E01.mkv",
@@ -181,7 +181,7 @@ public class CreateMediaSerieFolderConsensusTests
             episode: 1);
 
         _serieProvider.SearchSerieAsync(Arg.Any<MediaIdentification>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns("tmdb-other-show");
+            .Returns("903");
 
         var mediaId = await _handler.Handle(new CreateMediaCommand
         {
@@ -208,14 +208,14 @@ public class CreateMediaSerieFolderConsensusTests
             "/media/series/The Apothecary Diaries/Season 01",
             season: 1,
             episode: 1,
-            externalId: "tmdb-shared");
+            externalId: "904");
         var duplicate = new Serie
         {
             Id = Guid.NewGuid(),
             Title = "Les Carnets de l'apothicaire",
             SortTitle = "Les Carnets de l'apothicaire"
         };
-        duplicate.ExternalIds.Add(new ExternalId { ProviderName = "tmdb", Value = "tmdb-shared" });
+        duplicate.ExternalIds.Add(new ExternalId { ProviderName = "tmdb", Value = "904" });
         _context.Medias.Add(duplicate);
         await _context.SaveChangesAsync();
 
@@ -227,7 +227,7 @@ public class CreateMediaSerieFolderConsensusTests
             episode: 1);
 
         _serieProvider.SearchSerieAsync(Arg.Any<MediaIdentification>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns("tmdb-shared");
+            .Returns("904");
 
         var mediaId = await _handler.Handle(new CreateMediaCommand
         {
@@ -260,7 +260,7 @@ public class CreateMediaSerieFolderConsensusTests
             .SearchSerieAsync(Arg.Any<MediaIdentification>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
 
         var serie = await _context.Medias.OfType<Serie>().SingleAsync(s => s.Id == mediaId);
-        serie.ExternalIds.Should().ContainSingle(e => e.Value == "tmdb-wrong-show");
+        serie.ExternalIds.Should().ContainSingle(e => e.Value == "901");
 
         var refresh = CaptureRefreshCommand();
         refresh.Should().NotBeNull();

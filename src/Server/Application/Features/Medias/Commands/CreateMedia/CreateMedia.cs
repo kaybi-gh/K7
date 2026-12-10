@@ -18,6 +18,7 @@ using K7.Server.Domain.Entities.Metadatas.External;
 using K7.Server.Domain.Entities.Metadatas.PersonRoles;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Events;
+using K7.Server.Domain.Helpers;
 using K7.Server.Domain.Interfaces;
 using K7.Server.Domain.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -173,17 +174,29 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
             var existingByTitle = await _context.Medias
                 .OfType<Movie>()
                 .Include(m => m.IndexedFiles)
+                .Include(m => m.ExternalIds)
                 .FirstOrDefaultAsync(m =>
                     m.Title == identification.Title
                     && m.ReleaseDate == identification.ReleaseYear, cancellationToken);
 
             if (existingByTitle is not null)
             {
+                // A title the provider did not know when it was made has no metadata. The file
+                // that comes back names it: give it the id and read what the provider says.
+                var identified = !string.IsNullOrEmpty(metadataProviderExternalId)
+                    && existingByTitle.ExternalIds.All(e => e.ProviderName != library.MetadataProviderName)
+                    && MediaExternalIdRules.Merge(
+                        existingByTitle.ExternalIds, library.MetadataProviderName!, metadataProviderExternalId, existingByTitle.Id);
+
                 await AttachMovieIndexedFilesAsync(
                     existingByTitle,
                     indexedFiles,
                     formerMediaIdsByIndexedFileId,
                     cancellationToken);
+
+                if (identified)
+                    await QueueMovieRefreshAsync(existingByTitle.Id, library, metadataProviderExternalId!, cancellationToken);
+
                 return existingByTitle.Id;
             }
         }
@@ -201,13 +214,7 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
         };
 
         if (!string.IsNullOrEmpty(metadataProviderExternalId))
-        {
-            movie.ExternalIds.Add(new ExternalId
-            {
-                ProviderName = library.MetadataProviderName!,
-                Value = metadataProviderExternalId
-            });
-        }
+            MediaExternalIdRules.Merge(movie.ExternalIds, library.MetadataProviderName!, metadataProviderExternalId);
 
         _context.Medias.Add(movie);
         movie.AddDomainEvent(new MediaCreatedEvent(movie));
@@ -222,18 +229,23 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
             cancellationToken);
 
         if (!string.IsNullOrEmpty(metadataProviderExternalId))
-        {
-            await _sender.Send(new CreateBackgroundTaskCommand
+            await QueueMovieRefreshAsync(movie.Id, library, metadataProviderExternalId, cancellationToken);
+
+        return movie.Id;
+    }
+
+    private Task QueueMovieRefreshAsync(Guid movieId, Library library, string externalId, CancellationToken cancellationToken) =>
+            _sender.Send(new CreateBackgroundTaskCommand
             {
                 Request = new RefreshMediaMetadatasCommand
                 {
-                    MediaId = movie.Id,
-                    MetadataProviderExternalId = metadataProviderExternalId,
+                    MediaId = movieId,
+                    MetadataProviderExternalId = externalId,
                     MetadataProviderName = library.MetadataProviderName!,
                     Language = library.MetadataLanguage,
                     FallbackLanguage = library.MetadataFallbackLanguage
                 },
-                TargetEntityId = movie.Id,
+                TargetEntityId = movieId,
                 TargetEntityTypeName = nameof(BaseMedia),
                 Lane = BackgroundTaskLane.Metadata,
                 MetadataProviderName = MetadataProviderHostMapper.NormalizeProviderName(library.MetadataProviderName),
@@ -242,10 +254,6 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
                 MaxAttempts = 3,
                 TimeoutSeconds = MediaMetadataRefreshTimeouts.DefaultSeconds
             }, cancellationToken);
-        }
-
-        return movie.Id;
-    }
 
     private async Task AttachMovieIndexedFilesAsync(
         Movie movie,
@@ -923,6 +931,9 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
 
     private static bool UpsertExternalId(BaseMedia media, string providerName, string value)
     {
+        if (!MediaExternalIdRules.IsValid(providerName, value))
+            return false;
+
         media.ExternalIds ??= [];
         var existing = media.ExternalIds.FirstOrDefault(e =>
             string.Equals(e.ProviderName, providerName, StringComparison.OrdinalIgnoreCase));
@@ -1892,34 +1903,17 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
         return (serie, true, matchedProviderName, providerExternalId);
     }
 
+    // An id the series already has stays, unless it is not valid (an IMDb id kept as its TMDb
+    // id): a valid one then replaces it. Ids that are not valid are never added.
     private static void MergeSerieExternalIds(
         Serie serie,
         IReadOnlyList<(string ProviderName, string ExternalId)> externalIds)
     {
+        if (serie.IsFieldLocked(nameof(Serie.ExternalIds)))
+            return;
+
         foreach (var (providerName, externalId) in externalIds)
-        {
-            if (string.IsNullOrWhiteSpace(providerName) || string.IsNullOrWhiteSpace(externalId))
-                continue;
-
-            if (serie.ExternalIds.Any(e =>
-                    string.Equals(e.ProviderName, providerName, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(e.Value, externalId, StringComparison.OrdinalIgnoreCase)))
-            {
-                continue;
-            }
-
-            if (serie.ExternalIds.Any(e =>
-                    string.Equals(e.ProviderName, providerName, StringComparison.OrdinalIgnoreCase)))
-            {
-                continue;
-            }
-
-            serie.ExternalIds.Add(new ExternalId
-            {
-                ProviderName = providerName,
-                Value = externalId
-            });
-        }
+            MediaExternalIdRules.Merge(serie.ExternalIds, providerName, externalId);
     }
 
     private async Task<Guid?> DetachIndexedFileFromPreviousEpisodeAsync(

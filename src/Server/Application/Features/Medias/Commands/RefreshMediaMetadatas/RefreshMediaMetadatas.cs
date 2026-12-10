@@ -20,6 +20,7 @@ using K7.Server.Domain.Entities.Metadatas.PersonRoles;
 using K7.Server.Domain.Entities.Ratings;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Events;
+using K7.Server.Domain.Helpers;
 using K7.Server.Domain.Interfaces;
 using K7.Server.Domain.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -627,19 +628,7 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
         if (!serie.IsFieldLocked(nameof(Serie.ExternalIds)) && serieMetadata.ExternalIds?.Count > 0)
         {
             foreach (var external in serieMetadata.ExternalIds)
-            {
-                if (string.IsNullOrWhiteSpace(external.ProviderName) || string.IsNullOrWhiteSpace(external.Value))
-                    continue;
-                if (serie.ExternalIds.Any(e =>
-                        string.Equals(e.ProviderName, external.ProviderName, StringComparison.OrdinalIgnoreCase)))
-                    continue;
-                serie.ExternalIds.Add(new ExternalId
-                {
-                    ProviderName = external.ProviderName,
-                    Value = external.Value,
-                    MediaId = serie.Id
-                });
-            }
+                MediaExternalIdRules.Merge(serie.ExternalIds, external.ProviderName, external.Value, serie.Id);
         }
 
         if (string.IsNullOrWhiteSpace(serie.NumberingProviderName))

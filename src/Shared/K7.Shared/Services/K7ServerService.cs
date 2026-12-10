@@ -408,7 +408,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     public async Task ReidentifyMediaAsync(Guid id, ReidentifyMediaRequest request, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsJsonAsync($"api/medias/{id}/reidentify", request, _serializerOptions, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
     public async Task KeepLocalMusicAlbumIdentificationAsync(Guid id, CancellationToken cancellationToken = default)
@@ -432,7 +432,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     public async Task UpdateMediaMetadataAsync(Guid id, UpdateMediaMetadataRequest request, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PutAsJsonAsync($"api/medias/{id}/metadata", request, _serializerOptions, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
     public async Task<Guid> UploadMediaPictureAsync(Guid mediaId, Stream stream, string fileName, MetadataPictureType pictureType, CancellationToken cancellationToken = default)

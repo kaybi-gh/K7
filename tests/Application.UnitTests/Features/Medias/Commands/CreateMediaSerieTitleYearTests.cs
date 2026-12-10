@@ -6,6 +6,7 @@ using K7.Server.Application.Features.Medias.Services;
 using K7.Server.Application.Services;
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Medias;
+using K7.Server.Domain.Entities.Metadatas.External;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Interfaces;
 using K7.Server.Domain.Models;
@@ -78,8 +79,8 @@ public class CreateMediaSerieTitleYearTests
                 var identification = callInfo.ArgAt<MediaIdentification>(0);
                 return identification.ReleaseYear?.Year switch
                 {
-                    1999 => "tmdb-one-piece-anime",
-                    2023 => "tmdb-one-piece-live",
+                    1999 => "37854",
+                    2023 => "111110",
                     _ => null
                 };
             });
@@ -175,10 +176,10 @@ public class CreateMediaSerieTitleYearTests
         series.Should().HaveCount(2);
         series[0].Title.Should().Be("One Piece");
         series[0].ReleaseDate.Should().Be(new DateOnly(1999, 1, 1));
-        series[0].ExternalIds.Should().ContainSingle(e => e.Value == "tmdb-one-piece-anime");
+        series[0].ExternalIds.Should().ContainSingle(e => e.Value == "37854");
         series[1].Title.Should().Be("One Piece");
         series[1].ReleaseDate.Should().Be(new DateOnly(2023, 1, 1));
-        series[1].ExternalIds.Should().ContainSingle(e => e.Value == "tmdb-one-piece-live");
+        series[1].ExternalIds.Should().ContainSingle(e => e.Value == "111110");
 
         var animeAttached = await _context.IndexedFiles.SingleAsync(f => f.Id == animeFile.Id);
         var liveAttached = await _context.IndexedFiles.SingleAsync(f => f.Id == liveFile.Id);
@@ -235,12 +236,89 @@ public class CreateMediaSerieTitleYearTests
         series[1].ReleaseDate.Should().Be(new DateOnly(2023, 1, 1));
     }
 
+    [Test]
+    public async Task Handle_ShouldNotStoreAnImdbIdAsTheTmdbId_WhenTheFolderNamesTheImdbId()
+    {
+        GivenTmdbAnswersSignalWith(tmdbId: "tt5332206");
+        var file = await SeedEpisodeFileAsync(
+            "Signal [imdbid-tt5332206]/Season 01/Signal - S01E01.mkv",
+            "Signal",
+            new DateOnly(2016, 1, 1),
+            season: 1,
+            episode: 1,
+            providerName: "imdb",
+            providerExternalId: "tt5332206");
+
+        await _handler.Handle(new CreateMediaCommand
+        {
+            MediaType = MediaType.Serie,
+            LibraryId = _libraryId,
+            IndexedFileIds = [file.Id]
+        }, CancellationToken.None);
+
+        var serie = await _context.Medias.OfType<Serie>().Include(s => s.ExternalIds).SingleAsync();
+        serie.ExternalIds.Select(e => (e.ProviderName, e.Value)).Should().BeEquivalentTo(
+            [("imdb", "tt5332206"), ("tvdb", "305167")]);
+    }
+
+    [Test]
+    public async Task Handle_ShouldReplaceAnImdbIdStoredAsTheTmdbId_WhenTheSerieIsFoundAgain()
+    {
+        var existing = new Serie { Title = "Signal", SortTitle = "Signal" };
+        existing.ExternalIds.Add(new ExternalId { ProviderName = "tvdb", Value = "305167" });
+        existing.ExternalIds.Add(new ExternalId { ProviderName = "tmdb", Value = "tt5332206" });
+        _context.Medias.Add(existing);
+        await _context.SaveChangesAsync();
+
+        GivenTmdbAnswersSignalWith(tmdbId: "64840");
+        var file = await SeedEpisodeFileAsync(
+            "Signal [imdbid-tt5332206]/Season 01/Signal - S01E02.mkv",
+            "Signal",
+            new DateOnly(2016, 1, 1),
+            season: 1,
+            episode: 2,
+            providerName: "imdb",
+            providerExternalId: "tt5332206");
+
+        await _handler.Handle(new CreateMediaCommand
+        {
+            MediaType = MediaType.Serie,
+            LibraryId = _libraryId,
+            IndexedFileIds = [file.Id]
+        }, CancellationToken.None);
+
+        var serie = await _context.Medias.OfType<Serie>().Include(s => s.ExternalIds).SingleAsync();
+        serie.Id.Should().Be(existing.Id);
+        serie.ExternalIds.Should().ContainSingle(e => e.ProviderName == "tmdb").Which.Value.Should().Be("64840");
+    }
+
+    private void GivenTmdbAnswersSignalWith(string tmdbId)
+    {
+        _serieProvider.FetchSerieMetadataAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>(),
+                Arg.Any<string?>())
+            .Returns(new ExternalSerieMetadata
+            {
+                Title = "Signal",
+                ExternalIds =
+                [
+                    new ExternalId { ProviderName = "tmdb", Value = tmdbId },
+                    new ExternalId { ProviderName = "imdb", Value = "tt5332206" },
+                    new ExternalId { ProviderName = "tvdb", Value = "305167" }
+                ]
+            });
+    }
+
     private async Task<IndexedFile> SeedEpisodeFileAsync(
         string relativePath,
         string seriesTitle,
         DateOnly releaseYear,
         int season,
-        int episode)
+        int episode,
+        string? providerName = null,
+        string? providerExternalId = null)
     {
         var parentDirectory = Path.GetFileName(Path.GetDirectoryName(relativePath)!)!;
         var file = new IndexedFile
@@ -258,7 +336,9 @@ public class CreateMediaSerieTitleYearTests
                 SeriesTitle = seriesTitle,
                 ReleaseYear = releaseYear,
                 SeasonNumber = season,
-                EpisodeNumber = episode
+                EpisodeNumber = episode,
+                ProviderName = providerName,
+                ProviderExternalId = providerExternalId
             }
         };
 

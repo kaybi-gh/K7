@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
@@ -8,6 +10,7 @@ using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Dtos.Entities.Metadatas;
 using K7.Shared.Dtos.Entities.Persons;
 using K7.Shared.Dtos.Requests;
+using K7.Shared.Extensions;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
@@ -71,6 +74,7 @@ public partial class EditMetadataDialog : IDisposable
 
     // ExternalIds
     private List<ExternalIdEditEntry> _externalIds = [];
+    private List<ExternalIdEditEntry> _sentExternalIds = [];
 
     // Music album identification
     private bool _isChangingIdentification;
@@ -913,6 +917,8 @@ public partial class EditMetadataDialog : IDisposable
     private async Task Submit()
     {
         _isSubmitting = true;
+        foreach (var entry in _externalIds)
+            entry.Error = null;
 
         try
         {
@@ -927,6 +933,9 @@ public partial class EditMetadataDialog : IDisposable
 
             Dialog.Close(K7DialogResult.Ok());
         }
+        catch (K7ValidationException ex) when (ShowExternalIdErrors(ex))
+        {
+        }
         catch (Exception ex)
         {
             Snackbar.Add(ex.Message, K7Severity.Error);
@@ -936,6 +945,35 @@ public partial class EditMetadataDialog : IDisposable
             _isSubmitting = false;
         }
     }
+
+    /// <summary>
+    /// Puts the errors the server gave on the external ids under their row ("ExternalIds[1].Value"
+    /// is the second id sent). A TMDb id that is not a number reads in the language of the app;
+    /// another error reads as the server wrote it. False when no error is about an external id.
+    /// </summary>
+    private bool ShowExternalIdErrors(K7ValidationException exception)
+    {
+        var shown = false;
+        foreach (var (key, messages) in exception.Errors)
+        {
+            var match = ExternalIdErrorKey().Match(key);
+            if (!match.Success
+                || !int.TryParse(match.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var index)
+                || index >= _sentExternalIds.Count)
+                continue;
+
+            var entry = _sentExternalIds[index];
+            entry.Error = string.Equals(entry.ProviderName?.Trim(), "tmdb", StringComparison.OrdinalIgnoreCase)
+                ? L["TmdbIdNotNumber"]
+                : string.Join(" ", messages);
+            shown = true;
+        }
+
+        return shown;
+    }
+
+    [GeneratedRegex(@"^ExternalIds\[(\d+)\]", RegexOptions.IgnoreCase)]
+    private static partial Regex ExternalIdErrorKey();
 
     private async Task SubmitMediaAsync()
     {
@@ -964,10 +1002,7 @@ public partial class EditMetadataDialog : IDisposable
             // An empty text is sent as such for a track: saving a cleared field deletes the lyrics.
             Lyrics = _showLyrics ? _lyrics ?? string.Empty : null,
             LyricsLrc = _showLyrics ? _lyricsLrc ?? string.Empty : null,
-            ExternalIds = _externalIds
-                .Where(e => !string.IsNullOrWhiteSpace(e.ProviderName) && !string.IsNullOrWhiteSpace(e.Value))
-                .Select(e => new ExternalIdEditDto { ProviderName = e.ProviderName!.Trim(), Value = e.Value!.Trim() })
-                .ToList()
+            ExternalIds = SentExternalIds()
         };
 
         await MediaService.UpdateMediaMetadataAsync(Media!.Id, request);
@@ -983,13 +1018,21 @@ public partial class EditMetadataDialog : IDisposable
             Birthday = ParseDate(_birthdayStr),
             Deathday = ParseDate(_deathdayStr),
             BirthPlace = _birthPlace,
-            ExternalIds = _externalIds
-                .Where(e => !string.IsNullOrWhiteSpace(e.ProviderName) && !string.IsNullOrWhiteSpace(e.Value))
-                .Select(e => new ExternalIdEditDto { ProviderName = e.ProviderName!.Trim(), Value = e.Value!.Trim() })
-                .ToList()
+            ExternalIds = SentExternalIds()
         };
 
         await MediaService.UpdatePersonMetadataAsync(Person!.Id, request);
+    }
+
+    /// <summary>The filled ids, in the order sent: an error of the server names them by their place.</summary>
+    private List<ExternalIdEditDto> SentExternalIds()
+    {
+        _sentExternalIds = _externalIds
+            .Where(e => !string.IsNullOrWhiteSpace(e.ProviderName) && !string.IsNullOrWhiteSpace(e.Value))
+            .ToList();
+        return _sentExternalIds
+            .Select(e => new ExternalIdEditDto { ProviderName = e.ProviderName!.Trim(), Value = e.Value!.Trim() })
+            .ToList();
     }
 
     private static DateOnly? ParseDate(string? value)
@@ -1020,5 +1063,6 @@ public partial class EditMetadataDialog : IDisposable
     {
         public string? ProviderName { get; set; }
         public string? Value { get; set; }
+        public string? Error { get; set; }
     }
 }

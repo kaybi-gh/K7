@@ -1,4 +1,5 @@
 using K7.Server.Domain.Entities.Metadatas.External;
+using K7.Server.Domain.Helpers;
 
 namespace K7.Server.Domain.Entities.Medias;
 
@@ -35,12 +36,7 @@ public class SerieEpisode() : BaseMedia(MediaType.SerieEpisode)
         if (!IsFieldLocked(nameof(Runtime)))
             Runtime = metadata.Runtime ?? Runtime;
 
-        if (!IsFieldLocked(nameof(ExternalIds)) && metadata.ExternalIds?.Count > 0)
-        {
-            var federationIds = ExternalIds.Where(e => e.ProviderName == "federation").ToList();
-            ExternalIds.Clear();
-            foreach (var ex in metadata.ExternalIds) ExternalIds.Add(ex);
-            foreach (var fed in federationIds) ExternalIds.Add(fed);
-        }
+        if (!IsFieldLocked(nameof(ExternalIds)))
+            MediaExternalIdRules.Replace(ExternalIds, metadata.ExternalIds);
     }
 }

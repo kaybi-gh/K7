@@ -128,7 +128,7 @@ public class RefreshMediaMetadatasCommandHandlerSerieIncrementalTests
                 Overview = "New episode overview",
                 ExternalIds =
                 [
-                    new ExternalId { ProviderName = "tmdb", Value = "ep-2" },
+                    new ExternalId { ProviderName = "tmdb", Value = "1002" },
                     new ExternalId { ProviderName = "tvdb", Value = "tvdb-2" }
                 ]
             });
@@ -169,7 +169,7 @@ public class RefreshMediaMetadatasCommandHandlerSerieIncrementalTests
         episodes[0].Pictures.Should().ContainSingle(p => p.Id == existingStillId);
         episodes[1].Title.Should().Be("The Follow-up");
         episodes[1].Overview.Should().Be("New episode overview");
-        episodes[1].ExternalIds.Should().Contain(e => e.ProviderName == "tmdb" && e.Value == "ep-2");
+        episodes[1].ExternalIds.Should().Contain(e => e.ProviderName == "tmdb" && e.Value == "1002");
         episodes[1].ExternalIds.Should().Contain(e => e.ProviderName == "tvdb" && e.Value == "tvdb-2");
 
         await _serieProvider.DidNotReceive().FetchSeasonMetadataAsync(

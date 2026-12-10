@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Globalization;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Medias.Services;
 using K7.Server.Application.Helpers;
@@ -206,7 +207,7 @@ public class TMDbSerieMetadataProvider : ISerieMetadataProvider, ISearchableMeta
                 show.Recommendations?.Results?.Select(r => r.Id),
                 show.Similar?.Results?.Select(r => r.Id)),
             PersonRoles = ConvertToPersonRoles(show.Credits, guestStars: null, crew: null),
-            ExternalIds = BuildExternalIds(providerId, show.ExternalIds),
+            ExternalIds = BuildSerieExternalIds(tmdbId, show.ExternalIds),
             Pictures = FetchMetadataPictures(show.Images, language),
             Ratings = show.VoteCount > 0
                 ? [new MetadataProviderRating { MetadataProvider = Domain.Enums.MetadataProvider.TMDb, Value = show.VoteAverage, MinimumValue = 0, MaximumValue = 10, RatingCount = show.VoteCount }]
@@ -588,11 +589,15 @@ public class TMDbSerieMetadataProvider : ISerieMetadataProvider, ISearchableMeta
         return ids;
     }
 
-    private List<ExternalId> BuildExternalIds(string tmdbId, ExternalIdsTvShow? externalIds)
+    /// <summary>
+    /// The ids of a series read at TMDb. The TMDb id is the number the series was read under,
+    /// never the id it was asked for: an IMDb id given to TMDb resolves to that number.
+    /// </summary>
+    internal static List<ExternalId> BuildSerieExternalIds(int tmdbId, ExternalIdsTvShow? externalIds)
     {
         var ids = new List<ExternalId>
         {
-            new() { ProviderName = "tmdb", Value = tmdbId }
+            new() { ProviderName = "tmdb", Value = tmdbId.ToString(CultureInfo.InvariantCulture) }
         };
 
         if (!string.IsNullOrEmpty(externalIds?.ImdbId))

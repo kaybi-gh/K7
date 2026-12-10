@@ -12,6 +12,7 @@ using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Entities.Metadatas;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Events;
+using K7.Server.Domain.Helpers;
 using Microsoft.Extensions.Logging;
 
 namespace K7.Server.Application.Features.IndexedFiles.Commands.ReidentifyIndexedFile;
@@ -122,11 +123,7 @@ public class ReidentifyIndexedFileCommandHandler(
         if (newMedia is Serie serie)
             await AttachIndexedFileToSerieAsync(serie, indexedFile, library, cancellationToken);
 
-        newMedia.ExternalIds.Add(new ExternalId
-        {
-            ProviderName = providerName,
-            Value = request.SelectedExternalId
-        });
+        MediaExternalIdRules.Merge(newMedia.ExternalIds, providerName, request.SelectedExternalId);
 
         newMedia.AddDomainEvent(new MediaCreatedEvent(newMedia));
 
@@ -495,6 +492,9 @@ public class ReidentifyIndexedFileCommandHandler(
 
     private static bool UpsertExternalId(BaseMedia media, string providerName, string value)
     {
+        if (!MediaExternalIdRules.IsValid(providerName, value))
+            return false;
+
         media.ExternalIds ??= [];
         var existing = media.ExternalIds.FirstOrDefault(e =>
             string.Equals(e.ProviderName, providerName, StringComparison.OrdinalIgnoreCase));

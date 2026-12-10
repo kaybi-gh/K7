@@ -66,18 +66,18 @@ public class MovieApplyMetadataTests
     {
         var movie = new Movie { Title = "Film" };
         movie.ExternalIds.Add(new ExternalId { ProviderName = "federation", Value = "peer:1" });
-        movie.ExternalIds.Add(new ExternalId { ProviderName = "tmdb", Value = "old" });
+        movie.ExternalIds.Add(new ExternalId { ProviderName = "tmdb", Value = "11" });
 
         movie.ApplyMetadata(new ExternalMovieMetadata
         {
             Title = "Film",
             ExternalIds =
             [
-                new ExternalId { ProviderName = "tmdb", Value = "new" }
+                new ExternalId { ProviderName = "tmdb", Value = "12" }
             ]
         });
 
-        movie.ExternalIds.Should().ContainSingle(e => e.ProviderName == "tmdb" && e.Value == "new");
+        movie.ExternalIds.Should().ContainSingle(e => e.ProviderName == "tmdb" && e.Value == "12");
         movie.ExternalIds.Should().ContainSingle(e => e.ProviderName == "federation" && e.Value == "peer:1");
         movie.ExternalIds.Should().HaveCount(2);
     }
@@ -86,7 +86,7 @@ public class MovieApplyMetadataTests
     public void ApplyMetadata_ShouldNotReplaceExternalIds_WhenFieldLocked()
     {
         var movie = new Movie { Title = "Film" };
-        movie.ExternalIds.Add(new ExternalId { ProviderName = "tmdb", Value = "keep" });
+        movie.ExternalIds.Add(new ExternalId { ProviderName = "tmdb", Value = "13" });
         movie.LockField(nameof(Movie.ExternalIds));
 
         movie.ApplyMetadata(new ExternalMovieMetadata
@@ -94,11 +94,11 @@ public class MovieApplyMetadataTests
             Title = "Film",
             ExternalIds =
             [
-                new ExternalId { ProviderName = "tmdb", Value = "replace" }
+                new ExternalId { ProviderName = "tmdb", Value = "14" }
             ]
         });
 
-        movie.ExternalIds.Should().ContainSingle(e => e.Value == "keep");
+        movie.ExternalIds.Should().ContainSingle(e => e.Value == "13");
     }
 
     [Test]

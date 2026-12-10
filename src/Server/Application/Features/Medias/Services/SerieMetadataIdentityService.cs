@@ -319,15 +319,12 @@ public class SerieMetadataIdentityService(
                 if (string.IsNullOrWhiteSpace(external.ProviderName) || string.IsNullOrWhiteSpace(external.Value))
                     continue;
 
-                var name = MetadataProviderNames.Normalize(
-                    MetadataProviderHostMapper.NormalizeProviderName(external.ProviderName));
+                // An IMDb id stays an IMDb id: the provider names map "imdb" to TMDb, which reads it.
+                var name = string.Equals(external.ProviderName, MetadataProviderNames.Imdb, StringComparison.OrdinalIgnoreCase)
+                    ? MetadataProviderNames.Imdb
+                    : MetadataProviderNames.Normalize(MetadataProviderHostMapper.NormalizeProviderName(external.ProviderName));
                 if (name is not (MetadataProviderNames.Tmdb or MetadataProviderNames.Tvdb or MetadataProviderNames.Imdb))
-                {
-                    if (string.Equals(external.ProviderName, MetadataProviderNames.Imdb, StringComparison.OrdinalIgnoreCase))
-                        name = MetadataProviderNames.Imdb;
-                    else
-                        continue;
-                }
+                    continue;
 
                 if (ids.Any(i => string.Equals(i.ProviderName, name, StringComparison.OrdinalIgnoreCase)))
                     continue;

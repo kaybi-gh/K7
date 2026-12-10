@@ -5,17 +5,30 @@ namespace K7.Server.Application.UnitTests.Features.Metadata.Tvdb;
 [TestFixture]
 public class TvdbExternalIdMapperTests
 {
-    [TestCase("IMDB", "imdb")]
-    [TestCase("TheMovieDB", "tmdb")]
-    [TestCase("TV Maze", "tvmaze")]
-    [TestCase("EIDR", "eidr")]
-    [TestCase("Wikidata", "wikidata")]
-    [TestCase("Wikipedia", "wikipedia")]
-    public void BuildExternalIds_ShouldMapKnownRemoteSources(string sourceName, string expectedProvider)
+    [TestCase("IMDB", "imdb", "value")]
+    [TestCase("TheMovieDB", "tmdb", "64840")]
+    [TestCase("TV Maze", "tvmaze", "value")]
+    [TestCase("EIDR", "eidr", "value")]
+    [TestCase("Wikidata", "wikidata", "value")]
+    [TestCase("Wikipedia", "wikipedia", "value")]
+    public void BuildExternalIds_ShouldMapKnownRemoteSources(string sourceName, string expectedProvider, string value)
     {
-        var ids = TvdbExternalIdMapper.BuildExternalIds("1", [new TvdbRemoteId { Id = "value", SourceName = sourceName }]);
+        var ids = TvdbExternalIdMapper.BuildExternalIds("1", [new TvdbRemoteId { Id = value, SourceName = sourceName }]);
 
-        ids.Should().ContainSingle(i => i.ProviderName == expectedProvider && i.Value == "value");
+        ids.Should().ContainSingle(i => i.ProviderName == expectedProvider && i.Value == value);
+    }
+
+    [TestCase("tt5332206")]
+    [TestCase("tv/64840")]
+    public void BuildExternalIds_ShouldLeaveOutTheTmdbLink_WhenItIsNotATmdbNumber(string value)
+    {
+        var ids = TvdbExternalIdMapper.BuildExternalIds("305167",
+        [
+            new TvdbRemoteId { Id = "tt5332206", SourceName = "IMDB" },
+            new TvdbRemoteId { Id = value, SourceName = "TheMovieDB.com" }
+        ]);
+
+        ids.Select(i => (i.ProviderName, i.Value)).Should().Equal(("tvdb", "305167"), ("imdb", "tt5332206"));
     }
 
     [Test]

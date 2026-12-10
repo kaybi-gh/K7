@@ -213,4 +213,59 @@ public class EnrichSerieTmdbSupplementalCommandHandlerTests
             Arg.Any<CancellationToken>(),
             Arg.Any<string?>());
     }
+
+    [TestCase(null)]
+    [TestCase("tt5332206")]
+    public async Task Handle_ShouldKeepTheTmdbNumber_WhenTheSerieHasNoValidTmdbId(string? storedTmdbId)
+    {
+        var serie = new Serie { Title = "Signal" };
+        serie.ExternalIds.Add(new ExternalId { ProviderName = "tvdb", Value = "305167" });
+        serie.ExternalIds.Add(new ExternalId { ProviderName = "imdb", Value = "tt5332206" });
+        if (storedTmdbId is not null)
+            serie.ExternalIds.Add(new ExternalId { ProviderName = "tmdb", Value = storedTmdbId });
+        _context.Medias.Add(serie);
+        await _context.SaveChangesAsync();
+        _tmdbProvider.FetchSerieMetadataAsync(
+                "tt5332206",
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>(),
+                Arg.Any<string?>())
+            .Returns(new ExternalSerieMetadata
+            {
+                Title = "Signal",
+                ExternalIds = [new ExternalId { ProviderName = "tmdb", Value = "64840" }]
+            });
+
+        await _handler.Handle(new EnrichSerieTmdbSupplementalCommand { MediaId = serie.Id, Language = "fr", FallbackLanguage = "en" }, CancellationToken.None);
+
+        var stored = await _context.ExternalIds.AsNoTracking()
+            .Where(e => e.MediaId == serie.Id && e.ProviderName == "tmdb")
+            .Select(e => e.Value)
+            .ToListAsync();
+        stored.Should().Equal("64840");
+    }
+
+    [Test]
+    public async Task Handle_ShouldLeaveTheTmdbId_WhenTheIdsAreLocked()
+    {
+        var serie = new Serie { Title = "Signal" };
+        serie.ExternalIds.Add(new ExternalId { ProviderName = "imdb", Value = "tt5332206" });
+        serie.LockField(nameof(Serie.ExternalIds));
+        _context.Medias.Add(serie);
+        await _context.SaveChangesAsync();
+        _tmdbProvider.FetchSerieMetadataAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>(),
+                Arg.Any<string?>())
+            .Returns(new ExternalSerieMetadata
+            {
+                Title = "Signal",
+                ExternalIds = [new ExternalId { ProviderName = "tmdb", Value = "64840" }]
+            });
+
+        await _handler.Handle(new EnrichSerieTmdbSupplementalCommand { MediaId = serie.Id, Language = "fr", FallbackLanguage = "en" }, CancellationToken.None);
+
+        (await _context.ExternalIds.AnyAsync(e => e.MediaId == serie.Id && e.ProviderName == "tmdb")).Should().BeFalse();
+    }
 }

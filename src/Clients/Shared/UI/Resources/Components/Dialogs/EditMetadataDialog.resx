@@ -73,6 +73,7 @@
   <data name="Provider" xml:space="preserve"><value>Fournisseur</value></data>
   <data name="Value" xml:space="preserve"><value>Valeur</value></data>
   <data name="AddExternalId" xml:space="preserve"><value>Ajouter un identifiant</value></data>
+  <data name="TmdbIdNotNumber" xml:space="preserve"><value>Un identifiant TMDb est un nombre positif, celui que donne TMDb (par exemple 603).</value></data>
   <data name="GenerateStillFromSource" xml:space="preserve"><value>Générer depuis le fichier vidéo</value></data>
   <data name="GenerateStillFromSourceSuccess" xml:space="preserve"><value>Image générée depuis le fichier vidéo</value></data>
   <data name="GenerateStillFromSourceSkipped" xml:space="preserve"><value>Aucune image générée (image HD déjà présente)</value></data>

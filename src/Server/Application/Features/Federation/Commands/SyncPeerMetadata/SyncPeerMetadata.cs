@@ -7,6 +7,7 @@ using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Federation;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Enums;
+using K7.Server.Domain.Helpers;
 using K7.Shared.Dtos.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -210,7 +211,7 @@ public class SyncPeerMetadataCommandHandler(
                     Value = federationValue
                 });
 
-                foreach (var externalId in media.ExternalIds)
+                foreach (var externalId in media.ExternalIds.Where(e => MediaExternalIdRules.IsValid(e.Provider, e.Value)))
                 {
                     localMedia.ExternalIds.Add(new ExternalId
                     {

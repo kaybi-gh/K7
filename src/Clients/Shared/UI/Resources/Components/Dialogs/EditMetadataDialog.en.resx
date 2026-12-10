@@ -73,6 +73,7 @@
   <data name="Provider" xml:space="preserve"><value>Provider</value></data>
   <data name="Value" xml:space="preserve"><value>Value</value></data>
   <data name="AddExternalId" xml:space="preserve"><value>Add an ID</value></data>
+  <data name="TmdbIdNotNumber" xml:space="preserve"><value>A TMDb id is a positive number, the one TMDb gives (for example 603).</value></data>
   <data name="GenerateStillFromSource" xml:space="preserve"><value>Generate from video file</value></data>
   <data name="GenerateStillFromSourceSuccess" xml:space="preserve"><value>Still generated from video file</value></data>
   <data name="GenerateStillFromSourceSkipped" xml:space="preserve"><value>No still generated (HD still already present)</value></data>

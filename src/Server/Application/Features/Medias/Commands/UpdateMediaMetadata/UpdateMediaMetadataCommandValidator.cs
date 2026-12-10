@@ -1,4 +1,5 @@
 using FluentValidation;
+using K7.Server.Domain.Helpers;
 
 namespace K7.Server.Application.Features.Medias.Commands.UpdateMediaMetadata;
 
@@ -19,5 +20,12 @@ public class UpdateMediaMetadataCommandValidator : AbstractValidator<UpdateMedia
         RuleFor(v => v.Network).MaximumLength(200).When(v => v.Network is not null);
         RuleFor(v => v.Biography).MaximumLength(50000).When(v => v.Biography is not null);
         RuleFor(v => v.Country).MaximumLength(100).When(v => v.Country is not null);
+        // A TMDb id of a movie, a series, a season or an episode is its number at TMDb:
+        // anything else never matches the titles TMDb lists.
+        RuleForEach(v => v.ExternalIds).ChildRules(id => id
+            .RuleFor(e => e.Value)
+            .Must((e, value) => !MediaExternalIdRules.IsTmdbProvider(e.ProviderName) || MediaExternalIdRules.IsTmdbId(value))
+            .WithMessage(MediaExternalIdRules.TmdbIdNotNumberMessage))
+            .When(v => v.ExternalIds is not null);
     }
 }

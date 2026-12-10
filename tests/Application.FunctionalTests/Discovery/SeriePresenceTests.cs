@@ -1,5 +1,6 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Discovery.Services;
+using K7.Server.Application.Features.Medias.Commands.RepairMediaTmdbIds;
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Entities.Users;
@@ -7,6 +8,7 @@ using K7.Server.Domain.Enums;
 using K7.Server.Infrastructure.Database.Context.Data;
 using K7.Tests.Helpers.Fixtures;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace K7.Server.Application.FunctionalTests.Discovery;
 
@@ -35,7 +37,28 @@ public class SeriePresenceTests : DatabaseFixture
         states.GetAccessibleMediaId(key).Should().Be(serieId);
     }
 
-    private static async Task<(Guid UserId, Guid SerieId)> SeedAsync()
+    [Test]
+    public async Task Resolve_ShouldFindTheSeries_OnceTheImdbIdStoredAsItsTmdbIdIsRepaired()
+    {
+        var (userId, serieId) = await SeedAsync(tmdbValue: "tt0096697");
+        var context = Scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var resolver = Scope.ServiceProvider.GetRequiredService<ExternalTitleStateResolver>();
+        var key = new ExternalTitleKey(MediaType.Serie, Show);
+        (await resolver.ResolveAsync("tmdb", [key], userId, null)).IsInCatalog(key).Should().BeFalse();
+        (await RepairMediaTmdbIdsCommandHandler.AnyToRepairAsync(context)).Should().BeTrue();
+
+        var finder = new OneTitleTmdbIdFinder(MediaType.Serie, "imdb", "tt0096697", Show);
+        var handler = new RepairMediaTmdbIdsCommandHandler(context, finder, NullLogger<RepairMediaTmdbIdsCommandHandler>.Instance);
+        var repaired = await handler.Handle(new RepairMediaTmdbIdsCommand(PauseMilliseconds: 0), CancellationToken.None);
+
+        repaired.Should().Be(1);
+        (await RepairMediaTmdbIdsCommandHandler.AnyToRepairAsync(context)).Should().BeFalse();
+        var states = await resolver.ResolveAsync("tmdb", [key], userId, null);
+        states.IsInCatalog(key).Should().BeTrue();
+        states.GetAccessibleMediaId(key).Should().Be(serieId);
+    }
+
+    private static async Task<(Guid UserId, Guid SerieId)> SeedAsync(string tmdbValue = Show)
     {
         var context = Scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
@@ -59,7 +82,7 @@ public class SeriePresenceTests : DatabaseFixture
         });
 
         var serie = new Serie { Id = Guid.NewGuid(), Title = "The Simpsons" };
-        serie.ExternalIds.Add(new ExternalId { Id = Guid.NewGuid(), ProviderName = "tmdb", Value = Show });
+        serie.ExternalIds.Add(new ExternalId { Id = Guid.NewGuid(), ProviderName = "tmdb", Value = tmdbValue });
         serie.ExternalIds.Add(new ExternalId { Id = Guid.NewGuid(), ProviderName = "tvdb", Value = "71663" });
         serie.ExternalIds.Add(new ExternalId { Id = Guid.NewGuid(), ProviderName = "imdb", Value = "tt0096697" });
         context.Medias.Add(serie);
@@ -104,5 +127,11 @@ public class SeriePresenceTests : DatabaseFixture
         // The rows the scan writes: the series, its seasons and its episodes in the library.
         await Scope.ServiceProvider.GetRequiredService<IMediaLibraryAvailabilityService>().RebuildAllAsync();
         return (userId, serie.Id);
+    }
+
+    private sealed class OneTitleTmdbIdFinder(MediaType mediaType, string providerName, string externalId, string tmdbId) : ITmdbIdFinder
+    {
+        public Task<string?> FindAsync(MediaType type, string provider, string id, CancellationToken cancellationToken = default) =>
+            Task.FromResult(type == mediaType && provider == providerName && id == externalId ? tmdbId : null);
     }
 }

@@ -15,30 +15,31 @@ public static class HttpResponseMessageExtensions
         if (response.IsSuccessStatusCode)
             return;
 
-        var detail = await TryReadProblemDetailAsync(response, cancellationToken);
+        var problem = await TryReadProblemAsync(response, cancellationToken);
+        if (problem?.Errors is { Count: > 0 } errors)
+        {
+            var messages = errors
+                .SelectMany(kvp => kvp.Value)
+                .Where(m => !string.IsNullOrWhiteSpace(m));
+            var message = string.Join(Environment.NewLine, messages);
+            if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
+                throw new K7ValidationException(message, errors);
+
+            throw new HttpRequestException(message, null, response.StatusCode);
+        }
+
+        var detail = problem?.Detail ?? problem?.Title;
         if (!string.IsNullOrEmpty(detail))
             throw new HttpRequestException(detail, null, response.StatusCode);
 
         response.EnsureSuccessStatusCode();
     }
 
-    private static async Task<string?> TryReadProblemDetailAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    private static async Task<ProblemDetailsLite?> TryReadProblemAsync(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         try
         {
-            var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsLite>(JsonOptions, cancellationToken);
-            if (problem is null)
-                return null;
-
-            if (problem.Errors is { Count: > 0 })
-            {
-                var messages = problem.Errors
-                    .SelectMany(kvp => kvp.Value)
-                    .Where(m => !string.IsNullOrWhiteSpace(m));
-                return string.Join(Environment.NewLine, messages);
-            }
-
-            return problem.Detail ?? problem.Title;
+            return await response.Content.ReadFromJsonAsync<ProblemDetailsLite>(JsonOptions, cancellationToken);
         }
         catch
         {

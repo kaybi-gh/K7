@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.AddHostedService<TmdbClientConfigurationHostedService>();
         services.AddSingleton<IExternalTrendingProvider, TmdbTrendingProvider>();
         services.AddSingleton<IExternalCatalogProvider, TmdbExternalCatalogProvider>();
+        services.AddSingleton<ITmdbIdFinder, TmdbIdFinder>();
 
         // MusicBrainz, ListenBrainz and Wikidata, for the music the server does not have. The
         // list of new releases is several megabytes long: it gets more time than a lookup.

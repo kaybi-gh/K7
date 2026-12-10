@@ -1,4 +1,5 @@
 using K7.Server.Domain.Entities;
+using K7.Server.Domain.Helpers;
 
 namespace K7.Server.Infrastructure.MediaProcessing.MetadataProvider.Tvdb;
 
@@ -23,7 +24,13 @@ internal static class TvdbExternalIdMapper
             if (providerName is null || ids.Any(i => i.ProviderName == providerName))
                 continue;
 
-            ids.Add(new ExternalId { ProviderName = providerName, Value = remote.Id.Trim() });
+            // TheTVDB links are typed in by its contributors: a TMDb link holding an IMDb id is
+            // left out rather than stored as a TMDb id that matches nothing.
+            var value = remote.Id.Trim();
+            if (!MediaExternalIdRules.IsValid(providerName, value))
+                continue;
+
+            ids.Add(new ExternalId { ProviderName = providerName, Value = value });
         }
 
         return ids;

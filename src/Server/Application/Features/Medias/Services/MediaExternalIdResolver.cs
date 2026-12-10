@@ -5,6 +5,7 @@ using K7.Server.Application.Helpers;
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Entities.Metadatas.External;
+using K7.Server.Domain.Helpers;
 using K7.Server.Domain.Interfaces;
 using K7.Server.Domain.Models;
 using Microsoft.EntityFrameworkCore;
@@ -255,18 +256,10 @@ public class MediaExternalIdResolver(
                 cancellationToken);
             if (match is not null)
             {
-                foreach (var (providerName, value) in match.ExternalIds)
+                if (!media.IsFieldLocked(nameof(BaseMedia.ExternalIds)))
                 {
-                    if (media.ExternalIds.Any(e =>
-                            string.Equals(e.ProviderName, providerName, StringComparison.OrdinalIgnoreCase)))
-                        continue;
-
-                    media.ExternalIds.Add(new ExternalId
-                    {
-                        ProviderName = providerName,
-                        Value = value,
-                        MediaId = media.Id
-                    });
+                    foreach (var (providerName, value) in match.ExternalIds)
+                        MediaExternalIdRules.Merge(media.ExternalIds, providerName, value, media.Id);
                 }
 
                 if (serie is not null)

@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Globalization;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Medias.Services;
 using K7.Server.Application.Helpers;
@@ -202,28 +203,12 @@ public class TMDbMetadataProvider : IMetadataProvider<ExternalMovieMetadata>, IS
                     tmdbMovie.Recommendations?.Results?.Select(r => r.Id),
                     tmdbMovie.Similar?.Results?.Select(r => r.Id)),
                 PersonRoles = ConvertToPersonRoles(tmdbMovie.Credits),
-                ExternalIds =
-                [
-                    new ExternalId()
-                    {
-                        ProviderName = "tmdb",
-                        Value = metadataProviderExternalId
-                    }
-                ],
+                ExternalIds = BuildMovieExternalIds(tmdbMovie.Id, tmdbMovie.ImdbId),
                 Pictures = FetchMetadataPictures(tmdbMovie.Images, language),
                 Ratings = tmdbMovie.VoteCount > 0
                     ? [new MetadataProviderRating { MetadataProvider = Domain.Enums.MetadataProvider.TMDb, Value = tmdbMovie.VoteAverage, MinimumValue = 0, MaximumValue = 10, RatingCount = tmdbMovie.VoteCount }]
                     : []
             };
-
-            if (!string.IsNullOrEmpty(tmdbMovie.ImdbId))
-            {
-                movie.ExternalIds.Add(new ExternalId()
-                {
-                    ProviderName = "imdb",
-                    Value = tmdbMovie.ImdbId
-                });
-            }
 
             return movie;
         }
@@ -593,6 +578,23 @@ public class TMDbMetadataProvider : IMetadataProvider<ExternalMovieMetadata>, IS
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// The ids of a movie read at TMDb. The TMDb id is the number the movie was read under,
+    /// never the id it was asked for: TMDb also opens a movie from its IMDb id.
+    /// </summary>
+    internal static List<ExternalId> BuildMovieExternalIds(int tmdbId, string? imdbId)
+    {
+        var ids = new List<ExternalId>
+        {
+            new() { ProviderName = "tmdb", Value = tmdbId.ToString(CultureInfo.InvariantCulture) }
+        };
+
+        if (!string.IsNullOrEmpty(imdbId))
+            ids.Add(new ExternalId { ProviderName = "imdb", Value = imdbId });
+
+        return ids;
     }
 
     private async Task<int> ResolveMovieTmdbIdAsync(string providerId, CancellationToken cancellationToken)

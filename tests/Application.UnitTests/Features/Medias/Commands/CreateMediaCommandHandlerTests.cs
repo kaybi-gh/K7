@@ -77,7 +77,7 @@ public class CreateMediaCommandHandlerTests
         _movieProvider = Substitute.For<IMetadataProvider<ExternalMovieMetadata>>();
         _movieProvider.ProviderName.Returns("tmdb");
         _movieProvider.SearchAsync(Arg.Any<MediaIdentification>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns("tmdb-42");
+            .Returns("42");
 
         var services = new ServiceCollection();
         services.AddKeyedSingleton("tmdb", _movieProvider);
@@ -142,7 +142,7 @@ public class CreateMediaCommandHandlerTests
         var movie = await _context.Medias.OfType<Movie>().SingleAsync(m => m.Id == mediaId);
         movie.Title.Should().Be("Inception");
         movie.ReleaseDate.Should().Be(new DateOnly(2010, 1, 1));
-        movie.ExternalIds.Should().ContainSingle(e => e.Value == "tmdb-42" && e.ProviderName == "tmdb");
+        movie.ExternalIds.Should().ContainSingle(e => e.Value == "42" && e.ProviderName == "tmdb");
         movie.IndexedFiles.Should().ContainSingle(f => f.Id == indexedFile.Id);
         (await _context.MediaLibraryAvailabilities.CountAsync(a =>
             a.LibraryId == _libraryId && a.MediaId == mediaId)).Should().Be(1);
@@ -151,7 +151,7 @@ public class CreateMediaCommandHandlerTests
         capturedTask!.Request.Should().BeOfType<RefreshMediaMetadatasCommand>();
         var refresh = (RefreshMediaMetadatasCommand)capturedTask.Request;
         refresh.MediaId.Should().Be(mediaId);
-        refresh.MetadataProviderExternalId.Should().Be("tmdb-42");
+        refresh.MetadataProviderExternalId.Should().Be("42");
     }
 
     [Test]
@@ -159,7 +159,7 @@ public class CreateMediaCommandHandlerTests
     {
         var existingId = Guid.NewGuid();
         var existing = new Movie { Id = existingId, Title = "Existing" };
-        existing.ExternalIds.Add(new ExternalId { ProviderName = "tmdb", Value = "tmdb-42" });
+        existing.ExternalIds.Add(new ExternalId { ProviderName = "tmdb", Value = "42" });
         _context.Medias.Add(existing);
         await _context.SaveChangesAsync();
 
@@ -181,7 +181,7 @@ public class CreateMediaCommandHandlerTests
     {
         var existingId = Guid.NewGuid();
         var existing = new Movie { Id = existingId, Title = "Existing" };
-        existing.ExternalIds.Add(new ExternalId { ProviderName = "tmdb", Value = "tmdb-42" });
+        existing.ExternalIds.Add(new ExternalId { ProviderName = "tmdb", Value = "42" });
         _context.Medias.Add(existing);
         await _context.SaveChangesAsync();
 
@@ -224,6 +224,59 @@ public class CreateMediaCommandHandlerTests
 
         mediaId.Should().Be(existingId);
         (await _context.Medias.OfType<Movie>().CountAsync()).Should().Be(1);
+    }
+
+    [Test]
+    public async Task Handle_ShouldIdentifyAndRefreshTheMovieFoundByTitle_WhenItHadNoProviderId()
+    {
+        var existingId = Guid.NewGuid();
+        _context.Medias.Add(new Movie { Id = existingId, Title = "Inception", ReleaseDate = new DateOnly(2010, 1, 1) });
+        await _context.SaveChangesAsync();
+        var indexedFile = await SeedMovieIndexedFileAsync("Inception", 2010);
+        CreateBackgroundTaskCommand? capturedTask = null;
+        _sender.Send(Arg.Do<CreateBackgroundTaskCommand>(c => capturedTask = c), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(Guid.NewGuid()));
+
+        await _handler.Handle(new CreateMediaCommand
+        {
+            MediaType = MediaType.Movie,
+            LibraryId = _libraryId,
+            IndexedFileIds = [indexedFile.Id]
+        }, CancellationToken.None);
+
+        var movie = await _context.Medias.OfType<Movie>().Include(m => m.ExternalIds).SingleAsync();
+        movie.Id.Should().Be(existingId);
+        movie.ExternalIds.Should().ContainSingle(e => e.Value == "42" && e.ProviderName == "tmdb");
+        capturedTask.Should().NotBeNull();
+        var refresh = (RefreshMediaMetadatasCommand)capturedTask!.Request;
+        refresh.MediaId.Should().Be(existingId);
+        refresh.MetadataProviderExternalId.Should().Be("42");
+    }
+
+    [Test]
+    public async Task Handle_ShouldNotRefreshTheMovieFoundByTitle_WhenItAlreadyHasAProviderId()
+    {
+        var existingId = Guid.NewGuid();
+        _context.Medias.Add(new Movie
+        {
+            Id = existingId,
+            Title = "Inception",
+            ReleaseDate = new DateOnly(2010, 1, 1),
+            ExternalIds = [new ExternalId { ProviderName = "tmdb", Value = "7" }]
+        });
+        await _context.SaveChangesAsync();
+        var indexedFile = await SeedMovieIndexedFileAsync("Inception", 2010);
+
+        await _handler.Handle(new CreateMediaCommand
+        {
+            MediaType = MediaType.Movie,
+            LibraryId = _libraryId,
+            IndexedFileIds = [indexedFile.Id]
+        }, CancellationToken.None);
+
+        var movie = await _context.Medias.OfType<Movie>().Include(m => m.ExternalIds).SingleAsync();
+        movie.ExternalIds.Should().ContainSingle(e => e.Value == "7");
+        await _sender.DidNotReceive().Send(Arg.Any<CreateBackgroundTaskCommand>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
