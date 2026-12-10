@@ -2,6 +2,7 @@
 @using K7.Clients.Shared.Interfaces
 @using K7.Clients.Shared.Models
 @using K7.Clients.Shared.UI.Pages
+@using K7.Clients.Shared.UI.Pages.Discovery
 @inject IFeedHubHostService FeedHub
 @inject NavigationManager Navigation
 
@@ -25,6 +26,15 @@
                         break;
                     case FeedHubKind.ExploreGroup when key.GroupId is { } exploreGroupId:
                         <ExploreFeedHubView GroupId="exploreGroupId" />
+                        break;
+                    case FeedHubKind.Discover:
+                        <DiscoverPage />
+                        break;
+                    case FeedHubKind.DiscoverBrowse:
+                        <DiscoverBrowsePage />
+                        break;
+                    case FeedHubKind.DiscoverArtist when key.GroupId is { } artistId:
+                        <ExternalTitlePage Kind="@ExternalTitleRoutes.ArtistKind" ExternalId="@artistId.ToString()" />
                         break;
                 }
             </div>

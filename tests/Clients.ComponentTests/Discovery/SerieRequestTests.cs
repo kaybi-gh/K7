@@ -119,6 +119,20 @@ public class SerieRequestTests
     // ---- The page of a series outside the catalog --------------------------------------
 
     [Test]
+    public void SeasonCard_ShouldShowAnOpaqueChip_WhenTheSeasonIsMissing()
+    {
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<ExternalSeasonCard>(parameters => parameters
+            .Add(card => card.Season, Season(4, ExternalSeasonState.Absent)));
+
+        // An outlined chip has no background: over a poster it could not be read.
+        var chip = cut.Find(".external-season-card__state");
+        chip.TextContent.Should().Contain("StateAbsent");
+        chip.ClassList.Should().NotContain("k7-chip--outlined");
+    }
+
+    [Test]
     public void SeriePage_ShouldShowEachSeasonWithItsState()
     {
         _service.GetExternalTitleAsync(MediaType.Serie, ShowId, Arg.Any<CancellationToken>()).Returns(Show());

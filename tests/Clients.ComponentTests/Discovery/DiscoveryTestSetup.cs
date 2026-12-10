@@ -38,6 +38,8 @@ internal static class DiscoveryTestSetup
         ctx.Services.AddSingleton(Substitute.For<IMediaIssueAccess>());
         ctx.Services.AddSingleton(Substitute.For<IMediaCardContextMenuService>());
         ctx.Services.AddSingleton(new ThemeService());
+        // Off unless a test turns it on: the pages then render where they are put.
+        ctx.Services.AddSingleton<IFeedHubHostService>(new FeedHubHostService());
         ctx.Services.AddSingleton(typeof(IStringLocalizer<>), typeof(EchoLocalizer<>));
 
         // The card, the carousel, the grid and the hero frame have their own tests: here they

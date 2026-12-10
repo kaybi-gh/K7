@@ -489,7 +489,7 @@
             }
         </div>
         <h3 class="ds-sub-heading">ExternalSeasonCard</h3>
-        <p class="ds-description">The seasons of a series as the provider knows them, on the page of a series outside the catalog. A tile leads nowhere: a missing season the account may ask for opens <code>MediaRequestDialog</code> with it ticked (<code>Clickable</code>, <code>OnClick</code>); the others only show their state (on the server, partly on the server, requested, missing).</p>
+        <p class="ds-description">The seasons of a series as the provider knows them, on the page of a series outside the catalog. A tile leads nowhere: a missing season the account may ask for opens <code>MediaRequestDialog</code> with it ticked (<code>Clickable</code>, <code>OnClick</code>); the others only show their state (on the server, partly on the server, requested, missing). Each state is a filled, opaque chip, so it reads over any poster; a missing season takes the plain surface of a chip.</p>
         <div class="ds-preview ds-preview--block">
             <Carousel Title="Seasons" ShowLoopBack="false">
                 @foreach (var season in MockDiscoveryService.SampleSeasons)

@@ -27,7 +27,7 @@
         @if (Actions is null)
         {
             <div class="library-list-item-end">
-                @if (Title.RequestStatus is { } status)
+                @if (ExternalTitleBadges.ShowsRequest(Title.MediaType, Title.RequestStatus, Title.CatalogMediaId) && Title.RequestStatus is { } status)
                 {
                     <MediaRequestStatusChip Status="status" />
                 }

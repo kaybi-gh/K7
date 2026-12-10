@@ -1,3 +1,6 @@
+using K7.Clients.Shared.Helpers;
+using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
@@ -53,12 +56,15 @@ public partial class DiscoverBrowsePage : IDisposable
     private bool _hasMore;
     private int _page;
     private int _loadVersion;
+    private bool _hubActive;
 
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
 
     [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
 
     [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    [Inject] private IFeedHubHostService FeedHub { get; set; } = default!;
 
     private bool IsMusic => _mediaType == MediaType.MusicAlbum;
 
@@ -78,8 +84,43 @@ public partial class DiscoverBrowsePage : IDisposable
         _decades = [.. Enumerable.Range(0, ((lastDecade - ExternalBrowseRules.MinDecade) / 10) + 1).Select(i => lastDecade - (i * 10))];
         SetMediaTypeOptions();
 
+        _hubActive = IsHubActive();
+        FeedHub.Changed += OnFeedHubChanged;
+
         ReadAddress();
         await LoadAsync();
+    }
+
+    // Kept mounted while a title is open (FeedHubPageHost): the back button finds the pages
+    // already read and the scroll of the grid. A link that brings the view back with other
+    // filters in its address (See all, Browse) reads them again.
+    private bool IsHubActive() => FeedHub.IsHubRouteActive && FeedHub.ActiveKey == FeedHubKey.DiscoverBrowse;
+
+    private void OnFeedHubChanged()
+    {
+        var active = IsHubActive();
+        var becameActive = active && !_hubActive;
+        _hubActive = active;
+        if (becameActive)
+            InvokeAsync(FollowAddressAsync).FireAndForget();
+    }
+
+    private async Task FollowAddressAsync()
+    {
+        if (_isLoading || _loadFailed || !_enabled || _disposal.IsCancellationRequested)
+            return;
+
+        var address = DiscoverBrowseRoutes.Href(DiscoverBrowseRoutes.Parse(Navigation.Uri));
+        if (string.Equals(address, DiscoverBrowseRoutes.Href(CurrentQuery()), StringComparison.Ordinal))
+            return;
+
+        var mediaType = _mediaType;
+        ReadAddress();
+        if (IsMusic && !_musicEnabled)
+            SwitchFilters(MediaType.Movie);
+        if (mediaType != _mediaType || _genreName is not null)
+            await LoadGenresAsync();
+        await ReloadAsync(updateAddress: false);
     }
 
     private async Task RetryAsync()
@@ -138,6 +179,7 @@ public partial class DiscoverBrowsePage : IDisposable
 
     public void Dispose()
     {
+        FeedHub.Changed -= OnFeedHubChanged;
         _disposal.Cancel();
         _disposal.Dispose();
     }

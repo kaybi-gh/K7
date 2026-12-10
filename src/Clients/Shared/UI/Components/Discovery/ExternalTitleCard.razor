@@ -15,7 +15,7 @@
                FooterVisible="true"
                ContextMenuEnabled="@MenuShown"
                ContextMenuContent="@(MenuShown ? _menu : null)" />
-    @if (RequestStatus is { } status)
+    @if (ExternalTitleBadges.ShowsRequest(MediaType, RequestStatus, CatalogMediaId) && RequestStatus is { } status)
     {
         <div class="external-title-card__badge">
             <MediaRequestStatusChip Status="status" />
@@ -23,9 +23,9 @@
     }
     else if (CatalogMediaId is not null)
     {
-        @* Nobody asked for it and the server has it: the card says so, or it looks like any
-           title to ask for. A request keeps its own state, which for an artist is not the
-           one of the server having it. *@
+        @* The server has it: the card says so, or it looks like any title to ask for. A
+           request keeps its own state, which for an artist is not the one of the server
+           having it. A series asked for its missing seasons is on the server all the same. *@
         <div class="external-title-card__badge" data-testid="external-title-card-on-server">
             <K7Chip Size="sm" Variant="filled" Color="success" Icon="check-circle">@L["OnServer"]</K7Chip>
         </div>

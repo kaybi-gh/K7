@@ -309,6 +309,37 @@ public class DiscoveryComponentsTests
     }
 
     [Test]
+    public void Card_ShouldSayTheServerHasTheSeries_WhenItsMissingSeasonsAreRequested()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<ExternalTitleCard>(parameters => parameters
+            .Add(card => card.MediaType, MediaType.Serie)
+            .Add(card => card.ExternalId, "456")
+            .Add(card => card.Title, "The Simpsons")
+            .Add(card => card.CatalogMediaId, Guid.NewGuid())
+            .Add(card => card.RequestStatus, MediaRequestStatus.Pending));
+
+        cut.Find("[data-testid='external-title-card-on-server']").TextContent.Should().Contain("OnServer");
+        cut.Markup.Should().NotContain("StatusPending");
+    }
+
+    [Test]
+    public void Card_ShouldShowTheRequestStatus_WhenTheServerHasNoEpisodeOfTheSeries()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<ExternalTitleCard>(parameters => parameters
+            .Add(card => card.MediaType, MediaType.Serie)
+            .Add(card => card.ExternalId, "456")
+            .Add(card => card.Title, "The Simpsons")
+            .Add(card => card.RequestStatus, MediaRequestStatus.Pending));
+
+        cut.Markup.Should().Contain("StatusPending");
+        cut.FindAll("[data-testid='external-title-card-on-server']").Should().BeEmpty();
+    }
+
+    [Test]
     public void Card_ShouldShowNoBadge_WhenTheAccountDidNothingWithTheTitle()
     {
         using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());

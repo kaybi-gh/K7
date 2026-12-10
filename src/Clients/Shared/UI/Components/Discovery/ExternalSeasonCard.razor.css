@@ -14,3 +14,9 @@
     z-index: var(--z-above);
     pointer-events: none;
 }
+
+/* An opaque chip with a thin edge, so it reads on a light or a dark poster alike. A colored
+   state keeps its own fill; a missing season keeps the plain surface of a chip. */
+.external-season-card__badge ::deep .external-season-card__state {
+    border: 1px solid var(--color-border-subtle);
+}

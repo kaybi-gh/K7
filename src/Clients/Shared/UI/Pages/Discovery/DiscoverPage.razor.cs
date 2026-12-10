@@ -1,5 +1,6 @@
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
@@ -44,6 +45,7 @@ public partial class DiscoverPage : IDisposable
     private bool _searchPending;
     private int _searchVersion;
     private int _rowsVersion;
+    private bool _hubActive;
 
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
 
@@ -52,6 +54,8 @@ public partial class DiscoverPage : IDisposable
     [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
 
     [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    [Inject] private IFeedHubHostService FeedHub { get; set; } = default!;
 
     private bool HasVideo => _kinds.Contains(MediaType.Movie) || _kinds.Contains(MediaType.Serie);
 
@@ -62,7 +66,46 @@ public partial class DiscoverPage : IDisposable
     // The results on screen answer what the field holds now.
     private bool SearchSettled => string.Equals(_settledQuery, _query?.Trim(), StringComparison.Ordinal);
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    protected override Task OnInitializedAsync()
+    {
+        _hubActive = IsHubActive();
+        FeedHub.Changed += OnFeedHubChanged;
+        return LoadAsync();
+    }
+
+    // Kept mounted while a title is open (FeedHubPageHost): the back button finds the rows, the
+    // search and the scroll as they were. A link that brings the page back with another tab or
+    // another search in its address is followed.
+    private bool IsHubActive() => FeedHub.IsHubRouteActive && FeedHub.ActiveKey == FeedHubKey.Discover;
+
+    private void OnFeedHubChanged()
+    {
+        var active = IsHubActive();
+        var becameActive = active && !_hubActive;
+        _hubActive = active;
+        if (becameActive)
+            InvokeAsync(FollowAddressAsync).FireAndForget();
+    }
+
+    private async Task FollowAddressAsync()
+    {
+        if (_isLoading || _loadFailed || !_enabled || _disposal.IsCancellationRequested)
+            return;
+
+        if (DiscoverKinds.Parse(ReadAddressParameter(KindParameter)) is { } kind && kind != _kind && _kinds.Contains(kind))
+            await OnKindChangedAsync(kind);
+        else
+            WriteKindToAddress();
+
+        var query = ReadAddressParameter(SearchParameter);
+        if (!string.Equals(query, IsSearching ? _query!.Trim() : null, StringComparison.Ordinal))
+        {
+            _query = query;
+            await OnQueryDebouncedAsync(query);
+        }
+
+        StateHasChanged();
+    }
 
     private async Task RetryAsync()
     {
@@ -161,6 +204,7 @@ public partial class DiscoverPage : IDisposable
 
     public void Dispose()
     {
+        FeedHub.Changed -= OnFeedHubChanged;
         _disposal.Cancel();
         _disposal.Dispose();
     }

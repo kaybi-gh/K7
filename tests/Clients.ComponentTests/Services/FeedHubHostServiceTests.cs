@@ -119,4 +119,57 @@ public class FeedHubHostServiceTests
         sut.ActiveKey.Should().Be(FeedHubKey.ForLibraryGroup(groupId));
         sut.IsHubRouteActive.Should().BeTrue();
     }
+
+    [Test]
+    public void UpdateLocation_ShouldKeepDiscoverMounted_WhenATitleIsOpened()
+    {
+        var sut = new FeedHubHostService();
+        sut.SetEnabled(true);
+
+        sut.UpdateLocation("https://k7.local/discover?kind=series");
+        sut.UpdateLocation("https://k7.local/discover/series/456");
+
+        sut.IsHubRouteActive.Should().BeFalse("the page of a title is not kept");
+        sut.ActiveKey.Should().Be(FeedHubKey.Discover, "the parked page stays laid out, with its scroll");
+        sut.MountedKeys.Should().ContainSingle().Which.Should().Be(FeedHubKey.Discover);
+    }
+
+    [Test]
+    public void UpdateLocation_ShouldMountTheBrowseViewAndAnArtist_WhenTheyAreOpened()
+    {
+        var sut = new FeedHubHostService();
+        sut.SetEnabled(true);
+        var artist = Guid.Parse("056e4f3e-d505-4dad-8ec1-d04f521cbb56");
+
+        sut.UpdateLocation("https://k7.local/discover/browse?type=series&genre=16");
+        sut.UpdateLocation($"https://k7.local/discover/artists/{artist}");
+
+        sut.MountedKeys.Should().Equal(FeedHubKey.DiscoverBrowse, FeedHubKey.ForDiscoverArtist(artist));
+        sut.ActiveKey.Should().Be(FeedHubKey.ForDiscoverArtist(artist));
+    }
+
+    [TestCase("https://k7.local/discover/artists/not-a-mbid")]
+    [TestCase("https://k7.local/discover/albums/056e4f3e-d505-4dad-8ec1-d04f521cbb56")]
+    [TestCase("https://k7.local/discover/persons/31")]
+    public void ShouldDelegateRoute_ShouldLeaveTheOtherPagesOfDiscoverToTheRouter(string uri)
+    {
+        var sut = new FeedHubHostService();
+        sut.SetEnabled(true);
+
+        sut.ShouldDelegateRoute(uri).Should().BeFalse();
+    }
+
+    [Test]
+    public void UpdateLocation_ShouldNotNotify_WhenOnlyTheTabOfDiscoverChanges()
+    {
+        var sut = new FeedHubHostService();
+        sut.SetEnabled(true);
+        sut.UpdateLocation("https://k7.local/discover?kind=movies");
+        var notifyCount = 0;
+        sut.Changed += () => notifyCount++;
+
+        sut.UpdateLocation("https://k7.local/discover?kind=series&q=dune");
+
+        notifyCount.Should().Be(0, "a new tab or search must not mount the page again");
+    }
 }

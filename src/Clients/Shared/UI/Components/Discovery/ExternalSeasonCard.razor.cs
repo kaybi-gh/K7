@@ -26,8 +26,6 @@ public partial class ExternalSeasonCard
 
     private string StateLabel => L[$"State{Season.State}"];
 
-    private string ChipVariant => Season.State == ExternalSeasonState.Absent ? "outlined" : "filled";
-
     private string ChipColor => Season.State switch
     {
         ExternalSeasonState.Present => "success",

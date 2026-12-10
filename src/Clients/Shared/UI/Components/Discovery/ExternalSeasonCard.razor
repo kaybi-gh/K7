@@ -23,7 +23,9 @@
                    FooterVisible="true"
                    ContextMenuEnabled="false" />
     }
+    @* Every state is a filled chip over the artwork: an outlined one is transparent, which made
+       a missing season unreadable. A missing season takes the plain surface of a chip. *@
     <div class="external-season-card__badge">
-        <K7Chip Size="sm" Variant="@ChipVariant" Color="@ChipColor" Icon="@ChipIcon">@StateLabel</K7Chip>
+        <K7Chip Size="sm" Variant="filled" Color="@ChipColor" Icon="@ChipIcon" Class="external-season-card__state">@StateLabel</K7Chip>
     </div>
 </div>

@@ -1,0 +1,23 @@
+@page "/discover"
+@page "/discover/browse"
+@page "/discover/{Kind}/{ExternalId}"
+
+@* The addresses of Discover. Discover, its Browse view and the page of an artist are kept
+   mounted by FeedHubPageHost, like Home, so going back finds them where they were left; this
+   route then shows nothing. The page of another title, and every page while the host is off,
+   is drawn here. *@
+@if (!FeedHub.ShouldDelegateRoute(Navigation.Uri))
+{
+    @switch (Page)
+    {
+        case DiscoverRoutePage.Browse:
+            <DiscoverBrowsePage />
+            break;
+        case DiscoverRoutePage.Title:
+            <ExternalTitlePage Kind="@Kind" ExternalId="@ExternalId" />
+            break;
+        default:
+            <DiscoverPage />
+            break;
+    }
+}

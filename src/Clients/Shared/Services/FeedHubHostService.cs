@@ -104,6 +104,34 @@ public sealed class FeedHubHostService : IFeedHubHostService
             }
         }
 
+        // Discover and its Browse view keep their rows, their pages and their scroll when a
+        // title is opened and the back button brings them back, like Home.
+        if (path.Equals("/discover", StringComparison.OrdinalIgnoreCase))
+        {
+            key = FeedHubKey.Discover;
+            return true;
+        }
+
+        if (path.Equals("/discover/browse", StringComparison.OrdinalIgnoreCase))
+        {
+            key = FeedHubKey.DiscoverBrowse;
+            return true;
+        }
+
+        // So does the page of an artist, from which its albums are opened one by one.
+        const string artistPrefix = "/discover/artists/";
+        if (path.StartsWith(artistPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            var idSegment = path[artistPrefix.Length..];
+            if (!idSegment.Contains('/', StringComparison.Ordinal) && Guid.TryParse(idSegment, out var artistId))
+            {
+                key = FeedHubKey.ForDiscoverArtist(artistId);
+                return true;
+            }
+
+            return false;
+        }
+
         if (!path.Equals("/explore", StringComparison.OrdinalIgnoreCase))
             return false;
 
