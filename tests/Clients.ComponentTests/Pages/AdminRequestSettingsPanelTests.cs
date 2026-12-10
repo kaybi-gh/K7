@@ -168,7 +168,7 @@ public class AdminRequestSettingsPanelTests
         IsChecked(cut, "RequestsEnabled").Should().BeFalse();
         cut.FindAll("[aria-label^='DiscoverEnabled']").Should().BeEmpty("discovery is set on the Discovery page");
         cut.FindAll("[aria-label^='DiscoverEnabled']").Should().BeEmpty("the Discover page is set on the Discovery page");
-        IsChecked(cut, "AutoApproveRequests").Should().BeFalse();
+        cut.FindAll("[aria-label^='AutoApproveRequests']").Should().BeEmpty("auto-approval is a right of each kind now");
 
         Open(cut, AdminRequestSettingsPanel.QuotasSection);
         cut.Find("[aria-label^='MovieQuotaLimit']").GetAttribute("value").Should().Be("5");
@@ -475,7 +475,6 @@ public class AdminRequestSettingsPanelTests
         cut.FindAll("[data-testid='requestable-kinds'] .k7-select-segment").Select(s => s.TextContent)
             .Should().Equal("KindMovies {0}", "KindSeries {0}", "KindMusic {0}");
         Pick(cut, "requestable-kinds", "KindMusic {0}");
-        cut.Find("[aria-label^='AutoApproveRequests'] input").Change(true);
         cut.Find(SaveButton).Click();
 
         _discovery.Received(1).UpdateDiscoverySettingsAsync(
@@ -483,8 +482,7 @@ public class AdminRequestSettingsPanelTests
                 saved.RequestsEnabled
                 && saved.MovieRequestsEnabled
                 && saved.SerieRequestsEnabled
-                && !saved.MusicRequestsEnabled
-                && saved.AutoApproveRequests),
+                && !saved.MusicRequestsEnabled),
             Arg.Any<CancellationToken>());
     }
 
@@ -554,6 +552,32 @@ public class AdminRequestSettingsPanelTests
         cut.Find(".k7-alert [data-testid='rights-per-account'] a").GetAttribute("href").Should().Be("/admin/users");
         cut.Find("[data-testid='rights-series-watching-hint']").TextContent.Should().Contain("RightSerieWatchingHint");
         cut.FindAll(".k7-settings-split__panel--extra").Should().BeEmpty("only the quotas are split in groups");
+    }
+
+    [Test]
+    public void Rights_ShouldReadTheFormerSwitch_AsTheAutoApprovalOfEveryKind()
+    {
+        using var ctx = CreateContext(Settings() with { AutoApproveRequests = true });
+
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.RightsSection);
+
+        cut.FindAll("[data-testid='rights-auto-approval'] .k7-select-segment").Select(s => s.TextContent)
+            .Should().Equal("KindMovies {0}", "KindSeries {0}", "KindMusic {0}");
+    }
+
+    [Test]
+    public void Rights_ShouldSaveTheAutoApprovalOfTheKindsPicked()
+    {
+        using var ctx = CreateContext(Settings());
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.RightsSection);
+        cut.FindAll("[data-testid='rights-auto-approval'] .k7-select-segment").Should().BeEmpty("nothing is accepted at once by default");
+
+        Pick(cut, "rights-auto-approval", "KindSeries {0}");
+        cut.Find(SaveButton).Click();
+
+        _discovery.Received(1).UpdateDiscoverySettingsAsync(
+            Arg.Is<DiscoverySettingsDto>(saved => saved.DefaultRequestRights.AutoApproval!.SequenceEqual(new[] { MediaRequestRights.SerieAuto })),
+            Arg.Any<CancellationToken>());
     }
 
     [Test]

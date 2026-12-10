@@ -38,7 +38,12 @@ public sealed record DiscoverySettingsDto
     /// <summary>Albums and artists can be asked for.</summary>
     public bool MusicRequestsEnabled { get; init; } = true;
 
-    /// <summary>When false, a request waits for an administrator.</summary>
+    /// <summary>
+    /// The former switch of the whole server: every request accepted at once. Read only while
+    /// <see cref="MediaRequestRightsDto.AutoApproval"/> was never saved, as the server default of
+    /// the auto-approval right of every kind (<see cref="DefaultAutoApproval"/>). Saving the
+    /// settings writes that right and sets this switch when it covers every kind.
+    /// </summary>
     public bool AutoApproveRequests { get; init; }
 
     /// <summary>Movies one user may request in <see cref="MovieQuotaDays"/> days. 0 means no limit.</summary>
@@ -119,6 +124,16 @@ public sealed record DiscoverySettingsDto
         MediaType.MusicAlbum or MediaType.MusicArtist => MusicRequestsEnabled,
         _ => false
     };
+
+    /// <summary>
+    /// The kinds whose requests are accepted at once for an account that has no right of its
+    /// own (<see cref="MediaRequestRights.AutoApproval"/>). A server that never saved the right
+    /// reads its former switch: every kind when it was on, none otherwise.
+    /// </summary>
+    public List<string> DefaultAutoApproval() =>
+        MediaRequestRights.Normalize(
+            DefaultRequestRights.AutoApproval ?? (AutoApproveRequests ? MediaRequestRights.AutoApproval : []),
+            MediaRequestRights.AutoApproval);
 
     /// <summary>The number of accounts that accepts a pending request of this kind. 0 means off.</summary>
     public int ApprovalThreshold(MediaType mediaType) => mediaType switch

@@ -113,6 +113,9 @@ public partial class AdminRequestSettingsPanel
         MediaRequestRights.SerieSeason => L["RightSerieSeason"],
         MediaRequestRights.SerieUpcoming => L["RightSerieUpcoming"],
         MediaRequestRights.SerieWatching => L["RightSerieWatching"],
+        MediaRequestRights.MovieAuto => L["KindMovies"],
+        MediaRequestRights.SerieAuto => L["KindSeries"],
+        MediaRequestRights.MusicAuto => L["KindMusic"],
         _ => right
     };
 
@@ -121,7 +124,7 @@ public partial class AdminRequestSettingsPanel
         _loading = true;
         try
         {
-            _settings = await Discovery.GetDiscoverySettingsAsync();
+            _settings = WithAutoApproval(await Discovery.GetDiscoverySettingsAsync());
             _formTracker.Capture(_settings);
             _libraries = _savedLibraries = (await Discovery.GetRequestDestinationsAsync()).Libraries;
         }
@@ -179,6 +182,16 @@ public partial class AdminRequestSettingsPanel
         {
             DefaultRequestRights = s.DefaultRequestRights with { Advanced = allowed ? [MediaRequestRights.ProfileChoice] : [] }
         });
+
+    private void SetAutoApprovalRights(IReadOnlyList<string> rights) =>
+        Update(s => s with
+        {
+            DefaultRequestRights = s.DefaultRequestRights with { AutoApproval = MediaRequestRights.Normalize(rights, MediaRequestRights.AutoApproval) }
+        });
+
+    // A server that saved only the former switch of auto-approval shows it as the right of every kind.
+    private static DiscoverySettingsDto WithAutoApproval(DiscoverySettingsDto settings) =>
+        settings with { DefaultRequestRights = settings.DefaultRequestRights with { AutoApproval = settings.DefaultAutoApproval() } };
 
     private void SetMusicRights(IReadOnlyList<string> rights) =>
         Update(s => s with

@@ -2,6 +2,7 @@ using System.Text.Json;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Discovery.Commands.UpdateDiscoverySettings;
 using K7.Server.Application.Features.Discovery.Services;
+using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Settings;
 using K7.Shared.Dtos.Discovery;
@@ -87,6 +88,38 @@ public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
         return MediaRequestRights.Normalize(policy.AdvancedRights ?? access.Settings.DefaultRequestRights.Advanced, MediaRequestRights.Advanced);
     }
 
+    /// <summary>
+    /// The kinds whose requests of the account are accepted at once
+    /// (<see cref="MediaRequestRights.AutoApproval"/>): its own when an administrator set some,
+    /// else those of the server. An administrator has them all.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> GetAutoApprovalRightsAsync(
+        Guid userId, DiscoveryAccess access, CancellationToken cancellationToken = default)
+    {
+        if (access.IsAdministrator)
+            return MediaRequestRights.AutoApproval;
+
+        var policy = await GetAsync(userId, cancellationToken);
+        return MediaRequestRights.Normalize(policy.AutoApprovalRights ?? access.Settings.DefaultAutoApproval(), MediaRequestRights.AutoApproval);
+    }
+
+    /// <summary>True when the account holds the auto-approval right of this kind of title.</summary>
+    public async Task<bool> AutoApprovesAsync(
+        Guid userId, MediaType mediaType, DiscoveryAccess access, CancellationToken cancellationToken = default) =>
+        access.IsAdministrator
+        || (MediaRequestRights.AutoApprovalOf(mediaType) is { } right
+            && (await GetAutoApprovalRightsAsync(userId, access, cancellationToken)).Contains(right));
+
+    /// <summary>
+    /// The request is accepted without an administrator when the account asks for it or joins
+    /// it: the account is one, or holds the auto-approval right of the kind. Following what an
+    /// artist releases always waits for an administrator, unless one asks.
+    /// </summary>
+    public async Task<bool> ApprovesAtOnceAsync(
+        Guid userId, MediaRequest request, DiscoveryAccess access, CancellationToken cancellationToken = default) =>
+        access.IsAdministrator
+        || (!request.FollowNewReleases && await AutoApprovesAsync(userId, request.MediaType, access, cancellationToken));
+
     /// <summary>True when the account may choose the quality profile of its requests.</summary>
     public async Task<bool> MayChooseProfileAsync(Guid userId, DiscoveryAccess access, CancellationToken cancellationToken = default) =>
         (await GetAdvancedRightsAsync(userId, access, cancellationToken)).Contains(MediaRequestRights.ProfileChoice);
@@ -152,7 +185,8 @@ public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
             MovieRights = policy?.MovieRights is { } movieRights ? MediaRequestRights.Normalize(movieRights, MediaRequestRights.Movies) : null,
             MusicRights = policy?.MusicRights is { } rights ? MediaRequestRights.Normalize(rights, MediaRequestRights.Music) : null,
             SerieRights = policy?.SerieRights is { } serieRights ? MediaRequestRights.Normalize(serieRights, MediaRequestRights.Series) : null,
-            AdvancedRights = policy?.AdvancedRights is { } advanced ? MediaRequestRights.Normalize(advanced, MediaRequestRights.Advanced) : null
+            AdvancedRights = policy?.AdvancedRights is { } advanced ? MediaRequestRights.Normalize(advanced, MediaRequestRights.Advanced) : null,
+            AutoApprovalRights = policy?.AutoApprovalRights is { } auto ? MediaRequestRights.Normalize(auto, MediaRequestRights.AutoApproval) : null
         };
 
     private static MediaRequestQuotaOverrideDto Unlimited(int days) =>

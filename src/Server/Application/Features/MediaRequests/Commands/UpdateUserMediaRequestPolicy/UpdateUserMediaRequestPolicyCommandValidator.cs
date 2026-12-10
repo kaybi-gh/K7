@@ -32,7 +32,11 @@ public class UpdateUserMediaRequestPolicyCommandValidator : AbstractValidator<Up
             RuleFor(x => x.Policy.AdvancedRights)
                 .Must(rights => rights!.Count <= MediaRequestRights.Advanced.Count && rights.All(r => MediaRequestRights.Advanced.Contains(r)))
                 .When(x => x.Policy.AdvancedRights is not null)
-                .WithMessage("Unknown series right.");
+                .WithMessage("Unknown advanced right.");
+            RuleFor(x => x.Policy.AutoApprovalRights)
+                .Must(rights => rights!.Count <= MediaRequestRights.AutoApproval.Count && rights.All(r => MediaRequestRights.AutoApproval.Contains(r)))
+                .When(x => x.Policy.AutoApprovalRights is not null)
+                .WithMessage("Unknown auto-approval right.");
         });
     }
 

@@ -184,7 +184,9 @@ public class CreateMediaRequestCommandHandler(
                     cancellationToken);
             }
 
-            if (MediaRequestVoices.ApprovesAtOnce(access, request))
+            // An account with the auto-approval right of the kind is accepted at once, even for
+            // a title an administrator refused before: the right is a trust it was given.
+            if (await policyService.ApprovesAtOnceAsync(userId, request, access, cancellationToken))
                 await processor.ApproveAsync(request, userId, MediaRequestApproval.AutoApproval, cancellationToken);
 
             try

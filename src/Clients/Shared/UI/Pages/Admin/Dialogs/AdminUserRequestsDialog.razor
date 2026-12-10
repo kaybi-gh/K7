@@ -17,6 +17,7 @@
                 <K7Switch AriaLabel="@L["RightsMovies"]" Value="_movies" ValueChanged="@(value => _movies = value)" />
             </div>
         </K7SettingRow>
+        @AutoApprovalRow(MediaRequestRights.MovieAuto)
         @QuotaRows(MediaRequestQuotaKinds.Movie)
     </section>
     }
@@ -39,6 +40,7 @@
                 </K7Select>
             </div>
         </K7SettingRow>
+        @AutoApprovalRow(MediaRequestRights.SerieAuto)
         @QuotaRows(MediaRequestQuotaKinds.Serie)
     </section>
     }
@@ -61,6 +63,7 @@
                 </K7Select>
             </div>
         </K7SettingRow>
+        @AutoApprovalRow(MediaRequestRights.MusicAuto)
         @QuotaRows(MediaRequestQuotaKinds.Album)
         @QuotaRows(MediaRequestQuotaKinds.Artist)
     </section>
@@ -89,6 +92,16 @@
 </div>
 
 @code {
+    // The requests of the kind are accepted without an administrator, and so is a request the account joins.
+    private RenderFragment AutoApprovalRow(string right) => __builder =>
+    {
+        <K7SettingRow Label="@L["RightAutoApproval"]" Hint="@L["RightAutoApprovalHint"]">
+            <div data-testid="@($"user-rights-auto-{right}")">
+                <K7Switch AriaLabel="@L["RightAutoApproval"]" Value="@_auto.Contains(right)" ValueChanged="@(value => SetAutoApproval(right, value))" />
+            </div>
+        </K7SettingRow>
+    };
+
     // The limit and the period of one kind of title, as the settings of the server show them.
     private RenderFragment QuotaRows(string kind) => __builder =>
     {

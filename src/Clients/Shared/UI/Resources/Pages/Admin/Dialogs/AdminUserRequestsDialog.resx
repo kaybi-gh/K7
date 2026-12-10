@@ -36,4 +36,6 @@
   <data name="KindAdvanced" xml:space="preserve"><value>Avancé</value></data>
   <data name="RightProfile" xml:space="preserve"><value>Choisir le profil de qualité</value></data>
   <data name="RightProfileHint" xml:space="preserve"><value>Le compte choisit le profil de qualité de ses demandes parmi ceux du service de la bibliothèque. Le type de série reste celui de la bibliothèque. Un administrateur a toujours ce droit.</value></data>
+  <data name="RightAutoApproval" xml:space="preserve"><value>Demandes acceptées d'office</value></data>
+  <data name="RightAutoApprovalHint" xml:space="preserve"><value>Les demandes de ce compte pour ce type sont acceptées sans attendre un administrateur, comme une demande en attente qu'il rejoint. Suivre les nouvelles sorties d'un artiste attend toujours un administrateur.</value></data>
 </root>

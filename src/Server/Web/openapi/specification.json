@@ -23619,6 +23619,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "autoApproval": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -29085,6 +29094,15 @@
             }
           },
           "advancedRights": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "autoApprovalRights": {
             "type": [
               "null",
               "array"

@@ -274,4 +274,27 @@ public class AdminUserRequestsDialogTests
 
         Save(cut).AdvancedRights.Should().BeNull();
     }
+
+    [Test]
+    public void AutoApproval_ShouldBeGrantedForOneKind_ApartFromTheServer()
+    {
+        using var ctx = CreateContext();
+        var cut = Render(ctx, Data() with { DefaultRights = new MediaRequestRightsDto { AutoApproval = [] } });
+
+        cut.Find($"[data-testid='user-rights-auto-{MediaRequestRights.MovieAuto}'] input").HasAttribute("checked").Should().BeFalse();
+        cut.Find($"[data-testid='user-rights-auto-{MediaRequestRights.MovieAuto}'] input").Change(true);
+
+        Save(cut).AutoApprovalRights.Should().Equal(MediaRequestRights.MovieAuto);
+    }
+
+    [Test]
+    public void AutoApproval_ShouldFollowTheServer_WhenItIsTheSame()
+    {
+        using var ctx = CreateContext();
+        var cut = Render(ctx, Data() with { DefaultRights = new MediaRequestRightsDto { AutoApproval = [MediaRequestRights.MovieAuto] } });
+
+        cut.Find($"[data-testid='user-rights-auto-{MediaRequestRights.MovieAuto}'] input").HasAttribute("checked").Should().BeTrue();
+
+        Save(cut).AutoApprovalRights.Should().BeNull();
+    }
 }

@@ -123,6 +123,22 @@ else
                                     </div>
                                     <p class="settings-field-hint" data-testid="rights-series-watching-hint">@L["RightSerieWatchingHint"]</p>
                                 </K7SettingRow>
+                                <K7SettingRow Label="@L["RightAutoApproval"]" Hint="@L["RightAutoApprovalHint"]" Stacked="true">
+                                    <div data-testid="rights-auto-approval">
+                                        <K7Select TValue="string"
+                                                  Multiple="true"
+                                                  AriaLabel="@L["RightAutoApproval"]"
+                                                  Values="@(_settings.DefaultRequestRights.AutoApproval ?? [])"
+                                                  ValuesChanged="SetAutoApprovalRights"
+                                                  Placeholder="@L["RightAutoApprovalNone"]">
+                                            @foreach (var right in MediaRequestRights.AutoApproval)
+                                            {
+                                                var label = RightLabel(right);
+                                                <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
+                                            }
+                                        </K7Select>
+                                    </div>
+                                </K7SettingRow>
                                 <K7SettingRow Label="@L["RightProfile"]" Hint="@L["RightProfileHint"]">
                                     <div data-testid="rights-profile">
                                         <K7Switch AriaLabel="@L["RightProfile"]"
@@ -199,10 +215,6 @@ else
                                         </div>
                                     </K7SettingRow>
                                 }
-                                <K7SettingRow Label="@L["AutoApproveRequests"]" Hint="@L["AutoApproveRequestsHint"]">
-                                    <K7Switch AriaLabel="@L["AutoApproveRequests"]" Value="_settings.AutoApproveRequests"
-                                              ValueChanged="@(v => Update(s => s with { AutoApproveRequests = v }))" />
-                                </K7SettingRow>
                                 <div data-testid="issues-enabled">
                                     <K7SettingRow Label="@L["IssuesEnabled"]" Hint="@L["IssuesEnabledHint"]">
                                         <K7Switch AriaLabel="@L["IssuesEnabled"]" Value="_settings.IssuesEnabled"

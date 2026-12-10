@@ -12,8 +12,6 @@
   <data name="GeneralDescription" xml:space="preserve"><value>Demandes par type de média et approbation.</value></data>
   <data name="RequestsEnabled" xml:space="preserve"><value>Demandes</value></data>
   <data name="RequestsEnabledHint" xml:space="preserve"><value>Les utilisateurs demandent l'ajout d'un titre absent du serveur.</value></data>
-  <data name="AutoApproveRequests" xml:space="preserve"><value>Approuver automatiquement</value></data>
-  <data name="AutoApproveRequestsHint" xml:space="preserve"><value>Désactivé, chaque demande attend la décision d'un administrateur.</value></data>
   <data name="QuotasTitle" xml:space="preserve"><value>Quotas</value></data>
   <data name="QuotasDescription" xml:space="preserve"><value>Nombre de demandes par utilisateur et par période.</value></data>
   <data name="QuotasHint" xml:space="preserve"><value>Nombre de demandes qu'un utilisateur peut faire sur une période, pour chaque type de média. Une limite à 0 signifie illimité.</value></data>
@@ -72,4 +70,7 @@
   <data name="DiscoverSettingsLink" xml:space="preserve"><value>Réglages de Découvrir</value></data>
   <data name="ApprovalThreshold" xml:space="preserve"><value>Seuil d'acceptation</value></data>
   <data name="ApprovalThresholdHint" xml:space="preserve"><value>Une demande en attente est acceptée quand ce nombre de comptes la veulent. 0 : désactivé, sinon 2 au moins. Un titre refusé par un administrateur attend toujours un administrateur.</value></data>
+  <data name="RightAutoApproval" xml:space="preserve"><value>Acceptées d'office</value></data>
+  <data name="RightAutoApprovalHint" xml:space="preserve"><value>Les demandes de ces types sont acceptées sans attendre un administrateur, et la voix d'un tel compte accepte une demande qu'il rejoint. Suivre les nouvelles sorties d'un artiste attend toujours un administrateur.</value></data>
+  <data name="RightAutoApprovalNone" xml:space="preserve"><value>Aucun : chaque demande attend un administrateur</value></data>
 </root>

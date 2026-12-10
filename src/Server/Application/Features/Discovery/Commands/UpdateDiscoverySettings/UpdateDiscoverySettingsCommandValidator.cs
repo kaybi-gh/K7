@@ -49,6 +49,10 @@ public class UpdateDiscoverySettingsCommandValidator : AbstractValidator<UpdateD
                 .Must(rights => rights.Count <= MediaRequestRights.Advanced.Count && rights.All(r => MediaRequestRights.Advanced.Contains(r)))
                 .WithMessage("Unknown advanced right.")
                 .When(x => x.Settings.DefaultRequestRights is not null);
+            RuleFor(x => x.Settings.DefaultRequestRights.AutoApproval)
+                .Must(rights => rights!.Count <= MediaRequestRights.AutoApproval.Count && rights.All(r => MediaRequestRights.AutoApproval.Contains(r)))
+                .WithMessage("Unknown auto-approval right.")
+                .When(x => x.Settings.DefaultRequestRights is { AutoApproval: not null });
         });
         When(x => x.Settings is { Services: not null }, () =>
         {

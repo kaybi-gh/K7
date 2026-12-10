@@ -15,14 +15,6 @@ namespace K7.Server.Application.Features.MediaRequests.Services;
 /// </summary>
 public sealed class MediaRequestVoices(IApplicationDbContext context)
 {
-    /// <summary>
-    /// The requests of the account are accepted without an administrator: it is one, or the
-    /// server approves on its own. Following what an artist releases always waits for an
-    /// administrator, unless one asks.
-    /// </summary>
-    public static bool ApprovesAtOnce(DiscoveryAccess access, MediaRequest request) =>
-        access.IsAdministrator || (access.Settings.AutoApproveRequests && !request.FollowNewReleases);
-
     /// <summary>What the request asks, as the options of a new one: the rights of an account that joins it are checked on them.</summary>
     public static MediaRequestOptions OptionsOf(MediaRequest request) => new()
     {

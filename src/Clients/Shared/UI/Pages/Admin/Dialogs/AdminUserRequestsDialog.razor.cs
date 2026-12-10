@@ -28,6 +28,7 @@ public partial class AdminUserRequestsDialog
     private bool _profile;
     private IReadOnlyList<string> _music = [];
     private IReadOnlyList<string> _series = [];
+    private IReadOnlyList<string> _auto = [];
     private AdminUserMediaRequestsDto? _source;
 
     [CascadingParameter] private IK7DialogInstance Dialog { get; set; } = null!;
@@ -75,7 +76,11 @@ public partial class AdminUserRequestsDialog
         _music = MediaRequestRights.Normalize(policy.MusicRights ?? Data.DefaultRights.Music, MediaRequestRights.Music);
         _series = MediaRequestRights.Normalize(policy.SerieRights ?? Data.DefaultRights.Series, MediaRequestRights.Series);
         _profile = (policy.AdvancedRights ?? Data.DefaultRights.Advanced).Contains(MediaRequestRights.ProfileChoice);
+        _auto = MediaRequestRights.Normalize(policy.AutoApprovalRights ?? Data.DefaultRights.AutoApproval, MediaRequestRights.AutoApproval);
     }
+
+    private void SetAutoApproval(string right, bool on) =>
+        _auto = MediaRequestRights.Normalize(on ? [.. _auto, right] : _auto.Where(r => r != right), MediaRequestRights.AutoApproval);
 
     /// <summary>What the fields ask for: only what differs from the server is a choice of the account.</summary>
     private UserMediaRequestPolicyDto BuildPolicy()
@@ -104,7 +109,8 @@ public partial class AdminUserRequestsDialog
             MovieRights = _movies == serverMovies ? null : _movies ? [MediaRequestRights.MovieRequest] : [],
             MusicRights = OwnRights(_music, Data.DefaultRights.Music, MediaRequestRights.Music),
             SerieRights = OwnRights(_series, Data.DefaultRights.Series, MediaRequestRights.Series),
-            AdvancedRights = OwnRights(_profile ? [MediaRequestRights.ProfileChoice] : [], Data.DefaultRights.Advanced, MediaRequestRights.Advanced)
+            AdvancedRights = OwnRights(_profile ? [MediaRequestRights.ProfileChoice] : [], Data.DefaultRights.Advanced, MediaRequestRights.Advanced),
+            AutoApprovalRights = OwnRights(_auto, Data.DefaultRights.AutoApproval ?? [], MediaRequestRights.AutoApproval)
         };
     }
 

@@ -51,6 +51,31 @@ public static class MediaRequestRights
     /// <summary>The advanced values, for every kind of title. None by default; an administrator has them all.</summary>
     public static IReadOnlyList<string> Advanced { get; } = [ProfileChoice];
 
+    /// <summary>The requests of movies are accepted at once, without an administrator.</summary>
+    public const string MovieAuto = "movie.auto";
+
+    /// <summary>The requests of series (and the follows of a series) are accepted at once.</summary>
+    public const string SerieAuto = "serie.auto";
+
+    /// <summary>The requests of albums and artists are accepted at once. Following what an artist releases still waits for an administrator.</summary>
+    public const string MusicAuto = "music.auto";
+
+    /// <summary>
+    /// Auto-approval, one value per kind of title. Kept apart from the families, which hold what
+    /// may be asked: none by default, an administrator has them all. The server default comes
+    /// from <see cref="DiscoverySettingsDto.DefaultAutoApproval"/>.
+    /// </summary>
+    public static IReadOnlyList<string> AutoApproval { get; } = [MovieAuto, SerieAuto, MusicAuto];
+
+    /// <summary>The auto-approval value of a kind of title, null for a kind that cannot be asked for.</summary>
+    public static string? AutoApprovalOf(MediaType mediaType) => mediaType switch
+    {
+        MediaType.Movie => MovieAuto,
+        MediaType.Serie => SerieAuto,
+        MediaType.MusicAlbum or MediaType.MusicArtist => MusicAuto,
+        _ => null
+    };
+
     /// <summary>The values of <paramref name="family"/> among <paramref name="rights"/>, each once, in the order of the family.</summary>
     public static List<string> Normalize(IEnumerable<string>? rights, IReadOnlyList<string> family)
     {
@@ -141,6 +166,12 @@ public sealed record MediaRequestRightsDto
 
     /// <summary>Among <see cref="MediaRequestRights.Advanced"/>. None by default.</summary>
     public List<string> Advanced { get; init; } = [];
+
+    /// <summary>
+    /// Among <see cref="MediaRequestRights.AutoApproval"/>. Null on a server that never saved it:
+    /// <see cref="DiscoverySettingsDto.DefaultAutoApproval"/> then reads the former switch.
+    /// </summary>
+    public List<string>? AutoApproval { get; init; }
 }
 
 /// <summary>The four quotas a request counts against, one per kind of title.</summary>
@@ -218,13 +249,17 @@ public sealed record UserMediaRequestPolicyDto
     /// <summary>Among <see cref="MediaRequestRights.Advanced"/>. Null follows <see cref="DiscoverySettingsDto.DefaultRequestRights"/>.</summary>
     public List<string>? AdvancedRights { get; init; }
 
+    /// <summary>Among <see cref="MediaRequestRights.AutoApproval"/>. Null follows <see cref="DiscoverySettingsDto.DefaultAutoApproval"/>.</summary>
+    public List<string>? AutoApprovalRights { get; init; }
+
     /// <summary>The override of one kind, the server when there is none.</summary>
     public MediaRequestQuotaOverrideDto QuotaOf(string kind) =>
         Quotas.TryGetValue(kind, out var quota) && quota is not null ? quota : new MediaRequestQuotaOverrideDto();
 
     /// <summary>Nothing differs from the server.</summary>
     public bool IsDefault =>
-        MovieRights is null && MusicRights is null && SerieRights is null && AdvancedRights is null && Quotas.Values.All(q => q is null || q.Mode == MediaRequestQuotaMode.Server);
+        MovieRights is null && MusicRights is null && SerieRights is null && AdvancedRights is null && AutoApprovalRights is null
+        && Quotas.Values.All(q => q is null || q.Mode == MediaRequestQuotaMode.Server);
 }
 
 /// <summary>What the sheet of an account in the admin shows about its requests.</summary>

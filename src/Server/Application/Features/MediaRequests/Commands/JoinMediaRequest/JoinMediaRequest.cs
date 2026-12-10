@@ -93,7 +93,7 @@ public class JoinMediaRequestCommandHandler(
 
             request.AddRequester(userId, timeProvider.GetUtcNow());
 
-            if (MediaRequestVoices.ApprovesAtOnce(access, request))
+            if (await policyService.ApprovesAtOnceAsync(userId, request, access, cancellationToken))
                 await processor.ApproveAsync(request, userId, MediaRequestApproval.Voice, cancellationToken);
             else if (await voices.ReachesThresholdAsync(request, access.Settings, cancellationToken))
                 await processor.ApproveAsync(request, decidedByUserId: null, MediaRequestApproval.Threshold, cancellationToken);

@@ -63,7 +63,7 @@ public class FollowSerieCommandHandler(
                 details.Title,
                 SerieFollowService.KindsOf(command.Follow.FollowUpcomingSeasons, command.Follow.FollowWhileWatching),
                 request: null,
-                active: access.IsAdministrator || access.Settings.AutoApproveRequests,
+                active: await policyService.AutoApprovesAsync(userId, MediaType.Serie, access, cancellationToken),
                 cancellationToken);
             if (added.Count == 0)
                 throw new UnprocessableEntityException(MediaRequestErrorCodes.AlreadyRequested);

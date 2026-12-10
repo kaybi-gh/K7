@@ -36,4 +36,6 @@
   <data name="KindAdvanced" xml:space="preserve"><value>Advanced</value></data>
   <data name="RightProfile" xml:space="preserve"><value>Choose the quality profile</value></data>
   <data name="RightProfileHint" xml:space="preserve"><value>The account chooses the quality profile of its requests among those of the service of the library. The series type stays the one of the library. An administrator always has this right.</value></data>
+  <data name="RightAutoApproval" xml:space="preserve"><value>Requests accepted at once</value></data>
+  <data name="RightAutoApprovalHint" xml:space="preserve"><value>The requests of this account for this kind are accepted without waiting for an administrator, and so is a pending request it joins. Following the new releases of an artist always waits for an administrator.</value></data>
 </root>

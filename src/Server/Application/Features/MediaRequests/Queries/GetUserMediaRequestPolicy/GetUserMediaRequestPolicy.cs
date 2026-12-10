@@ -55,7 +55,8 @@ public class GetUserMediaRequestPolicyQueryHandler(
             DefaultRights = settings.DefaultRequestRights with
             {
                 Movies = MediaRequestRights.Normalize(settings.DefaultRequestRights.Movies, MediaRequestRights.Movies),
-                Music = MediaRequestRights.Normalize(settings.DefaultRequestRights.Music, MediaRequestRights.Music)
+                Music = MediaRequestRights.Normalize(settings.DefaultRequestRights.Music, MediaRequestRights.Music),
+                AutoApproval = settings.DefaultAutoApproval()
             }
         };
     }
