@@ -1,6 +1,7 @@
 using FluentValidation.Results;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Events;
 using ValidationException = K7.Server.Application.Common.Exceptions.ValidationException;
@@ -67,6 +68,9 @@ public class DeleteUserCommandHandler : IRequestHandler<DeleteUserCommand>
         }
 
         domainUser.AddDomainEvent(new UserDeletedEvent(domainUser.Id, userName, email, role));
+
+        // A request another account waits for stays for it, led by the earliest of them.
+        await MediaRequestLead.HandOverAllAsync(_context, domainUser.Id, cancellationToken);
 
         _context.Users.Remove(domainUser);
         await _context.SaveChangesAsync(cancellationToken);

@@ -1,6 +1,7 @@
 using FluentValidation.Results;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities.Ratings;
 using K7.Server.Domain.Entities.Users;
@@ -49,6 +50,9 @@ public class MergeUsersCommandHandler(IApplicationDbContext context, IIdentitySe
         await TransferPlaybackSessionsAsync(request.SourceUserId, request.TargetUserId, cancellationToken);
 
         var sourceIdentityUserId = source.IdentityUserId;
+
+        // A request another account waits for stays for it, led by the earliest of them.
+        await MediaRequestLead.HandOverAllAsync(context, source.Id, cancellationToken);
 
         context.Users.Remove(source);
         await context.SaveChangesAsync(cancellationToken);

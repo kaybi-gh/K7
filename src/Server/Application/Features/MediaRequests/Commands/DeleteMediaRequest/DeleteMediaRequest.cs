@@ -1,6 +1,7 @@
 using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Enums;
@@ -44,24 +45,10 @@ public class DeleteMediaRequestCommandHandler(IApplicationDbContext context, IUs
         if (request.Status != MediaRequestStatus.Pending)
             throw new ForbiddenAccessException();
 
-        var others = request.Participants
-            .Where(p => p.UserId != userId)
-            .OrderBy(p => p.JoinedAt)
-            .ToList();
-        var authorStays = request.UserId != userId;
-        if (!authorStays && others.Count == 0)
-        {
+        // The author leaves: the earliest account still waiting leads the request, with the
+        // follows it started. The last account takes the request along.
+        if (!await MediaRequestLead.HandOverAsync(context, request, userId, cancellationToken))
             context.MediaRequests.Remove(request);
-            await context.SaveChangesAsync(cancellationToken);
-            return;
-        }
-
-        foreach (var own in request.Participants.Where(p => p.UserId == userId).ToList())
-            context.MediaRequestParticipants.Remove(own);
-
-        // The author leaves: the earliest account still waiting leads the request.
-        if (!authorStays)
-            request.UserId = others[0].UserId;
 
         await context.SaveChangesAsync(cancellationToken);
     }
