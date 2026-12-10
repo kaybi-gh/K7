@@ -11,7 +11,7 @@ namespace K7.Server.Application.Features.Discovery.Services;
 /// Builds the music carousels of the Discover page: artists and albums the server does not
 /// have. Three of them start from the artists the account listens to, which the taste profile
 /// gives: what they released lately, artists close to them, and the albums the server misses
-/// from them. The others are the same for everybody.
+/// from them. The others are the same for everybody, and come first when nothing was chosen.
 /// </summary>
 public sealed class MusicDiscoveryRowsService(
     IApplicationDbContext context,
@@ -52,7 +52,9 @@ public sealed class MusicDiscoveryRowsService(
 
         // Every row has its own source, and none is fast: they are all asked at once.
         var planned = await Task.WhenAll(kinds.Select(kind => PlanAsync(kind, artists, cancellationToken)));
-        var plans = planned.SelectMany(p => p).ToList();
+        // The rows follow the chosen order of the kinds; the rows of personal kinds next to each
+        // other come in turn (see DiscoveryRowsService.Arrange).
+        var plans = DiscoveryRowsService.Arrange(planned.SelectMany(p => p), p => p.Kind, kinds);
 
         var keys = plans
             .SelectMany(p => p.Titles)
@@ -96,6 +98,9 @@ public sealed class MusicDiscoveryRowsService(
                 Items = allowed.Select(t => ExternalTitleStateResolver.ToDto(t, states)).ToList()
             });
         }
+
+        // A row too short goes, and the turn is taken again on the rows that are left.
+        rows = DiscoveryRowsService.Arrange(rows, r => r.Kind, kinds);
 
         if (kinds.Contains(DiscoveryRowKinds.GenreShortcuts)
             && await genreRows.GetRowAsync(userId, MediaType.MusicAlbum, ageGate, cancellationToken) is { } genreRow)

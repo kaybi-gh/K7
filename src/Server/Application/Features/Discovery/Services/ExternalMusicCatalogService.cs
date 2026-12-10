@@ -235,7 +235,11 @@ public sealed class ExternalMusicCatalogService(
             }
             catch (Exception ex)
             {
-                logger.LogWarning(ex, "Music {What} could not be read at {Provider}", what, provider.ProviderName);
+                // An unreachable service is expected now and then: one line, without the stack.
+                if (ex is HttpRequestException or TimeoutException or OperationCanceledException)
+                    logger.LogWarning("Music {What} could not be read at {Provider}: {Reason}", what, provider.ProviderName, ex.Message);
+                else
+                    logger.LogWarning(ex, "Music {What} could not be read at {Provider}", what, provider.ProviderName);
 
                 // What was known stays, and the provider is asked again in a moment.
                 var kept = new Entry<T>(

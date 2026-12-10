@@ -53,7 +53,7 @@
         @if (_person is not null)
         {
             <div data-testid="external-person-titles">
-                <Carousel Title="@L["Titles"]" ShowLoopBack="false">
+                <Carousel Title="@L["Filmography"]" ShowLoopBack="false">
                             @foreach (var title in _person.Titles)
                             {
                                 <CarouselItem @key="@($"{ExternalTitleRoutes.ToKind(title.MediaType)}-{title.ExternalId}")">

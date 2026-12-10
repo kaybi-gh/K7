@@ -145,6 +145,7 @@ public sealed class ExternalTitleStateResolver(
         bool requestOffers = false)
     {
         var catalog = new Dictionary<ExternalTitleKey, Guid>();
+        var copies = new Dictionary<ExternalTitleKey, List<Guid>>();
         var open = new Dictionary<ExternalTitleKey, List<MediaRequest>>();
         var accessible = new HashSet<Guid>();
         var wishes = new HashSet<ExternalTitleKey>();
@@ -158,8 +159,12 @@ public sealed class ExternalTitleStateResolver(
             foreach (var match in await ExternalCatalogMatcher.FindAsync(context, providerName, values, cancellationToken))
             {
                 var key = new ExternalTitleKey(match.MediaType, match.Value);
-                if (wanted.Contains(key))
-                    catalog.TryAdd(key, match.MediaId);
+                if (!wanted.Contains(key))
+                    continue;
+
+                if (!copies.TryGetValue(key, out var ids))
+                    copies[key] = ids = [];
+                ids.Add(match.MediaId);
             }
 
             // Wished before or after the title reached the catalog, the entry keeps its reference.
@@ -193,9 +198,9 @@ public sealed class ExternalTitleStateResolver(
             }
         }
 
-        if (catalog.Count > 0)
+        if (copies.Count > 0)
         {
-            var mediaIds = catalog.Values.Distinct().ToList();
+            var mediaIds = copies.Values.SelectMany(ids => ids).Distinct().ToList();
 
             // A media wished from its page in the catalog has no reference of the provider.
             var wishedMediaIds = (await context.CollectionItems
@@ -208,13 +213,22 @@ public sealed class ExternalTitleStateResolver(
                     .Select(i => i.MediaId!.Value)
                     .ToListAsync(cancellationToken))
                 .ToHashSet();
-            wishes.UnionWith(catalog.Where(c => wishedMediaIds.Contains(c.Value)).Select(c => c.Key));
+            wishes.UnionWith(copies.Where(c => c.Value.Any(wishedMediaIds.Contains)).Select(c => c.Key));
             var allowed = await mediaAccessFilter.ApplyAllAsync(
                 context.Medias.AsNoTracking().Where(m => mediaIds.Contains(m.Id)),
                 userId,
                 sharedProfileId,
                 cancellationToken);
             accessible.UnionWith(await allowed.Select(m => m.Id).ToListAsync(cancellationToken));
+
+            // The server can hold a title twice under the same number: two libraries, a copy
+            // shared by another server. The card leads to one the account may open when there is
+            // one, whatever order the database returns the copies in.
+            foreach (var (key, ids) in copies)
+            {
+                var ordered = ids.Distinct().Order().ToList();
+                catalog[key] = ordered.FirstOrDefault(accessible.Contains, ordered[0]);
+            }
         }
 
         // Read from memory: the lists of the services are kept up to date in the background.

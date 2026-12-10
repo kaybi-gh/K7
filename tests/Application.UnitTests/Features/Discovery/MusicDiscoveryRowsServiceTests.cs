@@ -189,6 +189,50 @@ public class MusicDiscoveryRowsServiceTests
         await _bed.MusicProvider.DidNotReceive().GetSimilarArtistsAsync(Id(12), Arg.Any<CancellationToken>());
     }
 
+    // Two artists listened to, each with artists close to it, a release of the first, and albums everybody listens to.
+    private async Task SetListenedAndTrendingAsync()
+    {
+        AddListenedArtist(10, "First", ownedAlbums: 1, weight: 0.9);
+        AddListenedArtist(11, "Second", ownedAlbums: 1, weight: 0.4);
+        await _bed.SaveAsync();
+        _bed.MusicProvider.GetSimilarArtistsAsync(Id(10), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<ExternalTitle>>([Artist(20), Artist(21), Artist(22)]));
+        _bed.MusicProvider.GetSimilarArtistsAsync(Id(11), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<ExternalTitle>>([Artist(23), Artist(24), Artist(25)]));
+        SetList(ListKind.Fresh, Album(1, 10), Album(2, 10), Album(3, 10));
+        SetList(ListKind.TrendingAlbums, Album(4, 90), Album(5, 90), Album(6, 91));
+    }
+
+    [Test]
+    public async Task GetRows_ShouldShowTheGeneralRowsBeforeTheOnesAboutTheAccount_WhenNothingWasChosen()
+    {
+        await SetListenedAndTrendingAsync();
+
+        var rows = await GetRowsAsync();
+
+        rows.Select(r => (r.Kind, r.Subject)).Should().Equal(
+            (DiscoveryRowKinds.GenreShortcuts, null),
+            (DiscoveryRowKinds.MusicTrendingAlbums, null),
+            (DiscoveryRowKinds.MusicFromYourArtists, null),
+            (DiscoveryRowKinds.MusicSimilarArtists, "First"),
+            (DiscoveryRowKinds.MusicSimilarArtists, "Second"));
+    }
+
+    [Test]
+    public async Task GetRows_ShouldAlternateThePersonalRowsNextToEachOther_InTheChosenOrder()
+    {
+        await SetListenedAndTrendingAsync();
+
+        var rows = await GetRowsAsync(preferences: Only(
+            DiscoveryRowKinds.MusicSimilarArtists, DiscoveryRowKinds.MusicFromYourArtists, DiscoveryRowKinds.MusicTrendingAlbums));
+
+        rows.Select(r => (r.Kind, r.Subject)).Should().Equal(
+            (DiscoveryRowKinds.MusicSimilarArtists, "First"),
+            (DiscoveryRowKinds.MusicFromYourArtists, null),
+            (DiscoveryRowKinds.MusicSimilarArtists, "Second"),
+            (DiscoveryRowKinds.MusicTrendingAlbums, null));
+    }
+
     [Test]
     public async Task GetRows_ShouldShowWhatTheArtistsOfTheAccountReleasedLately()
     {

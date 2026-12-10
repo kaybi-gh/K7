@@ -214,10 +214,10 @@ public class DiscoveryPreferencesTests
             (DiscoveryRowKinds.GenreShortcuts, true),
             (DiscoveryRowKinds.Trakt, true),
             (DiscoveryRowKinds.Trending, false),
+            (DiscoveryRowKinds.Upcoming, true),
             (DiscoveryRowKinds.BecauseYouWatched, true),
             (DiscoveryRowKinds.MoreFromPerson, true),
             (DiscoveryRowKinds.BecauseYouLike, true),
-            (DiscoveryRowKinds.Upcoming, true),
             .. DiscoveryRowKinds.Music.Except([DiscoveryRowKinds.GenreShortcuts]).Select(kind => (kind, true))
         ]);
         DiscoveryPreferencesRules.IsBuiltIn(preferences).Should().BeFalse();

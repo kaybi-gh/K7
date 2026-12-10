@@ -59,7 +59,7 @@ public sealed class DiscoveryRowsService(
         if (kinds.Contains(DiscoveryRowKinds.BecauseYouWatched))
             plans.AddRange(await PlanWatchedRowsAsync(userId, mediaType, cancellationToken));
         if (people || genres)
-            plans.AddRange(await PlanTasteRowsAsync(userId, people, genres, mediaType, cancellationToken));
+            plans.AddRange(await PlanTasteRowsAsync(userId, people, genres, mediaType, chosen, cancellationToken));
         if (kinds.Contains(DiscoveryRowKinds.Trending))
             plans.Add(new RowPlan(DiscoveryRowKinds.Trending, null, await catalog.GetTrendingAsync(chosen, mediaType, cancellationToken)));
         if (kinds.Contains(DiscoveryRowKinds.Upcoming))
@@ -71,8 +71,10 @@ public sealed class DiscoveryRowsService(
         if (mediaType is { } only)
             plans = [.. plans.Select(p => p with { Titles = [.. p.Titles.Where(t => t.MediaType == only)] })];
 
-        // The rows of each reason come in turn, so that one reason does not fill the page.
-        plans = Interleave(plans, kinds);
+        // The rows follow the chosen order of the kinds, and the rows of personal kinds next to
+        // each other come in turn, so that one reason does not fill the page. A title shown in an
+        // earlier row is left out of a later one, in that order.
+        plans = Arrange(plans, p => p.Kind, kinds);
 
         var keys = plans
             .SelectMany(p => p.Titles)
@@ -106,6 +108,11 @@ public sealed class DiscoveryRowsService(
                 Items = allowed.Select(t => ExternalTitleStateResolver.ToDto(t, states)).ToList()
             });
         }
+
+        // A row too short goes, and the turn is taken again on the rows that are left: without
+        // it, a first row of a reason dropped on one tab put the second one after the rows of
+        // the next reasons, and the same reasons came in another order on each tab.
+        rows = Arrange(rows, r => r.Kind, kinds);
 
         // The genres lead to the Browse view of one kind: the mixed rows of an older app, which
         // would not know this row either, have none.
@@ -169,7 +176,7 @@ public sealed class DiscoveryRowsService(
     }
 
     private async Task<List<RowPlan>> PlanTasteRowsAsync(
-        Guid userId, bool withPeople, bool withGenres, MediaType? mediaType, CancellationToken cancellationToken)
+        Guid userId, bool withPeople, bool withGenres, MediaType? mediaType, DiscoveryPreferencesDto chosen, CancellationToken cancellationToken)
     {
         var profile = await tasteProfileService.GetAsync(userId, cancellationToken);
         var liked = profile.Affinities
@@ -214,7 +221,7 @@ public sealed class DiscoveryRowsService(
 
         foreach (var genre in liked.Where(a => a.Kind == TasteAffinityKind.Genre).Take(withGenres ? GenreRows : 0))
         {
-            var titles = await catalog.GetGenreTitlesAsync(genre.DisplayName, cancellationToken);
+            var titles = await catalog.GetGenreTitlesAsync(genre.DisplayName, chosen, mediaType, cancellationToken);
             plans.Add(new RowPlan(DiscoveryRowKinds.BecauseYouLike, genre.DisplayName, titles));
         }
 
@@ -260,14 +267,37 @@ public sealed class DiscoveryRowsService(
         || string.IsNullOrEmpty(title.OriginalLanguage)
         || languages.Contains(title.OriginalLanguage.ToLowerInvariant());
 
-    // First row of each reason, then the second of each, and so on. Reasons follow the order
-    // the account chose.
-    private static List<RowPlan> Interleave(List<RowPlan> plans, List<string> kinds)
+    /// <summary>
+    /// Orders the rows by the chosen order of their kinds. Personal kinds next to each other in
+    /// that order (<see cref="DiscoveryRowKinds.IsPersonal"/>) form a run whose rows come in turn:
+    /// the first row of each kind of the run, then the second of each, and so on. A general kind
+    /// is a run of its own, so one between two personal kinds splits them.
+    /// </summary>
+    public static List<T> Arrange<T>(IEnumerable<T> rows, Func<T, string> kindOf, IReadOnlyList<string> kinds)
     {
-        var groups = plans.GroupBy(p => p.Kind).OrderBy(g => kinds.IndexOf(g.Key)).Select(g => g.ToList()).ToList();
-        var result = new List<RowPlan>(plans.Count);
-        for (var i = 0; groups.Any(g => i < g.Count); i++)
-            result.AddRange(groups.Where(g => i < g.Count).Select(g => g[i]));
+        var runOf = new Dictionary<string, int>();
+        var positionOf = new Dictionary<string, int>();
+        var run = -1;
+        for (var i = 0; i < kinds.Count; i++)
+        {
+            if (i == 0 || !DiscoveryRowKinds.IsPersonal(kinds[i]) || !DiscoveryRowKinds.IsPersonal(kinds[i - 1]))
+                run++;
+            runOf.TryAdd(kinds[i], run);
+            positionOf.TryAdd(kinds[i], i);
+        }
+
+        // A kind the order does not name goes last.
+        var result = new List<T>();
+        foreach (var runRows in rows.GroupBy(r => runOf.GetValueOrDefault(kindOf(r), int.MaxValue)).OrderBy(g => g.Key))
+        {
+            var groups = runRows
+                .GroupBy(kindOf)
+                .OrderBy(g => positionOf.GetValueOrDefault(g.Key, int.MaxValue))
+                .Select(g => g.ToList())
+                .ToList();
+            for (var i = 0; groups.Any(g => i < g.Count); i++)
+                result.AddRange(groups.Where(g => i < g.Count).Select(g => g[i]));
+        }
 
         return result;
     }

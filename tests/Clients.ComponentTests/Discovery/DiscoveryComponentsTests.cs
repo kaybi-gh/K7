@@ -30,6 +30,7 @@ public class DiscoveryComponentsTests
             .Add(editor => editor.OnChanged, () => changes++));
 
         cut.Find("[data-testid='discovery-rows-movies']");
+        cut.Find("[data-testid='discovery-rows-note']").TextContent.Should().Be("PersonalRowsInTurn");
         cut.FindAll(".discovery-rows-editor__name").Select(name => name.TextContent)
             .Should().StartWith(["KindGenreShortcuts", "KindTrakt"], "the genres, added after the choice was saved, come first")
             .And.HaveCount(DiscoveryPreferencesRules.VideoKinds.Count);

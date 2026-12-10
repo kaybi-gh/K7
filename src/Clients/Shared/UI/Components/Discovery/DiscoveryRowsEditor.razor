@@ -8,6 +8,7 @@
     @if (Kind is { } kind)
     {
         <DiscoverKindPicker Kinds="Kinds" Value="kind" ValueChanged="OnKindChanged" />
+        <p class="discovery-rows-editor__note" data-testid="discovery-rows-note">@L["PersonalRowsInTurn"]</p>
         <div data-testid="@($"discovery-rows-{DiscoverKinds.ToSegment(kind)}")">
             <K7SortableList @key="kind"
                             TItem="DiscoveryRowPreferenceDto"

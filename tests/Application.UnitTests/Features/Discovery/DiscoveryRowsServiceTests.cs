@@ -97,6 +97,33 @@ public class DiscoveryRowsServiceTests
     }
 
     [Test]
+    public async Task GetRows_ShouldKeepTheOrderOfTheReasons_WhenTheFirstRowOfAReasonIsTooShort()
+    {
+        // The latest series watched brings two titles only: its row goes, and the row of the
+        // series watched before still comes after the trends, as on the movies tab.
+        var (lostId, lostEpisodes) = _bed.Catalog.AddSerie("Lost");
+        _bed.Catalog.AddExternalId(lostId, "tmdb", "4607");
+        _bed.Catalog.AddCompletedSession(lostEpisodes[0], DateTime.UtcNow.AddDays(-1));
+        var (severanceId, severanceEpisodes) = _bed.Catalog.AddSerie("Severance");
+        _bed.Catalog.AddExternalId(severanceId, "tmdb", "95396");
+        _bed.Catalog.AddCompletedSession(severanceEpisodes[0], DateTime.UtcNow.AddDays(-2));
+        await _bed.SaveAsync();
+        var fromLost = Titles("60", 2, MediaType.Serie);
+        var fromSeverance = Titles("70", 4, MediaType.Serie);
+        _bed.Provider.GetRecommendationsAsync(MediaType.Serie, "4607", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(fromLost);
+        _bed.Provider.GetRecommendationsAsync(MediaType.Serie, "95396", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(fromSeverance);
+        SetTrending(Titles("80", 4, MediaType.Serie));
+
+        var rows = await GetRowsAsync(mediaType: MediaType.Serie);
+
+        rows.Select(r => (r.Kind, r.Subject)).Should().Equal(
+            (DiscoveryRowKinds.Trending, null),
+            (DiscoveryRowKinds.BecauseYouWatched, "Severance"));
+    }
+
+    [Test]
     public async Task GetRows_ShouldAskTheSerie_WhenTheAccountWatchedAnEpisode()
     {
         var (serieId, episodeIds) = _bed.Catalog.AddSerie("Severance");
@@ -125,6 +152,18 @@ public class DiscoveryRowsServiceTests
     }
 
     [Test]
+    public async Task GetRows_ShouldLeaveOutASeriesTheServerHas_WhenOnlyItsLastSeasonsArePlayable()
+    {
+        _bed.AddCatalogSerie("The Simpsons", "2", (34, 22), (35, 18));
+        await _bed.SaveAsync();
+        SetTrending(Titles("", 5, MediaType.Serie));
+
+        var rows = await GetRowsAsync(mediaType: MediaType.Serie);
+
+        rows.Single().Items.Select(i => i.ExternalId).Should().Equal("1", "3", "4", "5");
+    }
+
+    [Test]
     public async Task GetRows_ShouldDropARowTooShortForACarousel()
     {
         SetTrending(Titles("", 2));
@@ -137,14 +176,35 @@ public class DiscoveryRowsServiceTests
     {
         var shared = Titles("", 4);
         SetAffinities(new TasteAffinity(TasteAffinityKind.Genre, Guid.NewGuid(), "drama", "Drama", 2, 5));
-        _bed.Provider.GetGenreTitlesAsync("Drama", Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(shared);
+        IReadOnlyList<ExternalTitle> drama = [.. shared, .. Titles("6", 3)];
+        _bed.Provider.GetGenreTitlesAsync("Drama", Arg.Any<MediaType?>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(drama);
         SetTrending([.. shared, .. Titles("5", 3)]);
 
         var rows = await GetRowsAsync();
 
-        rows.Select(r => r.Kind).Should().Equal(DiscoveryRowKinds.BecauseYouLike, DiscoveryRowKinds.Trending);
-        rows[0].Subject.Should().Be("Drama");
-        rows[1].Items.Select(i => i.ExternalId).Should().Equal("51", "52", "53");
+        rows.Select(r => r.Kind).Should().Equal(DiscoveryRowKinds.Trending, DiscoveryRowKinds.BecauseYouLike);
+        rows[0].Items.Select(i => i.ExternalId).Should().Equal("1", "2", "3", "4", "51", "52", "53");
+        rows[1].Subject.Should().Be("Drama");
+        rows[1].Items.Select(i => i.ExternalId).Should().Equal("61", "62", "63");
+    }
+
+    [Test]
+    public async Task GetRows_ShouldAskTheGenreOfTheTabInTheLanguagesChosen()
+    {
+        // Asked without them, the row was what was left of one page of every kind and every
+        // language once the tab, the languages and the catalog had taken their share.
+        SetAffinities(new TasteAffinity(TasteAffinityKind.Genre, Guid.NewGuid(), "drama", "Drama", 2, 5));
+        IReadOnlyList<ExternalTitle> drama = Titles("6", 3);
+        _bed.Provider.GetGenreTitlesAsync("Drama", Arg.Any<MediaType?>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(drama);
+
+        await GetRowsAsync(preferences: new DiscoveryPreferencesDto { Languages = ["FR", "en"] }, mediaType: MediaType.Serie);
+
+        await _bed.Provider.Received(1).GetGenreTitlesAsync(
+            "Drama",
+            MediaType.Serie,
+            Arg.Is<IReadOnlyList<string>>(l => l.SequenceEqual(new[] { "fr", "en" })),
+            Arg.Any<string>(),
+            Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -156,7 +216,7 @@ public class DiscoveryRowsServiceTests
 
         await GetRowsAsync();
 
-        await _bed.Provider.DidNotReceive().GetGenreTitlesAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _bed.Provider.DidNotReceive().GetGenreTitlesAsync(Arg.Any<string>(), Arg.Any<MediaType?>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -324,7 +384,7 @@ public class DiscoveryRowsServiceTests
     {
         SetAffinities(new TasteAffinity(TasteAffinityKind.Genre, Guid.NewGuid(), "drama", "Drama", 2, 5));
         var drama = Titles("4", 3);
-        _bed.Provider.GetGenreTitlesAsync("Drama", Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(drama);
+        _bed.Provider.GetGenreTitlesAsync("Drama", Arg.Any<MediaType?>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(drama);
         SetTrending(Titles("5", 3));
 
         var rows = await GetRowsAsync(preferences: Preferences(
@@ -338,7 +398,7 @@ public class DiscoveryRowsServiceTests
     {
         SetAffinities(new TasteAffinity(TasteAffinityKind.Genre, Guid.NewGuid(), "drama", "Drama", 2, 5));
         var drama = Titles("4", 3);
-        _bed.Provider.GetGenreTitlesAsync("Drama", Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(drama);
+        _bed.Provider.GetGenreTitlesAsync("Drama", Arg.Any<MediaType?>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(drama);
         SetTrending(Titles("5", 3));
 
         var rows = await GetRowsAsync(preferences: Preferences(
@@ -517,5 +577,148 @@ public class DiscoveryRowsServiceTests
 
         rows.Select(r => r.Kind).Should().Equal(DiscoveryRowKinds.Trending);
         await _bed.Provider.DidNotReceive().GetGenresAsync(Arg.Any<MediaType>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    // Two movies watched (Dune the latest) and two genres liked, each with titles of its own.
+    private async Task SetWatchedAndLikedAsync(int duneTitles = 4)
+    {
+        var dune = _bed.AddCatalogMovie("Dune", "438631");
+        _bed.Catalog.AddCompletedSession(dune, DateTime.UtcNow.AddDays(-1));
+        var alien = _bed.AddCatalogMovie("Alien", "348");
+        _bed.Catalog.AddCompletedSession(alien, DateTime.UtcNow.AddDays(-2));
+        await _bed.SaveAsync();
+        var fromDune = Titles("61", duneTitles);
+        var fromAlien = Titles("62", 4);
+        _bed.Provider.GetRecommendationsAsync(MediaType.Movie, "438631", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(fromDune);
+        _bed.Provider.GetRecommendationsAsync(MediaType.Movie, "348", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(fromAlien);
+        SetAffinities(
+            new TasteAffinity(TasteAffinityKind.Genre, Guid.NewGuid(), "drama", "Drama", 5, 5),
+            new TasteAffinity(TasteAffinityKind.Genre, Guid.NewGuid(), "comedy", "Comedy", 3, 5));
+        var drama = Titles("63", 4);
+        var comedy = Titles("64", 4);
+        _bed.Provider.GetGenreTitlesAsync("Drama", Arg.Any<MediaType?>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(drama);
+        _bed.Provider.GetGenreTitlesAsync("Comedy", Arg.Any<MediaType?>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(comedy);
+        SetTrending(Titles("65", 4));
+    }
+
+    [Test]
+    public async Task GetRows_ShouldShowTheGeneralRowsThenThePersonalOnesInTurn_WhenNothingWasChosen()
+    {
+        await SetWatchedAndLikedAsync();
+
+        var rows = await GetRowsAsync(mediaType: MediaType.Movie);
+
+        rows.Select(r => (r.Kind, r.Subject)).Should().Equal(
+            (DiscoveryRowKinds.Trending, null),
+            (DiscoveryRowKinds.BecauseYouWatched, "Dune"),
+            (DiscoveryRowKinds.BecauseYouLike, "Drama"),
+            (DiscoveryRowKinds.BecauseYouWatched, "Alien"),
+            (DiscoveryRowKinds.BecauseYouLike, "Comedy"));
+    }
+
+    [Test]
+    public async Task GetRows_ShouldTakeTheTurnAgain_WhenAPersonalRowIsTooShort()
+    {
+        await SetWatchedAndLikedAsync(duneTitles: 2);
+
+        var rows = await GetRowsAsync(mediaType: MediaType.Movie);
+
+        rows.Select(r => (r.Kind, r.Subject)).Should().Equal(
+            (DiscoveryRowKinds.Trending, null),
+            (DiscoveryRowKinds.BecauseYouWatched, "Alien"),
+            (DiscoveryRowKinds.BecauseYouLike, "Drama"),
+            (DiscoveryRowKinds.BecauseYouLike, "Comedy"));
+    }
+
+    [Test]
+    public async Task GetRows_ShouldFollowTheChosenOrder_WhenAGeneralKindSplitsThePersonalOnes()
+    {
+        await SetWatchedAndLikedAsync();
+        var preferences = new DiscoveryPreferencesDto
+        {
+            MovieRows =
+            [
+                new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.BecauseYouWatched },
+                new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Trending },
+                new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.BecauseYouLike }
+            ]
+        };
+
+        var rows = await GetRowsAsync(preferences: preferences, mediaType: MediaType.Movie);
+
+        rows.Select(r => (r.Kind, r.Subject)).Should().Equal(
+            (DiscoveryRowKinds.BecauseYouWatched, "Dune"),
+            (DiscoveryRowKinds.BecauseYouWatched, "Alien"),
+            (DiscoveryRowKinds.Trending, null),
+            (DiscoveryRowKinds.BecauseYouLike, "Drama"),
+            (DiscoveryRowKinds.BecauseYouLike, "Comedy"));
+    }
+
+    [Test]
+    public async Task GetRows_ShouldPutThePersonalRowsFirstInTurn_WhenTheAccountOrderedThemFirst()
+    {
+        await SetWatchedAndLikedAsync();
+        var preferences = new DiscoveryPreferencesDto
+        {
+            MovieRows =
+            [
+                new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.BecauseYouLike },
+                new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.BecauseYouWatched },
+                new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Trending }
+            ]
+        };
+
+        var rows = await GetRowsAsync(preferences: preferences, mediaType: MediaType.Movie);
+
+        rows.Select(r => (r.Kind, r.Subject)).Should().Equal(
+            (DiscoveryRowKinds.BecauseYouLike, "Drama"),
+            (DiscoveryRowKinds.BecauseYouWatched, "Dune"),
+            (DiscoveryRowKinds.BecauseYouLike, "Comedy"),
+            (DiscoveryRowKinds.BecauseYouWatched, "Alien"),
+            (DiscoveryRowKinds.Trending, null));
+    }
+
+    [Test]
+    public void Arrange_ShouldAlternateOnlyThePersonalKindsNextToEachOther_InTheChosenOrder()
+    {
+        string[] rows =
+        [
+            DiscoveryRowKinds.BecauseYouWatched + "1", DiscoveryRowKinds.BecauseYouWatched + "2", DiscoveryRowKinds.BecauseYouWatched + "3",
+            DiscoveryRowKinds.MoreFromPerson + "1", DiscoveryRowKinds.MoreFromPerson + "2",
+            DiscoveryRowKinds.BecauseYouLike + "1", DiscoveryRowKinds.BecauseYouLike + "2",
+            DiscoveryRowKinds.Trakt + "1", DiscoveryRowKinds.Upcoming + "1", DiscoveryRowKinds.Trending + "1"
+        ];
+        static string KindOf(string row) => row[..^1];
+
+        DiscoveryRowsService.Arrange(rows, KindOf, DiscoveryPreferencesRules.VideoKinds).Should().Equal(
+            "Trending1", "Upcoming1", "Trakt1",
+            "BecauseYouWatched1", "MoreFromPerson1", "BecauseYouLike1",
+            "BecauseYouWatched2", "MoreFromPerson2", "BecauseYouLike2",
+            "BecauseYouWatched3");
+
+        string[] split =
+        [
+            DiscoveryRowKinds.MoreFromPerson, DiscoveryRowKinds.Upcoming, DiscoveryRowKinds.BecauseYouWatched,
+            DiscoveryRowKinds.BecauseYouLike, DiscoveryRowKinds.Trending, DiscoveryRowKinds.Trakt
+        ];
+        DiscoveryRowsService.Arrange(rows, KindOf, split).Should().Equal(
+            "MoreFromPerson1", "MoreFromPerson2", "Upcoming1",
+            "BecauseYouWatched1", "BecauseYouLike1", "BecauseYouWatched2", "BecauseYouLike2", "BecauseYouWatched3",
+            "Trending1", "Trakt1");
+    }
+
+    [Test]
+    public void IsPersonal_ShouldTellTheRowsAboutTheAccount_FromTheGeneralOnes()
+    {
+        DiscoveryPreferencesRules.Kinds.Where(DiscoveryRowKinds.IsPersonal).Should().BeEquivalentTo(
+        [
+            DiscoveryRowKinds.BecauseYouWatched, DiscoveryRowKinds.MoreFromPerson, DiscoveryRowKinds.BecauseYouLike,
+            DiscoveryRowKinds.MusicFromYourArtists, DiscoveryRowKinds.MusicSimilarArtists, DiscoveryRowKinds.MusicGaps
+        ]);
+        DiscoveryPreferencesRules.VideoKinds.Should().Equal(
+            DiscoveryRowKinds.GenreShortcuts, DiscoveryRowKinds.Trending, DiscoveryRowKinds.Upcoming, DiscoveryRowKinds.Trakt,
+            DiscoveryRowKinds.BecauseYouWatched, DiscoveryRowKinds.MoreFromPerson, DiscoveryRowKinds.BecauseYouLike);
     }
 }

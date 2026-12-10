@@ -33,6 +33,11 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
     // order by rating.
     private const int RatingSortMinVotes = 200;
 
+    // The row of a genre an account likes: how many pages of the genre are read for each kind,
+    // and the votes a title needs to be suggested there.
+    private const int GenreRowPages = 3;
+    private const int GenreRowMinVotes = 50;
+
     private static readonly string[] _selfParts = ["Self", "Himself", "Herself", "Themselves"];
 
     public string ProviderName => "tmdb";
@@ -347,34 +352,66 @@ internal sealed class TmdbExternalCatalogProvider(TMDbClient client) : IExternal
     }
 
     public Task<IReadOnlyList<ExternalTitle>> GetGenreTitlesAsync(
-        string genreName, string language, CancellationToken cancellationToken = default) =>
-        WithReadableTitlesAsync(language, asked => ReadGenreTitlesAsync(genreName, language, asked, cancellationToken));
+        string genreName,
+        MediaType? mediaType,
+        IReadOnlyList<string> originalLanguages,
+        string language,
+        CancellationToken cancellationToken = default) =>
+        WithReadableTitlesAsync(
+            language, asked => ReadGenreTitlesAsync(genreName, mediaType, originalLanguages, language, asked, cancellationToken));
 
     // The genre is looked up by its name in the language of the account, whatever language
-    // the titles are read in.
+    // the titles are read in. Several pages are read, of the kind and the languages asked: most
+    // of the first titles of a genre are on the server already, or in a row above.
     private async Task<IReadOnlyList<ExternalTitle>> ReadGenreTitlesAsync(
-        string genreName, string genreLanguage, string language, CancellationToken cancellationToken)
+        string genreName,
+        MediaType? mediaType,
+        IReadOnlyList<string> originalLanguages,
+        string genreLanguage,
+        string language,
+        CancellationToken cancellationToken)
     {
         await TmdbClientConfiguration.EnsureConfiguredAsync(client, cancellationToken);
 
+        // The provider reads several languages as "one of them" when a bar separates them.
+        var languages = originalLanguages.Count > 0 ? string.Join('|', originalLanguages) : null;
+
         var movies = new List<ExternalTitle>();
-        var movieGenreId = await FindGenreIdAsync(genreName, genreLanguage, movie: true, cancellationToken);
-        if (movieGenreId is { } movieGenre)
+        if (mediaType is null or MediaType.Movie
+            && await FindGenreIdAsync(genreName, genreLanguage, movie: true, cancellationToken) is { } movieGenre)
         {
-            var page = await client.DiscoverMoviesAsync()
-                .IncludeWithAllOfGenre([movieGenre])
-                .Query(language, cancellationToken: cancellationToken);
-            movies.AddRange((page?.Results ?? []).Select(Map));
+            for (var number = 1; number <= GenreRowPages; number++)
+            {
+                var query = client.DiscoverMoviesAsync()
+                    .IncludeWithAllOfGenre([movieGenre])
+                    .WhereVoteCountIsAtLeast(GenreRowMinVotes);
+                if (languages is not null)
+                    query = query.WhereOriginalLanguageIs(languages);
+
+                var page = await query.Query(language, number, cancellationToken);
+                movies.AddRange((page?.Results ?? []).Select(Map));
+                if (page is null || page.Page >= page.TotalPages)
+                    break;
+            }
         }
 
         var shows = new List<ExternalTitle>();
-        var showGenreId = await FindGenreIdAsync(genreName, genreLanguage, movie: false, cancellationToken);
-        if (showGenreId is { } showGenre)
+        if (mediaType is null or MediaType.Serie
+            && await FindGenreIdAsync(genreName, genreLanguage, movie: false, cancellationToken) is { } showGenre)
         {
-            var page = await client.DiscoverTvShowsAsync()
-                .WhereGenresInclude([showGenre])
-                .Query(language, cancellationToken: cancellationToken);
-            shows.AddRange((page?.Results ?? []).Select(Map));
+            for (var number = 1; number <= GenreRowPages; number++)
+            {
+                var query = client.DiscoverTvShowsAsync()
+                    .WhereGenresInclude([showGenre])
+                    .WhereVoteCountIsAtLeast(GenreRowMinVotes);
+                if (languages is not null)
+                    query = query.WhereOriginalLanguageIs(languages);
+
+                var page = await query.Query(language, number, cancellationToken);
+                shows.AddRange((page?.Results ?? []).Select(Map));
+                if (page is null || page.Page >= page.TotalPages)
+                    break;
+            }
         }
 
         return Interleave(movies, shows);

@@ -106,6 +106,33 @@ public class MusicBrainzExternalCatalogProviderTests
         MusicBrainzExternalCatalogProvider.EscapeLucene("Andy Orbison").Should().Be("Andy Orbison");
     }
 
+    [Test]
+    public void EnsureJson_ShouldSayTheServiceIsOutOfReach_WhenItAnswersAPageInsteadOfData()
+    {
+        using var page = new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+        {
+            Content = new StringContent("<!DOCTYPE html><title>Verifying your browser</title>", System.Text.Encoding.UTF8, "text/html"),
+            RequestMessage = new HttpRequestMessage(HttpMethod.Get, "https://api.listenbrainz.org/1/stats/sitewide/artists")
+        };
+
+        var act = () => MusicBrainzExternalCatalogProvider.EnsureJson(page);
+
+        act.Should().Throw<HttpRequestException>().WithMessage("api.listenbrainz.org answered text/html instead of JSON*");
+    }
+
+    [Test]
+    public void EnsureJson_ShouldLetDataThrough()
+    {
+        using var data = new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+        {
+            Content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json")
+        };
+        using var untyped = new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent([]) };
+
+        MusicBrainzExternalCatalogProvider.EnsureJson(data);
+        MusicBrainzExternalCatalogProvider.EnsureJson(untyped);
+    }
+
     [TestCase("AC/DC", "acdc")]
     [TestCase("ac dc", "acdc")]
     [TestCase("  Sigur R\u00f3s ", "sigurr\u00f3s")]

@@ -80,6 +80,18 @@ public class BrowseExternalTitlesTests
     }
 
     [Test]
+    public async Task Handle_ShouldGiveTheSeriesTheServerHas_WhenOnlyEpisodesOfItsLastSeasonsHaveFiles()
+    {
+        SetPage(Titles("", 3, MediaType.Serie));
+        var (serieId, _) = _bed.AddCatalogSerie("The Simpsons", "2", (34, 22), (35, 18));
+        await _bed.SaveAsync();
+
+        var page = await BrowseAsync(new ExternalBrowseRequest { MediaType = MediaType.Serie });
+
+        page.Items.Single(i => i.ExternalId == "2").CatalogMediaId.Should().Be(serieId);
+    }
+
+    [Test]
     public async Task Handle_ShouldHandTheFiltersAndTheDayToTheProvider()
     {
         SetPage([]);

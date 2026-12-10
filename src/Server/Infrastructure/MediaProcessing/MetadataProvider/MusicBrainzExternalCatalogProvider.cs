@@ -219,6 +219,7 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
                 if (response.StatusCode == HttpStatusCode.NoContent)
                     return null;
 
+                EnsureJson(response);
                 await using var stream = await response.Content.ReadAsStreamAsync(token);
                 return await JsonSerializer.DeserializeAsync<FreshReleasesAnswer>(stream, _freshOptions, token);
             },
@@ -702,10 +703,25 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
                     return null;
 
                 response.EnsureSuccessStatusCode();
+                EnsureJson(response);
                 await using var stream = await response.Content.ReadAsStreamAsync(token);
                 return await JsonDocument.ParseAsync(stream, cancellationToken: token);
             },
             cancellationToken);
+
+    /// <summary>
+    /// A service that answers 200 with a page instead of data (a verification page of its host,
+    /// a maintenance page) is out of reach, not a parsing problem.
+    /// </summary>
+    internal static void EnsureJson(HttpResponseMessage response)
+    {
+        var mediaType = response.Content.Headers.ContentType?.MediaType;
+        if (mediaType is null || mediaType.Contains("json", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        throw new HttpRequestException(
+            $"{response.RequestMessage?.RequestUri?.Host} answered {mediaType} instead of JSON: the service is not serving its API right now");
+    }
 
     private static JsonElement Property(JsonElement? element, string name) =>
         element is { ValueKind: JsonValueKind.Object } value && value.TryGetProperty(name, out var property) ? property : default;

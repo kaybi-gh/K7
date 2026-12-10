@@ -51,4 +51,5 @@
   <data name="KindMusicTrendingArtistsHint" xml:space="preserve"><value>Les artistes les plus écoutés cette semaine.</value></data>
   <data name="KindGenreShortcuts" xml:space="preserve"><value>Raccourcis par genre</value></data>
   <data name="KindGenreShortcutsHint" xml:space="preserve"><value>Une carte par genre qui ouvre tout le genre, ceux que vous regardez ou écoutez le plus en premier</value></data>
+  <data name="PersonalRowsInTurn" xml:space="preserve"><value>Les lignes personnelles placées l'une à côté de l'autre s'affichent en alternance.</value></data>
 </root>

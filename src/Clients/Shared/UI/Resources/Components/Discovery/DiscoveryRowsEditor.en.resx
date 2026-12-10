@@ -51,4 +51,5 @@
   <data name="KindMusicTrendingArtistsHint" xml:space="preserve"><value>The artists listened to the most this week.</value></data>
   <data name="KindGenreShortcuts" xml:space="preserve"><value>Genre shortcuts</value></data>
   <data name="KindGenreShortcutsHint" xml:space="preserve"><value>One card per genre that opens the whole genre, the ones you watch or listen to the most first</value></data>
+  <data name="PersonalRowsInTurn" xml:space="preserve"><value>Personal rows placed next to each other show in turn.</value></data>
 </root>

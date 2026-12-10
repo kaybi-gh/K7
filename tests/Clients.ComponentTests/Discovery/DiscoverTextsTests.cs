@@ -25,12 +25,19 @@ public class DiscoverTextsTests
     [TestCase(typeof(DiscoverPage), "Subtitle", "en")]
     [TestCase(typeof(DiscoverPage), "SearchHint", "fr")]
     [TestCase(typeof(DiscoverPage), "SearchHint", "en")]
-    [TestCase(typeof(ExternalPersonPage), "Titles", "fr")]
-    [TestCase(typeof(ExternalPersonPage), "Titles", "en")]
     public void Text_ShouldNotNameTheKindsOfMedia(Type page, string key, string culture)
     {
         var text = Read(page, key, culture).ToLowerInvariant();
 
         _kindWords.Should().NotContain(word => text.Contains(word, StringComparison.Ordinal), $"\"{text}\" must stay true with a kind left out");
     }
+
+    /// <summary>
+    /// The titles of a person read like on the page of a person of the catalog: the word covers
+    /// their movies and their series alike.
+    /// </summary>
+    [TestCase("fr", "Filmographie")]
+    [TestCase("en", "Filmography")]
+    public void PersonTitles_ShouldBeCalledAFilmography(string culture, string expected) =>
+        Read(typeof(ExternalPersonPage), "Filmography", culture).Should().Be(expected);
 }

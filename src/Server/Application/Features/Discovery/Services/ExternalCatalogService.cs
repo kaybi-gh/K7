@@ -164,13 +164,21 @@ public sealed class ExternalCatalogService(
             language => provider.GetPersonTitlesAsync(personExternalId, language, cancellationToken),
             cancellationToken);
 
+    /// <summary>
+    /// The titles of a genre an account likes, for one tab of the page and in the languages it
+    /// chose: asked of the provider that way, so that the row is not what is left of a list of
+    /// every kind and every language.
+    /// </summary>
     public Task<IReadOnlyList<ExternalTitle>> GetGenreTitlesAsync(
-        string genreName, CancellationToken cancellationToken = default) =>
-        GetListAsync(
-            $"genre|{genreName.Trim().ToLowerInvariant()}",
+        string genreName, DiscoveryPreferencesDto? preferences, MediaType? mediaType, CancellationToken cancellationToken = default)
+    {
+        var languages = DiscoveryPreferencesRules.NormalizeLanguages(preferences?.Languages);
+        return GetListAsync(
+            $"genre|{genreName.Trim().ToLowerInvariant()}|{mediaType?.ToString() ?? "all"}|{string.Join(',', languages)}",
             null,
-            language => provider.GetGenreTitlesAsync(genreName, language, cancellationToken),
+            language => provider.GetGenreTitlesAsync(genreName, mediaType, languages, language, cancellationToken),
             cancellationToken);
+    }
 
     public Task<IReadOnlyList<ExternalTitle>> SearchAsync(string query, CancellationToken cancellationToken = default) =>
         GetListAsync(

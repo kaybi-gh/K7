@@ -29,3 +29,9 @@
 .discovery-rows-editor > div {
     align-self: stretch;
 }
+
+.discovery-rows-editor__note {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}

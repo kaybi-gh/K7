@@ -750,20 +750,33 @@ public static class DiscoveryRowKinds
     public const string MusicTrendingAlbums = "MusicTrendingAlbums";
     public const string MusicTrendingArtists = "MusicTrendingArtists";
 
-    /// <summary>The rows of artists and albums, in the order the page shows them when nothing was chosen.</summary>
+    /// <summary>
+    /// The rows of artists and albums, in the order the page shows them when nothing was chosen:
+    /// the genres, the general rows, then the rows about the account.
+    /// </summary>
     public static IReadOnlyList<string> Music { get; } =
     [
         GenreShortcuts,
-        MusicFromYourArtists,
-        MusicSimilarArtists,
-        MusicGaps,
         MusicNewReleases,
         MusicTrendingAlbums,
-        MusicTrendingArtists
+        MusicTrendingArtists,
+        MusicFromYourArtists,
+        MusicSimilarArtists,
+        MusicGaps
     ];
 
     /// <summary>A kind of row of the music tab. <see cref="GenreShortcuts"/> is one, and a video kind too.</summary>
     public static bool IsMusic(string? kind) => kind is not null && Music.Contains(kind);
+
+    /// <summary>
+    /// A kind whose rows start from what the account watched, likes, follows or listens to. The
+    /// other kinds are general: the same lists for everybody (<see cref="GenreShortcuts"/> is
+    /// neither, it leads to the Browse view). The personal kinds next to each other in the chosen
+    /// order show their rows in turn, so that one reason does not fill the page.
+    /// </summary>
+    public static bool IsPersonal(string? kind) =>
+        kind is BecauseYouWatched or MoreFromPerson or BecauseYouLike
+            or MusicFromYourArtists or MusicSimilarArtists or MusicGaps;
 }
 
 /// <summary>What the Browse view of Discover asks: one kind of title, narrowed and ordered.</summary>
@@ -920,16 +933,19 @@ public static class DiscoveryPreferencesRules
     // shortcuts belongs at the top of a tab.
     private static readonly IReadOnlyList<string> _leadingKinds = [DiscoveryRowKinds.GenreShortcuts];
 
-    /// <summary>The rows of movies and of series, in the order a tab shows them when nothing was chosen.</summary>
+    /// <summary>
+    /// The rows of movies and of series, in the order a tab shows them when nothing was chosen:
+    /// the genres, the general rows, then the rows about the account.
+    /// </summary>
     public static IReadOnlyList<string> VideoKinds { get; } =
     [
         DiscoveryRowKinds.GenreShortcuts,
-        DiscoveryRowKinds.BecauseYouWatched,
-        DiscoveryRowKinds.MoreFromPerson,
-        DiscoveryRowKinds.BecauseYouLike,
         DiscoveryRowKinds.Trending,
         DiscoveryRowKinds.Upcoming,
-        DiscoveryRowKinds.Trakt
+        DiscoveryRowKinds.Trakt,
+        DiscoveryRowKinds.BecauseYouWatched,
+        DiscoveryRowKinds.MoreFromPerson,
+        DiscoveryRowKinds.BecauseYouLike
     ];
 
     /// <summary>Every kind of row once, video then music. <see cref="DiscoveryRowKinds.GenreShortcuts"/> belongs to both.</summary>

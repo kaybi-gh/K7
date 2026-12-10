@@ -110,7 +110,14 @@ public interface IExternalCatalogProvider
     Task<IReadOnlyList<ExternalTitle>> GetPersonTitlesAsync(string personExternalId, string language, CancellationToken cancellationToken = default);
 
     /// <summary>Popular movies and series of one genre, given by its display name. Empty when the provider has no such genre.</summary>
-    Task<IReadOnlyList<ExternalTitle>> GetGenreTitlesAsync(string genreName, string language, CancellationToken cancellationToken = default);
+    /// <param name="mediaType">The kind of title wanted. Null for both, movies and series in turn.</param>
+    /// <param name="originalLanguages">When not empty, only titles made in one of these languages.</param>
+    Task<IReadOnlyList<ExternalTitle>> GetGenreTitlesAsync(
+        string genreName,
+        MediaType? mediaType,
+        IReadOnlyList<string> originalLanguages,
+        string language,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// One page of the movies or of the series of the provider, narrowed and ordered as asked.
