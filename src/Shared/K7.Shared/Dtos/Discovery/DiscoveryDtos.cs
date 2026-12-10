@@ -6,7 +6,12 @@ namespace K7.Shared.Dtos.Discovery;
 /// <summary>What the discovery and media request features are allowed to do on this server.</summary>
 public sealed record DiscoverySettingsDto
 {
-    public bool DiscoverEnabled { get; init; } = true;
+    /// <summary>
+    /// The Discover page and the pages of titles outside the catalog. Off on a new server, like
+    /// the requests and the problem reports; a server that saved its settings keeps its value.
+    /// </summary>
+    public bool DiscoverEnabled { get; init; }
+
     public bool RequestsEnabled { get; init; }
 
     /// <summary>

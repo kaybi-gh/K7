@@ -433,7 +433,7 @@ public class BrowseExternalTitlesTests
     [Test]
     public async Task Handle_ShouldRefuseAlbums_WhenMusicIsNotSuggested()
     {
-        _bed.Settings = new DiscoverySettingsDto { MusicDiscoverEnabled = false };
+        _bed.Settings = _bed.Settings with { MusicDiscoverEnabled = false };
 
         var act = () => BrowseAsync(Albums());
 
@@ -479,7 +479,7 @@ public class BrowseExternalTitlesTests
     [Test]
     public async Task GetGenres_ShouldListNothingForAlbums_WhenMusicIsNotSuggested()
     {
-        _bed.Settings = new DiscoverySettingsDto { MusicDiscoverEnabled = false };
+        _bed.Settings = _bed.Settings with { MusicDiscoverEnabled = false };
         var handler = new GetExternalGenresQueryHandler(_bed.Access, _bed.ExternalCatalog);
 
         var genres = await handler.Handle(new GetExternalGenresQuery(MediaType.MusicAlbum), CancellationToken.None);

@@ -255,6 +255,39 @@ public class MediaRequestServicesTests
     }
 
     [Test]
+    public async Task Settings_ShouldTurnDiscoverOff_WhenTheServerNeverSavedThem()
+    {
+        var (service, _) = SettingsStore();
+
+        var read = await service.GetAsync();
+
+        read.DiscoverEnabled.Should().BeFalse("a new server starts with Discover off, like requests and problem reports");
+        read.RequestsEnabled.Should().BeFalse();
+        read.IssuesEnabled.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Settings_ShouldKeepDiscoverOn_WhenTheServerSavedItOn()
+    {
+        var (service, _) = SettingsStore("""{ "discoverEnabled": true, "requestsEnabled": false }""");
+
+        var read = await service.GetAsync();
+
+        read.DiscoverEnabled.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Settings_ShouldWriteDiscoverEvenWhenItIsOff()
+    {
+        var (service, stored) = SettingsStore();
+
+        await service.SetAsync(new DiscoverySettingsDto());
+
+        // Written out, a saved choice never follows a later change of the default.
+        stored().Should().Contain("\"discoverEnabled\":false");
+    }
+
+    [Test]
     public async Task Settings_ShouldKeepTheKeysOfTheServicesEncrypted_AndReadThemBack()
     {
         var (service, stored) = SettingsStore();

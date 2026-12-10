@@ -101,8 +101,8 @@ internal sealed class DiscoveryTestBed : IDisposable
     public ApplicationDbContext Context => Catalog.Context;
     public Guid UserId => Catalog.UserId;
 
-    /// <summary>Requests are on here, unlike the server default, so most tests need no setup.</summary>
-    public DiscoverySettingsDto Settings { get; set; } = new() { RequestsEnabled = true };
+    /// <summary>Discover and requests are on here, unlike the server default, so most tests need no setup.</summary>
+    public DiscoverySettingsDto Settings { get; set; } = new() { DiscoverEnabled = true, RequestsEnabled = true };
 
     public IUser CurrentUser { get; }
     public IIdentityService Identity { get; }
