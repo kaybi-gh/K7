@@ -51,6 +51,7 @@ public sealed record ExternalPerson(
     string? BirthPlace,
     bool Adult = false);
 
+/// <param name="EditionExternalId">For an album: the edition whose tracks are listed, the one a request asks for first.</param>
 public sealed record ExternalTitleDetails(
     ExternalTitle Title,
     IReadOnlyList<string> Genres,
@@ -62,7 +63,8 @@ public sealed record ExternalTitleDetails(
     IReadOnlyList<TrailerInfo>? Trailers = null,
     IReadOnlyList<ExternalTrack>? Tracks = null,
     IReadOnlyList<ExternalCredit>? Credits = null,
-    IReadOnlyList<ExternalSeason>? Seasons = null);
+    IReadOnlyList<ExternalSeason>? Seasons = null,
+    string? EditionExternalId = null);
 
 /// <summary>One page of a list the provider serves in pages.</summary>
 public sealed record ExternalTitlePage(IReadOnlyList<ExternalTitle> Titles, bool HasMore)

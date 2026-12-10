@@ -126,7 +126,9 @@ public sealed class LidarrMetadataMirror
         var album = await GetAsync<MirrorAlbum>($"album/{Uri.EscapeDataString(id)}", cancellationToken);
         return album is null || ToAlbum(album, coverSize) is not { } title
             ? null
-            : new ExternalTitleDetails(title, ReadGenres(album.Genres), null, null, null, null, null, Tracks: ReadTracks(album));
+            : new ExternalTitleDetails(
+                title, ReadGenres(album.Genres), null, null, null, null, null,
+                Tracks: ReadTracks(album), EditionExternalId: PickEdition(album)?.Id);
     }
 
     internal static ExternalTitle? ToArtist(MirrorArtist artist)
@@ -193,12 +195,26 @@ public sealed class LidarrMetadataMirror
             ReleaseDate: MusicBrainzExternalCatalogProvider.ParseDate(album.ReleaseDate));
     }
 
-    /// <summary>The tracks of one official edition, the first the server lists, disc after disc.</summary>
+    /// <summary>The edition the album stands for (<see cref="MusicEditionPicker"/>).</summary>
+    internal static MirrorRelease? PickEdition(MirrorAlbum album)
+    {
+        var releases = (album.Releases ?? []).Where(r => r.Tracks is { Count: > 0 }).ToList();
+        var picked = MusicEditionPicker.Pick(releases.Select(r => new MusicEdition(
+            r.Id ?? string.Empty,
+            string.Equals(r.Status, OfficialStatus, StringComparison.OrdinalIgnoreCase),
+            r.ReleaseDate,
+            r.Tracks!.Count)));
+
+        // An answer without identifiers still lists the tracks of an edition.
+        return picked is not null
+            ? releases.First(r => string.Equals(r.Id, picked.Id, StringComparison.Ordinal))
+            : releases.FirstOrDefault(r => string.Equals(r.Status, OfficialStatus, StringComparison.OrdinalIgnoreCase)) ?? releases.FirstOrDefault();
+    }
+
+    /// <summary>The tracks of the edition the album stands for, disc after disc.</summary>
     internal static IReadOnlyList<ExternalTrack> ReadTracks(MirrorAlbum album)
     {
-        var releases = album.Releases ?? [];
-        var release = releases.FirstOrDefault(r => string.Equals(r.Status, OfficialStatus, StringComparison.OrdinalIgnoreCase) && r.Tracks is { Count: > 0 })
-            ?? releases.FirstOrDefault(r => r.Tracks is { Count: > 0 });
+        var release = PickEdition(album);
 
         return (release?.Tracks ?? [])
             .Where(t => !string.IsNullOrWhiteSpace(t.TrackName))
@@ -332,7 +348,7 @@ public sealed class LidarrMetadataMirror
         List<MirrorArtist>? Artists,
         List<MirrorRelease>? Releases);
 
-    internal sealed record MirrorRelease(string? Status, List<MirrorTrack>? Tracks);
+    internal sealed record MirrorRelease(string? Status, List<MirrorTrack>? Tracks, string? Id = null, string? ReleaseDate = null);
 
     internal sealed record MirrorTrack(string? TrackName, int TrackPosition, int MediumNumber, long? DurationMs);
 }

@@ -911,6 +911,85 @@ public class ArrFulfillersTests
     }
 
     [Test]
+    public async Task Lidarr_Submit_ShouldPointLidarrAtTheEditionOfThePage_AndStillTakeAnother()
+    {
+        // Left alone, Lidarr picks the edition itself, often the longest one.
+        await UseMusicAsync();
+        _http.Respond(HttpMethod.Get, $"/api/v1/album?foreignAlbumId={ReleaseGroupId}", "[]");
+        var lookup = """
+            [{"title":"Discovery","foreignAlbumId":"GROUP","anyReleaseOk":false,"artist":{"artistName":"Daft Punk"},
+              "releases":[{"foreignReleaseId":"deluxe","trackCount":31,"monitored":true},
+                          {"foreignReleaseId":"original","trackCount":14,"monitored":false}]}]
+            """.Replace("GROUP", ReleaseGroupId, StringComparison.Ordinal);
+        _http.Respond(HttpMethod.Get, $"/api/v1/album/lookup?term=lidarr:{ReleaseGroupId}", lookup);
+        _http.Respond(HttpMethod.Post, "/api/v1/album", """{"id":77}""", HttpStatusCode.Created);
+        _http.Respond(HttpMethod.Post, "/api/v1/command", """{"id":1}""", HttpStatusCode.Created);
+
+        var lidarr = await _source.FindForAsync(MediaType.MusicAlbum);
+        await lidarr!.SubmitAsync(Album() with { MusicBrainzReleaseId = "original" });
+
+        var add = _http.Requests.Single(r => r.Method == HttpMethod.Post && r.Url.EndsWith("/api/v1/album", StringComparison.Ordinal));
+        var body = JsonDocument.Parse(add.Body!).RootElement;
+        body.GetProperty("anyReleaseOk").GetBoolean().Should().BeTrue("a download of another edition is still imported");
+        var releases = body.GetProperty("releases").EnumerateArray()
+            .ToDictionary(r => r.GetProperty("foreignReleaseId").GetString()!, r => r.GetProperty("monitored").GetBoolean());
+        releases.Should().Equal(new Dictionary<string, bool> { ["deluxe"] = false, ["original"] = true });
+    }
+
+    [Test]
+    public async Task Lidarr_Submit_ShouldLeaveTheChoiceToLidarr_WhenItDoesNotListTheEdition()
+    {
+        await UseMusicAsync();
+        _http.Respond(HttpMethod.Get, $"/api/v1/album?foreignAlbumId={ReleaseGroupId}", "[]");
+        var lookup = """
+            [{"title":"Discovery","foreignAlbumId":"GROUP","anyReleaseOk":true,"artist":{"artistName":"Daft Punk"},
+              "releases":[{"foreignReleaseId":"deluxe","monitored":true},{"foreignReleaseId":"other","monitored":false}]}]
+            """.Replace("GROUP", ReleaseGroupId, StringComparison.Ordinal);
+        _http.Respond(HttpMethod.Get, $"/api/v1/album/lookup?term=lidarr:{ReleaseGroupId}", lookup);
+        _http.Respond(HttpMethod.Post, "/api/v1/album", """{"id":77}""", HttpStatusCode.Created);
+        _http.Respond(HttpMethod.Post, "/api/v1/command", """{"id":1}""", HttpStatusCode.Created);
+
+        var lidarr = await _source.FindForAsync(MediaType.MusicAlbum);
+        await lidarr!.SubmitAsync(Album() with { MusicBrainzReleaseId = "original" });
+
+        var add = _http.Requests.Single(r => r.Method == HttpMethod.Post && r.Url.EndsWith("/api/v1/album", StringComparison.Ordinal));
+        var releases = JsonDocument.Parse(add.Body!).RootElement.GetProperty("releases");
+        releases[0].GetProperty("monitored").GetBoolean().Should().BeTrue();
+        releases[1].GetProperty("monitored").GetBoolean().Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Lidarr_Submit_ShouldMoveAnAlbumItListsToTheEdition_OnlyWhileItHasNoFile()
+    {
+        await UseMusicAsync();
+        const string releases = """ "releases":[{"foreignReleaseId":"deluxe","monitored":true},{"foreignReleaseId":"original","monitored":false}] """;
+        _http.Respond(
+            HttpMethod.Get,
+            $"/api/v1/album?foreignAlbumId={ReleaseGroupId}",
+            """[{"id":77,"monitored":true,"anyReleaseOk":true,"statistics":{"trackFileCount":0},RELEASES}]""".Replace("RELEASES", releases, StringComparison.Ordinal));
+        _http.Respond(HttpMethod.Put, "/api/v1/album/77", "{}", HttpStatusCode.Accepted);
+        _http.Respond(HttpMethod.Post, "/api/v1/command", """{"id":1}""", HttpStatusCode.Created);
+
+        var lidarr = await _source.FindForAsync(MediaType.MusicAlbum);
+        await lidarr!.SubmitAsync(Album() with { MusicBrainzReleaseId = "original" });
+
+        var update = _http.Requests.Single(r => r.Method == HttpMethod.Put && r.Url.EndsWith("/api/v1/album/77", StringComparison.Ordinal));
+        var sent = JsonDocument.Parse(update.Body!).RootElement.GetProperty("releases");
+        sent[0].GetProperty("monitored").GetBoolean().Should().BeFalse();
+        sent[1].GetProperty("monitored").GetBoolean().Should().BeTrue();
+
+        _http.Requests.Clear();
+        _http.Respond(
+            HttpMethod.Get,
+            $"/api/v1/album?foreignAlbumId={ReleaseGroupId}",
+            """[{"id":77,"monitored":true,"anyReleaseOk":true,"statistics":{"trackFileCount":9},RELEASES}]""".Replace("RELEASES", releases, StringComparison.Ordinal));
+
+        await lidarr.SubmitAsync(Album() with { MusicBrainzReleaseId = "original" });
+
+        _http.Requests.Should().NotContain(r => r.Method == HttpMethod.Put, "an album with files keeps its edition");
+    }
+
+    [Test]
     public async Task Lidarr_Submit_ShouldMonitorAndSearchAnAlbumItAlreadyLists()
     {
         await UseMusicAsync();

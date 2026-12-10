@@ -188,12 +188,17 @@ public class LidarrMetadataMirrorHttpTests
         const string albumId = "48117b90-a16e-34ca-a514-19c702df1158";
         _handler.Answer($"/api/v0.4/album/{albumId}", HttpStatusCode.NotFound);
         _handler.Answer($"/ws/2/release-group/{albumId}", $$"""{"id":"{{albumId}}","title":"Discovery","first-release-date":"2001-03-12","primary-type":"Album"}""");
-        _handler.Answer("/ws/2/release", """{"releases":[{"media":[{"tracks":[{"title":"One More Time","length":320000}]}]}]}""");
+        // The editions are listed first, then the one the album stands for is read.
+        _handler.Answer(
+            "/ws/2/release",
+            """{"releases":[{"id":"deluxe","status":"Official","date":"2009-01-05","media":[{"track-count":20}]},{"id":"original","status":"Official","date":"2001-03-12","media":[{"track-count":1}]}]}""");
+        _handler.Answer("/ws/2/release/original", """{"id":"original","media":[{"tracks":[{"title":"One More Time","length":320000}]}]}""");
 
         var album = await Provider().GetDetailsAsync(MediaType.MusicAlbum, albumId);
 
         album!.Title.Title.Should().Be("Discovery");
         album.Tracks.Should().ContainSingle().Which.Title.Should().Be("One More Time");
+        album.EditionExternalId.Should().Be("original");
         _mirror.IsAvailable.Should().BeTrue("not knowing an album is an answer");
     }
 

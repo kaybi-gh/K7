@@ -366,8 +366,22 @@ public sealed class MediaRequestProcessor(
         request.DeclineReason = reason;
     }
 
-    // An album carries what its service needs: the provider is not asked again, which matters
-    // when the albums of an artist are handed over in a row.
+    private async Task<string?> FindEditionAsync(MediaRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await catalog.GetDetailsAsync(request.MediaType, request.ExternalId, cancellationToken))?.EditionExternalId;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            logger.LogDebug(ex, "The edition of album {ExternalId} could not be read: the service picks one", request.ExternalId);
+            return null;
+        }
+    }
+
+    // An album carries what its service needs. Only its edition is asked of the provider, the
+    // one its page lists the tracks of: the answer is kept, and the album goes without it when
+    // the provider does not answer.
     private async Task<FulfillmentTarget> BuildTargetAsync(MediaRequest request, CancellationToken cancellationToken)
     {
         if (request.MediaType == MediaType.MusicAlbum)
@@ -381,7 +395,8 @@ public sealed class MediaRequestProcessor(
                 ImdbId: null,
                 MusicBrainzArtistId: request.ArtistExternalId,
                 MusicBrainzReleaseGroupId: request.ExternalId,
-                ArtistName: request.Subtitle);
+                ArtistName: request.Subtitle,
+                MusicBrainzReleaseId: await FindEditionAsync(request, cancellationToken));
         }
 
         var details = await catalog.GetDetailsAsync(request.MediaType, request.ExternalId, cancellationToken);

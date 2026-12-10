@@ -38,7 +38,7 @@ public sealed class LidarrFulfiller(ArrApiClient api, MediaServiceSnapshotCache 
         if (album is null)
             album = await AddAsync(connection, route, target, releaseGroupId, cancellationToken);
         else
-            await MonitorAsync(connection, album, cancellationToken);
+            await MonitorAsync(connection, album, target.MusicBrainzReleaseId, cancellationToken);
 
         var albumId = album["id"]!.GetValue<int>();
 
@@ -116,6 +116,7 @@ public sealed class LidarrFulfiller(ArrApiClient api, MediaServiceSnapshotCache 
         var album = found.DeepClone().AsObject();
         album["monitored"] = true;
         album["addOptions"] = new JsonObject { ["searchForNewAlbum"] = false };
+        PointAtEdition(album, target.MusicBrainzReleaseId);
 
         var artist = album["artist"] as JsonObject ?? [];
         if (artist["foreignArtistId"] is null && !string.IsNullOrEmpty(target.MusicBrainzArtistId))
@@ -142,9 +143,54 @@ public sealed class LidarrFulfiller(ArrApiClient api, MediaServiceSnapshotCache 
             : throw new InvalidOperationException("The service returned no identifier.");
     }
 
-    // An album is only fetched when it and its artist are monitored.
-    private async Task MonitorAsync(ArrConnection connection, JsonNode album, CancellationToken cancellationToken)
+    /// <summary>
+    /// Makes <paramref name="editionId"/> the edition Lidarr looks for, when it lists it: Lidarr
+    /// would otherwise pick one itself, often the one with the most tracks. Any edition of the
+    /// album is still taken (<c>anyReleaseOk</c>), so a download of another one is not refused.
+    /// False when nothing changes.
+    /// </summary>
+    internal static bool PointAtEdition(JsonNode album, string? editionId)
     {
+        if (string.IsNullOrEmpty(editionId)
+            || album["releases"] is not JsonArray releases
+            || !releases.Any(r => IsEdition(r, editionId)))
+        {
+            return false;
+        }
+
+        var changed = false;
+        foreach (var release in releases.OfType<JsonObject>())
+        {
+            var wanted = IsEdition(release, editionId);
+            if (IsTrue(release["monitored"]) != wanted)
+            {
+                release["monitored"] = wanted;
+                changed = true;
+            }
+        }
+
+        if (!IsTrue(album["anyReleaseOk"]))
+        {
+            album["anyReleaseOk"] = true;
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    private static bool IsEdition(JsonNode? release, string editionId) =>
+        string.Equals(TextOf(release?["foreignReleaseId"]), editionId, StringComparison.OrdinalIgnoreCase);
+
+    // An album is only fetched when it and its artist are monitored.
+    private async Task MonitorAsync(ArrConnection connection, JsonNode album, string? editionId, CancellationToken cancellationToken)
+    {
+        // The edition of an album Lidarr already has files of is left alone.
+        if (IntOf(album["statistics"]?["trackFileCount"]) == 0 && PointAtEdition(album, editionId))
+        {
+            await Api.PutAsync(
+                connection, $"album/{album["id"]!.GetValue<int>().ToString(CultureInfo.InvariantCulture)}", album, cancellationToken);
+        }
+
         if (album["monitored"]?.GetValue<bool>() != true)
         {
             await Api.PutAsync(

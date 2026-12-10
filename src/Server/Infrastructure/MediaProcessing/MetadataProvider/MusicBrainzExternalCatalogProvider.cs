@@ -510,20 +510,27 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
             return null;
 
         var album = (await WithReadableNamesAsync([read], cancellationToken))[0];
+        var (editionId, tracks) = await ReadTracksAsync(id, cancellationToken);
         return new ExternalTitleDetails(
-            album, ReadGenres(found.RootElement), null, null, null, null, null, Tracks: await ReadTracksAsync(id, cancellationToken));
+            album, ReadGenres(found.RootElement), null, null, null, null, null, Tracks: tracks, EditionExternalId: editionId);
     }
 
-    // The tracks are those of one official edition. An album without one still has its page.
-    private async Task<IReadOnlyList<ExternalTrack>> ReadTracksAsync(string releaseGroupId, CancellationToken cancellationToken)
+    // The tracks are those of the edition the album stands for (MusicEditionPicker): its
+    // editions are listed first, then the one picked is read. An album without one still has its page.
+    private async Task<(string? EditionId, IReadOnlyList<ExternalTrack> Tracks)> ReadTracksAsync(
+        string releaseGroupId, CancellationToken cancellationToken)
     {
         try
         {
-            using var found = await GetMusicBrainzAsync(
-                $"release?release-group={Uri.EscapeDataString(releaseGroupId)}&status=official&inc=recordings&limit=1", cancellationToken);
-            var release = Items(found?.RootElement, "releases").FirstOrDefault();
-            if (release.ValueKind != JsonValueKind.Object)
-                return [];
+            using var editions = await GetMusicBrainzAsync(
+                $"release?release-group={Uri.EscapeDataString(releaseGroupId)}&status=official&inc=media&limit=100", cancellationToken);
+            var picked = MusicEditionPicker.Pick(ReadEditions(editions?.RootElement));
+            if (picked is null)
+                return (null, []);
+
+            using var found = await GetMusicBrainzAsync($"release/{Uri.EscapeDataString(picked.Id)}?inc=recordings", cancellationToken);
+            if (found?.RootElement is not { ValueKind: JsonValueKind.Object } release)
+                return (null, []);
 
             var tracks = new List<ExternalTrack>();
             foreach (var medium in Items(release, "media"))
@@ -540,13 +547,39 @@ internal sealed class MusicBrainzExternalCatalogProvider : IExternalMusicCatalog
                 }
             }
 
-            return tracks;
+            return (picked.Id, tracks);
         }
         catch (Exception ex) when (ProviderHttp.IsFailure(ex, cancellationToken))
         {
             _logger.LogDebug(ex, "The tracks of album {ReleaseGroupId} could not be read", releaseGroupId);
-            return [];
+            return (null, []);
         }
+    }
+
+    /// <summary>The editions of an answer of <c>release?release-group=</c>, each with its number of tracks.</summary>
+    internal static IReadOnlyList<MusicEdition> ReadEditions(JsonElement? answer)
+    {
+        var editions = new List<MusicEdition>();
+        foreach (var release in Items(answer, "releases"))
+        {
+            if (ReadString(release, "id") is not { } id)
+                continue;
+
+            var trackCount = 0;
+            foreach (var medium in Items(release, "media"))
+            {
+                if (Property(medium, "track-count") is { ValueKind: JsonValueKind.Number } count)
+                    trackCount += count.GetInt32();
+            }
+
+            editions.Add(new MusicEdition(
+                id,
+                string.Equals(ReadString(release, "status"), "Official", StringComparison.OrdinalIgnoreCase),
+                ReadString(release, "date"),
+                trackCount));
+        }
+
+        return editions;
     }
 
     /// <summary>

@@ -4,6 +4,7 @@ using K7.Shared.Dtos.Discovery;
 namespace K7.Server.Application.Common.Interfaces;
 
 /// <param name="Seasons">For a series: the seasons to fetch. Null for the whole series, the seasons to come included.</param>
+/// <param name="MusicBrainzReleaseId">For an album: the edition to look for first. Another edition of the album is still taken.</param>
 public sealed record FulfillmentTarget(
     MediaType MediaType,
     string Title,
@@ -14,7 +15,8 @@ public sealed record FulfillmentTarget(
     string? MusicBrainzArtistId = null,
     string? MusicBrainzReleaseGroupId = null,
     string? ArtistName = null,
-    IReadOnlyList<int>? Seasons = null);
+    IReadOnlyList<int>? Seasons = null,
+    string? MusicBrainzReleaseId = null);
 
 /// <param name="State">One of <c>MediaRequestProgressStates</c>.</param>
 /// <param name="Percent">From 0 to 100. Null when the service gives no figure.</param>
