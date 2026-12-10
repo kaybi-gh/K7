@@ -7328,6 +7328,22 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ApproveMediaRequestRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK"
@@ -7621,6 +7637,30 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/media-requests/destinations/{libraryId}/profiles": {
+      "get": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "GetDestinationProfilesEndpoint",
+        "parameters": [
+          {
+            "name": "libraryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -14924,6 +14964,27 @@
       },
       "AppearanceTextSize": {
         "type": "integer"
+      },
+      "ApproveMediaRequestRequest": {
+        "type": "object",
+        "properties": {
+          "libraryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "qualityProfileId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "ArrConnectionRequest": {
         "type": "object",
@@ -23389,6 +23450,22 @@
           },
           "followWhileWatching": {
             "type": "boolean"
+          },
+          "libraryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "qualityProfileId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -23468,6 +23545,12 @@
             }
           },
           "series": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "advanced": {
             "type": "array",
             "items": {
               "type": "string"
@@ -28929,6 +29012,15 @@
             }
           },
           "serieRights": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "advancedRights": {
             "type": [
               "null",
               "array"

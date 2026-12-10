@@ -65,6 +65,11 @@ public partial class AdminMediaRequestsPanel
     private bool _disposed;
     private Guid? _busyId;
 
+    // The libraries and their destinations, to change the one of a request when approving it.
+    // Null when the server could not say: the request is approved as it is.
+    private AdminRequestDestinationsDto? _destinations;
+    private (Guid RequestId, ApproveMediaRequestRequest Changes)? _approveChanges;
+
     private string _search = "";
     private bool _filtersOpen;
     private string _kindFilter = "";
@@ -381,14 +386,18 @@ public partial class AdminMediaRequestsPanel
             return $"{type} - {GetFollowKindLabel(follow.Kind)} - {follow.UserName ?? L["UnknownUser"]} - {FormatDay(follow.Created)}";
 
         if (entry.Request is { MediaType: MediaType.Serie } serieRequest)
-            return $"{type} - {GetSeasonsLabel(serieRequest)} - {GetRequesterName(serieRequest)} - {FormatDay(serieRequest.Created)}";
+            return WithDestination($"{type} - {GetSeasonsLabel(serieRequest)} - {GetRequesterName(serieRequest)} - {FormatDay(serieRequest.Created)}", serieRequest);
 
         return entry.Request is { } request
-            ? $"{type} - {GetRequesterName(request)} - {FormatDay(request.Created)}"
+            ? WithDestination($"{type} - {GetRequesterName(request)} - {FormatDay(request.Created)}", request)
             : $"{type} - {GetUserCountLabel(entry.WishCount)}";
     }
 
     /// <summary>"Seasons 2, 3" or "Whole series" for a request of a series.</summary>
+    // Where the title goes, after the rest, when the request has a library.
+    private static string WithDestination(string text, MediaRequestDto request) =>
+        RequestDestinationLabel.Of(request) is { } destination ? $"{text} - {destination}" : text;
+
     private string GetSeasonsLabel(MediaRequestDto request) =>
         request.WholeSeries || request.Seasons.Count == 0
             ? L["WholeSeries"]
@@ -543,6 +552,7 @@ public partial class AdminMediaRequestsPanel
         try
         {
             var result = await Discovery.GetAdminMediaRequestsAsync();
+            _destinations = await LoadDestinationsAsync();
             _loadFailed = false;
             _truncated = result.RequestsTruncated;
             _requestsEnabled = result.RequestsEnabled;
@@ -573,6 +583,31 @@ public partial class AdminMediaRequestsPanel
             return false;
         }
     }
+
+    private async Task<AdminRequestDestinationsDto?> LoadDestinationsAsync()
+    {
+        try
+        {
+            return await Discovery.GetRequestDestinationsAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The linked local libraries a request of this kind may go to.</summary>
+    private IReadOnlyList<AdminDestinationLibraryDto> LinkedLibraries(MediaRequestDto request) =>
+        LibraryDestinationRules.LibraryTypeOf(request.MediaType) is { } type && _destinations is not null
+            ? [.. _destinations.Libraries.Where(l => l.MediaType == type && !l.IsFederated && l.Destination is not null)
+                .OrderByDescending(l => l.Destination!.IsDefault)
+                .ThenBy(l => l.Title, StringComparer.CurrentCultureIgnoreCase)]
+            : [];
+
+    /// <summary>"Library - profile", what the request kept when it was asked.</summary>
+    private string GetDestinationLabel(MediaRequestDto request) => RequestDestinationLabel.Of(request) ?? L["DestinationNone"];
+
+    private void SetApproveChanges(Guid requestId, ApproveMediaRequestRequest changes) => _approveChanges = (requestId, changes);
 
     private async Task RefreshAsync()
     {
@@ -609,8 +644,17 @@ public partial class AdminMediaRequestsPanel
         });
     }
 
-    private Task ApproveAsync(MediaRequestDto request) =>
-        RunAsync(request.Id, () => Discovery.ApproveMediaRequestAsync(request.Id), L["Approved"]);
+    private Task ApproveAsync(MediaRequestDto request)
+    {
+        var changes = _approveChanges is { } pending && pending.RequestId == request.Id
+            && (pending.Changes.LibraryId is not null || pending.Changes.QualityProfileId is not null)
+            ? pending.Changes
+            : null;
+        return RunAsync(
+            request.Id,
+            () => changes is null ? Discovery.ApproveMediaRequestAsync(request.Id) : Discovery.ApproveMediaRequestAsync(request.Id, changes),
+            L["Approved"]);
+    }
 
     private async Task DeclineAsync(MediaRequestDto request)
     {

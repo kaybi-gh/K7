@@ -135,4 +135,7 @@
   <data name="StopFollowMessage" xml:space="preserve"><value>Plus aucune saison de {0} ne sera demandée par ce suivi.</value></data>
   <data name="FollowApproved" xml:space="preserve"><value>Suivi validé.</value></data>
   <data name="FollowStopped" xml:space="preserve"><value>Suivi arrêté.</value></data>
+  <data name="FieldDestination" xml:space="preserve"><value>Destination</value></data>
+  <data name="DestinationNone" xml:space="preserve"><value>Non choisie : la bibliothèque par défaut s'il y en a une, sinon à la main</value></data>
+  <data name="DestinationMissing" xml:space="preserve"><value>La bibliothèque de cette demande n'a plus de destination : elle part vers la bibliothèque par défaut.</value></data>
 </root>

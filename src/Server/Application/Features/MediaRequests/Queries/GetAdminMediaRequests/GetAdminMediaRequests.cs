@@ -67,6 +67,7 @@ public class GetAdminMediaRequestsQueryHandler(
         var requests = await context.MediaRequests
             .AsNoTracking()
             .Include(r => r.User)
+            .Include(r => r.DestinationLibrary)
             .Where(r => r.ParentRequestId == null)
             .OrderByDescending(r => r.RequestedAt)
             .Take(MaxRequests + 1)
@@ -76,6 +77,8 @@ public class GetAdminMediaRequestsQueryHandler(
         var truncated = requests.Count > MaxRequests;
         if (truncated)
             requests.RemoveAt(requests.Count - 1);
+
+        var linked = (await context.LibraryRequestDestinations.AsNoTracking().Select(d => d.LibraryId).ToListAsync(cancellationToken)).ToHashSet();
 
         var albums = await context.CountAlbumsAsync(
             requests.Where(r => r.MediaType == MediaType.MusicArtist).Select(r => r.Id).ToList(), cancellationToken);
@@ -129,7 +132,10 @@ public class GetAdminMediaRequestsQueryHandler(
                     mediaRequest.User.DisplayName,
                     states.GetAccessibleMediaId(key),
                     states.IsInCatalog(key),
-                    albums: albums.GetValueOrDefault(mediaRequest.Id)));
+                    albums: albums.GetValueOrDefault(mediaRequest.Id)) with
+                {
+                    DestinationMissing = mediaRequest.DestinationLibraryId is { } libraryId && !linked.Contains(libraryId)
+                });
             }
 
             foreach (var row in providerDemand)

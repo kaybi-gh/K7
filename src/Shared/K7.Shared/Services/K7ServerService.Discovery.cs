@@ -111,6 +111,14 @@ public partial class K7ServerService
         return await ReadMediaRequestResultAsync(response, cancellationToken);
     }
 
+    public async Task<MediaRequestResult> CreateMediaRequestAsync(
+        MediaType mediaType, string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsJsonAsync(
+            TitlePath("api/media-requests", mediaType, externalId), options, _serializerOptions, cancellationToken);
+        return await ReadMediaRequestResultAsync(response, cancellationToken);
+    }
+
     public async Task<MediaRequestResult> CreateArtistRequestAsync(string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsJsonAsync(
@@ -123,6 +131,16 @@ public partial class K7ServerService
         var response = await HttpClient.PostAsJsonAsync(
             TitlePath("api/media-requests", MediaType.Serie, externalId), options, _serializerOptions, cancellationToken);
         return await ReadMediaRequestResultAsync(response, cancellationToken);
+    }
+
+    public async Task<DestinationProfilesDto?> GetDestinationProfilesAsync(Guid libraryId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.GetAsync($"api/media-requests/destinations/{libraryId}/profiles", cancellationToken);
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
+            return null;
+
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+        return await response.Content.ReadFromJsonAsync<DestinationProfilesDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task<SerieRequestOptionsDto?> GetSerieRequestOptionsAsync(Guid serieId, CancellationToken cancellationToken = default)
@@ -178,6 +196,12 @@ public partial class K7ServerService
     public async Task ApproveMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsync($"api/admin/media-requests/{requestId}/approve", content: null, cancellationToken);
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+    }
+
+    public async Task ApproveMediaRequestAsync(Guid requestId, ApproveMediaRequestRequest changes, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsJsonAsync($"api/admin/media-requests/{requestId}/approve", changes, _serializerOptions, cancellationToken);
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 

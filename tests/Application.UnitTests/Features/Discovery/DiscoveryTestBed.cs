@@ -2,6 +2,7 @@ using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Features.MediaRequests.Services;
+using K7.Server.Application.Features.MediaRequests.Services.Arr;
 using K7.Server.Application.UnitTests.Features.Recommendations;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities.Collections;
@@ -82,7 +83,11 @@ internal sealed class DiscoveryTestBed : IDisposable
             Context, new ListedFulfillers(Fulfillers), ExternalCatalog, Music, Notifier, Time, Library, NullLogger<MediaRequestProcessor>.Instance);
         Progress = new MediaRequestProgressReader(new ListedFulfillers(Fulfillers), Catalog.Cache, NullLogger<MediaRequestProgressReader>.Instance);
         Seasons = new SerieSeasonService(Context);
-        Destinations = new RequestDestinationService(Context);
+        // The services answer nothing until a test says what they list.
+        Api = Substitute.For<ArrApiClient>(Substitute.For<IHttpClientFactory>());
+        Api.ReadOptionsAsync(Arg.Any<ArrConnection>(), Arg.Any<CancellationToken>())
+            .Returns(new ArrConnectionResultDto { Success = false, Error = "not set up" });
+        Destinations = new RequestDestinationService(Context, new ArrOptionsReader(Api, new MediaServiceSnapshotCache(Time)));
         Availability = new MediaRequestAvailabilityService(Context, Processor, Seasons, Time);
         SerieFollows = new SerieFollowService(
             Context,
@@ -131,6 +136,9 @@ internal sealed class DiscoveryTestBed : IDisposable
     public MediaRequestProcessor Processor { get; }
     public MediaRequestGate Gate { get; } = new();
     public RequestDestinationService Destinations { get; }
+
+    /// <summary>What the Radarr, Sonarr and Lidarr of the tests list (<see cref="ArrApiClient.ReadOptionsAsync"/>).</summary>
+    public ArrApiClient Api { get; }
     public MediaRequestSubmissionSignal Submissions { get; } = new();
 
     /// <summary>

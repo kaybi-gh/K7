@@ -42,7 +42,7 @@
         @QuotaRows(MediaRequestQuotaKinds.Serie)
     </section>
     }
-    else
+    else if (_tab == MusicTab)
     {
     <section class="user-requests-dialog__group" data-testid="user-requests-music">
         <K7SettingRow Label="@L["RightsMusic"]" Hint="@L["RightsMusicHint"]" Stacked="true">
@@ -63,6 +63,16 @@
         </K7SettingRow>
         @QuotaRows(MediaRequestQuotaKinds.Album)
         @QuotaRows(MediaRequestQuotaKinds.Artist)
+    </section>
+    }
+    @if (_tab == AdvancedTab)
+    {
+    <section class="user-requests-dialog__group" data-testid="user-requests-advanced">
+        <K7SettingRow Label="@L["RightProfile"]" Hint="@L["RightProfileHint"]">
+            <div data-testid="user-rights-profile">
+                <K7Switch AriaLabel="@L["RightProfile"]" Value="_profile" ValueChanged="@(value => _profile = value)" />
+            </div>
+        </K7SettingRow>
     </section>
     }
 </div>

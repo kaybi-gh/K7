@@ -70,6 +70,7 @@ public class AdminUserRequestsDialogTests
 
     private const int Series = 1;
     private const int Music = 2;
+    private const int Advanced = 3;
 
     /// <summary>Opens the tab of one kind of media: only its fields are on screen.</summary>
     private static void Tab(IRenderedComponent<AdminUserRequestsDialog> cut, int index) =>
@@ -89,7 +90,7 @@ public class AdminUserRequestsDialogTests
         Field(cut, "user-quota-movie-days").Should().Be("7");
         cut.Markup.Should().Contain("ServerQuota 5");
         cut.Find("[data-testid='user-rights-movies'] input").HasAttribute("checked").Should().BeTrue();
-        cut.FindAll("[role=tab]").Select(tab => tab.TextContent.Trim()).Should().Equal("KindMovies {0}", "KindSeries {0}", "KindMusic {0}");
+        cut.FindAll("[role=tab]").Select(tab => tab.TextContent.Trim()).Should().Equal("KindMovies {0}", "KindSeries {0}", "KindMusic {0}", "KindAdvanced {0}");
         cut.FindAll(".k7-select").Should().BeEmpty("the movies have a switch, not a choice among several");
 
         Tab(cut, Series);
@@ -247,5 +248,30 @@ public class AdminUserRequestsDialogTests
         _dialog.DidNotReceive().Close(Arg.Any<K7DialogResult>());
         data.Policy.MovieRights.Should().BeEmpty("the dialog edits a copy");
         data.Policy.Quotas.Should().BeEmpty();
+    }
+
+    [Test]
+    public void ProfileRight_ShouldBeSaved_WhenItDiffersFromTheServer()
+    {
+        using var ctx = CreateContext();
+        var cut = Render(ctx, Data());
+
+        Tab(cut, Advanced);
+        cut.Find("[data-testid='user-rights-profile'] input").HasAttribute("checked").Should().BeFalse("the right is off on the server");
+        cut.Find("[data-testid='user-rights-profile'] input").Change(true);
+
+        Save(cut).AdvancedRights.Should().Equal(MediaRequestRights.ProfileChoice);
+    }
+
+    [Test]
+    public void ProfileRight_ShouldFollowTheServer_WhenItIsTheSame()
+    {
+        using var ctx = CreateContext();
+        var cut = Render(ctx, Data() with { DefaultRights = new MediaRequestRightsDto { Advanced = [MediaRequestRights.ProfileChoice] } });
+
+        Tab(cut, Advanced);
+        cut.Find("[data-testid='user-rights-profile'] input").HasAttribute("checked").Should().BeTrue();
+
+        Save(cut).AdvancedRights.Should().BeNull();
     }
 }

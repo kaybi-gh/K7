@@ -20,10 +20,12 @@ public partial class AdminUserRequestsDialog
     private const string MoviesTab = "movies";
     private const string SeriesTab = "series";
     private const string MusicTab = "music";
+    private const string AdvancedTab = "advanced";
 
     private readonly Dictionary<string, MediaRequestQuotaDto> _quotas = [];
     private string _tab = MoviesTab;
     private bool _movies;
+    private bool _profile;
     private IReadOnlyList<string> _music = [];
     private IReadOnlyList<string> _series = [];
     private AdminUserMediaRequestsDto? _source;
@@ -37,7 +39,8 @@ public partial class AdminUserRequestsDialog
     [
         new(MoviesTab, L["KindMovies"], Phosphor.FilmStrip),
         new(SeriesTab, L["KindSeries"], Phosphor.MonitorPlay),
-        new(MusicTab, L["KindMusic"], Phosphor.MusicNotes)
+        new(MusicTab, L["KindMusic"], Phosphor.MusicNotes),
+        new(AdvancedTab, L["KindAdvanced"], Phosphor.SlidersHorizontal)
     ];
 
     protected override void OnParametersSet()
@@ -71,6 +74,7 @@ public partial class AdminUserRequestsDialog
         _movies = (policy.MovieRights ?? Data.DefaultRights.Movies).Contains(MediaRequestRights.MovieRequest);
         _music = MediaRequestRights.Normalize(policy.MusicRights ?? Data.DefaultRights.Music, MediaRequestRights.Music);
         _series = MediaRequestRights.Normalize(policy.SerieRights ?? Data.DefaultRights.Series, MediaRequestRights.Series);
+        _profile = (policy.AdvancedRights ?? Data.DefaultRights.Advanced).Contains(MediaRequestRights.ProfileChoice);
     }
 
     /// <summary>What the fields ask for: only what differs from the server is a choice of the account.</summary>
@@ -99,7 +103,8 @@ public partial class AdminUserRequestsDialog
             Quotas = quotas,
             MovieRights = _movies == serverMovies ? null : _movies ? [MediaRequestRights.MovieRequest] : [],
             MusicRights = OwnRights(_music, Data.DefaultRights.Music, MediaRequestRights.Music),
-            SerieRights = OwnRights(_series, Data.DefaultRights.Series, MediaRequestRights.Series)
+            SerieRights = OwnRights(_series, Data.DefaultRights.Series, MediaRequestRights.Series),
+            AdvancedRights = OwnRights(_profile ? [MediaRequestRights.ProfileChoice] : [], Data.DefaultRights.Advanced, MediaRequestRights.Advanced)
         };
     }
 

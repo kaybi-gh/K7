@@ -98,4 +98,7 @@
   <data name="DisabledTitle" xml:space="preserve"><value>Discover is turned off</value></data>
   <data name="DisabledSubtitle" xml:space="preserve"><value>This page is part of Discover, which is turned off for this kind of media on this server or for your account. Nothing is deleted: your wishes and requests stay.</value></data>
   <data name="RequestedByYou" xml:space="preserve"><value>Requested by you</value></data>
+  <data name="RequestLibraryLocked" xml:space="preserve"><value>Goes to {0}: the artist is already there.</value></data>
+  <data name="ErrorDestinationNotAvailable" xml:space="preserve"><value>This library no longer takes requests. Reload the page and choose another one.</value></data>
+  <data name="ErrorProfileNotAvailable" xml:space="preserve"><value>This quality profile no longer exists in the service. Choose another one.</value></data>
 </root>

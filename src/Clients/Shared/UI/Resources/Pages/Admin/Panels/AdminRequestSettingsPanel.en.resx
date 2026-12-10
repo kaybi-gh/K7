@@ -66,4 +66,6 @@
   <data name="RightsMovies" xml:space="preserve"><value>Request movies</value></data>
   <data name="RightsMoviesHint" xml:space="preserve"><value>Off, movies cannot be requested.</value></data>
   <data name="RightSerieWatchingHint" xml:space="preserve"><value>While watching: the next season is requested when two episodes or fewer remain unwatched in the last season the server has, whichever account watches.</value></data>
+  <data name="RightProfile" xml:space="preserve"><value>Choose the quality profile</value></data>
+  <data name="RightProfileHint" xml:space="preserve"><value>Advanced right, off by default: the account chooses the quality profile of its requests among those of the service of the library. An administrator always has it; each account can have its own.</value></data>
 </root>

@@ -66,4 +66,6 @@
   <data name="RightsMovies" xml:space="preserve"><value>Demander des films</value></data>
   <data name="RightsMoviesHint" xml:space="preserve"><value>Désactivé, les films ne peuvent pas être demandés.</value></data>
   <data name="RightSerieWatchingHint" xml:space="preserve"><value>Au fil du visionnage : la saison suivante est demandée quand il reste deux épisodes ou moins à voir dans la dernière saison que le serveur a, quel que soit le compte qui regarde.</value></data>
+  <data name="RightProfile" xml:space="preserve"><value>Choisir le profil de qualité</value></data>
+  <data name="RightProfileHint" xml:space="preserve"><value>Droit avancé, coupé par défaut : le compte choisit le profil de qualité de ses demandes parmi ceux du service de la bibliothèque. Un administrateur l'a toujours ; chaque compte peut avoir le sien.</value></data>
 </root>

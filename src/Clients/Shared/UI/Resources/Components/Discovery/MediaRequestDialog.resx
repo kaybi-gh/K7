@@ -50,4 +50,9 @@
   <data name="WatchingTakenByYou" xml:space="preserve"><value>Vous suivez déjà la série au fil du visionnage.</value></data>
   <data name="UpcomingTakenByOther" xml:space="preserve"><value>Les saisons à venir sont déjà suivies par un autre membre.</value></data>
   <data name="WatchingTakenByOther" xml:space="preserve"><value>La série est déjà suivie au fil du visionnage par un autre membre.</value></data>
+  <data name="Library" xml:space="preserve"><value>Bibliothèque</value></data>
+  <data name="LibraryDefault" xml:space="preserve"><value>{0} (par défaut)</value></data>
+  <data name="LockedSerie" xml:space="preserve"><value>Ira dans {0} : la série y est déjà.</value></data>
+  <data name="LockedArtist" xml:space="preserve"><value>Ira dans {0} : l'artiste y est déjà.</value></data>
+  <data name="QualityProfile" xml:space="preserve"><value>Profil de qualité</value></data>
 </root>

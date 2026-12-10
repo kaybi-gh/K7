@@ -32,7 +32,7 @@ public class SerieSeasonRequestsTests
             NullLogger<MediaRequestEventPublisher>.Instance);
         _create = new CreateMediaRequestCommandHandler(
             _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy,
-            _bed.Seasons, _bed.SerieFollows, _bed.Processor, _bed.Gate, _bed.Submissions, events, _bed.Destinations, _bed.Time);
+            _bed.Seasons, _bed.SerieFollows, _bed.Processor, _bed.Gate, _bed.Submissions, events, _bed.Destinations, _bed.SettingsService, _bed.Time);
     }
 
     [TearDown]
@@ -378,7 +378,7 @@ public class SerieSeasonRequestsTests
         _bed.AddRequest(MediaType.Serie, Show, userId: _bed.Catalog.AddOtherUser()).Seasons = "3";
         await _bed.SaveAsync();
         var handler = new GetExternalTitleQueryHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.SerieOptions, _bed.Progress);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.SerieOptions, _bed.Progress, _bed.Destinations);
 
         var title = await handler.Handle(new GetExternalTitleQuery(MediaType.Serie, Show), CancellationToken.None);
 

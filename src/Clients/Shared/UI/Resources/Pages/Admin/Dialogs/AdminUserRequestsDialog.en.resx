@@ -33,4 +33,7 @@
   <data name="ArtistQuotaDays" xml:space="preserve"><value>Period for artists (days)</value></data>
   <data name="QuotaLimitHint" xml:space="preserve"><value>0 = unlimited.</value></data>
   <data name="QuotaDaysHint" xml:space="preserve"><value>Length of the period, in days.</value></data>
+  <data name="KindAdvanced" xml:space="preserve"><value>Advanced</value></data>
+  <data name="RightProfile" xml:space="preserve"><value>Choose the quality profile</value></data>
+  <data name="RightProfileHint" xml:space="preserve"><value>The account chooses the quality profile of its requests among those of the service of the library. The series type stays the one of the library. An administrator always has this right.</value></data>
 </root>

@@ -42,6 +42,15 @@ public static class MediaRequestRights
     /// <summary>Every value of the series family, in the order they are shown.</summary>
     public static IReadOnlyList<string> Series { get; } = [SerieWhole, SerieSeason, SerieUpcoming, SerieWatching];
 
+    /// <summary>
+    /// Choose the quality profile of a request, among the profiles of the service of its
+    /// library, for every kind of title. Not the series type, which belongs to the library.
+    /// </summary>
+    public const string ProfileChoice = "request.profile";
+
+    /// <summary>The advanced values, for every kind of title. None by default; an administrator has them all.</summary>
+    public static IReadOnlyList<string> Advanced { get; } = [ProfileChoice];
+
     /// <summary>The values of <paramref name="family"/> among <paramref name="rights"/>, each once, in the order of the family.</summary>
     public static List<string> Normalize(IEnumerable<string>? rights, IReadOnlyList<string> family)
     {
@@ -129,6 +138,9 @@ public sealed record MediaRequestRightsDto
     /// a server saved before the family existed reads.
     /// </summary>
     public List<string> Series { get; init; } = [.. MediaRequestRights.Series];
+
+    /// <summary>Among <see cref="MediaRequestRights.Advanced"/>. None by default.</summary>
+    public List<string> Advanced { get; init; } = [];
 }
 
 /// <summary>The four quotas a request counts against, one per kind of title.</summary>
@@ -203,13 +215,16 @@ public sealed record UserMediaRequestPolicyDto
     /// <summary>Among <see cref="MediaRequestRights.Series"/>. Null follows <see cref="DiscoverySettingsDto.DefaultRequestRights"/>.</summary>
     public List<string>? SerieRights { get; init; }
 
+    /// <summary>Among <see cref="MediaRequestRights.Advanced"/>. Null follows <see cref="DiscoverySettingsDto.DefaultRequestRights"/>.</summary>
+    public List<string>? AdvancedRights { get; init; }
+
     /// <summary>The override of one kind, the server when there is none.</summary>
     public MediaRequestQuotaOverrideDto QuotaOf(string kind) =>
         Quotas.TryGetValue(kind, out var quota) && quota is not null ? quota : new MediaRequestQuotaOverrideDto();
 
     /// <summary>Nothing differs from the server.</summary>
     public bool IsDefault =>
-        MovieRights is null && MusicRights is null && SerieRights is null && Quotas.Values.All(q => q is null || q.Mode == MediaRequestQuotaMode.Server);
+        MovieRights is null && MusicRights is null && SerieRights is null && AdvancedRights is null && Quotas.Values.All(q => q is null || q.Mode == MediaRequestQuotaMode.Server);
 }
 
 /// <summary>What the sheet of an account in the admin shows about its requests.</summary>

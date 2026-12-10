@@ -5,6 +5,7 @@ using K7.Clients.Shared.Services.Diagnostics;
 using K7.Clients.Shared.UI;
 using K7.Clients.Shared.UI.Components.Discovery;
 using K7.Clients.Shared.UI.Helpers;
+using K7.Clients.Shared.UI.Pages.Admin.Components;
 using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
 using K7.Clients.Shared.UI.Pages.Admin.Panels;
 using K7.Server.Domain.Enums;
@@ -70,6 +71,7 @@ public class AdminMediaRequestsPanelTests
         AddLocalizer<MediaIssueLabels>(ctx);
         AddLocalizer<MediaIssueDetails>(ctx);
         AddLocalizer<RequestKindChip>(ctx);
+        AddLocalizer<RequestApprovalDestination>(ctx);
         AddLocalizer<SharedResource>(ctx);
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         return ctx;
@@ -1126,5 +1128,138 @@ public class AdminMediaRequestsPanelTests
 
         cut.FindAll(".serie-follow-approve").Should().BeEmpty();
         cut.Find(".serie-follow-stop");
+    }
+
+    private static readonly Guid FilmsId = Guid.NewGuid();
+    private static readonly Guid UhdId = Guid.NewGuid();
+
+    private void Destinations()
+    {
+        static AdminDestinationLibraryDto Linked(Guid id, string title, bool isDefault, int profileId) => new()
+        {
+            LibraryId = id,
+            Title = title,
+            MediaType = LibraryMediaType.Movie,
+            Destination = new LibraryDestinationDto { LibraryId = id, ServiceId = "radarr", RootFolderPath = "/movies", QualityProfileId = profileId, IsDefault = isDefault }
+        };
+
+        _discovery.GetRequestDestinationsAsync(Arg.Any<CancellationToken>()).Returns(new AdminRequestDestinationsDto
+        {
+            Libraries =
+            [
+                Linked(FilmsId, "Films", true, 4),
+                Linked(UhdId, "Films 4K", false, 9),
+                new AdminDestinationLibraryDto { LibraryId = Guid.NewGuid(), Title = "Shorts", MediaType = LibraryMediaType.Movie }
+            ]
+        });
+        _discovery.GetDestinationProfilesAsync(FilmsId, Arg.Any<CancellationToken>()).Returns(new DestinationProfilesDto
+        {
+            Success = true,
+            DefaultProfileId = 4,
+            Profiles = [new ArrQualityProfileDto { Id = 4, Name = "HD" }, new ArrQualityProfileDto { Id = 9, Name = "UHD" }]
+        });
+        _discovery.GetDestinationProfilesAsync(UhdId, Arg.Any<CancellationToken>()).Returns(new DestinationProfilesDto
+        {
+            Success = true,
+            DefaultProfileId = 9,
+            Profiles = [new ArrQualityProfileDto { Id = 4, Name = "HD" }, new ArrQualityProfileDto { Id = 9, Name = "UHD" }]
+        });
+    }
+
+    private static MediaRequestDto Destined(MediaRequestStatus status) => Request(status) with
+    {
+        DestinationLibraryId = FilmsId,
+        DestinationLibraryTitle = "Films",
+        QualityProfileId = 4,
+        QualityProfileName = "HD"
+    };
+
+    [Test]
+    public void Sheet_ShouldShowWhereTheRequestGoes_AndOfferOnlyTheLinkedLibraries()
+    {
+        var request = Destined(MediaRequestStatus.Pending);
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
+        Destinations();
+
+        var cut = RenderOpen(ctx, Key(request));
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='approval-destination']"));
+        cut.Find("[data-testid='media-request-destination']").TextContent.Should().Be("Films - HD");
+        cut.FindAll("[data-testid='approval-destination-library'] .k7-select-option").Select(o => o.TextContent.Trim())
+            .Should().Equal("LibraryDefault Films", "Films 4K");
+        cut.Find(Row).TextContent.Should().Contain("Films - HD");
+    }
+
+    [Test]
+    public void Approve_ShouldSendTheLibraryChosen_WhenTheAdministratorChangedIt()
+    {
+        var request = Destined(MediaRequestStatus.Pending);
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
+        Destinations();
+        var cut = RenderOpen(ctx, Key(request));
+        cut.WaitForAssertion(() => cut.Find("[data-testid='approval-destination-profile']"));
+
+        cut.FindAll("[data-testid='approval-destination-library'] .k7-select-option").Single(o => o.TextContent.Trim() == "Films 4K").Click();
+        cut.Find(Approve).Click();
+
+        cut.WaitForAssertion(() => _discovery.Received(1).ApproveMediaRequestAsync(
+            request.Id, Arg.Is<ApproveMediaRequestRequest>(c => c.LibraryId == UhdId && c.QualityProfileId == null), Arg.Any<CancellationToken>()));
+    }
+
+    [Test]
+    public void Approve_ShouldSendTheProfileChosen_AndApproveAsIsOtherwise()
+    {
+        var request = Destined(MediaRequestStatus.Pending);
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
+        Destinations();
+        var cut = RenderOpen(ctx, Key(request));
+        cut.WaitForAssertion(() => cut.Find("[data-testid='approval-destination-profile']"));
+
+        cut.FindAll("[data-testid='approval-destination-profile'] .k7-select-option").Single(o => o.TextContent.Trim() == "UHD").Click();
+        cut.Find(Approve).Click();
+
+        cut.WaitForAssertion(() => _discovery.Received(1).ApproveMediaRequestAsync(
+            request.Id, Arg.Is<ApproveMediaRequestRequest>(c => c.LibraryId == null && c.QualityProfileId == 9), Arg.Any<CancellationToken>()));
+        _discovery.DidNotReceive().ApproveMediaRequestAsync(request.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Approve_ShouldKeepTheDestination_WhenNothingChanged()
+    {
+        var request = Destined(MediaRequestStatus.Pending);
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
+        Destinations();
+        var cut = RenderOpen(ctx, Key(request));
+        cut.WaitForAssertion(() => cut.Find("[data-testid='approval-destination-profile']"));
+
+        cut.Find(Approve).Click();
+
+        cut.WaitForAssertion(() => _discovery.Received(1).ApproveMediaRequestAsync(request.Id, Arg.Any<CancellationToken>()));
+    }
+
+    [Test]
+    public void Sheet_ShouldWarn_WhenTheLibraryOfTheRequestLostItsDestination()
+    {
+        var request = Destined(MediaRequestStatus.Pending) with { DestinationLibraryId = Guid.NewGuid(), DestinationLibraryTitle = "Old", DestinationMissing = true };
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
+        Destinations();
+
+        var cut = RenderOpen(ctx, Key(request));
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='approval-destination-missing']").TextContent.Should().Contain("Old"));
+        cut.FindAll("[data-testid='approval-destination-profile']").Should().BeEmpty("no library is chosen yet");
+    }
+
+    [Test]
+    public void Sheet_ShouldOfferNoChange_OnceTheRequestIsApproved()
+    {
+        var request = Destined(MediaRequestStatus.Approved);
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
+        Destinations();
+
+        var cut = RenderOpen(ctx, Key(request));
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='media-request-destination']").TextContent.Should().Be("Films - HD"));
+        cut.FindAll("[data-testid='approval-destination']").Should().BeEmpty();
     }
 }

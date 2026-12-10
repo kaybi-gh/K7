@@ -27,6 +27,13 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.CreateMediaReque
 /// an open request asks for are left out, and the request is refused when none is left. Each
 /// season counts against the quota of series. The follows the request starts belong to the
 /// series and are accepted with the request.
+/// The request goes to a library the account may send it to (<see cref="RequestDestinationService.GetChoiceAsync"/>):
+/// the one named in the options, else the preselected one; another is refused with
+/// <see cref="MediaRequestErrorCodes.DestinationNotAvailable"/>, and so is any request when every
+/// linked library of the kind is hidden from the account. An account with
+/// <see cref="MediaRequestRights.ProfileChoice"/> may name another quality profile of the
+/// service of that library; one the service does not list is refused with
+/// <see cref="MediaRequestErrorCodes.ProfileNotAvailable"/>.
 /// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
 public record CreateMediaRequestCommand(MediaType MediaType, string ExternalId, MediaRequestOptions? Options = null)
@@ -47,6 +54,7 @@ public class CreateMediaRequestCommandHandler(
     MediaRequestSubmissionSignal submissions,
     MediaRequestEventPublisher events,
     RequestDestinationService destinations,
+    IDiscoverySettingsService settingsService,
     TimeProvider timeProvider)
     : IRequestHandler<CreateMediaRequestCommand, MediaRequestDto>
 {
@@ -143,7 +151,19 @@ public class CreateMediaRequestCommandHandler(
             }
 
             // Where it goes is decided now: a default changed later does not move it.
-            await destinations.ApplyAsync(request, cancellationToken: cancellationToken);
+            var choice = await destinations.GetChoiceAsync(
+                userId, command.MediaType, providerName, command.ExternalId, details.Title.ParentExternalId, cancellationToken);
+            await destinations.ApplyChoiceAsync(request, choice, command.Options?.LibraryId, cancellationToken);
+
+            // Another quality profile is an advanced right; the series type stays the library's.
+            if (command.Options?.QualityProfileId is { } profileId && profileId != request.QualityProfileId)
+            {
+                if (!await policyService.MayChooseProfileAsync(userId, access, cancellationToken))
+                    throw new UnprocessableEntityException(NotAllowed);
+
+                await destinations.ApplyProfileAsync(
+                    request, profileId, (await settingsService.GetAsync(cancellationToken)).Services, cancellationToken);
+            }
 
             // The albums an approved artist request brings are saved with it.
             context.MediaRequests.Add(request);

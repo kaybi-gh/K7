@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Mappings;
@@ -41,7 +42,6 @@ public partial class Serie : IAsyncDisposable
     private List<LiteSerieSeasonDto> _seasons = [];
     private List<MediaCardViewModel> _similarMedia = [];
     private List<MediaCardViewModel> _samePersonMedia = [];
-    private string? _samePersonName;
     private bool _loading = true;
     private bool _canTrackProgress;
     private bool _canExclude;
@@ -215,7 +215,9 @@ public partial class Serie : IAsyncDisposable
             { x => x.Seasons, requestOptions.Seasons },
             { x => x.Follows, requestOptions.Follows },
             { x => x.RequestRights, requestOptions.RequestRights },
-            { x => x.QuotaRemaining, requestOptions.QuotaRemaining }
+            { x => x.QuotaRemaining, requestOptions.QuotaRemaining },
+            { x => x.Destinations, requestOptions.Destinations },
+            { x => x.CanChooseProfile, requestOptions.CanChooseProfile }
         };
         var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
         var dialog = await DialogService.ShowAsync<MediaRequestDialog>(
@@ -284,6 +286,8 @@ public partial class Serie : IAsyncDisposable
         MediaRequestErrorCodes.AlreadyInCatalog => L["RequestErrorAlreadyInCatalog"],
         MediaRequestErrorCodes.AlreadyRequested => L["RequestErrorAlreadyRequested"],
         MediaRequestErrorCodes.QuotaExceeded => L["RequestErrorQuotaExceeded"],
+        MediaRequestErrorCodes.DestinationNotAvailable => L["RequestErrorDestinationNotAvailable"],
+        MediaRequestErrorCodes.ProfileNotAvailable => L["RequestErrorProfileNotAvailable"],
         _ => L["RequestErrorNotAllowed"]
     };
 
@@ -713,7 +717,8 @@ public partial class Serie : IAsyncDisposable
             LibraryGroupBrowseNavigationHelper.BuildBrowseUrl(_libraryGroupId.Value, genre: genre));
     }
 
-    private string SamePersonTitle => string.Format(L["MoreFromPerson"], _samePersonName);
+    [AllowNull]
+    private string SamePersonTitle { get => string.Format(L["MoreFromPerson"], field); set; }
 
     private async Task LoadSimilarMediaAsync()
     {
@@ -733,7 +738,7 @@ public partial class Serie : IAsyncDisposable
             var suggestions = await k7ServerService.GetMediaSuggestionsAsync(_serie.Id, !skin.HideSimilar, !skin.HideSamePerson);
             _similarMedia = ToSuggestionCards(suggestions.Similar);
             _samePersonMedia = ToSuggestionCards(suggestions.SamePerson?.Items ?? []);
-            _samePersonName = suggestions.SamePerson?.PersonName;
+            SamePersonTitle = suggestions.SamePerson?.PersonName;
             await InvokeAsync(StateHasChanged);
         }
         catch

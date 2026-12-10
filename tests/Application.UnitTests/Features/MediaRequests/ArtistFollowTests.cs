@@ -315,7 +315,7 @@ public class ArtistFollowTests
         AddFollow();
         await _bed.SaveAsync();
         var handler = new GetExternalTitleQueryHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.SerieOptions, _bed.Progress);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.SerieOptions, _bed.Progress, _bed.Destinations);
 
         var dto = await handler.Handle(new GetExternalTitleQuery(MediaType.MusicArtist, Artist), CancellationToken.None);
 

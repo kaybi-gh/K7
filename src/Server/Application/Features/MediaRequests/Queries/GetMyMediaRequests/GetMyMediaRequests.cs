@@ -36,6 +36,7 @@ public class GetMyMediaRequestsQueryHandler(
         var requests = await context.MediaRequests
             .AsNoTracking()
             .Include(r => r.User)
+            .Include(r => r.DestinationLibrary)
             .Where(r => r.UserId == userId && r.ParentRequestId == null)
             .OrderByDescending(r => r.RequestedAt)
             .Take(MaxItems)

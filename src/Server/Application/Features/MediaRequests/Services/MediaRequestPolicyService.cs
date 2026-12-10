@@ -73,6 +73,24 @@ public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
         return MediaRequestRights.Normalize(rights, family);
     }
 
+    /// <summary>
+    /// The advanced rights of the account (<see cref="MediaRequestRights.Advanced"/>): its own
+    /// when an administrator set some, else those of the server. An administrator has them all.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> GetAdvancedRightsAsync(
+        Guid userId, DiscoveryAccess access, CancellationToken cancellationToken = default)
+    {
+        if (access.IsAdministrator)
+            return MediaRequestRights.Advanced;
+
+        var policy = await GetAsync(userId, cancellationToken);
+        return MediaRequestRights.Normalize(policy.AdvancedRights ?? access.Settings.DefaultRequestRights.Advanced, MediaRequestRights.Advanced);
+    }
+
+    /// <summary>True when the account may choose the quality profile of its requests.</summary>
+    public async Task<bool> MayChooseProfileAsync(Guid userId, DiscoveryAccess access, CancellationToken cancellationToken = default) =>
+        (await GetAdvancedRightsAsync(userId, access, cancellationToken)).Contains(MediaRequestRights.ProfileChoice);
+
     /// <summary>True when the rights of the account cover every value the request needs.</summary>
     public async Task<bool> AllowsAsync(
         Guid userId,
@@ -133,7 +151,8 @@ public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
                         : entry.Value),
             MovieRights = policy?.MovieRights is { } movieRights ? MediaRequestRights.Normalize(movieRights, MediaRequestRights.Movies) : null,
             MusicRights = policy?.MusicRights is { } rights ? MediaRequestRights.Normalize(rights, MediaRequestRights.Music) : null,
-            SerieRights = policy?.SerieRights is { } serieRights ? MediaRequestRights.Normalize(serieRights, MediaRequestRights.Series) : null
+            SerieRights = policy?.SerieRights is { } serieRights ? MediaRequestRights.Normalize(serieRights, MediaRequestRights.Series) : null,
+            AdvancedRights = policy?.AdvancedRights is { } advanced ? MediaRequestRights.Normalize(advanced, MediaRequestRights.Advanced) : null
         };
 
     private static MediaRequestQuotaOverrideDto Unlimited(int days) =>

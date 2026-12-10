@@ -35,7 +35,7 @@ public class MediaRequestHandlersTests
         _events = new MediaRequestEventPublisher(
             _bed.Context, _published, NullLogger<MediaRequestEventPublisher>.Instance);
         _create = new CreateMediaRequestCommandHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy, _bed.Seasons, _bed.SerieFollows, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.Time);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy, _bed.Seasons, _bed.SerieFollows, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService, _bed.Time);
     }
 
     [TearDown]
@@ -265,7 +265,7 @@ public class MediaRequestHandlersTests
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
         var radarr = AddFulfiller("radarr", MediaType.Movie);
-        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.SettingsService);
+        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService);
 
         var dto = await handler.Handle(new ApproveMediaRequestCommand(request.Id), CancellationToken.None);
 
@@ -287,7 +287,7 @@ public class MediaRequestHandlersTests
         request.FailureReason = "Radarr HTTP 401";
         await _bed.SaveAsync();
         AddFulfiller("radarr", MediaType.Movie);
-        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.SettingsService);
+        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService);
 
         var dto = await handler.Handle(new ApproveMediaRequestCommand(request.Id), CancellationToken.None);
 
@@ -298,7 +298,7 @@ public class MediaRequestHandlersTests
     [Test]
     public async Task Approve_ShouldThrowNotFound_WhenTheRequestDoesNotExist()
     {
-        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.SettingsService);
+        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService);
 
         var act = () => handler.Handle(new ApproveMediaRequestCommand(Guid.NewGuid()), CancellationToken.None);
 
@@ -465,7 +465,7 @@ public class MediaRequestHandlersTests
         _bed.SetRole(Roles.Administrator);
         _bed.Settings = _bed.Settings with { RequestsEnabled = false };
         var radarr = AddFulfiller("radarr", MediaType.Movie);
-        var approve = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.SettingsService);
+        var approve = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService);
         var decline = new DeclineMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events, _bed.SettingsService);
 
         var approving = () => approve.Handle(new ApproveMediaRequestCommand(request.Id), CancellationToken.None);
@@ -608,7 +608,7 @@ public class MediaRequestHandlersTests
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
         var radarr = AddFulfiller("radarr", MediaType.Movie);
-        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.SettingsService);
+        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService);
 
         var dto = await handler.Handle(new ApproveMediaRequestCommand(request.Id), CancellationToken.None);
 

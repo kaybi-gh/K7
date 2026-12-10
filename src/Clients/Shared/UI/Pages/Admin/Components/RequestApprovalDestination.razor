@@ -1,0 +1,46 @@
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<RequestApprovalDestination> L
+
+@* Where a request waiting for approval goes: its library among the linked libraries of its
+   kind, and the quality profile of the service of that library. What is changed here goes
+   with Approve; nothing is saved before. *@
+<div class="approval-destination" data-testid="approval-destination">
+    @if (Request.DestinationMissing)
+    {
+        <K7Alert Severity="K7Severity.Warning" Variant="outlined">
+            <span data-testid="approval-destination-missing">@string.Format(L["Missing"], Request.DestinationLibraryTitle ?? L["UnknownLibrary"])</span>
+        </K7Alert>
+    }
+    <K7SettingRow Label="@L["Library"]" Stacked="true">
+        <div data-testid="approval-destination-library">
+            <K7Select TValue="Guid?" Value="_libraryId" ValueChanged="SetLibraryAsync" AriaLabel="@L["Library"]" Placeholder="@L["ChooseLibrary"]">
+                @foreach (var library in Libraries)
+                {
+                    var label = library.Destination?.IsDefault == true ? string.Format(L["LibraryDefault"], library.Title) : library.Title;
+                    <K7SelectItem @key="library.LibraryId" TValue="Guid?" Value="library.LibraryId" Text="@label">@label</K7SelectItem>
+                }
+            </K7Select>
+        </div>
+    </K7SettingRow>
+    @if (_libraryId is not null)
+    {
+        <K7SettingRow Label="@L["Profile"]" Stacked="true">
+            @if (_profiles is { Success: true, Profiles.Count: > 0 } profiles)
+            {
+                <div data-testid="approval-destination-profile">
+                    <K7Select TValue="int" Value="_profileId" ValueChanged="SetProfileAsync" AriaLabel="@L["Profile"]">
+                        @foreach (var profile in profiles.Profiles)
+                        {
+                            var label = profile.Id == profiles.DefaultProfileId ? string.Format(L["LibraryDefault"], profile.Name) : profile.Name;
+                            <K7SelectItem @key="profile.Id" TValue="int" Value="profile.Id" Text="@label">@label</K7SelectItem>
+                        }
+                    </K7Select>
+                </div>
+            }
+            else if (_profiles is not null)
+            {
+                <span class="approval-destination__note" data-testid="approval-destination-unreachable">@L["ProfilesUnreachable"]</span>
+            }
+        </K7SettingRow>
+    }
+</div>

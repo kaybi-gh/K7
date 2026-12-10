@@ -396,6 +396,12 @@ else
             <p class="external-title__hint">@string.Format(_title.MediaType == MediaType.Serie ? L["QuotaRemainingSeasons"] : L["QuotaRemaining"], remaining)</p>
         }
 
+        @* An album of an artist the server has goes where the artist is: one click, said here. *@
+        if (_title.CanRequest && _title.Destinations.FirstOrDefault(d => d.LockedReason is not null) is { } locked)
+        {
+            <p class="external-title__hint" data-testid="request-library-locked">@string.Format(L["RequestLibraryLocked"], locked.Title)</p>
+        }
+
         if (_title.Request is { } request && (_title.CatalogMediaId is null || IsArtist))
         {
             <section class="external-title__request" aria-label="@L["RequestSection"]">

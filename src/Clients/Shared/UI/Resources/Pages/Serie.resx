@@ -47,4 +47,6 @@
   <data name="FollowStartedPending" xml:space="preserve"><value>Suivi enregistré. Un administrateur doit le valider.</value></data>
   <data name="FollowExists" xml:space="preserve"><value>Cette série est déjà suivie ainsi.</value></data>
   <data name="FollowStopped" xml:space="preserve"><value>Suivi arrêté.</value></data>
+  <data name="RequestErrorDestinationNotAvailable" xml:space="preserve"><value>Cette bibliothèque n'accepte plus de demandes. Rechargez la page et choisissez-en une autre.</value></data>
+  <data name="RequestErrorProfileNotAvailable" xml:space="preserve"><value>Ce profil de qualité n'existe plus dans le service. Choisissez-en un autre.</value></data>
 </root>

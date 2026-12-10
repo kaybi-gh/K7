@@ -47,4 +47,6 @@
   <data name="FollowStartedPending" xml:space="preserve"><value>Follow saved. An administrator has to approve it.</value></data>
   <data name="FollowExists" xml:space="preserve"><value>This series is already followed that way.</value></data>
   <data name="FollowStopped" xml:space="preserve"><value>Follow stopped.</value></data>
+  <data name="RequestErrorDestinationNotAvailable" xml:space="preserve"><value>This library no longer takes requests. Reload the page and choose another one.</value></data>
+  <data name="RequestErrorProfileNotAvailable" xml:space="preserve"><value>This quality profile no longer exists in the service. Choose another one.</value></data>
 </root>

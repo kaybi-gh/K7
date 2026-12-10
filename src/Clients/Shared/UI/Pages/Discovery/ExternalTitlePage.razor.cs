@@ -531,8 +531,9 @@ public partial class ExternalTitlePage : IDisposable
                 S,
                 _disposal.Token);
 
-    // A movie or an album is asked in one click; a series with seasons and an artist open the
-    // request dialog, which says what is asked.
+    // A movie or an album is asked in one click, unless the account chooses among several
+    // libraries; a series with seasons and an artist open the request dialog, which says what
+    // is asked and where it goes.
     private Task OnRequestClickedAsync()
     {
         if (IsArtist)
@@ -541,7 +542,30 @@ public partial class ExternalTitlePage : IDisposable
         if (_title is { MediaType: MediaType.Serie, Seasons.Count: > 0 })
             return OpenSerieDialogAsync([]);
 
+        // The dialog opens to choose the library among several, or the profile with the advanced right.
+        if (_title is { Destinations.Count: > 0 } title
+            && (title.CanChooseProfile || (title.Destinations.Count > 1 && title.Destinations.All(d => d.LockedReason is null))))
+            return OpenLibraryDialogAsync();
+
         return RequestAsync();
+    }
+
+    private async Task OpenLibraryDialogAsync()
+    {
+        if (_title is null || _busy)
+            return;
+
+        var choice = await ShowRequestDialogAsync(new K7DialogParameters<MediaRequestDialog>
+        {
+            { x => x.MediaType, _title.MediaType },
+            { x => x.Destinations, _title.Destinations },
+            { x => x.CanChooseProfile, _title.CanChooseProfile }
+        });
+        if (choice is null || _title is null)
+            return;
+
+        var (mediaType, externalId) = (_title.MediaType, _title.ExternalId);
+        await SendRequestAsync(() => DiscoveryService.CreateMediaRequestAsync(mediaType, externalId, choice.Options, _disposal.Token));
     }
 
     private Task RequestAsync() =>
@@ -558,7 +582,9 @@ public partial class ExternalTitlePage : IDisposable
         {
             { x => x.MediaType, MediaType.MusicArtist },
             { x => x.RequestRights, _title.RequestRights },
-            { x => x.QuotaRemaining, _title.QuotaRemaining }
+            { x => x.QuotaRemaining, _title.QuotaRemaining },
+            { x => x.Destinations, _title.Destinations },
+            { x => x.CanChooseProfile, _title.CanChooseProfile }
         });
         if (choice is null || _title is null)
             return;
@@ -579,7 +605,9 @@ public partial class ExternalTitlePage : IDisposable
             { x => x.Follows, _title.SerieFollows },
             { x => x.RequestRights, _title.RequestRights },
             { x => x.QuotaRemaining, _title.QuotaRemaining },
-            { x => x.InitialSeasons, seasons }
+            { x => x.InitialSeasons, seasons },
+            { x => x.Destinations, _title.Destinations },
+            { x => x.CanChooseProfile, _title.CanChooseProfile }
         });
         if (choice is null || _title is null)
             return;
@@ -733,6 +761,8 @@ public partial class ExternalTitlePage : IDisposable
         MediaRequestErrorCodes.AlreadyInCatalog => L["ErrorAlreadyInCatalog"],
         MediaRequestErrorCodes.AlreadyRequested => L["ErrorAlreadyRequested"],
         MediaRequestErrorCodes.QuotaExceeded => L["ErrorQuotaExceeded"],
+        MediaRequestErrorCodes.DestinationNotAvailable => L["ErrorDestinationNotAvailable"],
+        MediaRequestErrorCodes.ProfileNotAvailable => L["ErrorProfileNotAvailable"],
         _ => L["ErrorNotAllowed"]
     };
 

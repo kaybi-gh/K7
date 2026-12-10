@@ -16,6 +16,7 @@ using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace K7.Server.Web.Endpoints.MediaRequests;
 
@@ -145,11 +146,13 @@ public class ApproveMediaRequestEndpoint : IEndpoint
         var type = GetType();
         var groupName = type.Namespace!.Split('.').Last();
 
+        // The body is optional: without one the request keeps its library and its profile.
         endpointRouteBuilder.MapPost("/api/admin/media-requests/{id:guid}/approve", async (
             Guid id,
+            [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ApproveMediaRequestRequest? body,
             [FromServices] ISender sender,
             CancellationToken cancellationToken) =>
-            Results.Ok(await sender.Send(new ApproveMediaRequestCommand(id), cancellationToken)))
+            Results.Ok(await sender.Send(new ApproveMediaRequestCommand(id, body?.LibraryId, body?.QualityProfileId), cancellationToken)))
         .RequireAuthorization(Policies.AdminOnly)
         .WithName(type.Name)
         .WithTags(groupName);

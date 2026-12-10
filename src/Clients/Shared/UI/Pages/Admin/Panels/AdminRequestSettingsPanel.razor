@@ -123,6 +123,13 @@ else
                                     </div>
                                     <p class="settings-field-hint" data-testid="rights-series-watching-hint">@L["RightSerieWatchingHint"]</p>
                                 </K7SettingRow>
+                                <K7SettingRow Label="@L["RightProfile"]" Hint="@L["RightProfileHint"]">
+                                    <div data-testid="rights-profile">
+                                        <K7Switch AriaLabel="@L["RightProfile"]"
+                                                  Value="@_settings.DefaultRequestRights.Advanced.Contains(MediaRequestRights.ProfileChoice)"
+                                                  ValueChanged="SetProfileRight" />
+                                    </div>
+                                </K7SettingRow>
                             </div>
                             break;
 

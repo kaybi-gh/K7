@@ -488,6 +488,20 @@
                                         <span class="media-request-sheet__value">@FormatDate(decidedAt)</span>
                                     </K7SettingRow>
                                 }
+                                <K7SettingRow Label="@L["FieldDestination"]">
+                                    <span class="media-request-sheet__value" data-testid="media-request-destination">@GetDestinationLabel(request)</span>
+                                </K7SettingRow>
+                                @if (CanApprove(request) && LinkedLibraries(request) is { Count: > 0 } linked)
+                                {
+                                    <RequestApprovalDestination @key="request.Id"
+                                                                Request="request"
+                                                                Libraries="linked"
+                                                                ChangesChanged="@(changes => SetApproveChanges(request.Id, changes))" />
+                                }
+                                else if (request.DestinationMissing)
+                                {
+                                    <span class="media-request-sheet__note" data-testid="media-request-destination-missing">@L["DestinationMissing"]</span>
+                                }
                                 @if (!string.IsNullOrWhiteSpace(request.Fulfiller))
                                 {
                                     <K7SettingRow Label="@L["FieldService"]">

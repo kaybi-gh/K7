@@ -46,7 +46,8 @@ public class UpdateDiscoverySettingsCommandHandler(
             {
                 Movies = MediaRequestRights.Normalize(request.Settings.DefaultRequestRights.Movies, MediaRequestRights.Movies),
                 Music = MediaRequestRights.Normalize(request.Settings.DefaultRequestRights.Music, MediaRequestRights.Music),
-                Series = MediaRequestRights.Normalize(request.Settings.DefaultRequestRights.Series, MediaRequestRights.Series)
+                Series = MediaRequestRights.Normalize(request.Settings.DefaultRequestRights.Series, MediaRequestRights.Series),
+                Advanced = MediaRequestRights.Normalize(request.Settings.DefaultRequestRights.Advanced, MediaRequestRights.Advanced)
             }
         };
 

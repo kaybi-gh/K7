@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Library" xml:space="preserve">
+    <value>Bibliothèque</value>
+  </data>
+  <data name="ChooseLibrary" xml:space="preserve">
+    <value>Choisir une bibliothèque</value>
+  </data>
+  <data name="LibraryDefault" xml:space="preserve">
+    <value>{0} (par défaut)</value>
+  </data>
+  <data name="Profile" xml:space="preserve">
+    <value>Profil de qualité</value>
+  </data>
+  <data name="ProfilesUnreachable" xml:space="preserve">
+    <value>Le service ne répond pas : la demande garde son profil.</value>
+  </data>
+  <data name="Missing" xml:space="preserve">
+    <value>{0} n'a plus de destination. Choisissez une autre bibliothèque, sinon la demande part vers la bibliothèque par défaut.</value>
+  </data>
+  <data name="UnknownLibrary" xml:space="preserve">
+    <value>La bibliothèque de la demande</value>
+  </data>
+</root>

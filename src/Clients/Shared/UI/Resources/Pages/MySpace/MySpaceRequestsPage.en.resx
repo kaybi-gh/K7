@@ -48,4 +48,5 @@
   <data name="FieldSeasons" xml:space="preserve"><value>Seasons</value></data>
   <data name="FieldOrigin" xml:space="preserve"><value>Origin</value></data>
   <data name="FromFollow" xml:space="preserve"><value>Asked by a follow of the series, outside the quota</value></data>
+  <data name="FieldDestination" xml:space="preserve"><value>Destination</value></data>
 </root>

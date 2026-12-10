@@ -70,6 +70,16 @@ public interface IDiscoveryService
     /// <summary>Asks for a title. On a refusal the result carries the code the server gave and no request.</summary>
     Task<MediaRequestResult> CreateMediaRequestAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// The quality profiles the account may choose for a library (advanced right). Null when
+    /// the account may not choose or the library is not offered to it.
+    /// </summary>
+    Task<DestinationProfilesDto?> GetDestinationProfilesAsync(Guid libraryId, CancellationToken cancellationToken = default);
+
+    /// <summary>Asks for a movie or an album with options: the library it goes to.</summary>
+    Task<MediaRequestResult> CreateMediaRequestAsync(
+        MediaType mediaType, string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default);
+
     /// <summary>Asks for a whole artist: which kinds of release, and whether to follow what it releases.</summary>
     Task<MediaRequestResult> CreateArtistRequestAsync(string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default);
 
@@ -99,6 +109,9 @@ public interface IDiscoveryService
     Task<AdminMediaRequestsDto> GetAdminMediaRequestsAsync(CancellationToken cancellationToken = default);
 
     Task ApproveMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default);
+
+    /// <summary>Approves a waiting request, sent to another library or with another profile.</summary>
+    Task ApproveMediaRequestAsync(Guid requestId, ApproveMediaRequestRequest changes, CancellationToken cancellationToken = default);
 
     Task DeclineMediaRequestAsync(Guid requestId, string? reason, CancellationToken cancellationToken = default);
 

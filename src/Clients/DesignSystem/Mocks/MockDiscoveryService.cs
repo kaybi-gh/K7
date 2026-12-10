@@ -295,6 +295,18 @@ public sealed class MockDiscoveryService : IDiscoveryService
     public Task<MediaRequestResult> CreateMediaRequestAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default) =>
         Task.FromResult(new MediaRequestResult(SampleRequests[0], null));
 
+    public Task<MediaRequestResult> CreateMediaRequestAsync(
+        MediaType mediaType, string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new MediaRequestResult(SampleRequests[0], null));
+
+    public Task<DestinationProfilesDto?> GetDestinationProfilesAsync(Guid libraryId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<DestinationProfilesDto?>(new DestinationProfilesDto
+        {
+            Success = true,
+            Profiles = [new ArrQualityProfileDto { Id = 1, Name = "HD-1080p" }, new ArrQualityProfileDto { Id = 2, Name = "UHD" }],
+            DefaultProfileId = 1
+        });
+
     public Task<MediaRequestResult> CreateArtistRequestAsync(string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default) =>
         Task.FromResult(new MediaRequestResult(SampleRequests[0], null));
 
@@ -379,6 +391,8 @@ public sealed class MockDiscoveryService : IDiscoveryService
         });
 
     public Task ApproveMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task ApproveMediaRequestAsync(Guid requestId, ApproveMediaRequestRequest changes, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     public Task DeclineMediaRequestAsync(Guid requestId, string? reason, CancellationToken cancellationToken = default) =>
         Task.CompletedTask;

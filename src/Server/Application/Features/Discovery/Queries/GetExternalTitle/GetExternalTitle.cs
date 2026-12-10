@@ -31,7 +31,8 @@ public class GetExternalTitleQueryHandler(
     MediaRequestQuotaService quotaService,
     MediaRequestPolicyService policyService,
     SerieRequestOptionsService serieOptions,
-    MediaRequestProgressReader progressReader)
+    MediaRequestProgressReader progressReader,
+    RequestDestinationService destinations)
     : IRequestHandler<GetExternalTitleQuery, ExternalTitleDetailsDto>
 {
     public async Task<ExternalTitleDetailsDto> Handle(GetExternalTitleQuery request, CancellationToken cancellationToken)
@@ -109,15 +110,21 @@ public class GetExternalTitleQueryHandler(
             ? await quotaService.GetRemainingAsync(userId, request.MediaType, access, cancellationToken)
             : null;
 
+        // Where it may go. Every linked library hidden from the account: it asks for nothing.
+        var choice = mayRequest
+            ? await destinations.GetChoiceAsync(
+                userId, request.MediaType, catalog.GetProviderName(request.MediaType), request.ExternalId, details.Title.ParentExternalId, cancellationToken)
+            : RequestDestinationChoice.None;
+
         // A title a service already fetches on its own is shown as requested: asking for it
         // again would only hand it over a second time. A series stays asked season by season.
-        var canRequest = serie?.CanRequest
+        var canRequest = !choice.Blocked && (serie?.CanRequest
             ?? (mayRequest
                 && !inCatalog
                 && !states.IsWantedByService(key)
                 && mediaRequest is not { IsOpen: true }
                 && mediaRequest is not { IsFollowing: true }
-                && quotaRemaining is not 0);
+                && quotaRemaining is not 0));
 
         // A person the server has opens on its own page, with what the catalog holds of them.
         var credits = details.Credits ?? [];
@@ -175,7 +182,9 @@ public class GetExternalTitleQueryHandler(
             QuotaRemaining = quotaRemaining,
             RequestRights = rights,
             Seasons = serie?.Seasons ?? [],
-            SerieFollows = serie?.Follows ?? []
+            SerieFollows = serie?.Follows ?? [],
+            Destinations = choice.Libraries,
+            CanChooseProfile = mayRequest && choice.Libraries.Count > 0 && await policyService.MayChooseProfileAsync(userId, access, cancellationToken)
         };
     }
 }

@@ -27,7 +27,7 @@ public class MediaServiceLibraryTests
     {
         _bed = new DiscoveryTestBed();
         _title = new GetExternalTitleQueryHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.SerieOptions, _bed.Progress);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.SerieOptions, _bed.Progress, _bed.Destinations);
         _create = new CreateMediaRequestCommandHandler(
             _bed.Context,
             _bed.CurrentUser,
@@ -43,6 +43,7 @@ public class MediaServiceLibraryTests
             _bed.Submissions,
             new MediaRequestEventPublisher(_bed.Context, Substitute.For<IDomainEventPublisher>(), NullLogger<MediaRequestEventPublisher>.Instance),
             _bed.Destinations,
+            _bed.SettingsService,
             _bed.Time);
     }
 

@@ -305,7 +305,7 @@ public class SerieFollowTests
         AddFollow(SerieFollowKind.Watching, _bed.Catalog.AddOtherUser());
         await _bed.SaveAsync();
         var guard = Substitute.For<IMediaAccessGuard>();
-        var handler = new GetSerieRequestOptionsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.Access, guard, _bed.ExternalCatalog, _bed.SerieOptions);
+        var handler = new GetSerieRequestOptionsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.Access, guard, _bed.ExternalCatalog, _bed.SerieOptions, _bed.Destinations, _bed.Policy);
 
         var options = await handler.Handle(new GetSerieRequestOptionsQuery(serieId), CancellationToken.None);
 

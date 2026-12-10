@@ -98,4 +98,7 @@
   <data name="DisabledTitle" xml:space="preserve"><value>Découverte désactivée</value></data>
   <data name="DisabledSubtitle" xml:space="preserve"><value>Cette page fait partie de Découvrir, désactivé pour ce type de média sur ce serveur ou pour votre compte. Rien n'est supprimé : vos envies et vos demandes restent.</value></data>
   <data name="RequestedByYou" xml:space="preserve"><value>Demandé par vous</value></data>
+  <data name="RequestLibraryLocked" xml:space="preserve"><value>Ira dans {0} : l'artiste y est déjà.</value></data>
+  <data name="ErrorDestinationNotAvailable" xml:space="preserve"><value>Cette bibliothèque n'accepte plus de demandes. Rechargez la page et choisissez-en une autre.</value></data>
+  <data name="ErrorProfileNotAvailable" xml:space="preserve"><value>Ce profil de qualité n'existe plus dans le service. Choisissez-en un autre.</value></data>
 </root>

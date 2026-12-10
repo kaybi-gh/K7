@@ -182,6 +182,12 @@
                                 <K7SettingRow Label="@L["FieldRequestedOn"]">
                                     <span class="my-request-sheet__value">@FormatDate(selected.Created)</span>
                                 </K7SettingRow>
+                                @if (selected.Request is { } withDestination && RequestDestinationLabel.Of(withDestination) is { } destination)
+                                {
+                                    <K7SettingRow Label="@L["FieldDestination"]">
+                                        <span class="my-request-sheet__value" data-testid="my-request-destination">@destination</span>
+                                    </K7SettingRow>
+                                }
                                 @if (selected.Request is { MediaType: MediaType.MusicArtist, AlbumCount: > 0 } artist)
                                 {
                                     <K7SettingRow Label="@L["FieldAlbums"]">

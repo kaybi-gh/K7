@@ -343,6 +343,15 @@ public sealed record ExternalTitleDetailsDto : ExternalTitleDto
     public IReadOnlyList<SerieFollowDto> SerieFollows { get; init; } = [];
 
     /// <summary>
+    /// The libraries this account may send the title to (see <see cref="RequestDestinationDto"/>).
+    /// Empty when the kind has no library linked: the request is handled by hand.
+    /// </summary>
+    public IReadOnlyList<RequestDestinationDto> Destinations { get; init; } = [];
+
+    /// <summary>The account may choose the quality profile (<see cref="MediaRequestRights.ProfileChoice"/>).</summary>
+    public bool CanChooseProfile { get; init; }
+
+    /// <summary>
     /// What the account may ask for in the family of this title, among <see cref="MediaRequestRights"/>:
     /// the page hides what is not allowed. Every value for an administrator, empty for a kind
     /// that has no choice.
@@ -473,6 +482,18 @@ public sealed record MediaRequestOptions
 
     /// <summary>For a series: ask for the next season when someone nears the end of the last one the server has.</summary>
     public bool FollowWhileWatching { get; init; }
+
+    /// <summary>
+    /// The library the title goes to, among <see cref="ExternalTitleDetailsDto.Destinations"/>.
+    /// Null for the preselected one.
+    /// </summary>
+    public Guid? LibraryId { get; init; }
+
+    /// <summary>
+    /// The quality profile, among the profiles of the service of the library. Needs
+    /// <see cref="MediaRequestRights.ProfileChoice"/>. Null for the profile of the library.
+    /// </summary>
+    public int? QualityProfileId { get; init; }
 }
 
 public static class MediaRequestOptionsExtensions
@@ -583,6 +604,12 @@ public sealed record SerieRequestOptionsDto
 
     /// <summary>The account may ask for series at all.</summary>
     public bool CanRequest { get; init; }
+
+    /// <summary>The libraries the requested seasons may go to (see <see cref="ExternalTitleDetailsDto.Destinations"/>).</summary>
+    public IReadOnlyList<RequestDestinationDto> Destinations { get; init; } = [];
+
+    /// <summary>The account may choose the quality profile (<see cref="MediaRequestRights.ProfileChoice"/>).</summary>
+    public bool CanChooseProfile { get; init; }
 }
 
 /// <summary>One carousel of the discovery page: titles that share one reason to be proposed.</summary>
@@ -993,6 +1020,33 @@ public sealed record MediaRequestDto
 
     public Guid? CatalogMediaId { get; init; }
     public MediaRequestProgressDto? Progress { get; init; }
+
+    /// <summary>The library the title goes to, chosen when it was asked. Null: handled by hand, or asked before destinations.</summary>
+    public Guid? DestinationLibraryId { get; init; }
+
+    /// <summary>The name of <see cref="DestinationLibraryId"/>.</summary>
+    public string? DestinationLibraryTitle { get; init; }
+
+    /// <summary>The quality profile kept with the request, and its name at that time.</summary>
+    public int? QualityProfileId { get; init; }
+
+    public string? QualityProfileName { get; init; }
+
+    /// <summary>
+    /// For the administrators: the library of the request lost its destination since. Approved
+    /// as is, the title goes to the default library of its kind.
+    /// </summary>
+    public bool DestinationMissing { get; init; }
+}
+
+/// <summary>What an administrator may change when approving a request still waiting: its library and its profile.</summary>
+public sealed record ApproveMediaRequestRequest
+{
+    /// <summary>A linked library of the kind of the request. Null keeps the one of the request.</summary>
+    public Guid? LibraryId { get; init; }
+
+    /// <summary>A profile of the service of the library. Null keeps the one of the request, or takes the one of a new library.</summary>
+    public int? QualityProfileId { get; init; }
 }
 
 public sealed record MediaRequestProgressDto
@@ -1149,4 +1203,10 @@ public static class MediaRequestErrorCodes
 
     /// <summary>The rights of the account do not cover this request (see <see cref="MediaRequestRights"/>).</summary>
     public const string NotAllowed = "NotAllowed";
+
+    /// <summary>The library asked is not one this account may send this title to.</summary>
+    public const string DestinationNotAvailable = "DestinationNotAvailable";
+
+    /// <summary>The quality profile asked is not one the service of the library lists.</summary>
+    public const string ProfileNotAvailable = "ProfileNotAvailable";
 }

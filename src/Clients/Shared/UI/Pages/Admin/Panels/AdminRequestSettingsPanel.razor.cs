@@ -167,6 +167,12 @@ public partial class AdminRequestSettingsPanel
             DefaultRequestRights = s.DefaultRequestRights with { Movies = allowed ? [MediaRequestRights.MovieRequest] : [] }
         });
 
+    private void SetProfileRight(bool allowed) =>
+        Update(s => s with
+        {
+            DefaultRequestRights = s.DefaultRequestRights with { Advanced = allowed ? [MediaRequestRights.ProfileChoice] : [] }
+        });
+
     private void SetMusicRights(IReadOnlyList<string> rights) =>
         Update(s => s with
         {

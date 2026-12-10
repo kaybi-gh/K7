@@ -1,4 +1,5 @@
 using K7.Server.Application.Features.MediaRequests.Commands.UpdateLibraryDestinations;
+using K7.Server.Application.Features.MediaRequests.Queries.GetDestinationProfiles;
 using K7.Server.Application.Features.MediaRequests.Queries.GetRequestDestinations;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
@@ -43,6 +44,25 @@ public class UpdateLibraryDestinationsEndpoint : IEndpoint
             return Results.NoContent();
         })
         .RequireAuthorization(Policies.AdminOnly)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+/// <summary>The quality profiles a requester with the advanced right may choose for a library.</summary>
+public class GetDestinationProfilesEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/media-requests/destinations/{libraryId:guid}/profiles", async (
+            Guid libraryId,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetDestinationProfilesQuery(libraryId), cancellationToken)))
+        .RequireAuthorization(Policies.UserOrAbove)
         .WithName(type.Name)
         .WithTags(groupName);
     }

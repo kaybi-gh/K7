@@ -49,7 +49,11 @@ public static class DiscoveryMappings
             FailureReason = request.FailureReason,
             Fulfiller = request.FulfillerName,
             CatalogMediaId = catalogMediaId,
-            Progress = progress
+            Progress = progress,
+            DestinationLibraryId = request.DestinationLibraryId,
+            DestinationLibraryTitle = request.DestinationLibrary?.Title,
+            QualityProfileId = request.QualityProfileId,
+            QualityProfileName = request.QualityProfileName
         };
 
     public static LibraryDestinationDto ToDto(this LibraryRequestDestination destination) =>
@@ -97,7 +101,19 @@ public static class DiscoveryMappings
         var own = request.RequestedByUserId == viewerId;
         return own || isAdministrator
             ? request with { IsOwn = own }
-            : request with { IsOwn = false, RequestedByUserId = Guid.Empty, RequestedByName = null };
+            : request with
+            {
+                IsOwn = false,
+                RequestedByUserId = Guid.Empty,
+                RequestedByName = null,
+
+                // Where another account sent its title is its own choice, and may be a library
+                // hidden from the viewer.
+                DestinationLibraryId = null,
+                DestinationLibraryTitle = null,
+                QualityProfileId = null,
+                QualityProfileName = null
+            };
     }
 
     /// <summary>What <paramref name="viewerId"/> may read of a follow, as for a request.</summary>

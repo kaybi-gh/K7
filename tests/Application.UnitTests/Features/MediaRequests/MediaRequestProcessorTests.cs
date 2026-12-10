@@ -38,7 +38,7 @@ public class MediaRequestProcessorTests
             Substitute.For<IDomainEventPublisher>(),
             NullLogger<MediaRequestEventPublisher>.Instance);
         _create = new CreateMediaRequestCommandHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy, _bed.Seasons, _bed.SerieFollows, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.Time);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy, _bed.Seasons, _bed.SerieFollows, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService, _bed.Time);
         _follows = new ArtistFollowService(
             _bed.Context, _bed.Processor, _bed.Access, _bed.Gate, _bed.Submissions, _events, _bed.Time, NullLogger<ArtistFollowService>.Instance);
     }
@@ -172,7 +172,7 @@ public class MediaRequestProcessorTests
             new CreateMediaRequestCommand(MediaType.MusicArtist, Artist, FollowOnly()), CancellationToken.None);
         _bed.SetRole(Roles.Administrator);
         var approve = new ApproveMediaRequestCommandHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.SettingsService);
+            _bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService);
 
         var dto = await approve.Handle(new ApproveMediaRequestCommand(created.Id), CancellationToken.None);
 
@@ -341,7 +341,7 @@ public class MediaRequestProcessorTests
         _bed.SetRole(Roles.Administrator);
         NotifierFails(new InvalidOperationException("hub is down"));
         var approve = new ApproveMediaRequestCommandHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.SettingsService);
+            _bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService);
 
         var dto = await approve.Handle(new ApproveMediaRequestCommand(request.Id), CancellationToken.None);
 

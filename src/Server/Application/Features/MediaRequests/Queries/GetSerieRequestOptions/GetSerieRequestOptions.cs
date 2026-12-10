@@ -26,7 +26,9 @@ public class GetSerieRequestOptionsQueryHandler(
     IDiscoveryAccessService accessService,
     IMediaAccessGuard accessGuard,
     ExternalCatalogService catalog,
-    SerieRequestOptionsService serieOptions)
+    SerieRequestOptionsService serieOptions,
+    RequestDestinationService destinations,
+    MediaRequestPolicyService policyService)
     : IRequestHandler<GetSerieRequestOptionsQuery, SerieRequestOptionsDto>
 {
     public async Task<SerieRequestOptionsDto> Handle(GetSerieRequestOptionsQuery request, CancellationToken cancellationToken)
@@ -57,6 +59,8 @@ public class GetSerieRequestOptionsQueryHandler(
         var options = await serieOptions.BuildAsync(
             userId, currentUser.IsInRole(Roles.Administrator), access, details, cancellationToken);
 
+        var choice = await destinations.GetChoiceAsync(userId, MediaType.Serie, providerName, externalId, cancellationToken: cancellationToken);
+
         return new SerieRequestOptionsDto
         {
             ExternalId = externalId,
@@ -65,7 +69,9 @@ public class GetSerieRequestOptionsQueryHandler(
             Follows = options.Follows,
             RequestRights = options.Rights,
             QuotaRemaining = options.QuotaRemaining,
-            CanRequest = options.CanRequest
+            CanRequest = options.CanRequest && !choice.Blocked,
+            Destinations = choice.Libraries,
+            CanChooseProfile = choice.Libraries.Count > 0 && await policyService.MayChooseProfileAsync(userId, access, cancellationToken)
         };
     }
 }

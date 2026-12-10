@@ -77,7 +77,7 @@
                 <p class="media-request-dialog__hint" @key="follow.Id">@FollowTaken(follow)</p>
             }
         }
-        else
+        else if (MediaType == MediaType.MusicArtist)
         {
             @* A whole artist is a lot to fetch: the account says which kinds of release it wants. *@
             <p class="media-request-dialog__title">@L["ArtistKinds"]</p>
@@ -117,7 +117,39 @@
             }
         }
 
-        @if (QuotaRemaining is { } remaining)
+        @if (LockedDestination is { } locked)
+        {
+            <p class="media-request-dialog__hint" data-testid="request-library-locked">@LockedText(locked)</p>
+        }
+        else if (ChoosesLibrary)
+        {
+            <div data-testid="request-library">
+                <p class="media-request-dialog__title">@L["Library"]</p>
+                <K7Select TValue="Guid?" Value="_libraryId" ValueChanged="SetLibraryAsync" AriaLabel="@L["Library"]">
+                    @foreach (var destination in Destinations)
+                    {
+                        var label = destination.IsDefault ? string.Format(L["LibraryDefault"], destination.Title) : destination.Title;
+                        <K7SelectItem @key="destination.LibraryId" TValue="Guid?" Value="destination.LibraryId" Text="@label">@label</K7SelectItem>
+                    }
+                </K7Select>
+            </div>
+        }
+
+        @if (ChoosesProfile)
+        {
+            <div data-testid="request-profile">
+                <p class="media-request-dialog__title">@L["QualityProfile"]</p>
+                <K7Select TValue="int" Value="_profileId" ValueChanged="@(id => _profileId = id)" AriaLabel="@L["QualityProfile"]">
+                    @foreach (var profile in _profiles!.Profiles)
+                    {
+                        var label = profile.Id == _profiles.DefaultProfileId ? string.Format(L["LibraryDefault"], profile.Name) : profile.Name;
+                        <K7SelectItem @key="profile.Id" TValue="int" Value="profile.Id" Text="@label">@label</K7SelectItem>
+                    }
+                </K7Select>
+            </div>
+        }
+
+        @if (QuotaRemaining is { } remaining && IsSerieOrArtist)
         {
             <p class="media-request-dialog__hint" data-testid="request-quota">
                 @(MediaType == MediaType.Serie ? string.Format(L["QuotaSeasons"], remaining) : string.Format(L["Quota"], remaining))
