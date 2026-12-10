@@ -37,10 +37,11 @@ public static class MusicAlbumTrackMatchHelper
         if (string.IsNullOrWhiteSpace(title))
             return null;
 
+        // A curly apostrophe (MusicBrainz) and a straight one (tags) name the same title.
         var byTitle = list
             .Where(t =>
                 NormalizeDisc(t.DiscNumber) == disc
-                && string.Equals(t.Title, title, StringComparison.OrdinalIgnoreCase))
+                && MediaIdentityKeys.MatchesIgnoringDiacritics(t.Title, title))
             .Take(2)
             .ToList();
 
@@ -211,7 +212,21 @@ public static class MusicAlbumTrackMatchHelper
     public static List<MusicTrack> CreateMissingTrackShells(
         Guid albumId,
         IEnumerable<MusicTrack> existingTracks,
-        IEnumerable<(int? DiscNumber, int? TrackNumber, string? Title, string? SortTitle)> metadataTracks)
+        IEnumerable<(int? DiscNumber, int? TrackNumber, string? Title, string? SortTitle)> metadataTracks) =>
+        CreateMissingTrackShells(
+            albumId,
+            existingTracks,
+            metadataTracks.Select(mt => (mt.DiscNumber, mt.TrackNumber, mt.Title, mt.SortTitle, (string?)null)));
+
+    /// <summary>
+    /// Builds file-less shells for metadata tracklist slots missing on the album. A slot is not
+    /// missing when the album holds a track at that disc+track, a unique same-disc title, or the
+    /// same MusicBrainz recording under a compatible title.
+    /// </summary>
+    public static List<MusicTrack> CreateMissingTrackShells(
+        Guid albumId,
+        IEnumerable<MusicTrack> existingTracks,
+        IEnumerable<(int? DiscNumber, int? TrackNumber, string? Title, string? SortTitle, string? RecordingId)> metadataTracks)
     {
         var known = existingTracks.ToList();
         var created = new List<MusicTrack>();
@@ -228,6 +243,9 @@ public static class MusicAlbumTrackMatchHelper
             if (existing is not null)
                 continue;
 
+            if (HoldsRecording(known, trackMeta.RecordingId, trackMeta.Title))
+                continue;
+
             var title = trackMeta.Title ?? $"Track {trackMeta.TrackNumber}";
             created.Add(new MusicTrack
             {
@@ -241,4 +259,12 @@ public static class MusicAlbumTrackMatchHelper
 
         return created;
     }
+
+    private static bool HoldsRecording(IEnumerable<MusicTrack> tracks, string? recordingId, string? title) =>
+        !string.IsNullOrWhiteSpace(recordingId)
+        && tracks.Any(t =>
+            t.ExternalIds.Any(e =>
+                string.Equals(e.ProviderName, "musicbrainz", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(e.Value, recordingId, StringComparison.OrdinalIgnoreCase))
+            && TitlesCompatible(t.Title, title));
 }

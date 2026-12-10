@@ -166,6 +166,33 @@ public class SameAlbumDuplicateTrackRepairHelperTests
         (await _context.Medias.OfType<MusicTrack>().CountAsync()).Should().Be(2);
     }
 
+    [Test]
+    public async Task FoldFileLessShellsAsync_ShouldPickTheTrackWithTheSameRecording_WhenTheTitleIsOnTheAlbumTwice()
+    {
+        var album = new MusicAlbum { Title = "Future Nostalgia" };
+        var standard = new MusicTrack { Title = "Levitating", Album = album, TrackNumber = 5 };
+        standard.ExternalIds.Add(new ExternalId { ProviderName = "musicbrainz", Value = "rec-5" });
+        var remix = new MusicTrack { Title = "Levitating", Album = album, TrackNumber = 18 };
+        remix.ExternalIds.Add(new ExternalId { ProviderName = "musicbrainz", Value = "rec-18" });
+        var numberless = new MusicTrack { Title = "Levitating", Album = album };
+        numberless.ExternalIds.Add(new ExternalId { ProviderName = "musicbrainz", Value = "rec-18" });
+        _context.Medias.AddRange(album, standard, remix, numberless);
+        await _context.SaveChangesAsync();
+        AddFile(standard.Id, "/music/Dua Lipa/Future Nostalgia/05 - Levitating.flac", ".flac", 10_000);
+        AddFile(remix.Id, "/music/Dua Lipa/Future Nostalgia/18 - Levitating.flac", ".flac", 10_000);
+        await _context.SaveChangesAsync();
+
+        var folded = await SameAlbumDuplicateTrackRepairHelper.FoldFileLessShellsAsync(_context, album.Id, _logger);
+
+        folded.Should().Be(1);
+        var ids = await _context.ExternalIds.AsNoTracking()
+            .Where(e => e.ProviderName == "musicbrainz" && e.Value == "rec-18")
+            .Select(e => e.MediaId)
+            .ToListAsync();
+        ids.Should().Equal(remix.Id);
+        (await _context.Medias.OfType<MusicTrack>().CountAsync()).Should().Be(2);
+    }
+
     private Guid AddFile(Guid mediaId, string path, string extension, long size)
     {
         var id = Guid.NewGuid();

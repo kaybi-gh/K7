@@ -1,4 +1,5 @@
 using K7.Server.Application.Helpers;
+using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Medias;
 
 namespace K7.Server.Application.UnitTests.Helpers;
@@ -275,6 +276,38 @@ public class MusicAlbumTrackMatchHelperTests
         shells.Should().Contain(t => t.DiscNumber == 2 && t.TrackNumber == 2 && t.Title == "Goodbye Stranger");
         shells.Should().Contain(t => t.DiscNumber == 2 && t.TrackNumber == 12);
         shells.Should().OnlyContain(t => t.AlbumId == albumId);
+    }
+
+    [Test]
+    public void FindOnAlbum_ShouldMatchTitle_WhenOnlyTheApostropheDiffers()
+    {
+        var numberless = new MusicTrack { Title = "We're Good", AlbumId = Guid.NewGuid(), IndexedFiles = [] };
+
+        var hit = MusicAlbumTrackMatchHelper.FindOnAlbum(
+            [numberless],
+            title: "We\u2019re Good",
+            trackNumber: 13,
+            discNumber: 1);
+
+        hit.Should().BeSameAs(numberless);
+    }
+
+    [Test]
+    public void CreateMissingTrackShells_ShouldSkipSlot_WhenTheAlbumHoldsTheSameRecording()
+    {
+        var levitating = Track("Levitating", disc: 1, track: 18);
+        levitating.ExternalIds.Add(new ExternalId { ProviderName = "musicbrainz", Value = "rec-levitating" });
+        var other = Track("Hallucinate", disc: 1, track: 7);
+
+        var shells = MusicAlbumTrackMatchHelper.CreateMissingTrackShells(
+            Guid.NewGuid(),
+            [levitating, other],
+            [
+                (1, 5, "Levitating (feat. DaBaby)", null, "rec-levitating"),
+                (1, 6, "Pretty Please", null, "rec-pretty-please"),
+            ]);
+
+        shells.Should().ContainSingle().Which.TrackNumber.Should().Be(6);
     }
 
     private static MusicTrack Track(string title, int disc, int track) =>

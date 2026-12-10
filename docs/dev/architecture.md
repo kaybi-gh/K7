@@ -168,6 +168,16 @@ Read-only pipeline: K7 never rewrites tags, so every decision is stored on `Musi
 
 A provider without a keyed `IMusicAlbumCandidateProvider` keeps the legacy single-hit `SearchAsync` path and leaves the album stamps null.
 
+### File-less track shells
+
+At High, `RefreshMediaMetadatasCommand` adds a file-less `MusicTrack` for each slot of the chosen release that the album does not hold (`MusicAlbumTrackMatchHelper.CreateMissingTrackShells`). A slot is held by a track at the same disc+track, by the unique same-disc title (curly and straight apostrophes are the same title), or by a track that already carries the release's MusicBrainz recording id under a compatible title.
+
+Nothing in the database prevents a second track on a slot, so the order of the writers matters:
+
+- `CreateMediaCommand` queues the album refresh only after it has saved the tracks of its files. It used to queue it first: a worker started the refresh at once, the refresh read the album without those tracks, and saved their slots again as shells seconds later (one song twice, the shell holding the edition's ISRC and recording id).
+- The refresh loads the album's tracks again after the provider call, which can take seconds, so tracks saved meanwhile hold their slots.
+- After its save, the refresh runs `SameAlbumDuplicateTrackRepairHelper.FoldFileLessShellsAsync` on the album; `CreateMediaCommand` runs it too when it adds files to an existing album. A shell is folded into the track with a file on the same disc+track with a compatible title, or on the unique same-disc title when one side has no track number (a shared recording id or ISRC settles a title found twice). Its external ids (the kept track keeps its own recording id and ISRC), artist credits and user state (`MediaUserStateTransferHelper`: plays, ratings, playlists, collections, bookmarks) move to the kept track, then the shell is deleted. This also repairs albums damaged before the fix on their next refresh.
+
 ## Music session
 
 Each device stores one music snapshot in `DeviceMusicSessions` (source, cursor, window). A playlist, album, artist, or radio keeps one previous track, the current track, and up to 8 upcoming tracks, then refills from that source. A queue without a source keeps up to 100 tracks. The Sessions page lists live playback on other devices and these saved rows. OpenSubsonic `getPlayQueue` / `savePlayQueue` and the ByIndex variants use the External device row for client name `c`, ad hoc, cap 100. `RememberMusicSession` defaults to on. Null in older settings JSON means on.

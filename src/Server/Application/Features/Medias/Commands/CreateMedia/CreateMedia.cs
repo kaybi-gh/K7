@@ -444,6 +444,10 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
             album.ArtistId = reusedAlbumArtist.Id;
         }
 
+        // Queued once the tracks are saved, below: a refresh that starts now would read the
+        // album without them and add their slots again as file-less tracks.
+        var queueAlbumRefresh = false;
+
         if (isNewAlbum)
         {
             if (!string.IsNullOrEmpty(albumArtistName))
@@ -468,12 +472,7 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
                 if (!string.IsNullOrWhiteSpace(identityMatch?.PreferredReleaseId))
                     UpsertExternalId(album, "musicbrainz-release", identityMatch.PreferredReleaseId);
 
-                await QueueAlbumRefreshAsync(
-                    album.Id,
-                    metadataProviderExternalId,
-                    albumProviderName,
-                    library,
-                    cancellationToken);
+                queueAlbumRefresh = true;
             }
         }
         else if (shouldRefreshPreservedAlbum && !string.IsNullOrEmpty(metadataProviderExternalId))
@@ -482,12 +481,7 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
             if (!string.IsNullOrWhiteSpace(identityMatch?.PreferredReleaseId))
                 UpsertExternalId(album, "musicbrainz-release", identityMatch.PreferredReleaseId);
 
-            await QueueAlbumRefreshAsync(
-                album.Id,
-                metadataProviderExternalId,
-                albumProviderName,
-                library,
-                cancellationToken);
+            queueAlbumRefresh = true;
         }
 
         if (!isNewAlbum)
@@ -707,8 +701,23 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
         if (deletedMusic)
             await _context.SaveChangesAsync(cancellationToken);
 
+        // A refresh of this album that was already running may have saved file-less tracks for
+        // the slots these files fill: fold them into the tracks that now have the files.
+        if (!isNewAlbum)
+            await SameAlbumDuplicateTrackRepairHelper.FoldFileLessShellsAsync(_context, album.Id, _logger, cancellationToken);
+
         if (deletedMusic)
             _musicIntelligenceCatalogReconciler.RequestReconcile();
+
+        if (queueAlbumRefresh)
+        {
+            await QueueAlbumRefreshAsync(
+                album.Id,
+                metadataProviderExternalId!,
+                albumProviderName,
+                library,
+                cancellationToken);
+        }
 
         await QueueAudioAnalysisForIndexedFilesAsync(indexedFiles, library, cancellationToken);
         return album.Id;

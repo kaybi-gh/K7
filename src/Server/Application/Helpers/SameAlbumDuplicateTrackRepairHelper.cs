@@ -76,16 +76,24 @@ public static class SameAlbumDuplicateTrackRepairHelper
         return inLibrary;
     }
 
-    private static async Task<int> FoldFileLessShellsAsync(
+    /// <summary>
+    /// Folds each file-less track of the album into the track that has a file for the same
+    /// disc+track slot (compatible title), or for the unique same-disc title when one side has
+    /// no track number. A shared recording id settles a title that appears twice. External ids,
+    /// credits and user state (plays, ratings, playlists) move to the kept track. Saves.
+    /// Called by the duplicate repair and after every album metadata refresh.
+    /// </summary>
+    public static async Task<int> FoldFileLessShellsAsync(
         IApplicationDbContext context,
         Guid albumId,
         ILogger logger,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         var tracks = await context.Medias
             .OfType<MusicTrack>()
             .Include(t => t.IndexedFiles)
             .Include(t => t.RemoteIndexedFiles)
+            .Include(t => t.ExternalIds)
             .Where(t => t.AlbumId == albumId)
             .ToListAsync(cancellationToken);
 
@@ -107,6 +115,8 @@ public static class SameAlbumDuplicateTrackRepairHelper
                     MusicAlbumTrackMatchHelper.NormalizeDisc(t.DiscNumber) == shellDisc
                     && SameSlotOrUniqueTitle(shell, t))
                 .ToList();
+            if (hits.Count > 1)
+                hits = hits.Where(t => SharesRecording(shell, t)).ToList();
             if (hits.Count != 1)
                 continue;
 
@@ -240,6 +250,17 @@ public static class SameAlbumDuplicateTrackRepairHelper
         return ImportedMusicShellReattachHelper.TitlesMatch(shell.Title, playable.Title, null, null);
     }
 
+    private static bool SharesRecording(MusicTrack shell, MusicTrack playable) =>
+        shell.ExternalIds.Any(s =>
+            IsRecordingProvider(s.ProviderName)
+            && playable.ExternalIds.Any(p =>
+                string.Equals(p.ProviderName, s.ProviderName, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(p.Value, s.Value, StringComparison.OrdinalIgnoreCase)));
+
+    private static bool IsRecordingProvider(string? providerName) =>
+        string.Equals(providerName, "musicbrainz", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(providerName, "isrc", StringComparison.OrdinalIgnoreCase);
+
     private static bool HasCompatibleFormats(MusicTrack left, MusicTrack right)
     {
         var leftExts = left.IndexedFiles.Select(NormalizedExtension).Where(e => e.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -326,9 +347,11 @@ public static class SameAlbumDuplicateTrackRepairHelper
 
         foreach (var source in sourceIds)
         {
+            // One recording id and one isrc per track: the kept track keeps its own.
             var taken = targetIds.Any(t =>
                 string.Equals(t.ProviderName, source.ProviderName, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(t.Value, source.Value, StringComparison.Ordinal));
+                && (IsRecordingProvider(source.ProviderName)
+                    || string.Equals(t.Value, source.Value, StringComparison.Ordinal)));
             if (taken)
                 context.ExternalIds.Remove(source);
             else

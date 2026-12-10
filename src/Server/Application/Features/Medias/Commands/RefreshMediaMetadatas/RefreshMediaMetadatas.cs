@@ -141,6 +141,15 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
 
         await _context.SaveChangesAsync(cancellationToken);
 
+        // A file-less track of the release next to the track that has the file for the same
+        // slot is one song twice: a scan batch saved its tracks while this refresh was running,
+        // or an older refresh did. Fold the shell (ids, credits, plays, playlists) into it.
+        if (media is MusicAlbum refreshedAlbum)
+        {
+            await SameAlbumDuplicateTrackRepairHelper.FoldFileLessShellsAsync(
+                _context, refreshedAlbum.Id, _logger, cancellationToken);
+        }
+
         // Movie roles come from the TMDb credits payload (name, id, portrait). New persons get
         // their biography and birthday from a background refresh once they have an id.
         if (media is Movie refreshedMovie)
@@ -222,11 +231,7 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
     {
         var provider = _serviceProvider.GetRequiredKeyedService<IMetadataProvider<ExternalMusicAlbumMetadata>>(request.MetadataProviderName);
 
-        await _context.Entry(album).Collection(a => a.Tracks).Query()
-            .Include(t => t.ExternalIds)
-            .Include(t => t.ArtistCredits)
-            .Include(t => t.IndexedFiles)
-            .LoadAsync(cancellationToken);
+        await LoadAlbumTracksAsync(album, cancellationToken);
 
         MusicAlbumReleaseHints? releaseHints = null;
         if (provider is IMusicAlbumReleaseAwareMetadataProvider)
@@ -287,6 +292,10 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
                 MetadataTagBuilder.FromMusicAlbumMetadata(metadata, album),
                 cancellationToken);
 
+            // The provider call can take seconds. A scan batch of this album may have saved
+            // its tracks meanwhile: load them again so their slots are not taken for missing ones.
+            await LoadAlbumTracksAsync(album, cancellationToken);
+
             // Create missing disc+track shells from the chosen release (deluxe 10+12, etc.).
             // Local libraries previously only stamped ids onto existing file-backed rows.
             EnsureAlbumTracklistShells(album, metadata);
@@ -337,6 +346,18 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
     }
 
     /// <summary>
+    /// Loads the album's tracks from the database. Called again after the provider call:
+    /// rows saved in between are added to <see cref="MusicAlbum.Tracks"/>, files attached in
+    /// between to the tracks already loaded.
+    /// </summary>
+    private Task LoadAlbumTracksAsync(MusicAlbum album, CancellationToken cancellationToken) =>
+        _context.Entry(album).Collection(a => a.Tracks).Query()
+            .Include(t => t.ExternalIds)
+            .Include(t => t.ArtistCredits)
+            .Include(t => t.IndexedFiles)
+            .LoadAsync(cancellationToken);
+
+    /// <summary>
     /// Ensures every MusicBrainz medium/track slot exists as a local MusicTrack row
     /// (file-less shells for missing files). Match by disc+track only - never by title alone.
     /// </summary>
@@ -354,7 +375,8 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
                 mt.DiscNumber,
                 mt.TrackNumber,
                 (string?)mt.Title,
-                (string?)mt.SortTitle)));
+                (string?)mt.SortTitle,
+                mt.MusicBrainzRecordingId)));
 
         foreach (var track in shells)
         {

@@ -201,6 +201,41 @@ public class CreateMediaMusicIdentityTests
     }
 
     [Test]
+    public async Task Handle_ShouldQueueAlbumRefresh_OnlyOnceTheTracksAreSaved()
+    {
+        var artist = new MusicArtist { Title = "Dua Lipa", SortTitle = "Dua Lipa" };
+        var album = new MusicAlbum { Title = "Future Nostalgia", Artist = artist };
+        _context.Medias.AddRange(artist, album);
+        await _context.SaveChangesAsync();
+
+        var fileId = Guid.NewGuid();
+        _context.IndexedFiles.Add(CreateIndexedFile(fileId, "Cool", "Future Nostalgia", "Dua Lipa"));
+        await _context.SaveChangesAsync();
+
+        // A worker may start the refresh as soon as it is queued: it must find the track.
+        int? tracksSavedAtQueue = null;
+        _sender.Send(Arg.Is<CreateBackgroundTaskCommand>(c => c.Request is RefreshMediaMetadatasCommand), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(Guid.NewGuid()))
+            .AndDoes(_ =>
+            {
+                using var worker = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
+                    .UseSqlite(_connection)
+                    .Options);
+                tracksSavedAtQueue = worker.Medias.OfType<MusicTrack>().Count(t => t.AlbumId == album.Id);
+            });
+
+        await _handler.Handle(new CreateMediaCommand
+        {
+            MediaType = MediaType.MusicAlbum,
+            LibraryId = _libraryId,
+            IndexedFileIds = [fileId]
+        }, CancellationToken.None);
+
+        AssertAlbumRefreshQueued(album.Id, "rg-from-search");
+        tracksSavedAtQueue.Should().Be(1);
+    }
+
+    [Test]
     public async Task Handle_ShouldAttachFileToVirtualTrack_WhenIsrcMatches()
     {
         var artist = new MusicArtist { Title = "Otis Redding", SortTitle = "Otis Redding" };

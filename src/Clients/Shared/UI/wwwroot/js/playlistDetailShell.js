@@ -119,6 +119,17 @@ function setCompact(inst, scroller, enable) {
         }
         return;
     }
+
+    // A header that sits inside the scroller grows above the content, and the browser keeps
+    // the content in place by scrolling down by as much: the page would be far from the top
+    // again, compact again, and so on while the user scrolls up. It stays where it was.
+    // The browser may only move the page at its next layout: it is checked again then.
+    var pin = function () {
+        if (!inst.pageEl.classList.contains(CompactClass) && scroller.scrollTop !== oldTop)
+            scroller.scrollTop = oldTop;
+    };
+    pin();
+    requestAnimationFrame(pin);
 }
 
 function update(inst, top, eventTarget) {
