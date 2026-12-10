@@ -119,11 +119,25 @@ public class SerieFollowTests
         var follow = AddFollow(SerieFollowKind.Upcoming, active: false);
         await _bed.SaveAsync();
 
-        var dto = await new ApproveSerieFollowCommandHandler(_bed.Context, _bed.Time)
+        var dto = await new ApproveSerieFollowCommandHandler(_bed.Context, _bed.Time, _bed.SettingsService)
             .Handle(new ApproveSerieFollowCommand(follow.Id), CancellationToken.None);
 
         dto.IsActive.Should().BeTrue();
         (await _bed.Context.SerieFollows.SingleAsync()).ActivatedAt.Should().Be(_bed.Time.GetUtcNow());
+    }
+
+    [Test]
+    public async Task Approve_ShouldRefuse_WhenRequestsAreSwitchedOff()
+    {
+        var follow = AddFollow(SerieFollowKind.Upcoming, active: false);
+        await _bed.SaveAsync();
+        _bed.Settings = _bed.Settings with { RequestsEnabled = false };
+
+        var act = () => new ApproveSerieFollowCommandHandler(_bed.Context, _bed.Time, _bed.SettingsService)
+            .Handle(new ApproveSerieFollowCommand(follow.Id), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
+        (await _bed.Context.SerieFollows.SingleAsync()).IsActive.Should().BeFalse();
     }
 
     [Test]

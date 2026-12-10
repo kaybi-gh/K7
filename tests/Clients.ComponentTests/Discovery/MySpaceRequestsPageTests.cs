@@ -251,20 +251,29 @@ public class MySpaceRequestsPageTests
     }
 
     [Test]
-    public void Render_ShouldSayEverythingIsOff_OnlyWhenNothingIsEnabledAndNothingIsListed()
+    public void Render_ShouldSayEverythingIsOff_WhenNothingIsEnabled_EvenWithSomethingStored()
     {
         _service = DiscoveryTestSetup.CreateService(requests: false, issues: false);
+        _service.GetMyMediaIssuesAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<MediaIssueDto>)[Issue("Arrival")]);
         using var ctx = CreateContext();
 
         var cut = ctx.Render<MySpaceRequestsPage>();
 
         cut.WaitForAssertion(() => cut.Find("[data-testid='my-requests-disabled']").Should().NotBeNull());
+        cut.FindAll(Row).Should().BeEmpty();
+    }
 
-        // A problem reported while the reports were on stays listed.
+    [Test]
+    public void Render_ShouldListTheProblems_WhenOnlyProblemReportsAreOn()
+    {
+        _service = DiscoveryTestSetup.CreateService(requests: false, issues: true);
         _service.GetMyMediaIssuesAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<MediaIssueDto>)[Issue("Arrival")]);
-        using var other = CreateContext();
-        var listed = other.Render<MySpaceRequestsPage>();
-        listed.WaitForAssertion(() => RowTitles(listed).Should().Equal("Arrival"));
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<MySpaceRequestsPage>();
+
+        cut.WaitForAssertion(() => RowTitles(cut).Should().Equal("Arrival"));
+        cut.FindAll("[data-testid='my-requests-disabled']").Should().BeEmpty();
     }
 
     [Test]

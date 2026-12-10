@@ -160,4 +160,17 @@ public class ExternalPersonPageTests
 
         cut.WaitForAssertion(() => cut.Find(".person-name").TextContent.Should().Be("Agnes Varda"));
     }
+
+    [Test]
+    public void Page_ShouldSayDiscoverIsOff_WhenMoviesAndSeriesAreNotSuggested()
+    {
+        _service = DiscoveryTestSetup.CreateService(discover: false);
+        SetPerson(Person());
+        using var ctx = CreateContext();
+
+        var cut = RenderPage(ctx);
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='external-person-disabled']").TextContent.Should().Contain("DisabledTitle"));
+        _service.DidNotReceive().GetExternalPersonAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
 }

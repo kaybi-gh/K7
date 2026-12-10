@@ -311,6 +311,24 @@ public class DiscoveryPagesTests
     }
 
     [Test]
+    public void TitlePage_ShouldSayDiscoverIsOff_AndReadNothing_WhenItsKindIsNotSuggested()
+    {
+        SetTitle(Details());
+        _service.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>()).Returns(new DiscoveryAvailabilityDto
+        {
+            DiscoverEnabled = true,
+            SerieDiscoverEnabled = true,
+            MusicDiscoverEnabled = true
+        });
+        using var ctx = CreateContext();
+
+        var cut = RenderTitlePage(ctx);
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='external-title-disabled']").TextContent.Should().Contain("DisabledTitle"));
+        _service.DidNotReceive().GetExternalTitleAsync(Arg.Any<MediaType>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
     public void TitlePage_ShouldOpenTheWholeOverview_WhenItIsClicked()
     {
         SetTitle(Details());

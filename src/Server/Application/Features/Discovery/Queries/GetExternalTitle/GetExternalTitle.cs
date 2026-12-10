@@ -14,7 +14,9 @@ namespace K7.Server.Application.Features.Discovery.Queries.GetExternalTitle;
 /// The page of a movie, a series, an artist or an album as the provider knows it, with what
 /// the server knows about it: in the catalog or not, in the wishes of the account, requested and how far
 /// the request is. An artist comes with what it released, each release with its own state; a
-/// series with its seasons, each with its own state, and its follows.
+/// series with its seasons, each with its own state, and its follows. Refused while Discover,
+/// or Discover of that kind of title, is off for the account: a wish or a request of that kind
+/// stays where it is, its page waits for Discover to be on again.
 /// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
 public record GetExternalTitleQuery(MediaType MediaType, string ExternalId) : IRequest<ExternalTitleDetailsDto>;
@@ -42,7 +44,7 @@ public class GetExternalTitleQueryHandler(
             throw new NotFoundException(request.ExternalId ?? string.Empty, nameof(ExternalTitle));
 
         var access = await accessService.GetAsync(cancellationToken);
-        if (!access.CanBrowse)
+        if (!access.CanDiscover(request.MediaType))
             throw new ForbiddenAccessException();
 
         var details = await catalog.GetDetailsAsync(request.MediaType, request.ExternalId, cancellationToken);

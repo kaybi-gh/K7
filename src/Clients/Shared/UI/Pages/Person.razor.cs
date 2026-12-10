@@ -7,6 +7,7 @@ using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Dtos.Entities.PersonRoles;
 using K7.Shared.Dtos.Entities.Persons;
@@ -30,7 +31,7 @@ public partial class Person : IAsyncDisposable
     private readonly List<MediaCardViewModel> _discography = [];
     private List<MediaCardViewModel> _knownForCards = [];
     private Dictionary<string, PersonKnownForItemDto> _knownFor = [];
-    private bool _externalTitlesOpen;
+    private DiscoveryAvailabilityDto _discovery = new();
     private bool _wishesEnabled;
     private bool _loading = true;
     private int _activeBackdropIndex;
@@ -191,20 +192,19 @@ public partial class Person : IAsyncDisposable
         }
     }
 
-    // The page of a title the server does not have answers as soon as the account may keep
-    // wishes, discover or ask. Without any, the cards stay plain posters. Wishes are a kind of
-    // collection: they follow the right to keep collections.
+    // The page of a title the server does not have opens while Discover of its kind is on for
+    // the account. Otherwise the card stays a plain poster. Wishes are a kind of collection:
+    // the menu of a card follows the right to keep collections.
     private async Task LoadDiscoveryAvailabilityAsync()
     {
         _wishesEnabled = await FeatureAccess.HasCapabilityAsync(Capability.CanCreatePlaylist);
         try
         {
-            var availability = await DiscoveryService.GetDiscoveryAvailabilityAsync();
-            _externalTitlesOpen = _wishesEnabled || availability.DiscoverEnabled || availability.RequestsEnabled;
+            _discovery = await DiscoveryService.GetDiscoveryAvailabilityAsync();
         }
         catch (HttpRequestException)
         {
-            _externalTitlesOpen = false;
+            _discovery = new DiscoveryAvailabilityDto();
         }
     }
 

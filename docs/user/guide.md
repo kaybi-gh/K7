@@ -373,7 +373,7 @@ Your statistics page (**My Space -> Statistics**) also sums up your requests and
 
 Your administrator can set up notifications that tell when a request is approved, declined or available, when a title of your wishes arrives on the server, or when a problem you reported is closed. They go to the channel the administrator chose (Discord or Telegram for example); your account has no setting for them.
 
-**My Space -> My requests** (`/my-space/requests`) gathers in one list what you asked of the server: your requests and the problems you reported, newest first. Your wishes are not listed there: they are in your wish collections. Each line says what it is and where it stands. Search by title, or keep one kind (**Requests**, **Problems**) and one status with the two lists beside the search. Selecting a line opens its sheet beside the list:
+**My Space -> My requests** (`/my-space/requests`) gathers in one list what you asked of the server: your requests and the problems you reported, newest first. While the administrator has requests turned off, your requests are not listed (they are kept and come back when requests are on again); with problem reports off too, the entry leaves My Space and the page says it is turned off. Your wishes are not listed there: they are in your wish collections. Each line says what it is and where it stands. Search by title, or keep one kind (**Requests**, **Problems**) and one status with the two lists beside the search. Selecting a line opens its sheet beside the list:
 
 - a **request** shows its status and progress, and the reason when it was declined. While the server fetches the title, the progress moves on its own as long as the sheet is open; for a series, each season you asked for says how many episodes are there and how many are downloading. **Cancel the request** takes it back while it is still pending; **Stop following** ends the follow of an artist. A request a follow made says so (**Origin**).
 - a **problem** shows what you reported, the track and your comment, then the answer of the administrator once it is closed. **Cancel the report** takes it back while it is still open.
@@ -390,7 +390,7 @@ What you would like the server to have, or want to keep for later, goes into a *
 - **My wishes cannot be deleted**, but **Hide from my collections** in its menu keeps it out of the collections list. The **Hidden** filter of My Space -> Collections lists it again, and **Show in my collections** brings it back.
 - **When a title arrives**, it stays in its wish collection and becomes the title of the server, with its usual card. If your administrator set it up, a notification tells you once.
 - A wish collection mixes the titles of the server with the ones it does not have yet. These keep their own card, with the menu of the titles to discover and **Remove from the collection**.
-- Wishes work even when Discover and requests are off, as long as your account may keep collections.
+- Wishes work even when Discover and requests are off, as long as your account may keep collections. While Discover is off (or off for that kind of media), a wish stays in its collection but its page says **Discover is turned off**; it opens again when the administrator turns Discover back on.
 
 ### Report a problem
 

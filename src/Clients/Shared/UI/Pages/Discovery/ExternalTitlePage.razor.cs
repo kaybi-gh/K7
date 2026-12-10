@@ -41,6 +41,7 @@ public partial class ExternalTitlePage : IDisposable
     private Timer? _progressTimer;
     private bool _isLoading = true;
     private bool _loadFailed;
+    private bool _discoverOff;
     private bool _wishesEnabled;
     private bool _busy;
 
@@ -121,7 +122,9 @@ public partial class ExternalTitlePage : IDisposable
         {
             // Wishes are a kind of collection: they follow the right to keep collections.
             _wishesEnabled = await FeatureAccess.HasCapabilityAsync(Capability.CanCreatePlaylist);
-            await LoadAsync();
+            _discoverOff = _mediaType is { } kind && !await DiscoversAsync(kind);
+            if (!_discoverOff)
+                await LoadAsync();
         }
         catch (OperationCanceledException)
         {
@@ -321,6 +324,20 @@ public partial class ExternalTitlePage : IDisposable
         return duration.TotalHours >= 1
             ? $"{(int)duration.TotalHours} h {duration.Minutes:00} min"
             : $"{Math.Max(1, duration.Minutes)} min";
+    }
+
+    // The page of a title needs Discover of its kind, as the server does. An answer that cannot be
+    // read leaves the read of the title to say what went wrong.
+    private async Task<bool> DiscoversAsync(MediaType mediaType)
+    {
+        try
+        {
+            return (await DiscoveryService.GetDiscoveryAvailabilityAsync(_disposal.Token)).Discovers(mediaType);
+        }
+        catch (HttpRequestException)
+        {
+            return true;
+        }
     }
 
     private async Task LoadAsync()

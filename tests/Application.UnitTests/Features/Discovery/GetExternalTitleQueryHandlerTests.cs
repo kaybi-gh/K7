@@ -256,6 +256,33 @@ public class GetExternalTitleQueryHandlerTests
     }
 
     [Test]
+    public async Task Handle_ShouldRefuse_WhenDiscoverIsOff_EvenForATitleInTheWishes()
+    {
+        _bed.Settings = new DiscoverySettingsDto { DiscoverEnabled = false, RequestsEnabled = true };
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        _bed.AddWish(MediaType.Movie, "10");
+        await _bed.SaveAsync();
+
+        var act = () => _handler.Handle(new GetExternalTitleQuery(MediaType.Movie, "10"), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
+    }
+
+    [Test]
+    public async Task Handle_ShouldRefuse_WhenTheKindOfTheTitleIsOff()
+    {
+        _bed.Settings = _bed.Settings with { SerieDiscoverEnabled = false };
+        _bed.AddTitle(MediaType.Serie, "12", "Severance");
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+
+        var serie = () => _handler.Handle(new GetExternalTitleQuery(MediaType.Serie, "12"), CancellationToken.None);
+        var movie = await _handler.Handle(new GetExternalTitleQuery(MediaType.Movie, "10"), CancellationToken.None);
+
+        await serie.Should().ThrowAsync<ForbiddenAccessException>();
+        movie.Title.Should().Be("Dune");
+    }
+
+    [Test]
     public async Task Handle_ShouldThrowNotFound_WhenTheProviderDoesNotKnowTheTitle()
     {
         var act = () => _handler.Handle(new GetExternalTitleQuery(MediaType.Movie, "404"), CancellationToken.None);
@@ -302,9 +329,9 @@ public class GetExternalTitleQueryHandlerTests
     }
 
     [Test]
-    public async Task Search_ShouldRefuse_WhenTheAccountMayNeitherDiscoverNorRequest()
+    public async Task Search_ShouldRefuse_WhenDiscoverIsOff_EvenWhenRequestsAreOn()
     {
-        _bed.Settings = new DiscoverySettingsDto { DiscoverEnabled = false, RequestsEnabled = false };
+        _bed.Settings = new DiscoverySettingsDto { DiscoverEnabled = false, RequestsEnabled = true };
         var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States);
 
         var act = () => handler.Handle(new SearchExternalTitlesQuery("dune"), CancellationToken.None);

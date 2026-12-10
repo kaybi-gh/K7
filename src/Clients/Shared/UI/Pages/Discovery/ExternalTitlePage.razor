@@ -22,7 +22,15 @@ else if (_title is null)
 {
     <MediaHeroPageView Missing="true">
         <MissingContent>
-            @if (_loadFailed)
+            @if (_discoverOff)
+            {
+                @* Discover, or Discover of this kind, is off: a wish or a request that leads here
+                   stays where it is, its page waits for Discover to be on again. *@
+                <div data-testid="external-title-disabled">
+                    <K7EmptyState Icon="@Phosphor.Prohibit" Title="@L["DisabledTitle"]" Subtitle="@L["DisabledSubtitle"]" />
+                </div>
+            }
+            else if (_loadFailed)
             {
                 <K7EmptyState Icon="@Phosphor.CloudWarning" Title="@L["LoadFailedTitle"]" Subtitle="@L["LoadFailedSubtitle"]">
                     <ActionContent>

@@ -24,7 +24,16 @@
                 HasHeroActions="@(_person?.CatalogPersonId is not null)"
                 HasBelowContent="HasBelowContent">
     <MissingContent>
-        <K7EmptyState Icon="@Phosphor.UserCircle" Title="@L["NotFoundTitle"]" Subtitle="@L["NotFoundSubtitle"]" />
+        @if (_discoverOff)
+        {
+            <div data-testid="external-person-disabled">
+                <K7EmptyState Icon="@Phosphor.Prohibit" Title="@L["DisabledTitle"]" Subtitle="@L["DisabledSubtitle"]" />
+            </div>
+        }
+        else
+        {
+            <K7EmptyState Icon="@Phosphor.UserCircle" Title="@L["NotFoundTitle"]" Subtitle="@L["NotFoundSubtitle"]" />
+        }
     </MissingContent>
     <HeroActions>
         @if (_person?.CatalogPersonId is { } catalogPersonId)

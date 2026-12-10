@@ -24,5 +24,7 @@
   <data name="NotFoundSubtitle" xml:space="preserve"><value>This person does not exist or your account may not see them.</value></data>
   <data name="NotOnServer" xml:space="preserve"><value>Not on the server</value></data>
   <data name="OpenInCatalog" xml:space="preserve"><value>Open their page on the server</value></data>
-  <data name="Titles" xml:space="preserve"><value>Movies and series</value></data>
+  <data name="Titles" xml:space="preserve"><value>Titles</value></data>
+  <data name="DisabledTitle" xml:space="preserve"><value>Discover is turned off</value></data>
+  <data name="DisabledSubtitle" xml:space="preserve"><value>This page is part of Discover, which is turned off for movies and series on this server or for your account.</value></data>
 </root>

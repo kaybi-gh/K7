@@ -95,4 +95,6 @@
   <data name="RequestedSeasons" xml:space="preserve"><value>Saisons {0}</value></data>
   <data name="RequestedWholeSeries" xml:space="preserve"><value>Série entière</value></data>
   <data name="InServiceHint" xml:space="preserve"><value>Le service de téléchargement suit déjà ce titre : il arrivera sans nouvelle demande.</value></data>
+  <data name="DisabledTitle" xml:space="preserve"><value>Découverte désactivée</value></data>
+  <data name="DisabledSubtitle" xml:space="preserve"><value>Cette page fait partie de Découvrir, désactivé pour ce type de média sur ce serveur ou pour votre compte. Rien n'est supprimé : vos envies et vos demandes restent.</value></data>
 </root>

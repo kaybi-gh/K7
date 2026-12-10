@@ -152,6 +152,7 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests = [Request(MediaRequestStatus.Pending)]
         });
 
@@ -189,7 +190,7 @@ public class AdminMediaRequestsPanelTests
     }
 
     [Test]
-    public void Render_ShouldStillListWhatExists_WhenRequestsAreOff()
+    public void Render_ShouldSayRequestsAreOff_EvenWhenSomethingIsStored()
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
@@ -200,8 +201,8 @@ public class AdminMediaRequestsPanelTests
 
         var cut = ctx.Render<AdminMediaRequestsPanel>();
 
-        RowTitles(cut).Should().Equal("Dune (2021)", "Severance (2022)");
-        cut.FindAll("[data-testid='media-requests-disabled']").Should().BeEmpty();
+        cut.FindAll(Row).Should().BeEmpty();
+        cut.Find("[data-testid='media-requests-enable']").Should().NotBeNull();
     }
 
     [Test]
@@ -211,7 +212,7 @@ public class AdminMediaRequestsPanelTests
         ctx.Render<AdminMediaRequestsPanel>()
             .Find("[data-testid='media-requests-settings']").GetAttribute("href").Should().Be("/admin/requests/settings");
 
-        using var filled = CreateContext(new AdminMediaRequestsDto { Requests = [Request(MediaRequestStatus.Pending)] });
+        using var filled = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [Request(MediaRequestStatus.Pending)] });
         filled.Render<AdminMediaRequestsPanel>()
             .Find("[data-testid='media-requests-settings']").GetAttribute("href").Should().Be("/admin/requests/settings");
     }
@@ -236,6 +237,7 @@ public class AdminMediaRequestsPanelTests
         var alice = Guid.NewGuid();
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests =
             [
                 Request(MediaRequestStatus.Pending, title: "Dune", requestedBy: "Alice", userId: alice),
@@ -260,7 +262,7 @@ public class AdminMediaRequestsPanelTests
         empty.Find(".settings-mirror-link").GetAttribute("href").Should().Be("/my-space/requests");
         empty.Find(".settings-mirror-link").TextContent.Should().Contain("MyRequestsShortcut");
 
-        using var filled = CreateContext(new AdminMediaRequestsDto { Requests = [Request(MediaRequestStatus.Pending)] });
+        using var filled = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [Request(MediaRequestStatus.Pending)] });
         filled.Render<AdminMediaRequestsPanel>()
             .Find(".settings-mirror-link").GetAttribute("href").Should().Be("/my-space/requests");
     }
@@ -270,6 +272,7 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests = [Request(MediaRequestStatus.Pending)],
             Demand =
             [
@@ -299,6 +302,7 @@ public class AdminMediaRequestsPanelTests
         var request = Request(MediaRequestStatus.Pending);
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests = [request],
             Demand = [Demand("Severance", "1396", userCount: 3)]
         });
@@ -315,6 +319,7 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests =
             [
                 Request(MediaRequestStatus.Pending, title: "Old", created: DateTimeOffset.UtcNow.AddDays(-5)),
@@ -333,6 +338,7 @@ public class AdminMediaRequestsPanelTests
         var request = Request(MediaRequestStatus.Approved) with { Fulfiller = "Radarr" };
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests = [request, Request(MediaRequestStatus.Pending, title: "Arrival", externalId: "329865")],
             Demand = [Demand("Dune", "438631", userCount: 4, mediaType: MediaType.Movie)]
         });
@@ -358,7 +364,7 @@ public class AdminMediaRequestsPanelTests
             Fulfiller = "Radarr",
             Progress = new MediaRequestProgressDto { State = MediaRequestProgressStates.Downloading, Percent = 42 }
         };
-        var data = new AdminMediaRequestsDto { Requests = [declined, failed, downloading] };
+        var data = new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [declined, failed, downloading] };
 
         using (var ctx = CreateContext(data))
         {
@@ -394,7 +400,7 @@ public class AdminMediaRequestsPanelTests
         MediaRequestStatus status, bool approve, bool decline)
     {
         var request = Request(status);
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
 
         var cut = RenderOpen(ctx, Key(request));
 
@@ -408,6 +414,7 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Demand = [Demand("Severance", "1396", userCount: 1)]
         });
 
@@ -429,6 +436,7 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests =
             [
                 Request(MediaRequestStatus.Pending, title: "Waiting"),
@@ -448,6 +456,7 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests = [Request(MediaRequestStatus.Pending)],
             Demand =
             [
@@ -467,6 +476,7 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests =
             [
                 Request(MediaRequestStatus.Pending, title: "Dune"),
@@ -487,6 +497,7 @@ public class AdminMediaRequestsPanelTests
         var alice = Guid.NewGuid();
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests =
             [
                 Request(MediaRequestStatus.Pending, title: "Dune", requestedBy: "Alice", userId: alice),
@@ -512,6 +523,7 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests =
             [
                 Request(MediaRequestStatus.Pending, title: "Recent", created: DateTimeOffset.UtcNow.AddDays(-2)),
@@ -533,6 +545,7 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests = [Request(MediaRequestStatus.Pending), Request(MediaRequestStatus.Declined, title: "Refused")]
         });
         var cut = ctx.Render<AdminMediaRequestsPanel>();
@@ -552,6 +565,7 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests =
             [
                 Request(MediaRequestStatus.Pending, title: "Dune", requestedBy: "Alice"),
@@ -573,6 +587,7 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests =
             [
                 Request(MediaRequestStatus.Pending, title: "Discovery", mediaType: MediaType.MusicAlbum) with { Subtitle = "Daft Punk" },
@@ -590,8 +605,8 @@ public class AdminMediaRequestsPanelTests
     public void Render_ShouldSayTheServerFailedAndOfferToTryAgain_WhenTheListCannotBeRead()
     {
         var request = Request(MediaRequestStatus.Pending);
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
-        var answer = new AdminMediaRequestsDto { Requests = [request] };
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
+        var answer = new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] };
         _discovery.GetAdminMediaRequestsAsync(Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromException<AdminMediaRequestsDto>(new HttpRequestException("down")), _ => Task.FromResult(answer));
 
@@ -611,6 +626,7 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests = [Request(MediaRequestStatus.Pending)],
             RequestsTruncated = true
         });
@@ -625,6 +641,7 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests =
             [
                 Request(MediaRequestStatus.Pending, title: "Old", externalId: "1", created: DateTimeOffset.UtcNow.AddDays(-9)),
@@ -655,7 +672,7 @@ public class AdminMediaRequestsPanelTests
     public void Approve_ShouldCallTheServiceAndReload_WhenTheRequestIsPending()
     {
         var request = Request(MediaRequestStatus.Pending);
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
         var cut = ctx.Render<AdminMediaRequestsPanel>();
 
         cut.Find(Approve).Click();
@@ -668,7 +685,7 @@ public class AdminMediaRequestsPanelTests
     public void Approve_ShouldShowAnError_WhenTheServiceFails()
     {
         var request = Request(MediaRequestStatus.Pending);
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
         _discovery.ApproveMediaRequestAsync(request.Id, Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new InvalidOperationException("boom")));
         var cut = ctx.Render<AdminMediaRequestsPanel>();
@@ -683,7 +700,7 @@ public class AdminMediaRequestsPanelTests
     public void Decline_ShouldSendTheReason_WhenTheDialogIsConfirmed()
     {
         var request = Request(MediaRequestStatus.Pending);
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
         DialogReturns<DeclineMediaRequestDialog>(K7DialogResult.Ok("Already on another service"));
         var cut = ctx.Render<AdminMediaRequestsPanel>();
 
@@ -696,7 +713,7 @@ public class AdminMediaRequestsPanelTests
     public void Decline_ShouldSendNoReason_WhenTheReasonIsLeftEmpty()
     {
         var request = Request(MediaRequestStatus.Pending);
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
         DialogReturns<DeclineMediaRequestDialog>(K7DialogResult.Ok(""));
         var cut = ctx.Render<AdminMediaRequestsPanel>();
 
@@ -709,7 +726,7 @@ public class AdminMediaRequestsPanelTests
     public void Decline_ShouldNotCallTheService_WhenTheDialogIsCanceled()
     {
         var request = Request(MediaRequestStatus.Pending);
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
         DialogReturns<DeclineMediaRequestDialog>(K7DialogResult.Cancel());
         var cut = ctx.Render<AdminMediaRequestsPanel>();
 
@@ -722,7 +739,7 @@ public class AdminMediaRequestsPanelTests
     public void Delete_ShouldCallTheServiceAndGoBackToTheList_WhenTheConfirmationIsAccepted()
     {
         var request = Request(MediaRequestStatus.Available);
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
         DialogReturns<K7.Clients.Shared.UI.Components.Dialogs.K7MessageBoxDialog>(K7DialogResult.Ok<bool?>(true));
         var cut = RenderOpen(ctx, Key(request));
 
@@ -740,7 +757,7 @@ public class AdminMediaRequestsPanelTests
             FollowNewReleases = true,
             SkipBackCatalog = true
         };
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
         var cut = RenderOpen(ctx, Key(request));
         cut.Find("[data-testid='media-request-follow']").TextContent.Should().Contain("FollowUpcomingOnly");
 
@@ -758,7 +775,7 @@ public class AdminMediaRequestsPanelTests
     public void Sheet_ShouldNotOfferToStopAFollow_ThatWasNotAcceptedYet()
     {
         var request = Request(MediaRequestStatus.Pending, "Daft Punk", mediaType: MediaType.MusicArtist) with { FollowNewReleases = true };
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [request] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
 
         var cut = RenderOpen(ctx, Key(request));
 
@@ -773,6 +790,7 @@ public class AdminMediaRequestsPanelTests
         var cut = ctx.Render<AdminMediaRequestsPanel>();
         _discovery.GetAdminMediaRequestsAsync(Arg.Any<CancellationToken>()).Returns(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests = [Request(MediaRequestStatus.Pending, title: "Arrival", requestedBy: "Bob")]
         });
 
@@ -833,6 +851,7 @@ public class AdminMediaRequestsPanelTests
         _rememberedFilters = "problem||||title";
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests = [Request(MediaRequestStatus.Pending)],
             Issues = [Issue()]
         });
@@ -848,6 +867,7 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests = [Request(MediaRequestStatus.Pending)],
             Issues = [Issue()]
         });
@@ -864,6 +884,7 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests = [Request(MediaRequestStatus.Pending)],
             Demand = [Demand("Severance", "1396", userCount: 3)],
             Issues = [Issue()]
@@ -882,6 +903,7 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests = [Request(MediaRequestStatus.Pending)],
             Issues = [Issue("Arrival"), Issue("Tenet", MediaIssueStatus.Resolved)]
         });
@@ -898,6 +920,7 @@ public class AdminMediaRequestsPanelTests
         var bob = Guid.NewGuid();
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
+            RequestsEnabled = true,
             Requests =
             [
                 Request(MediaRequestStatus.Pending, title: "Dune", requestedBy: "Alice"),
@@ -927,7 +950,7 @@ public class AdminMediaRequestsPanelTests
     public void ProblemSheet_ShouldShowWhatWasReported_WhoReportedIt_AndTheReport()
     {
         var issue = Issue(reportId: Guid.NewGuid());
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Issues = [issue] });
 
         var cut = RenderOpen(ctx, IssueKey(issue));
 
@@ -945,7 +968,7 @@ public class AdminMediaRequestsPanelTests
     public void ProblemSheet_ShouldOpenTheMediaOfTheCatalog()
     {
         var issue = Issue();
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Issues = [issue] });
         var cut = RenderOpen(ctx, IssueKey(issue));
 
         cut.Find(".media-issue-open").Click();
@@ -957,7 +980,7 @@ public class AdminMediaRequestsPanelTests
     public void Resolve_ShouldSendTheNote()
     {
         var issue = Issue();
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Issues = [issue] });
         DialogReturns<CloseMediaIssueDialog>(K7DialogResult.Ok("File replaced"));
         var cut = RenderOpen(ctx, IssueKey(issue));
 
@@ -970,7 +993,7 @@ public class AdminMediaRequestsPanelTests
     public void Dismiss_ShouldSendNoNote_WhenItIsLeftEmpty()
     {
         var issue = Issue();
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Issues = [issue] });
         DialogReturns<CloseMediaIssueDialog>(K7DialogResult.Ok(""));
         var cut = RenderOpen(ctx, IssueKey(issue));
 
@@ -983,7 +1006,7 @@ public class AdminMediaRequestsPanelTests
     public void Dismiss_ShouldDoNothing_WhenTheDialogIsCanceled()
     {
         var issue = Issue();
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Issues = [issue] });
         DialogReturns<CloseMediaIssueDialog>(K7DialogResult.Cancel());
         var cut = RenderOpen(ctx, IssueKey(issue));
 
@@ -996,7 +1019,7 @@ public class AdminMediaRequestsPanelTests
     public void Reopen_ShouldBeOffered_OnceTheProblemIsClosed()
     {
         var issue = Issue(status: MediaIssueStatus.Dismissed) with { ResolutionNote = "Not a problem" };
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Issues = [issue] });
         var cut = RenderOpen(ctx, IssueKey(issue));
         cut.FindAll(".media-issue-resolve").Should().BeEmpty();
         cut.Find("[data-testid='media-issue-note']").TextContent.Should().Be("Not a problem");
@@ -1010,7 +1033,7 @@ public class AdminMediaRequestsPanelTests
     public void DeleteProblem_ShouldCallTheServiceAndGoBackToTheList_WhenTheConfirmationIsAccepted()
     {
         var issue = Issue();
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Issues = [issue] });
         DialogReturns<K7.Clients.Shared.UI.Components.Dialogs.K7MessageBoxDialog>(K7DialogResult.Ok<bool?>(true));
         var cut = RenderOpen(ctx, IssueKey(issue));
 
@@ -1025,7 +1048,7 @@ public class AdminMediaRequestsPanelTests
     {
         var reportId = Guid.NewGuid();
         var issue = Issue(reportId: reportId);
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Issues = [issue] });
         _diagnostics.DownloadDiagnosticReportAsync(reportId, Arg.Any<CancellationToken>()).Returns([1, 2, 3]);
         var cut = RenderOpen(ctx, IssueKey(issue));
 
@@ -1039,7 +1062,7 @@ public class AdminMediaRequestsPanelTests
     {
         var reportId = Guid.NewGuid();
         var issue = Issue(reportId: reportId);
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Issues = [issue] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Issues = [issue] });
         _diagnostics.DownloadDiagnosticReportAsync(reportId, Arg.Any<CancellationToken>())
             .Returns<byte[]>(_ => throw new HttpRequestException("404"));
         var cut = RenderOpen(ctx, IssueKey(issue));
@@ -1067,7 +1090,7 @@ public class AdminMediaRequestsPanelTests
     {
         var seasons = Request(MediaRequestStatus.Pending, "Glass Orchard", mediaType: MediaType.Serie) with { Seasons = [2, 3] };
         var whole = Request(MediaRequestStatus.Pending, "Severance", externalId: "95396", mediaType: MediaType.Serie) with { WholeSeries = true };
-        using var ctx = CreateContext(new AdminMediaRequestsDto { Requests = [seasons, whole] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [seasons, whole] });
 
         var cut = RenderOpen(ctx, Key(seasons));
 
@@ -1080,7 +1103,7 @@ public class AdminMediaRequestsPanelTests
     public void FollowSheet_ShouldApproveAWaitingFollow_AndStopIt()
     {
         var follow = SerieFollow(active: false);
-        using var ctx = CreateContext(new AdminMediaRequestsDto { SerieFollows = [follow] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, SerieFollows = [follow] });
         var cut = RenderOpen(ctx, $"follow-{follow.Id:N}");
         cut.Find("[data-testid='serie-follow-sheet']");
         cut.Find(Row).TextContent.Should().Contain("FollowUpcoming").And.Contain("FollowChip");
@@ -1097,7 +1120,7 @@ public class AdminMediaRequestsPanelTests
     public void FollowSheet_ShouldNotOfferToApproveAnActiveFollow()
     {
         var follow = SerieFollow(active: true);
-        using var ctx = CreateContext(new AdminMediaRequestsDto { SerieFollows = [follow] });
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, SerieFollows = [follow] });
 
         var cut = RenderOpen(ctx, $"follow-{follow.Id:N}");
 

@@ -172,7 +172,7 @@ public class MediaRequestProcessorTests
             new CreateMediaRequestCommand(MediaType.MusicArtist, Artist, FollowOnly()), CancellationToken.None);
         _bed.SetRole(Roles.Administrator);
         var approve = new ApproveMediaRequestCommandHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events);
+            _bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.SettingsService);
 
         var dto = await approve.Handle(new ApproveMediaRequestCommand(created.Id), CancellationToken.None);
 
@@ -341,7 +341,7 @@ public class MediaRequestProcessorTests
         _bed.SetRole(Roles.Administrator);
         NotifierFails(new InvalidOperationException("hub is down"));
         var approve = new ApproveMediaRequestCommandHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events);
+            _bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.SettingsService);
 
         var dto = await approve.Handle(new ApproveMediaRequestCommand(request.Id), CancellationToken.None);
 

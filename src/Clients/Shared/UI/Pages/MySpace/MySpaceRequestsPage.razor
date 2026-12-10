@@ -31,8 +31,9 @@
             </K7EmptyState>
         </div>
     }
-    else if (_entries.Count == 0)
+    else if (_entries.Count == 0 || NothingEnabled)
     {
+        @* With requests and problem reports both off the page says so, whatever was asked before. *@
         <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
         @if (NothingEnabled)
         {

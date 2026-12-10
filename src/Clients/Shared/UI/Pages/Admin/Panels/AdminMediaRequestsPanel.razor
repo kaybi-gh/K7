@@ -48,8 +48,9 @@
             </K7EmptyState>
         </div>
     }
-    else if (_entries.Count == 0)
+    else if (_entries.Count == 0 || AllDisabled)
     {
+        @* With requests and problem reports both off the page offers to turn requests on, whatever is stored. *@
         <div class="admin-page-intro">
             <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
                 <Actions>

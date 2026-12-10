@@ -10,7 +10,8 @@ namespace K7.Server.Application.Features.MediaRequests.Queries.GetMyMediaRequest
 
 /// <summary>
 /// The requests of the user, latest first. A request for an artist shows as one line, with how
-/// many of its albums arrived: the albums it brought are not listed.
+/// many of its albums arrived: the albums it brought are not listed. Nothing is listed while
+/// requests are switched off: they are kept, and come back when requests are on again.
 /// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
 public record GetMyMediaRequestsQuery : IRequest<IReadOnlyList<MediaRequestDto>>;
@@ -18,7 +19,8 @@ public record GetMyMediaRequestsQuery : IRequest<IReadOnlyList<MediaRequestDto>>
 public class GetMyMediaRequestsQueryHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    ExternalTitleStateResolver stateResolver)
+    ExternalTitleStateResolver stateResolver,
+    IDiscoverySettingsService settingsService)
     : IRequestHandler<GetMyMediaRequestsQuery, IReadOnlyList<MediaRequestDto>>
 {
     private const int MaxItems = 500;
@@ -26,6 +28,9 @@ public class GetMyMediaRequestsQueryHandler(
     public async Task<IReadOnlyList<MediaRequestDto>> Handle(GetMyMediaRequestsQuery request, CancellationToken cancellationToken)
     {
         if (currentUser.Id is not { } userId)
+            return [];
+
+        if (!(await settingsService.GetAsync(cancellationToken)).RequestsEnabled)
             return [];
 
         var requests = await context.MediaRequests

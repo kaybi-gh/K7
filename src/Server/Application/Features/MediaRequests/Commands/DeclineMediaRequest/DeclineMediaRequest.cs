@@ -2,6 +2,7 @@ using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Mappings;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities.Discovery;
@@ -12,7 +13,8 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.DeclineMediaRequ
 
 /// <summary>
 /// Refuses a request. The title may be asked again later, and the refusal does not count in a
-/// quota. Refusing an artist refuses the albums it brought that are still awaited.
+/// quota. Refusing an artist refuses the albums it brought that are still awaited. Refused
+/// while requests are switched off, like approving.
 /// </summary>
 [Authorize(Roles = Roles.Administrator)]
 public record DeclineMediaRequestCommand(Guid Id, string? Reason) : IRequest<MediaRequestDto>;
@@ -21,7 +23,8 @@ public class DeclineMediaRequestCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
     MediaRequestProcessor processor,
-    MediaRequestEventPublisher events)
+    MediaRequestEventPublisher events,
+    IDiscoverySettingsService settingsService)
     : IRequestHandler<DeclineMediaRequestCommand, MediaRequestDto>
 {
     public const string AlreadyAvailable = "AlreadyAvailable";
@@ -29,6 +32,9 @@ public class DeclineMediaRequestCommandHandler(
     public async Task<MediaRequestDto> Handle(DeclineMediaRequestCommand command, CancellationToken cancellationToken)
     {
         if (currentUser.Id is not { } userId)
+            throw new ForbiddenAccessException();
+
+        if (!(await settingsService.GetAsync(cancellationToken)).RequestsEnabled)
             throw new ForbiddenAccessException();
 
         var request = await context.MediaRequests

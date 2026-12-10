@@ -3,6 +3,7 @@ using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Security;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Domain.Constants;
+using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Features.Discovery.Queries.GetExternalPerson;
@@ -33,15 +34,18 @@ public class GetExternalPersonQueryHandler(
         if (string.IsNullOrWhiteSpace(request.ExternalId))
             throw new NotFoundException(request.ExternalId ?? string.Empty, nameof(ExternalPerson));
 
+        // A person of the provider plays in movies and series: the page needs one of them in Discover.
         var access = await accessService.GetAsync(cancellationToken);
-        if (!access.CanBrowse)
+        if (!access.CanDiscover(MediaType.Movie) && !access.CanDiscover(MediaType.Serie))
             throw new ForbiddenAccessException();
 
         var person = await catalog.GetPersonAsync(request.ExternalId, cancellationToken);
         if (person is null || person.Adult)
             throw new NotFoundException(request.ExternalId, nameof(ExternalPerson));
 
-        var titles = await catalog.GetPersonTitlesAsync(request.ExternalId, cancellationToken);
+        var titles = (await catalog.GetPersonTitlesAsync(request.ExternalId, cancellationToken))
+            .Where(title => access.CanDiscover(title.MediaType))
+            .ToList();
         var allowed = await catalog.FilterAsync(titles, access.AgeGate, MaxTitles, cancellationToken);
         var catalogPersons = await context.FindCatalogPersonIdsAsync(catalog.ProviderName, [person.ExternalId], cancellationToken);
 

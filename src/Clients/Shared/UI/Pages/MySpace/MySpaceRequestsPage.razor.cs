@@ -329,7 +329,7 @@ public partial class MySpaceRequestsPage
     {
         try
         {
-            // Requests and problems made while they were allowed stay listed after the switch is turned off.
+            // While requests are off the server lists none of them: they come back with the switch.
             var requests = await Discovery.GetMyMediaRequestsAsync(_disposal.Token);
             var issues = await Discovery.GetMyMediaIssuesAsync(_disposal.Token);
             _entries = BuildEntries(requests, issues);

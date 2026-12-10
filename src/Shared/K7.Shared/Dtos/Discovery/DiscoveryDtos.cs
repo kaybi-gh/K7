@@ -240,6 +240,18 @@ public sealed record DiscoveryAvailabilityDto
     public bool MovieDiscoverEnabled { get; init; }
     public bool SerieDiscoverEnabled { get; init; }
     public bool MusicDiscoverEnabled { get; init; }
+
+    /// <summary>
+    /// Titles of this kind are suggested to the account, and their pages open. An artist and an
+    /// album follow the music.
+    /// </summary>
+    public bool Discovers(MediaType mediaType) => mediaType switch
+    {
+        MediaType.Movie => MovieDiscoverEnabled,
+        MediaType.Serie => SerieDiscoverEnabled,
+        MediaType.MusicAlbum or MediaType.MusicArtist => MusicDiscoverEnabled,
+        _ => false
+    };
 }
 
 /// <summary>

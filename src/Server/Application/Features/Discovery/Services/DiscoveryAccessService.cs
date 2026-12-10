@@ -10,7 +10,8 @@ namespace K7.Server.Application.Features.Discovery.Services;
 
 /// <summary>What one account may do with titles outside the catalog.</summary>
 /// <param name="CanBrowse">
-/// The account may open the page of a title that is not in the catalog, and keep it in a wish collection.
+/// The account may keep a title that is not in the catalog in a wish collection. Opening the page
+/// of such a title needs Discover of its kind (<see cref="CanDiscover"/>).
 /// </param>
 /// <param name="AgeGate">When set, titles above the age of the viewer are hidden.</param>
 public sealed record DiscoveryAccess(

@@ -36,7 +36,7 @@ public class GetExternalAlbumPreviewsQueryHandler(
             throw new ForbiddenAccessException();
 
         var access = await accessService.GetAsync(cancellationToken);
-        if (!access.CanBrowse)
+        if (!access.CanDiscover(MediaType.MusicAlbum))
             throw new ForbiddenAccessException();
 
         if (!access.Settings.MusicPreviewsEnabled || string.IsNullOrWhiteSpace(request.ExternalId))

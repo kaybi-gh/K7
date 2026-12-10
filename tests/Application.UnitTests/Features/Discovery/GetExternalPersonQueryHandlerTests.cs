@@ -185,4 +185,28 @@ public class GetExternalPersonQueryHandlerTests
 
         await _bed.Provider.Received(1).GetPersonAsync(PersonId, Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
+
+    [Test]
+    public async Task Handle_ShouldRefuse_WhenMoviesAndSeriesAreOutOfDiscover()
+    {
+        SetPerson();
+        SetTitles();
+        _bed.Settings = _bed.Settings with { MovieDiscoverEnabled = false, SerieDiscoverEnabled = false };
+
+        var act = HandleAsync;
+
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
+    }
+
+    [Test]
+    public async Task Handle_ShouldOnlyListTheKindsInDiscover()
+    {
+        SetPerson();
+        SetTitles(_bed.AddTitle(MediaType.Movie, "10", "Dune"), _bed.AddTitle(MediaType.Serie, "12", "Dune: Prophecy"));
+        _bed.Settings = _bed.Settings with { SerieDiscoverEnabled = false };
+
+        var person = await HandleAsync();
+
+        person.Titles.Select(t => t.ExternalId).Should().Equal("10");
+    }
 }

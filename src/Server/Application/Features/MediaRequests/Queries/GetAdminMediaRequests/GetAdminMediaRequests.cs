@@ -13,7 +13,9 @@ namespace K7.Server.Application.Features.MediaRequests.Queries.GetAdminMediaRequ
 /// One place for an administrator to see what users want: their requests, the titles kept
 /// in wish collections that the server does not have, with how many users keep each, and the
 /// problems they reported on the catalog, and the follows of series. Requests, problems and
-/// follows are separate rows the page merges into one list.
+/// follows are separate rows the page merges into one list. While requests are switched off
+/// only the problems are listed: the requests, the wishes and the follows are kept, and come
+/// back when requests are on again.
 /// </summary>
 [Authorize(Roles = Roles.Administrator)]
 public record GetAdminMediaRequestsQuery : IRequest<AdminMediaRequestsDto>;
@@ -51,6 +53,16 @@ public class GetAdminMediaRequestsQueryHandler(
     {
         if (currentUser.Id is not { } userId)
             return new AdminMediaRequestsDto();
+
+        var settings = await settingsService.GetAsync(cancellationToken);
+        if (!settings.RequestsEnabled)
+        {
+            return new AdminMediaRequestsDto
+            {
+                IssuesEnabled = settings.IssuesEnabled,
+                Issues = await issueReader.ListAsync(userId: null, cancellationToken)
+            };
+        }
 
         var requests = await context.MediaRequests
             .AsNoTracking()
@@ -140,7 +152,6 @@ public class GetAdminMediaRequestsQueryHandler(
             }
         }
 
-        var settings = await settingsService.GetAsync(cancellationToken);
         return new AdminMediaRequestsDto
         {
             RequestsEnabled = settings.RequestsEnabled,

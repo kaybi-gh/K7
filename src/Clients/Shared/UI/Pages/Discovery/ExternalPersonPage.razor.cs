@@ -12,6 +12,7 @@ public partial class ExternalPersonPage : IDisposable
     private ExternalPersonDto? _person;
     private bool _isLoading = true;
     private bool _wishesEnabled;
+    private bool _discoverOff;
     private int _loadVersion;
 
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
@@ -31,6 +32,7 @@ public partial class ExternalPersonPage : IDisposable
     {
         _isLoading = true;
         _person = null;
+        _discoverOff = false;
 
         // Another person may be asked for before this one answers: only the latest is shown.
         var version = ++_loadVersion;
@@ -39,7 +41,12 @@ public partial class ExternalPersonPage : IDisposable
         {
             // Wishes are a kind of collection: the menu of a card follows the right to keep collections.
             _wishesEnabled = await FeatureAccess.HasCapabilityAsync(Capability.CanCreatePlaylist);
-            person = await DiscoveryService.GetExternalPersonAsync(ExternalId, _disposal.Token);
+
+            // A person plays in movies and series: the page needs one of them in Discover, as the server does.
+            var availability = await DiscoveryService.GetDiscoveryAvailabilityAsync(_disposal.Token);
+            _discoverOff = !availability.Discovers(MediaType.Movie) && !availability.Discovers(MediaType.Serie);
+            if (!_discoverOff)
+                person = await DiscoveryService.GetExternalPersonAsync(ExternalId, _disposal.Token);
         }
         catch (HttpRequestException)
         {

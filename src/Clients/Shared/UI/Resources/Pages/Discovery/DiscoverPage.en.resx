@@ -20,8 +20,8 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="PageTitle" xml:space="preserve"><value>Discover</value></data>
-  <data name="Subtitle" xml:space="preserve"><value>Movies, series and music the server does not have yet, picked from what you watch and listen to.</value></data>
-  <data name="SearchHint" xml:space="preserve"><value>Search for a movie, a series, an artist or an album</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Media that are not on the server yet, picked to your taste.</value></data>
+  <data name="SearchHint" xml:space="preserve"><value>Search for a media</value></data>
   <data name="NoResults" xml:space="preserve"><value>No results for "{0}"</value></data>
   <data name="DisabledTitle" xml:space="preserve"><value>Discover is unavailable</value></data>
   <data name="DisabledSubtitle" xml:space="preserve"><value>This page is turned off on this server or for your account.</value></data>

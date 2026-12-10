@@ -33,7 +33,7 @@ public class SearchExternalTitlesQueryHandler(
             throw new ForbiddenAccessException();
 
         var access = await accessService.GetAsync(cancellationToken);
-        if (!access.Discover && !access.Requests)
+        if (!access.Discover)
             throw new ForbiddenAccessException();
 
         var query = request.Query?.Trim() ?? string.Empty;
@@ -43,8 +43,8 @@ public class SearchExternalTitlesQueryHandler(
         if (query.Length > MaxQueryLength)
             query = query[..MaxQueryLength];
 
-        // A kind of title is searched when it is suggested or can be asked for.
-        bool Searches(MediaType mediaType) => access.CanDiscover(mediaType) || access.CanRequest(mediaType);
+        // A kind of title is searched when it is suggested: the page of what is found needs it.
+        bool Searches(MediaType mediaType) => access.CanDiscover(mediaType);
         if (request.Music ? !Searches(MediaType.MusicAlbum) : !Searches(MediaType.Movie) && !Searches(MediaType.Serie))
             return [];
 

@@ -2,6 +2,7 @@ using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Mappings;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities.Discovery;
@@ -13,7 +14,8 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.ApproveMediaRequ
 /// <summary>
 /// Accepts a request and hands it to the configured service. Approving a failed or a refused
 /// request tries again. Approving a title its service already took changes nothing: the
-/// service is not told twice.
+/// service is not told twice. Refused while requests are switched off: nothing is handed to a
+/// service then.
 /// </summary>
 [Authorize(Roles = Roles.Administrator)]
 public record ApproveMediaRequestCommand(Guid Id) : IRequest<MediaRequestDto>;
@@ -24,12 +26,16 @@ public class ApproveMediaRequestCommandHandler(
     MediaRequestProcessor processor,
     MediaRequestGate gate,
     MediaRequestSubmissionSignal submissions,
-    MediaRequestEventPublisher events)
+    MediaRequestEventPublisher events,
+    IDiscoverySettingsService settingsService)
     : IRequestHandler<ApproveMediaRequestCommand, MediaRequestDto>
 {
     public async Task<MediaRequestDto> Handle(ApproveMediaRequestCommand command, CancellationToken cancellationToken)
     {
         if (currentUser.Id is not { } userId)
+            throw new ForbiddenAccessException();
+
+        if (!(await settingsService.GetAsync(cancellationToken)).RequestsEnabled)
             throw new ForbiddenAccessException();
 
         var request = await context.MediaRequests

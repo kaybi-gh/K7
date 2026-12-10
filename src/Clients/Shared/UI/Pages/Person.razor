@@ -91,7 +91,7 @@
                     @foreach (var item in _knownForCards)
                     {
                         <CarouselItem @key="item.Id">
-                        @if (_externalTitlesOpen && _knownFor.TryGetValue(item.Id, out var title))
+                        @if (_knownFor.TryGetValue(item.Id, out var title) && _discovery.Discovers(KnownForMediaType(title)))
                         {
                             @* Titles the server does not have: the card opens their page and its
                                menu keeps them in the wishes, as on the Discover page. *@
