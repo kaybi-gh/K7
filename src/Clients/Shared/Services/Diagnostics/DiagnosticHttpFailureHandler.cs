@@ -23,12 +23,14 @@ public sealed class DiagnosticHttpFailureHandler(IClientDiagnosticLog log) : Del
 
             return response;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        // A cancellation the caller did not ask for is a timeout: log it, it is the dead-network case.
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
+            var outcome = ex is OperationCanceledException ? " timed out ms=" : " failed ms=";
             log.Write(
                 LogLevel.Warning,
                 "K7.Http",
-                request.Method.Method + " " + path + " failed ms=" + Stopwatch.GetElapsedTime(start).TotalMilliseconds.ToString("0"),
+                request.Method.Method + " " + path + outcome + Stopwatch.GetElapsedTime(start).TotalMilliseconds.ToString("0"),
                 ex);
             throw;
         }

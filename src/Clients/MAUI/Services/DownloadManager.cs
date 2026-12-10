@@ -103,7 +103,7 @@ public class DownloadManager : IDownloadManager
     public async Task EnqueueAsync(DownloadRequest request, CancellationToken cancellationToken = default)
     {
         // Check network availability
-        if (!IsDownloadAllowedOnCurrentNetwork())
+        if (!IsDownloadAllowedOnCurrentNetwork(request.IsCacheItem))
         {
             _logger.LogInformation("Download blocked: network type not allowed (wifi={IsWifi}, cellular={IsCellular})", _connectivity.IsWifi, _connectivity.IsCellular);
             return;
@@ -295,7 +295,9 @@ public class DownloadManager : IDownloadManager
     {
         var httpClient = _serverService.HttpClient;
 
-        using var response = await httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        // Background transfer: the server may take a while to start a large file. Keep the long bound.
+        using var request = new HttpRequestMessage(HttpMethod.Get, url).AllowingSlowResponse();
+        using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         response.EnsureSuccessStatusCode();
 
         var contentLength = response.Content.Headers.ContentLength ?? totalBytes;
@@ -380,9 +382,14 @@ public class DownloadManager : IDownloadManager
         return coverPath;
     }
 
-    private bool IsDownloadAllowedOnCurrentNetwork()
+    private bool IsDownloadAllowedOnCurrentNetwork(bool isCacheItem)
     {
         if (!_connectivity.IsOnline) return false;
+
+        // Music cache has its own per-network setting (tracks ahead on Wi-Fi / mobile), already
+        // applied by MusicCacheService. The download switches are for downloads the user asks for.
+        if (isCacheItem)
+            return true;
 
         if (_connectivity.IsWifi)
         {

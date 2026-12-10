@@ -214,10 +214,12 @@ public static partial class MauiProgram
         builder.Services.AddTransient<DiagnosticHttpFailureHandler>();
         builder.Services.AddTransient<PerfTraceHttpHandler>();
         builder.Services.AddTransient<AuthenticationDelegatingHandler>();
+        builder.Services.AddTransient<ApiResponseTimeoutHandler>();
         builder.Services.AddHttpClient(nameof(K7ServerService))
             .AddHttpMessageHandler<DiagnosticHttpFailureHandler>()
             .AddHttpMessageHandler<PerfTraceHttpHandler>()
             .AddHttpMessageHandler<AuthenticationDelegatingHandler>()
+            .AddHttpMessageHandler<ApiResponseTimeoutHandler>()
 #if !IOS && !MACCATALYST
             // Android: HttpURLConnection (AndroidMessageHandler) only allows standard HTTP methods;
             // SocketsHttpHandler supports QUERY and other custom methods. Every socket-based head

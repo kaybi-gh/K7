@@ -137,6 +137,10 @@ public class AuthenticationDelegatingHandler : DelegatingHandler
         var clone = new HttpRequestMessage(original.Method, original.RequestUri);
         clone.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
 
+        // The clone carries a byte copy of the body: keep an upload or slow call out of the response bound.
+        if (!ApiRequestTimeout.AppliesTo(original))
+            clone.AllowingSlowResponse();
+
         foreach (var header in original.Headers)
         {
             if (!header.Key.Equals("Authorization", StringComparison.OrdinalIgnoreCase))

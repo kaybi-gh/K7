@@ -433,7 +433,7 @@ An age restriction on your account hides the titles above your age, as in the ca
 
 On Android, an ongoing notification keeps transfers running when the app is in the background or swiped away. Force-stopping the app still cancels in-progress downloads.
 
-**Settings -> Offline**: storage limits, Wi-Fi vs mobile data, music cache lookahead. Progress and ratings made offline are stored on the device for that profile. They are sent to the server only after you pick a user on select-profile (or solo auto-login) and the session is online - never during splash, and never onto another profile. If the server does not answer on profile selection, you may be offered **Continue offline**.
+**Settings -> Offline**: storage limits, Wi-Fi vs mobile data, music cache lookahead. The music cache downloads the next tracks of the queue while you listen, so playback carries on through a short network gap: 3 tracks on Wi-Fi and 2 on mobile data unless you pick another number (0 turns it off). It follows its own Wi-Fi and mobile settings, not the download switches. When the server cannot be reached, your avatar keeps your initial and picture with a grey dot. Progress and ratings made offline are stored on the device for that profile. They are sent to the server only after you pick a user on select-profile (or solo auto-login) and the session is online - never during splash, and never onto another profile. If the server does not answer on profile selection, you may be offered **Continue offline**.
 
 ## Watching together and casting
 

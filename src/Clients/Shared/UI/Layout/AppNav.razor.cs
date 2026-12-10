@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
@@ -50,6 +51,7 @@ public partial class AppNav : IDisposable
     [Inject] private IStringLocalizer<SharedResource> S { get; set; } = default!;
     [Inject] private K7HubClient HubClient { get; set; } = default!;
     [Inject] private IUserAdminService UserService { get; set; } = default!;
+    [Inject] private ILocalUserService LocalUsers { get; set; } = default!;
     [Inject] private ISyncPlayService SyncPlay { get; set; } = default!;
     [Inject] private ISharedProfileSessionService? SharedProfileSession { get; set; }
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
@@ -89,6 +91,7 @@ public partial class AppNav : IDisposable
 
     private async Task LoadAvatarAsync()
     {
+        await ApplyLocalProfileAsync();
         try
         {
             var me = await UserService.GetCurrentUserAsync();
@@ -105,6 +108,35 @@ public partial class AppNav : IDisposable
                 _avatarUrl = null;
                 _avatarInitial = "?";
             }
+        }
+        catch
+        {
+            // Avatar not critical
+        }
+    }
+
+    /// <summary>
+    /// Profile kept on this device (name, avatar) shown before the server answers. With the server
+    /// out of reach a "?" read as a lost session; the connection badge already says offline.
+    /// </summary>
+    private async Task ApplyLocalProfileAsync()
+    {
+        try
+        {
+            var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var identityUserId = AuthIdentity.GetUserId(state.User);
+            if (identityUserId is null)
+                return;
+
+            var local = LocalUsers.GetAll()
+                .FirstOrDefault(u => string.Equals(u.IdentityUserId, identityUserId, StringComparison.Ordinal));
+            if (local is null)
+                return;
+
+            _userId = local.UserId;
+            _avatarUrl = local.AvatarUrl;
+            var name = SystemUserLabel.ForName(local.DisplayName ?? local.UserName, S);
+            _avatarInitial = string.IsNullOrEmpty(name) ? "?" : name[..1].ToUpperInvariant();
         }
         catch
         {
@@ -239,6 +271,16 @@ public partial class AppNav : IDisposable
     {
         UpdateBadge(state);
         InvokeAsync(StateHasChanged);
+
+        // Back online: the avatar may still be the local copy, or nothing if the first load failed.
+        if (state == HubConnectionState.Connected)
+            ReloadAvatarAsync().FireAndForget();
+    }
+
+    private async Task ReloadAvatarAsync()
+    {
+        await LoadAvatarAsync();
+        await InvokeAsync(StateHasChanged);
     }
 
     private void UpdateBadge(HubConnectionState state)

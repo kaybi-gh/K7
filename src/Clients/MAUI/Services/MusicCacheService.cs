@@ -10,9 +10,6 @@ namespace K7.Clients.MAUI.Services;
 
 public class MusicCacheService : IMusicCacheService
 {
-    private const double LookaheadRemainingSeconds = 45;
-    private const double LookaheadProgressThreshold = 0.8;
-
     private readonly IDownloadManager _downloadManager;
     private readonly IOfflineMediaStore _offlineStore;
     private readonly IServiceProvider _serviceProvider;
@@ -22,8 +19,9 @@ public class MusicCacheService : IMusicCacheService
 
     private IAudioPlayerService? _audioPlayerService;
     private bool _subscribed;
+    private bool _cacheDownloadsPaused;
 
-    public int LookaheadCount { get; set; } = 3;
+    public int LookaheadCount { get; set; } = MusicCachePolicy.DefaultLookaheadWifi;
     public long MaxCacheSizeBytes { get; set; } = 500 * 1024 * 1024; // 500 MB default
 
     public MusicCacheService(
@@ -70,6 +68,7 @@ public class MusicCacheService : IMusicCacheService
                     _audioPlayerService.CurrentTrackChanged += OnCurrentTrackChanged;
                     _audioPlayerService.CurrentTimeChanged += OnCurrentTimeChanged;
                     _audioPlayerService.PlaybackStateChanged += OnPlaybackStateChanged;
+                    _audioPlayerService.BufferedTimeChanged += OnBufferedTimeChanged;
                     _subscribed = true;
                     SyncCachePauseFromPlaybackState(_audioPlayerService.PlaybackState);
                 }
@@ -105,7 +104,7 @@ public class MusicCacheService : IMusicCacheService
     private void OnQueueChanged()
     {
         _lookaheadStartedForCurrentTrack = false;
-        ConsiderLateLookahead();
+        ConsiderLookahead();
     }
 
     private void OnCurrentTrackChanged(AudioQueueItem? _)
@@ -114,36 +113,42 @@ public class MusicCacheService : IMusicCacheService
         SyncCachePauseFromPlaybackState(AudioPlayerService.PlaybackState);
     }
 
-    private void OnCurrentTimeChanged(double _) => ConsiderLateLookahead();
+    private void OnCurrentTimeChanged(double _) => ConsiderLookahead();
+
+    private void OnBufferedTimeChanged(double _) => SyncCachePauseFromPlaybackState(AudioPlayerService.PlaybackState);
 
     private void OnPlaybackStateChanged(PlaybackState state)
     {
         SyncCachePauseFromPlaybackState(state);
         if (state is PlaybackState.Paused or PlaybackState.Idle or PlaybackState.Ended)
-            ConsiderLateLookahead();
+            ConsiderLookahead();
     }
 
     private void SyncCachePauseFromPlaybackState(PlaybackState state)
     {
-        // Pause background cache downloads while actively streaming to avoid competing with playback I/O.
-        var pause = state is PlaybackState.Playing or PlaybackState.Buffering;
+        // Cache downloads yield only while the stream is short of data, not for the whole track:
+        // pausing during any playback meant a radio playing nonstop never cached anything.
+        var audio = AudioPlayerService;
+        var pause = MusicCachePolicy.ShouldPauseCacheDownloads(
+            state,
+            audio.CurrentTime,
+            audio.BufferedTime,
+            audio.Duration,
+            _cacheDownloadsPaused);
+        if (pause == _cacheDownloadsPaused)
+            return;
+
+        _cacheDownloadsPaused = pause;
         _downloadManager.SetMusicCacheDownloadsPaused(pause);
     }
 
-    private void ConsiderLateLookahead()
+    private void ConsiderLookahead()
     {
         if (_lookaheadStartedForCurrentTrack)
             return;
 
         var audio = AudioPlayerService;
-        var duration = audio.Duration;
-        var currentTime = audio.CurrentTime;
-        if (duration <= 0 || currentTime <= 0)
-            return;
-
-        var remaining = duration - currentTime;
-        var progress = currentTime / duration;
-        if (remaining > LookaheadRemainingSeconds && progress < LookaheadProgressThreshold)
+        if (!MusicCachePolicy.ShouldStartLookahead(audio.CurrentTime, audio.Duration))
             return;
 
         _lookaheadStartedForCurrentTrack = true;
@@ -155,7 +160,7 @@ public class MusicCacheService : IMusicCacheService
         var generation = Interlocked.Increment(ref _lookaheadGeneration);
         try
         {
-            // Brief settle after we enter the late-track window.
+            // Brief settle once the track is under way.
             await Task.Delay(TimeSpan.FromSeconds(2));
             if (generation != _lookaheadGeneration)
                 return;
@@ -219,10 +224,7 @@ public class MusicCacheService : IMusicCacheService
     private int GetEffectiveLookaheadCount()
     {
         if (_connectivity.IsCellular)
-        {
-            var mobileLookahead = _deviceStorageService.Get(PreferenceKeys.CACHE_LOOKAHEAD_MOBILE);
-            return mobileLookahead;
-        }
+            return _deviceStorageService.Get(PreferenceKeys.CACHE_LOOKAHEAD_MOBILE, MusicCachePolicy.DefaultLookaheadMobile);
 
         var wifiLookahead = _deviceStorageService.Get(PreferenceKeys.CACHE_LOOKAHEAD_WIFI);
         return wifiLookahead > 0 ? wifiLookahead : LookaheadCount;

@@ -179,3 +179,11 @@ Offline transfers run in-process via `DownloadManager` (`HttpClient` streaming).
 Offline playback progress and ratings are queued in `PendingPlaybackEvents` with `IdentityUserId`. `PlaybackSyncService` flushes them after first Blazor paint (past select-profile / splash), or immediately after a headless Android Auto session restore, for the currently **online** authenticated user. Rows without a user id are dropped and never sent.
 
 On Android, a `dataSync` foreground service (`DownloadForegroundService`) with an ongoing notification keeps the process alive while **user** downloads are queued, preparing, or transferring. Music-cache lookahead does not start that service (playback already has a media foreground service). Other MAUI platforms have no equivalent keep-alive yet.
+
+Music-cache lookahead (`MusicCacheService`, rules in `MusicCachePolicy`) queues the next tracks as cache items once the current track has played 10 s. Cache downloads yield to the stream only while it is short of data: they pause when the player is buffering or has less than 15 s ahead, and resume from 30 s ahead or once the current track is fully loaded. A head that does not report its buffer keeps them paused during playback. The number of tracks comes from the per-network lookahead setting (3 on Wi-Fi, 2 on mobile data until the user picks a value), not from the download network switches, which only gate downloads the user asks for.
+
+When a radio refill fails, `MusicRadioPlaybackService` retries after 15 s, or as soon as the device reports a network again or the hub reconnects.
+
+## API call timeouts (clients)
+
+`ApiResponseTimeoutHandler`, the innermost handler of the `K7ServerService` client, fails an API call that gets no response headers within 15 s (`ApiRequestTimeout.ResponseWait`) with the same `TaskCanceledException` (inner `TimeoutException`) as an `HttpClient` timeout. Each attempt has its own bound, so the retry after a token refresh gets a fresh 15 s. Uploads (multipart or stream bodies), download transfers and report calls flagged with `AllowingSlowResponse()` keep the `HttpClient` bound (100 s). `DiagnosticHttpFailureHandler` logs these timeouts as `timed out`: only a cancellation the caller asked for stays out of the client log.

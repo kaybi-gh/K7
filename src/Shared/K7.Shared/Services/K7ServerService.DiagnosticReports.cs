@@ -16,24 +16,22 @@ public partial class K7ServerService
 
     public async Task<byte[]> SubmitDiagnosticReportAsync(ClientDiagnosticReportPayload payload, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync(
+        using var response = await SendSlowAsync(
+            HttpMethod.Post,
             "api/diagnostics/client-reports",
-            payload,
-            _serializerOptions,
+            JsonContent.Create(payload, options: _serializerOptions),
             cancellationToken);
-        response.EnsureSuccessStatusCode();
         return await response.Content.ReadAsByteArrayAsync(cancellationToken);
     }
 
     public async Task<Guid> StoreDiagnosticReportAsync(ClientDiagnosticReportPayload payload, CancellationToken cancellationToken = default)
     {
         payload.Store = true;
-        var response = await HttpClient.PostAsJsonAsync(
+        using var response = await SendSlowAsync(
+            HttpMethod.Post,
             "api/diagnostics/client-reports/receipt",
-            payload,
-            _serializerOptions,
+            JsonContent.Create(payload, options: _serializerOptions),
             cancellationToken);
-        response.EnsureSuccessStatusCode();
         var receipt = await response.Content.ReadFromJsonAsync<ClientDiagnosticReportReceiptDto>(_serializerOptions, cancellationToken);
         return receipt?.Id ?? Guid.Empty;
     }
@@ -48,7 +46,8 @@ public partial class K7ServerService
 
     public async Task<byte[]> DownloadDiagnosticReportAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetByteArrayAsync("api/diagnostics/client-reports/" + id, cancellationToken);
+        using var response = await SendSlowAsync(HttpMethod.Get, "api/diagnostics/client-reports/" + id, null, cancellationToken);
+        return await response.Content.ReadAsByteArrayAsync(cancellationToken);
     }
 
     public async Task DeleteDiagnosticReportAsync(Guid id, CancellationToken cancellationToken = default)
@@ -59,7 +58,33 @@ public partial class K7ServerService
 
     public async Task<byte[]> DownloadServerDiagnosticReportAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetByteArrayAsync("api/admin/reports/server", cancellationToken);
+        using var response = await SendSlowAsync(HttpMethod.Get, "api/admin/reports/server", null, cancellationToken);
+        return await response.Content.ReadAsByteArrayAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Report calls build or freeze a whole report on the server: exempt from the short API response bound.
+    /// </summary>
+    private async Task<HttpResponseMessage> SendSlowAsync(
+        HttpMethod method,
+        string uri,
+        HttpContent? content,
+        CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(method, uri) { Content = content };
+        request.AllowingSlowResponse();
+        var response = await HttpClient.SendAsync(request, cancellationToken);
+        try
+        {
+            response.EnsureSuccessStatusCode();
+        }
+        catch
+        {
+            response.Dispose();
+            throw;
+        }
+
+        return response;
     }
 
     private sealed class RedactionKeyResponse

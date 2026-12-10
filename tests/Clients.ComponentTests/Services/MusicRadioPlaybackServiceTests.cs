@@ -122,6 +122,47 @@ public class MusicRadioPlaybackServiceTests
         _queue.Should().HaveCount(10);
     }
 
+    [Test]
+    public async Task Refill_ShouldRetryAtOnce_WhenTheNetworkComesBack()
+    {
+        var connectivity = Substitute.For<IConnectivityService>();
+        _sut.Dispose();
+        _sut = new MusicRadioPlaybackService(
+            _serverInfo,
+            _audio,
+            Substitute.For<IK7ServerService>(),
+            Substitute.For<IUserRatingSync>(),
+            NullLogger<MusicRadioPlaybackService>.Instance,
+            connectivity);
+        _queue.Add(QueueItem());
+        var calls = 0;
+        _serverInfo.GetMusicRadioAsync(
+                Arg.Any<string>(), Arg.Any<Guid[]?>(), Arg.Any<Guid[]?>(), Arg.Any<Guid?>(), Arg.Any<Guid?>(), Arg.Any<string?>(),
+                Arg.Any<int>(), Arg.Any<Guid[]?>(), Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                if (Interlocked.Increment(ref calls) == 1)
+                    throw new HttpRequestException("Server out of reach");
+
+                return Enumerable.Range(0, 10)
+                    .Select(i => (LiteMediaDto)new LiteMusicTrackDto { Id = Guid.NewGuid(), Title = "Track " + i, IndexedFileId = Guid.NewGuid() })
+                    .ToList();
+            });
+
+        _sut.AttachWithoutPlaying(_request);
+        _sut.BeginRefill();
+
+        // Well under the 15 s retry wait: only the wake-up can refill this soon.
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (_queue.Count == 1 && DateTime.UtcNow < deadline)
+        {
+            connectivity.ConnectivityChanged += Raise.Event<Action<bool>>(true);
+            await Task.Delay(50);
+        }
+
+        _queue.Should().HaveCount(11);
+    }
+
     private void GivenTheServerReturns(int count) =>
         _serverInfo.GetMusicRadioAsync(
                 Arg.Any<string>(), Arg.Any<Guid[]?>(), Arg.Any<Guid[]?>(), Arg.Any<Guid?>(), Arg.Any<Guid?>(), Arg.Any<string?>(),

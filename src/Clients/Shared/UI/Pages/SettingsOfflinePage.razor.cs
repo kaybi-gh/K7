@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Shared;
@@ -19,8 +20,6 @@ public partial class SettingsOfflinePage : ComponentBase
     private const long DefaultMaxCacheBytes = 500L * 1024 * 1024;
     private const long MinDownloadBytes = 50L * 1024 * 1024;
     private const long MinCacheBytes = 50L * 1024 * 1024;
-    private const int DefaultLookaheadWifi = 3;
-    private const int DefaultLookaheadMobile = 0;
 
     protected override async Task OnInitializedAsync()
     {
@@ -34,9 +33,9 @@ public partial class SettingsOfflinePage : ComponentBase
         _allowMobileData = DeviceStorageService.Get(PreferenceKeys.DOWNLOAD_ALLOW_MOBILE_DATA);
 
         _lookaheadWifi = DeviceStorageService.Get(PreferenceKeys.CACHE_LOOKAHEAD_WIFI);
-        if (_lookaheadWifi <= 0) _lookaheadWifi = DefaultLookaheadWifi;
+        if (_lookaheadWifi <= 0) _lookaheadWifi = MusicCachePolicy.DefaultLookaheadWifi;
 
-        _lookaheadMobile = DeviceStorageService.Get(PreferenceKeys.CACHE_LOOKAHEAD_MOBILE);
+        _lookaheadMobile = DeviceStorageService.Get(PreferenceKeys.CACHE_LOOKAHEAD_MOBILE, MusicCachePolicy.DefaultLookaheadMobile);
 
         _storageInfo = await OfflineStore.GetStorageInfoAsync();
         ClampAndPersistStorageLimitsIfNeeded();

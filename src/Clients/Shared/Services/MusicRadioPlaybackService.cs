@@ -4,6 +4,7 @@ using K7.Clients.Shared.Models;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Interfaces;
+using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.Logging;
 
 namespace K7.Clients.Shared.Services;
@@ -21,25 +22,34 @@ public sealed class MusicRadioPlaybackService : IMusicRadioPlaybackService, IDis
     private readonly IK7ServerService _apiClient;
     private readonly IUserRatingSync _ratings;
     private readonly ILogger<MusicRadioPlaybackService> _logger;
+    private readonly IConnectivityService? _connectivity;
+    private readonly K7HubClient? _hub;
 
     private CancellationTokenSource? _refillCts;
     private MusicRadioRequest? _activeRequest;
     private bool _isRefilling;
+    private TaskCompletionSource? _retryWake;
 
     public MusicRadioPlaybackService(
         IServerInfoService serverInfo,
         IAudioPlayerService audio,
         IK7ServerService apiClient,
         IUserRatingSync ratings,
-        ILogger<MusicRadioPlaybackService> logger)
+        ILogger<MusicRadioPlaybackService> logger,
+        IConnectivityService? connectivity = null,
+        K7HubClient? hub = null)
     {
         _serverInfo = serverInfo;
         _audio = audio;
         _apiClient = apiClient;
         _ratings = ratings;
         _logger = logger;
+        _connectivity = connectivity;
+        _hub = hub;
         _audio.ActiveRadioChanged += OnActiveRadioChanged;
         _audio.RestoredPlaybackStarted += OnRestoredPlaybackStarted;
+        _connectivity?.ConnectivityChanged += OnConnectivityChanged;
+        _hub?.ConnectionStateChanged += OnHubConnectionStateChanged;
     }
 
     public bool IsLoading { get; private set; }
@@ -136,7 +146,39 @@ public sealed class MusicRadioPlaybackService : IMusicRadioPlaybackService, IDis
     {
         _audio.ActiveRadioChanged -= OnActiveRadioChanged;
         _audio.RestoredPlaybackStarted -= OnRestoredPlaybackStarted;
+        _connectivity?.ConnectivityChanged -= OnConnectivityChanged;
+        _hub?.ConnectionStateChanged -= OnHubConnectionStateChanged;
         StopRefill();
+    }
+
+    private void OnConnectivityChanged(bool online)
+    {
+        if (online)
+            WakeRetry();
+    }
+
+    private void OnHubConnectionStateChanged(HubConnectionState state)
+    {
+        if (state == HubConnectionState.Connected)
+            WakeRetry();
+    }
+
+    /// <summary>Network or server back: retry a failed refill now instead of at the end of its wait.</summary>
+    private void WakeRetry() => Volatile.Read(ref _retryWake)?.TrySetResult();
+
+    private async Task WaitBeforeRetryAsync(CancellationToken cancellationToken)
+    {
+        var wake = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Volatile.Write(ref _retryWake, wake);
+        try
+        {
+            await Task.WhenAny(Task.Delay(EmptyPoolRetryInterval, cancellationToken), wake.Task);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+        finally
+        {
+            Interlocked.CompareExchange(ref _retryWake, null, wake);
+        }
     }
 
     private void OnRestoredPlaybackStarted()
@@ -204,7 +246,14 @@ public sealed class MusicRadioPlaybackService : IMusicRadioPlaybackService, IDis
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Music radio refill failed");
-                await Task.Delay(EmptyPoolRetryInterval, cancellationToken);
+                try
+                {
+                    await WaitBeforeRetryAsync(cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
             }
         }
     }

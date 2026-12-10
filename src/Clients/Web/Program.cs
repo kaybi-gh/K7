@@ -33,6 +33,7 @@ builder.Services.AddTransient<PerfTraceHttpHandler>();
 builder.Services.AddTransient<SharedProfileHeaderHandler>();
 builder.Services.AddSingleton<ISharePlaybackScope, SharePlaybackScope>();
 builder.Services.AddTransient<ShareVisitorHttpHandler>();
+builder.Services.AddTransient<ApiResponseTimeoutHandler>();
 builder.Services.AddHttpClient(nameof(K7ServerService), httpClient =>
 {
     httpClient.BaseAddress = new Uri(builder.HostEnvironment.BaseAddress);
@@ -41,7 +42,8 @@ builder.Services.AddHttpClient(nameof(K7ServerService), httpClient =>
 .AddHttpMessageHandler<PerfTraceHttpHandler>()
 .AddHttpMessageHandler<SharedProfileHeaderHandler>()
 .AddHttpMessageHandler<ShareVisitorHttpHandler>()
-.AddHttpMessageHandler<UnauthorizedRedirectHandler>();
+.AddHttpMessageHandler<UnauthorizedRedirectHandler>()
+.AddHttpMessageHandler<ApiResponseTimeoutHandler>();
 
 builder.Services.AddSingleton<K7ServerService>(sp =>
 {
