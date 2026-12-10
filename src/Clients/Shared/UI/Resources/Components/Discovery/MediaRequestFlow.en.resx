@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="RequestSent" xml:space="preserve"><value>Request sent</value></data>
+  <data name="RequestSentPending" xml:space="preserve"><value>Request sent, waiting for approval</value></data>
+  <data name="ErrorAlreadyInCatalog" xml:space="preserve"><value>The server already has this title.</value></data>
+  <data name="ErrorAlreadyRequested" xml:space="preserve"><value>This title was already requested.</value></data>
+  <data name="ErrorQuotaExceeded" xml:space="preserve"><value>You reached your number of requests for the period.</value></data>
+  <data name="ErrorNotAllowed" xml:space="preserve"><value>You may not request this title.</value></data>
+  <data name="ErrorDestinationNotAvailable" xml:space="preserve"><value>This library no longer takes requests. Reload the page and choose another one.</value></data>
+  <data name="ErrorProfileNotAvailable" xml:space="preserve"><value>This quality profile no longer exists in the service. Choose another one.</value></data>
+  <data name="ErrorNotPending" xml:space="preserve"><value>This request was already handled. Reload the page.</value></data>
+  <data name="RequestTitle" xml:space="preserve"><value>Request {0}</value></data>
+  <data name="FollowStarted" xml:space="preserve"><value>Follow saved.</value></data>
+  <data name="FollowStartedPending" xml:space="preserve"><value>Follow saved. An administrator has to approve it.</value></data>
+  <data name="FollowExists" xml:space="preserve"><value>This series is already followed that way.</value></data>
+  <data name="JoinedPending" xml:space="preserve"><value>Noted: you will hear when it arrives.</value></data>
+  <data name="JoinedApproved" xml:space="preserve"><value>Your voice got the request accepted.</value></data>
+  <data name="ActionFailed" xml:space="preserve"><value>That did not work. Try again.</value></data>
+</root>

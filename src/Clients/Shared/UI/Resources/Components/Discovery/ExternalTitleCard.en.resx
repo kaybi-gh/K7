@@ -46,4 +46,12 @@
   <data name="NotOnServer" xml:space="preserve">
     <value>Not on the server yet</value>
   </data>
+  <data name="Request" xml:space="preserve"><value>Request</value></data>
+  <data name="JoinRequest" xml:space="preserve"><value>I want it too</value></data>
+  <data name="QuotaReachedHint" xml:space="preserve"><value>Quota reached</value></data>
+  <data name="StateAccepted" xml:space="preserve"><value>Request accepted</value></data>
+  <data name="StateRequestedByYou" xml:space="preserve"><value>Requested by you</value></data>
+  <data name="StatePending" xml:space="preserve"><value>Request pending</value></data>
+  <data name="StateFailed" xml:space="preserve"><value>Request failed</value></data>
+  <data name="StateRequested" xml:space="preserve"><value>Already requested</value></data>
 </root>

@@ -38,13 +38,7 @@
   <data name="DeclinedHint" xml:space="preserve"><value>This request was declined.</value></data>
   <data name="DeclinedReason" xml:space="preserve"><value>Request declined: {0}</value></data>
   <data name="FailedHint" xml:space="preserve"><value>The request could not be handed over. An administrator can retry it.</value></data>
-  <data name="RequestSent" xml:space="preserve"><value>Request sent</value></data>
-  <data name="RequestSentPending" xml:space="preserve"><value>Request sent, waiting for approval</value></data>
   <data name="ActionFailed" xml:space="preserve"><value>That did not work. Try again.</value></data>
-  <data name="ErrorAlreadyInCatalog" xml:space="preserve"><value>The server already has this title.</value></data>
-  <data name="ErrorAlreadyRequested" xml:space="preserve"><value>This title was already requested.</value></data>
-  <data name="ErrorQuotaExceeded" xml:space="preserve"><value>You reached your number of requests for the period.</value></data>
-  <data name="ErrorNotAllowed" xml:space="preserve"><value>You may not request this title.</value></data>
   <data name="Trailer" xml:space="preserve"><value>Trailer</value></data>
   <data name="KindArtist" xml:space="preserve"><value>Artist</value></data>
   <data name="KindAlbum" xml:space="preserve"><value>Album</value></data>
@@ -86,11 +80,7 @@
     <value>Add to a collection...</value>
   </data>
   <data name="Seasons" xml:space="preserve"><value>Seasons</value></data>
-  <data name="RequestSerieTitle" xml:space="preserve"><value>Request {0}</value></data>
   <data name="QuotaRemainingSeasons" xml:space="preserve"><value>Seasons left for the period: {0}</value></data>
-  <data name="FollowStarted" xml:space="preserve"><value>Follow saved.</value></data>
-  <data name="FollowStartedPending" xml:space="preserve"><value>Follow saved. An administrator has to approve it.</value></data>
-  <data name="FollowExists" xml:space="preserve"><value>This series is already followed that way.</value></data>
   <data name="FollowStopped" xml:space="preserve"><value>Follow stopped.</value></data>
   <data name="RequestedSeasons" xml:space="preserve"><value>Seasons {0}</value></data>
   <data name="RequestedWholeSeries" xml:space="preserve"><value>Whole series</value></data>
@@ -99,13 +89,8 @@
   <data name="DisabledSubtitle" xml:space="preserve"><value>This page is part of Discover, which is turned off for this kind of media on this server or for your account. Nothing is deleted: your wishes and requests stay.</value></data>
   <data name="RequestedByYou" xml:space="preserve"><value>Requested by you</value></data>
   <data name="RequestLibraryLocked" xml:space="preserve"><value>Goes to {0}: the artist is already there.</value></data>
-  <data name="ErrorDestinationNotAvailable" xml:space="preserve"><value>This library no longer takes requests. Reload the page and choose another one.</value></data>
-  <data name="ErrorProfileNotAvailable" xml:space="preserve"><value>This quality profile no longer exists in the service. Choose another one.</value></data>
   <data name="RequesterCount" xml:space="preserve"><value>{0} accounts are waiting for it</value></data>
   <data name="JoinRequest" xml:space="preserve"><value>I want it too</value></data>
   <data name="JoinHint" xml:space="preserve"><value>Your voice counts in your quota and you will hear when it arrives.</value></data>
   <data name="JoinQuotaReached" xml:space="preserve"><value>Your request quota is reached: you cannot add your voice for now.</value></data>
-  <data name="JoinedPending" xml:space="preserve"><value>Noted: you will hear when it arrives.</value></data>
-  <data name="JoinedApproved" xml:space="preserve"><value>Your voice got the request accepted.</value></data>
-  <data name="ErrorNotPending" xml:space="preserve"><value>This request was already handled. Reload the page.</value></data>
 </root>

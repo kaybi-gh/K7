@@ -1,4 +1,5 @@
 @namespace K7.Clients.Shared.UI.Components.Discovery
+@using K7.Shared.Dtos.Discovery
 @inject IStringLocalizer<ExternalTitleCard> L
 
 @* A title the server may not have. The card opens its page; the badge tells that the server
@@ -41,6 +42,29 @@
 @code {
     private RenderFragment MenuItems => @<K7MenuSection>
         <K7MenuItem Icon="arrow-right" OnClick="Open">@L["Open"]</K7MenuItem>
+        @switch (_requestAction)
+        {
+            case ExternalTitleRequestAction.Request:
+                <K7MenuItem Icon="paper-plane-tilt" Primary="true" Disabled="_requestBusy" Class="external-title-card-request" OnClick="RequestAsync">
+                    @L["Request"]
+                </K7MenuItem>
+                break;
+            case ExternalTitleRequestAction.Join:
+                <K7MenuItem Icon="hand-heart" Primary="true" Disabled="_requestBusy" Class="external-title-card-join" OnClick="JoinAsync">
+                    @L["JoinRequest"]
+                </K7MenuItem>
+                break;
+            case ExternalTitleRequestAction.QuotaReached:
+                <K7MenuItem Icon="paper-plane-tilt" Disabled="true" Hint="@L["QuotaReachedHint"]" Class="external-title-card-quota">
+                    @L["Request"]
+                </K7MenuItem>
+                break;
+            case ExternalTitleRequestAction.State:
+                <K7MenuItem Icon="@StateIcon" Disabled="true" Class="external-title-card-request-state">
+                    @L[StateKey]
+                </K7MenuItem>
+                break;
+        }
         @if (WishesMenuEnabled)
         {
             <K7MenuItem Icon="@(_inWishes ? "minus-circle" : "shooting-star")"

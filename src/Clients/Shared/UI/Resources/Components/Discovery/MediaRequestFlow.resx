@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="RequestSent" xml:space="preserve"><value>Demande envoyée</value></data>
+  <data name="RequestSentPending" xml:space="preserve"><value>Demande envoyée, en attente de validation</value></data>
+  <data name="ErrorAlreadyInCatalog" xml:space="preserve"><value>Ce titre est déjà sur le serveur.</value></data>
+  <data name="ErrorAlreadyRequested" xml:space="preserve"><value>Ce titre a déjà été demandé.</value></data>
+  <data name="ErrorQuotaExceeded" xml:space="preserve"><value>Vous avez atteint votre nombre de demandes pour la période.</value></data>
+  <data name="ErrorNotAllowed" xml:space="preserve"><value>Vous ne pouvez pas demander ce titre.</value></data>
+  <data name="ErrorDestinationNotAvailable" xml:space="preserve"><value>Cette bibliothèque n'accepte plus de demandes. Rechargez la page et choisissez-en une autre.</value></data>
+  <data name="ErrorProfileNotAvailable" xml:space="preserve"><value>Ce profil de qualité n'existe plus dans le service. Choisissez-en un autre.</value></data>
+  <data name="ErrorNotPending" xml:space="preserve"><value>Cette demande a déjà été traitée. Rechargez la page.</value></data>
+  <data name="RequestTitle" xml:space="preserve"><value>Demander {0}</value></data>
+  <data name="FollowStarted" xml:space="preserve"><value>Suivi enregistré.</value></data>
+  <data name="FollowStartedPending" xml:space="preserve"><value>Suivi enregistré. Un administrateur doit le valider.</value></data>
+  <data name="FollowExists" xml:space="preserve"><value>Cette série est déjà suivie ainsi.</value></data>
+  <data name="JoinedPending" xml:space="preserve"><value>C'est noté : vous serez prévenu à son arrivée.</value></data>
+  <data name="JoinedApproved" xml:space="preserve"><value>Votre voix a fait accepter la demande.</value></data>
+  <data name="ActionFailed" xml:space="preserve"><value>L'action n'a pas abouti. Réessayez.</value></data>
+</root>

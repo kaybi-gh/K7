@@ -66,12 +66,25 @@ public sealed class MockDiscoveryService : IDiscoveryService
 
     public static IReadOnlyList<ExternalTitleDto> SampleTitles { get; } =
     [
-        Title("101", "The Long Night", 2024),
-        Title("102", "Paper Lanterns", 2023, inWishes: true),
-        Title("103", "Low Tide", 2025, status: MediaRequestStatus.Pending),
-        Title("104", "Northern Line", 2022, status: MediaRequestStatus.Approved),
-        Title("105", "Glass Orchard", 2021, MediaType.Serie),
-        Title("106", "Second Wind", 2020, status: MediaRequestStatus.Available) with { CatalogMediaId = Guid.NewGuid() }
+        Title("101", "The Long Night", 2024) with { RequestAction = ExternalTitleRequestAction.Request },
+        Title("102", "Paper Lanterns", 2023, inWishes: true) with { RequestAction = ExternalTitleRequestAction.QuotaReached },
+        Title("103", "Low Tide", 2025, status: MediaRequestStatus.Pending) with
+        {
+            RequestAction = ExternalTitleRequestAction.Join,
+            JoinableRequestId = Guid.Parse("7c1d2e3f-0000-4000-8000-000000000103")
+        },
+        Title("104", "Northern Line", 2022, status: MediaRequestStatus.Approved) with { RequestAction = ExternalTitleRequestAction.State },
+        Title("105", "Glass Orchard", 2021, MediaType.Serie) with { RequestAction = ExternalTitleRequestAction.Request },
+        Title("106", "Second Wind", 2020, status: MediaRequestStatus.Available) with
+        {
+            CatalogMediaId = Guid.NewGuid(),
+            RequestAction = ExternalTitleRequestAction.State
+        },
+        Title("107", "Quiet Harbour", 2024, status: MediaRequestStatus.Pending) with
+        {
+            RequestedByYou = true,
+            RequestAction = ExternalTitleRequestAction.State
+        }
     ];
 
     public Task<DiscoveryAvailabilityDto> GetDiscoveryAvailabilityAsync(CancellationToken cancellationToken = default) =>

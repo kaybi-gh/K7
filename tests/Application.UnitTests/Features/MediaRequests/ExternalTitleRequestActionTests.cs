@@ -78,12 +78,12 @@ public class ExternalTitleRequestActionTests
     }
 
     [Test]
-    public async Task Action_ShouldBeNone_WhenTheServerHasTheTitle()
+    public async Task Action_ShouldBeState_WhenTheServerHasTheTitle()
     {
         _bed.AddCatalogMovie("Dune", "10");
         await _bed.SaveAsync();
 
-        (await ReadAsync(MediaType.Movie, "10")).RequestAction.Should().Be(ExternalTitleRequestAction.None);
+        (await ReadAsync(MediaType.Movie, "10")).RequestAction.Should().Be(ExternalTitleRequestAction.State);
     }
 
     [Test]
@@ -110,7 +110,7 @@ public class ExternalTitleRequestActionTests
     }
 
     [Test]
-    public async Task Action_ShouldBeNone_OnARequestTheAccountAlreadyJoined()
+    public async Task Action_ShouldBeState_OnARequestTheAccountAlreadyJoined()
     {
         var request = _bed.AddRequest(MediaType.Movie, "10", userId: _bed.Catalog.AddOtherUser());
         request.AddRequester(_bed.UserId, _bed.Time.GetUtcNow());
@@ -118,18 +118,18 @@ public class ExternalTitleRequestActionTests
 
         var dto = await ReadAsync(MediaType.Movie, "10");
 
-        dto.RequestAction.Should().Be(ExternalTitleRequestAction.None);
+        dto.RequestAction.Should().Be(ExternalTitleRequestAction.State);
         dto.RequestedByYou.Should().BeTrue();
     }
 
     [TestCase(MediaRequestStatus.Approved)]
     [TestCase(MediaRequestStatus.Failed)]
-    public async Task Action_ShouldBeNone_OnARequestAlreadyAccepted(MediaRequestStatus status)
+    public async Task Action_ShouldBeState_OnARequestAlreadyAccepted(MediaRequestStatus status)
     {
         _bed.AddRequest(MediaType.Movie, "10", status, _bed.Catalog.AddOtherUser());
         await _bed.SaveAsync();
 
-        (await ReadAsync(MediaType.Movie, "10")).RequestAction.Should().Be(ExternalTitleRequestAction.None);
+        (await ReadAsync(MediaType.Movie, "10")).RequestAction.Should().Be(ExternalTitleRequestAction.State);
     }
 
     [Test]

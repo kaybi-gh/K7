@@ -380,7 +380,7 @@
 
     <section id="discovery" class="ds-section">
         <h2>Outside the catalog</h2>
-        <p class="ds-description">Titles the server does not have. <code>ExternalTitleCard</code> is a poster card with a badge for what the account did with the title. A right click or a long press opens its menu: open the page, add to the default wish collection or remove from it in one click ("Add to my wishes", a fixed label), add to another wish collection with the picker, plus the items the page adds with <code>MenuContent</code>; <code>ExternalTitleListItem</code> is the same title as a line of a list (the list view of a wish collection); <code>MediaRequestStatusChip</code> and <code>MediaRequestProgress</code> follow a request; <code>DiscoveryRowsEditor</code> picks the rows of the Discover page and <code>DiscoveryContentEditor</code> which titles they keep.</p>
+        <p class="ds-description">Titles the server does not have. <code>ExternalTitleCard</code> is a poster card with a badge for what the account did with the title. A right click or a long press opens its menu: open the page, add to the default wish collection or remove from it in one click ("Add to my wishes", a fixed label), add to another wish collection with the picker, the request entry the server decided in the list (<code>RequestAction</code>: "Request", which opens the same request dialog as the page of the title or sends at once when there is nothing to choose; "I want it too" on a pending request of another account; "Request" greyed with "Quota reached"; or where the title stands, greyed: on the server, accepted, requested by you; no entry without the right), plus the items the page adds with <code>MenuContent</code>; <code>ExternalTitleListItem</code> is the same title as a line of a list (the list view of a wish collection); <code>MediaRequestStatusChip</code> and <code>MediaRequestProgress</code> follow a request; <code>DiscoveryRowsEditor</code> picks the rows of the Discover page and <code>DiscoveryContentEditor</code> which titles they keep.</p>
         <h3 class="ds-sub-heading">ExternalTitleCard</h3>
         <div class="ds-preview">
             @foreach (var title in MockDiscoveryService.SampleTitles)
@@ -394,7 +394,11 @@
                                        CatalogMediaId="title.CatalogMediaId"
                                        InWishes="title.InWishes"
                                        WishesMenuEnabled="true"
-                                       RequestStatus="title.RequestStatus" />
+                                       RequestStatus="title.RequestStatus"
+                                       InService="title.InService"
+                                       RequestedByYou="title.RequestedByYou"
+                                       RequestAction="title.RequestAction"
+                                       JoinableRequestId="title.JoinableRequestId" />
                 </div>
             }
         </div>

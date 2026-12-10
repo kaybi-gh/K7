@@ -66,7 +66,7 @@ public sealed record ExternalTitleStates(
 
         // An artist the server has may still be asked for: its albums come with it.
         if ((key.MediaType != MediaType.MusicArtist && IsInCatalog(key)) || IsWantedByService(key))
-            return (ExternalTitleRequestAction.None, null);
+            return (ExternalTitleRequestAction.State, null);
 
         var joinable = JoinableBy(key, ViewerId);
         if (joinable.Count > 0)
@@ -80,7 +80,7 @@ public sealed record ExternalTitleStates(
         // Asked already, or followed: the card shows where it stands. A series asked for some
         // seasons is asked for the others on its page.
         if (OpenRequests.ContainsKey(key) || (Requests.TryGetValue(key, out var latest) && latest.IsFollowing))
-            return (ExternalTitleRequestAction.None, null);
+            return (ExternalTitleRequestAction.State, null);
 
         return offer.QuotaRemaining is 0
             ? (ExternalTitleRequestAction.QuotaReached, null)

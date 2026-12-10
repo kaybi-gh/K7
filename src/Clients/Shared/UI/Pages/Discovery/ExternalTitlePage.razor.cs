@@ -69,12 +69,16 @@ public partial class ExternalTitlePage : IDisposable
 
     [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
 
+    [Inject] private IStringLocalizer<MediaRequestFlow> RequestFlowLocalizer { get; set; } = default!;
+
     /// <summary>The clock that tells how old the addresses of the previews are.</summary>
     public TimeProvider Time { get; set; } = TimeProvider.System;
 
     [Parameter] public string Kind { get; set; } = "";
 
     [Parameter] public string ExternalId { get; set; } = "";
+
+    private MediaRequestFlow RequestFlow => field ??= new MediaRequestFlow(DiscoveryService, DialogService, Snackbar, RequestFlowLocalizer);
 
     private string CatalogHref =>
         _title is { CatalogMediaId: { } mediaId } ? ExternalTitleRoutes.CatalogHref(_title.MediaType, mediaId) : "";
@@ -535,133 +539,27 @@ public partial class ExternalTitlePage : IDisposable
                 S,
                 _disposal.Token);
 
-    // A movie or an album is asked in one click, unless the account chooses among several
-    // libraries; a series with seasons and an artist open the request dialog, which says what
-    // is asked and where it goes.
-    private Task OnRequestClickedAsync()
-    {
-        if (IsArtist)
-            return OpenArtistDialogAsync();
+    // The same flow as the menu of a card: one click, or the request dialog when there is
+    // something to choose.
+    private Task OnRequestClickedAsync() => RunRequestAsync(flow => _title is null ? Task.FromResult(false) : flow.RequestAsync(_title, [], _disposal.Token));
 
-        if (_title is { MediaType: MediaType.Serie, Seasons.Count: > 0 })
-            return OpenSerieDialogAsync([]);
+    // A season the account may ask for opens the dialog with it ticked.
+    private Task OpenSerieDialogAsync(IReadOnlyList<int> seasons) =>
+        RunRequestAsync(flow => _title is null ? Task.FromResult(false) : flow.RequestAsync(_title, seasons, _disposal.Token));
 
-        // The dialog opens to choose the library among several, or the profile with the advanced right.
-        if (_title is { Destinations.Count: > 0 } title
-            && (title.CanChooseProfile || (title.Destinations.Count > 1 && title.Destinations.All(d => d.LockedReason is null))))
-            return OpenLibraryDialogAsync();
+    // Adds the voice of the account to a pending request of someone else.
+    private Task JoinAsync(MediaRequestDto request) => RunRequestAsync(flow => flow.JoinAsync(request.Id, _disposal.Token));
 
-        return RequestAsync();
-    }
-
-    private async Task OpenLibraryDialogAsync()
+    private async Task RunRequestAsync(Func<MediaRequestFlow, Task<bool>> run)
     {
         if (_title is null || _busy)
-            return;
-
-        var choice = await ShowRequestDialogAsync(new K7DialogParameters<MediaRequestDialog>
-        {
-            { x => x.MediaType, _title.MediaType },
-            { x => x.Destinations, _title.Destinations },
-            { x => x.CanChooseProfile, _title.CanChooseProfile }
-        });
-        if (choice is null || _title is null)
-            return;
-
-        var (mediaType, externalId) = (_title.MediaType, _title.ExternalId);
-        await SendRequestAsync(() => DiscoveryService.CreateMediaRequestAsync(mediaType, externalId, choice.Options, _disposal.Token));
-    }
-
-    private Task RequestAsync() =>
-        _title is null
-            ? Task.CompletedTask
-            : SendRequestAsync(() => DiscoveryService.CreateMediaRequestAsync(_title.MediaType, _title.ExternalId, _disposal.Token));
-
-    private async Task OpenArtistDialogAsync()
-    {
-        if (_title is null || _busy)
-            return;
-
-        var choice = await ShowRequestDialogAsync(new K7DialogParameters<MediaRequestDialog>
-        {
-            { x => x.MediaType, MediaType.MusicArtist },
-            { x => x.RequestRights, _title.RequestRights },
-            { x => x.QuotaRemaining, _title.QuotaRemaining },
-            { x => x.Destinations, _title.Destinations },
-            { x => x.CanChooseProfile, _title.CanChooseProfile }
-        });
-        if (choice is null || _title is null)
-            return;
-
-        var externalId = _title.ExternalId;
-        await SendRequestAsync(() => DiscoveryService.CreateArtistRequestAsync(externalId, choice.Options, _disposal.Token));
-    }
-
-    private async Task OpenSerieDialogAsync(IReadOnlyList<int> seasons)
-    {
-        if (_title is null || _busy)
-            return;
-
-        var choice = await ShowRequestDialogAsync(new K7DialogParameters<MediaRequestDialog>
-        {
-            { x => x.MediaType, MediaType.Serie },
-            { x => x.Seasons, _title.Seasons },
-            { x => x.Follows, _title.SerieFollows },
-            { x => x.RequestRights, _title.RequestRights },
-            { x => x.QuotaRemaining, _title.QuotaRemaining },
-            { x => x.InitialSeasons, seasons },
-            { x => x.Destinations, _title.Destinations },
-            { x => x.CanChooseProfile, _title.CanChooseProfile }
-        });
-        if (choice is null || _title is null)
-            return;
-
-        var externalId = _title.ExternalId;
-        if (choice.FollowOnly)
-            await FollowAsync(externalId, choice.Options);
-        else
-            await SendRequestAsync(() => DiscoveryService.CreateSerieRequestAsync(externalId, choice.Options, _disposal.Token));
-    }
-
-    private async Task<MediaRequestChoice?> ShowRequestDialogAsync(K7DialogParameters<MediaRequestDialog> parameters)
-    {
-        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
-        var title = string.Format(L["RequestSerieTitle"], _title?.Title);
-        var dialog = await DialogService.ShowAsync<MediaRequestDialog>(title, parameters, options);
-        var result = await dialog.Result;
-        return result is { Canceled: false, Data: MediaRequestChoice choice } ? choice : null;
-    }
-
-    private async Task FollowAsync(string externalId, MediaRequestOptions options)
-    {
-        if (_busy)
             return;
 
         _busy = true;
         try
         {
-            var result = await DiscoveryService.FollowSerieAsync(
-                externalId,
-                new SerieFollowRequest
-                {
-                    FollowUpcomingSeasons = options.FollowUpcomingSeasons,
-                    FollowWhileWatching = options.FollowWhileWatching
-                },
-                _disposal.Token);
-            if (result.Succeeded)
-            {
-                Snackbar.Add(
-                    result.Follows!.Any(f => !f.IsActive) ? L["FollowStartedPending"] : L["FollowStarted"],
-                    K7Severity.Success);
-            }
-            else
-            {
-                Snackbar.Add(
-                    result.ErrorCode == MediaRequestErrorCodes.AlreadyRequested ? L["FollowExists"] : RefusalMessage(result.ErrorCode),
-                    K7Severity.Warning);
-            }
-
-            await LoadAsync();
+            if (await run(RequestFlow))
+                await LoadAsync();
         }
         catch (HttpRequestException)
         {
@@ -706,71 +604,6 @@ public partial class ExternalTitlePage : IDisposable
             : string.Format(L["RequestedSeasons"], string.Join(", ", request.Seasons));
     }
 
-    private async Task SendRequestAsync(Func<Task<MediaRequestResult>> send)
-    {
-        if (_title is null || _busy)
-            return;
-
-        _busy = true;
-        try
-        {
-            var result = await send();
-            if (result.Succeeded)
-            {
-                Snackbar.Add(
-                    result.Request!.Status == MediaRequestStatus.Pending ? L["RequestSentPending"] : L["RequestSent"],
-                    K7Severity.Success);
-            }
-            else
-            {
-                Snackbar.Add(RefusalMessage(result.ErrorCode), K7Severity.Warning);
-            }
-
-            await LoadAsync();
-        }
-        catch (HttpRequestException)
-        {
-            Snackbar.Add(L["ActionFailed"], K7Severity.Error);
-        }
-        finally
-        {
-            _busy = false;
-        }
-    }
-
-    // Adds the voice of the account to a pending request of someone else.
-    private async Task JoinAsync(MediaRequestDto request)
-    {
-        if (_busy)
-            return;
-
-        _busy = true;
-        try
-        {
-            var result = await DiscoveryService.JoinMediaRequestAsync(request.Id, _disposal.Token);
-            if (result.Succeeded)
-            {
-                Snackbar.Add(
-                    result.Request!.Status == MediaRequestStatus.Pending ? L["JoinedPending"] : L["JoinedApproved"],
-                    K7Severity.Success);
-            }
-            else
-            {
-                Snackbar.Add(RefusalMessage(result.ErrorCode), K7Severity.Warning);
-            }
-
-            await LoadAsync();
-        }
-        catch (HttpRequestException)
-        {
-            Snackbar.Add(L["ActionFailed"], K7Severity.Error);
-        }
-        finally
-        {
-            _busy = false;
-        }
-    }
-
     private async Task UnfollowAsync(MediaRequestDto request)
     {
         if (_busy)
@@ -792,17 +625,6 @@ public partial class ExternalTitlePage : IDisposable
             _busy = false;
         }
     }
-
-    private string RefusalMessage(string? errorCode) => errorCode switch
-    {
-        MediaRequestErrorCodes.AlreadyInCatalog => L["ErrorAlreadyInCatalog"],
-        MediaRequestErrorCodes.AlreadyRequested => L["ErrorAlreadyRequested"],
-        MediaRequestErrorCodes.QuotaExceeded => L["ErrorQuotaExceeded"],
-        MediaRequestErrorCodes.DestinationNotAvailable => L["ErrorDestinationNotAvailable"],
-        MediaRequestErrorCodes.ProfileNotAvailable => L["ErrorProfileNotAvailable"],
-        MediaRequestErrorCodes.NotPending => L["ErrorNotPending"],
-        _ => L["ErrorNotAllowed"]
-    };
 
     /// <summary>The releases of one kind on the page of an artist.</summary>
     private sealed record ReleaseGroup(string Kind, string Title, IReadOnlyList<ExternalTitleDto> Items);

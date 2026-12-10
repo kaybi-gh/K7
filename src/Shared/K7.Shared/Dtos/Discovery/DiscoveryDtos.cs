@@ -355,7 +355,7 @@ public record ExternalTitleDto
 /// <summary>What the menu of a card may offer about a request (see <see cref="ExternalTitleDto.RequestAction"/>).</summary>
 public enum ExternalTitleRequestAction
 {
-    /// <summary>Nothing: no right, requests or Discover off, or the title is on the server or asked already.</summary>
+    /// <summary>Nothing: no right, or requests or Discover off.</summary>
     None = 0,
 
     /// <summary>The account may ask for the title.</summary>
@@ -365,7 +365,13 @@ public enum ExternalTitleRequestAction
     Join = 2,
 
     /// <summary>The account could ask or add its voice, but its quota is used up.</summary>
-    QuotaReached = 3
+    QuotaReached = 3,
+
+    /// <summary>
+    /// The account may request, but the title stands somewhere already: on the server, asked by
+    /// the account, accepted, or watched by a service. The menu says where it stands.
+    /// </summary>
+    State = 4
 }
 
 public sealed record ExternalTitleDetailsDto : ExternalTitleDto
