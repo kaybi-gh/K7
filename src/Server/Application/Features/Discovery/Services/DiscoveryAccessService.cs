@@ -35,6 +35,12 @@ public sealed record DiscoveryAccess(
 
     /// <summary>The account may ask for a title of this kind.</summary>
     public bool CanRequest(MediaType mediaType) => Requests && Settings.Requests(mediaType);
+
+    /// <summary>
+    /// The account may start or join a request of this kind: requests start from the page of a
+    /// title, which belongs to Discover, so Discover of the kind has to be on too.
+    /// </summary>
+    public bool CanStartRequest(MediaType mediaType) => CanRequest(mediaType) && CanDiscover(mediaType);
 }
 
 public interface IDiscoveryAccessService

@@ -59,7 +59,7 @@ public class JoinMediaRequestCommandHandler(
             ?? throw new NotFoundException(command.Id.ToString(), nameof(MediaRequest));
 
         var access = await accessService.GetAsync(cancellationToken);
-        if (!access.CanRequest(head.MediaType))
+        if (!access.CanStartRequest(head.MediaType))
             throw new ForbiddenAccessException();
 
         var details = await catalog.GetDetailsAsync(head.MediaType, head.ExternalId, cancellationToken)

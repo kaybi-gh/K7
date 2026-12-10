@@ -36,7 +36,7 @@ public class FollowSerieCommandHandler(
             throw new ForbiddenAccessException();
 
         var access = await accessService.GetAsync(cancellationToken);
-        if (!access.CanRequest(MediaType.Serie))
+        if (!access.CanStartRequest(MediaType.Serie))
             throw new ForbiddenAccessException();
 
         var required = MediaRequestRights.FollowsOf(new MediaRequestOptions

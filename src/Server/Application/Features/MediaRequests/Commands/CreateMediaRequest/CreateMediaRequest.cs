@@ -69,7 +69,7 @@ public class CreateMediaRequestCommandHandler(
             throw new ForbiddenAccessException();
 
         var access = await accessService.GetAsync(cancellationToken);
-        if (!access.CanRequest(command.MediaType))
+        if (!access.CanStartRequest(command.MediaType))
             throw new ForbiddenAccessException();
 
         if (!await policyService.AllowsAsync(userId, command.MediaType, command.Options, access, cancellationToken))

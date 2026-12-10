@@ -1,3 +1,4 @@
+using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Discovery.Commands.UpdateDiscoverySettings;
 using K7.Server.Application.Features.Discovery.Queries.GetDiscoverySettings;
@@ -15,7 +16,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace K7.Server.Application.UnitTests.Features.MediaRequests;
 
-/// <summary>The auto-approval right of each kind: the server default, the override of an account, and where it is read.</summary>
+/// <summary>The auto-approval right of each kind (server default, account override, where it is read), and requests starting from Discover only.</summary>
 [TestFixture]
 public class MediaRequestAutoApprovalTests
 {
@@ -182,5 +183,53 @@ public class MediaRequestAutoApprovalTests
         var read = await new GetDiscoverySettingsQueryHandler(_bed.SettingsService).Handle(new GetDiscoverySettingsQuery(), CancellationToken.None);
 
         read.DefaultRequestRights.AutoApproval.Should().Equal(MediaRequestRights.AutoApproval);
+    }
+
+    // ---- Requests start from Discover --------------------------------------------------
+
+    [Test]
+    public async Task Create_ShouldRefuse_WhenDiscoverIsOffForTheKind()
+    {
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        _bed.Settings = _bed.Settings with { MovieDiscoverEnabled = false };
+
+        var act = () => Create().Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
+        (await _bed.Context.MediaRequests.CountAsync()).Should().Be(0);
+    }
+
+    [Test]
+    public async Task Create_ShouldStillWork_WhenDiscoverIsOffForAnotherKind()
+    {
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        _bed.Settings = _bed.Settings with { SerieDiscoverEnabled = false };
+
+        var dto = await Create().Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Pending);
+    }
+
+    [Test]
+    public async Task Join_ShouldRefuse_WhenDiscoverIsOffForTheKind()
+    {
+        var request = await AddPendingMovieAsync();
+        _bed.Settings = _bed.Settings with { DiscoverEnabled = false };
+
+        var act = () => Join().Handle(new JoinMediaRequestCommand(request.Id), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
+    }
+
+    [Test]
+    public async Task FollowSerie_ShouldRefuse_WhenDiscoverIsOffForSeries()
+    {
+        _bed.AddSerieTitle("1399", "Glass Orchard", "1", (1, 10, null));
+        _bed.Settings = _bed.Settings with { SerieDiscoverEnabled = false };
+
+        var act = () => Follow().Handle(
+            new FollowSerieCommand("1399", new SerieFollowRequest { FollowUpcomingSeasons = true }), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
     }
 }
