@@ -55,6 +55,12 @@ public sealed class RequestDestinationService(IApplicationDbContext context, Arr
         request.QualityProfileName = qualityProfileId is null ? destination.QualityProfileName : qualityProfileName;
     }
 
+    /// <summary>The library is hidden from the account, by an administrator or by the account itself.</summary>
+    public Task<bool> IsHiddenFromAsync(Guid userId, Guid libraryId, CancellationToken cancellationToken = default) =>
+        context.UserLibraryExclusions
+            .AsNoTracking()
+            .AnyAsync(e => e.UserId == userId && e.LibraryId == libraryId && (e.IsAdminExcluded || e.IsSelfExcluded), cancellationToken);
+
     /// <summary>
     /// Gives each type that has destinations and lost its default one (its service removed)
     /// a default again: the oldest destination left.

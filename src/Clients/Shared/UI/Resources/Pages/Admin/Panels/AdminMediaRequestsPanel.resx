@@ -138,4 +138,12 @@
   <data name="FieldDestination" xml:space="preserve"><value>Destination</value></data>
   <data name="DestinationNone" xml:space="preserve"><value>Non choisie : la bibliothèque par défaut s'il y en a une, sinon à la main</value></data>
   <data name="DestinationMissing" xml:space="preserve"><value>La bibliothèque de cette demande n'a plus de destination : elle part vers la bibliothèque par défaut.</value></data>
+  <data name="SortMostRequested" xml:space="preserve"><value>Les plus demandés</value></data>
+  <data name="RequesterCountHint" xml:space="preserve"><value>{0} comptes attendent cette demande</value></data>
+  <data name="FieldRequestedByCount" xml:space="preserve"><value>Demandé par ({0} comptes)</value></data>
+  <data name="FieldApprovedBy" xml:space="preserve"><value>Acceptée par</value></data>
+  <data name="ApprovalAdministrator" xml:space="preserve"><value>{0}, administrateur</value></data>
+  <data name="ApprovalAuto" xml:space="preserve"><value>{0}, dont les demandes sont acceptées d'office</value></data>
+  <data name="ApprovalVoice" xml:space="preserve"><value>La voix de {0}, dont les demandes sont acceptées d'office</value></data>
+  <data name="ApprovalThreshold" xml:space="preserve"><value>Le seuil de comptes ({0} comptes)</value></data>
 </root>

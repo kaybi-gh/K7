@@ -143,7 +143,9 @@ internal sealed class EchoLocalizer<T> : IStringLocalizer<T>
         ["RemoveSelectedSuccess"] = 1,
         ["RemoveSelectedPartial"] = 2,
         ["AlbumsProgress"] = 2,
-        ["RowMusicSimilarArtists"] = 1
+        ["RowMusicSimilarArtists"] = 1,
+        ["RequesterCount"] = 1,
+        ["RequestersCount"] = 1
     };
 
     public LocalizedString this[string name] => new(

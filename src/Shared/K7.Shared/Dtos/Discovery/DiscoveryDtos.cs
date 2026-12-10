@@ -61,6 +61,18 @@ public sealed record DiscoverySettingsDto
     public int ArtistQuotaDays { get; init; } = 7;
 
     /// <summary>
+    /// A pending movie request is accepted once this many accounts wait for it (see
+    /// <see cref="ApprovalThresholdRules"/>). 0 means off, the default.
+    /// </summary>
+    public int MovieApprovalThreshold { get; init; }
+
+    /// <summary>The same for a request of seasons of a series. 0 means off.</summary>
+    public int SerieApprovalThreshold { get; init; }
+
+    /// <summary>The same for an album or an artist (an artist that is followed aside). 0 means off.</summary>
+    public int MusicApprovalThreshold { get; init; }
+
+    /// <summary>
     /// What an account may ask for when an administrator set nothing for it. Edited with the
     /// requests, apart from the switches of the Discover page.
     /// </summary>
@@ -107,6 +119,25 @@ public sealed record DiscoverySettingsDto
         MediaType.MusicAlbum or MediaType.MusicArtist => MusicRequestsEnabled,
         _ => false
     };
+
+    /// <summary>The number of accounts that accepts a pending request of this kind. 0 means off.</summary>
+    public int ApprovalThreshold(MediaType mediaType) => mediaType switch
+    {
+        MediaType.Movie => MovieApprovalThreshold,
+        MediaType.Serie => SerieApprovalThreshold,
+        MediaType.MusicAlbum or MediaType.MusicArtist => MusicApprovalThreshold,
+        _ => 0
+    };
+}
+
+/// <summary>The bounds of an approval threshold: off, or at least two accounts.</summary>
+public static class ApprovalThresholdRules
+{
+    public const int Off = 0;
+    public const int Min = 2;
+    public const int Max = 100;
+
+    public static bool IsValid(int threshold) => threshold == Off || threshold is >= Min and <= Max;
 }
 
 public static class DiscoveryCacheRules
@@ -303,6 +334,38 @@ public record ExternalTitleDto
     /// for it again is not offered.
     /// </summary>
     public bool InService { get; init; }
+
+    /// <summary>The account is one of the accounts waiting for an open request of the title.</summary>
+    public bool RequestedByYou { get; init; }
+
+    /// <summary>
+    /// What a menu of the card may offer the account about a request, decided by the server from
+    /// the rights and the quota of the account: nothing, ask for it, add its voice to a pending
+    /// request, or ask with a quota used up. Only filled in the lists of Discover.
+    /// </summary>
+    public ExternalTitleRequestAction RequestAction { get; init; }
+
+    /// <summary>
+    /// With <see cref="ExternalTitleRequestAction.Join"/>: the pending request the account may add
+    /// its voice to. Null when a series has several, to pick on its page.
+    /// </summary>
+    public Guid? JoinableRequestId { get; init; }
+}
+
+/// <summary>What the menu of a card may offer about a request (see <see cref="ExternalTitleDto.RequestAction"/>).</summary>
+public enum ExternalTitleRequestAction
+{
+    /// <summary>Nothing: no right, requests or Discover off, or the title is on the server or asked already.</summary>
+    None = 0,
+
+    /// <summary>The account may ask for the title.</summary>
+    Request = 1,
+
+    /// <summary>Someone else asked and the request waits: the account may say it wants it too.</summary>
+    Join = 2,
+
+    /// <summary>The account could ask or add its voice, but its quota is used up.</summary>
+    QuotaReached = 3
 }
 
 public sealed record ExternalTitleDetailsDto : ExternalTitleDto
@@ -324,6 +387,13 @@ public sealed record ExternalTitleDetailsDto : ExternalTitleDto
     /// <summary>Who made a movie or a series and who plays in it: those behind the camera first.</summary>
     public IReadOnlyList<ExternalCreditDto> Credits { get; init; } = [];
     public MediaRequestDto? Request { get; init; }
+
+    /// <summary>
+    /// The pending requests of other accounts the account may add its voice to ("I want it
+    /// too"), the earliest first: one for a title, one per set of seasons for a series. They
+    /// name no account. Empty unless <see cref="ExternalTitleDto.RequestAction"/> is Join or QuotaReached.
+    /// </summary>
+    public IReadOnlyList<MediaRequestDto> JoinableRequests { get; init; } = [];
 
     /// <summary>The account may send a request for this title now.</summary>
     public bool CanRequest { get; init; }
@@ -1008,10 +1078,22 @@ public sealed record MediaRequestDto
     public required Guid RequestedByUserId { get; init; }
     public string? RequestedByName { get; init; }
 
-    /// <summary>The request is the one of the account that reads it.</summary>
+    /// <summary>The account that reads it waits for the request: its author, or one that added its voice.</summary>
     public bool IsOwn { get; init; }
+
+    /// <summary>How many accounts wait for the request, its author included.</summary>
+    public int RequesterCount { get; init; } = 1;
+
+    /// <summary>The accounts waiting for the request, the earliest first. For the administrators only: empty for anybody else.</summary>
+    public IReadOnlyList<MediaRequestRequesterDto> Requesters { get; init; } = [];
     public required DateTimeOffset Created { get; init; }
     public DateTimeOffset? DecidedAt { get; init; }
+
+    /// <summary>What accepted the request, for the administrators. Null while it waits or when nobody kept it.</summary>
+    public MediaRequestApproval? Approval { get; init; }
+
+    /// <summary>For the administrators: the account that decided, or whose voice accepted it.</summary>
+    public string? DecidedByName { get; init; }
     public string? DeclineReason { get; init; }
     public string? FailureReason { get; init; }
 
@@ -1037,6 +1119,14 @@ public sealed record MediaRequestDto
     /// as is, the title goes to the default library of its kind.
     /// </summary>
     public bool DestinationMissing { get; init; }
+}
+
+/// <summary>One account waiting for a request, as the administrators read it.</summary>
+public sealed record MediaRequestRequesterDto
+{
+    public required Guid UserId { get; init; }
+    public string? Name { get; init; }
+    public DateTimeOffset JoinedAt { get; init; }
 }
 
 /// <summary>What an administrator may change when approving a request still waiting: its library and its profile.</summary>
@@ -1209,4 +1299,7 @@ public static class MediaRequestErrorCodes
 
     /// <summary>The quality profile asked is not one the service of the library lists.</summary>
     public const string ProfileNotAvailable = "ProfileNotAvailable";
+
+    /// <summary>The request no longer waits: a voice can only be added to a pending request.</summary>
+    public const string NotPending = "NotPending";
 }

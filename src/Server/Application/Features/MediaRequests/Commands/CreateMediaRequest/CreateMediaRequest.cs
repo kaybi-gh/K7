@@ -165,6 +165,9 @@ public class CreateMediaRequestCommandHandler(
                     request, profileId, (await settingsService.GetAsync(cancellationToken)).Services, cancellationToken);
             }
 
+            // The author is the first of the accounts waiting for it; others may add their voice.
+            request.AddRequester(userId, request.RequestedAt);
+
             // The albums an approved artist request brings are saved with it.
             context.MediaRequests.Add(request);
 
@@ -181,8 +184,8 @@ public class CreateMediaRequestCommandHandler(
                     cancellationToken);
             }
 
-            if (access.IsAdministrator || (access.Settings.AutoApproveRequests && !request.FollowNewReleases))
-                await processor.ApproveAsync(request, userId, cancellationToken);
+            if (MediaRequestVoices.ApprovesAtOnce(access, request))
+                await processor.ApproveAsync(request, userId, MediaRequestApproval.AutoApproval, cancellationToken);
 
             try
             {

@@ -36,13 +36,19 @@ public sealed class MediaRequestProcessor(
     /// Accepts the request, without telling any service: <see cref="SubmitAsync"/> does, once
     /// the request is saved. A request for an artist becomes one request per album, each
     /// handed over on its own later. The follows of a series started with the request are
-    /// accepted with it.
+    /// accepted with it. <paramref name="approval"/> keeps what accepted it, with
+    /// <paramref name="decidedByUserId"/> (none for the threshold).
     /// </summary>
-    public async Task ApproveAsync(MediaRequest request, Guid decidedByUserId, CancellationToken cancellationToken = default)
+    public async Task ApproveAsync(
+        MediaRequest request,
+        Guid? decidedByUserId,
+        MediaRequestApproval? approval = null,
+        CancellationToken cancellationToken = default)
     {
         request.Status = MediaRequestStatus.Approved;
         request.DecidedAt = timeProvider.GetUtcNow();
         request.DecidedByUserId = decidedByUserId;
+        request.Approval = approval;
         request.DeclineReason = null;
         request.FailureReason = null;
 
@@ -177,26 +183,38 @@ public sealed class MediaRequestProcessor(
         request.FailureReason = failureReason;
     }
 
-    /// <summary>Tells the clients of the requester, when the account still signs in.</summary>
+    /// <summary>
+    /// Tells the clients of every account waiting for the request, those that still sign in:
+    /// its author and the accounts that added their voice. An album an artist request brought
+    /// tells the accounts of the artist request.
+    /// </summary>
     public async Task NotifyAsync(MediaRequest request, CancellationToken cancellationToken = default)
     {
-        var identityUserId = await context.Users
+        var requestId = request.ParentRequestId ?? request.Id;
+        var userIds = await context.MediaRequestParticipants
             .AsNoTracking()
-            .Where(u => u.Id == request.UserId)
+            .Where(p => p.RequestId == requestId)
+            .Select(p => p.UserId)
+            .ToListAsync(cancellationToken);
+        userIds.Add(request.UserId);
+
+        var identityUserIds = await context.Users
+            .AsNoTracking()
+            .Where(u => userIds.Contains(u.Id))
             .Select(u => u.IdentityUserId)
-            .FirstOrDefaultAsync(cancellationToken);
+            .ToListAsync(cancellationToken);
 
-        if (string.IsNullOrEmpty(identityUserId))
-            return;
-
-        try
+        foreach (var identityUserId in identityUserIds.Where(id => !string.IsNullOrEmpty(id)).Distinct())
         {
-            await notifier.NotifyMediaRequestUpdatedAsync(
-                identityUserId, request.MediaType, request.ExternalId, request.Status, cancellationToken);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogDebug(ex, "Request {RequestId} update could not be pushed", request.Id);
+            try
+            {
+                await notifier.NotifyMediaRequestUpdatedAsync(
+                    identityUserId!, request.MediaType, request.ExternalId, request.Status, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogDebug(ex, "Request {RequestId} update could not be pushed", request.Id);
+            }
         }
     }
 
@@ -344,6 +362,7 @@ public sealed class MediaRequestProcessor(
         request.Status = MediaRequestStatus.Declined;
         request.DecidedAt = now;
         request.DecidedByUserId = decidedByUserId;
+        request.Approval = null;
         request.DeclineReason = reason;
     }
 

@@ -234,6 +234,37 @@ public class MySpaceRequestsPageTests
     }
 
     [Test]
+    public void RequestSheet_ShouldShowTheCount_AndWithdrawTheVoice_WhenOtherAccountsWaitToo()
+    {
+        var shared = DiscoveryTestSetup.Request("4", "Dune", MediaRequestStatus.Pending) with { IsOwn = true, RequesterCount = 3 };
+        SetLists(requests: [shared]);
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<MySpaceRequestsPage>(p => p.Add(page => page.ItemKey, $"request-{shared.Id:N}"));
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='my-request-requesters']").TextContent.Should().Be("RequestersCount(3)"));
+        cut.Find(".my-request-cancel").TextContent.Should().Contain("WithdrawVoice");
+
+        cut.Find(".my-request-cancel").Click();
+
+        cut.WaitForAssertion(() => _service.Received(1).DeleteMediaRequestAsync(shared.Id, Arg.Any<CancellationToken>()));
+        _snackbar.Received(1).Add("VoiceWithdrawn", K7Severity.Success, Arg.Any<string?>());
+    }
+
+    [Test]
+    public void RequestSheet_ShouldShowNoCount_WhenTheAccountWaitsAlone()
+    {
+        var alone = DiscoveryTestSetup.Request("5", "Heat", MediaRequestStatus.Pending) with { IsOwn = true };
+        SetLists(requests: [alone]);
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<MySpaceRequestsPage>(p => p.Add(page => page.ItemKey, $"request-{alone.Id:N}"));
+
+        cut.WaitForAssertion(() => cut.Find(".my-request-cancel").TextContent.Should().Contain("CancelRequest"));
+        cut.FindAll("[data-testid='my-request-requesters']").Should().BeEmpty();
+    }
+
+    [Test]
     public void Action_ShouldSaySo_WhenTheServerRefuses()
     {
         var pending = DiscoveryTestSetup.Request("1", "Arrival", MediaRequestStatus.Pending);

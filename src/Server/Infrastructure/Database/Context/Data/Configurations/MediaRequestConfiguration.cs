@@ -27,6 +27,7 @@ public class MediaRequestConfiguration : IEntityTypeConfiguration<MediaRequest>
         builder.Ignore(r => r.IsFollowing);
         builder.Ignore(r => r.SeasonNumbers);
         builder.Ignore(r => r.QuotaCost);
+        builder.Ignore(r => r.RequesterIds);
 
         builder.HasIndex(r => new { r.ProviderName, r.ExternalId, r.MediaType })
             .HasDatabaseName("IX_MediaRequests_Title");

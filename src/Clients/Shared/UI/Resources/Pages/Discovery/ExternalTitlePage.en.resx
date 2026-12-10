@@ -101,4 +101,11 @@
   <data name="RequestLibraryLocked" xml:space="preserve"><value>Goes to {0}: the artist is already there.</value></data>
   <data name="ErrorDestinationNotAvailable" xml:space="preserve"><value>This library no longer takes requests. Reload the page and choose another one.</value></data>
   <data name="ErrorProfileNotAvailable" xml:space="preserve"><value>This quality profile no longer exists in the service. Choose another one.</value></data>
+  <data name="RequesterCount" xml:space="preserve"><value>{0} accounts are waiting for it</value></data>
+  <data name="JoinRequest" xml:space="preserve"><value>I want it too</value></data>
+  <data name="JoinHint" xml:space="preserve"><value>Your voice counts in your quota and you will hear when it arrives.</value></data>
+  <data name="JoinQuotaReached" xml:space="preserve"><value>Your request quota is reached: you cannot add your voice for now.</value></data>
+  <data name="JoinedPending" xml:space="preserve"><value>Noted: you will hear when it arrives.</value></data>
+  <data name="JoinedApproved" xml:space="preserve"><value>Your voice got the request accepted.</value></data>
+  <data name="ErrorNotPending" xml:space="preserve"><value>This request was already handled. Reload the page.</value></data>
 </root>

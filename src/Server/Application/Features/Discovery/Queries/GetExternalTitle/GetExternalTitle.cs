@@ -70,7 +70,7 @@ public class GetExternalTitleQueryHandler(
         var key = new ExternalTitleKey(request.MediaType, request.ExternalId);
         var keys = releases.Select(r => new ExternalTitleKey(r.MediaType, r.ExternalId)).Append(key).Distinct().ToList();
         var states = await stateResolver.ResolveAsync(
-            catalog.GetProviderName(request.MediaType), keys, userId, currentUser.SharedProfileId, cancellationToken);
+            catalog.GetProviderName(request.MediaType), keys, userId, currentUser.SharedProfileId, cancellationToken, requestOffers: true);
         var summary = ExternalTitleStateResolver.ToDto(details.Title, states);
 
         // The server having an artist does not close a request for its albums, nor forbid one.
@@ -99,6 +99,14 @@ public class GetExternalTitleQueryHandler(
             if (!access.IsAdministrator)
                 requestDto = requestDto.WithoutFailureDetail();
         }
+
+        // The pending requests of someone else the account may add its voice to: one for a
+        // title, one per set of seasons for a series. Who asked stays hidden from a member.
+        var joinable = summary.RequestAction is ExternalTitleRequestAction.Join or ExternalTitleRequestAction.QuotaReached
+            ? states.JoinableBy(key, userId)
+                .Select(r => r.ToDto(null).ForViewer(userId, access.IsAdministrator).WithoutFailureDetail())
+                .ToList()
+            : [];
 
         // The rights of the account tell which buttons the page offers: a movie and an album
         // need their own right, an artist the discography or the follow one.
@@ -150,6 +158,10 @@ public class GetExternalTitleQueryHandler(
             InWishes = summary.InWishes,
             RequestStatus = summary.RequestStatus,
             InService = summary.InService,
+            RequestedByYou = summary.RequestedByYou,
+            RequestAction = summary.RequestAction,
+            JoinableRequestId = summary.JoinableRequestId,
+            JoinableRequests = joinable,
             Genres = details.Genres,
             ContentRating = details.ContentRating,
             RuntimeMinutes = details.RuntimeMinutes,

@@ -421,7 +421,16 @@ else
                     {
                         <span class="external-title__hint" data-testid="external-title-request-seasons">@seasons</span>
                     }
+                    @if (request.RequesterCount > 1)
+                    {
+                        <span class="external-title__hint" data-testid="external-title-requester-count">@string.Format(L["RequesterCount"], request.RequesterCount)</span>
+                    }
                 </div>
+
+                @if (_title.JoinableRequests.FirstOrDefault(j => j.Id == request.Id) is { } joinable)
+                {
+                    @JoinLine(joinable)
+                }
 
                 @if (IsArtist && request.AlbumCount > 0)
                 {
@@ -491,5 +500,40 @@ else
                 <p class="external-title__hint">@L["InServiceHint"]</p>
             </section>
         }
+
+        @* The other pending requests of the series, each for its seasons: the account may say it
+           wants those seasons too. *@
+        @foreach (var joinable in _title.JoinableRequests.Where(j => !IsShownInRequestSection(j)))
+        {
+            <section class="external-title__request" aria-label="@L["RequestSection"]" data-testid="external-title-joinable">
+                <div class="external-title__request-head">
+                    <MediaRequestStatusChip Status="joinable.Status" />
+                    @if (RequestedSeasons(joinable) is { } seasons)
+                    {
+                        <span class="external-title__hint">@seasons</span>
+                    }
+                    <span class="external-title__hint">@string.Format(L["RequesterCount"], joinable.RequesterCount)</span>
+                </div>
+                @JoinLine(joinable)
+            </section>
+        }
+    };
+
+    // "I want it too" on a pending request of someone else, or why the quota does not allow it.
+    private RenderFragment JoinLine(MediaRequestDto request) => __builder =>
+    {
+        var quotaReached = _title?.RequestAction == ExternalTitleRequestAction.QuotaReached;
+        <div class="external-title__join">
+            <K7Button Variant="outlined"
+                      Color="primary"
+                      Size="sm"
+                      StartIcon="@Phosphor.HandHeart"
+                      Disabled="@(_busy || quotaReached)"
+                      data-testid="external-title-join"
+                      OnClick="@(() => JoinAsync(request))">
+                @L["JoinRequest"]
+            </K7Button>
+            <span class="external-title__hint">@(quotaReached ? L["JoinQuotaReached"] : L["JoinHint"])</span>
+        </div>
     };
 }

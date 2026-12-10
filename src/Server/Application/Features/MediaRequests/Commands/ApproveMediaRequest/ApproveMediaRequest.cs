@@ -46,6 +46,7 @@ public class ApproveMediaRequestCommandHandler(
         var request = await context.MediaRequests
             .Include(r => r.User)
             .Include(r => r.DestinationLibrary)
+            .Include(r => r.Participants).ThenInclude(p => p.User)
             .FirstOrDefaultAsync(r => r.Id == command.Id, cancellationToken)
             ?? throw new NotFoundException(command.Id.ToString(), nameof(MediaRequest));
 
@@ -63,7 +64,7 @@ public class ApproveMediaRequestCommandHandler(
         // after this answer.
         using (await gate.EnterAsync(cancellationToken))
         {
-            await processor.ApproveAsync(request, userId, cancellationToken);
+            await processor.ApproveAsync(request, userId, MediaRequestApproval.Administrator, cancellationToken);
             await context.SaveChangesAsync(cancellationToken);
         }
 

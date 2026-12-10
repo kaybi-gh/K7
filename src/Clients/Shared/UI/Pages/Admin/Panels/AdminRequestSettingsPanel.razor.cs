@@ -26,6 +26,9 @@ public partial class AdminRequestSettingsPanel
     // The list of the accounts: each sheet can set quotas and rights of its own.
     public const string UsersPath = "/admin/users";
 
+    /// <summary>The settings of the Discover page, where requests start.</summary>
+    public const string DiscoverSettingsPath = AdminDiscoverRowsPanel.BasePath;
+
     // Same bounds as the server.
     private const int MaxQuotaLimit = 1000;
     private const int MaxQuotaDays = 365;
@@ -143,6 +146,10 @@ public partial class AdminRequestSettingsPanel
 
     private static int Days(int value) => Math.Clamp(value, 1, MaxQuotaDays);
 
+    // Off, or two accounts at least: one account is the request itself.
+    private static int Threshold(int value) =>
+        value <= ApprovalThresholdRules.Off ? ApprovalThresholdRules.Off : Math.Clamp(value, ApprovalThresholdRules.Min, ApprovalThresholdRules.Max);
+
     private void Update(Func<DiscoverySettingsDto, DiscoverySettingsDto> update)
     {
         if (_settings is null)
@@ -239,6 +246,9 @@ public partial class AdminRequestSettingsPanel
             MusicQuotaDays = edited.MusicQuotaDays,
             ArtistQuotaLimit = edited.ArtistQuotaLimit,
             ArtistQuotaDays = edited.ArtistQuotaDays,
+            MovieApprovalThreshold = edited.MovieApprovalThreshold,
+            SerieApprovalThreshold = edited.SerieApprovalThreshold,
+            MusicApprovalThreshold = edited.MusicApprovalThreshold,
             DefaultRequestRights = edited.DefaultRequestRights
         };
 

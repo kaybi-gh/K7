@@ -68,6 +68,8 @@ public class GetAdminMediaRequestsQueryHandler(
             .AsNoTracking()
             .Include(r => r.User)
             .Include(r => r.DestinationLibrary)
+            .Include(r => r.Participants).ThenInclude(p => p.User)
+            .AsSplitQuery()
             .Where(r => r.ParentRequestId == null)
             .OrderByDescending(r => r.RequestedAt)
             .Take(MaxRequests + 1)
@@ -77,6 +79,14 @@ public class GetAdminMediaRequestsQueryHandler(
         var truncated = requests.Count > MaxRequests;
         if (truncated)
             requests.RemoveAt(requests.Count - 1);
+
+        // Who decided, or whose voice accepted the request.
+        var deciderIds = requests.Where(r => r.DecidedByUserId is not null).Select(r => r.DecidedByUserId!.Value).Distinct().ToList();
+        var deciders = await context.Users
+            .AsNoTracking()
+            .Where(u => deciderIds.Contains(u.Id))
+            .Select(u => new { u.Id, u.DisplayName })
+            .ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);
 
         var linked = (await context.LibraryRequestDestinations.AsNoTracking().Select(d => d.LibraryId).ToListAsync(cancellationToken)).ToHashSet();
 
@@ -132,7 +142,8 @@ public class GetAdminMediaRequestsQueryHandler(
                     mediaRequest.User.DisplayName,
                     states.GetAccessibleMediaId(key),
                     states.IsInCatalog(key),
-                    albums: albums.GetValueOrDefault(mediaRequest.Id)) with
+                    albums: albums.GetValueOrDefault(mediaRequest.Id),
+                    decidedByName: mediaRequest.DecidedByUserId is { } deciderId ? deciders.GetValueOrDefault(deciderId) : null) with
                 {
                     DestinationMissing = mediaRequest.DestinationLibraryId is { } libraryId && !linked.Contains(libraryId)
                 });

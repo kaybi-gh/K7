@@ -58,6 +58,7 @@ public class SearchExternalTitlesQueryHandler(
             allowed,
             userId,
             currentUser.SharedProfileId,
-            cancellationToken);
+            cancellationToken,
+            requestOffers: true);
     }
 }

@@ -368,7 +368,10 @@ public partial class MySpaceRequestsPage
         }).FireAndForget();
 
     private Task CancelRequestAsync(MediaRequestDto request) =>
-        RunAsync($"request-{request.Id:N}", () => Discovery.DeleteMediaRequestAsync(request.Id, _disposal.Token), L["RequestCanceled"]);
+        RunAsync(
+            $"request-{request.Id:N}",
+            () => Discovery.DeleteMediaRequestAsync(request.Id, _disposal.Token),
+            request.RequesterCount > 1 ? L["VoiceWithdrawn"] : L["RequestCanceled"]);
 
     private Task UnfollowAsync(MediaRequestDto request) =>
         RunAsync(null, () => Discovery.UnfollowArtistAsync(request.Id, _disposal.Token), L["Unfollowed"]);

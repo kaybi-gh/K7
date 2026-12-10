@@ -202,6 +202,12 @@
                                         <span class="my-request-sheet__value" data-testid="my-request-seasons">@GetSeasonsLabel(serieRequest)</span>
                                     </K7SettingRow>
                                 }
+                                @if (selected.Request is { RequesterCount: > 1 } shared)
+                                {
+                                    <K7SettingRow Label="@L["FieldRequesters"]">
+                                        <span class="my-request-sheet__value" data-testid="my-request-requesters">@string.Format(L["RequestersCount"], shared.RequesterCount)</span>
+                                    </K7SettingRow>
+                                }
                                 @if (selected.Request is { FromFollow: true })
                                 {
                                     <K7SettingRow Label="@L["FieldOrigin"]">
@@ -229,7 +235,7 @@
                             @if (selected.Request is { Status: MediaRequestStatus.Pending } pending)
                             {
                                 <K7SheetAction Icon="@Phosphor.X"
-                                               Label="@L["CancelRequest"]"
+                                               Label="@(pending.RequesterCount > 1 ? L["WithdrawVoice"] : L["CancelRequest"])"
                                                Danger="true"
                                                Disabled="_busy"
                                                Class="my-request-cancel"

@@ -9,7 +9,8 @@ using K7.Shared.Dtos.Discovery;
 namespace K7.Server.Application.Features.MediaRequests.Queries.GetMyMediaRequests;
 
 /// <summary>
-/// The requests of the user, latest first. A request for an artist shows as one line, with how
+/// The requests of the user, latest first: the ones it made and the ones it added its voice to,
+/// each read as its own. A request for an artist shows as one line, with how
 /// many of its albums arrived: the albums it brought are not listed. Nothing is listed while
 /// requests are switched off: they are kept, and come back when requests are on again.
 /// </summary>
@@ -37,7 +38,8 @@ public class GetMyMediaRequestsQueryHandler(
             .AsNoTracking()
             .Include(r => r.User)
             .Include(r => r.DestinationLibrary)
-            .Where(r => r.UserId == userId && r.ParentRequestId == null)
+            .Include(r => r.Participants)
+            .Where(r => (r.UserId == userId || r.Participants.Any(p => p.UserId == userId)) && r.ParentRequestId == null)
             .OrderByDescending(r => r.RequestedAt)
             .Take(MaxItems)
             .ToListAsync(cancellationToken);

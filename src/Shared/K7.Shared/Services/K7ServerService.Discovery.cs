@@ -126,6 +126,12 @@ public partial class K7ServerService
         return await ReadMediaRequestResultAsync(response, cancellationToken);
     }
 
+    public async Task<MediaRequestResult> JoinMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PostAsync($"api/media-requests/{requestId}/join", content: null, cancellationToken);
+        return await ReadMediaRequestResultAsync(response, cancellationToken);
+    }
+
     public async Task<MediaRequestResult> CreateSerieRequestAsync(string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsJsonAsync(

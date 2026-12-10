@@ -10,14 +10,22 @@ public static class DiscoveryMappings
     /// <param name="catalogMediaId">The catalog media of the title, when the viewer may open it.</param>
     /// <param name="inCatalog">The server has the title, whoever may open it.</param>
     /// <param name="albums">For an artist: how many albums the request asked for, and how many arrived.</param>
+    /// <param name="decidedByName">The name of the account that decided, for the administrators.</param>
+    /// <remarks>
+    /// The accounts waiting for it are read from <see cref="MediaRequest.Participants"/> as
+    /// loaded (with their account, for the names): a query that lists requests includes them.
+    /// </remarks>
     public static MediaRequestDto ToDto(
         this MediaRequest request,
         string? requestedByName,
         Guid? catalogMediaId = null,
         bool inCatalog = false,
         MediaRequestProgressDto? progress = null,
-        (int Total, int Available) albums = default) =>
-        new()
+        (int Total, int Available) albums = default,
+        string? decidedByName = null)
+    {
+        var requesters = RequestersOf(request, requestedByName);
+        return new()
         {
             Id = request.Id,
             MediaType = request.MediaType,
@@ -43,8 +51,14 @@ public static class DiscoveryMappings
                 : request.Status,
             RequestedByUserId = request.UserId,
             RequestedByName = requestedByName,
+            RequesterCount = requesters.Count,
+            Requesters = requesters,
             Created = request.RequestedAt,
             DecidedAt = request.DecidedAt,
+            Approval = request.Status is MediaRequestStatus.Approved or MediaRequestStatus.Available or MediaRequestStatus.Failed
+                ? request.Approval
+                : null,
+            DecidedByName = decidedByName,
             DeclineReason = request.DeclineReason,
             FailureReason = request.FailureReason,
             Fulfiller = request.FulfillerName,
@@ -55,6 +69,27 @@ public static class DiscoveryMappings
             QualityProfileId = request.QualityProfileId,
             QualityProfileName = request.QualityProfileName
         };
+    }
+
+    // The lead first (it may predate its own row), then the others as they joined.
+    private static List<MediaRequestRequesterDto> RequestersOf(MediaRequest request, string? requestedByName)
+    {
+        var lead = request.Participants.FirstOrDefault(p => p.UserId == request.UserId);
+        var requesters = new List<MediaRequestRequesterDto>
+        {
+            new()
+            {
+                UserId = request.UserId,
+                Name = requestedByName ?? lead?.User?.DisplayName,
+                JoinedAt = lead?.JoinedAt ?? request.RequestedAt
+            }
+        };
+        requesters.AddRange(request.Participants
+            .Where(p => p.UserId != request.UserId)
+            .OrderBy(p => p.JoinedAt)
+            .Select(p => new MediaRequestRequesterDto { UserId = p.UserId, Name = p.User?.DisplayName, JoinedAt = p.JoinedAt }));
+        return requesters;
+    }
 
     public static LibraryDestinationDto ToDto(this LibraryRequestDestination destination) =>
         new()
@@ -94,21 +129,30 @@ public static class DiscoveryMappings
 
     /// <summary>
     /// What <paramref name="viewerId"/> may read of a request: an administrator reads who asked,
-    /// the author reads that it is theirs, anybody else only reads where it stands.
+    /// the accounts waiting for it read that it is theirs too, anybody else only reads where it
+    /// stands and how many accounts wait. Nobody but an administrator reads the name or the id
+    /// of another account, nor what accepted the request.
     /// </summary>
     public static MediaRequestDto ForViewer(this MediaRequestDto request, Guid viewerId, bool isAdministrator)
     {
-        var own = request.RequestedByUserId == viewerId;
-        return own || isAdministrator
-            ? request with { IsOwn = own }
+        var author = request.RequestedByUserId == viewerId;
+        var own = author || request.Requesters.Any(r => r.UserId == viewerId);
+        if (isAdministrator)
+            return request with { IsOwn = own };
+
+        return author
+            ? request with { IsOwn = true, Requesters = [], Approval = null, DecidedByName = null }
             : request with
             {
-                IsOwn = false,
-                RequestedByUserId = Guid.Empty,
+                IsOwn = own,
+                RequestedByUserId = own ? viewerId : Guid.Empty,
                 RequestedByName = null,
+                Requesters = [],
+                Approval = null,
+                DecidedByName = null,
 
                 // Where another account sent its title is its own choice, and may be a library
-                // hidden from the viewer.
+                // hidden from the viewer, even when the viewer added its voice.
                 DestinationLibraryId = null,
                 DestinationLibraryTitle = null,
                 QualityProfileId = null,

@@ -138,4 +138,12 @@
   <data name="FieldDestination" xml:space="preserve"><value>Destination</value></data>
   <data name="DestinationNone" xml:space="preserve"><value>Not chosen: the default library if there is one, else by hand</value></data>
   <data name="DestinationMissing" xml:space="preserve"><value>The library of this request has no destination any more: it goes to the default library.</value></data>
+  <data name="SortMostRequested" xml:space="preserve"><value>Most requested</value></data>
+  <data name="RequesterCountHint" xml:space="preserve"><value>{0} accounts are waiting for this request</value></data>
+  <data name="FieldRequestedByCount" xml:space="preserve"><value>Requested by ({0} accounts)</value></data>
+  <data name="FieldApprovedBy" xml:space="preserve"><value>Accepted by</value></data>
+  <data name="ApprovalAdministrator" xml:space="preserve"><value>{0}, administrator</value></data>
+  <data name="ApprovalAuto" xml:space="preserve"><value>{0}, whose requests are accepted at once</value></data>
+  <data name="ApprovalVoice" xml:space="preserve"><value>The voice of {0}, whose requests are accepted at once</value></data>
+  <data name="ApprovalThreshold" xml:space="preserve"><value>The threshold of accounts ({0} accounts)</value></data>
 </root>

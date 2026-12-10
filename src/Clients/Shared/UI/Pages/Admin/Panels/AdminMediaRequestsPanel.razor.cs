@@ -38,6 +38,9 @@ public partial class AdminMediaRequestsPanel
     public const string SortNewest = "newest";
     public const string SortOldest = "oldest";
     public const string SortMostWanted = "most-wanted";
+
+    /// <summary>The requests the most accounts wait for first: what to fetch first when storage is short.</summary>
+    public const string SortMostRequested = "most-requested";
     public const string SortTitle = "title";
 
     private static readonly MediaRequestStatus[] _statuses =
@@ -137,7 +140,7 @@ public partial class AdminMediaRequestsPanel
 
             // A title nobody asked for has no requester and no date: these two filters leave it out.
             if (_requesterFilter.Length > 0)
-                entries = entries.Where(e => e.UserId is { } userId && userId.ToString("N") == _requesterFilter);
+                entries = entries.Where(e => e.UserIds.Any(userId => userId.ToString("N") == _requesterFilter));
 
             if (_periodDays > 0)
             {
@@ -154,6 +157,10 @@ public partial class AdminMediaRequestsPanel
                     .ThenByDescending(e => e.WishCount),
                 SortMostWanted => entries
                     .OrderByDescending(e => e.WishCount)
+                    .ThenByDescending(e => e.Created),
+                SortMostRequested => entries
+                    .OrderByDescending(e => e.Request?.RequesterCount ?? 0)
+                    .ThenByDescending(e => e.WishCount)
                     .ThenByDescending(e => e.Created),
                 SortTitle => entries
                     .OrderBy(e => e.Title, StringComparer.CurrentCultureIgnoreCase)
@@ -362,6 +369,26 @@ public partial class AdminMediaRequestsPanel
     private string GetRequesterName(MediaRequestDto request) =>
         string.IsNullOrWhiteSpace(request.RequestedByName) ? L["UnknownUser"] : request.RequestedByName;
 
+    // Every account waiting for the request, the earliest first: for the administrators only.
+    private string GetRequesterNames(MediaRequestDto request) =>
+        request.Requesters.Count <= 1
+            ? GetRequesterName(request)
+            : string.Join(", ", request.Requesters.Select(r => string.IsNullOrWhiteSpace(r.Name) ? L["UnknownUser"].Value : r.Name));
+
+    // What accepted the request: an administrator, the author, the voice of an account, or the threshold.
+    private string? GetApprovalLabel(MediaRequestDto request)
+    {
+        var name = string.IsNullOrWhiteSpace(request.DecidedByName) ? L["UnknownUser"].Value : request.DecidedByName;
+        return request.Approval switch
+        {
+            MediaRequestApproval.Administrator => string.Format(L["ApprovalAdministrator"], name),
+            MediaRequestApproval.AutoApproval => string.Format(L["ApprovalAuto"], name),
+            MediaRequestApproval.Voice => string.Format(L["ApprovalVoice"], name),
+            MediaRequestApproval.Threshold => string.Format(L["ApprovalThreshold"], request.RequesterCount),
+            _ => null
+        };
+    }
+
     private string GetReporterName(MediaIssueDto issue) =>
         string.IsNullOrWhiteSpace(issue.ReportedByName) ? L["UnknownUser"] : issue.ReportedByName;
 
@@ -473,7 +500,7 @@ public partial class AdminMediaRequestsPanel
             _typeFilter = parts[2];
         if (int.TryParse(parts[3], CultureInfo.InvariantCulture, out var days) && _periods.Contains(days))
             _periodDays = days;
-        if (parts[4] is SortNewest or SortOldest or SortMostWanted or SortTitle)
+        if (parts[4] is SortNewest or SortOldest or SortMostWanted or SortMostRequested or SortTitle)
             _sort = parts[4];
 
         // A state that does not go with the kind would leave the list empty.
@@ -561,7 +588,9 @@ public partial class AdminMediaRequestsPanel
             _requesters =
             [
                 .. result.Requests
-                    .Select(r => (r.RequestedByUserId, Name: GetRequesterName(r)))
+                    .SelectMany(r => r.Requesters.Count > 0
+                        ? r.Requesters.Select(p => (RequestedByUserId: p.UserId, Name: string.IsNullOrWhiteSpace(p.Name) ? L["UnknownUser"].Value : p.Name))
+                        : [(r.RequestedByUserId, Name: GetRequesterName(r))])
                     .Concat(result.Issues.Select(i => (RequestedByUserId: i.ReportedByUserId, Name: GetReporterName(i))))
                     .GroupBy(r => r.RequestedByUserId)
                     .Select(g => new KeyValuePair<string, string>(g.Key.ToString("N"), g.First().Name))
@@ -830,6 +859,12 @@ public partial class AdminMediaRequestsPanel
         public DateTimeOffset? Created => Request?.Created ?? Issue?.Created ?? SerieFollow?.Created;
 
         public Guid? UserId => Request?.RequestedByUserId ?? Issue?.ReportedByUserId ?? SerieFollow?.UserId;
+
+        /// <summary>The accounts of the line: every account waiting for a request, the reporter of a problem, the author of a follow.</summary>
+        public IEnumerable<Guid> UserIds =>
+            Request is { Requesters.Count: > 0 } request ? request.Requesters.Select(r => r.UserId)
+            : UserId is { } userId ? [userId]
+            : [];
 
         public string? UserName => Request?.RequestedByName ?? Issue?.ReportedByName ?? SerieFollow?.UserName;
     }

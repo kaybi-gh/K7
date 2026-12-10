@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209235953_AddLibraryRequestDestinations";
+    public override string LastMigrationId => "20261210012519_AddMediaRequestParticipants";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -621,6 +621,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
+                b.Property<int?>("Approval")
+                    .HasColumnType("integer");
+
                 b.Property<string>("ArtistExternalId")
                     .HasMaxLength(64)
                     .HasColumnType("character varying(64)");
@@ -760,6 +763,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("\"Status\" IN (1, 2, 5) AND \"MediaType\" <> 4");
 
                 b.ToTable("MediaRequests");
+            });
+
+        modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.MediaRequestParticipant", b =>
+            {
+                b.Property<Guid>("RequestId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("JoinedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("RequestId", "UserId");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("IX_MediaRequestParticipants_UserId");
+
+                b.ToTable("MediaRequestParticipants");
             });
 
         modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.SerieFollow", b =>
@@ -4937,6 +4959,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("User");
             });
 
+        modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.MediaRequestParticipant", b =>
+            {
+                b.HasOne("K7.Server.Domain.Entities.Discovery.MediaRequest", "Request")
+                    .WithMany("Participants")
+                    .HasForeignKey("RequestId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("K7.Server.Domain.Entities.Users.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Request");
+
+                b.Navigation("User");
+            });
+
         modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.SerieFollow", b =>
             {
                 b.HasOne("K7.Server.Domain.Entities.Library", "DestinationLibrary")
@@ -6121,6 +6162,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("K7.Server.Domain.Entities.Discovery.MediaRequest", b =>
             {
                 b.Navigation("ChildRequests");
+
+                b.Navigation("Participants");
             });
 
         modelBuilder.Entity("K7.Server.Domain.Entities.Federation.PeerServer", b =>

@@ -671,6 +671,84 @@ public class AdminMediaRequestsPanelTests
     }
 
     [Test]
+    public void Sort_ShouldPutTheRequestsMostAccountsWaitFor_First()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            RequestsEnabled = true,
+            Requests =
+            [
+                Request(MediaRequestStatus.Pending, title: "Alone", externalId: "1", created: DateTimeOffset.UtcNow.AddDays(-1)),
+                Request(MediaRequestStatus.Pending, title: "Shared", externalId: "2", created: DateTimeOffset.UtcNow.AddDays(-3)) with { RequesterCount = 4 },
+                Request(MediaRequestStatus.Pending, title: "Pair", externalId: "3", created: DateTimeOffset.UtcNow.AddDays(-2)) with { RequesterCount = 2 }
+            ]
+        });
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        RowTitles(cut).Should().Equal("Alone (2021)", "Pair (2021)", "Shared (2021)");
+        cut.FindAll("[data-testid='media-request-requester-count']").Select(c => c.TextContent.Trim())
+            .Should().Equal("2", "4");
+
+        Pick(cut, "media-requests-sort", "SortMostRequested");
+
+        RowTitles(cut).Should().Equal("Shared (2021)", "Pair (2021)", "Alone (2021)");
+    }
+
+    [Test]
+    public void Sheet_ShouldNameEveryAccountWaiting_AndWhatAcceptedTheRequest()
+    {
+        var bob = Guid.NewGuid();
+        var request = Request(MediaRequestStatus.Approved, requestedBy: "Alice") with
+        {
+            RequesterCount = 2,
+            Requesters =
+            [
+                new MediaRequestRequesterDto { UserId = Guid.NewGuid(), Name = "Alice", JoinedAt = DateTimeOffset.UtcNow.AddDays(-2) },
+                new MediaRequestRequesterDto { UserId = bob, Name = "Bob", JoinedAt = DateTimeOffset.UtcNow.AddDays(-1) }
+            ],
+            Approval = MediaRequestApproval.Voice,
+            DecidedByName = "Bob",
+            DecidedAt = DateTimeOffset.UtcNow
+        };
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
+
+        var cut = RenderOpen(ctx, Key(request));
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='media-request-requesters']").TextContent.Trim().Should().Be("Alice, Bob"));
+        cut.Find("[data-testid='media-request-approval']").TextContent.Trim().Should().Be("ApprovalVoice Bob");
+    }
+
+    [Test]
+    public void Filter_ShouldKeepARequest_ForEveryAccountWaitingForIt()
+    {
+        var bob = Guid.NewGuid();
+        var alice = Guid.NewGuid();
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            RequestsEnabled = true,
+            Requests =
+            [
+                Request(MediaRequestStatus.Pending, title: "Dune", requestedBy: "Alice", userId: alice) with
+                {
+                    RequesterCount = 2,
+                    Requesters =
+                    [
+                        new MediaRequestRequesterDto { UserId = alice, Name = "Alice" },
+                        new MediaRequestRequesterDto { UserId = bob, Name = "Bob" }
+                    ]
+                },
+                Request(MediaRequestStatus.Pending, title: "Tenet", requestedBy: "Bob", userId: bob, externalId: "577922"),
+                Request(MediaRequestStatus.Pending, title: "Heat", requestedBy: "Alice", userId: alice, externalId: "949")
+            ]
+        });
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        Pick(cut, "media-requests-filter-requester", "Bob");
+
+        RowTitles(cut).Should().BeEquivalentTo("Dune (2021)", "Tenet (2021)");
+    }
+
+    [Test]
     public void Approve_ShouldCallTheServiceAndReload_WhenTheRequestIsPending()
     {
         var request = Request(MediaRequestStatus.Pending);

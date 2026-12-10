@@ -49,4 +49,8 @@
   <data name="FieldOrigin" xml:space="preserve"><value>Origine</value></data>
   <data name="FromFollow" xml:space="preserve"><value>Demandée par un suivi de la série, hors quota</value></data>
   <data name="FieldDestination" xml:space="preserve"><value>Destination</value></data>
+  <data name="FieldRequesters" xml:space="preserve"><value>Comptes en attente</value></data>
+  <data name="RequestersCount" xml:space="preserve"><value>{0} comptes, vous compris</value></data>
+  <data name="WithdrawVoice" xml:space="preserve"><value>Retirer ma demande</value></data>
+  <data name="VoiceWithdrawn" xml:space="preserve"><value>Votre demande est retirée : elle reste pour les autres comptes.</value></data>
 </root>

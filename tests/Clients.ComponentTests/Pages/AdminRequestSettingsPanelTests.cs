@@ -503,6 +503,48 @@ public class AdminRequestSettingsPanelTests
     }
 
     [Test]
+    public void Quotas_ShouldSaveTheApprovalThresholdOfEachKind_OffOrTwoAccountsAtLeast()
+    {
+        using var ctx = CreateContext(Settings());
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.QuotasSection);
+
+        cut.Find("[data-testid='quotas-movies'] [data-testid='approval-threshold-movies'] [aria-label^='ApprovalThreshold']").Change("3");
+        cut.Find("[data-testid='quotas-series'] [data-testid='approval-threshold-series'] [aria-label^='ApprovalThreshold']").Change("1");
+        cut.Find("[data-testid='quotas-music'] [data-testid='approval-threshold-music'] [aria-label^='ApprovalThreshold']").Change("500");
+        cut.Find(SaveButton).Click();
+
+        _discovery.Received(1).UpdateDiscoverySettingsAsync(
+            Arg.Is<DiscoverySettingsDto>(saved =>
+                saved.MovieApprovalThreshold == 3
+                && saved.SerieApprovalThreshold == ApprovalThresholdRules.Min
+                && saved.MusicApprovalThreshold == ApprovalThresholdRules.Max),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Merge_ShouldCarryTheApprovalThresholds()
+    {
+        var edited = Settings() with { MovieApprovalThreshold = 2, SerieApprovalThreshold = 4, MusicApprovalThreshold = 6 };
+
+        var merged = AdminRequestSettingsPanel.Merge(Settings(), edited);
+
+        merged.MovieApprovalThreshold.Should().Be(2);
+        merged.SerieApprovalThreshold.Should().Be(4);
+        merged.MusicApprovalThreshold.Should().Be(6);
+    }
+
+    [Test]
+    public void General_ShouldSayRequestsStartFromDiscover()
+    {
+        using var ctx = CreateContext(Settings());
+
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.GeneralSection);
+
+        cut.Find(".k7-alert [data-testid='requests-start-in-discover'] a").GetAttribute("href")
+            .Should().Be(AdminRequestSettingsPanel.DiscoverSettingsPath);
+    }
+
+    [Test]
     public void Rights_ShouldPointAtTheAccounts_AndExplainTheFollowWhileWatching()
     {
         using var ctx = CreateContext(Settings());

@@ -95,6 +95,10 @@ public partial class ExternalTitlePage : IDisposable
         && (title.RequestRights.Contains(MediaRequestRights.SerieSeason) || title.RequestRights.Contains(MediaRequestRights.SerieWhole))
         && title.QuotaRemaining is not 0;
 
+    // The request section shows the latest request of the title, when the server lacks it (an artist always).
+    private bool IsShownInRequestSection(MediaRequestDto request) =>
+        _title?.Request?.Id == request.Id && (_title.CatalogMediaId is null || IsArtist);
+
     private bool HasBelowContent =>
         _title is { Tracks.Count: > 0 } or { Credits.Count: > 0 } or { Seasons.Count: > 0 } || _releaseGroups.Count > 0;
 
@@ -734,6 +738,39 @@ public partial class ExternalTitlePage : IDisposable
         }
     }
 
+    // Adds the voice of the account to a pending request of someone else.
+    private async Task JoinAsync(MediaRequestDto request)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        try
+        {
+            var result = await DiscoveryService.JoinMediaRequestAsync(request.Id, _disposal.Token);
+            if (result.Succeeded)
+            {
+                Snackbar.Add(
+                    result.Request!.Status == MediaRequestStatus.Pending ? L["JoinedPending"] : L["JoinedApproved"],
+                    K7Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add(RefusalMessage(result.ErrorCode), K7Severity.Warning);
+            }
+
+            await LoadAsync();
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add(L["ActionFailed"], K7Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
     private async Task UnfollowAsync(MediaRequestDto request)
     {
         if (_busy)
@@ -763,6 +800,7 @@ public partial class ExternalTitlePage : IDisposable
         MediaRequestErrorCodes.QuotaExceeded => L["ErrorQuotaExceeded"],
         MediaRequestErrorCodes.DestinationNotAvailable => L["ErrorDestinationNotAvailable"],
         MediaRequestErrorCodes.ProfileNotAvailable => L["ErrorProfileNotAvailable"],
+        MediaRequestErrorCodes.NotPending => L["ErrorNotPending"],
         _ => L["ErrorNotAllowed"]
     };
 

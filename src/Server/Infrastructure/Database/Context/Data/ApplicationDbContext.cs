@@ -100,6 +100,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
 
     public DbSet<MediaRequest> MediaRequests => Set<MediaRequest>();
+    public DbSet<MediaRequestParticipant> MediaRequestParticipants => Set<MediaRequestParticipant>();
     public DbSet<MediaIssue> MediaIssues => Set<MediaIssue>();
     public DbSet<SerieFollow> SerieFollows => Set<SerieFollow>();
     public DbSet<LibraryRequestDestination> LibraryRequestDestinations => Set<LibraryRequestDestination>();

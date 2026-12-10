@@ -11,8 +11,19 @@ namespace K7.Server.Domain.Entities.Discovery;
 /// </summary>
 public class MediaRequest : BaseAuditableEntity
 {
+    /// <summary>
+    /// The account that leads the request: its author, or the earliest of the others when the
+    /// author withdrew. The follows it started and the albums it brought are in its name.
+    /// </summary>
     public required Guid UserId { get; set; }
     public User User { get; set; } = null!;
+
+    /// <summary>
+    /// Every account waiting for the request, <see cref="UserId"/> included. A request saved
+    /// before several accounts could share one may lack the row of its author: <see cref="UserId"/>
+    /// still counts as one of them.
+    /// </summary>
+    public ICollection<MediaRequestParticipant> Participants { get; set; } = [];
 
     /// <summary>
     /// <see cref="MediaType.Movie"/>, <see cref="MediaType.Serie"/>, <see cref="MediaType.MusicAlbum"/>
@@ -69,7 +80,15 @@ public class MediaRequest : BaseAuditableEntity
     public DateTimeOffset RequestedAt { get; set; }
 
     public DateTimeOffset? DecidedAt { get; set; }
+
+    /// <summary>
+    /// The administrator who decided, or the account whose own requests are accepted at once
+    /// (its author, or the account whose voice accepted it). Null when the threshold accepted it.
+    /// </summary>
     public Guid? DecidedByUserId { get; set; }
+
+    /// <summary>What accepted the request. Null while it waits, when it was refused, and for a request accepted before this was kept.</summary>
+    public MediaRequestApproval? Approval { get; set; }
     public string? DeclineReason { get; set; }
     public string? FailureReason { get; set; }
 
@@ -101,6 +120,25 @@ public class MediaRequest : BaseAuditableEntity
 
     /// <summary>The title is neither in the catalog nor refused: the request still blocks a new one.</summary>
     public bool IsOpen => Status is MediaRequestStatus.Pending or MediaRequestStatus.Approved or MediaRequestStatus.Failed;
+
+    /// <summary>The accounts waiting for the request, its lead first, each once. Reads <see cref="Participants"/> as loaded.</summary>
+    public IReadOnlyList<Guid> RequesterIds =>
+        Participants.OrderBy(p => p.JoinedAt).Select(p => p.UserId).Prepend(UserId).Distinct().ToList();
+
+    /// <summary>The account waits for the request: its lead, or one that added its voice.</summary>
+    public bool HasRequester(Guid userId) => UserId == userId || Participants.Any(p => p.UserId == userId);
+
+    /// <summary>Adds an account to the ones waiting for the request, once.</summary>
+    public MediaRequestParticipant AddRequester(Guid userId, DateTimeOffset joinedAt)
+    {
+        var existing = Participants.FirstOrDefault(p => p.UserId == userId);
+        if (existing is not null)
+            return existing;
+
+        var participant = new MediaRequestParticipant { RequestId = Id, Request = this, UserId = userId, JoinedAt = joinedAt };
+        Participants.Add(participant);
+        return participant;
+    }
 
     /// <summary>The seasons of <see cref="Seasons"/>. Empty when none is named.</summary>
     public IReadOnlyList<int> SeasonNumbers => ParseSeasons(Seasons);

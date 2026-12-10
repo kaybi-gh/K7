@@ -68,4 +68,8 @@
   <data name="RightSerieWatchingHint" xml:space="preserve"><value>Au fil du visionnage : la saison suivante est demandée quand il reste deux épisodes ou moins à voir dans la dernière saison que le serveur a, quel que soit le compte qui regarde.</value></data>
   <data name="RightProfile" xml:space="preserve"><value>Choisir le profil de qualité</value></data>
   <data name="RightProfileHint" xml:space="preserve"><value>Droit avancé, coupé par défaut : le compte choisit le profil de qualité de ses demandes parmi ceux du service de la bibliothèque. Un administrateur l'a toujours ; chaque compte peut avoir le sien.</value></data>
+  <data name="RequestsStartInDiscover" xml:space="preserve"><value>Les demandes partent des pages des titres de Découvrir : désactiver Découvrir arrête aussi les nouvelles demandes.</value></data>
+  <data name="DiscoverSettingsLink" xml:space="preserve"><value>Réglages de Découvrir</value></data>
+  <data name="ApprovalThreshold" xml:space="preserve"><value>Seuil d'acceptation</value></data>
+  <data name="ApprovalThresholdHint" xml:space="preserve"><value>Une demande en attente est acceptée quand ce nombre de comptes la veulent. 0 : désactivé, sinon 2 au moins. Un titre refusé par un administrateur attend toujours un administrateur.</value></data>
 </root>

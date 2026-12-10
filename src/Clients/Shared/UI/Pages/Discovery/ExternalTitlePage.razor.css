@@ -38,7 +38,8 @@
 }
 
 .external-title__follow,
-.external-title__follow-state {
+.external-title__follow-state,
+.external-title__join {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -102,6 +103,7 @@
     }
 
     .external-title__follow,
+    .external-title__join,
     .external-title__options-kinds,
     .external-title__options-actions {
         justify-content: center;

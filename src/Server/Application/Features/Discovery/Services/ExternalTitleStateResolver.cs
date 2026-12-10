@@ -25,7 +25,67 @@ public sealed record ExternalTitleStates(
     IReadOnlyDictionary<ExternalTitleKey, MediaRequest> Requests,
     IReadOnlySet<ExternalTitleKey>? WantedByServices = null)
 {
+    /// <summary>The account the states are read for.</summary>
+    public Guid ViewerId { get; init; }
+
+    /// <summary>
+    /// Every open request of each title, with the accounts waiting for it: one for a title, one
+    /// per set of seasons for a series.
+    /// </summary>
+    public IReadOnlyDictionary<ExternalTitleKey, IReadOnlyList<MediaRequest>> OpenRequests { get; init; } =
+        new Dictionary<ExternalTitleKey, IReadOnlyList<MediaRequest>>();
+
+    /// <summary>What the account may ask for, by kind. Null when the list offers no request in the menus of its cards.</summary>
+    public IReadOnlyDictionary<MediaType, MediaRequestOffer>? Offers { get; init; }
+
     public bool IsInCatalog(ExternalTitleKey key) => CatalogMediaIds.ContainsKey(key);
+
+    /// <summary>The account waits for an open request of the title: its own, or one it added its voice to.</summary>
+    public bool IsRequestedBy(ExternalTitleKey key, Guid userId) =>
+        OpenRequests.TryGetValue(key, out var open) && open.Any(r => r.HasRequester(userId));
+
+    /// <summary>The pending requests of the title the account may add its voice to: not its own, not an album an artist brought.</summary>
+    public IReadOnlyList<MediaRequest> JoinableBy(ExternalTitleKey key, Guid userId) =>
+        OpenRequests.TryGetValue(key, out var open)
+            ? open.Where(r => r is { Status: MediaRequestStatus.Pending, ParentRequestId: null } && !r.HasRequester(userId))
+                .OrderBy(r => r.RequestedAt)
+                .ToList()
+            : [];
+
+    /// <summary>
+    /// What the menu of the card of a title offers the account (see <see cref="ExternalTitleDto.RequestAction"/>):
+    /// nothing without <see cref="Offers"/>, without the right, or when the title is on the server,
+    /// fetched by a service or already asked; adding a voice to a pending request of someone
+    /// else; asking for it. Either is <see cref="ExternalTitleRequestAction.QuotaReached"/> when
+    /// what is left of the quota is less than it costs.
+    /// </summary>
+    public (ExternalTitleRequestAction Action, Guid? JoinableRequestId) GetRequestAction(ExternalTitleKey key)
+    {
+        if (Offers is null || !Offers.TryGetValue(key.MediaType, out var offer) || !offer.MayRequest)
+            return (ExternalTitleRequestAction.None, null);
+
+        // An artist the server has may still be asked for: its albums come with it.
+        if ((key.MediaType != MediaType.MusicArtist && IsInCatalog(key)) || IsWantedByService(key))
+            return (ExternalTitleRequestAction.None, null);
+
+        var joinable = JoinableBy(key, ViewerId);
+        if (joinable.Count > 0)
+        {
+            var cost = joinable.Min(r => r.QuotaCost);
+            return offer.QuotaRemaining is { } left && left < cost
+                ? (ExternalTitleRequestAction.QuotaReached, null)
+                : (ExternalTitleRequestAction.Join, joinable.Count == 1 ? joinable[0].Id : null);
+        }
+
+        // Asked already, or followed: the card shows where it stands. A series asked for some
+        // seasons is asked for the others on its page.
+        if (OpenRequests.ContainsKey(key) || (Requests.TryGetValue(key, out var latest) && latest.IsFollowing))
+            return (ExternalTitleRequestAction.None, null);
+
+        return offer.QuotaRemaining is 0
+            ? (ExternalTitleRequestAction.QuotaReached, null)
+            : (ExternalTitleRequestAction.Request, null);
+    }
 
     /// <summary>
     /// A service fetches the title without a request of K7 being open for it: it reads as
@@ -64,10 +124,15 @@ public sealed record ExternalTitleStates(
 /// Finds, for titles of the provider, whether the server has them, whether the account keeps
 /// them in its default wish collection and whether someone asked for them.
 /// </summary>
+/// <remarks>
+/// <paramref name="offerReader"/> reads what the account may ask for, for the lists that offer a
+/// request in the menus of their cards (<c>requestOffers</c>). Without it, they offer none.
+/// </remarks>
 public sealed class ExternalTitleStateResolver(
     IApplicationDbContext context,
     MediaAccessFilter mediaAccessFilter,
-    MediaServiceLibraryIndex libraryIndex)
+    MediaServiceLibraryIndex libraryIndex,
+    MediaRequestOfferReader? offerReader = null)
 {
     private const int QueryChunkSize = 500;
 
@@ -76,9 +141,11 @@ public sealed class ExternalTitleStateResolver(
         IReadOnlyCollection<ExternalTitleKey> keys,
         Guid userId,
         Guid? sharedProfileId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool requestOffers = false)
     {
         var catalog = new Dictionary<ExternalTitleKey, Guid>();
+        var open = new Dictionary<ExternalTitleKey, List<MediaRequest>>();
         var accessible = new HashSet<Guid>();
         var wishes = new HashSet<ExternalTitleKey>();
         var requests = new Dictionary<ExternalTitleKey, MediaRequest>();
@@ -109,11 +176,21 @@ public sealed class ExternalTitleStateResolver(
 
             var requestRows = await context.MediaRequests
                 .AsNoTracking()
+                .Include(r => r.Participants)
                 .Where(r => r.ProviderName == providerName && values.Contains(r.ExternalId))
                 .Where(r => r.Status != MediaRequestStatus.Declined)
                 .ToListAsync(cancellationToken);
             foreach (var request in requestRows.OrderByDescending(r => r.RequestedAt))
-                requests.TryAdd(new ExternalTitleKey(request.MediaType, request.ExternalId), request);
+            {
+                var key = new ExternalTitleKey(request.MediaType, request.ExternalId);
+                requests.TryAdd(key, request);
+                if (request.IsOpen)
+                {
+                    if (!open.TryGetValue(key, out var list))
+                        open[key] = list = [];
+                    list.Add(request);
+                }
+            }
         }
 
         if (catalog.Count > 0)
@@ -143,7 +220,16 @@ public sealed class ExternalTitleStateResolver(
         // Read from memory: the lists of the services are kept up to date in the background.
         var wantedByServices = libraryIndex.FindWanted(wanted.Where(key => !catalog.ContainsKey(key)));
 
-        return new ExternalTitleStates(catalog, accessible, wishes, requests, wantedByServices);
+        var offers = requestOffers && offerReader is not null
+            ? await offerReader.ReadAsync(userId, wanted.Select(k => k.MediaType), cancellationToken)
+            : null;
+
+        return new ExternalTitleStates(catalog, accessible, wishes, requests, wantedByServices)
+        {
+            ViewerId = userId,
+            OpenRequests = open.ToDictionary(o => o.Key, o => (IReadOnlyList<MediaRequest>)o.Value),
+            Offers = offers
+        };
     }
 
     public async Task<IReadOnlyList<ExternalTitleDto>> ToDtosAsync(
@@ -151,19 +237,21 @@ public sealed class ExternalTitleStateResolver(
         IReadOnlyList<ExternalTitle> titles,
         Guid userId,
         Guid? sharedProfileId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool requestOffers = false)
     {
         if (titles.Count == 0)
             return [];
 
         var keys = titles.Select(t => new ExternalTitleKey(t.MediaType, t.ExternalId)).ToList();
-        var states = await ResolveAsync(providerName, keys, userId, sharedProfileId, cancellationToken);
+        var states = await ResolveAsync(providerName, keys, userId, sharedProfileId, cancellationToken, requestOffers);
         return titles.Select(t => ToDto(t, states)).ToList();
     }
 
     public static ExternalTitleDto ToDto(ExternalTitle title, ExternalTitleStates states)
     {
         var key = new ExternalTitleKey(title.MediaType, title.ExternalId);
+        var (action, joinableRequestId) = states.GetRequestAction(key);
         return new ExternalTitleDto
         {
             MediaType = title.MediaType,
@@ -180,7 +268,10 @@ public sealed class ExternalTitleStateResolver(
             CatalogMediaId = states.GetAccessibleMediaId(key),
             InWishes = states.Wishes.Contains(key),
             RequestStatus = states.GetRequestStatus(key),
-            InService = states.IsWantedByService(key)
+            InService = states.IsWantedByService(key),
+            RequestedByYou = states.ViewerId != Guid.Empty && states.IsRequestedBy(key, states.ViewerId),
+            RequestAction = action,
+            JoinableRequestId = joinableRequestId
         };
     }
 }

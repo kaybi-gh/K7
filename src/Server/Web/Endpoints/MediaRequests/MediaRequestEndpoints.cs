@@ -4,6 +4,7 @@ using K7.Server.Application.Features.MediaRequests.Commands.CreateMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Commands.DeclineMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Commands.DeleteMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Commands.FollowSerie;
+using K7.Server.Application.Features.MediaRequests.Commands.JoinMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Commands.StopSerieFollow;
 using K7.Server.Application.Features.MediaRequests.Commands.UnfollowArtist;
 using K7.Server.Application.Features.MediaRequests.Commands.UpdateUserMediaRequestPolicy;
@@ -95,6 +96,25 @@ public class DeleteMediaRequestEndpoint : IEndpoint
             await sender.Send(new DeleteMediaRequestCommand(id), cancellationToken);
             return Results.NoContent();
         })
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+/// <summary>Adds the voice of the account to a pending request of another account ("I want it too").</summary>
+public class JoinMediaRequestEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapPost("/api/media-requests/{id:guid}/join", async (
+            Guid id,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new JoinMediaRequestCommand(id), cancellationToken)))
         .RequireAuthorization(Policies.UserOrAbove)
         .WithName(type.Name)
         .WithTags(groupName);

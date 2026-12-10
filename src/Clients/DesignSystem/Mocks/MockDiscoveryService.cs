@@ -349,6 +349,9 @@ public sealed class MockDiscoveryService : IDiscoveryService
         }
     ];
 
+    public Task<MediaRequestResult> JoinMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new MediaRequestResult(SampleRequests[0] with { IsOwn = true, RequesterCount = 2 }, null));
+
     public Task<MediaRequestResult> CreateSerieRequestAsync(string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default) =>
         Task.FromResult(new MediaRequestResult(SampleRequests[0], null));
 

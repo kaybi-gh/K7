@@ -7,6 +7,7 @@ using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Interfaces;
+using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities.Persons;
 using Microsoft.EntityFrameworkCore;
 
@@ -80,19 +81,28 @@ public class GetPersonKnownForQueryHandler(
                 credits.Select(ToKey).ToList(),
                 userId,
                 await currentUser.GetSharedProfileIdAsync(cancellationToken),
-                cancellationToken)
+                cancellationToken,
+                requestOffers: true)
             : null;
 
         return credits
-            .Select(c => new PersonKnownForItemDto
+            .Select(c =>
             {
-                ExternalId = c.ExternalId,
-                Title = c.Title,
-                Year = c.Year,
-                MediaType = c.MediaType,
-                PosterUrl = c.PosterPath,
-                InWishes = states?.Wishes.Contains(ToKey(c)) ?? false,
-                RequestStatus = states?.GetRequestStatus(ToKey(c))
+                var key = ToKey(c);
+                var (action, joinableRequestId) = states?.GetRequestAction(key) ?? (ExternalTitleRequestAction.None, null);
+                return new PersonKnownForItemDto
+                {
+                    ExternalId = c.ExternalId,
+                    Title = c.Title,
+                    Year = c.Year,
+                    MediaType = c.MediaType,
+                    PosterUrl = c.PosterPath,
+                    InWishes = states?.Wishes.Contains(key) ?? false,
+                    RequestStatus = states?.GetRequestStatus(key),
+                    RequestedByYou = states?.IsRequestedBy(key, states.ViewerId) ?? false,
+                    RequestAction = action,
+                    JoinableRequestId = joinableRequestId
+                };
             })
             .ToList();
     }

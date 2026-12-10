@@ -49,7 +49,7 @@ public class BrowseExternalTitlesQueryHandler(
         var allowed = await catalog.FilterAsync(page.Titles, access.AgeGate, page.Titles.Count, cancellationToken);
         var keys = allowed.Select(t => new ExternalTitleKey(t.MediaType, t.ExternalId)).ToList();
         var states = await stateResolver.ResolveAsync(
-            catalog.GetProviderName(asked.MediaType), keys, userId, currentUser.SharedProfileId, cancellationToken);
+            catalog.GetProviderName(asked.MediaType), keys, userId, currentUser.SharedProfileId, cancellationToken, requestOffers: true);
         var items = allowed
             .Where(t => !preferences.HideAvailable || !states.IsInCatalog(new ExternalTitleKey(t.MediaType, t.ExternalId)))
             .Where(t => !preferences.HideRequested || states.GetRequestStatus(new ExternalTitleKey(t.MediaType, t.ExternalId)) is null)

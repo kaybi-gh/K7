@@ -24,4 +24,13 @@ public record PersonKnownForItemDto
 
     /// <summary>Where the request for the title stands, when someone asked for it.</summary>
     public MediaRequestStatus? RequestStatus { get; init; }
+
+    /// <summary>The signed-in account waits for the open request of the title.</summary>
+    public bool RequestedByYou { get; init; }
+
+    /// <summary>What the menu of the card offers about a request, as for a title of Discover.</summary>
+    public K7.Shared.Dtos.Discovery.ExternalTitleRequestAction RequestAction { get; init; }
+
+    /// <summary>The pending request the account may add its voice to, with <see cref="RequestAction"/> Join.</summary>
+    public Guid? JoinableRequestId { get; init; }
 }

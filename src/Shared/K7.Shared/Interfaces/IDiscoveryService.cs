@@ -80,6 +80,12 @@ public interface IDiscoveryService
     Task<MediaRequestResult> CreateMediaRequestAsync(
         MediaType mediaType, string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Adds the voice of the account to a pending request of another account ("I want it too").
+    /// On a refusal the result carries the code the server gave and no request.
+    /// </summary>
+    Task<MediaRequestResult> JoinMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default);
+
     /// <summary>Asks for a whole artist: which kinds of release, and whether to follow what it releases.</summary>
     Task<MediaRequestResult> CreateArtistRequestAsync(string externalId, MediaRequestOptions options, CancellationToken cancellationToken = default);
 

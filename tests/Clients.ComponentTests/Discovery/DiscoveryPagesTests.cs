@@ -500,6 +500,67 @@ public class DiscoveryPagesTests
     }
 
     [Test]
+    public void TitlePage_ShouldOfferToJoin_AndSendTheVoice_WhenSomeoneElseWaitsForTheTitle()
+    {
+        var request = DiscoveryTestSetup.Request("603", "The Matrix", MediaRequestStatus.Pending) with
+        {
+            RequestedByUserId = Guid.Empty,
+            RequestedByName = null,
+            RequesterCount = 2
+        };
+        SetTitle(Details(canRequest: false, request: request) with
+        {
+            JoinableRequests = [request],
+            RequestAction = ExternalTitleRequestAction.Join,
+            JoinableRequestId = request.Id
+        });
+        _service.JoinMediaRequestAsync(request.Id, Arg.Any<CancellationToken>())
+            .Returns(new MediaRequestResult(request with { IsOwn = true, RequesterCount = 3 }, null));
+        using var ctx = CreateContext();
+
+        var cut = RenderTitlePage(ctx);
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='external-title-requester-count']").TextContent.Should().Be("RequesterCount(2)"));
+        cut.Find("[data-testid='external-title-join']").HasAttribute("disabled").Should().BeFalse();
+        cut.Markup.Should().Contain("JoinHint");
+
+        cut.Find("[data-testid='external-title-join']").Click();
+
+        cut.WaitForAssertion(() => _snackbar.Received(1).Add("JoinedPending", K7Severity.Success, Arg.Any<string?>()));
+        _service.Received(1).JoinMediaRequestAsync(request.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void TitlePage_ShouldDisableJoining_AndSayWhy_WhenTheQuotaIsReached()
+    {
+        var request = DiscoveryTestSetup.Request("603", "The Matrix", MediaRequestStatus.Pending) with { RequestedByName = null };
+        SetTitle(Details(canRequest: false, request: request) with
+        {
+            JoinableRequests = [request],
+            RequestAction = ExternalTitleRequestAction.QuotaReached
+        });
+        using var ctx = CreateContext();
+
+        var cut = RenderTitlePage(ctx);
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='external-title-join']").HasAttribute("disabled").Should().BeTrue());
+        cut.Markup.Should().Contain("JoinQuotaReached");
+    }
+
+    [Test]
+    public void TitlePage_ShouldOfferNoJoin_WhenTheAccountAlreadyWaits()
+    {
+        var request = DiscoveryTestSetup.Request("603", "The Matrix", MediaRequestStatus.Pending) with { IsOwn = true, RequesterCount = 2 };
+        SetTitle(Details(canRequest: false, request: request));
+        using var ctx = CreateContext();
+
+        var cut = RenderTitlePage(ctx);
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='external-title-requested-by']").TextContent.Should().Be("RequestedByYou"));
+        cut.FindAll("[data-testid='external-title-join']").Should().BeEmpty();
+    }
+
+    [Test]
     public void TitlePage_ShouldOnlyShowTheState_WhenTheServerDoesNotSayWhoAsked()
     {
         var request = DiscoveryTestSetup.Request("603", "The Matrix", MediaRequestStatus.Pending) with

@@ -60,7 +60,7 @@ public class GetExternalPersonQueryHandler(
             BirthPlace = person.BirthPlace,
             CatalogPersonId = catalogPersons.TryGetValue(person.ExternalId, out var personId) ? personId : null,
             Titles = await stateResolver.ToDtosAsync(
-                catalog.ProviderName, allowed, userId, currentUser.SharedProfileId, cancellationToken)
+                catalog.ProviderName, allowed, userId, currentUser.SharedProfileId, cancellationToken, requestOffers: true)
         };
     }
 }

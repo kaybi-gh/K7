@@ -189,6 +189,7 @@
                                 <K7SelectItem TValue="string" Value="@SortNewest" Text="@L["SortNewest"]" />
                                 <K7SelectItem TValue="string" Value="@SortOldest" Text="@L["SortOldest"]" />
                                 <K7SelectItem TValue="string" Value="@SortMostWanted" Text="@L["SortMostWanted"]" />
+                                <K7SelectItem TValue="string" Value="@SortMostRequested" Text="@L["SortMostRequested"]" />
                                 <K7SelectItem TValue="string" Value="@SortTitle" Text="@L["SortTitle"]" />
                             </K7Select>
                         </div>
@@ -240,6 +241,12 @@
                                 }
                                 else
                                 {
+                                    @if (entry.Request is { RequesterCount: > 1 } shared)
+                                    {
+                                        <span data-testid="media-request-requester-count" title="@string.Format(L["RequesterCountHint"], shared.RequesterCount)">
+                                            <K7Chip Size="sm" Color="default" Icon="users">@shared.RequesterCount</K7Chip>
+                                        </span>
+                                    }
                                     @if (entry.Request is not null && entry.WishCount > 0)
                                     {
                                         <K7Chip Size="sm" Color="default" Icon="shooting-star">@entry.WishCount</K7Chip>
@@ -476,8 +483,8 @@
                             }
                             @if (request is not null)
                             {
-                                <K7SettingRow Label="@L["FieldRequestedBy"]">
-                                    <span class="media-request-sheet__value">@GetRequesterName(request)</span>
+                                <K7SettingRow Label="@(request.RequesterCount > 1 ? string.Format(L["FieldRequestedByCount"], request.RequesterCount) : L["FieldRequestedBy"])">
+                                    <span class="media-request-sheet__value" data-testid="media-request-requesters">@GetRequesterNames(request)</span>
                                 </K7SettingRow>
                                 <K7SettingRow Label="@L["FieldRequestedOn"]">
                                     <span class="media-request-sheet__value">@FormatDate(request.Created)</span>
@@ -486,6 +493,12 @@
                                 {
                                     <K7SettingRow Label="@L["FieldDecidedOn"]">
                                         <span class="media-request-sheet__value">@FormatDate(decidedAt)</span>
+                                    </K7SettingRow>
+                                }
+                                @if (GetApprovalLabel(request) is { } approval)
+                                {
+                                    <K7SettingRow Label="@L["FieldApprovedBy"]">
+                                        <span class="media-request-sheet__value" data-testid="media-request-approval">@approval</span>
                                     </K7SettingRow>
                                 }
                                 <K7SettingRow Label="@L["FieldDestination"]">

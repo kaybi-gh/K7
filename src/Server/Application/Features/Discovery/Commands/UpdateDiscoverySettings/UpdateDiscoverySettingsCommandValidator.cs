@@ -21,6 +21,9 @@ public class UpdateDiscoverySettingsCommandValidator : AbstractValidator<UpdateD
             RuleFor(x => x.Settings.MusicQuotaDays).InclusiveBetween(1, MaxQuotaDays);
             RuleFor(x => x.Settings.ArtistQuotaLimit).InclusiveBetween(0, MaxQuotaLimit);
             RuleFor(x => x.Settings.ArtistQuotaDays).InclusiveBetween(1, MaxQuotaDays);
+            RuleFor(x => x.Settings.MovieApprovalThreshold).Must(ApprovalThresholdRules.IsValid);
+            RuleFor(x => x.Settings.SerieApprovalThreshold).Must(ApprovalThresholdRules.IsValid);
+            RuleFor(x => x.Settings.MusicApprovalThreshold).Must(ApprovalThresholdRules.IsValid);
             RuleFor(x => x.Settings.CatalogCacheHours)
                 .Must(hours => DiscoveryCacheRules.Choices.Contains(hours))
                 .WithMessage("Unknown cache duration.");

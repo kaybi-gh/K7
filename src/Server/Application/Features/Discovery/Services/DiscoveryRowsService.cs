@@ -79,7 +79,8 @@ public sealed class DiscoveryRowsService(
             .Select(t => new ExternalTitleKey(t.MediaType, t.ExternalId))
             .Distinct()
             .ToList();
-        var states = await stateResolver.ResolveAsync(catalog.ProviderName, keys, userId, sharedProfileId, cancellationToken);
+        var states = await stateResolver.ResolveAsync(
+            catalog.ProviderName, keys, userId, sharedProfileId, cancellationToken, requestOffers: true);
 
         var rows = new List<DiscoveryRowDto>();
         var shown = new HashSet<ExternalTitleKey>();

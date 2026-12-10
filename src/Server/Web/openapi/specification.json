@@ -7274,6 +7274,30 @@
         }
       }
     },
+    "/api/media-requests/{id}/join": {
+      "post": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "JoinMediaRequestEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/media-requests/{id}/follow": {
       "delete": {
         "tags": [
@@ -17836,6 +17860,30 @@
             ],
             "format": "int32"
           },
+          "movieApprovalThreshold": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "serieApprovalThreshold": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "musicApprovalThreshold": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
           "defaultRequestRights": {
             "$ref": "#/components/schemas/MediaRequestRightsDto"
           },
@@ -18368,8 +18416,24 @@
           },
           "inService": {
             "type": "boolean"
+          },
+          "requestedByYou": {
+            "type": "boolean"
+          },
+          "requestAction": {
+            "$ref": "#/components/schemas/ExternalTitleRequestAction"
+          },
+          "joinableRequestId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
+      },
+      "ExternalTitleRequestAction": {
+        "type": "integer"
       },
       "FederatedPlaybackExecution": {
         "type": "integer"
