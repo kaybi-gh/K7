@@ -596,6 +596,77 @@ public class DiscoveryComponentsTests
     }
 
     [Test]
+    public void Progress_ShouldListTheSeasonsOfASeries_EachWithWhatItHasAndWhatDownloads()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<MediaRequestProgress>(parameters => parameters
+            .Add(progress => progress.Progress, new MediaRequestProgressDto
+            {
+                State = MediaRequestProgressStates.Downloading,
+                Percent = 70,
+                Seasons =
+                [
+                    new MediaRequestSeasonProgressDto
+                    {
+                        SeasonNumber = 1, EpisodeCount = 10, EpisodeFileCount = 10, State = MediaRequestProgressStates.Imported, Percent = 100
+                    },
+                    new MediaRequestSeasonProgressDto
+                    {
+                        SeasonNumber = 2, EpisodeCount = 10, EpisodeFileCount = 2, DownloadingCount = 4,
+                        State = MediaRequestProgressStates.Downloading, Percent = 40
+                    },
+                    new MediaRequestSeasonProgressDto
+                    {
+                        SeasonNumber = 3, EpisodeCount = 0, State = MediaRequestProgressStates.Waiting
+                    }
+                ]
+            }));
+
+        var seasons = cut.FindAll(".media-request-progress__season");
+        seasons.Select(s => s.QuerySelector(".media-request-progress__season-name")!.TextContent).Should().Equal("Season(1)", "Season(2)", "Season(3)");
+        seasons.Select(s => s.QuerySelector(".media-request-progress__season-detail")!.TextContent).Should().Equal(
+            "SeasonEpisodes(10,10), SeasonComplete",
+            "SeasonEpisodes(2,10), SeasonDownloading(4)",
+            "SeasonWaiting");
+        seasons[0].QuerySelectorAll(".k7-progress").Should().BeEmpty("a complete season needs no bar");
+        seasons[1].QuerySelectorAll(".k7-progress").Should().ContainSingle();
+    }
+
+    [Test]
+    public void LiveProgress_ShouldReadTheProgressAgain_WhileTheRequestIsHandedOver()
+    {
+        var service = DiscoveryTestSetup.CreateService();
+        var request = DiscoveryTestSetup.Request("603", "The Matrix", MediaRequestStatus.Approved, new MediaRequestProgressDto
+        {
+            State = MediaRequestProgressStates.Searching
+        }) with { Fulfiller = "radarr" };
+        service.GetMediaRequestProgressAsync(request.Id, Arg.Any<CancellationToken>()).Returns(
+            new MediaRequestProgressDto { State = MediaRequestProgressStates.Downloading, Percent = 10 },
+            new MediaRequestProgressDto { State = MediaRequestProgressStates.Downloading, Percent = 55 });
+        using var ctx = DiscoveryTestSetup.CreateContext(service);
+
+        var cut = ctx.Render<MediaRequestLiveProgress>(parameters => parameters
+            .Add(live => live.Request, request)
+            .Add(live => live.Interval, TimeSpan.FromMilliseconds(50)));
+
+        cut.WaitForAssertion(() => cut.Find(".media-request-progress__state").TextContent.Should().Be("DownloadingPercent(55)"));
+    }
+
+    [Test]
+    public void LiveProgress_ShouldAskNothing_WhenNoServiceTookTheRequest()
+    {
+        var service = DiscoveryTestSetup.CreateService();
+        var request = DiscoveryTestSetup.Request("603", "The Matrix", MediaRequestStatus.Approved);
+        using var ctx = DiscoveryTestSetup.CreateContext(service);
+
+        var cut = ctx.Render<MediaRequestLiveProgress>(parameters => parameters.Add(live => live.Request, request));
+
+        cut.Markup.Trim().Should().BeEmpty();
+        service.DidNotReceiveWithAnyArgs().GetMediaRequestProgressAsync(default, default);
+    }
+
+    [Test]
     public void Progress_ShouldNotSpin_WhenTheServiceIsWaitingForARelease()
     {
         using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());

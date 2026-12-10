@@ -631,6 +631,44 @@ public class ArrFulfillersTests
     }
 
     [Test]
+    public async Task Sonarr_Progress_ShouldTellEachSeason_WhatItHasAndWhatDownloads()
+    {
+        _http.Respond(HttpMethod.Get, "/api/v3/series/7",
+            """
+            {"id":7,"statistics":{"episodeCount":28,"episodeFileCount":12},
+             "seasons":[
+               {"seasonNumber":0,"monitored":false,"statistics":{"episodeCount":0,"episodeFileCount":0}},
+               {"seasonNumber":1,"monitored":true,"statistics":{"episodeCount":10,"episodeFileCount":10}},
+               {"seasonNumber":2,"monitored":true,"statistics":{"episodeCount":10,"episodeFileCount":2}},
+               {"seasonNumber":3,"monitored":true,"statistics":{"episodeCount":8,"episodeFileCount":0}},
+               {"seasonNumber":4,"monitored":false,"statistics":{"episodeCount":0,"episodeFileCount":0}}]}
+            """);
+        _http.Respond(HttpMethod.Get, "/api/v3/queue/details?includeEpisode=true",
+            """
+            [{"seriesId":7,"episodeId":201,"seasonNumber":2,"downloadId":"pack","size":1000,"sizeleft":500,"status":"downloading","trackedDownloadState":"downloading","estimatedCompletionTime":"2026-06-01T13:00:00Z"},
+             {"seriesId":7,"episodeId":202,"episode":{"seasonNumber":2},"downloadId":"pack","size":1000,"sizeleft":500,"status":"downloading","trackedDownloadState":"downloading","estimatedCompletionTime":"2026-06-01T13:00:00Z"}]
+            """);
+        _http.Respond(HttpMethod.Get, "/api/v3/command",
+            """[{"name":"SeasonSearch","status":"started","body":{"seriesId":7,"seasonNumber":3}}]""");
+
+        var progress = await _sonarr.GetProgressAsync("7");
+
+        progress!.State.Should().Be(MediaRequestProgressStates.Downloading);
+        progress.Seasons!.Select(s => s.SeasonNumber).Should().Equal(1, 2, 3);
+        progress.Seasons![0].State.Should().Be(MediaRequestProgressStates.Imported);
+        progress.Seasons[1].Should().BeEquivalentTo(new
+        {
+            EpisodeCount = 10,
+            EpisodeFileCount = 2,
+            DownloadingCount = 2,
+            State = MediaRequestProgressStates.Downloading,
+            Percent = 30.0,
+            EstimatedCompletion = new DateTimeOffset(2026, 6, 1, 13, 0, 0, TimeSpan.Zero)
+        });
+        progress.Seasons[2].State.Should().Be(MediaRequestProgressStates.Searching);
+    }
+
+    [Test]
     public async Task Sonarr_Progress_ShouldSayImported_WhenEveryEpisodeHasAFile()
     {
         _http.Respond(HttpMethod.Get, "/api/v3/series/7", """{"id":7,"statistics":{"episodeCount":10,"episodeFileCount":10}}""");

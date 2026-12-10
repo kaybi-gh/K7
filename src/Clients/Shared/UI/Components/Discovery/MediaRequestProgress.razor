@@ -19,4 +19,22 @@
     {
         <K7ProgressBar Value="@Math.Clamp(percent, 0, 100)" />
     }
+    @if (Progress.Seasons.Count > 0)
+    {
+        <ul class="media-request-progress__seasons" aria-label="@L["SeasonsLabel"]">
+            @foreach (var season in Progress.Seasons)
+            {
+                <li class="media-request-progress__season" @key="season.SeasonNumber" data-state="@season.State">
+                    <div class="media-request-progress__line">
+                        <span class="media-request-progress__season-name">@string.Format(L["Season"], season.SeasonNumber)</span>
+                        <span class="media-request-progress__season-detail">@SeasonDetail(season)</span>
+                    </div>
+                    @if (season.Percent is { } seasonPercent && season.State != MediaRequestProgressStates.Imported)
+                    {
+                        <K7ProgressBar Value="@Math.Clamp(seasonPercent, 0, 100)" />
+                    }
+                </li>
+            }
+        </ul>
+    }
 </div>

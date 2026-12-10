@@ -66,6 +66,10 @@
     max-width: 24rem;
 }
 
+.my-request-sheet__progress:empty {
+    display: none;
+}
+
 .my-request-sheet__value {
     font-size: var(--text-sm);
     color: var(--color-text-secondary);

@@ -33,6 +33,35 @@ public partial class MediaRequestProgress
         }
     }
 
+    /// <summary>
+    /// "8 / 10 episodes, 2 downloading": what a season has, then what it is waiting for when
+    /// nothing downloads.
+    /// </summary>
+    private string SeasonDetail(MediaRequestSeasonProgressDto season)
+    {
+        var parts = new List<string>();
+        if (season.EpisodeCount > 0)
+            parts.Add(string.Format(L["SeasonEpisodes"], Math.Min(season.EpisodeFileCount, season.EpisodeCount), season.EpisodeCount));
+
+        if (season.DownloadingCount > 0)
+            parts.Add(string.Format(L["SeasonDownloading"], season.DownloadingCount));
+        else
+        {
+            parts.Add(season.State switch
+            {
+                MediaRequestProgressStates.Imported => L["SeasonComplete"],
+                MediaRequestProgressStates.Searching => L["SeasonSearching"],
+                MediaRequestProgressStates.Importing => L["Importing"],
+                MediaRequestProgressStates.Queued => L["Queued"],
+                MediaRequestProgressStates.Paused => L["Paused"],
+                MediaRequestProgressStates.Warning => L["Warning"],
+                _ => L["SeasonWaiting"]
+            });
+        }
+
+        return string.Join(", ", parts);
+    }
+
     /// <summary>"in 12 min" or "in 2 h 05": only while something is downloading and the end is ahead.</summary>
     private string? EtaLabel
     {

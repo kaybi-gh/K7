@@ -1,0 +1,7 @@
+@namespace K7.Clients.Shared.UI.Components.Discovery
+
+@* The progress of one request, read again while it is shown and its service fetches the title. *@
+@if (_progress is { } progress)
+{
+    <MediaRequestProgress Progress="progress" Now="Now" />
+}

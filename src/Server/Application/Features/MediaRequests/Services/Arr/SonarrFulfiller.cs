@@ -127,18 +127,68 @@ public sealed class SonarrFulfiller(ArrApiClient api, MediaServiceSnapshotCache 
             return null;
 
         var statistics = series["statistics"];
-        var episodes = statistics?["episodeCount"]?.GetValue<int>() ?? 0;
-        var files = statistics?["episodeFileCount"]?.GetValue<int>() ?? 0;
-        if (episodes > 0 && files >= episodes)
-            return new FulfillmentProgress(MediaRequestProgressStates.Imported, 100, null);
-
-        var activity = await ReadActivityAsync(service, cancellationToken);
+        var episodes = IntOf(statistics?["episodeCount"]);
+        var files = IntOf(statistics?["episodeFileCount"]);
+        var activity = episodes > 0 && files >= episodes
+            ? ArrActivity.Empty
+            : await ReadActivityAsync(service, cancellationToken);
         var queue = activity.Queue.Where(item => item.TitleId == seriesId).ToList();
+        var seasons = ReadSeasons(series, seriesId, queue, activity.Commands);
+
+        if (episodes > 0 && files >= episodes)
+            return new FulfillmentProgress(MediaRequestProgressStates.Imported, 100, null, seasons);
+
         var searching = activity.Commands.Any(command => IsSearchFor(command, seriesId));
 
         // Nothing is downloading: the share of episodes already there is the only figure.
         var percent = episodes > 0 && files > 0 ? files * 100.0 / episodes : (double?)null;
-        return Pending(queue, searching, percent);
+        return Pending(queue, searching, percent) with { Seasons = seasons };
+    }
+
+    // Each season Sonarr monitors, has episodes of or downloads, specials aside: what it
+    // expects, what it has, what is in the queue, and a search running for it.
+    private static List<FulfillmentSeasonProgress> ReadSeasons(
+        JsonNode series, int seriesId, IReadOnlyList<ArrQueueItem> queue, IReadOnlyList<ArrCommand> commands)
+    {
+        var seasons = new List<FulfillmentSeasonProgress>();
+        foreach (var season in (series["seasons"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            var number = IntOf(season["seasonNumber"]);
+            if (number <= 0)
+                continue;
+
+            var episodes = IntOf(season["statistics"]?["episodeCount"]);
+            var files = IntOf(season["statistics"]?["episodeFileCount"]);
+            var lines = queue.Where(item => item.SeasonNumber == number).ToList();
+            if (!IsTrue(season["monitored"]) && files == 0 && lines.Count == 0)
+                continue;
+
+            var downloading = lines.Select((line, index) => line.EpisodeId ?? -index - 1).Distinct().Count();
+            var summary = ArrActivity.Summarize(lines);
+            var complete = episodes > 0 && files >= episodes;
+            var searching = commands.Any(command => command.Name switch
+            {
+                "SeriesSearch" => command.ParentId == seriesId,
+                "SeasonSearch" => command.ParentId == seriesId && command.SeasonNumber == number,
+                "MissingEpisodeSearch" => command.ParentId is null || command.ParentId == seriesId,
+                _ => false
+            });
+
+            var state = summary?.State
+                ?? (complete
+                    ? MediaRequestProgressStates.Imported
+                    : searching ? MediaRequestProgressStates.Searching : MediaRequestProgressStates.Waiting);
+
+            // An episode being downloaded counts for the part of it that arrived.
+            var fraction = (summary?.Percent ?? 0) / 100;
+            double? percent = episodes > 0
+                ? Math.Clamp((files + Math.Min(downloading, Math.Max(0, episodes - files)) * fraction) / episodes * 100, 0, 100)
+                : summary?.Percent;
+
+            seasons.Add(new FulfillmentSeasonProgress(number, episodes, files, downloading, state, percent, summary?.EstimatedCompletion));
+        }
+
+        return seasons;
     }
 
     /// <summary>

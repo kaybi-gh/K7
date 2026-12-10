@@ -61,6 +61,12 @@ public interface IDiscoveryService
 
     Task<IReadOnlyList<MediaRequestDto>> GetMyMediaRequestsAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// How far the download of one request is, read again while the request is shown. Null when
+    /// the request is not handed over or its service cannot tell.
+    /// </summary>
+    Task<MediaRequestProgressDto?> GetMediaRequestProgressAsync(Guid requestId, CancellationToken cancellationToken = default);
+
     /// <summary>Asks for a title. On a refusal the result carries the code the server gave and no request.</summary>
     Task<MediaRequestResult> CreateMediaRequestAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default);
 

@@ -8,6 +8,7 @@ using K7.Server.Application.Features.MediaRequests.Commands.StopSerieFollow;
 using K7.Server.Application.Features.MediaRequests.Commands.UnfollowArtist;
 using K7.Server.Application.Features.MediaRequests.Commands.UpdateUserMediaRequestPolicy;
 using K7.Server.Application.Features.MediaRequests.Queries.GetAdminMediaRequests;
+using K7.Server.Application.Features.MediaRequests.Queries.GetMediaRequestProgress;
 using K7.Server.Application.Features.MediaRequests.Queries.GetMyMediaRequests;
 using K7.Server.Application.Features.MediaRequests.Queries.GetSerieRequestOptions;
 using K7.Server.Application.Features.MediaRequests.Queries.GetUserMediaRequestPolicy;
@@ -50,6 +51,29 @@ public class GetMyMediaRequestsEndpoint : IEndpoint
             CancellationToken cancellationToken) =>
             Results.Ok(await sender.Send(new GetMyMediaRequestsQuery(), cancellationToken)))
         .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+/// <summary>How far the download of one request is: 204 when the service cannot tell.</summary>
+public class GetMediaRequestProgressEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/media-requests/{id:guid}/progress", async (
+            Guid id,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            await sender.Send(new GetMediaRequestProgressQuery(id), cancellationToken) is { } progress
+                ? Results.Ok(progress)
+                : Results.NoContent())
+        .RequireAuthorization(Policies.UserOrAbove)
+        .Produces<MediaRequestProgressDto>()
+        .Produces(StatusCodes.Status204NoContent)
         .WithName(type.Name)
         .WithTags(groupName);
     }

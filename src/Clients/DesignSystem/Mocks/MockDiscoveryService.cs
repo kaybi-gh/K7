@@ -247,6 +247,9 @@ public sealed class MockDiscoveryService : IDiscoveryService
     public Task<IReadOnlyList<MediaRequestDto>> GetMyMediaRequestsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(SampleRequests);
 
+    public Task<MediaRequestProgressDto?> GetMediaRequestProgressAsync(Guid requestId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(SampleRequests.FirstOrDefault(r => r.Id == requestId)?.Progress);
+
     public Task<MediaRequestResult> CreateMediaRequestAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default) =>
         Task.FromResult(new MediaRequestResult(SampleRequests[0], null));
 
@@ -430,9 +433,43 @@ public sealed class MockDiscoveryService : IDiscoveryService
             Percent = 42,
             EstimatedCompletion = DateTimeOffset.UtcNow.AddMinutes(25)
         }),
+        Request("105", "Glass Orchard", MediaRequestStatus.Approved, SampleSerieProgress) with
+        {
+            MediaType = MediaType.Serie,
+            Seasons = [1, 2]
+        },
         Request("107", "Harbour Lights", MediaRequestStatus.Declined),
         Request("108", "Static", MediaRequestStatus.Failed)
     ];
+
+    /// <summary>A series asked for two seasons: one on the disk of the service, the other arriving.</summary>
+    public static MediaRequestProgressDto SampleSerieProgress => new()
+    {
+        State = MediaRequestProgressStates.Downloading,
+        Percent = 70,
+        EstimatedCompletion = DateTimeOffset.UtcNow.AddMinutes(40),
+        Seasons =
+        [
+            new MediaRequestSeasonProgressDto
+            {
+                SeasonNumber = 1,
+                EpisodeCount = 8,
+                EpisodeFileCount = 8,
+                State = MediaRequestProgressStates.Imported,
+                Percent = 100
+            },
+            new MediaRequestSeasonProgressDto
+            {
+                SeasonNumber = 2,
+                EpisodeCount = 10,
+                EpisodeFileCount = 3,
+                DownloadingCount = 4,
+                State = MediaRequestProgressStates.Downloading,
+                Percent = 46,
+                EstimatedCompletion = DateTimeOffset.UtcNow.AddMinutes(40)
+            }
+        ]
+    };
 
     public static IReadOnlyList<MediaIssueDto> SampleIssues { get; } =
     [

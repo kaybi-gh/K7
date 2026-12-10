@@ -423,10 +423,10 @@
                                         @string.Format(L["FailureReason"], request.FailureReason)
                                     </span>
                                 }
-                                @if (request?.Progress is { } progress)
+                                @if (request is { Status: MediaRequestStatus.Approved } approved)
                                 {
                                     <div class="media-request-sheet__progress" data-testid="media-request-progress">
-                                        <MediaRequestProgress Progress="progress" />
+                                        <MediaRequestLiveProgress Request="approved" />
                                     </div>
                                 }
                             </div>

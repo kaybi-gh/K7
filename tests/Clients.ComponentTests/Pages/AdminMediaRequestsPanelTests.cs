@@ -374,8 +374,14 @@ public class AdminMediaRequestsPanelTests
 
         using (var ctx = CreateContext(data))
         {
-            RenderOpen(ctx, Key(downloading))
-                .Find("[data-testid='media-request-progress']").TextContent.Should().Contain("DownloadingPercent 42");
+            // The sheet reads the progress again from the server, which may have moved since the list.
+            _discovery.GetMediaRequestProgressAsync(downloading.Id, Arg.Any<CancellationToken>())
+                .Returns(new MediaRequestProgressDto { State = MediaRequestProgressStates.Downloading, Percent = 64 });
+
+            var cut = RenderOpen(ctx, Key(downloading));
+
+            cut.WaitForAssertion(() =>
+                cut.Find("[data-testid='media-request-progress']").TextContent.Should().Contain("DownloadingPercent 64"));
         }
     }
 

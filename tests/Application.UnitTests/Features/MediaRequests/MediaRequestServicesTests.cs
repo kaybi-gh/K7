@@ -93,7 +93,7 @@ public class MediaRequestServicesTests
 
         first!.State.Should().Be(MediaRequestProgressStates.Downloading);
         first.Percent.Should().Be(100, "a figure out of range is brought back into it");
-        second.Should().BeSameAs(first);
+        second.Should().BeEquivalentTo(first);
         await radarr.Received(1).GetProgressAsync("42", Arg.Any<CancellationToken>());
         await sonarr.DidNotReceive().GetProgressAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }

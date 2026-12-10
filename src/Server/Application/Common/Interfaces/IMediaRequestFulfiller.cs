@@ -18,7 +18,27 @@ public sealed record FulfillmentTarget(
 
 /// <param name="State">One of <c>MediaRequestProgressStates</c>.</param>
 /// <param name="Percent">From 0 to 100. Null when the service gives no figure.</param>
-public sealed record FulfillmentProgress(string State, double? Percent, DateTimeOffset? EstimatedCompletion);
+/// <param name="Seasons">For a series: where each season stands, specials aside. Null for any other title.</param>
+public sealed record FulfillmentProgress(
+    string State,
+    double? Percent,
+    DateTimeOffset? EstimatedCompletion,
+    IReadOnlyList<FulfillmentSeasonProgress>? Seasons = null);
+
+/// <summary>Where one season of a series stands at the service.</summary>
+/// <param name="EpisodeCount">The episodes the service expects (aired and monitored, or already there).</param>
+/// <param name="EpisodeFileCount">The episodes it has a file of.</param>
+/// <param name="DownloadingCount">The episodes in its download queue.</param>
+/// <param name="State">One of <c>MediaRequestProgressStates</c>.</param>
+/// <param name="Percent">The share of the season there, the episodes being downloaded counted for their part.</param>
+public sealed record FulfillmentSeasonProgress(
+    int SeasonNumber,
+    int EpisodeCount,
+    int EpisodeFileCount,
+    int DownloadingCount,
+    string State,
+    double? Percent,
+    DateTimeOffset? EstimatedCompletion);
 
 /// <summary>
 /// How K7 talks to one kind of service (<see cref="MediaServiceKinds"/>). A driver holds no

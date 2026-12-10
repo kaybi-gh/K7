@@ -375,7 +375,7 @@ Your administrator can set up notifications that tell when a request is approved
 
 **My Space -> My requests** (`/my-space/requests`) gathers in one list what you asked of the server: your requests and the problems you reported, newest first. Your wishes are not listed there: they are in your wish collections. Each line says what it is and where it stands. Search by title, or keep one kind (**Requests**, **Problems**) and one status with the two lists beside the search. Selecting a line opens its sheet beside the list:
 
-- a **request** shows its status and progress, and the reason when it was declined. **Cancel the request** takes it back while it is still pending; **Stop following** ends the follow of an artist. A request a follow made says so (**Origin**).
+- a **request** shows its status and progress, and the reason when it was declined. While the server fetches the title, the progress moves on its own as long as the sheet is open; for a series, each season you asked for says how many episodes are there and how many are downloading. **Cancel the request** takes it back while it is still pending; **Stop following** ends the follow of an artist. A request a follow made says so (**Origin**).
 - a **problem** shows what you reported, the track and your comment, then the answer of the administrator once it is closed. **Cancel the report** takes it back while it is still open.
 
 **Open the title** goes to its page. The entry shows in My Space as soon as your account can request titles or report problems.

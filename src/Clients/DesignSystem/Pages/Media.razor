@@ -545,6 +545,12 @@
             <MediaRequestProgress Progress="@(new MediaRequestProgressDto { State = MediaRequestProgressStates.Warning, Percent = 88 })" />
             <MediaRequestProgress Progress="@(new MediaRequestProgressDto { State = MediaRequestProgressStates.Importing, Percent = 100 })" />
             <MediaRequestProgress Progress="@(new MediaRequestProgressDto { State = MediaRequestProgressStates.Imported, Percent = 100 })" />
+            <MediaRequestProgress Progress="MockDiscoveryService.SampleSerieProgress" />
+        </div>
+        <h3 class="ds-sub-heading">MediaRequestLiveProgress</h3>
+        <p class="ds-description">The progress of one approved request, read again every 15 seconds while it is shown (the sheet of <code>MySpaceRequestsPage</code> and <code>AdminMediaRequestsPanel</code>). Here, a series asked for two seasons: each season says its episodes, those downloading and its share.</p>
+        <div class="ds-preview ds-preview--block ds-preview--narrow">
+            <MediaRequestLiveProgress Request="@MockDiscoveryService.SampleRequests.First(r => r.MediaType == MediaType.Serie)" />
         </div>
         <h3 class="ds-sub-heading">DiscoverKindPicker</h3>
         <p class="ds-description">The tabs of the Discover page (movies, series, music) as a button group. Only the kinds given show; with one, nothing does.</p>

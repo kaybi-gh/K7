@@ -962,6 +962,32 @@ public sealed record MediaRequestProgressDto
     public double? Percent { get; init; }
 
     public DateTimeOffset? EstimatedCompletion { get; init; }
+
+    /// <summary>For a series: the seasons the request asks for (every season the service follows for the whole series), each on its own.</summary>
+    public IReadOnlyList<MediaRequestSeasonProgressDto> Seasons { get; init; } = [];
+}
+
+/// <summary>Where one season of a requested series stands at the service.</summary>
+public sealed record MediaRequestSeasonProgressDto
+{
+    public required int SeasonNumber { get; init; }
+
+    /// <summary>The episodes the service expects: aired, or already there.</summary>
+    public int EpisodeCount { get; init; }
+
+    /// <summary>The episodes it has.</summary>
+    public int EpisodeFileCount { get; init; }
+
+    /// <summary>The episodes in its download queue.</summary>
+    public int DownloadingCount { get; init; }
+
+    /// <summary>One of <see cref="MediaRequestProgressStates"/>.</summary>
+    public required string State { get; init; }
+
+    /// <summary>The share of the season there, from 0 to 100, the episodes being downloaded counted for their part.</summary>
+    public double? Percent { get; init; }
+
+    public DateTimeOffset? EstimatedCompletion { get; init; }
 }
 
 /// <summary>

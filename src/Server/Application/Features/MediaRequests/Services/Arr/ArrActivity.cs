@@ -121,17 +121,6 @@ public sealed record ArrActivity(IReadOnlyList<ArrQueueItem> Queue, IReadOnlyLis
         };
     }
 
-    // The state of several lines is the one that moves the most: one episode downloading
-    // while another waits is downloading.
-    private static readonly string[] _statePriority =
-    [
-        MediaRequestProgressStates.Downloading,
-        MediaRequestProgressStates.Importing,
-        MediaRequestProgressStates.Queued,
-        MediaRequestProgressStates.Paused,
-        MediaRequestProgressStates.Warning
-    ];
-
     /// <summary>
     /// Sums up the lines of one title. Sizes are added once per download (a season pack is one
     /// download for many lines) and the latest end is kept. Null when there is no line.
@@ -141,8 +130,7 @@ public sealed record ArrActivity(IReadOnlyList<ArrQueueItem> Queue, IReadOnlyLis
         if (items.Count == 0)
             return null;
 
-        var states = items.Select(StateOf).ToHashSet();
-        var state = _statePriority.First(states.Contains);
+        var state = MediaRequestProgressRules.MostActive(items.Select(StateOf))!;
 
         double size = 0;
         double left = 0;

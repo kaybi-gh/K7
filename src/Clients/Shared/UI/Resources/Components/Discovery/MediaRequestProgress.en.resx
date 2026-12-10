@@ -34,4 +34,11 @@
   <data name="Paused" xml:space="preserve"><value>Download paused</value></data>
   <data name="PausedPercent" xml:space="preserve"><value>Download paused: {0}%</value></data>
   <data name="Warning" xml:space="preserve"><value>Download stuck, to be checked on the service</value></data>
+  <data name="SeasonsLabel" xml:space="preserve"><value>Requested seasons</value></data>
+  <data name="Season" xml:space="preserve"><value>Season {0}</value></data>
+  <data name="SeasonEpisodes" xml:space="preserve"><value>{0} / {1} episodes</value></data>
+  <data name="SeasonDownloading" xml:space="preserve"><value>{0} downloading</value></data>
+  <data name="SeasonComplete" xml:space="preserve"><value>complete</value></data>
+  <data name="SeasonSearching" xml:space="preserve"><value>searching</value></data>
+  <data name="SeasonWaiting" xml:space="preserve"><value>waiting for a release</value></data>
 </root>

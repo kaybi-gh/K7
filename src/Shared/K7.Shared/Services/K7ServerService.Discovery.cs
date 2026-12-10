@@ -95,6 +95,16 @@ public partial class K7ServerService
     public async Task<IReadOnlyList<MediaRequestDto>> GetMyMediaRequestsAsync(CancellationToken cancellationToken = default) =>
         await HttpClient.GetFromJsonAsync<List<MediaRequestDto>>("api/users/me/media-requests", _serializerOptions, cancellationToken) ?? [];
 
+    public async Task<MediaRequestProgressDto?> GetMediaRequestProgressAsync(Guid requestId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.GetAsync($"api/media-requests/{requestId}/progress", cancellationToken);
+        if (response.StatusCode is HttpStatusCode.NoContent or HttpStatusCode.NotFound)
+            return null;
+
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+        return await response.Content.ReadFromJsonAsync<MediaRequestProgressDto>(_serializerOptions, cancellationToken);
+    }
+
     public async Task<MediaRequestResult> CreateMediaRequestAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsync(TitlePath("api/media-requests", mediaType, externalId), content: null, cancellationToken);
