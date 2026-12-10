@@ -401,9 +401,15 @@ else
             <section class="external-title__request" aria-label="@L["RequestSection"]">
                 <div class="external-title__request-head">
                     <MediaRequestStatusChip Status="request.Status" />
-                    @if (!string.IsNullOrEmpty(request.RequestedByName))
+                    @* Who asked: the author reads it is theirs, an administrator reads the name; the
+                       server sends no name to anybody else. *@
+                    @if (request.IsOwn)
                     {
-                        <span class="external-title__hint">@string.Format(L["RequestedBy"], request.RequestedByName)</span>
+                        <span class="external-title__hint" data-testid="external-title-requested-by">@L["RequestedByYou"]</span>
+                    }
+                    else if (!string.IsNullOrEmpty(request.RequestedByName))
+                    {
+                        <span class="external-title__hint" data-testid="external-title-requested-by">@string.Format(L["RequestedBy"], request.RequestedByName)</span>
                     }
                     @if (RequestedSeasons(request) is { } seasons)
                     {

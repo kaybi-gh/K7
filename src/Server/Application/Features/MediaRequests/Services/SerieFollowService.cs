@@ -51,7 +51,7 @@ public sealed class SerieFollowService(
             .ToListAsync(cancellationToken);
 
         return rows
-            .Select(r => r.Follow.ToDto(r.UserName, isAdministrator || r.Follow.UserId == viewerId))
+            .Select(r => r.Follow.ToDto(r.UserName, isAdministrator || r.Follow.UserId == viewerId).ForViewer(viewerId, isAdministrator))
             .ToList();
     }
 

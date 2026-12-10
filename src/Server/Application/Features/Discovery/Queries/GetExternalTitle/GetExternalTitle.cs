@@ -92,7 +92,9 @@ public class GetExternalTitleQueryHandler(
             var albums = isArtist
                 ? (await context.CountAlbumsAsync([mediaRequest.Id], cancellationToken)).GetValueOrDefault(mediaRequest.Id)
                 : default;
-            requestDto = mediaRequest.ToDto(requesterName, summary.CatalogMediaId, inCatalog, progress, albums);
+            // Who asked is for the administrators and the author: the others read the state only.
+            requestDto = mediaRequest.ToDto(requesterName, summary.CatalogMediaId, inCatalog, progress, albums)
+                .ForViewer(userId, access.IsAdministrator);
             if (!access.IsAdministrator)
                 requestDto = requestDto.WithoutFailureDetail();
         }

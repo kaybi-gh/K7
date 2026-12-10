@@ -390,6 +390,7 @@ What you would like the server to have, or want to keep for later, goes into a *
 - **My wishes cannot be deleted**, but **Hide from my collections** in its menu keeps it out of the collections list. The **Hidden** filter of My Space -> Collections lists it again, and **Show in my collections** brings it back.
 - **When a title arrives**, it stays in its wish collection and becomes the title of the server, with its usual card. If your administrator set it up, a notification tells you once.
 - A wish collection mixes the titles of the server with the ones it does not have yet. These keep their own card, with the menu of the titles to discover and **Remove from the collection**.
+- When a title is already requested, its page shows where the request stands. It says **Requested by you** when the request is yours; the name of another member who asked is only shown to administrators.
 - Wishes work even when Discover and requests are off, as long as your account may keep collections. While Discover is off (or off for that kind of media), a wish stays in its collection but its page says **Discover is turned off**; it opens again when the administrator turns Discover back on.
 
 ### Report a problem

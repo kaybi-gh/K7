@@ -58,7 +58,8 @@ public class GetMyMediaRequestsQueryHandler(
                         states.GetAccessibleMediaId(key),
                         states.IsInCatalog(key),
                         albums: albums.GetValueOrDefault(mediaRequest.Id))
-                    .WithoutFailureDetail());
+                    .WithoutFailureDetail()
+                    .ForViewer(userId, isAdministrator: false));
             }
         }
 

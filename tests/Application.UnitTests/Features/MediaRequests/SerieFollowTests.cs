@@ -141,6 +141,23 @@ public class SerieFollowTests
     }
 
     [Test]
+    public async Task Read_ShouldNameAnotherMember_OnlyToAnAdministrator()
+    {
+        var other = _bed.Catalog.AddOtherUser();
+        AddFollow(SerieFollowKind.Upcoming, other);
+        AddFollow(SerieFollowKind.Watching);
+        await _bed.SaveAsync();
+
+        var member = await _bed.SerieFollows.ReadAsync("tmdb", Show, _bed.UserId, isAdministrator: false);
+        var admin = await _bed.SerieFollows.ReadAsync("tmdb", Show, _bed.UserId, isAdministrator: true);
+
+        member.Single(f => f.Kind == SerieFollowKind.Upcoming).Should().Match<SerieFollowDto>(
+            f => f.UserId == Guid.Empty && f.UserName == null && !f.IsOwn);
+        member.Single(f => f.Kind == SerieFollowKind.Watching).IsOwn.Should().BeTrue();
+        admin.Single(f => f.Kind == SerieFollowKind.Upcoming).UserName.Should().Be($"user-{other}");
+    }
+
+    [Test]
     public async Task Stop_ShouldRemoveTheFollow_ForItsAuthor()
     {
         var follow = AddFollow(SerieFollowKind.Watching);

@@ -161,7 +161,7 @@ public class GetExternalTitleQueryHandlerTests
     }
 
     [Test]
-    public async Task Handle_ShouldSayWhoAskedAndHowFarTheRequestIs()
+    public async Task Handle_ShouldSayWhoAskedAndHowFarTheRequestIs_ToAnAdministrator()
     {
         _bed.AddTitle(MediaType.Movie, "10", "Dune");
         var otherUser = _bed.Catalog.AddOtherUser();
@@ -175,15 +175,46 @@ public class GetExternalTitleQueryHandlerTests
         fulfiller.GetProgressAsync("42", Arg.Any<CancellationToken>())
             .Returns(new FulfillmentProgress(MediaRequestProgressStates.Downloading, 37.5, null));
         _bed.Fulfillers.Add(fulfiller);
+        _bed.SetRole(Roles.Administrator);
 
         var title = await _handler.Handle(new GetExternalTitleQuery(MediaType.Movie, "10"), CancellationToken.None);
 
         title.RequestStatus.Should().Be(MediaRequestStatus.Approved);
         title.Request!.RequestedByUserId.Should().Be(otherUser);
         title.Request.RequestedByName.Should().Be($"user-{otherUser}");
+        title.Request.IsOwn.Should().BeFalse();
         title.Request.Progress!.State.Should().Be(MediaRequestProgressStates.Downloading);
         title.Request.Progress.Percent.Should().Be(37.5);
         title.CanRequest.Should().BeFalse("one title has one request at a time");
+    }
+
+    [Test]
+    public async Task Handle_ShouldNotSayWhoAsked_ToAnotherMember()
+    {
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        var otherUser = _bed.Catalog.AddOtherUser();
+        _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Pending, otherUser);
+        await _bed.SaveAsync();
+
+        var title = await _handler.Handle(new GetExternalTitleQuery(MediaType.Movie, "10"), CancellationToken.None);
+
+        title.Request!.Status.Should().Be(MediaRequestStatus.Pending);
+        title.Request.RequestedByUserId.Should().Be(Guid.Empty);
+        title.Request.RequestedByName.Should().BeNull();
+        title.Request.IsOwn.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Handle_ShouldSayTheRequestIsTheirs_ToItsAuthor()
+    {
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Pending);
+        await _bed.SaveAsync();
+
+        var title = await _handler.Handle(new GetExternalTitleQuery(MediaType.Movie, "10"), CancellationToken.None);
+
+        title.Request!.IsOwn.Should().BeTrue();
+        title.Request.RequestedByUserId.Should().Be(_bed.UserId);
     }
 
     [Test]

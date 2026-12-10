@@ -292,6 +292,19 @@ public class SerieRequestTests
     }
 
     [Test]
+    public void Dialog_ShouldNameWhoFollows_OnlyWhenTheServerSaysWho()
+    {
+        using var ctx = CreateContext();
+        var other = Follow(SerieFollowKind.Upcoming) with { UserId = Guid.Empty, UserName = null };
+        var own = Follow(SerieFollowKind.Watching) with { IsOwn = true };
+
+        var cut = RenderDialog(ctx, follows: [other, own]);
+
+        cut.Markup.Should().Contain("UpcomingTakenByOther").And.Contain("WatchingTakenByYou");
+        cut.Markup.Should().NotContain("Alex");
+    }
+
+    [Test]
     public void Dialog_ShouldNotOfferAFollowTheSeriesHas()
     {
         using var ctx = CreateContext();

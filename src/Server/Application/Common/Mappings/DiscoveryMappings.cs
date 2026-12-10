@@ -76,6 +76,27 @@ public static class DiscoveryMappings
         request with { FailureReason = null };
 
     /// <summary>
+    /// What <paramref name="viewerId"/> may read of a request: an administrator reads who asked,
+    /// the author reads that it is theirs, anybody else only reads where it stands.
+    /// </summary>
+    public static MediaRequestDto ForViewer(this MediaRequestDto request, Guid viewerId, bool isAdministrator)
+    {
+        var own = request.RequestedByUserId == viewerId;
+        return own || isAdministrator
+            ? request with { IsOwn = own }
+            : request with { IsOwn = false, RequestedByUserId = Guid.Empty, RequestedByName = null };
+    }
+
+    /// <summary>What <paramref name="viewerId"/> may read of a follow, as for a request.</summary>
+    public static SerieFollowDto ForViewer(this SerieFollowDto follow, Guid viewerId, bool isAdministrator)
+    {
+        var own = follow.UserId == viewerId;
+        return own || isAdministrator
+            ? follow with { IsOwn = own }
+            : follow with { IsOwn = false, UserId = Guid.Empty, UserName = null };
+    }
+
+    /// <summary>
     /// For each artist request of <paramref name="requestIds"/>: how many albums it asked for,
     /// and how many of them the server has now.
     /// </summary>

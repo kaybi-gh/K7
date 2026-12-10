@@ -528,8 +528,15 @@ public sealed record SerieFollowDto
     public string? PosterUrl { get; init; }
 
     /// <summary>The account that started it: the requests it makes are in its name.</summary>
+    /// <summary>
+    /// Who follows. Only an administrator reads the account of another member: anybody else gets
+    /// <see cref="Guid.Empty"/> and no name for a follow that is not theirs.
+    /// </summary>
     public required Guid UserId { get; init; }
     public string? UserName { get; init; }
+
+    /// <summary>The follow is the one of the account that reads it.</summary>
+    public bool IsOwn { get; init; }
 
     /// <summary>An administrator accepted it, or the server accepts the requests of its author on its own.</summary>
     public bool IsActive { get; init; }
@@ -956,8 +963,15 @@ public sealed record MediaRequestDto
     public bool FromFollow { get; init; }
 
     public required MediaRequestStatus Status { get; init; }
+    /// <summary>
+    /// Who asked. Only an administrator reads the account of another member: anybody else gets
+    /// <see cref="Guid.Empty"/> and no name for a request that is not theirs.
+    /// </summary>
     public required Guid RequestedByUserId { get; init; }
     public string? RequestedByName { get; init; }
+
+    /// <summary>The request is the one of the account that reads it.</summary>
+    public bool IsOwn { get; init; }
     public required DateTimeOffset Created { get; init; }
     public DateTimeOffset? DecidedAt { get; init; }
     public string? DeclineReason { get; init; }

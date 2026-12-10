@@ -488,6 +488,35 @@ public class DiscoveryPagesTests
     }
 
     [Test]
+    public void TitlePage_ShouldSayTheRequestIsTheirs_ToItsAuthor()
+    {
+        var request = DiscoveryTestSetup.Request("603", "The Matrix", MediaRequestStatus.Pending) with { IsOwn = true };
+        SetTitle(Details(canRequest: false, request: request));
+        using var ctx = CreateContext();
+
+        var cut = RenderTitlePage(ctx);
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='external-title-requested-by']").TextContent.Should().Be("RequestedByYou"));
+    }
+
+    [Test]
+    public void TitlePage_ShouldOnlyShowTheState_WhenTheServerDoesNotSayWhoAsked()
+    {
+        var request = DiscoveryTestSetup.Request("603", "The Matrix", MediaRequestStatus.Pending) with
+        {
+            RequestedByUserId = Guid.Empty,
+            RequestedByName = null
+        };
+        SetTitle(Details(canRequest: false, request: request));
+        using var ctx = CreateContext();
+
+        var cut = RenderTitlePage(ctx);
+
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("StatusPending"));
+        cut.FindAll("[data-testid='external-title-requested-by']").Should().BeEmpty();
+    }
+
+    [Test]
     public void TitlePage_ShouldGiveTheReason_WhenTheRequestWasDeclined()
     {
         SetTitle(Details(request: DiscoveryTestSetup.Request("603", "The Matrix", MediaRequestStatus.Declined, declineReason: "Too big")));

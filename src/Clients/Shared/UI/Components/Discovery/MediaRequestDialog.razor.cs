@@ -123,9 +123,17 @@ public partial class MediaRequestDialog
     private string SeasonName(ExternalSeasonDto season) =>
         string.IsNullOrWhiteSpace(season.Name) ? string.Format(L["SeasonNumber"], season.Number) : season.Name;
 
-    private string FollowTaken(SerieFollowDto follow) => string.Format(
-        follow.Kind == SerieFollowKind.Watching ? L["WatchingTaken"] : L["UpcomingTaken"],
-        follow.UserName ?? "");
+    // Who follows: the author reads it is theirs, an administrator reads the name; the server
+    // sends no name to anybody else.
+    private string FollowTaken(SerieFollowDto follow)
+    {
+        var watching = follow.Kind == SerieFollowKind.Watching;
+        if (follow.IsOwn)
+            return watching ? L["WatchingTakenByYou"] : L["UpcomingTakenByYou"];
+        if (string.IsNullOrEmpty(follow.UserName))
+            return watching ? L["WatchingTakenByOther"] : L["UpcomingTakenByOther"];
+        return string.Format(watching ? L["WatchingTaken"] : L["UpcomingTaken"], follow.UserName);
+    }
 
     private string ReleaseKindLabel(string kind) => kind switch
     {

@@ -195,7 +195,7 @@ public class CreateMediaRequestCommandHandler(
         var albums = isArtist
             ? (await context.CountAlbumsAsync([request.Id], cancellationToken)).GetValueOrDefault(request.Id)
             : default;
-        var dto = request.ToDto(requesterName, albums: albums);
+        var dto = request.ToDto(requesterName, albums: albums).ForViewer(userId, access.IsAdministrator);
         return access.IsAdministrator ? dto : dto.WithoutFailureDetail();
     }
 

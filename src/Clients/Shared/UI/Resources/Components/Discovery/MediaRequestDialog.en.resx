@@ -46,4 +46,8 @@
   <data name="QuotaSeasons" xml:space="preserve"><value>Seasons left for the period: {0}</value></data>
   <data name="Quota" xml:space="preserve"><value>Requests left for the period: {0}</value></data>
   <data name="Send" xml:space="preserve"><value>Send the request</value></data>
+  <data name="UpcomingTakenByYou" xml:space="preserve"><value>You already follow the upcoming seasons.</value></data>
+  <data name="WatchingTakenByYou" xml:space="preserve"><value>You already follow the series while watching.</value></data>
+  <data name="UpcomingTakenByOther" xml:space="preserve"><value>Upcoming seasons are already followed by another member.</value></data>
+  <data name="WatchingTakenByOther" xml:space="preserve"><value>The series is already followed while watching by another member.</value></data>
 </root>

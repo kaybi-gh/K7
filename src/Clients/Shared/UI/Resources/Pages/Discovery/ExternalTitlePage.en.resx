@@ -97,4 +97,5 @@
   <data name="InServiceHint" xml:space="preserve"><value>The download service already watches for this title: it will arrive without a new request.</value></data>
   <data name="DisabledTitle" xml:space="preserve"><value>Discover is turned off</value></data>
   <data name="DisabledSubtitle" xml:space="preserve"><value>This page is part of Discover, which is turned off for this kind of media on this server or for your account. Nothing is deleted: your wishes and requests stay.</value></data>
+  <data name="RequestedByYou" xml:space="preserve"><value>Requested by you</value></data>
 </root>
