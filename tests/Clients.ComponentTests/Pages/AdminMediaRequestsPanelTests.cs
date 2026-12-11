@@ -247,12 +247,12 @@ public class AdminMediaRequestsPanelTests
     {
         using var ctx = CreateContext(new AdminMediaRequestsDto());
         var empty = ctx.Render<AdminMediaRequestsPanel>();
-        empty.Find(".settings-mirror-link").GetAttribute("href").Should().Be("/my-space/requests");
+        empty.Find(".settings-mirror-link").GetAttribute("href").Should().Be("/requests");
         empty.Find(".settings-mirror-link").TextContent.Should().Contain("MyRequestsShortcut");
 
         using var filled = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [Request(MediaRequestStatus.Pending)] });
         filled.Render<AdminMediaRequestsPanel>()
-            .Find(".settings-mirror-link").GetAttribute("href").Should().Be("/my-space/requests");
+            .Find(".settings-mirror-link").GetAttribute("href").Should().Be("/requests");
     }
 
     [Test]

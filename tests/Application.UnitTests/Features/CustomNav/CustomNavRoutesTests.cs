@@ -38,6 +38,15 @@ public class CustomNavRoutesTests
     }
 
     [Test]
+    public void TryNormalize_ShouldLeadTheFormerAddressOfMyRequestsToItsNewOne()
+    {
+        CustomNavRoutes.TryNormalize("/my-space/requests", out var normalized).Should().BeTrue();
+        normalized.Should().Be("/requests");
+        CustomNavRoutes.Find("/requests")!.LabelKey.Should().Be("RouteRequests");
+        CustomNavRoutes.IsMySpacePath("/requests").Should().BeFalse();
+    }
+
+    [Test]
     public void TryNormalize_ShouldRejectExternalUrl()
     {
         CustomNavRoutes.TryNormalize("https://example.com/search", out _).Should().BeFalse();

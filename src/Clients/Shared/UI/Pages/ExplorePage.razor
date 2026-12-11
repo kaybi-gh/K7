@@ -21,7 +21,7 @@ else if (_loading)
         </div>
     </div>
 }
-else if (_libraryGroups.Count == 0)
+else if (_libraryGroups.Count == 0 && !_canDiscover)
 {
     <div class="explore-page page-scrollable">
         <K7EmptyState Icon="@Phosphor.FilmSlate" Title="@L["EmptyStateTitle"]" Subtitle="@L["EmptyStateSubtitle"]" />
@@ -56,6 +56,19 @@ else
                         </K7MenuItem>
                     </ContextMenu>
                 </K7CategoryCard>
+            }
+            @if (_canDiscover)
+            {
+                @* Titles the server does not have yet: drawn in the accent of the theme so it
+                   does not read as one more library group. *@
+                <K7CategoryCard Title="@L["Discover"]"
+                                Description="@L["DiscoverDesc"]"
+                                Icon="compass"
+                                GradientStart="var(--color-accent)"
+                                IconColor="color-mix(in srgb, var(--color-accent) 60%, transparent)"
+                                Class="k7-category-card--lg"
+                                data-testid="explore-discover"
+                                OnClick="@(() => NavigationManager.NavigateTo(DiscoverPath))" />
             }
             @if (_showSocialDirectory)
             {

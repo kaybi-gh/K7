@@ -19,6 +19,6 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="Title" xml:space="preserve"><value>My shares</value></data>
+  <data name="Title" xml:space="preserve"><value>Shares</value></data>
   <data name="Subtitle" xml:space="preserve"><value>Temporary links you created to give access to a media without an account.</value></data>
 </root>

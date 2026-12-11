@@ -17,7 +17,6 @@ public partial class MySpacePage
     [Inject] private ILibraryService LibraryService { get; set; } = default!;
     [Inject] private IMediaSharingAccess SharingAccess { get; set; } = default!;
     [Inject] private IRetrospectiveService RetrospectiveService { get; set; } = default!;
-    [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
     [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
     [Inject] private AuthenticationStateProvider AuthenticationState { get; set; } = default!;
 
@@ -27,8 +26,6 @@ public partial class MySpacePage
     private bool _hasMusicLibrary;
     private bool _canShare;
     private bool _hasRetrospective;
-    private bool _hasDiscover;
-    private bool _hasRequests;
 
     private string PlaylistDescription =>
         _playlistCount > 0 ? string.Format(L["PlaylistsCount"], _playlistCount) : L["PlaylistsDesc"];
@@ -56,8 +53,7 @@ public partial class MySpacePage
             RememberAsync(LoadCollectionsCountAsync(), userId),
             RememberAsync(LoadHasMusicLibraryAsync(), userId),
             RememberAsync(LoadCanShareAsync(), userId),
-            RememberAsync(LoadHasRetrospectiveAsync(), userId),
-            RememberAsync(LoadDiscoveryAsync(), userId));
+            RememberAsync(LoadHasRetrospectiveAsync(), userId));
     }
 
     // Whose snapshot it is. The device only remembers the last account where accounts are
@@ -104,21 +100,6 @@ public partial class MySpacePage
         try
         {
             _hasRetrospective = (await RetrospectiveService.GetRetrospectiveAvailabilityAsync()).Enabled;
-        }
-        catch
-        {
-        }
-    }
-
-    // Two entries, each behind its own server switch. "My requests" holds the requests and the
-    // problem reports of the account, so it stays while either is on. Wishes are collections.
-    private async Task LoadDiscoveryAsync()
-    {
-        try
-        {
-            var availability = await DiscoveryService.GetDiscoveryAvailabilityAsync();
-            _hasDiscover = availability.DiscoverEnabled;
-            _hasRequests = availability.RequestsEnabled || availability.IssuesEnabled;
         }
         catch
         {
@@ -210,8 +191,6 @@ public partial class MySpacePage
         _hasMusicLibrary = snapshot.HasMusicLibrary;
         _canShare = snapshot.CanShare;
         _hasRetrospective = snapshot.HasRetrospective;
-        _hasDiscover = snapshot.HasDiscover;
-        _hasRequests = snapshot.HasRequests;
     }
 
     private void PersistSnapshot(string? userId)
@@ -229,9 +208,7 @@ public partial class MySpacePage
                 CanRate = _canRate,
                 HasMusicLibrary = _hasMusicLibrary,
                 CanShare = _canShare,
-                HasRetrospective = _hasRetrospective,
-                HasDiscover = _hasDiscover,
-                HasRequests = _hasRequests
+                HasRetrospective = _hasRetrospective
             }));
         }
         catch
@@ -249,7 +226,5 @@ public partial class MySpacePage
         public bool HasMusicLibrary { get; set; }
         public bool CanShare { get; set; }
         public bool HasRetrospective { get; set; }
-        public bool HasDiscover { get; set; }
-        public bool HasRequests { get; set; }
     }
 }

@@ -124,6 +124,7 @@ builder.Services.AddSingleton<IRemoteControlService, MockRemoteControlService>()
 builder.Services.AddSingleton<IUiDispatcher, ImmediateUiDispatcher>();
 builder.Services.AddSingleton<RemotePlaybackLauncher>();
 builder.Services.AddSingleton<NowPlayingService>();
+builder.Services.AddSingleton<MyRequestsNewsService>();
 builder.Services.AddSingleton<IDownloadManager, MockDownloadManager>();
 
 // Concrete services whose dependencies are satisfied by the mocks above

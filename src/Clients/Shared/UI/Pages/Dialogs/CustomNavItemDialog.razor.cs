@@ -92,7 +92,7 @@ public partial class CustomNavItemDialog
 
     private bool CanMatchTargetAppearance =>
         _kind is CustomNavItemKind.LibraryGroup or CustomNavItemKind.LibraryBrowse
-        || (_kind == CustomNavItemKind.AppRoute && CustomNavRoutes.IsMySpacePath(_route));
+        || (_kind == CustomNavItemKind.AppRoute && CustomNavRoutes.HasCardAppearance(_route));
 
     private bool UseTargetAppearance => CanMatchTargetAppearance && _matchGroupAppearance;
 

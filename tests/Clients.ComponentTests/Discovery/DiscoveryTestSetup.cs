@@ -26,6 +26,7 @@ internal static class DiscoveryTestSetup
         ctx.Services.AddSingleton(Substitute.For<ICollectionService>());
         ctx.Services.AddSingleton(snackbar ?? Substitute.For<IK7Snackbar>());
         ctx.Services.AddSingleton(new K7HubClient(NullLogger<K7HubClient>.Instance));
+        ctx.Services.AddSingleton<MyRequestsNewsService>();
         ctx.Services.AddSingleton(Substitute.For<IK7ServerService>());
         ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
         ctx.Services.AddSingleton(Substitute.For<IDeviceService>());
@@ -73,6 +74,7 @@ internal static class DiscoveryTestSetup
             .Returns(call => new ExternalBrowsePageDto { Page = call.Arg<ExternalBrowseRequest>().Page });
         service.GetMyMediaRequestsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<MediaRequestDto>)[]);
         service.GetMyMediaIssuesAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<MediaIssueDto>)[]);
+        service.GetMyMediaRequestNewsAsync(Arg.Any<CancellationToken>()).Returns(new MediaRequestNewsDto());
         return service;
     }
 

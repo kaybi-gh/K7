@@ -16,11 +16,14 @@ namespace K7.Clients.Shared.UI.Pages.MySpace;
 /// <summary>
 /// "My requests": the titles the account asked for and the problems it reported, in one list
 /// with a sheet per line. Each kind shows while its feature is on, and what was made while it
-/// was on stays listed after it is turned off. Wishes live in the wish collections.
+/// was on stays listed after it is turned off. Wishes live in the wish collections. It is
+/// opened from the menu of the avatar, not from My Space; <see cref="MySpaceRequestsRedirect"/>
+/// keeps its former address working. Opening it marks the requests seen
+/// (<see cref="MyRequestsNewsService"/>).
 /// </summary>
 public partial class MySpaceRequestsPage
 {
-    public const string BasePath = "/my-space/requests";
+    public const string BasePath = "/requests";
 
     /// <summary>Name of the query parameter that opens the list filtered on one kind.</summary>
     public const string KindQuery = "kind";
@@ -50,6 +53,7 @@ public partial class MySpaceRequestsPage
     private string _kindFilter = "";
     private string _statusFilter = "";
     private string? _rememberedFilters;
+    private IDisposable? _viewing;
 
     [Inject] private IDiscoveryService Discovery { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
@@ -57,6 +61,7 @@ public partial class MySpaceRequestsPage
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
     [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
+    [Inject] private MyRequestsNewsService News { get; set; } = default!;
 
     /// <summary>Line whose sheet is open. None shows the list, plus the first sheet on wide screens.</summary>
     [Parameter] public string? ItemKey { get; set; }
@@ -116,6 +121,7 @@ public partial class MySpaceRequestsPage
 
     protected override async Task OnInitializedAsync()
     {
+        _viewing = News.BeginViewing();
         RestoreFilters();
         HubClient.MediaRequestUpdated += OnMediaRequestUpdated;
         await LoadIsAdministratorAsync();
@@ -192,6 +198,7 @@ public partial class MySpaceRequestsPage
 
     public async ValueTask DisposeAsync()
     {
+        _viewing?.Dispose();
         HubClient.MediaRequestUpdated -= OnMediaRequestUpdated;
         HubClient.MediaIssueUpdated -= OnMediaIssueUpdated;
         await _disposal.CancelAsync();

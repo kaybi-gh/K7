@@ -20,31 +20,27 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="PageTitle" xml:space="preserve"><value>Mon espace</value></data>
-  <data name="Playlists" xml:space="preserve"><value>Mes playlists</value></data>
+  <data name="Playlists" xml:space="preserve"><value>Playlists</value></data>
   <data name="PlaylistsDesc" xml:space="preserve"><value>Vos playlists personnalisées</value></data>
-  <data name="Collections" xml:space="preserve"><value>Mes collections</value></data>
+  <data name="Collections" xml:space="preserve"><value>Collections</value></data>
   <data name="CollectionsDesc" xml:space="preserve"><value>Vos listes de films, séries et albums</value></data>
-  <data name="Stats" xml:space="preserve"><value>Mes statistiques</value></data>
+  <data name="Stats" xml:space="preserve"><value>Statistiques</value></data>
   <data name="StatsDesc" xml:space="preserve"><value>Votre activité de visionnage</value></data>
   <data name="HitParade" xml:space="preserve"><value>Hit-parade</value></data>
   <data name="HitParadeDesc" xml:space="preserve"><value>Vos titres les plus écoutés par période</value></data>
-  <data name="History" xml:space="preserve"><value>Mon historique</value></data>
+  <data name="History" xml:space="preserve"><value>Historique</value></data>
   <data name="HistoryDesc" xml:space="preserve"><value>Vos lectures récentes</value></data>
-  <data name="Downloads" xml:space="preserve"><value>Mes downloads</value></data>
+  <data name="Downloads" xml:space="preserve"><value>Téléchargements</value></data>
   <data name="DownloadsDesc" xml:space="preserve"><value>Contenus téléchargés pour usage hors ligne</value></data>
   <data name="PlaylistsCount" xml:space="preserve"><value>{0} playlists</value></data>
   <data name="CollectionsCount" xml:space="preserve"><value>{0} collections</value></data>
-  <data name="Reviews" xml:space="preserve"><value>Mes avis</value></data>
+  <data name="Reviews" xml:space="preserve"><value>Avis</value></data>
   <data name="ReviewsDesc" xml:space="preserve"><value>Les avis que vous avez publiés</value></data>
   <data name="ReviewsCount" xml:space="preserve"><value>{0} avis</value></data>
   <data name="VideoHoursKpi" xml:space="preserve"><value>{0:0.#} h vidéo</value></data>
   <data name="MusicHoursKpi" xml:space="preserve"><value>{0:0.#} h musique</value></data>
-  <data name="Shares" xml:space="preserve"><value>Mes partages</value></data>
+  <data name="Shares" xml:space="preserve"><value>Partages</value></data>
   <data name="SharesDesc" xml:space="preserve"><value>Liens publics temporaires vers vos médias</value></data>
   <data name="Retrospective" xml:space="preserve"><value>Rétrospective</value></data>
   <data name="RetrospectiveDesc" xml:space="preserve"><value>Votre année de lectures, à garder ou à partager</value></data>
-  <data name="Discover" xml:space="preserve"><value>Découverte</value></data>
-  <data name="DiscoverDesc" xml:space="preserve"><value>Des titres à votre goût, pas encore sur le serveur</value></data>
-  <data name="Requests" xml:space="preserve"><value>Mes demandes</value></data>
-  <data name="RequestsDesc" xml:space="preserve"><value>Vos demandes et vos signalements</value></data>
 </root>

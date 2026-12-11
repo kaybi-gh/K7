@@ -19,7 +19,7 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="PageTitle" xml:space="preserve"><value>My playlists</value></data>
+  <data name="PageTitle" xml:space="preserve"><value>Playlists</value></data>
   <data name="All" xml:space="preserve"><value>All</value></data>
   <data name="Music" xml:space="preserve"><value>Music</value></data>
   <data name="FilterMovies" xml:space="preserve"><value>Movies</value></data>

@@ -62,6 +62,15 @@ public interface IDiscoveryService
     Task<IReadOnlyList<MediaRequestDto>> GetMyMediaRequestsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// How many requests of the account were refused, failed or arrived since it last opened
+    /// "My requests": the number on its avatar.
+    /// </summary>
+    Task<MediaRequestNewsDto> GetMyMediaRequestNewsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The account opened "My requests": the number clears, on every device.</summary>
+    Task MarkMyMediaRequestsSeenAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// How far the download of one request is, read again while the request is shown. Null when
     /// the request is not handed over or its service cannot tell.
     /// </summary>

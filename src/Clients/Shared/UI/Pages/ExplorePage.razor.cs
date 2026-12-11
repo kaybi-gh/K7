@@ -13,13 +13,18 @@ public partial class ExplorePage
     [SupplyParameterFromQuery(Name = "library-group")]
     public Guid? LibraryGroupId { get; set; }
 
+    /// <summary>Where the Discover card leads. Discover belongs to Explore.</summary>
+    public const string DiscoverPath = "/discover";
+
     [Inject] private ISocialUserService SocialUserService { get; set; } = default!;
     [Inject] private IUserPreferencesService UserPreferencesService { get; set; } = default!;
+    [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
 
     private List<LibraryGroupDto> _libraryGroups = [];
     private LibraryGroupDto? _activeGroup;
     private bool _loading = true;
     private bool _showSocialDirectory;
+    private bool _canDiscover;
     private GeneralPreferencesDto _generalPreferences = new();
     private Guid? _loadedGroupId;
 
@@ -58,6 +63,16 @@ public partial class ExplorePage
         catch
         {
             _showSocialDirectory = false;
+        }
+
+        // Discover is off by default and given per account: no card for an account that may not use it.
+        try
+        {
+            _canDiscover = (await DiscoveryService.GetDiscoveryAvailabilityAsync()).DiscoverEnabled;
+        }
+        catch
+        {
+            _canDiscover = false;
         }
 
         try

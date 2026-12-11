@@ -68,7 +68,9 @@
   <data name="RemoteControl" xml:space="preserve"><value>Telecommande</value></data>
   <data name="ResumeHere" xml:space="preserve"><value>Reprendre ici</value></data>
   <data name="GoToMedia" xml:space="preserve"><value>Voir le media</value></data>
-  <data name="Sessions" xml:space="preserve"><value>Sessions</value></data>
+  <data name="Sessions" xml:space="preserve"><value>Mes sessions</value></data>
+  <data name="MyRequests" xml:space="preserve"><value>Mes demandes</value></data>
+  <data name="MyRequestsNews" xml:space="preserve"><value>{0} demande(s) avec du nouveau</value></data>
   <data name="ViewChat" xml:space="preserve"><value>Discussion</value></data>
   <data name="ViewMembers" xml:space="preserve"><value>Participants</value></data>
 </root>

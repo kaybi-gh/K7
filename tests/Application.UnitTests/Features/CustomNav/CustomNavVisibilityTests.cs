@@ -21,6 +21,30 @@ public class CustomNavVisibilityTests
     }
 
     [Test]
+    public void ShouldShowBar_ShouldFollowTheExploreSwitch_WhenThePageIsDiscover()
+    {
+        var shown = EnabledBar() with { ShowBarOnExplore = true, ShowBarOnMySpace = false };
+        var hidden = EnabledBar() with { ShowBarOnExplore = false, ShowBarOnMySpace = true };
+
+        CustomNavVisibility.ShouldShowBar(shown, "/discover", DeviceType.Desktop).Should().BeTrue();
+        CustomNavVisibility.ShouldShowBar(shown, "/discover/browse?kind=movies", DeviceType.Desktop).Should().BeTrue();
+        CustomNavVisibility.ShouldShowBar(shown, "/discover/movies/10", DeviceType.Desktop).Should().BeTrue();
+        CustomNavVisibility.ShouldShowBar(hidden, "/discover", DeviceType.Desktop).Should().BeFalse();
+        CustomNavVisibility.ShouldShowBar(shown, "/discovery", DeviceType.Desktop).Should().BeFalse();
+    }
+
+    [Test]
+    public void ShouldShowBar_ShouldFollowTheSettingsSwitch_WhenThePageIsMyRequests()
+    {
+        var shown = EnabledBar() with { ShowBarOnSettings = true, ShowBarOnMySpace = false };
+        var hidden = EnabledBar() with { ShowBarOnSettings = false, ShowBarOnMySpace = true };
+
+        CustomNavVisibility.ShouldShowBar(shown, "/requests", DeviceType.Desktop).Should().BeTrue();
+        CustomNavVisibility.ShouldShowBar(shown, "/requests/request-42", DeviceType.Desktop).Should().BeTrue();
+        CustomNavVisibility.ShouldShowBar(hidden, "/requests", DeviceType.Desktop).Should().BeFalse();
+    }
+
+    [Test]
     public void ShouldShowBar_ShouldFollowPageSwitches()
     {
         var layout = EnabledBar() with

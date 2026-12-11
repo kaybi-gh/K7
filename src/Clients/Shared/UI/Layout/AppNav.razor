@@ -1,5 +1,6 @@
 @implements IDisposable
 @using K7.Clients.Shared.UI.Helpers
+@using K7.Clients.Shared.UI.Pages.MySpace
 @using Microsoft.AspNetCore.Components.Authorization
 
 <div class="app-nav-backdrop @(IsAnyMenuOpen ? "open" : "")"
@@ -55,19 +56,19 @@
                             type="button" @ref="_profileButtonRef" @onclick="async () => await ToggleProfile()">
                         @if (!string.IsNullOrEmpty(_sharedAvatarUrl))
                         {
-                            <K7Avatar Size="sm" Image="@_sharedAvatarUrl" Letter="@_sharedAvatarLetter" BadgeCount="@NowPlayingCount">
+                            <K7Avatar Size="sm" Image="@_sharedAvatarUrl" Letter="@_sharedAvatarLetter" BadgeCount="@AvatarBadgeCount">
                                 <span class="connection-badge connection-badge--@_badgeClass" title="@_badgeTitle"></span>
                             </K7Avatar>
                         }
                         else if (_sharedAvatarMembers is { Count: > 0 })
                         {
-                            <K7AvatarGroup Size="sm" Members="_sharedAvatarMembers" BadgeCount="@NowPlayingCount">
+                            <K7AvatarGroup Size="sm" Members="_sharedAvatarMembers" BadgeCount="@AvatarBadgeCount">
                                 <span class="connection-badge connection-badge--@_badgeClass" title="@_badgeTitle"></span>
                             </K7AvatarGroup>
                         }
                         else
                         {
-                            <K7Avatar Size="sm" Image="@_avatarUrl" Letter="@_avatarInitial" UserId="@_userId" BadgeCount="@NowPlayingCount">
+                            <K7Avatar Size="sm" Image="@_avatarUrl" Letter="@_avatarInitial" UserId="@_userId" BadgeCount="@AvatarBadgeCount">
                                 <span class="connection-badge connection-badge--@_badgeClass" title="@_badgeTitle"></span>
                             </K7Avatar>
                         }
@@ -128,6 +129,17 @@
                     <NavLink class="k7-menu-item focusable" href="@($"/users/{profileUserId}")" @onclick="CloseAll">
                         <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.UserCircle" /></span>
                         <span class="k7-menu-item-text">@L["MyProfile"]</span>
+                    </NavLink>
+                }
+                @if (News.Shown)
+                {
+                    <NavLink class="k7-menu-item focusable" href="@MySpaceRequestsPage.BasePath" @onclick="CloseAll" data-testid="app-nav-my-requests">
+                        <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.Tray" /></span>
+                        <span class="k7-menu-item-text">@L["MyRequests"]</span>
+                        @if (News.Count > 0)
+                        {
+                            <span class="k7-menu-item-count" title="@string.Format(L["MyRequestsNews"], News.Count)">@News.Count</span>
+                        }
                     </NavLink>
                 }
                 @if (ShowSessionsLink)

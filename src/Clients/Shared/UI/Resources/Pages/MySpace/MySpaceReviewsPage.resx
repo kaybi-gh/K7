@@ -19,7 +19,7 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="PageTitle" xml:space="preserve"><value>Mes avis</value></data>
+  <data name="PageTitle" xml:space="preserve"><value>Avis</value></data>
   <data name="Empty" xml:space="preserve"><value>Vous n'avez pas encore laissé d'avis.</value></data>
   <data name="EditReview" xml:space="preserve"><value>Modifier l'avis</value></data>
   <data name="DeleteReview" xml:space="preserve"><value>Supprimer l'avis</value></data>

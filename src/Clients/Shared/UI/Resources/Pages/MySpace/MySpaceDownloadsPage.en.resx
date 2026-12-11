@@ -19,7 +19,7 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="PageTitle" xml:space="preserve"><value>My downloads</value></data>
+  <data name="PageTitle" xml:space="preserve"><value>Downloads</value></data>
   <data name="NotAvailableOnWeb" xml:space="preserve"><value>Downloads are only available on the mobile app.</value></data>
   <data name="StorageUsed" xml:space="preserve"><value>Storage used</value></data>
   <data name="CacheUsed" xml:space="preserve"><value>Cache</value></data>

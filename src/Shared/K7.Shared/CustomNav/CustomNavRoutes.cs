@@ -8,14 +8,14 @@ public static class CustomNavRoutes
     public static readonly IReadOnlyList<CustomNavAppRoute> All =
     [
         new("/search", "magnifying-glass", "RouteSearch"),
+        new("/discover", "compass", "RouteDiscover", CardColor: "#462864"),
+        new("/requests", "tray", "RouteRequests", CardColor: "#5A3C1E"),
         new("/my-space", "folder-user", "RouteMySpace", CardColor: "#402850"),
         new("/my-space/playlists", "queue", "RoutePlaylists", CardColor: "#501450"),
         new("/my-space/collections", "bookmark-simple", "RouteCollections", CardColor: "#143C50"),
         new("/my-space/stats", "chart-bar", "RouteStats", CardColor: "#145028"),
         new("/my-space/hit-parade", "trophy", "RouteHitParade", CardColor: "#5A1E46"),
         new("/my-space/retrospective", "presentation-chart", "RouteRetrospective", CardColor: "#1E285A"),
-        new("/my-space/requests", "tray", "RouteRequests", CardColor: "#5A3C1E"),
-        new("/discover", "compass", "RouteDiscover", CardColor: "#462864"),
         new("/my-space/history", "clock-counter-clockwise", "RouteHistory", CardColor: "#503214"),
         new("/my-space/reviews", "chat-circle-text", "RouteReviews", CardColor: "#503C14"),
         new("/my-space/downloads", "download-simple", "RouteDownloads", CardColor: "#141450", NativeOnly: true),
@@ -56,6 +56,13 @@ public static class CustomNavRoutes
     public static bool IsMySpacePath(string? route) =>
         !string.IsNullOrWhiteSpace(route)
         && route.StartsWith("/my-space", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The page has a card of its own (the entries of My Space, Discover, My requests): a
+    /// shortcut to it may take the same look.
+    /// </summary>
+    public static bool HasCardAppearance(string? route) =>
+        Find(route)?.CardColor is not null;
 
     public static bool IsAvailableForClient(CustomNavAppRoute route, bool isNativeClient) =>
         !route.NativeOnly || isNativeClient;
@@ -100,6 +107,8 @@ public static class CustomNavRoutes
             path = "/settings/device";
         if (string.Equals(path, "/admin", StringComparison.OrdinalIgnoreCase))
             path = "/admin/dashboard";
+        if (string.Equals(path, "/my-space/requests", StringComparison.OrdinalIgnoreCase))
+            path = "/requests";
 
         if (path.Contains("//", StringComparison.Ordinal) || path.Length > CustomNavLimits.MaxRouteLength)
             return false;

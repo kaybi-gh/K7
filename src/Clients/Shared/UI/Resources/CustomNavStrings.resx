@@ -33,10 +33,10 @@
   <data name="RouteAdminMediaRequests" xml:space="preserve"><value>Demandes de médias</value></data>
   <data name="RouteAdminDiscovery" xml:space="preserve"><value>Réglages Découverte</value></data>
   <data name="RouteHistory" xml:space="preserve"><value>Historique</value></data>
-  <data name="RouteReviews" xml:space="preserve"><value>Critiques</value></data>
+  <data name="RouteReviews" xml:space="preserve"><value>Avis</value></data>
   <data name="RouteDownloads" xml:space="preserve"><value>Téléchargements</value></data>
   <data name="RouteSettings" xml:space="preserve"><value>Paramètres</value></data>
-  <data name="RouteSessions" xml:space="preserve"><value>Sessions</value></data>
+  <data name="RouteSessions" xml:space="preserve"><value>Mes sessions</value></data>
   <data name="RouteLibraries" xml:space="preserve"><value>Bibliothèques</value></data>
   <data name="RouteHomeSettings" xml:space="preserve"><value>Disposition de l'accueil</value></data>
   <data name="RouteUsers" xml:space="preserve"><value>Utilisateurs</value></data>

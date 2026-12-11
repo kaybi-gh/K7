@@ -24,6 +24,12 @@ public static class UserSettingKeys
     /// </summary>
     public static readonly SettingKey<string> MediaRequestPolicy = new("MediaRequestPolicy");
 
+    /// <summary>
+    /// When the account last opened "My requests": a request whose state changed after it is
+    /// news on the avatar. Kept on the server so every device of the account agrees.
+    /// </summary>
+    public static readonly SettingKey<DateTimeOffset?> MediaRequestsSeenAt = new("MediaRequestsSeenAt");
+
     /// <summary>IANA id of the time zone the user lives in, as their last client reported it.</summary>
     public static readonly SettingKey<string> TimeZone = new("TimeZone");
 }

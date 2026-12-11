@@ -21,7 +21,7 @@ public partial class AdminMediaRequestsPanel
     public const string RequesterQuery = "requester";
 
     /// <summary>The page of the administrator's own requests, problems and wishes.</summary>
-    public const string MyRequestsPath = "/my-space/requests";
+    public const string MyRequestsPath = MySpace.MySpaceRequestsPage.BasePath;
 
     /// <summary>Where the client reports sent with the problems are listed.</summary>
     public const string ReportsPath = "/admin/reports";

@@ -9,6 +9,7 @@ namespace K7.Clients.DesignSystem.Mocks;
 public sealed class MockDiscoveryService : IDiscoveryService
 {
     private readonly Dictionary<Guid, UserMediaRequestPolicyDto> _policies = [];
+    private int _requestNews = 2;
     private DiscoverySettingsDto _settings = new()
     {
         RequestsEnabled = true,
@@ -311,6 +312,15 @@ public sealed class MockDiscoveryService : IDiscoveryService
 
     public Task<IReadOnlyList<MediaRequestDto>> GetMyMediaRequestsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(SampleRequests);
+
+    public Task<MediaRequestNewsDto> GetMyMediaRequestNewsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(new MediaRequestNewsDto { Count = _requestNews });
+
+    public Task MarkMyMediaRequestsSeenAsync(CancellationToken cancellationToken = default)
+    {
+        _requestNews = 0;
+        return Task.CompletedTask;
+    }
 
     public Task<MediaRequestProgressDto?> GetMediaRequestProgressAsync(Guid requestId, CancellationToken cancellationToken = default) =>
         Task.FromResult(SampleRequests.FirstOrDefault(r => r.Id == requestId)?.Progress);

@@ -79,6 +79,8 @@ public class DiscoveryApiAuthorizationTests
         ("DELETE", $"/api/media-requests/series/follows/{RequestId}"),
         ("GET", $"/api/media-requests/series/{RequestId}/options"),
         ("GET", "/api/users/me/media-requests"),
+        ("GET", "/api/users/me/media-requests/news"),
+        ("POST", "/api/users/me/media-requests/seen"),
         ("POST", "/api/media-issues"),
         ("DELETE", $"/api/media-issues/{RequestId}"),
         ("GET", "/api/users/me/media-issues"),
@@ -242,10 +244,14 @@ public class DiscoveryApiAuthorizationTests
         var requests = await client.GetAsync("/api/users/me/media-requests");
         var wishes = await client.GetAsync("/api/users/me/wishes");
         var issues = await client.GetAsync("/api/users/me/media-issues");
+        var news = await client.GetAsync("/api/users/me/media-requests/news");
+        var seen = await client.PostAsync("/api/users/me/media-requests/seen", content: null);
 
         requests.StatusCode.Should().Be(HttpStatusCode.OK);
         wishes.StatusCode.Should().Be(HttpStatusCode.OK);
         issues.StatusCode.Should().Be(HttpStatusCode.OK);
+        news.StatusCode.Should().Be(HttpStatusCode.OK);
+        seen.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
     [Test]
@@ -354,6 +360,8 @@ public class DiscoveryApiAuthorizationTests
             ["DELETE /api/media-requests/series/follows/{id:guid}"] = Policies.UserOrAbove,
             ["GET /api/media-requests/series/{serieId:guid}/options"] = Policies.UserOrAbove,
             ["GET /api/users/me/media-requests"] = Policies.UserOrAbove,
+            ["GET /api/users/me/media-requests/news"] = Policies.UserOrAbove,
+            ["POST /api/users/me/media-requests/seen"] = Policies.UserOrAbove,
             ["POST /api/media-issues"] = Policies.UserOrAbove,
             ["DELETE /api/media-issues/{id:guid}"] = Policies.UserOrAbove,
             ["GET /api/users/me/media-issues"] = Policies.UserOrAbove,

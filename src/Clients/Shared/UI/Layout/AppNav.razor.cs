@@ -59,8 +59,15 @@ public partial class AppNav : IDisposable
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private NowPlayingService NowPlaying { get; set; } = default!;
     [Inject] private IMusicSessionApi MusicSessions { get; set; } = default!;
+    [Inject] private MyRequestsNewsService News { get; set; } = default!;
 
     private int NowPlayingCount => NowPlaying.OtherDeviceSessions.Count;
+
+    /// <summary>
+    /// The one number on the avatar: the sessions playing on other devices plus the requests
+    /// with news. Each entry of the menu shows its own part.
+    /// </summary>
+    private int AvatarBadgeCount => NowPlayingCount + News.Count;
 
     private bool ShowSessionsLink =>
         NowPlayingCount > 0 || _savedSessionCount > 0 || !_savedSessionsKnown;
@@ -79,6 +86,7 @@ public partial class AppNav : IDisposable
         SyncPlay.ChatMessageReceived += OnChatMessageReceived;
         SyncPlay.ErrorReceived += OnSyncPlayErrorReceived;
         SharedProfileSession?.ActiveGroupChanged += OnSharedProfileChanged;
+        News.Changed += OnNewsChanged;
         UpdateBadge(HubClient.State);
         UpdateSharedProfileState();
         UpdateActiveNav();
@@ -87,6 +95,7 @@ public partial class AppNav : IDisposable
         await NowPlaying.RefreshAsync();
         await RefreshSavedSessionsAsync();
         await BindAdminStreamCountAsync();
+        await RefreshNewsAsync();
     }
 
     private async Task LoadAvatarAsync()
@@ -166,8 +175,9 @@ public partial class AppNav : IDisposable
         var path = new Uri(NavigationManager.Uri).AbsolutePath;
         if (path == "/")
             _activeNav = "/";
-        else if (path.StartsWith("/explore", StringComparison.OrdinalIgnoreCase))
-            _activeNav = "/explore";
+        else if (path.StartsWith("/explore", StringComparison.OrdinalIgnoreCase)
+                 || IsDiscoverPath(path))
+            _activeNav = "/explore"; // Discover is a card of Explore.
         else if (path.StartsWith("/my-space", StringComparison.OrdinalIgnoreCase))
             _activeNav = "/my-space";
         else if (path.StartsWith("/search", StringComparison.OrdinalIgnoreCase))
@@ -175,6 +185,10 @@ public partial class AppNav : IDisposable
         else
             _activeNav = "";
     }
+
+    private static bool IsDiscoverPath(string path) =>
+        path.Equals("/discover", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWith("/discover/", StringComparison.OrdinalIgnoreCase);
 
     private void Navigate(string url)
     {
@@ -189,6 +203,7 @@ public partial class AppNav : IDisposable
         if (_profileMenuOpen)
         {
             _ = RefreshSavedSessionsAsync();
+            _ = RefreshNewsAsync();
             StateHasChanged();
             await UpdateProfileOverlayLockAsync();
             await Task.Yield();
@@ -320,9 +335,13 @@ public partial class AppNav : IDisposable
     {
         try
         {
-            await task;
+            var state = await task;
             await LoadAvatarAsync();
             await BindAdminStreamCountAsync();
+            if (state.User.Identity?.IsAuthenticated == true)
+                await RefreshNewsAsync();
+            else
+                News.Reset();
         }
         catch { }
         await InvokeAsync(StateHasChanged);
@@ -341,6 +360,24 @@ public partial class AppNav : IDisposable
     }
 
     private void OnMusicSessionsChanged() => _ = RefreshSavedSessionsAsync();
+
+    private void OnNewsChanged() => InvokeAsync(StateHasChanged).FireAndForget();
+
+    // Nobody signed in: the server would refuse, and there is nothing to tell.
+    private async Task RefreshNewsAsync()
+    {
+        try
+        {
+            var auth = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            if (auth.User.Identity?.IsAuthenticated != true)
+                return;
+
+            await News.RefreshAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException)
+        {
+        }
+    }
 
     private async Task RefreshSavedSessionsAsync()
     {
@@ -410,6 +447,7 @@ public partial class AppNav : IDisposable
         HubClient.ConnectionStateChanged -= OnConnectionStateChanged;
         NowPlaying.Changed -= OnNowPlayingChanged;
         HubClient.MusicSessionsChanged -= OnMusicSessionsChanged;
+        News.Changed -= OnNewsChanged;
         if (_joinedAdminStreams)
             HubClient.ActiveStreamsUpdated -= OnAdminStreamsUpdated;
         SyncPlay.GroupUpdated -= OnSyncPlayGroupUpdated;

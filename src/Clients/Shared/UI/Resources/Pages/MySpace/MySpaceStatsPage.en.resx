@@ -19,5 +19,5 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="PageTitle" xml:space="preserve"><value>My statistics</value></data>
+  <data name="PageTitle" xml:space="preserve"><value>Statistics</value></data>
 </root>

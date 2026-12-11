@@ -169,13 +169,13 @@ public class MySpacePageTests
         _signedInUserId = UserId;
         using var ctx = CreateContext();
         _storage.Get(PreferenceKeys.LAST_ACTIVE_USER_ID).Returns((string?)null);
-        _storage.Get(PreferenceKeys.MY_SPACE_CACHE).Returns(JsonSerializer.Serialize(new { UserId, HasDiscover = true }));
-        _discovery.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>())
-            .Returns<DiscoveryAvailabilityDto>(_ => throw new HttpRequestException());
+        _storage.Get(PreferenceKeys.MY_SPACE_CACHE).Returns(JsonSerializer.Serialize(new { UserId, HasRetrospective = true }));
+        _retrospectives.GetRetrospectiveAvailabilityAsync(Arg.Any<CancellationToken>())
+            .Returns<RetrospectiveAvailabilityDto>(_ => throw new HttpRequestException());
 
         var cut = ctx.Render<MySpacePage>();
 
-        cut.Markup.Should().Contain("DiscoverDesc", "what the last visit found shows at once");
+        cut.Markup.Should().Contain("RetrospectiveDesc", "what the last visit found shows at once");
         cut.WaitForAssertion(() => _storage.Received().Set(
             PreferenceKeys.MY_SPACE_CACHE, Arg.Is<string>(json => json.Contains(UserId))));
     }
@@ -196,53 +196,19 @@ public class MySpacePageTests
     }
 
     [Test]
-    public void Render_ShouldKeepTheRememberedDiscoverEntry_WhenTheServerCannotSayWhatIsOn()
+    public void Render_ShouldNotListDiscoverNorRequests_WhenTheAccountMayUseThem()
     {
+        // Discover is a card of Explore; "My requests" is in the menu of the avatar.
         using var ctx = CreateContext();
-        _storage.Get(PreferenceKeys.MY_SPACE_CACHE).Returns(JsonSerializer.Serialize(new { UserId, HasDiscover = true }));
+        _storage.Get(PreferenceKeys.MY_SPACE_CACHE).Returns(JsonSerializer.Serialize(new { UserId, HasDiscover = true, HasRequests = true }));
         _discovery.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>())
-            .Returns<DiscoveryAvailabilityDto>(_ => throw new HttpRequestException());
-
-        var cut = ctx.Render<MySpacePage>();
-
-        cut.WaitForAssertion(() => _storage.Received().Set(
-            PreferenceKeys.MY_SPACE_CACHE, Arg.Is<string>(json => json.Contains("\"HasDiscover\":true"))));
-        cut.Markup.Should().Contain("DiscoverDesc");
-    }
-
-    [Test]
-    public void Render_ShouldShowTheDiscoverAndRequestsEntries_WhenTheServerAllowsThem()
-    {
-        using var ctx = CreateContext();
-        _discovery.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>())
-            .Returns(new DiscoveryAvailabilityDto { DiscoverEnabled = true, RequestsEnabled = true });
-
-        var cut = ctx.Render<MySpacePage>();
-
-        cut.WaitForAssertion(() => cut.Markup.Should().Contain("DiscoverDesc").And.Contain("RequestsDesc"));
-    }
-
-    [Test]
-    public void Render_ShouldHideTheDiscoverAndRequestsEntries_WhenTheServerTurnedThemOff()
-    {
-        using var ctx = CreateContext();
+            .Returns(new DiscoveryAvailabilityDto { DiscoverEnabled = true, RequestsEnabled = true, IssuesEnabled = true });
 
         var cut = ctx.Render<MySpacePage>();
 
         cut.WaitForAssertion(() => _storage.Received().Set(PreferenceKeys.MY_SPACE_CACHE, Arg.Any<string>()));
-        cut.Markup.Should().NotContain("DiscoverDesc").And.NotContain("RequestsDesc");
-    }
-
-    [Test]
-    public void Render_ShouldShowTheRequestsEntry_WhenOnlyProblemReportsAreOn()
-    {
-        using var ctx = CreateContext();
-        _discovery.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>())
-            .Returns(new DiscoveryAvailabilityDto { IssuesEnabled = true });
-
-        var cut = ctx.Render<MySpacePage>();
-
-        cut.WaitForAssertion(() => cut.Markup.Should().Contain("RequestsDesc"));
-        cut.Markup.Should().NotContain("DiscoverDesc");
+        cut.Markup.Should().NotContain("Discover");
+        cut.Markup.Should().NotContain("Requests");
+        cut.FindAll("[href*='requests']").Should().BeEmpty();
     }
 }

@@ -7216,6 +7216,39 @@
         }
       }
     },
+    "/api/users/me/media-requests/news": {
+      "get": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "GetMyMediaRequestNewsEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaRequestNewsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/me/media-requests/seen": {
+      "post": {
+        "tags": [
+          "MediaRequests"
+        ],
+        "operationId": "MarkMyMediaRequestsSeenEndpoint",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/media-requests/{id}/progress": {
       "get": {
         "tags": [
@@ -23471,6 +23504,19 @@
       },
       "MediaProvenance": {
         "type": "integer"
+      },
+      "MediaRequestNewsDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "MediaRequestOptions": {
         "type": "object",

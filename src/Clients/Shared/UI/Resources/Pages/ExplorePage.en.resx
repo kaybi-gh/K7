@@ -89,6 +89,10 @@
   <data name="NoLibraryGroup" xml:space="preserve"><value>Group not found</value></data>
   <data name="ExploreTapSuggestions" xml:space="preserve"><value>Suggestions</value></data>
   <data name="ExploreTapBrowse" xml:space="preserve"><value>Browse</value></data>
+  <data name="OtherUsers" xml:space="preserve"><value>Other users</value></data>
+  <data name="OtherUsersDesc" xml:space="preserve"><value>Local profiles and directly connected peers</value></data>
+  <data name="Discover" xml:space="preserve"><value>Discover</value></data>
+  <data name="DiscoverDesc" xml:space="preserve"><value>Titles to your taste the server does not have yet</value></data>
 
 </root>
 

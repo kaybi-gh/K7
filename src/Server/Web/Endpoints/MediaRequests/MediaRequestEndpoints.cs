@@ -5,11 +5,13 @@ using K7.Server.Application.Features.MediaRequests.Commands.DeclineMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Commands.DeleteMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Commands.FollowSerie;
 using K7.Server.Application.Features.MediaRequests.Commands.JoinMediaRequest;
+using K7.Server.Application.Features.MediaRequests.Commands.MarkMyMediaRequestsSeen;
 using K7.Server.Application.Features.MediaRequests.Commands.StopSerieFollow;
 using K7.Server.Application.Features.MediaRequests.Commands.UnfollowArtist;
 using K7.Server.Application.Features.MediaRequests.Commands.UpdateUserMediaRequestPolicy;
 using K7.Server.Application.Features.MediaRequests.Queries.GetAdminMediaRequests;
 using K7.Server.Application.Features.MediaRequests.Queries.GetMediaRequestProgress;
+using K7.Server.Application.Features.MediaRequests.Queries.GetMyMediaRequestNews;
 using K7.Server.Application.Features.MediaRequests.Queries.GetMyMediaRequests;
 using K7.Server.Application.Features.MediaRequests.Queries.GetSerieRequestOptions;
 using K7.Server.Application.Features.MediaRequests.Queries.GetUserMediaRequestPolicy;
@@ -53,6 +55,47 @@ public class GetMyMediaRequestsEndpoint : IEndpoint
             CancellationToken cancellationToken) =>
             Results.Ok(await sender.Send(new GetMyMediaRequestsQuery(), cancellationToken)))
         .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+/// <summary>How many requests of the account were refused, failed or arrived since it last opened them.</summary>
+public class GetMyMediaRequestNewsEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/users/me/media-requests/news", async (
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetMyMediaRequestNewsQuery(), cancellationToken)))
+        .RequireAuthorization(Policies.UserOrAbove)
+        .Produces<MediaRequestNewsDto>()
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+/// <summary>The account opened its requests: what happened until now is no longer news, on every device.</summary>
+public class MarkMyMediaRequestsSeenEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapPost("/api/users/me/media-requests/seen", async (
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            await sender.Send(new MarkMyMediaRequestsSeenCommand(), cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization(Policies.UserOrAbove)
+        .Produces(StatusCodes.Status204NoContent)
         .WithName(type.Name)
         .WithTags(groupName);
     }

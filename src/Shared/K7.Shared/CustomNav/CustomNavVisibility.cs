@@ -75,13 +75,15 @@ public static class CustomNavVisibility
         if (normalized == "/")
             return layout.ShowBarOnHome;
 
-        if (MatchesPrefix(normalized, "/explore"))
+        // Discover is a card of Explore: its pages follow the choice made for Explore.
+        if (MatchesPrefix(normalized, "/explore") || MatchesPrefix(normalized, "/discover"))
             return layout.ShowBarOnExplore;
 
         if (MatchesPrefix(normalized, "/my-space"))
             return layout.ShowBarOnMySpace;
 
-        if (IsSettingsOrAdminPath(normalized) || IsSessionsPath(normalized))
+        // "My requests" sits beside Sessions in the menu of the avatar, and follows the same switch.
+        if (IsSettingsOrAdminPath(normalized) || IsSessionsPath(normalized) || MatchesPrefix(normalized, "/requests"))
             return layout.ShowBarOnSettings;
 
         if (MatchesAnyPrefix(normalized, MediaPrefixes))
