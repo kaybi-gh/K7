@@ -23,17 +23,19 @@ public class AppNavTests
     private IDiscoveryService _discovery = null!;
     private MyRequestsNewsService _news = null!;
 
-    private BunitContext CreateContext(bool requests, bool issues = false, int news = 0)
+    private BunitContext CreateContext(bool requests, bool issues = false, int news = 0, int toHandle = 0, bool admin = false)
     {
         var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         var auth = ctx.AddAuthorization();
         auth.SetAuthorized("camille");
+        if (admin)
+            auth.SetRoles("Administrator");
 
         _discovery = Substitute.For<IDiscoveryService>();
         _discovery.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>())
             .Returns(new DiscoveryAvailabilityDto { RequestsEnabled = requests, IssuesEnabled = issues });
-        _discovery.GetMyMediaRequestNewsAsync(Arg.Any<CancellationToken>()).Returns(new MediaRequestNewsDto { Count = news });
+        _discovery.GetMyMediaRequestNewsAsync(Arg.Any<CancellationToken>()).Returns(new MediaRequestNewsDto { Count = news, ToHandle = toHandle });
 
         var hub = new K7HubClient(NullLogger<K7HubClient>.Instance);
         _news = new MyRequestsNewsService(_discovery, hub);
@@ -74,6 +76,42 @@ public class AppNavTests
         cut.WaitForAssertion(() => cut.Find("[data-testid='app-nav-my-requests']").GetAttribute("href").Should().Be("/requests"));
         cut.Find("[data-testid='app-nav-my-requests'] .k7-menu-item-count").TextContent.Trim().Should().Be("2");
         AvatarBadge(cut).Should().Be("2");
+    }
+
+    [Test]
+    public void Render_ShouldOfferTheQueueWithWhatWaits_WhenTheAccountIsAnAdministrator()
+    {
+        using var ctx = CreateContext(requests: true, news: 1, toHandle: 4, admin: true);
+
+        var cut = ctx.Render<AppNav>();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='app-nav-requests-to-handle']").GetAttribute("href").Should().Be("/admin/requests"));
+        cut.Find("[data-testid='app-nav-requests-to-handle'] .k7-menu-item-count").TextContent.Trim().Should().Be("4");
+        cut.Find("[data-testid='app-nav-my-requests'] .k7-menu-item-count").TextContent.Trim().Should().Be("1");
+        AvatarBadge(cut).Should().Be("5", "the avatar adds what waits for the account, news and decisions");
+    }
+
+    [Test]
+    public void Render_ShouldOfferTheQueueWithoutACount_WhenNothingWaits()
+    {
+        using var ctx = CreateContext(requests: true, admin: true);
+
+        var cut = ctx.Render<AppNav>();
+
+        cut.WaitForAssertion(() => cut.FindAll("[data-testid='app-nav-requests-to-handle']").Should().ContainSingle());
+        cut.FindAll("[data-testid='app-nav-requests-to-handle'] .k7-menu-item-count").Should().BeEmpty();
+        AvatarBadge(cut).Should().BeNull();
+    }
+
+    [Test]
+    public void Render_ShouldNotOfferTheQueue_WhenTheAccountIsNotAnAdministrator()
+    {
+        using var ctx = CreateContext(requests: true, toHandle: 4);
+
+        var cut = ctx.Render<AppNav>();
+
+        cut.WaitForAssertion(() => cut.FindAll("[data-testid='app-nav-my-requests']").Should().ContainSingle());
+        cut.FindAll("[data-testid='app-nav-requests-to-handle']").Should().BeEmpty();
     }
 
     [Test]

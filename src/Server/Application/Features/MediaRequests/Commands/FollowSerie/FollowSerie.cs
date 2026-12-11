@@ -20,7 +20,8 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.FollowSerie;
 /// Returns the follows of the series.
 /// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
-public record FollowSerieCommand(string ExternalId, SerieFollowRequest Follow) : IRequest<IReadOnlyList<SerieFollowDto>>;
+public record FollowSerieCommand(string ExternalId, SerieFollowRequest Follow)
+    : IRequest<IReadOnlyList<SerieFollowDto>>, IChangesAdminRequestQueue;
 
 public class FollowSerieCommandHandler(
     IApplicationDbContext context,

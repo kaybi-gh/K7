@@ -2,6 +2,7 @@ using K7.Server.Application.Features.MediaIssues.Commands.CancelMediaIssue;
 using K7.Server.Application.Features.MediaIssues.Commands.CreateMediaIssue;
 using K7.Server.Application.Features.MediaIssues.Commands.DismissMediaIssue;
 using K7.Server.Application.Features.MediaIssues.Commands.ResolveMediaIssue;
+using K7.Server.Application.Features.Notifications.EventHandlers;
 using K7.Server.Application.Features.Notifications.Services;
 using K7.Server.Domain.Common;
 using K7.Server.Domain.Entities.Discovery;
@@ -171,7 +172,9 @@ public class MediaIssueRulesTests
 
         foreach (var eventType in new[] { typeof(MediaIssueOpenedEvent), typeof(MediaIssueClosedEvent) })
         {
-            services.Where(d => d.ServiceType == typeof(MediatR.INotificationHandler<>).MakeGenericType(eventType))
+            // Other handlers may listen too (the queue of the administrators): one of them is the rules.
+            services.Where(d => d.ServiceType == typeof(MediatR.INotificationHandler<>).MakeGenericType(eventType)
+                    && d.ImplementationType == typeof(OutboundNotificationEventHandler<>).MakeGenericType(eventType))
                 .Should().ContainSingle(eventType.Name);
         }
     }

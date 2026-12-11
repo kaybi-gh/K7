@@ -50,7 +50,7 @@ public partial class AdminActiveStreamsSection : IDisposable
 
         try
         {
-            await HubClient.JoinAdminStreamsGroupAsync();
+            await HubClient.JoinAdminStreamsGroupAsync(this);
         }
         catch
         {
@@ -277,6 +277,6 @@ public partial class AdminActiveStreamsSection : IDisposable
         HubClient.ActiveStreamsUpdated -= OnActiveStreamsUpdated;
         HubClient.ConnectionStateChanged -= OnHubConnectionStateChanged;
 
-        _ = HubClient.LeaveAdminStreamsGroupAsync();
+        _ = HubClient.LeaveAdminStreamsGroupAsync(this);
     }
 }

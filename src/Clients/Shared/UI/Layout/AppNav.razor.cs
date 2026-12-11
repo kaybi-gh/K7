@@ -64,10 +64,12 @@ public partial class AppNav : IDisposable
     private int NowPlayingCount => NowPlaying.OtherDeviceSessions.Count;
 
     /// <summary>
-    /// The one number on the avatar: the sessions playing on other devices plus the requests
-    /// with news. Each entry of the menu shows its own part.
+    /// The one number on the avatar: what waits for the account. The requests with news and,
+    /// for an administrator, what waits for a decision; each entry of the menu shows its own
+    /// part. The sessions playing on other devices are a state, not something to act on: their
+    /// number stays on the entry of the menu.
     /// </summary>
-    private int AvatarBadgeCount => NowPlayingCount + News.Count;
+    private int AvatarBadgeCount => News.Count + News.ToHandle;
 
     private bool ShowSessionsLink =>
         NowPlayingCount > 0 || _savedSessionCount > 0 || !_savedSessionsKnown;
@@ -412,14 +414,14 @@ public partial class AppNav : IDisposable
                 if (!_joinedAdminStreams)
                 {
                     HubClient.ActiveStreamsUpdated += OnAdminStreamsUpdated;
-                    await HubClient.JoinAdminStreamsGroupAsync();
+                    await HubClient.JoinAdminStreamsGroupAsync(this);
                     _joinedAdminStreams = true;
                 }
             }
             else if (_joinedAdminStreams)
             {
                 HubClient.ActiveStreamsUpdated -= OnAdminStreamsUpdated;
-                await HubClient.LeaveAdminStreamsGroupAsync();
+                await HubClient.LeaveAdminStreamsGroupAsync(this);
                 _joinedAdminStreams = false;
                 _adminStreamCount = 0;
             }

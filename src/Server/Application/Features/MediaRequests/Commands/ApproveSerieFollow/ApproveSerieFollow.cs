@@ -16,7 +16,7 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.ApproveSerieFoll
 /// removed. Refusing a follow is stopping it. Refused while requests are switched off.
 /// </summary>
 [Authorize(Roles = Roles.Administrator)]
-public record ApproveSerieFollowCommand(Guid FollowId) : IRequest<SerieFollowDto>;
+public record ApproveSerieFollowCommand(Guid FollowId) : IRequest<SerieFollowDto>, IChangesAdminRequestQueue;
 
 public class ApproveSerieFollowCommandHandler(
     IApplicationDbContext context,

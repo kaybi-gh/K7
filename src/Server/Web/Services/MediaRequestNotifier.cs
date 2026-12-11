@@ -34,4 +34,7 @@ internal sealed class MediaRequestNotifier(
             identityUserId, issueId, status);
         await hubContext.Clients.Group(identityUserId).ReceiveMediaIssueUpdated(issueId, status);
     }
+
+    public async Task NotifyAdminRequestQueueChangedAsync(CancellationToken cancellationToken = default) =>
+        await hubContext.Clients.Group(K7Hub.AdminStreamsGroup).ReceiveAdminRequestQueueChanged();
 }

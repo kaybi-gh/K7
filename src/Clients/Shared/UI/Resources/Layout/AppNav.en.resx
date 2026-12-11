@@ -71,6 +71,8 @@
   <data name="Sessions" xml:space="preserve"><value>My sessions</value></data>
   <data name="MyRequests" xml:space="preserve"><value>My requests</value></data>
   <data name="MyRequestsNews" xml:space="preserve"><value>{0} request(s) with news</value></data>
+  <data name="RequestsToHandle" xml:space="preserve"><value>Requests to handle</value></data>
+  <data name="RequestsToHandleCount" xml:space="preserve"><value>{0} request(s) or report(s) to handle</value></data>
   <data name="ViewChat" xml:space="preserve"><value>Chat</value></data>
   <data name="ViewMembers" xml:space="preserve"><value>Participants</value></data>
 </root>

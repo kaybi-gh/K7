@@ -107,7 +107,7 @@ public partial class AdminUsersPanel : IAsyncDisposable
     {
         try
         {
-            await HubClient.LeaveAdminStreamsGroupAsync();
+            await HubClient.LeaveAdminStreamsGroupAsync(this);
         }
         catch
         {
@@ -118,7 +118,7 @@ public partial class AdminUsersPanel : IAsyncDisposable
     {
         try
         {
-            await HubClient.JoinAdminStreamsGroupAsync();
+            await HubClient.JoinAdminStreamsGroupAsync(this);
         }
         catch
         {

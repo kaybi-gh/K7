@@ -11,7 +11,7 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.StopSerieFollow;
 /// are. Its author may do it, and so may an administrator; for anyone else it does not exist.
 /// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
-public record StopSerieFollowCommand(Guid FollowId) : IRequest;
+public record StopSerieFollowCommand(Guid FollowId) : IRequest, IChangesAdminRequestQueue;
 
 public class StopSerieFollowCommandHandler(IApplicationDbContext context, IUser currentUser)
     : IRequestHandler<StopSerieFollowCommand>

@@ -1,5 +1,6 @@
 @implements IDisposable
 @using K7.Clients.Shared.UI.Helpers
+@using K7.Clients.Shared.UI.Pages.Admin.Panels
 @using K7.Clients.Shared.UI.Pages.MySpace
 @using Microsoft.AspNetCore.Components.Authorization
 
@@ -141,6 +142,17 @@
                             <span class="k7-menu-item-count" title="@string.Format(L["MyRequestsNews"], News.Count)">@News.Count</span>
                         }
                     </NavLink>
+                    @* The queue an administrator decides on, one click away, with what waits in it. *@
+                    <AuthorizeView Roles="Administrator" Context="queueCtx">
+                        <NavLink class="k7-menu-item focusable" href="@AdminMediaRequestsPanel.BasePath" @onclick="CloseAll" data-testid="app-nav-requests-to-handle">
+                            <span class="k7-menu-item-icon"><K7Icon Icon="@Phosphor.ListChecks" /></span>
+                            <span class="k7-menu-item-text">@L["RequestsToHandle"]</span>
+                            @if (News.ToHandle > 0)
+                            {
+                                <span class="k7-menu-item-count" title="@string.Format(L["RequestsToHandleCount"], News.ToHandle)">@News.ToHandle</span>
+                            }
+                        </NavLink>
+                    </AuthorizeView>
                 }
                 @if (ShowSessionsLink)
                 {

@@ -314,7 +314,7 @@ public sealed class MockDiscoveryService : IDiscoveryService
         Task.FromResult(SampleRequests);
 
     public Task<MediaRequestNewsDto> GetMyMediaRequestNewsAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(new MediaRequestNewsDto { Count = _requestNews });
+        Task.FromResult(new MediaRequestNewsDto { Count = _requestNews, ToHandle = 3 });
 
     public Task MarkMyMediaRequestsSeenAsync(CancellationToken cancellationToken = default)
     {

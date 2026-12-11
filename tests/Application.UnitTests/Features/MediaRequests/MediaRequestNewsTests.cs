@@ -2,6 +2,7 @@ using K7.Server.Application.Features.MediaRequests.Commands.MarkMyMediaRequestsS
 using K7.Server.Application.Features.MediaRequests.Queries.GetMyMediaRequestNews;
 using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Application.UnitTests.Features.Discovery;
+using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Settings;
@@ -107,6 +108,79 @@ public class MediaRequestNewsTests
         await _bed.SaveAsync();
 
         (await CountAsync()).Should().Be(1);
+    }
+
+    private async Task<int> ToHandleAsync() =>
+        (await Query().Handle(new GetMyMediaRequestNewsQuery(), CancellationToken.None)).ToHandle;
+
+    private void AddIssue(MediaIssueStatus status) =>
+        _bed.Context.MediaIssues.Add(new MediaIssue
+        {
+            Id = Guid.NewGuid(),
+            UserId = _bed.UserId,
+            MediaType = MediaType.Movie,
+            Title = "Dune",
+            Category = "video",
+            Problem = "stutter",
+            Status = status,
+            ReportedAt = Now
+        });
+
+    private void AddFollow(bool active) =>
+        _bed.Context.SerieFollows.Add(new SerieFollow
+        {
+            Id = Guid.NewGuid(),
+            UserId = _bed.UserId,
+            Kind = SerieFollowKind.Upcoming,
+            ProviderName = "tmdb",
+            ExternalId = Guid.NewGuid().ToString("N"),
+            Title = "Glass Orchard",
+            IsActive = active
+        });
+
+    [Test]
+    public async Task Handle_ShouldCountWhatWaitsForADecision_WhenTheAccountIsAnAdministrator()
+    {
+        var other = _bed.Catalog.AddOtherUser();
+        _bed.AddRequest(MediaType.Movie, "1", MediaRequestStatus.Pending, other);
+        _bed.AddRequest(MediaType.Movie, "2", MediaRequestStatus.Approved, other);
+        var artist = _bed.AddRequest(MediaType.MusicArtist, "3", MediaRequestStatus.Pending, other);
+        _bed.AddRequest(MediaType.MusicAlbum, "4", MediaRequestStatus.Pending, other).ParentRequestId = artist.Id;
+        AddFollow(active: false);
+        AddFollow(active: true);
+        AddIssue(MediaIssueStatus.Open);
+        AddIssue(MediaIssueStatus.Resolved);
+        _bed.Settings = _bed.Settings with { IssuesEnabled = true };
+        await _bed.SaveAsync();
+        _bed.SetRole(Roles.Administrator);
+
+        (await ToHandleAsync()).Should().Be(4, "a pending movie, an artist as one line, a follow that waits and an open report");
+    }
+
+    [Test]
+    public async Task Handle_ShouldCountNothingToHandle_WhenTheAccountIsNotAnAdministrator()
+    {
+        _bed.AddRequest(MediaType.Movie, "1", MediaRequestStatus.Pending);
+        AddIssue(MediaIssueStatus.Open);
+        _bed.Settings = _bed.Settings with { IssuesEnabled = true };
+        await _bed.SaveAsync();
+
+        (await ToHandleAsync()).Should().Be(0);
+    }
+
+    [Test]
+    public async Task Handle_ShouldCountOnlyWhatIsSwitchedOn_WhenAnAdministratorHasThingsToHandle()
+    {
+        _bed.AddRequest(MediaType.Movie, "1", MediaRequestStatus.Pending);
+        AddIssue(MediaIssueStatus.Open);
+        await _bed.SaveAsync();
+        _bed.SetRole(Roles.Administrator);
+
+        _bed.Settings = _bed.Settings with { RequestsEnabled = true, IssuesEnabled = false };
+        (await ToHandleAsync()).Should().Be(1, "reports are off");
+
+        _bed.Settings = _bed.Settings with { RequestsEnabled = false, IssuesEnabled = true };
+        (await ToHandleAsync()).Should().Be(1, "requests are off, the report still waits");
     }
 
     [Test]

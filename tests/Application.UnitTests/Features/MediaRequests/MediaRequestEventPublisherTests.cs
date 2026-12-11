@@ -3,6 +3,7 @@ using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Collections.Services;
 using K7.Server.Application.Features.MediaRequests.EventHandlers;
 using K7.Server.Application.Features.MediaRequests.Services;
+using K7.Server.Application.Features.Notifications.EventHandlers;
 using K7.Server.Application.Features.Notifications.Services;
 using K7.Server.Application.UnitTests.Features.Discovery;
 using K7.Server.Domain.Common;
@@ -142,7 +143,9 @@ public class MediaRequestEventPublisherTests
 
         foreach (var eventType in events)
         {
-            services.Where(d => d.ServiceType == typeof(MediatR.INotificationHandler<>).MakeGenericType(eventType))
+            // Other handlers may listen too (the queue of the administrators): one of them is the rules.
+            services.Where(d => d.ServiceType == typeof(MediatR.INotificationHandler<>).MakeGenericType(eventType)
+                    && d.ImplementationType == typeof(OutboundNotificationEventHandler<>).MakeGenericType(eventType))
                 .Should().ContainSingle(eventType.Name);
         }
     }

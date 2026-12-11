@@ -69,7 +69,53 @@ public sealed class MyRequestsNewsServiceTests
 
         _news.Shown.Should().BeTrue();
         _news.Count.Should().Be(0);
-        await _discovery.DidNotReceive().GetMyMediaRequestNewsAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task RefreshAsync_ShouldReadWhatWaitsForAnAdministrator_WhenOnlyProblemReportsAreOn()
+    {
+        Availability(issues: true);
+        _discovery.GetMyMediaRequestNewsAsync(Arg.Any<CancellationToken>())
+            .Returns(new MediaRequestNewsDto { Count = 4, ToHandle = 2 });
+
+        await _news.RefreshAsync();
+
+        _news.ToHandle.Should().Be(2, "open problem reports wait for the administrator");
+        _news.Count.Should().Be(0, "nothing is news while requests are off");
+    }
+
+    [Test]
+    public async Task RefreshAsync_ShouldReadWhatWaitsForAnAdministrator_NextToTheNews()
+    {
+        Availability(requests: true);
+        _discovery.GetMyMediaRequestNewsAsync(Arg.Any<CancellationToken>())
+            .Returns(new MediaRequestNewsDto { Count = 1, ToHandle = 3 });
+        var changes = 0;
+        _news.Changed += () => changes++;
+
+        await _news.RefreshAsync();
+
+        _news.Count.Should().Be(1);
+        _news.ToHandle.Should().Be(3);
+        changes.Should().BeGreaterThan(0);
+
+        _news.Reset();
+
+        _news.ToHandle.Should().Be(0);
+    }
+
+    [Test]
+    public async Task BeginViewing_ShouldKeepWhatWaitsForAnAdministrator_WhenTheNewsAreSeen()
+    {
+        Availability(requests: true);
+        _discovery.GetMyMediaRequestNewsAsync(Arg.Any<CancellationToken>())
+            .Returns(new MediaRequestNewsDto { Count = 2, ToHandle = 3 });
+        await _news.RefreshAsync();
+
+        using var viewing = _news.BeginViewing();
+
+        _news.Count.Should().Be(0);
+        _news.ToHandle.Should().Be(3, "looking at one's own requests decides nothing");
     }
 
     [Test]

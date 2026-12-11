@@ -16,7 +16,7 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.DeleteMediaReque
 /// Nothing is cancelled at the service that fetches the title.
 /// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
-public record DeleteMediaRequestCommand(Guid Id) : IRequest;
+public record DeleteMediaRequestCommand(Guid Id) : IRequest, IChangesAdminRequestQueue;
 
 public class DeleteMediaRequestCommandHandler(IApplicationDbContext context, IUser currentUser)
     : IRequestHandler<DeleteMediaRequestCommand>

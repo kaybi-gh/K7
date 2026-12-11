@@ -18,4 +18,10 @@ public interface IMediaRequestNotifier
         Guid issueId,
         MediaIssueStatus status,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Tells the connected administrators that what waits for them changed: a request or a
+    /// problem report came in, or one was settled.
+    /// </summary>
+    Task NotifyAdminRequestQueueChangedAsync(CancellationToken cancellationToken = default);
 }

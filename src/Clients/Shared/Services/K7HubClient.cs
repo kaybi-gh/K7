@@ -28,7 +28,7 @@ public sealed class K7HubClient(ILogger<K7HubClient> logger) : IAsyncDisposable,
     private string? _accessToken;
     private string? _registeredDeviceName;
     private readonly SemaphoreSlim _lock = new(1, 1);
-    private readonly HashSet<string> _joinedGroups = new(StringComparer.Ordinal);
+    private readonly HubGroupMembership _joinedGroups = new();
 
     public HubConnectionState State => _hubConnection?.State ?? HubConnectionState.Disconnected;
     public string? ConnectedUserId { get; private set; }
@@ -38,6 +38,9 @@ public sealed class K7HubClient(ILogger<K7HubClient> logger) : IAsyncDisposable,
     public event Action<Guid, double, bool, MediaType>? ProgressUpdated;
     public event Action<Guid, int>? UserRatingUpdated;
     public event Action<MediaType, string, MediaRequestStatus>? MediaRequestUpdated;
+
+    /// <summary>What waits for an administrator changed: read the number again.</summary>
+    public event Action? AdminRequestQueueChanged;
     public event Action<Guid, MediaIssueStatus>? MediaIssueUpdated;
     public event Action<VideoPlayerSettingsDto>? VideoPlayerSettingsUpdated;
     public event Action<CustomNavLayoutDto>? CustomNavLayoutUpdated;
@@ -183,6 +186,11 @@ public sealed class K7HubClient(ILogger<K7HubClient> logger) : IAsyncDisposable,
             _hubConnection.On<Guid, MediaIssueStatus>("ReceiveMediaIssueUpdated", (issueId, status) =>
             {
                 MediaIssueUpdated?.Invoke(issueId, status);
+            });
+
+            _hubConnection.On("ReceiveAdminRequestQueueChanged", () =>
+            {
+                AdminRequestQueueChanged?.Invoke();
             });
 
             _hubConnection.On<VideoPlayerSettingsDto>("ReceiveVideoPlayerSettingsUpdated", settings =>
@@ -379,27 +387,31 @@ public sealed class K7HubClient(ILogger<K7HubClient> logger) : IAsyncDisposable,
         }
     }
 
-    public async Task JoinAdminStreamsGroupAsync()
+    /// <summary>
+    /// The owner (the component that asks) listens to what administrators are told. The group
+    /// is left only when its last owner leaves: see <see cref="HubGroupMembership"/>.
+    /// </summary>
+    public async Task JoinAdminStreamsGroupAsync(object owner)
     {
-        _joinedGroups.Add(HubGroups.AdminStreams);
+        _joinedGroups.Join(HubGroups.AdminStreams, owner);
         await SendIfConnectedAsync("JoinAdminStreamsGroup");
     }
 
-    public async Task LeaveAdminStreamsGroupAsync()
+    public async Task LeaveAdminStreamsGroupAsync(object owner)
     {
-        _joinedGroups.Remove(HubGroups.AdminStreams);
-        await SendIfConnectedAsync("LeaveAdminStreamsGroup");
+        if (_joinedGroups.Leave(HubGroups.AdminStreams, owner))
+            await SendIfConnectedAsync("LeaveAdminStreamsGroup");
     }
 
     public async Task JoinAdminFederationGroupAsync()
     {
-        _joinedGroups.Add(HubGroups.AdminFederation);
+        _joinedGroups.Join(HubGroups.AdminFederation, this);
         await SendIfConnectedAsync("JoinAdminFederationGroup");
     }
 
     public async Task LeaveAdminFederationGroupAsync()
     {
-        _joinedGroups.Remove(HubGroups.AdminFederation);
+        _joinedGroups.Leave(HubGroups.AdminFederation, this);
         await SendIfConnectedAsync("LeaveAdminFederationGroup");
     }
 

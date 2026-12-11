@@ -14,4 +14,10 @@ public interface IMediaRequestClient
 
     /// <summary>Receives the new state of a problem the user reported.</summary>
     Task ReceiveMediaIssueUpdated(Guid issueId, MediaIssueStatus status);
+
+    /// <summary>
+    /// Tells an administrator that what waits for a decision changed (a request or a problem
+    /// report came in, or one was settled): the number is read again.
+    /// </summary>
+    Task ReceiveAdminRequestQueueChanged();
 }
