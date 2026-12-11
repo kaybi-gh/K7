@@ -1,6 +1,7 @@
 using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
@@ -26,7 +27,8 @@ public class GetDiscoveryStatsQueryHandler(
     IUser currentUser,
     IDiscoveryAccessService accessService,
     ExternalTitleStateResolver stateResolver,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    AccountNameResolver accountNames)
     : IRequestHandler<GetDiscoveryStatsQuery, DiscoveryStatsDto>
 {
     public const int TopCount = 10;
@@ -65,7 +67,6 @@ public class GetDiscoveryStatsQueryHandler(
             ? await requestsQuery
                 .Select(r => new RequestRow(
                     r.UserId,
-                    r.User.DisplayName,
                     r.MediaType,
                     r.ProviderName,
                     r.ExternalId,
@@ -119,6 +120,16 @@ public class GetDiscoveryStatsQueryHandler(
 
         var wishTitles = wishes.Select(i => i.Key).Distinct().ToList();
 
+        // The names of the accounts that asked most, in one batch: the display name, else the
+        // name of the identity store.
+        var topRequesters = wholeServer
+            ? inPeriod
+                .GroupBy(r => r.UserId)
+                .Select(g => (UserId: g.Key, Count: g.Count()))
+                .ToList()
+            : [];
+        var names = await accountNames.ResolveAsync(topRequesters.Select(r => r.UserId), cancellationToken);
+
         return new DiscoveryStatsDto
         {
             RequestsShown = requestsShown,
@@ -140,15 +151,12 @@ public class GetDiscoveryStatsQueryHandler(
             ManualRequests = accepted.Count(r => string.IsNullOrEmpty(r.FulfillerName)),
             AverageHoursToAvailable = delays.Count > 0 ? Math.Round(delays.Average(), 1) : null,
             RequestsOverTime = BuildTimeline(inPeriod, since, until ?? now),
-            TopRequesters = wholeServer
-                ? inPeriod
-                    .GroupBy(r => r.UserId)
-                    .Select(g => new DiscoveryRequesterCountDto(g.Key, g.First().UserName ?? string.Empty, g.Count()))
-                    .OrderByDescending(r => r.Count)
-                    .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
-                    .Take(TopCount)
-                    .ToList()
-                : [],
+            TopRequesters = topRequesters
+                .Select(r => new DiscoveryRequesterCountDto(r.UserId, names.GetValueOrDefault(r.UserId) ?? string.Empty, r.Count))
+                .OrderByDescending(r => r.Count)
+                .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
+                .Take(TopCount)
+                .ToList(),
             MostWanted = wholeServer ? BuildMostWanted(inPeriod, wishes, inCatalog) : [],
             WishTitles = wishTitles.Count,
             WishesInCatalog = wishTitles.Count(inCatalog.Contains)
@@ -265,7 +273,6 @@ public class GetDiscoveryStatsQueryHandler(
 
     private sealed record RequestRow(
         Guid UserId,
-        string? UserName,
         MediaType MediaType,
         string ProviderName,
         string ExternalId,

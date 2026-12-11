@@ -2,6 +2,7 @@ using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Mappings;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Domain.Constants;
@@ -24,7 +25,8 @@ public class DeclineMediaRequestCommandHandler(
     IUser currentUser,
     MediaRequestProcessor processor,
     MediaRequestEventPublisher events,
-    IDiscoverySettingsService settingsService)
+    IDiscoverySettingsService settingsService,
+    AccountNameResolver accountNames)
     : IRequestHandler<DeclineMediaRequestCommand, MediaRequestDto>
 {
     public const string AlreadyAvailable = "AlreadyAvailable";
@@ -51,6 +53,6 @@ public class DeclineMediaRequestCommandHandler(
         await processor.NotifyAsync(request, cancellationToken);
         await events.PublishAsync(request, cancellationToken);
 
-        return request.ToDto(request.User.DisplayName);
+        return request.ToDto(await accountNames.ResolveAsync(AccountNameResolver.AccountsOf(request), cancellationToken));
     }
 }

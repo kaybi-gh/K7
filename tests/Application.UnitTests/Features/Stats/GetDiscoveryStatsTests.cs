@@ -19,7 +19,7 @@ public class GetDiscoveryStatsTests
     public void TearDown() => _bed.Dispose();
 
     private Task<DiscoveryStatsDto> Run(GetDiscoveryStatsQuery query) =>
-        new GetDiscoveryStatsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.Access, _bed.States, _bed.Time)
+        new GetDiscoveryStatsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.Access, _bed.States, _bed.Time, _bed.Names)
             .Handle(query, CancellationToken.None);
 
     private DateTimeOffset Ago(TimeSpan span) => _bed.Time.GetUtcNow() - span;

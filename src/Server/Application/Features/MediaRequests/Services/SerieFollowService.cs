@@ -1,5 +1,6 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Mappings;
+using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Services;
 using K7.Server.Domain.Entities.Discovery;
@@ -35,6 +36,7 @@ public sealed class SerieFollowService(
     MediaRequestEventPublisher events,
     RequestDestinationService destinations,
     TimeProvider timeProvider,
+    AccountNameResolver accountNames,
     ILogger<SerieFollowService> logger)
 {
     /// <summary>The episodes left to watch in the last season that make a watching follow ask for the next one.</summary>
@@ -44,15 +46,18 @@ public sealed class SerieFollowService(
     public async Task<IReadOnlyList<SerieFollowDto>> ReadAsync(
         string providerName, string externalId, Guid viewerId, bool isAdministrator, CancellationToken cancellationToken = default)
     {
-        var rows = await context.SerieFollows
+        var follows = await context.SerieFollows
             .AsNoTracking()
             .Where(f => f.ProviderName == providerName && f.ExternalId == externalId)
             .OrderBy(f => f.Kind)
-            .Select(f => new { Follow = f, UserName = f.User.DisplayName })
             .ToListAsync(cancellationToken);
 
-        return rows
-            .Select(r => r.Follow.ToDto(r.UserName, isAdministrator || r.Follow.UserId == viewerId).ForViewer(viewerId, isAdministrator))
+        // A viewer that is not an administrator reads no name but its own.
+        var named = isAdministrator ? follows.Select(f => f.UserId) : follows.Where(f => f.UserId == viewerId).Select(f => f.UserId);
+        var names = await accountNames.ResolveAsync(named, cancellationToken);
+
+        return follows
+            .Select(f => f.ToDto(names.GetValueOrDefault(f.UserId), isAdministrator || f.UserId == viewerId).ForViewer(viewerId, isAdministrator))
             .ToList();
     }
 

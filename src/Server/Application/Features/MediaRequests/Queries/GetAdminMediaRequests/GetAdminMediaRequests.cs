@@ -1,6 +1,7 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Mappings;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Features.MediaIssues.Services;
 using K7.Server.Domain.Constants;
@@ -25,7 +26,8 @@ public class GetAdminMediaRequestsQueryHandler(
     IUser currentUser,
     ExternalTitleStateResolver stateResolver,
     IDiscoverySettingsService settingsService,
-    MediaIssueReader issueReader)
+    MediaIssueReader issueReader,
+    AccountNameResolver accountNames)
     : IRequestHandler<GetAdminMediaRequestsQuery, AdminMediaRequestsDto>
 {
     /// <summary>How many requests the list holds, latest first.</summary>
@@ -37,15 +39,15 @@ public class GetAdminMediaRequestsQueryHandler(
     // The follows that wait first, then the latest.
     private async Task<IReadOnlyList<SerieFollowDto>> ReadFollowsAsync(CancellationToken cancellationToken)
     {
-        var rows = await context.SerieFollows
+        var follows = await context.SerieFollows
             .AsNoTracking()
-            .Select(f => new { Follow = f, UserName = f.User.DisplayName })
             .ToListAsync(cancellationToken);
+        var names = await accountNames.ResolveAsync(follows.Select(f => f.UserId), cancellationToken);
 
-        return rows
-            .OrderBy(r => r.Follow.IsActive)
-            .ThenByDescending(r => r.Follow.Created)
-            .Select(r => r.Follow.ToDto(r.UserName, canStop: true))
+        return follows
+            .OrderBy(f => f.IsActive)
+            .ThenByDescending(f => f.Created)
+            .Select(f => f.ToDto(names.GetValueOrDefault(f.UserId), canStop: true))
             .ToList();
     }
 
@@ -80,13 +82,8 @@ public class GetAdminMediaRequestsQueryHandler(
         if (truncated)
             requests.RemoveAt(requests.Count - 1);
 
-        // Who decided, or whose voice accepted the request.
-        var deciderIds = requests.Where(r => r.DecidedByUserId is not null).Select(r => r.DecidedByUserId!.Value).Distinct().ToList();
-        var deciders = await context.Users
-            .AsNoTracking()
-            .Where(u => deciderIds.Contains(u.Id))
-            .Select(u => new { u.Id, u.DisplayName })
-            .ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);
+        // Who asked, who waits and who decided (or whose voice accepted the request), in one batch.
+        var names = await accountNames.ResolveAsync(requests.SelectMany(AccountNameResolver.AccountsOf), cancellationToken);
 
         var linked = (await context.LibraryRequestDestinations.AsNoTracking().Select(d => d.LibraryId).ToListAsync(cancellationToken)).ToHashSet();
 
@@ -139,11 +136,10 @@ public class GetAdminMediaRequestsQueryHandler(
             {
                 var key = new ExternalTitleKey(mediaRequest.MediaType, mediaRequest.ExternalId);
                 requestDtos.Add(mediaRequest.ToDto(
-                    mediaRequest.User.DisplayName,
+                    names,
                     states.GetAccessibleMediaId(key),
                     states.IsInCatalog(key),
-                    albums: albums.GetValueOrDefault(mediaRequest.Id),
-                    decidedByName: mediaRequest.DecidedByUserId is { } deciderId ? deciders.GetValueOrDefault(deciderId) : null) with
+                    albums: albums.GetValueOrDefault(mediaRequest.Id)) with
                 {
                     DestinationMissing = mediaRequest.DestinationLibraryId is { } libraryId && !linked.Contains(libraryId)
                 });

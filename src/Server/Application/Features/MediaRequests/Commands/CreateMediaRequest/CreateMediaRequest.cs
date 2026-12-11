@@ -2,6 +2,7 @@ using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Mappings;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Domain.Constants;
@@ -61,7 +62,8 @@ public class CreateMediaRequestCommandHandler(
     MediaRequestEventPublisher events,
     RequestDestinationService destinations,
     IDiscoverySettingsService settingsService,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    AccountNameResolver accountNames)
     : IRequestHandler<CreateMediaRequestCommand, MediaRequestDto>
 {
     public const string AlreadyInCatalog = "AlreadyInCatalog";
@@ -225,16 +227,11 @@ public class CreateMediaRequestCommandHandler(
 
         await events.PublishAsync(request, cancellationToken);
 
-        var requesterName = await context.Users
-            .AsNoTracking()
-            .Where(u => u.Id == userId)
-            .Select(u => u.DisplayName)
-            .FirstOrDefaultAsync(cancellationToken);
-
         var albums = isArtist
             ? (await context.CountAlbumsAsync([request.Id], cancellationToken)).GetValueOrDefault(request.Id)
             : default;
-        var dto = request.ToDto(requesterName, albums: albums).ForViewer(userId, access.IsAdministrator);
+        var names = await accountNames.ResolveAsync(AccountNameResolver.AccountsOf(request), cancellationToken);
+        var dto = request.ToDto(names, albums: albums).ForViewer(userId, access.IsAdministrator);
         return access.IsAdministrator ? dto : dto.WithoutFailureDetail();
     }
 

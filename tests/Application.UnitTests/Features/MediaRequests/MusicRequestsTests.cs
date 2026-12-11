@@ -36,11 +36,11 @@ public class MusicRequestsTests
     {
         _bed = new DiscoveryTestBed();
         var events = new MediaRequestEventPublisher(
-            _bed.Context,
+            _bed.Names,
             Substitute.For<IDomainEventPublisher>(),
             NullLogger<MediaRequestEventPublisher>.Instance);
         _create = new CreateMediaRequestCommandHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy, _bed.Seasons, _bed.SerieFollows, _bed.Processor, _bed.Gate, _bed.Submissions, events, _bed.Destinations, _bed.SettingsService, _bed.Time);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy, _bed.Seasons, _bed.SerieFollows, _bed.Processor, _bed.Gate, _bed.Submissions, events, _bed.Destinations, _bed.SettingsService, _bed.Time, _bed.Names);
     }
 
     [TearDown]
@@ -337,7 +337,7 @@ public class MusicRequestsTests
         AddChild(parent, Discovery, MediaRequestStatus.Available);
         AddChild(parent, Homework);
         await _bed.SaveAsync();
-        var handler = new GetMyMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService);
+        var handler = new GetMyMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, _bed.Names);
 
         var requests = await handler.Handle(new GetMyMediaRequestsQuery(), CancellationToken.None);
 
@@ -356,7 +356,7 @@ public class MusicRequestsTests
         var homeworkId = _bed.AddCatalogAlbum("Homework", Homework);
         await _bed.SaveAsync();
         var handler = new GetExternalTitleQueryHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.SerieOptions, _bed.Progress, _bed.Destinations);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.SerieOptions, _bed.Progress, _bed.Destinations, _bed.Names);
 
         var title = await handler.Handle(new GetExternalTitleQuery(MediaType.MusicArtist, Artist), CancellationToken.None);
 
@@ -374,7 +374,7 @@ public class MusicRequestsTests
     {
         _bed.AddMusicAlbum(Discovery, "Discovery", Artist);
         var handler = new GetExternalTitleQueryHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.SerieOptions, _bed.Progress, _bed.Destinations);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.SerieOptions, _bed.Progress, _bed.Destinations, _bed.Names);
 
         var title = await handler.Handle(new GetExternalTitleQuery(MediaType.MusicAlbum, Discovery), CancellationToken.None);
 
@@ -389,7 +389,7 @@ public class MusicRequestsTests
     public async Task GetExternalTitle_ShouldNotFindMusic_WhenTheIdentifierIsNotOneOfTheProvider()
     {
         var handler = new GetExternalTitleQueryHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.SerieOptions, _bed.Progress, _bed.Destinations);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.SerieOptions, _bed.Progress, _bed.Destinations, _bed.Names);
 
         var act = () => handler.Handle(new GetExternalTitleQuery(MediaType.MusicAlbum, "603"), CancellationToken.None);
 

@@ -72,6 +72,7 @@ internal sealed class DiscoveryTestBed : IDisposable
             MusicProvider, SettingsService, Catalog.Cache, Time, NullLogger<ExternalMusicCatalogService>.Instance);
         ExternalCatalog = new ExternalCatalogService(
             Provider, Music, serverSettings, SettingsService, Catalog.Cache, Time, NullLogger<ExternalCatalogService>.Instance);
+        Names = new AccountNameResolver(Context, Identity);
         UserSettings = new UserSettingsService(Context, new MemoryCache(new MemoryCacheOptions()));
         Policy = new MediaRequestPolicyService(UserSettings);
         Access = new DiscoveryAccessService(Context, CurrentUser, Identity, accessFilter, SettingsService, Policy);
@@ -97,9 +98,10 @@ internal sealed class DiscoveryTestBed : IDisposable
             Access,
             Gate,
             Submissions,
-            new MediaRequestEventPublisher(Context, FollowEvents, NullLogger<MediaRequestEventPublisher>.Instance),
+            new MediaRequestEventPublisher(Names, FollowEvents, NullLogger<MediaRequestEventPublisher>.Instance),
             Destinations,
             Time,
+            Names,
             NullLogger<SerieFollowService>.Instance);
         SerieOptions = new SerieRequestOptionsService(ExternalCatalog, Seasons, SerieFollows, Policy, Quota);
     }
@@ -131,6 +133,9 @@ internal sealed class DiscoveryTestBed : IDisposable
     public MediaServiceLibraryIndex Library { get; }
     public DiscoveryGenreRowService GenreRows { get; }
     public IUserSettingsService UserSettings { get; }
+
+    /// <summary>The names of the accounts, from the display name or the identity store (<see cref="Identity"/>).</summary>
+    public AccountNameResolver Names { get; }
     public MediaRequestPolicyService Policy { get; }
     public MediaRequestQuotaService Quota { get; }
     public MediaRequestProcessor Processor { get; }
@@ -150,7 +155,7 @@ internal sealed class DiscoveryTestBed : IDisposable
             Context,
             Processor,
             new MediaRequestEventPublisher(
-                Context,
+                Names,
                 published ?? Substitute.For<IDomainEventPublisher>(),
                 NullLogger<MediaRequestEventPublisher>.Instance),
             Time,

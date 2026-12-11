@@ -34,7 +34,7 @@ public class ArtistFollowTests
         _bed = new DiscoveryTestBed();
         _published = Substitute.For<IDomainEventPublisher>();
         var events = new MediaRequestEventPublisher(
-            _bed.Context,
+            _bed.Names,
             _published,
             NullLogger<MediaRequestEventPublisher>.Instance);
         _service = new ArtistFollowService(
@@ -315,7 +315,7 @@ public class ArtistFollowTests
         AddFollow();
         await _bed.SaveAsync();
         var handler = new GetExternalTitleQueryHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.SerieOptions, _bed.Progress, _bed.Destinations);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.SerieOptions, _bed.Progress, _bed.Destinations, _bed.Names);
 
         var dto = await handler.Handle(new GetExternalTitleQuery(MediaType.MusicArtist, Artist), CancellationToken.None);
 

@@ -2,6 +2,7 @@ using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Mappings;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Domain.Constants;
@@ -42,7 +43,8 @@ public class JoinMediaRequestCommandHandler(
     MediaRequestSubmissionSignal submissions,
     MediaRequestEventPublisher events,
     RequestDestinationService destinations,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    AccountNameResolver accountNames)
     : IRequestHandler<JoinMediaRequestCommand, MediaRequestDto>
 {
     public async Task<MediaRequestDto> Handle(JoinMediaRequestCommand command, CancellationToken cancellationToken)
@@ -119,7 +121,8 @@ public class JoinMediaRequestCommandHandler(
         var albums = request.MediaType == MediaType.MusicArtist
             ? (await context.CountAlbumsAsync([request.Id], cancellationToken)).GetValueOrDefault(request.Id)
             : default;
-        var dto = request.ToDto(request.User.DisplayName, albums: albums).ForViewer(userId, access.IsAdministrator);
+        var names = await accountNames.ResolveAsync(AccountNameResolver.AccountsOf(request), cancellationToken);
+        var dto = request.ToDto(names, albums: albums).ForViewer(userId, access.IsAdministrator);
         return access.IsAdministrator ? dto : dto.WithoutFailureDetail();
     }
 }

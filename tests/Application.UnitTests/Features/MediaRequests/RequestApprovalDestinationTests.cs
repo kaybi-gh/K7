@@ -30,9 +30,9 @@ public class RequestApprovalDestinationTests
     {
         _bed = new DiscoveryTestBed();
         var events = new MediaRequestEventPublisher(
-            _bed.Context, Substitute.For<IDomainEventPublisher>(), NullLogger<MediaRequestEventPublisher>.Instance);
+            _bed.Names, Substitute.For<IDomainEventPublisher>(), NullLogger<MediaRequestEventPublisher>.Instance);
         _approve = new ApproveMediaRequestCommandHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, events, _bed.Destinations, _bed.SettingsService);
+            _bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, events, _bed.Destinations, _bed.SettingsService, _bed.Names);
 
         _bed.Settings = _bed.Settings with
         {
@@ -165,9 +165,9 @@ public class RequestApprovalDestinationTests
             _bed.Library,
             NullLogger<MediaRequestProcessor>.Instance);
         var events = new MediaRequestEventPublisher(
-            _bed.Context, Substitute.For<IDomainEventPublisher>(), NullLogger<MediaRequestEventPublisher>.Instance);
+            _bed.Names, Substitute.For<IDomainEventPublisher>(), NullLogger<MediaRequestEventPublisher>.Instance);
         var approve = new ApproveMediaRequestCommandHandler(
-            _bed.Context, _bed.CurrentUser, processor, _bed.Gate, _bed.Submissions, events, _bed.Destinations, _bed.SettingsService);
+            _bed.Context, _bed.CurrentUser, processor, _bed.Gate, _bed.Submissions, events, _bed.Destinations, _bed.SettingsService, _bed.Names);
 
         var dto = await approve.Handle(new ApproveMediaRequestCommand(request.Id), CancellationToken.None);
 
@@ -205,7 +205,7 @@ public class RequestApprovalDestinationTests
         var request = await WaitingAsync();
         _bed.Context.LibraryRequestDestinations.RemoveRange(_bed.Context.LibraryRequestDestinations.Where(d => d.LibraryId == _films));
         await _bed.SaveAsync();
-        var list = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context));
+        var list = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names);
 
         var dto = (await list.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None)).Requests.Single(r => r.Id == request.Id);
 

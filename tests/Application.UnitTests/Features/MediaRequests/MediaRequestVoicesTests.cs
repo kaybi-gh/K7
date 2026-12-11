@@ -38,7 +38,7 @@ public class MediaRequestVoicesTests
     {
         _bed = new DiscoveryTestBed();
         _published = Substitute.For<IDomainEventPublisher>();
-        _events = new MediaRequestEventPublisher(_bed.Context, _published, NullLogger<MediaRequestEventPublisher>.Instance);
+        _events = new MediaRequestEventPublisher(_bed.Names, _published, NullLogger<MediaRequestEventPublisher>.Instance);
         _voices = new MediaRequestVoices(_bed.Context);
         _author = _bed.Catalog.AddOtherUser();
     }
@@ -47,10 +47,10 @@ public class MediaRequestVoicesTests
     public void TearDown() => _bed.Dispose();
 
     private JoinMediaRequestCommandHandler Join() =>
-        new(_bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Quota, _bed.Policy, _voices, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.Time);
+        new(_bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Quota, _bed.Policy, _voices, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.Time, _bed.Names);
 
     private CreateMediaRequestCommandHandler Create() =>
-        new(_bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy, _bed.Seasons, _bed.SerieFollows, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService, _bed.Time);
+        new(_bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy, _bed.Seasons, _bed.SerieFollows, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService, _bed.Time, _bed.Names);
 
     // A pending movie request of another account, with its author as its first row.
     private async Task<MediaRequest> AddPendingMovieAsync(string externalId = "10")
@@ -388,7 +388,7 @@ public class MediaRequestVoicesTests
     {
         var request = await AddPendingMovieAsync();
         await Join().Handle(new JoinMediaRequestCommand(request.Id), CancellationToken.None);
-        var handler = new GetMyMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService);
+        var handler = new GetMyMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, _bed.Names);
 
         var list = await handler.Handle(new GetMyMediaRequestsQuery(), CancellationToken.None);
 
@@ -406,7 +406,7 @@ public class MediaRequestVoicesTests
         var request = await AddPendingMovieAsync();
         await Join().Handle(new JoinMediaRequestCommand(request.Id), CancellationToken.None);
         _bed.SetRole(Roles.Administrator);
-        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context));
+        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names);
 
         var result = await handler.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None);
 
@@ -421,7 +421,7 @@ public class MediaRequestVoicesTests
         var request = await AddPendingMovieAsync();
         _bed.SetRole(Roles.Administrator);
         await Join().Handle(new JoinMediaRequestCommand(request.Id), CancellationToken.None);
-        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context));
+        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names);
 
         var result = await handler.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None);
 
@@ -436,7 +436,7 @@ public class MediaRequestVoicesTests
         var request = await AddPendingMovieAsync();
         await Join().Handle(new JoinMediaRequestCommand(request.Id), CancellationToken.None);
         _bed.SetRole(Roles.Administrator);
-        var handler = new DeclineMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events, _bed.SettingsService);
+        var handler = new DeclineMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events, _bed.SettingsService, _bed.Names);
 
         await handler.Handle(new DeclineMediaRequestCommand(request.Id, null), CancellationToken.None);
 

@@ -44,8 +44,8 @@ public class MediaIssueHandlersTests
         _bed.Settings = new DiscoverySettingsDto { IssuesEnabled = true };
         _published = Substitute.For<IDomainEventPublisher>();
         _notifier = Substitute.For<IMediaRequestNotifier>();
-        _reader = new MediaIssueReader(_bed.Context);
-        _events = new MediaIssueEventPublisher(_bed.Context, _published, _notifier, NullLogger<MediaIssueEventPublisher>.Instance);
+        _reader = new MediaIssueReader(_bed.Context, _bed.Names);
+        _events = new MediaIssueEventPublisher(_bed.Context, _published, _notifier, _bed.Names, NullLogger<MediaIssueEventPublisher>.Instance);
     }
 
     [TearDown]

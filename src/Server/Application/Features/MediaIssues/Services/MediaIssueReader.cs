@@ -1,4 +1,5 @@
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Common.Services;
 using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Enums;
@@ -11,7 +12,7 @@ namespace K7.Server.Application.Features.MediaIssues.Services;
 /// administrator who closed them, and what the address of the media needs beside its id (the
 /// series of a season or of an episode, the album of a track), read again from the catalog.
 /// </summary>
-public sealed class MediaIssueReader(IApplicationDbContext context)
+public sealed class MediaIssueReader(IApplicationDbContext context, AccountNameResolver accountNames)
 {
     /// <summary>How many problems a list holds, latest first.</summary>
     public const int MaxIssues = 500;
@@ -39,15 +40,10 @@ public sealed class MediaIssueReader(IApplicationDbContext context)
         if (issues.Count == 0)
             return [];
 
-        var userIds = issues.Select(i => i.UserId)
-            .Concat(issues.Where(i => i.ResolvedByUserId is not null).Select(i => i.ResolvedByUserId!.Value))
-            .Distinct()
-            .ToList();
-        var names = await context.Users
-            .AsNoTracking()
-            .Where(u => userIds.Contains(u.Id))
-            .Select(u => new { u.Id, u.DisplayName })
-            .ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);
+        var names = await accountNames.ResolveAsync(
+            issues.Select(i => i.UserId)
+                .Concat(issues.Where(i => i.ResolvedByUserId is not null).Select(i => i.ResolvedByUserId!.Value)),
+            cancellationToken);
 
         var mediaIds = issues.Where(i => i.MediaId is not null).Select(i => i.MediaId!.Value).Distinct().ToList();
         var places = await ReadPlacesAsync(issues, mediaIds, cancellationToken);

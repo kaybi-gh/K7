@@ -33,9 +33,9 @@ public class MediaRequestHandlersTests
         _bed = new DiscoveryTestBed();
         _published = Substitute.For<IDomainEventPublisher>();
         _events = new MediaRequestEventPublisher(
-            _bed.Context, _published, NullLogger<MediaRequestEventPublisher>.Instance);
+            _bed.Names, _published, NullLogger<MediaRequestEventPublisher>.Instance);
         _create = new CreateMediaRequestCommandHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy, _bed.Seasons, _bed.SerieFollows, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService, _bed.Time);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy, _bed.Seasons, _bed.SerieFollows, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService, _bed.Time, _bed.Names);
     }
 
     [TearDown]
@@ -265,7 +265,7 @@ public class MediaRequestHandlersTests
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
         var radarr = AddFulfiller("radarr", MediaType.Movie);
-        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService);
+        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService, _bed.Names);
 
         var dto = await handler.Handle(new ApproveMediaRequestCommand(request.Id), CancellationToken.None);
 
@@ -287,7 +287,7 @@ public class MediaRequestHandlersTests
         request.FailureReason = "Radarr HTTP 401";
         await _bed.SaveAsync();
         AddFulfiller("radarr", MediaType.Movie);
-        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService);
+        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService, _bed.Names);
 
         var dto = await handler.Handle(new ApproveMediaRequestCommand(request.Id), CancellationToken.None);
 
@@ -298,7 +298,7 @@ public class MediaRequestHandlersTests
     [Test]
     public async Task Approve_ShouldThrowNotFound_WhenTheRequestDoesNotExist()
     {
-        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService);
+        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService, _bed.Names);
 
         var act = () => handler.Handle(new ApproveMediaRequestCommand(Guid.NewGuid()), CancellationToken.None);
 
@@ -310,7 +310,7 @@ public class MediaRequestHandlersTests
     {
         var request = _bed.AddRequest(MediaType.Movie, "10");
         await _bed.SaveAsync();
-        var handler = new DeclineMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events, _bed.SettingsService);
+        var handler = new DeclineMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events, _bed.SettingsService, _bed.Names);
 
         var dto = await handler.Handle(new DeclineMediaRequestCommand(request.Id, "  Not for this server  "), CancellationToken.None);
 
@@ -328,7 +328,7 @@ public class MediaRequestHandlersTests
     {
         var request = _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Available);
         await _bed.SaveAsync();
-        var handler = new DeclineMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events, _bed.SettingsService);
+        var handler = new DeclineMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events, _bed.SettingsService, _bed.Names);
 
         var act = () => handler.Handle(new DeclineMediaRequestCommand(request.Id, null), CancellationToken.None);
 
@@ -392,7 +392,7 @@ public class MediaRequestHandlersTests
         _bed.AddRequest(MediaType.Movie, "11", requestedAt: _bed.Time.GetUtcNow().AddHours(1));
         _bed.AddRequest(MediaType.Movie, "12", userId: _bed.Catalog.AddOtherUser());
         await _bed.SaveAsync();
-        var handler = new GetMyMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService);
+        var handler = new GetMyMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, _bed.Names);
 
         var requests = await handler.Handle(new GetMyMediaRequestsQuery(), CancellationToken.None);
 
@@ -415,7 +415,7 @@ public class MediaRequestHandlersTests
         _bed.AddCatalogMovie("Owned", "30");
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
-        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context));
+        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names);
 
         var result = await handler.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None);
 
@@ -431,7 +431,7 @@ public class MediaRequestHandlersTests
         _bed.AddRequest(MediaType.Movie, "10");
         await _bed.SaveAsync();
         _bed.Settings = _bed.Settings with { RequestsEnabled = false };
-        var handler = new GetMyMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService);
+        var handler = new GetMyMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, _bed.Names);
 
         var requests = await handler.Handle(new GetMyMediaRequestsQuery(), CancellationToken.None);
 
@@ -447,7 +447,7 @@ public class MediaRequestHandlersTests
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
         _bed.Settings = _bed.Settings with { RequestsEnabled = false };
-        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context));
+        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names);
 
         var result = await handler.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None);
 
@@ -465,8 +465,8 @@ public class MediaRequestHandlersTests
         _bed.SetRole(Roles.Administrator);
         _bed.Settings = _bed.Settings with { RequestsEnabled = false };
         var radarr = AddFulfiller("radarr", MediaType.Movie);
-        var approve = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService);
-        var decline = new DeclineMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events, _bed.SettingsService);
+        var approve = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService, _bed.Names);
+        var decline = new DeclineMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events, _bed.SettingsService, _bed.Names);
 
         var approving = () => approve.Handle(new ApproveMediaRequestCommand(request.Id), CancellationToken.None);
         var declining = () => decline.Handle(new DeclineMediaRequestCommand(request.Id, null), CancellationToken.None);
@@ -484,7 +484,7 @@ public class MediaRequestHandlersTests
             _bed.AddRequest(MediaType.Movie, (1000 + index).ToString(System.Globalization.CultureInfo.InvariantCulture));
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
-        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context));
+        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names);
 
         var result = await handler.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None);
 
@@ -608,7 +608,7 @@ public class MediaRequestHandlersTests
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
         var radarr = AddFulfiller("radarr", MediaType.Movie);
-        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService);
+        var handler = new ApproveMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.SettingsService, _bed.Names);
 
         var dto = await handler.Handle(new ApproveMediaRequestCommand(request.Id), CancellationToken.None);
 
@@ -630,7 +630,7 @@ public class MediaRequestHandlersTests
             child.ParentRequestId = parent.Id;
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
-        var handler = new DeclineMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events, _bed.SettingsService);
+        var handler = new DeclineMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, _bed.Processor, _events, _bed.SettingsService, _bed.Names);
 
         await handler.Handle(new DeclineMediaRequestCommand(parent.Id, "Too much"), CancellationToken.None);
 

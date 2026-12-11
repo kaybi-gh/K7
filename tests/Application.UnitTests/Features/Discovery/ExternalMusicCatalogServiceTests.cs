@@ -113,7 +113,7 @@ public class ExternalMusicCatalogServiceTests
         _bed.MusicProvider.GetDetailsAsync(MediaType.MusicArtist, ArtistId, Arg.Any<CancellationToken>())
             .Returns<Task<ExternalTitleDetails?>>(_ => throw new HttpRequestException("down"));
         var handler = new GetExternalTitleQueryHandler(
-            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.SerieOptions, _bed.Progress, _bed.Destinations);
+            _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States, _bed.Quota, _bed.Policy, _bed.SerieOptions, _bed.Progress, _bed.Destinations, _bed.Names);
 
         var act = () => handler.Handle(new GetExternalTitleQuery(MediaType.MusicArtist, ArtistId), CancellationToken.None);
 

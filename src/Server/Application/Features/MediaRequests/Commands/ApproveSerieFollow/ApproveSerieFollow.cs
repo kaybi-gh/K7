@@ -2,6 +2,7 @@ using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Mappings;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities.Discovery;
@@ -20,7 +21,8 @@ public record ApproveSerieFollowCommand(Guid FollowId) : IRequest<SerieFollowDto
 public class ApproveSerieFollowCommandHandler(
     IApplicationDbContext context,
     TimeProvider timeProvider,
-    IDiscoverySettingsService settingsService)
+    IDiscoverySettingsService settingsService,
+    AccountNameResolver accountNames)
     : IRequestHandler<ApproveSerieFollowCommand, SerieFollowDto>
 {
     public async Task<SerieFollowDto> Handle(ApproveSerieFollowCommand command, CancellationToken cancellationToken)
@@ -40,6 +42,6 @@ public class ApproveSerieFollowCommandHandler(
             await context.SaveChangesAsync(cancellationToken);
         }
 
-        return follow.ToDto(follow.User.DisplayName, canStop: true);
+        return follow.ToDto(await accountNames.ResolveOneAsync(follow.UserId, cancellationToken), canStop: true);
     }
 }

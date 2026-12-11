@@ -119,7 +119,7 @@ public class SerieFollowTests
         var follow = AddFollow(SerieFollowKind.Upcoming, active: false);
         await _bed.SaveAsync();
 
-        var dto = await new ApproveSerieFollowCommandHandler(_bed.Context, _bed.Time, _bed.SettingsService)
+        var dto = await new ApproveSerieFollowCommandHandler(_bed.Context, _bed.Time, _bed.SettingsService, _bed.Names)
             .Handle(new ApproveSerieFollowCommand(follow.Id), CancellationToken.None);
 
         dto.IsActive.Should().BeTrue();
@@ -133,7 +133,7 @@ public class SerieFollowTests
         await _bed.SaveAsync();
         _bed.Settings = _bed.Settings with { RequestsEnabled = false };
 
-        var act = () => new ApproveSerieFollowCommandHandler(_bed.Context, _bed.Time, _bed.SettingsService)
+        var act = () => new ApproveSerieFollowCommandHandler(_bed.Context, _bed.Time, _bed.SettingsService, _bed.Names)
             .Handle(new ApproveSerieFollowCommand(follow.Id), CancellationToken.None);
 
         await act.Should().ThrowAsync<ForbiddenAccessException>();

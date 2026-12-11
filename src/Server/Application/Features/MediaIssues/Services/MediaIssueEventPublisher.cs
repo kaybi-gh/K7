@@ -1,4 +1,5 @@
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Common.Services;
 using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Events;
@@ -16,6 +17,7 @@ public sealed class MediaIssueEventPublisher(
     IApplicationDbContext context,
     IDomainEventPublisher publisher,
     IMediaRequestNotifier notifier,
+    AccountNameResolver accountNames,
     ILogger<MediaIssueEventPublisher> logger)
 {
     /// <summary>Publishes the event that matches the status the problem has now. Call it after the save.</summary>
@@ -23,19 +25,15 @@ public sealed class MediaIssueEventPublisher(
     {
         try
         {
-            var reporter = await context.Users
-                .AsNoTracking()
-                .Where(u => u.Id == issue.UserId)
-                .Select(u => new { u.DisplayName, u.IdentityUserId })
-                .FirstOrDefaultAsync(cancellationToken);
+            var reporterName = await accountNames.ResolveOneAsync(issue.UserId, cancellationToken);
 
             if (issue.Status == MediaIssueStatus.Open)
             {
-                await publisher.PublishAsync(new MediaIssueOpenedEvent(issue, reporter?.DisplayName), cancellationToken);
+                await publisher.PublishAsync(new MediaIssueOpenedEvent(issue, reporterName), cancellationToken);
                 return;
             }
 
-            await publisher.PublishAsync(new MediaIssueClosedEvent(issue, reporter?.DisplayName), cancellationToken);
+            await publisher.PublishAsync(new MediaIssueClosedEvent(issue, reporterName), cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

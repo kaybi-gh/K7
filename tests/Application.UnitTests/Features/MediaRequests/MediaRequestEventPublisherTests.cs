@@ -31,7 +31,7 @@ public class MediaRequestEventPublisherTests
         _published = Substitute.For<IDomainEventPublisher>();
 
         _events = new MediaRequestEventPublisher(
-            _bed.Context, _published, NullLogger<MediaRequestEventPublisher>.Instance);
+            _bed.Names, _published, NullLogger<MediaRequestEventPublisher>.Instance);
         _arrivals = new WishArrivalService(_bed.Context, _published, _bed.Time, NullLogger<WishArrivalService>.Instance);
     }
 

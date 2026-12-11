@@ -1,6 +1,7 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Mappings;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
@@ -21,7 +22,8 @@ public class GetMyMediaRequestsQueryHandler(
     IApplicationDbContext context,
     IUser currentUser,
     ExternalTitleStateResolver stateResolver,
-    IDiscoverySettingsService settingsService)
+    IDiscoverySettingsService settingsService,
+    AccountNameResolver accountNames)
     : IRequestHandler<GetMyMediaRequestsQuery, IReadOnlyList<MediaRequestDto>>
 {
     private const int MaxItems = 500;
@@ -45,6 +47,7 @@ public class GetMyMediaRequestsQueryHandler(
             .ToListAsync(cancellationToken);
         var albums = await context.CountAlbumsAsync(
             requests.Where(r => r.MediaType == MediaType.MusicArtist).Select(r => r.Id).ToList(), cancellationToken);
+        var names = await accountNames.ResolveAsync(requests.SelectMany(AccountNameResolver.AccountsOf), cancellationToken);
 
         var result = new List<MediaRequestDto>(requests.Count);
         foreach (var group in requests.GroupBy(r => r.ProviderName))
@@ -57,7 +60,7 @@ public class GetMyMediaRequestsQueryHandler(
                 // The answer of the service is for the page of the administrators.
                 result.Add(mediaRequest
                     .ToDto(
-                        mediaRequest.User.DisplayName,
+                        names,
                         states.GetAccessibleMediaId(key),
                         states.IsInCatalog(key),
                         albums: albums.GetValueOrDefault(mediaRequest.Id))

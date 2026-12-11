@@ -28,10 +28,10 @@ public class RequestProfileChoiceTests
     {
         _bed = new DiscoveryTestBed();
         var events = new MediaRequestEventPublisher(
-            _bed.Context, Substitute.For<IDomainEventPublisher>(), NullLogger<MediaRequestEventPublisher>.Instance);
+            _bed.Names, Substitute.For<IDomainEventPublisher>(), NullLogger<MediaRequestEventPublisher>.Instance);
         _create = new CreateMediaRequestCommandHandler(
             _bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Quota, _bed.Policy, _bed.Seasons,
-            _bed.SerieFollows, _bed.Processor, _bed.Gate, _bed.Submissions, events, _bed.Destinations, _bed.SettingsService, _bed.Time);
+            _bed.SerieFollows, _bed.Processor, _bed.Gate, _bed.Submissions, events, _bed.Destinations, _bed.SettingsService, _bed.Time, _bed.Names);
         _profiles = new GetDestinationProfilesQueryHandler(
             _bed.Context, _bed.CurrentUser, _bed.Access, _bed.SettingsService, _bed.Policy, _bed.Destinations);
 

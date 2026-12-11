@@ -1,4 +1,5 @@
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Common.Services;
 using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Events;
@@ -12,7 +13,7 @@ namespace K7.Server.Application.Features.MediaRequests.Services;
 /// here reaches the caller, except a cancellation.
 /// </summary>
 public sealed class MediaRequestEventPublisher(
-    IApplicationDbContext context,
+    AccountNameResolver accountNames,
     IDomainEventPublisher publisher,
     ILogger<MediaRequestEventPublisher> logger)
 {
@@ -28,11 +29,7 @@ public sealed class MediaRequestEventPublisher(
 
         try
         {
-            var userName = await context.Users
-                .AsNoTracking()
-                .Where(u => u.Id == request.UserId)
-                .Select(u => u.DisplayName)
-                .FirstOrDefaultAsync(cancellationToken);
+            var userName = await accountNames.ResolveOneAsync(request.UserId, cancellationToken);
 
             await publisher.PublishAsync(Create(request, userName), cancellationToken);
         }

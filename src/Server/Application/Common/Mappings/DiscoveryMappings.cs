@@ -11,9 +11,13 @@ public static class DiscoveryMappings
     /// <param name="inCatalog">The server has the title, whoever may open it.</param>
     /// <param name="albums">For an artist: how many albums the request asked for, and how many arrived.</param>
     /// <param name="decidedByName">The name of the account that decided, for the administrators.</param>
+    /// <param name="names">
+    /// The names of the accounts of the request (<see cref="Services.AccountNameResolver"/>), for the
+    /// accounts waiting for it; without it, their display name.
+    /// </param>
     /// <remarks>
     /// The accounts waiting for it are read from <see cref="MediaRequest.Participants"/> as
-    /// loaded (with their account, for the names): a query that lists requests includes them.
+    /// loaded: a query that lists requests includes them.
     /// </remarks>
     public static MediaRequestDto ToDto(
         this MediaRequest request,
@@ -22,9 +26,10 @@ public static class DiscoveryMappings
         bool inCatalog = false,
         MediaRequestProgressDto? progress = null,
         (int Total, int Available) albums = default,
-        string? decidedByName = null)
+        string? decidedByName = null,
+        IReadOnlyDictionary<Guid, string>? names = null)
     {
-        var requesters = RequestersOf(request, requestedByName);
+        var requesters = RequestersOf(request, requestedByName, names);
         return new()
         {
             Id = request.Id,
@@ -71,23 +76,48 @@ public static class DiscoveryMappings
         };
     }
 
+    /// <summary>
+    /// The request with the names <paramref name="names"/> gives its accounts (author, accounts
+    /// waiting, the one that decided), as <see cref="Services.AccountNameResolver.AccountsOf"/> lists them.
+    /// </summary>
+    public static MediaRequestDto ToDto(
+        this MediaRequest request,
+        IReadOnlyDictionary<Guid, string> names,
+        Guid? catalogMediaId = null,
+        bool inCatalog = false,
+        MediaRequestProgressDto? progress = null,
+        (int Total, int Available) albums = default) =>
+        request.ToDto(
+            names.GetValueOrDefault(request.UserId),
+            catalogMediaId,
+            inCatalog,
+            progress,
+            albums,
+            request.DecidedByUserId is { } deciderId ? names.GetValueOrDefault(deciderId) : null,
+            names);
+
     // The lead first (it may predate its own row), then the others as they joined.
-    private static List<MediaRequestRequesterDto> RequestersOf(MediaRequest request, string? requestedByName)
+    private static List<MediaRequestRequesterDto> RequestersOf(
+        MediaRequest request, string? requestedByName, IReadOnlyDictionary<Guid, string>? names)
     {
+        string? NameOf(MediaRequestParticipant participant) =>
+            names?.GetValueOrDefault(participant.UserId)
+            ?? (string.IsNullOrWhiteSpace(participant.User?.DisplayName) ? null : participant.User.DisplayName);
+
         var lead = request.Participants.FirstOrDefault(p => p.UserId == request.UserId);
         var requesters = new List<MediaRequestRequesterDto>
         {
             new()
             {
                 UserId = request.UserId,
-                Name = requestedByName ?? lead?.User?.DisplayName,
+                Name = requestedByName ?? (lead is null ? null : NameOf(lead)),
                 JoinedAt = lead?.JoinedAt ?? request.RequestedAt
             }
         };
         requesters.AddRange(request.Participants
             .Where(p => p.UserId != request.UserId)
             .OrderBy(p => p.JoinedAt)
-            .Select(p => new MediaRequestRequesterDto { UserId = p.UserId, Name = p.User?.DisplayName, JoinedAt = p.JoinedAt }));
+            .Select(p => new MediaRequestRequesterDto { UserId = p.UserId, Name = NameOf(p), JoinedAt = p.JoinedAt }));
         return requesters;
     }
 

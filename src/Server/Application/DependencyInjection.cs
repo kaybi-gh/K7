@@ -209,6 +209,7 @@ public static class DependencyInjection
         services.AddSingleton<MediaRequestGate>();
         services.AddSingleton<MediaRequestSubmissionSignal>();
         services.AddScoped<MediaRequestPolicyService>();
+        services.AddScoped<AccountNameResolver>();
         services.AddScoped<MediaRequestQuotaService>();
         services.AddScoped<MediaRequestVoices>();
         services.AddScoped<MediaRequestOfferReader>();

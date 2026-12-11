@@ -2,6 +2,7 @@ using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Mappings;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Domain.Constants;
@@ -33,7 +34,8 @@ public class ApproveMediaRequestCommandHandler(
     MediaRequestSubmissionSignal submissions,
     MediaRequestEventPublisher events,
     RequestDestinationService destinations,
-    IDiscoverySettingsService settingsService)
+    IDiscoverySettingsService settingsService,
+    AccountNameResolver accountNames)
     : IRequestHandler<ApproveMediaRequestCommand, MediaRequestDto>
 {
     public async Task<MediaRequestDto> Handle(ApproveMediaRequestCommand command, CancellationToken cancellationToken)
@@ -52,11 +54,11 @@ public class ApproveMediaRequestCommandHandler(
             ?? throw new NotFoundException(command.Id.ToString(), nameof(MediaRequest));
 
         if (request.Status == MediaRequestStatus.Available)
-            return request.ToDto(request.User.DisplayName);
+            return request.ToDto(await accountNames.ResolveAsync(AccountNameResolver.AccountsOf(request), cancellationToken));
 
         var isArtist = request.MediaType == MediaType.MusicArtist;
         if (!isArtist && request is { Status: MediaRequestStatus.Approved, FulfillerReference: not null })
-            return request.ToDto(request.User.DisplayName);
+            return request.ToDto(await accountNames.ResolveAsync(AccountNameResolver.AccountsOf(request), cancellationToken));
 
         if (command.LibraryId is not null || command.QualityProfileId is not null)
             await ChangeDestinationAsync(request, command, cancellationToken);
@@ -77,7 +79,7 @@ public class ApproveMediaRequestCommandHandler(
         await processor.NotifyAsync(request, cancellationToken);
         await events.PublishAsync(request, cancellationToken);
 
-        return request.ToDto(request.User.DisplayName);
+        return request.ToDto(await accountNames.ResolveAsync(AccountNameResolver.AccountsOf(request), cancellationToken));
     }
 
     private async Task<bool> WaitsForDestinationAsync(MediaRequest request, CancellationToken cancellationToken) =>

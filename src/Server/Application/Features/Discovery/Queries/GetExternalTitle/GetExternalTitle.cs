@@ -2,6 +2,7 @@ using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Mappings;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Domain.Constants;
@@ -32,7 +33,8 @@ public class GetExternalTitleQueryHandler(
     MediaRequestPolicyService policyService,
     SerieRequestOptionsService serieOptions,
     MediaRequestProgressReader progressReader,
-    RequestDestinationService destinations)
+    RequestDestinationService destinations,
+    AccountNameResolver accountNames)
     : IRequestHandler<GetExternalTitleQuery, ExternalTitleDetailsDto>
 {
     public async Task<ExternalTitleDetailsDto> Handle(GetExternalTitleQuery request, CancellationToken cancellationToken)
@@ -83,18 +85,14 @@ public class GetExternalTitleQueryHandler(
         MediaRequestDto? requestDto = null;
         if (states.Requests.TryGetValue(key, out var mediaRequest))
         {
-            var requesterName = await context.Users
-                .AsNoTracking()
-                .Where(u => u.Id == mediaRequest.UserId)
-                .Select(u => u.DisplayName)
-                .FirstOrDefaultAsync(cancellationToken);
+            var names = await accountNames.ResolveAsync(AccountNameResolver.AccountsOf(mediaRequest), cancellationToken);
 
             var progress = inCatalog && mediaRequest.Seasons is null ? null : await progressReader.GetAsync(mediaRequest, cancellationToken);
             var albums = isArtist
                 ? (await context.CountAlbumsAsync([mediaRequest.Id], cancellationToken)).GetValueOrDefault(mediaRequest.Id)
                 : default;
             // Who asked is for the administrators and the author: the others read the state only.
-            requestDto = mediaRequest.ToDto(requesterName, summary.CatalogMediaId, inCatalog, progress, albums)
+            requestDto = mediaRequest.ToDto(names, summary.CatalogMediaId, inCatalog, progress, albums)
                 .ForViewer(userId, access.IsAdministrator);
             if (!access.IsAdministrator)
                 requestDto = requestDto.WithoutFailureDetail();
@@ -104,7 +102,7 @@ public class GetExternalTitleQueryHandler(
         // title, one per set of seasons for a series. Who asked stays hidden from a member.
         var joinable = summary.RequestAction is ExternalTitleRequestAction.Join or ExternalTitleRequestAction.QuotaReached
             ? states.JoinableBy(key, userId)
-                .Select(r => r.ToDto(null).ForViewer(userId, access.IsAdministrator).WithoutFailureDetail())
+                .Select(r => r.ToDto(requestedByName: null).ForViewer(userId, access.IsAdministrator).WithoutFailureDetail())
                 .ToList()
             : [];
 
