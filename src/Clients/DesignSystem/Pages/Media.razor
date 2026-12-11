@@ -576,6 +576,13 @@
             <DiscoverKindPicker Kinds="_allDiscoverKinds" @bind-Value="_pickedDiscoverKind" />
             <DiscoverKindPicker Kinds="_videoDiscoverKinds" @bind-Value="_pickedVideoKind" />
         </div>
+        <h3 class="ds-sub-heading">DiscoverQuotaReminder</h3>
+        <p class="ds-description">The reminder of the quotas at the end of the bar of Discover: one chip per kind of the tab that has a limit (series in seasons; the music tab shows albums and artists) with the number left, in the error color once used up. Hovered, focused or touched, the chip shows its detail: what is left of how many, a <code>K7ProgressBar</code>, the period, and when the oldest counted request gives its share back. Nothing for an administrator, an account without limits or with requests off.</p>
+        <div class="ds-preview">
+            <DiscoverQuotaReminder Quotas="MockDiscoveryService.SampleQuotas" Kind="MediaType.Movie" />
+            <DiscoverQuotaReminder Quotas="MockDiscoveryService.SampleQuotas" Kind="MediaType.Serie" />
+            <DiscoverQuotaReminder Quotas="MockDiscoveryService.SampleQuotas" Kind="MediaType.MusicAlbum" />
+        </div>
         <h3 class="ds-sub-heading">DiscoverGenreRow</h3>
         <p class="ds-description">The row of genre shortcuts of a tab of the Discover page: one compact <code>K7CategoryCard</code> per genre, toned from the theme by <code>DiscoverGenreTones</code>, each opening the Browse view of the kind filtered on the genre. The server puts the genres the account played lately first.</p>
         <div class="ds-preview ds-preview--block">

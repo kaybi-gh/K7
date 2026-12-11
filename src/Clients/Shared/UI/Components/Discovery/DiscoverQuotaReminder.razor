@@ -1,0 +1,36 @@
+@namespace K7.Clients.Shared.UI.Components.Discovery
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<DiscoverQuotaReminder> L
+
+@* What is left of the quotas of the tab, in the bar of Discover: one chip per kind that has a
+   limit (the music tab has two, albums and artists) with the number left, in the color of an
+   error at zero. The chip is a button: hovered, focused or touched, it shows the detail under
+   it (what is counted, what is left of how many, over how many days, and when the oldest
+   counted request gives its share back). Nothing without a limit. *@
+@if (Shown.Count > 0)
+{
+    <div class="@($"discover-quota {Class}".TrimEnd())" data-testid="discover-quota">
+        @foreach (var quota in Shown)
+        {
+            var detailId = $"{_id}-{Key(quota.MediaType)}";
+            <div class="discover-quota__kind" @key="quota.MediaType" data-testid="@($"discover-quota-{Key(quota.MediaType)}")">
+                <button type="button"
+                        class="@(quota.Remaining == 0 ? "discover-quota__chip discover-quota__chip--empty focusable" : "discover-quota__chip focusable")"
+                        aria-label="@Label(quota)"
+                        aria-describedby="@detailId">
+                    <K7Icon Icon="@Icon(quota.MediaType)" IconSize="@K7IconSize.Sm" />
+                    <span class="discover-quota__count" aria-hidden="true">@quota.Remaining</span>
+                </button>
+                <div class="discover-quota__detail" role="tooltip" id="@detailId">
+                    <span class="discover-quota__label">@Label(quota)</span>
+                    <K7ProgressBar Value="Percent(quota)" Class="@(quota.Remaining == 0 ? "discover-quota__bar discover-quota__bar--empty" : "discover-quota__bar")" />
+                    <span class="discover-quota__note">@Period(quota)</span>
+                    @if (NextReturn(quota) is { } next)
+                    {
+                        <span class="discover-quota__note">@next</span>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}

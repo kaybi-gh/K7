@@ -307,6 +307,13 @@ public sealed record DiscoveryAvailabilityDto
     public bool MusicDiscoverEnabled { get; init; }
 
     /// <summary>
+    /// Where the account stands against each quota that limits it, for the kinds it may ask for:
+    /// movies, series (in seasons), albums, artists. Empty for an administrator, without limits,
+    /// or with requests off.
+    /// </summary>
+    public IReadOnlyList<MediaRequestQuotaStatusDto> Quotas { get; init; } = [];
+
+    /// <summary>
     /// Titles of this kind are suggested to the account, and their pages open. An artist and an
     /// album follow the music.
     /// </summary>
@@ -317,6 +324,25 @@ public sealed record DiscoveryAvailabilityDto
         MediaType.MusicAlbum or MediaType.MusicArtist => MusicDiscoverEnabled,
         _ => false
     };
+}
+
+/// <summary>Where one account stands against the quota of one kind of title, over its sliding period.</summary>
+public sealed record MediaRequestQuotaStatusDto
+{
+    /// <summary>Movie, Serie, MusicAlbum or MusicArtist.</summary>
+    public MediaType MediaType { get; init; }
+
+    /// <summary>What the period allows: requests, or seasons for a series.</summary>
+    public int Limit { get; init; }
+
+    /// <summary>What is left now, between 0 and <see cref="Limit"/>.</summary>
+    public int Remaining { get; init; }
+
+    /// <summary>The length of the sliding period, in days.</summary>
+    public int Days { get; init; }
+
+    /// <summary>When the oldest request still counted leaves the period and gives back what it cost. Null when none counts.</summary>
+    public DateTimeOffset? NextReturnAt { get; init; }
 }
 
 /// <summary>

@@ -95,8 +95,18 @@ public sealed class MockDiscoveryService : IDiscoveryService
             IssuesEnabled = true,
             MovieDiscoverEnabled = true,
             SerieDiscoverEnabled = true,
-            MusicDiscoverEnabled = true
+            MusicDiscoverEnabled = true,
+            Quotas = SampleQuotas
         });
+
+    /// <summary>Where a member stands against its quotas: a few movies left, the seasons used up, albums and artists.</summary>
+    public static IReadOnlyList<MediaRequestQuotaStatusDto> SampleQuotas { get; } =
+    [
+        new() { MediaType = MediaType.Movie, Limit = 5, Remaining = 3, Days = 7, NextReturnAt = DateTimeOffset.Now.AddDays(2) },
+        new() { MediaType = MediaType.Serie, Limit = 4, Remaining = 0, Days = 30, NextReturnAt = DateTimeOffset.Now.AddDays(12) },
+        new() { MediaType = MediaType.MusicAlbum, Limit = 10, Remaining = 10, Days = 7 },
+        new() { MediaType = MediaType.MusicArtist, Limit = 2, Remaining = 1, Days = 30, NextReturnAt = DateTimeOffset.Now.AddDays(20) }
+    ];
 
     // The rows of one tab hold that kind only, as the server builds them.
     public Task<IReadOnlyList<DiscoveryRowDto>> GetDiscoveryRowsAsync(MediaType mediaType, CancellationToken cancellationToken = default)

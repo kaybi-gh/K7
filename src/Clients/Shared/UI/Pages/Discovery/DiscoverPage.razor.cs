@@ -40,6 +40,7 @@ public partial class DiscoverPage : IDisposable
     private bool _loadFailed;
     private bool _enabled;
     private bool _wishesEnabled;
+    private IReadOnlyList<MediaRequestQuotaStatusDto> _quotas = [];
     private bool _rowsLoading;
     private bool _searchLoading;
     private bool _searchPending;
@@ -107,6 +108,21 @@ public partial class DiscoverPage : IDisposable
         StateHasChanged();
     }
 
+    // A request sent from a card uses the quota: the reminder reads it again. A failure keeps what it showed.
+    private async Task RefreshQuotasAsync()
+    {
+        try
+        {
+            _quotas = (await DiscoveryService.GetDiscoveryAvailabilityAsync(_disposal.Token)).Quotas;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (HttpRequestException)
+        {
+        }
+    }
+
     private async Task RetryAsync()
     {
         _isLoading = true;
@@ -120,6 +136,7 @@ public partial class DiscoverPage : IDisposable
         {
             var availability = await DiscoveryService.GetDiscoveryAvailabilityAsync(_disposal.Token);
             _enabled = availability.DiscoverEnabled;
+            _quotas = availability.Quotas;
             _kinds = DiscoverKinds.Available(
                 availability.MovieDiscoverEnabled, availability.SerieDiscoverEnabled, availability.MusicDiscoverEnabled);
             // Wishes are a kind of collection: the menu of a card follows the right to keep collections.

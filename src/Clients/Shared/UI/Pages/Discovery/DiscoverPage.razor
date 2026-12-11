@@ -5,15 +5,13 @@
 
 <PageTitle>@L["PageTitle"]</PageTitle>
 
-@* Titles the server does not have: one bar with the kind (movies, series or music), a search and
-   the way into the Browse view, which lists everything, then the carousels picked for the
-   account in that kind, each with the reason it is shown. *@
+@* Titles the server does not have: one bar with the kind (movies, series or music), a search,
+   the way into the Browse view, which lists everything, and what is left of the quotas, then
+   the carousels picked for the account in that kind, each with the reason it is shown. No
+   visible title, like the Browse view of a library: the navigation already names the page. *@
 <div class="discover-page page-scrollable">
     <header class="discover-page__header">
-        <div class="discover-page__heading">
-            <h1 class="discover-page__title">@L["PageTitle"]</h1>
-            <p class="discover-page__subtitle">@L["Subtitle"]</p>
-        </div>
+        <h1 class="sr-only">@L["PageTitle"]</h1>
         @if (_enabled)
         {
             <div class="discover-page__actions">
@@ -32,7 +30,11 @@
                 {
                     <K7Button Variant="outlined" Href="@BrowseHref()" StartIcon="@Phosphor.SquaresFour" data-testid="discover-browse">@L["Browse"]</K7Button>
                 }
-                <K7Button Variant="text" Color="secondary" Href="/settings/interface/discover" StartIcon="@Phosphor.SlidersHorizontal">@L["Customize"]</K7Button>
+                @if (_kind is { } quotaKind)
+                {
+                    @* Last in the bar and pushed to its end: a reminder, not a control. *@
+                    <DiscoverQuotaReminder Quotas="_quotas" Kind="quotaKind" Class="discover-page__quota" />
+                }
             </div>
         }
     </header>
@@ -167,6 +169,7 @@
                            InService="title.InService"
                            RequestedByYou="title.RequestedByYou"
                            RequestAction="title.RequestAction"
-                           JoinableRequestId="title.JoinableRequestId" />
+                           JoinableRequestId="title.JoinableRequestId"
+                           OnRequestChanged="RefreshQuotasAsync" />
     };
 }

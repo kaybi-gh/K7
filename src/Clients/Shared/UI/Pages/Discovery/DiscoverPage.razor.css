@@ -7,46 +7,32 @@
 
 .discover-page__header {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-3);
+    align-items: center;
 }
 
 .discover-page__actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
+    gap: var(--space-2) var(--space-3);
     flex: 1 1 auto;
     min-width: 0;
 }
 
 .discover-page__actions ::deep .discover-page__input {
-    flex: 1 1 240px;
-    max-width: 360px;
+    flex: 1 1 160px;
+    max-width: 480px;
     min-width: 0;
 }
 
-.discover-page__heading {
-    flex: 0 1 auto;
+.discover-page__actions ::deep .discover-page__quota {
+    margin-inline-start: auto;
 }
 
 .discover-page__section {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-}
-
-.discover-page__title {
-    font-family: var(--font-heading);
-    font-size: var(--text-2xl);
-    font-weight: var(--font-bold);
-}
-
-.discover-page__subtitle {
-    font-size: var(--text-sm);
-    opacity: 0.7;
 }
 
 .discover-page__state {
@@ -70,13 +56,21 @@
         padding: var(--space-3);
     }
 
-    .discover-page__header {
-        flex-direction: column;
-        align-items: stretch;
+    /* On a phone the controls take the width, like the Browse view of a library: the kinds
+       then the search on a line each, the Browse button beside the quotas. */
+    .discover-page__actions ::deep .k7-button-group {
+        display: flex;
+        flex: 1 1 100%;
     }
 
-    .discover-page__actions {
-        justify-content: flex-start;
+    .discover-page__actions ::deep .k7-button-group .k7-button-group-item {
+        flex: 1 1 0;
+        justify-content: center;
+    }
+
+    .discover-page__actions ::deep .k7-btn {
+        flex: 1 1 0;
+        justify-content: center;
     }
 
     .discover-page__actions ::deep .discover-page__input {

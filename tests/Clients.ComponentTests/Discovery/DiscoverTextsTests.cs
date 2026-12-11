@@ -21,8 +21,6 @@ public class DiscoverTextsTests
         return manager.GetString(key, CultureInfo.GetCultureInfo(culture)) ?? throw new AssertionException($"{key} is missing");
     }
 
-    [TestCase(typeof(DiscoverPage), "Subtitle", "fr")]
-    [TestCase(typeof(DiscoverPage), "Subtitle", "en")]
     [TestCase(typeof(DiscoverPage), "SearchHint", "fr")]
     [TestCase(typeof(DiscoverPage), "SearchHint", "en")]
     public void Text_ShouldNotNameTheKindsOfMedia(Type page, string key, string culture)

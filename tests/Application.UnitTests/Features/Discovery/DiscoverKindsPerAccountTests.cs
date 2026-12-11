@@ -161,7 +161,7 @@ public class DiscoverKindsPerAccountTests
     {
         await SeeAsync(MediaRequestRights.SerieDiscover);
 
-        var availability = await new GetDiscoveryAvailabilityQueryHandler(_bed.Access)
+        var availability = await new GetDiscoveryAvailabilityQueryHandler(_bed.Access, _bed.CurrentUser, _bed.Policy, _bed.Quota)
             .Handle(new GetDiscoveryAvailabilityQuery(), CancellationToken.None);
 
         availability.DiscoverEnabled.Should().BeTrue();
@@ -175,7 +175,7 @@ public class DiscoverKindsPerAccountTests
     {
         await SeeAsync();
 
-        var availability = await new GetDiscoveryAvailabilityQueryHandler(_bed.Access)
+        var availability = await new GetDiscoveryAvailabilityQueryHandler(_bed.Access, _bed.CurrentUser, _bed.Policy, _bed.Quota)
             .Handle(new GetDiscoveryAvailabilityQuery(), CancellationToken.None);
 
         availability.DiscoverEnabled.Should().BeFalse();

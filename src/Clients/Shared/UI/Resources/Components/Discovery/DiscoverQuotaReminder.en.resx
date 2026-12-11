@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="LeftMovie" xml:space="preserve"><value>Movies: {0} of {1} left</value></data>
+  <data name="LeftSerie" xml:space="preserve"><value>Seasons: {0} of {1} left</value></data>
+  <data name="LeftAlbum" xml:space="preserve"><value>Albums: {0} of {1} left</value></data>
+  <data name="LeftArtist" xml:space="preserve"><value>Artists: {0} of {1} left</value></data>
+  <data name="Period" xml:space="preserve"><value>Over {0} rolling days</value></data>
+  <data name="NextReturn" xml:space="preserve"><value>Next back on {0:MMMM d} at {0:h:mm tt}</value></data>
+</root>

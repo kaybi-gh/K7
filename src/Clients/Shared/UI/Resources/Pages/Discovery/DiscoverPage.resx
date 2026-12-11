@@ -20,7 +20,6 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="PageTitle" xml:space="preserve"><value>Découverte</value></data>
-  <data name="Subtitle" xml:space="preserve"><value>Des médias qui ne sont pas encore sur le serveur, choisis selon vos goûts.</value></data>
   <data name="SearchHint" xml:space="preserve"><value>Chercher un média</value></data>
   <data name="NoResults" xml:space="preserve"><value>Aucun résultat pour « {0} »</value></data>
   <data name="DisabledTitle" xml:space="preserve"><value>Découverte indisponible</value></data>
@@ -34,7 +33,6 @@
   <data name="RowTrakt" xml:space="preserve"><value>Recommandé par Trakt</value></data>
   <data name="TabMovies" xml:space="preserve"><value>Films</value></data>
   <data name="TabSeries" xml:space="preserve"><value>Séries</value></data>
-  <data name="Customize" xml:space="preserve"><value>Personnaliser</value></data>
   <data name="SuggestionsTitle" xml:space="preserve"><value>Suggestions pour vous</value></data>
   <data name="Browse" xml:space="preserve"><value>Parcourir</value></data>
   <data name="SeeAll" xml:space="preserve"><value>Voir tout</value></data>
