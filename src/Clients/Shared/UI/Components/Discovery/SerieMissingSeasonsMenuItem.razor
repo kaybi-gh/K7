@@ -1,0 +1,16 @@
+@namespace K7.Clients.Shared.UI.Components.Discovery
+@inject IStringLocalizer<SerieMissingSeasonsMenuItem> L
+
+@* The entry of the menu of a series page that asks for the seasons the server lacks. Nothing
+   shows when the account may not ask for them. *@
+@if (CanAsk(Options))
+{
+    <K7MenuSection>
+        <K7MenuItem Icon="paper-plane-tilt"
+                    Disabled="Busy"
+                    Class="serie-missing-seasons-item"
+                    OnClick="OnClick">
+            @L["RequestMissingSeasons"]
+        </K7MenuItem>
+    </K7MenuSection>
+}

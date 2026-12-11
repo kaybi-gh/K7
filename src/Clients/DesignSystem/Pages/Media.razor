@@ -509,6 +509,19 @@
         <div class="ds-preview ds-preview--block ds-preview--narrow">
             <SerieFollowLine Follows="MockDiscoveryService.SampleSerieFollows" />
         </div>
+        <h3 class="ds-sub-heading">SerieMissingSeasonsMenuItem</h3>
+        <p class="ds-description">"Request the missing seasons" in the overflow menu of a series of the catalog, next to the other entries of the page. It shows only when the account may ask for seasons, the provider knows some the server lacks and the quota is not used up; it opens the request dialog.</p>
+        <div class="ds-preview">
+            <K7Menu>
+                <ActivatorContent>
+                    <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="More" />
+                </ActivatorContent>
+                <ChildContent>
+                    <SerieMissingSeasonsMenuItem Options="_serieRequestOptions" OnClick="@(() => OpenSerieRequestDialogAsync([]))" />
+                    <ReportIssueMenuSection MediaId="MockDiscoveryService.SampleIssues[0].MediaId!.Value" MediaType="MediaType.Serie" MediaTitle="Glass Orchard" />
+                </ChildContent>
+            </K7Menu>
+        </div>
         <h3 class="ds-sub-heading">MediaRequestDialog</h3>
         <p class="ds-description">The request of a series or an artist. A series: "The whole series" (off when the quota has fewer seasons left than the series lacks) or a tick list of seasons, those on the server or already asked shown and not tickable, ticks capped at the quota; the two follows when the series does not have them yet; the remaining quota. An artist: the kinds of release and the follow of its next releases. Only what the rights allow is offered. Movies and albums keep the one-click request.</p>
         <div class="ds-preview">
@@ -620,6 +633,16 @@
 
 @code {
     private sealed record AlbumViewTrack(int Number, string Title, string Duration);
+
+    private readonly SerieRequestOptionsDto _serieRequestOptions = new()
+    {
+        ExternalId = "105",
+        Title = "Glass Orchard",
+        Seasons = MockDiscoveryService.SampleSeasons,
+        RequestRights = MediaRequestRights.Series,
+        QuotaRemaining = 3,
+        CanRequest = true
+    };
 
     private Task OpenSerieRequestDialogAsync(IReadOnlyList<int> seasons) =>
         DialogService.ShowAsync<MediaRequestDialog>(

@@ -41,7 +41,7 @@ public class MediaRequestAutoApprovalTests
         new(_bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Quota, _bed.Policy, new MediaRequestVoices(_bed.Context), _bed.Processor, _bed.Gate, _bed.Submissions, _events, _bed.Destinations, _bed.Time);
 
     private FollowSerieCommandHandler Follow() =>
-        new(_bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Policy, _bed.SerieFollows, _bed.Gate);
+        new(_bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Policy, _bed.SerieFollows, _bed.Gate);
 
     private Task GiveAsync(params string[] rights) =>
         _bed.Policy.SetAsync(_bed.UserId, new UserMediaRequestPolicyDto { AutoApprovalRights = [.. rights] });
@@ -264,6 +264,45 @@ public class MediaRequestAutoApprovalTests
 
         var act = () => Follow().Handle(
             new FollowSerieCommand("1399", new SerieFollowRequest { FollowUpcomingSeasons = true }), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
+    }
+
+    [Test]
+    public async Task Create_ShouldAskTheMissingSeasons_OfASeriesOfTheCatalog_WhenDiscoverIsOff()
+    {
+        _bed.AddSerieTitle("1399", "Glass Orchard", "1", (1, 2, null), (2, 2, null));
+        _bed.AddCatalogSerie("Glass Orchard", "1399", (1, 2));
+        await _bed.SaveAsync();
+        _bed.Settings = _bed.Settings with { DiscoverEnabled = false };
+
+        var dto = await Create().Handle(
+            new CreateMediaRequestCommand(MediaType.Serie, "1399", new MediaRequestOptions { Seasons = [2] }), CancellationToken.None);
+
+        dto.Seasons.Should().Equal(2);
+    }
+
+    [Test]
+    public async Task Create_ShouldRefuse_ASeriesOutsideTheCatalog_WhenDiscoverIsOffForSeries()
+    {
+        _bed.AddSerieTitle("1399", "Glass Orchard", "1", (1, 2, null));
+        _bed.Settings = _bed.Settings with { SerieDiscoverEnabled = false };
+
+        var act = () => Create().Handle(new CreateMediaRequestCommand(MediaType.Serie, "1399"), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
+    }
+
+    [Test]
+    public async Task Create_ShouldRefuse_ASeriesOfTheCatalog_WhenRequestsOfSeriesAreOff()
+    {
+        _bed.AddSerieTitle("1399", "Glass Orchard", "1", (1, 2, null), (2, 2, null));
+        _bed.AddCatalogSerie("Glass Orchard", "1399", (1, 2));
+        await _bed.SaveAsync();
+        _bed.Settings = _bed.Settings with { SerieRequestsEnabled = false, SerieDiscoverEnabled = false };
+
+        var act = () => Create().Handle(
+            new CreateMediaRequestCommand(MediaType.Serie, "1399", new MediaRequestOptions { Seasons = [2] }), CancellationToken.None);
 
         await act.Should().ThrowAsync<ForbiddenAccessException>();
     }

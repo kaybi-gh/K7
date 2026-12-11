@@ -41,6 +41,13 @@ public sealed record DiscoveryAccess(
     /// title, which belongs to Discover, so Discover of the kind has to be on too.
     /// </summary>
     public bool CanStartRequest(MediaType mediaType) => CanRequest(mediaType) && CanDiscover(mediaType);
+
+    /// <summary>
+    /// The account may complete a series the catalog has: ask for the seasons the server misses
+    /// and follow it. That is an action of the catalog, not of Discover, so only the requests of
+    /// series have to be on; the caller checks that the account may open the series.
+    /// </summary>
+    public bool CanCompleteSerie => CanRequest(MediaType.Serie);
 }
 
 public interface IDiscoveryAccessService

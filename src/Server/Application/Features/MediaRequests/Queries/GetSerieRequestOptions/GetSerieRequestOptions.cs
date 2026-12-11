@@ -16,6 +16,8 @@ namespace K7.Server.Application.Features.MediaRequests.Queries.GetSerieRequestOp
 /// to show its follows: the series as the provider knows it, found by the identifier the
 /// catalog stores. Answered 404 when the series is not in the catalog, has no identifier of
 /// the provider, or the provider does not know it; 403 when the account may not ask for series.
+/// Completing a series the server has is an action of the catalog: it needs the requests of
+/// series, not Discover (<see cref="DiscoveryAccess.CanCompleteSerie"/>).
 /// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
 public record GetSerieRequestOptionsQuery(Guid SerieId) : IRequest<SerieRequestOptionsDto>;
@@ -37,7 +39,8 @@ public class GetSerieRequestOptionsQueryHandler(
             throw new ForbiddenAccessException();
 
         var access = await accessService.GetAsync(cancellationToken);
-        if (!access.CanStartRequest(MediaType.Serie))
+        // A series of the catalog is completed from the catalog: Discover need not be on.
+        if (!access.CanCompleteSerie)
             throw new ForbiddenAccessException();
 
         await accessGuard.EnsureAccessAsync(request.SerieId, cancellationToken);

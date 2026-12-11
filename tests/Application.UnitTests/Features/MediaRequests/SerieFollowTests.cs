@@ -30,7 +30,7 @@ public class SerieFollowTests
     public void TearDown() => _bed.Dispose();
 
     private FollowSerieCommandHandler FollowHandler() =>
-        new(_bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Policy, _bed.SerieFollows, _bed.Gate);
+        new(_bed.Context, _bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.States, _bed.Policy, _bed.SerieFollows, _bed.Gate);
 
     private SerieFollow AddFollow(SerieFollowKind kind, Guid? userId = null, bool active = true, DateTimeOffset? activatedAt = null)
     {
@@ -315,5 +315,51 @@ public class SerieFollowTests
         options.RequestRights.Should().BeEquivalentTo(MediaRequestRights.Series);
         options.CanRequest.Should().BeTrue();
         await guard.Received(1).EnsureAccessAsync(serieId, Arg.Any<CancellationToken>());
+    }
+
+    private GetSerieRequestOptionsQueryHandler OptionsHandler() =>
+        new(_bed.Context, _bed.CurrentUser, _bed.Access, Substitute.For<IMediaAccessGuard>(), _bed.ExternalCatalog, _bed.SerieOptions, _bed.Destinations, _bed.Policy);
+
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    public async Task GetSerieRequestOptions_ShouldAnswer_WhenDiscoverIsOffForSeries(bool discover, bool serieDiscover)
+    {
+        _bed.AddSerieTitle(Show, "Glass Orchard", "1", (1, 2, null), (2, 2, null));
+        var (serieId, _) = _bed.AddCatalogSerie("Glass Orchard", Show, (1, 2));
+        await _bed.SaveAsync();
+        _bed.Settings = _bed.Settings with { DiscoverEnabled = discover, SerieDiscoverEnabled = serieDiscover };
+
+        var options = await OptionsHandler().Handle(new GetSerieRequestOptionsQuery(serieId), CancellationToken.None);
+
+        options.CanRequest.Should().BeTrue("completing a series of the catalog is an action of the catalog");
+        options.Seasons.Should().Contain(s => s.CanRequest);
+    }
+
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    public async Task GetSerieRequestOptions_ShouldRefuse_WhenRequestsAreOffForSeries(bool requests, bool serieRequests)
+    {
+        _bed.AddSerieTitle(Show, "Glass Orchard", "1", (1, 2, null), (2, 2, null));
+        var (serieId, _) = _bed.AddCatalogSerie("Glass Orchard", Show, (1, 2));
+        await _bed.SaveAsync();
+        _bed.Settings = _bed.Settings with { RequestsEnabled = requests, SerieRequestsEnabled = serieRequests };
+
+        var act = () => OptionsHandler().Handle(new GetSerieRequestOptionsQuery(serieId), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
+    }
+
+    [Test]
+    public async Task Follow_ShouldStart_OnASeriesOfTheCatalog_WhenDiscoverIsOffForSeries()
+    {
+        _bed.AddSerieTitle(Show, "Glass Orchard", "1", (1, 2, null), (2, 2, null));
+        _bed.AddCatalogSerie("Glass Orchard", Show, (1, 2));
+        await _bed.SaveAsync();
+        _bed.Settings = _bed.Settings with { SerieDiscoverEnabled = false };
+
+        var follows = await FollowHandler().Handle(
+            new FollowSerieCommand(Show, new SerieFollowRequest { FollowUpcomingSeasons = true }), CancellationToken.None);
+
+        follows.Should().ContainSingle();
     }
 }

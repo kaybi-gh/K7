@@ -174,6 +174,7 @@ else if (_serie is not null)
                                         <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="more-actions" />
                                     </ActivatorContent>
                                     <ChildContent>
+                                        <SerieMissingSeasonsMenuItem Options="_requestOptions" Busy="_requestBusy" OnClick="OpenMissingSeasonsDialogAsync" />
                                         <K7MenuSection>
                                             <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataDialogAsync">@L["EditMetadata"]</K7MenuItem>
                                             <K7MenuItem Icon="magnifying-glass" OnClick="OpenMediaReIdentifyDialogAsync">@L["ReIdentify"]</K7MenuItem>
@@ -190,13 +191,14 @@ else if (_serie is not null)
                             </Authorized>
                             <NotAuthorized>
                                 @* Without the tools of an administrator, the menu keeps what the account may do on the title. *@
-                                @if (_canReportIssues && _serie is not null)
+                                @if ((_canReportIssues || CanAskMissingSeasons) && _serie is not null)
                                 {
                                     <K7Menu>
                                         <ActivatorContent>
                                             <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="more-actions" />
                                         </ActivatorContent>
                                         <ChildContent>
+                                            <SerieMissingSeasonsMenuItem Options="_requestOptions" Busy="_requestBusy" OnClick="OpenMissingSeasonsDialogAsync" />
                                             <CollectionMenuSection MediaId="_serie.Id" MediaType="K7.Server.Domain.Enums.MediaType.Serie" />
                                             <ShareMenuSection MediaId="_serie.Id" MediaType="K7.Server.Domain.Enums.MediaType.Serie" MediaTitle="@_serie.Title" />
                                             <ReportIssueMenuSection MediaId="_serie.Id" MediaType="K7.Server.Domain.Enums.MediaType.Serie" MediaTitle="@_serie.Title" />
@@ -208,24 +210,10 @@ else if (_serie is not null)
                     </div>
                 </div>
 
-                @if (_requestOptions is { } requestOptions)
+                @if (_requestOptions is { } requestOptions && requestOptions.Follows.Count > 0)
                 {
-                    @* The seasons the provider knows and the server lacks may be asked from here,
-                       and the follows of the series are listed. *@
+                    @* The follows of the series; the missing seasons are asked from the menu. *@
                     <div class="serie-requests mt-4" data-testid="serie-requests">
-                        @if (CanAskMissingSeasons)
-                        {
-                            <div>
-                                <K7Button Variant="outlined"
-                                          Color="primary"
-                                          StartIcon="@Phosphor.PaperPlaneTilt"
-                                          Disabled="_requestBusy"
-                                          data-testid="serie-request-missing-seasons"
-                                          OnClick="OpenMissingSeasonsDialogAsync">
-                                    @L["RequestMissingSeasons"]
-                                </K7Button>
-                            </div>
-                        }
                         <SerieFollowLine Follows="requestOptions.Follows" Busy="_requestBusy" OnStop="StopSerieFollowAsync" />
                     </div>
                 }

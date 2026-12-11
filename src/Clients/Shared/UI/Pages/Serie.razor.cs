@@ -145,11 +145,7 @@ public partial class Serie : IAsyncDisposable
     }
 
     // The account may ask for seasons and the provider knows some the server lacks.
-    private bool CanAskMissingSeasons =>
-        _requestOptions is { } options
-        && options.Seasons.Any(s => s.CanRequest)
-        && (options.RequestRights.Contains(MediaRequestRights.SerieSeason) || options.RequestRights.Contains(MediaRequestRights.SerieWhole))
-        && options.QuotaRemaining is not 0;
+    private bool CanAskMissingSeasons => SerieMissingSeasonsMenuItem.CanAsk(_requestOptions);
 
     private bool HasTvBelowContent =>
         (_serie?.PersonRoles?.Count ?? 0) > 0 || _similarMedia.Count > 0 || _samePersonMedia.Count > 0;

@@ -246,6 +246,18 @@ public sealed class ExternalTitleStateResolver(
         };
     }
 
+    /// <summary>The catalog has the title with a playable file in a copy the account may open.</summary>
+    public async Task<bool> IsOpenInCatalogAsync(
+        string providerName,
+        ExternalTitleKey key,
+        Guid userId,
+        Guid? sharedProfileId,
+        CancellationToken cancellationToken = default)
+    {
+        var states = await ResolveAsync(providerName, [key], userId, sharedProfileId, cancellationToken);
+        return states.GetAccessibleMediaId(key) is not null;
+    }
+
     public async Task<IReadOnlyList<ExternalTitleDto>> ToDtosAsync(
         string providerName,
         IReadOnlyList<ExternalTitle> titles,

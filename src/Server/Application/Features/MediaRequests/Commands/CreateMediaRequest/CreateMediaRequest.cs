@@ -35,6 +35,9 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.CreateMediaReque
 /// <see cref="MediaRequestRights.ProfileChoice"/> may name another quality profile of the
 /// service of that library; one the service does not list is refused with
 /// <see cref="MediaRequestErrorCodes.ProfileNotAvailable"/>.
+/// A title starts its request from its page in Discover, so Discover of the kind has to be on;
+/// a series the account may open in the catalog is completed from the catalog and needs only
+/// the requests of series (<see cref="DiscoveryAccess.CanCompleteSerie"/>).
 /// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
 public record CreateMediaRequestCommand(MediaType MediaType, string ExternalId, MediaRequestOptions? Options = null)
@@ -70,7 +73,7 @@ public class CreateMediaRequestCommandHandler(
             throw new ForbiddenAccessException();
 
         var access = await accessService.GetAsync(cancellationToken);
-        if (!access.CanStartRequest(command.MediaType))
+        if (!access.CanStartRequest(command.MediaType) && !await CompletesCatalogSerieAsync(userId, access, command, cancellationToken))
             throw new ForbiddenAccessException();
 
         if (!await policyService.AllowsAsync(userId, command.MediaType, command.Options, access, cancellationToken))
@@ -250,6 +253,19 @@ public class CreateMediaRequestCommandHandler(
         var onServer = named.Count > 0 && named.All(s => s.State is ExternalSeasonState.Present or ExternalSeasonState.Partial);
         throw new UnprocessableEntityException(onServer ? AlreadyInCatalog : AlreadyRequested);
     }
+
+    // The missing seasons of a series the account may open in the catalog are asked from the
+    // catalog: with Discover off, the requests of series are enough.
+    private async Task<bool> CompletesCatalogSerieAsync(
+        Guid userId, DiscoveryAccess access, CreateMediaRequestCommand command, CancellationToken cancellationToken) =>
+        command.MediaType == MediaType.Serie
+        && access.CanCompleteSerie
+        && await stateResolver.IsOpenInCatalogAsync(
+            catalog.GetProviderName(MediaType.Serie),
+            new ExternalTitleKey(MediaType.Serie, command.ExternalId),
+            userId,
+            currentUser.SharedProfileId,
+            cancellationToken);
 
     private Task<bool> IsRequestedAsync(string providerName, CreateMediaRequestCommand command, CancellationToken cancellationToken) =>
         context.MediaRequests

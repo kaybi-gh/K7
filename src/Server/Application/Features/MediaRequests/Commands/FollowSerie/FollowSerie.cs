@@ -15,6 +15,8 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.FollowSerie;
 /// started it; the command is refused with <see cref="MediaRequestErrorCodes.AlreadyRequested"/>
 /// when every kind asked is taken. A follow waits for an administrator, unless the server
 /// accepts the requests of the account on its own or the account is an administrator.
+/// Needs Discover of series, unless the account may open the series in the catalog
+/// (<see cref="DiscoveryAccess.CanCompleteSerie"/>).
 /// Returns the follows of the series.
 /// </summary>
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
@@ -25,6 +27,7 @@ public class FollowSerieCommandHandler(
     IUser currentUser,
     IDiscoveryAccessService accessService,
     ExternalCatalogService catalog,
+    ExternalTitleStateResolver stateResolver,
     MediaRequestPolicyService policyService,
     SerieFollowService followService,
     MediaRequestGate gate)
@@ -36,7 +39,16 @@ public class FollowSerieCommandHandler(
             throw new ForbiddenAccessException();
 
         var access = await accessService.GetAsync(cancellationToken);
-        if (!access.CanStartRequest(MediaType.Serie))
+        // A series the account may open in the catalog is followed from the catalog: Discover
+        // need not be on.
+        if (!access.CanStartRequest(MediaType.Serie)
+            && !(access.CanCompleteSerie
+                && await stateResolver.IsOpenInCatalogAsync(
+                    catalog.GetProviderName(MediaType.Serie),
+                    new ExternalTitleKey(MediaType.Serie, command.ExternalId),
+                    userId,
+                    currentUser.SharedProfileId,
+                    cancellationToken)))
             throw new ForbiddenAccessException();
 
         var required = MediaRequestRights.FollowsOf(new MediaRequestOptions

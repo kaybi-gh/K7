@@ -34,7 +34,6 @@
   <data name="MarkSerieWatched" xml:space="preserve"><value>Mark series as watched</value></data>
   <data name="MarkSerieUnwatched" xml:space="preserve"><value>Mark series as unwatched</value></data>
   <data name="NotFound" xml:space="preserve"><value>Series not found</value></data>
-  <data name="RequestMissingSeasons" xml:space="preserve"><value>Request the missing seasons</value></data>
   <data name="RequestSeasonsTitle" xml:space="preserve"><value>Request seasons of {0}</value></data>
   <data name="RequestSent" xml:space="preserve"><value>Request sent.</value></data>
   <data name="RequestSentPending" xml:space="preserve"><value>Request sent. An administrator has to approve it.</value></data>
