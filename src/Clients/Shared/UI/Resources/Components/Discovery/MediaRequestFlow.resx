@@ -23,8 +23,8 @@
   <data name="RequestSentPending" xml:space="preserve"><value>Demande envoyée, en attente de validation</value></data>
   <data name="ErrorAlreadyInCatalog" xml:space="preserve"><value>Ce titre est déjà sur le serveur.</value></data>
   <data name="ErrorAlreadyRequested" xml:space="preserve"><value>Ce titre a déjà été demandé.</value></data>
-  <data name="ErrorQuotaExceeded" xml:space="preserve"><value>Vous avez atteint votre nombre de demandes pour la période.</value></data>
-  <data name="ErrorNotAllowed" xml:space="preserve"><value>Vous ne pouvez pas demander ce titre.</value></data>
+  <data name="ErrorQuotaExceeded" xml:space="preserve"><value>Vous avez atteint votre limite de demandes pour la période. Réessayez plus tard.</value></data>
+  <data name="ErrorNotAllowed" xml:space="preserve"><value>Votre compte n'a pas le droit de demander ce type de titre.</value></data>
   <data name="ErrorDestinationNotAvailable" xml:space="preserve"><value>Cette bibliothèque n'accepte plus de demandes. Rechargez la page et choisissez-en une autre.</value></data>
   <data name="ErrorProfileNotAvailable" xml:space="preserve"><value>Ce profil de qualité n'existe plus dans le service. Choisissez-en un autre.</value></data>
   <data name="ErrorNotPending" xml:space="preserve"><value>Cette demande a déjà été traitée. Rechargez la page.</value></data>
@@ -35,4 +35,14 @@
   <data name="JoinedPending" xml:space="preserve"><value>C'est noté : vous serez prévenu à son arrivée.</value></data>
   <data name="JoinedApproved" xml:space="preserve"><value>Votre voix a fait accepter la demande.</value></data>
   <data name="ActionFailed" xml:space="preserve"><value>L'action n'a pas abouti. Réessayez.</value></data>
+  <data name="ErrorAlreadyInCatalogSeasons" xml:space="preserve"><value>Ces saisons sont déjà sur le serveur.</value></data>
+  <data name="ErrorAlreadyRequestedSeasons" xml:space="preserve"><value>Ces saisons ont déjà été demandées.</value></data>
+  <data name="ErrorQuotaExceededSeasons" xml:space="preserve"><value>Vous avez atteint votre limite de saisons pour la période. Demandez-en moins ou réessayez plus tard.</value></data>
+  <data name="ErrorNotAllowedWholeSerie" xml:space="preserve"><value>Votre compte peut demander des saisons choisies, pas la série entière. Choisissez les saisons.</value></data>
+  <data name="ErrorNotAllowedFollow" xml:space="preserve"><value>Votre compte n'a pas le droit de suivre les prochaines sorties.</value></data>
+  <data name="ErrorNotAllowedProfile" xml:space="preserve"><value>Votre compte ne peut pas choisir le profil de qualité. Gardez celui de la bibliothèque.</value></data>
+  <data name="ErrorRequestsOff" xml:space="preserve"><value>Les demandes sont désactivées pour ce type de titre.</value></data>
+  <data name="ErrorDiscoverOff" xml:space="preserve"><value>Découverte n'est pas disponible pour ce type de titre : une nouvelle demande n'est pas possible.</value></data>
+  <data name="ErrorRestricted" xml:space="preserve"><value>Ce titre n'est pas disponible pour votre compte.</value></data>
+  <data name="ErrorUnknown" xml:space="preserve"><value>La demande a été refusée par le serveur.</value></data>
 </root>

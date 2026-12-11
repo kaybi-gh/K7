@@ -78,7 +78,7 @@ public class RequestProfileChoiceTests
     {
         var act = () => AskAsync(9);
 
-        (await act.Should().ThrowAsync<UnprocessableEntityException>()).Which.Message.Should().Be(MediaRequestErrorCodes.NotAllowed);
+        (await act.Should().ThrowAsync<UnprocessableEntityException>()).Which.Message.Should().Be(MediaRequestErrorCodes.NotAllowedProfile);
         (await _bed.Context.MediaRequests.CountAsync()).Should().Be(0);
     }
 

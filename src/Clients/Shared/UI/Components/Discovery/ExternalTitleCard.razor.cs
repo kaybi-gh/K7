@@ -1,5 +1,6 @@
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
+using K7.Clients.Shared.Services.Diagnostics;
 using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
@@ -163,7 +164,8 @@ public partial class ExternalTitleCard
         Services.GetRequiredService<IDiscoveryService>(),
         DialogService,
         Snackbar,
-        Services.GetRequiredService<IStringLocalizer<MediaRequestFlow>>());
+        Services.GetRequiredService<IStringLocalizer<MediaRequestFlow>>(),
+        Services.GetService<IClientDiagnosticLog>());
 
     /// <summary>
     /// Reads the title, then asks for it the way its page does: at once when there is nothing to

@@ -41,7 +41,7 @@ public class FollowSerieCommandHandler(
         var access = await accessService.GetAsync(cancellationToken);
         // A series the account may open in the catalog is followed from the catalog: Discover
         // need not be on.
-        if (!access.CanStartRequest(MediaType.Serie)
+        if (access.StartRefusal(MediaType.Serie) is { } refusal
             && !(access.CanCompleteSerie
                 && await stateResolver.IsOpenInCatalogAsync(
                     catalog.GetProviderName(MediaType.Serie),
@@ -49,7 +49,7 @@ public class FollowSerieCommandHandler(
                     userId,
                     currentUser.SharedProfileId,
                     cancellationToken)))
-            throw new ForbiddenAccessException();
+            throw new ForbiddenAccessException(refusal);
 
         var required = MediaRequestRights.FollowsOf(new MediaRequestOptions
         {
@@ -57,14 +57,14 @@ public class FollowSerieCommandHandler(
             FollowWhileWatching = command.Follow.FollowWhileWatching
         });
         var rights = await policyService.GetRightsAsync(userId, MediaType.Serie, access, cancellationToken);
-        if (!required.All(rights.Contains))
-            throw new UnprocessableEntityException(MediaRequestErrorCodes.NotAllowed);
+        if (required.FirstOrDefault(right => !rights.Contains(right)) is { } missing)
+            throw new UnprocessableEntityException(MediaRequestErrorCodes.NotAllowedFor(missing));
 
         var details = await catalog.GetDetailsAsync(MediaType.Serie, command.ExternalId, cancellationToken)
             ?? throw new NotFoundException(command.ExternalId, nameof(ExternalTitle));
 
         if (!catalog.IsAllowed(details, access.AgeGate))
-            throw new ForbiddenAccessException();
+            throw new ForbiddenAccessException(MediaRequestErrorCodes.Restricted);
 
         var providerName = catalog.GetProviderName(MediaType.Serie);
         using (await gate.EnterAsync(cancellationToken))

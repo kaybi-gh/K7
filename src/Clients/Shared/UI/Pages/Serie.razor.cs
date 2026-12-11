@@ -4,6 +4,7 @@ using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Mappings;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
+using K7.Clients.Shared.Services.Diagnostics;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Components.Discovery;
@@ -15,6 +16,7 @@ using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Enums;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace K7.Clients.Shared.UI.Pages;
 
@@ -30,6 +32,8 @@ public partial class Serie : IAsyncDisposable
     [Inject] private K7HubClient K7HubClient { get; set; } = default!;
     [Inject] private IMediaIssueAccess IssueAccess { get; set; } = default!;
     [Inject] private IDiscoveryService Discovery { get; set; } = default!;
+    [Inject] private IStringLocalizer<MediaRequestFlow> RequestFlowL { get; set; } = default!;
+    [Inject] private IServiceProvider Services { get; set; } = default!;
     [Parameter]
     public required string Id { get; set; }
 
@@ -236,7 +240,7 @@ public partial class Serie : IAsyncDisposable
                 if (follow.Succeeded)
                     Snackbar.Add(follow.Follows!.Any(f => !f.IsActive) ? L["FollowStartedPending"] : L["FollowStarted"], K7Severity.Success);
                 else
-                    Snackbar.Add(RequestRefusal(follow.ErrorCode, follow: true), K7Severity.Warning);
+                    Snackbar.Add(RequestRefusal(follow.ErrorCode, follow.Diagnostic, follow: true), K7Severity.Warning);
                 return;
             }
 
@@ -244,7 +248,7 @@ public partial class Serie : IAsyncDisposable
             if (request.Succeeded)
                 Snackbar.Add(request.Request!.Status == MediaRequestStatus.Pending ? L["RequestSentPending"] : L["RequestSent"], K7Severity.Success);
             else
-                Snackbar.Add(RequestRefusal(request.ErrorCode, follow: false), K7Severity.Warning);
+                Snackbar.Add(RequestRefusal(request.ErrorCode, request.Diagnostic, follow: false), K7Severity.Warning);
         });
     }
 
@@ -276,16 +280,13 @@ public partial class Serie : IAsyncDisposable
         }
     }
 
-    private string RequestRefusal(string? errorCode, bool follow) => errorCode switch
+    // The same words as the pages of Discover, for seasons of a series or for a follow; a refusal
+    // without a known code goes to the diagnostic log with what the server answered.
+    private string RequestRefusal(string? errorCode, string? diagnostic, bool follow)
     {
-        MediaRequestErrorCodes.AlreadyRequested when follow => L["FollowExists"],
-        MediaRequestErrorCodes.AlreadyInCatalog => L["RequestErrorAlreadyInCatalog"],
-        MediaRequestErrorCodes.AlreadyRequested => L["RequestErrorAlreadyRequested"],
-        MediaRequestErrorCodes.QuotaExceeded => L["RequestErrorQuotaExceeded"],
-        MediaRequestErrorCodes.DestinationNotAvailable => L["RequestErrorDestinationNotAvailable"],
-        MediaRequestErrorCodes.ProfileNotAvailable => L["RequestErrorProfileNotAvailable"],
-        _ => L["RequestErrorNotAllowed"]
-    };
+        MediaRequestFlow.LogUnknownRefusal(Services.GetService<IClientDiagnosticLog>(), follow ? "Follow" : "Request", errorCode, diagnostic);
+        return MediaRequestFlow.RefusalMessage(RequestFlowL, errorCode, seasons: !follow, follow: follow);
+    }
 
     private async Task LoadSerieAsync(bool isBackgroundRefresh = false, bool isPicturesRefresh = false)
     {

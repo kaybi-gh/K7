@@ -245,7 +245,7 @@ public class MediaRequestPolicyTests
             CancellationToken.None);
 
         (await act.Should().ThrowAsync<UnprocessableEntityException>())
-            .WithMessage(CreateMediaRequestCommandHandler.NotAllowed);
+            .WithMessage(MediaRequestErrorCodes.NotAllowedFollow);
     }
 
     [Test]

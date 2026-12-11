@@ -244,7 +244,7 @@ public class SerieSeasonRequestsTests
 
         var whole = () => AskAsync(new MediaRequestOptions { WholeSeries = true });
 
-        (await whole.Should().ThrowAsync<UnprocessableEntityException>()).WithMessage(CreateMediaRequestCommandHandler.NotAllowed);
+        (await whole.Should().ThrowAsync<UnprocessableEntityException>()).WithMessage(MediaRequestErrorCodes.NotAllowedWholeSerie);
         (await AskAsync(Seasons(1))).Seasons.Should().Equal(1);
     }
 
@@ -259,7 +259,7 @@ public class SerieSeasonRequestsTests
 
         var act = () => AskAsync(new MediaRequestOptions { Seasons = [1], FollowWhileWatching = true });
 
-        (await act.Should().ThrowAsync<UnprocessableEntityException>()).WithMessage(CreateMediaRequestCommandHandler.NotAllowed);
+        (await act.Should().ThrowAsync<UnprocessableEntityException>()).WithMessage(MediaRequestErrorCodes.NotAllowedFollow);
     }
 
     [Test]

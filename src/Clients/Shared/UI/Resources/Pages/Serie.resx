@@ -37,15 +37,8 @@
   <data name="RequestSeasonsTitle" xml:space="preserve"><value>Demander des saisons de {0}</value></data>
   <data name="RequestSent" xml:space="preserve"><value>Demande envoyée.</value></data>
   <data name="RequestSentPending" xml:space="preserve"><value>Demande envoyée. Un administrateur doit la valider.</value></data>
-  <data name="RequestErrorAlreadyInCatalog" xml:space="preserve"><value>Ces saisons sont déjà sur le serveur.</value></data>
-  <data name="RequestErrorAlreadyRequested" xml:space="preserve"><value>Ces saisons ont déjà été demandées.</value></data>
-  <data name="RequestErrorQuotaExceeded" xml:space="preserve"><value>Votre quota de saisons est atteint.</value></data>
-  <data name="RequestErrorNotAllowed" xml:space="preserve"><value>Vous ne pouvez pas faire cette demande.</value></data>
   <data name="RequestActionFailed" xml:space="preserve"><value>L'action a échoué. Réessayez.</value></data>
   <data name="FollowStarted" xml:space="preserve"><value>Suivi enregistré.</value></data>
   <data name="FollowStartedPending" xml:space="preserve"><value>Suivi enregistré. Un administrateur doit le valider.</value></data>
-  <data name="FollowExists" xml:space="preserve"><value>Cette série est déjà suivie ainsi.</value></data>
   <data name="FollowStopped" xml:space="preserve"><value>Suivi arrêté.</value></data>
-  <data name="RequestErrorDestinationNotAvailable" xml:space="preserve"><value>Cette bibliothèque n'accepte plus de demandes. Rechargez la page et choisissez-en une autre.</value></data>
-  <data name="RequestErrorProfileNotAvailable" xml:space="preserve"><value>Ce profil de qualité n'existe plus dans le service. Choisissez-en un autre.</value></data>
 </root>

@@ -145,14 +145,28 @@ public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
         MediaType mediaType,
         MediaRequestOptions? options,
         DiscoveryAccess access,
+        CancellationToken cancellationToken = default) =>
+        await RefusalAsync(userId, mediaType, options, access, cancellationToken) is null;
+
+    /// <summary>
+    /// Why the rights of the account do not cover the request: the code of the first value it
+    /// misses (<see cref="MediaRequestErrorCodes.NotAllowedFor"/>). Null when they cover it.
+    /// </summary>
+    public async Task<string?> RefusalAsync(
+        Guid userId,
+        MediaType mediaType,
+        MediaRequestOptions? options,
+        DiscoveryAccess access,
         CancellationToken cancellationToken = default)
     {
         var required = MediaRequestRights.Required(mediaType, options);
         if (required.Count == 0 || access.IsAdministrator)
-            return true;
+            return null;
 
         var rights = await GetRightsAsync(userId, mediaType, access, cancellationToken);
-        return required.All(rights.Contains);
+        return required.FirstOrDefault(right => !rights.Contains(right)) is { } missing
+            ? MediaRequestErrorCodes.NotAllowedFor(missing)
+            : null;
     }
 
     /// <summary>

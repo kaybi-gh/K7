@@ -98,7 +98,7 @@ public class SerieFollowTests
         var act = () => FollowHandler().Handle(
             new FollowSerieCommand(Show, new SerieFollowRequest { FollowWhileWatching = true }), CancellationToken.None);
 
-        (await act.Should().ThrowAsync<UnprocessableEntityException>()).WithMessage(MediaRequestErrorCodes.NotAllowed);
+        (await act.Should().ThrowAsync<UnprocessableEntityException>()).WithMessage(MediaRequestErrorCodes.NotAllowedFollow);
     }
 
     [Test]

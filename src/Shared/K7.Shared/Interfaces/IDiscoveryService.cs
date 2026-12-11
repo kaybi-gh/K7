@@ -162,12 +162,17 @@ public interface IDiscoveryService
         LibraryMediaType mediaType, IReadOnlyList<LibraryDestinationDto> destinations, CancellationToken cancellationToken = default);
 }
 
-public sealed record MediaRequestResult(MediaRequestDto? Request, string? ErrorCode)
+/// <summary>
+/// The answer to a request or a voice: the request, or the code of the refusal. When the server
+/// refused and no code could be read, <paramref name="Diagnostic"/> says what came back.
+/// </summary>
+public sealed record MediaRequestResult(MediaRequestDto? Request, string? ErrorCode, string? Diagnostic = null)
 {
     public bool Succeeded => Request is not null;
 }
 
-public sealed record SerieFollowResult(IReadOnlyList<SerieFollowDto>? Follows, string? ErrorCode)
+/// <summary>The answer to a follow, read like <see cref="MediaRequestResult"/>.</summary>
+public sealed record SerieFollowResult(IReadOnlyList<SerieFollowDto>? Follows, string? ErrorCode, string? Diagnostic = null)
 {
     public bool Succeeded => Follows is not null;
 }

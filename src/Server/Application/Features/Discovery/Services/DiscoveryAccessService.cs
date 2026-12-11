@@ -60,6 +60,15 @@ public sealed record DiscoveryAccess(
     public bool CanStartRequest(MediaType mediaType) => CanRequest(mediaType) && CanDiscover(mediaType);
 
     /// <summary>
+    /// Why the account may not start a request of this kind (<see cref="MediaRequestErrorCodes"/>):
+    /// requests off first, else Discover off. Null when it may.
+    /// </summary>
+    public string? StartRefusal(MediaType mediaType) =>
+        !CanRequest(mediaType) ? MediaRequestErrorCodes.RequestsOff
+        : !CanDiscover(mediaType) ? MediaRequestErrorCodes.DiscoverOff
+        : null;
+
+    /// <summary>
     /// The account may complete a series the catalog has: ask for the seasons the server misses
     /// and follow it. That is an action of the catalog, not of Discover, so only the requests of
     /// series have to be on; the caller checks that the account may open the series.

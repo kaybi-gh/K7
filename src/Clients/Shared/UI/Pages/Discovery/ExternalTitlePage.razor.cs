@@ -1,6 +1,7 @@
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
+using K7.Clients.Shared.Services.Diagnostics;
 using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Components.Discovery;
 using K7.Clients.Shared.UI.Helpers;
@@ -8,6 +9,7 @@ using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.JSInterop;
 
@@ -71,6 +73,8 @@ public partial class ExternalTitlePage : IDisposable
 
     [Inject] private IStringLocalizer<MediaRequestFlow> RequestFlowLocalizer { get; set; } = default!;
 
+    [Inject] private IServiceProvider Services { get; set; } = default!;
+
     /// <summary>The clock that tells how old the addresses of the previews are.</summary>
     public TimeProvider Time { get; set; } = TimeProvider.System;
 
@@ -78,7 +82,8 @@ public partial class ExternalTitlePage : IDisposable
 
     [Parameter] public string ExternalId { get; set; } = "";
 
-    private MediaRequestFlow RequestFlow => field ??= new MediaRequestFlow(DiscoveryService, DialogService, Snackbar, RequestFlowLocalizer);
+    private MediaRequestFlow RequestFlow => field ??= new MediaRequestFlow(
+        DiscoveryService, DialogService, Snackbar, RequestFlowLocalizer, Services.GetService<IClientDiagnosticLog>());
 
     private string CatalogHref =>
         _title is { CatalogMediaId: { } mediaId } ? ExternalTitleRoutes.CatalogHref(_title.MediaType, mediaId) : "";

@@ -1296,8 +1296,44 @@ public static class MediaRequestErrorCodes
     public const string AlreadyRequested = "AlreadyRequested";
     public const string QuotaExceeded = "QuotaExceeded";
 
-    /// <summary>The rights of the account do not cover this request (see <see cref="MediaRequestRights"/>).</summary>
+    /// <summary>
+    /// The rights of the account do not cover this kind of title (see <see cref="MediaRequestRights"/>):
+    /// a movie, an album, the discography of an artist, seasons of a series.
+    /// </summary>
     public const string NotAllowed = "NotAllowed";
+
+    /// <summary>The rights of the account cover seasons of a series, not the whole series.</summary>
+    public const string NotAllowedWholeSerie = "NotAllowedWholeSerie";
+
+    /// <summary>The rights of the account do not cover following a series or what an artist releases.</summary>
+    public const string NotAllowedFollow = "NotAllowedFollow";
+
+    /// <summary>The account may not choose the quality profile of its requests.</summary>
+    public const string NotAllowedProfile = "NotAllowedProfile";
+
+    /// <summary>
+    /// Requests are off for this kind of title for the account: on the server, by its
+    /// capability, or under a restriction profile. Sent with a 403.
+    /// </summary>
+    public const string RequestsOff = "RequestsOff";
+
+    /// <summary>
+    /// Discover is off for this kind of title for the account (on the server, by its capability
+    /// or hidden from it), and a new request starts from Discover. Sent with a 403.
+    /// </summary>
+    public const string DiscoverOff = "DiscoverOff";
+
+    /// <summary>The age restriction of the account keeps this title out. Sent with a 403.</summary>
+    public const string Restricted = "Restricted";
+
+    /// <summary>The code that refuses a request missing <paramref name="right"/> (a value of <see cref="MediaRequestRights"/>).</summary>
+    public static string NotAllowedFor(string right) => right switch
+    {
+        MediaRequestRights.SerieWhole => NotAllowedWholeSerie,
+        MediaRequestRights.SerieUpcoming or MediaRequestRights.SerieWatching or MediaRequestRights.MusicFollow => NotAllowedFollow,
+        MediaRequestRights.ProfileChoice => NotAllowedProfile,
+        _ => NotAllowed
+    };
 
     /// <summary>The library asked is not one this account may send this title to.</summary>
     public const string DestinationNotAvailable = "DestinationNotAvailable";

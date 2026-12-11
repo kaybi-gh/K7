@@ -23,8 +23,8 @@
   <data name="RequestSentPending" xml:space="preserve"><value>Request sent, waiting for approval</value></data>
   <data name="ErrorAlreadyInCatalog" xml:space="preserve"><value>The server already has this title.</value></data>
   <data name="ErrorAlreadyRequested" xml:space="preserve"><value>This title was already requested.</value></data>
-  <data name="ErrorQuotaExceeded" xml:space="preserve"><value>You reached your number of requests for the period.</value></data>
-  <data name="ErrorNotAllowed" xml:space="preserve"><value>You may not request this title.</value></data>
+  <data name="ErrorQuotaExceeded" xml:space="preserve"><value>You have reached your request limit for the period. Try again later.</value></data>
+  <data name="ErrorNotAllowed" xml:space="preserve"><value>Your account may not request this kind of title.</value></data>
   <data name="ErrorDestinationNotAvailable" xml:space="preserve"><value>This library no longer takes requests. Reload the page and choose another one.</value></data>
   <data name="ErrorProfileNotAvailable" xml:space="preserve"><value>This quality profile no longer exists in the service. Choose another one.</value></data>
   <data name="ErrorNotPending" xml:space="preserve"><value>This request was already handled. Reload the page.</value></data>
@@ -35,4 +35,14 @@
   <data name="JoinedPending" xml:space="preserve"><value>Noted: you will hear when it arrives.</value></data>
   <data name="JoinedApproved" xml:space="preserve"><value>Your voice got the request accepted.</value></data>
   <data name="ActionFailed" xml:space="preserve"><value>That did not work. Try again.</value></data>
+  <data name="ErrorAlreadyInCatalogSeasons" xml:space="preserve"><value>These seasons are already on the server.</value></data>
+  <data name="ErrorAlreadyRequestedSeasons" xml:space="preserve"><value>These seasons were already requested.</value></data>
+  <data name="ErrorQuotaExceededSeasons" xml:space="preserve"><value>You have reached your season limit for the period. Ask for fewer or try again later.</value></data>
+  <data name="ErrorNotAllowedWholeSerie" xml:space="preserve"><value>Your account may request chosen seasons, not the whole series. Choose the seasons.</value></data>
+  <data name="ErrorNotAllowedFollow" xml:space="preserve"><value>Your account may not follow upcoming releases.</value></data>
+  <data name="ErrorNotAllowedProfile" xml:space="preserve"><value>Your account may not choose the quality profile. Keep the one of the library.</value></data>
+  <data name="ErrorRequestsOff" xml:space="preserve"><value>Requests are off for this kind of title.</value></data>
+  <data name="ErrorDiscoverOff" xml:space="preserve"><value>Discover is not available for this kind of title: a new request is not possible.</value></data>
+  <data name="ErrorRestricted" xml:space="preserve"><value>This title is not available for your account.</value></data>
+  <data name="ErrorUnknown" xml:space="preserve"><value>The server refused the request.</value></data>
 </root>

@@ -59,13 +59,13 @@ public class JoinMediaRequestCommandHandler(
             ?? throw new NotFoundException(command.Id.ToString(), nameof(MediaRequest));
 
         var access = await accessService.GetAsync(cancellationToken);
-        if (!access.CanStartRequest(head.MediaType))
-            throw new ForbiddenAccessException();
+        if (access.StartRefusal(head.MediaType) is { } refusal)
+            throw new ForbiddenAccessException(refusal);
 
         var details = await catalog.GetDetailsAsync(head.MediaType, head.ExternalId, cancellationToken)
             ?? throw new NotFoundException(head.ExternalId, nameof(ExternalTitle));
         if (!catalog.IsAllowed(details, access.AgeGate))
-            throw new ForbiddenAccessException();
+            throw new ForbiddenAccessException(MediaRequestErrorCodes.Restricted);
 
         if (head.DestinationLibraryId is { } libraryId && await destinations.IsHiddenFromAsync(userId, libraryId, cancellationToken))
             throw new UnprocessableEntityException(MediaRequestErrorCodes.DestinationNotAvailable);
@@ -85,8 +85,8 @@ public class JoinMediaRequestCommandHandler(
             if (request.Status != MediaRequestStatus.Pending)
                 throw new UnprocessableEntityException(MediaRequestErrorCodes.NotPending);
 
-            if (!await policyService.AllowsAsync(userId, request.MediaType, MediaRequestVoices.OptionsOf(request), access, cancellationToken))
-                throw new UnprocessableEntityException(MediaRequestErrorCodes.NotAllowed);
+            if (await policyService.RefusalAsync(userId, request.MediaType, MediaRequestVoices.OptionsOf(request), access, cancellationToken) is { } notAllowed)
+                throw new UnprocessableEntityException(notAllowed);
 
             if (await quotaService.GetRemainingAsync(userId, request.MediaType, access, cancellationToken) is { } left && left < request.QuotaCost)
                 throw new UnprocessableEntityException(MediaRequestErrorCodes.QuotaExceeded);

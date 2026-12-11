@@ -22,7 +22,9 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.CreateMediaReque
 /// the others. Following what an artist releases keeps fetching without anyone asking again,
 /// so it always waits for an administrator, whatever the server approves on its own.
 /// The rights of the account (<see cref="MediaRequestRights"/>) say whether it may ask for a
-/// movie and which kinds of music and series request it may send: a request outside them is refused with <see cref="NotAllowed"/>.
+/// movie and which kinds of music and series request it may send: a request outside them is
+/// refused with the code of what it misses (<see cref="MediaRequestErrorCodes.NotAllowedFor"/>).
+/// A 403 says why in its detail too: requests or Discover off for the kind, or the age restriction.
 /// A series is asked for season by season: several requests of several accounts may ask for
 /// its seasons, never twice for the same one. The seasons asked that the server has or that
 /// an open request asks for are left out, and the request is refused when none is left. Each
@@ -73,17 +75,18 @@ public class CreateMediaRequestCommandHandler(
             throw new ForbiddenAccessException();
 
         var access = await accessService.GetAsync(cancellationToken);
-        if (!access.CanStartRequest(command.MediaType) && !await CompletesCatalogSerieAsync(userId, access, command, cancellationToken))
-            throw new ForbiddenAccessException();
+        if (access.StartRefusal(command.MediaType) is { } refusal
+            && !await CompletesCatalogSerieAsync(userId, access, command, cancellationToken))
+            throw new ForbiddenAccessException(refusal);
 
-        if (!await policyService.AllowsAsync(userId, command.MediaType, command.Options, access, cancellationToken))
-            throw new UnprocessableEntityException(NotAllowed);
+        if (await policyService.RefusalAsync(userId, command.MediaType, command.Options, access, cancellationToken) is { } notAllowed)
+            throw new UnprocessableEntityException(notAllowed);
 
         var details = await catalog.GetDetailsAsync(command.MediaType, command.ExternalId, cancellationToken)
             ?? throw new NotFoundException(command.ExternalId, nameof(ExternalTitle));
 
         if (!catalog.IsAllowed(details, access.AgeGate))
-            throw new ForbiddenAccessException();
+            throw new ForbiddenAccessException(MediaRequestErrorCodes.Restricted);
 
         var isArtist = command.MediaType == MediaType.MusicArtist;
         var providerName = catalog.GetProviderName(command.MediaType);
@@ -163,7 +166,7 @@ public class CreateMediaRequestCommandHandler(
             if (command.Options?.QualityProfileId is { } profileId && profileId != request.QualityProfileId)
             {
                 if (!await policyService.MayChooseProfileAsync(userId, access, cancellationToken))
-                    throw new UnprocessableEntityException(NotAllowed);
+                    throw new UnprocessableEntityException(MediaRequestErrorCodes.NotAllowedProfile);
 
                 await destinations.ApplyProfileAsync(
                     request, profileId, (await settingsService.GetAsync(cancellationToken)).Services, cancellationToken);

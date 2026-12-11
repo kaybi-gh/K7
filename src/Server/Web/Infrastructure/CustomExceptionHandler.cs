@@ -165,6 +165,7 @@ public class CustomExceptionHandler : IExceptionHandler
         {
             Status = StatusCodes.Status403Forbidden,
             Title = "Forbidden",
+            Detail = (ex as ForbiddenAccessException)?.Code,
             Type = "https://tools.ietf.org/html/rfc7231#section-6.5.3"
         }, cancellationToken);
     }

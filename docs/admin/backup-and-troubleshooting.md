@@ -226,6 +226,10 @@ The list shows the user and the device. The zip does not. The same path or the s
 
 Each side stays under about 8 MB. A user keeps 5 reports for 14 days, and the disk cap drops the oldest files. The stored files are already redacted. Send the downloaded zip as a file. There is no button that opens an issue.
 
+### A request refused without a reason
+
+When a member asks for a title and the server refuses (quota reached, right missing, Discover or requests off for the kind...), the app says why. The reason travels in the body of the 403 or 422 answer of `POST /api/media-requests/...` (and of `.../join` and `.../follows`). When the app can only say **The request was refused by the server**, it did not find that reason in the answer it got. The usual cause is a reverse proxy that puts its own page in place of the body of 4xx answers (nginx `proxy_intercept_errors` with an `error_page`, a Traefik `errors` middleware over `400-499`, a custom error page of the proxy of a NAS): leave `/api/` out of it. The client log then has a `K7.Requests` line, in the diagnostic report of the device, with the status, the content type, the encoding and the start of the body the app received.
+
 ### Health endpoint
 
 `GET /alive` is liveness: the process is accepting HTTP (allowed during first-run). Docker

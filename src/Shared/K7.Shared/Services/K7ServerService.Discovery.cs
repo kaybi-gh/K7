@@ -164,7 +164,10 @@ public partial class K7ServerService
         var response = await HttpClient.PostAsJsonAsync(
             $"api/media-requests/series/{Uri.EscapeDataString(externalId)}/follows", follow, _serializerOptions, cancellationToken);
         if (response.StatusCode is HttpStatusCode.UnprocessableEntity or HttpStatusCode.Forbidden)
-            return new SerieFollowResult(null, await ReadProblemDetailAsync(response, cancellationToken));
+        {
+            var (code, diagnostic) = await ReadRefusalAsync(response, cancellationToken);
+            return new SerieFollowResult(null, code, diagnostic);
+        }
 
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
         return new SerieFollowResult(
@@ -350,7 +353,10 @@ public partial class K7ServerService
     private async Task<MediaRequestResult> ReadMediaRequestResultAsync(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         if (response.StatusCode is HttpStatusCode.UnprocessableEntity or HttpStatusCode.Forbidden)
-            return new MediaRequestResult(null, await ReadProblemDetailAsync(response, cancellationToken));
+        {
+            var (code, diagnostic) = await ReadRefusalAsync(response, cancellationToken);
+            return new MediaRequestResult(null, code, diagnostic);
+        }
 
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
         return new MediaRequestResult(
@@ -361,20 +367,67 @@ public partial class K7ServerService
         $"{prefix}/{mediaType}/{Uri.EscapeDataString(externalId)}";
 
     // The server puts its error code in the detail of the problem it answers with.
-    private static async Task<string?> ReadProblemDetailAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    private static async Task<string?> ReadProblemDetailAsync(HttpResponseMessage response, CancellationToken cancellationToken) =>
+        (await ReadRefusalAsync(response, cancellationToken)).Code;
+
+    /// <summary>
+    /// The code of a refusal (the detail of the problem the server answers with) and, when no
+    /// code can be read, what the answer was: its status, its content type and encoding and the
+    /// start of its body, for the diagnostic log of the client. A body that is not the problem of
+    /// the server (a page put in its place on the way, a body cut short) is reported, not thrown.
+    /// </summary>
+    public static async Task<(string? Code, string? Diagnostic)> ReadRefusalAsync(
+        HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        string body;
+        try
+        {
+            body = await response.Content.ReadAsStringAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException)
+        {
+            return (null, DescribeRefusal(response, "unreadable body: " + ex.GetType().Name));
+        }
+
+        if (ReadDetail(body) is { Length: > 0 } code)
+            return (code, null);
+
+        return (null, DescribeRefusal(response, body));
+    }
+
+    // The detail of a problem, whatever the case of its name.
+    private static string? ReadDetail(string body)
     {
         try
         {
-            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            using var problem = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
-            return problem.RootElement.ValueKind == JsonValueKind.Object
-                && problem.RootElement.TryGetProperty("detail", out var detail)
-                ? detail.GetString()
-                : null;
+            using var problem = JsonDocument.Parse(body.TrimStart('\uFEFF'));
+            if (problem.RootElement.ValueKind != JsonValueKind.Object)
+                return null;
+
+            foreach (var property in problem.RootElement.EnumerateObject())
+            {
+                if (string.Equals(property.Name, "detail", StringComparison.OrdinalIgnoreCase)
+                    && property.Value.ValueKind == JsonValueKind.String)
+                    return property.Value.GetString();
+            }
+
+            return null;
         }
         catch (JsonException)
         {
             return null;
         }
+    }
+
+    private static string DescribeRefusal(HttpResponseMessage response, string body)
+    {
+        const int MaxBody = 300;
+        var headers = response.Content.Headers;
+        var excerpt = body.Length > MaxBody ? body[..MaxBody] + "..." : body;
+        return "status=" + (int)response.StatusCode
+            + " type=" + (headers.ContentType?.ToString() ?? "none")
+            + " encoding=" + (headers.ContentEncoding.Count > 0 ? string.Join(",", headers.ContentEncoding) : "none")
+            + " length=" + body.Length
+            + " body=" + excerpt.ReplaceLineEndings(" ");
     }
 }
