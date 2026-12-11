@@ -48,22 +48,14 @@ public sealed class SerieRequestOptionsService(
         return new SerieRequestOptions(seasons, follows, rights, quota, CanRequest(seasons, follows, rights, quota));
     }
 
-    /// <summary>True when the account may ask for a season or start a follow the series does not have.</summary>
+    /// <summary>
+    /// True when the account may use one of the ways of asking for the series (<see cref="SerieRequestPlan"/>):
+    /// a season or the whole series within its quota, or a follow the series does not have.
+    /// </summary>
     public static bool CanRequest(
         IReadOnlyList<ExternalSeasonDto> seasons,
         IReadOnlyList<SerieFollowDto> follows,
         IReadOnlyCollection<string> rights,
-        int? quotaRemaining)
-    {
-        var requestable = seasons.Count(s => s.CanRequest);
-        var maySeasons = requestable > 0
-            && quotaRemaining is not 0
-            && (rights.Contains(MediaRequestRights.SerieSeason)
-                || (rights.Contains(MediaRequestRights.SerieWhole) && (quotaRemaining is null || quotaRemaining >= requestable)));
-
-        var mayFollow = (rights.Contains(MediaRequestRights.SerieUpcoming) && follows.All(f => f.Kind != SerieFollowKind.Upcoming))
-            || (rights.Contains(MediaRequestRights.SerieWatching) && follows.All(f => f.Kind != SerieFollowKind.Watching));
-
-        return maySeasons || mayFollow;
-    }
+        int? quotaRemaining) =>
+        SerieRequestPlan.Of(seasons, follows, rights, quotaRemaining).CanRequest;
 }

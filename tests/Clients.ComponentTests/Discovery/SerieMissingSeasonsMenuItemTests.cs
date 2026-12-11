@@ -1,4 +1,5 @@
 using K7.Clients.Shared.UI.Components.Discovery;
+using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 
 namespace K7.Clients.ComponentTests.Discovery;
@@ -72,6 +73,45 @@ public class SerieMissingSeasonsMenuItemTests
         SerieMissingSeasonsMenuItem.CanAsk(null).Should().BeFalse("requests or Discover are off for the account");
         SerieMissingSeasonsMenuItem.CanAsk(Options(ExternalSeasonState.Requested)).Should().BeFalse("no season is missing");
         SerieMissingSeasonsMenuItem.CanAsk(Options(quotaRemaining: 0)).Should().BeFalse("the quota is used up");
-        SerieMissingSeasonsMenuItem.CanAsk(Options(rights: MediaRequestRights.SerieUpcoming)).Should().BeFalse("a follow is not a request of seasons");
+        SerieMissingSeasonsMenuItem.CanAsk(Options() with { CanRequest = false }).Should().BeFalse("the server says no");
+    }
+
+    [Test]
+    public void CanAsk_ShouldOfferAFollow_WhenNoSeasonIsLeftToAsk()
+    {
+        // Every season is on the server or asked: a follow is still something to use.
+        SerieMissingSeasonsMenuItem.CanAsk(Options(ExternalSeasonState.Present, rights: MediaRequestRights.SerieWatching)).Should().BeTrue();
+        SerieMissingSeasonsMenuItem.CanAsk(Options(ExternalSeasonState.Requested, rights: MediaRequestRights.SerieUpcoming)).Should().BeTrue();
+        SerieMissingSeasonsMenuItem.CanAsk(Options(rights: MediaRequestRights.SerieUpcoming)).Should().BeTrue();
+
+        var followed = Options(ExternalSeasonState.Present, rights: MediaRequestRights.SerieWatching) with
+        {
+            Follows = [new SerieFollowDto { Id = Guid.NewGuid(), Kind = SerieFollowKind.Watching, ExternalId = "95396", Title = "Severance", UserId = Guid.NewGuid() }]
+        };
+        SerieMissingSeasonsMenuItem.CanAsk(followed).Should().BeFalse("the series already has that follow");
+    }
+
+    [Test]
+    public void Render_ShouldSayFollow_WhenOnlyAFollowIsLeft()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<SerieMissingSeasonsMenuItem>(parameters => parameters
+            .Add(item => item.Options, Options(ExternalSeasonState.Present, rights: MediaRequestRights.SerieWatching)));
+
+        var entry = cut.Find(".serie-missing-seasons-item");
+        entry.TextContent.Trim().Should().Be("FollowSerie");
+        entry.QuerySelector(".ph-bell-simple").Should().NotBeNull();
+    }
+
+    [Test]
+    public void Render_ShouldSayRequest_WhenSeasonsAndFollowsAreLeft()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<SerieMissingSeasonsMenuItem>(parameters => parameters
+            .Add(item => item.Options, Options(rights: [.. MediaRequestRights.Series])));
+
+        cut.Find(".serie-missing-seasons-item").TextContent.Trim().Should().Be("RequestMissingSeasons");
     }
 }

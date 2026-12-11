@@ -55,4 +55,5 @@
   <data name="LockedSerie" xml:space="preserve"><value>Goes to {0}: the series is already there.</value></data>
   <data name="LockedArtist" xml:space="preserve"><value>Goes to {0}: the artist is already there.</value></data>
   <data name="QualityProfile" xml:space="preserve"><value>Quality profile</value></data>
+  <data name="FollowWatchingStart" xml:space="preserve"><value>Season {0}, the first one the server lacks, is requested as soon as this is accepted and counts as one season of your quota; the next ones come as the series is watched, outside the quota.</value></data>
 </root>

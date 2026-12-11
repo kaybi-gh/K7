@@ -10,6 +10,27 @@ using Microsoft.Extensions.Logging;
 
 namespace K7.Clients.Shared.UI.Components.Discovery;
 
+/// <summary>What the request of a series is made from, read from the page of the title or the options of a series of the catalog.</summary>
+public sealed record SerieRequestInput(
+    string ExternalId,
+    IReadOnlyList<ExternalSeasonDto> Seasons,
+    IReadOnlyList<SerieFollowDto> Follows,
+    IReadOnlyList<string> RequestRights,
+    int? QuotaRemaining,
+    IReadOnlyList<RequestDestinationDto> Destinations,
+    bool CanChooseProfile)
+{
+    /// <summary>The input of the page of a series of the catalog.</summary>
+    public static SerieRequestInput Of(SerieRequestOptionsDto options) => new(
+        options.ExternalId,
+        options.Seasons,
+        options.Follows,
+        options.RequestRights,
+        options.QuotaRemaining,
+        options.Destinations,
+        options.CanChooseProfile);
+}
+
 /// <summary>
 /// How a title is asked for, the same from its page and from the menu of its card: a movie or an
 /// album goes in one click unless the account chooses a library or a profile, a series with
@@ -53,27 +74,18 @@ public sealed class MediaRequestFlow(
 
         if (title is { MediaType: MediaType.Serie, Seasons.Count: > 0 })
         {
-            var serie = await ShowDialogAsync(title, new K7DialogParameters<MediaRequestDialog>
-            {
-                { x => x.MediaType, MediaType.Serie },
-                { x => x.Seasons, title.Seasons },
-                { x => x.Follows, title.SerieFollows },
-                { x => x.RequestRights, title.RequestRights },
-                { x => x.QuotaRemaining, title.QuotaRemaining },
-                { x => x.InitialSeasons, seasons ?? [] },
-                { x => x.Destinations, title.Destinations },
-                { x => x.CanChooseProfile, title.CanChooseProfile }
-            });
-            if (serie is null)
-                return false;
-
-            return serie.FollowOnly
-                ? await FollowAsync(title.ExternalId, serie.Options, cancellationToken)
-                : await SendAsync(
-                    () => discovery.CreateSerieRequestAsync(title.ExternalId, serie.Options, cancellationToken),
-                    localizer["RequestSentPending"],
-                    localizer["RequestSent"],
-                    seasons: true);
+            return await RequestSerieAsync(
+                new SerieRequestInput(
+                    title.ExternalId,
+                    title.Seasons,
+                    title.SerieFollows,
+                    title.RequestRights,
+                    title.QuotaRemaining,
+                    title.Destinations,
+                    title.CanChooseProfile),
+                string.Format(localizer["RequestTitle"], title.Title),
+                seasons,
+                cancellationToken);
         }
 
         // The dialog opens to choose the library among several, or the profile with the advanced right.
@@ -90,6 +102,83 @@ public sealed class MediaRequestFlow(
         }
 
         return await SendAsync(() => discovery.CreateMediaRequestAsync(title.MediaType, title.ExternalId, cancellationToken));
+    }
+
+    /// <summary>
+    /// Asks for a series season by season, from its page outside the catalog or from the page of a
+    /// series of the catalog: only what the account can use (<see cref="SerieRequestPlan"/>) is
+    /// offered. With a single way left and no library or profile to choose, it is sent at once,
+    /// without the dialog; with none, nothing happens. True when the server answered.
+    /// </summary>
+    /// <param name="dialogTitle">The title of the dialog when it opens.</param>
+    /// <param name="seasons">Seasons ticked when the dialog opens.</param>
+    public async Task<bool> RequestSerieAsync(
+        SerieRequestInput serie,
+        string dialogTitle,
+        IReadOnlyList<int>? seasons = null,
+        CancellationToken cancellationToken = default)
+    {
+        var plan = SerieRequestPlan.Of(serie.Seasons, serie.Follows, serie.RequestRights, serie.QuotaRemaining);
+        if (!plan.CanRequest)
+            return false;
+
+        var choice = DirectChoice(plan, serie.Seasons, serie.Destinations, serie.CanChooseProfile);
+        if (choice is null)
+        {
+            var parameters = new K7DialogParameters<MediaRequestDialog>
+            {
+                { x => x.MediaType, MediaType.Serie },
+                { x => x.Seasons, serie.Seasons },
+                { x => x.Follows, serie.Follows },
+                { x => x.RequestRights, serie.RequestRights },
+                { x => x.QuotaRemaining, serie.QuotaRemaining },
+                { x => x.InitialSeasons, seasons ?? [] },
+                { x => x.Destinations, serie.Destinations },
+                { x => x.CanChooseProfile, serie.CanChooseProfile }
+            };
+            choice = await ShowDialogAsync(dialogTitle, parameters);
+            if (choice is null)
+                return false;
+        }
+
+        return choice.FollowOnly
+            ? await FollowAsync(serie.ExternalId, choice.Options, cancellationToken)
+            : await SendAsync(
+                () => discovery.CreateSerieRequestAsync(serie.ExternalId, choice.Options, cancellationToken),
+                localizer["RequestSentPending"],
+                localizer["RequestSent"],
+                seasons: true);
+    }
+
+    /// <summary>
+    /// What a series request sends without its dialog: when one way alone is left (the whole
+    /// series, a single season, one follow) and there is no library or profile to choose. Null
+    /// when the dialog has something to ask.
+    /// </summary>
+    public static MediaRequestChoice? DirectChoice(
+        SerieRequestPlan plan,
+        IReadOnlyList<ExternalSeasonDto> seasons,
+        IReadOnlyList<RequestDestinationDto> destinations,
+        bool canChooseProfile)
+    {
+        if (plan.OptionCount != 1 || HasChoice(destinations, canChooseProfile))
+            return null;
+
+        if (plan.MayWhole)
+            return new MediaRequestChoice(new MediaRequestOptions { WholeSeries = true }, false);
+
+        if (plan.MaySeasons)
+        {
+            return plan.RequestableCount == 1
+                ? new MediaRequestChoice(new MediaRequestOptions { Seasons = [seasons.First(s => s.CanRequest).Number] }, false)
+                : null;
+        }
+
+        if (plan.MayFollowUpcoming)
+            return new MediaRequestChoice(new MediaRequestOptions { FollowUpcomingSeasons = true }, true);
+
+        // Following as it is watched starts with the first season the server lacks, when there is one to ask.
+        return new MediaRequestChoice(new MediaRequestOptions { FollowWhileWatching = true }, plan.StartSeason is null);
     }
 
     /// <summary>Adds the voice of the account to a pending request of someone else ("I want it too").</summary>
@@ -154,14 +243,19 @@ public sealed class MediaRequestFlow(
         or MediaRequestErrorCodes.NotPending;
 
     // Several libraries open to the account, or the right to choose the profile.
-    private static bool HasChoice(ExternalTitleDetailsDto title) =>
-        title.Destinations.Count > 0
-        && (title.CanChooseProfile || (title.Destinations.Count > 1 && title.Destinations.All(d => d.LockedReason is null)));
+    private static bool HasChoice(ExternalTitleDetailsDto title) => HasChoice(title.Destinations, title.CanChooseProfile);
 
-    private async Task<MediaRequestChoice?> ShowDialogAsync(ExternalTitleDetailsDto title, K7DialogParameters<MediaRequestDialog> parameters)
+    private static bool HasChoice(IReadOnlyList<RequestDestinationDto> destinations, bool canChooseProfile) =>
+        destinations.Count > 0
+        && (canChooseProfile || (destinations.Count > 1 && destinations.All(d => d.LockedReason is null)));
+
+    private Task<MediaRequestChoice?> ShowDialogAsync(ExternalTitleDetailsDto title, K7DialogParameters<MediaRequestDialog> parameters) =>
+        ShowDialogAsync(string.Format(localizer["RequestTitle"], title.Title), parameters);
+
+    private async Task<MediaRequestChoice?> ShowDialogAsync(string dialogTitle, K7DialogParameters<MediaRequestDialog> parameters)
     {
         var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
-        var dialog = await dialogs.ShowAsync<MediaRequestDialog>(string.Format(localizer["RequestTitle"], title.Title), parameters, options);
+        var dialog = await dialogs.ShowAsync<MediaRequestDialog>(dialogTitle, parameters, options);
         var result = await dialog.Result;
         return result is { Canceled: false, Data: MediaRequestChoice choice } ? choice : null;
     }

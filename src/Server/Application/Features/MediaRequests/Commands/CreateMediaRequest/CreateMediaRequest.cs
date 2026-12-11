@@ -97,6 +97,12 @@ public class CreateMediaRequestCommandHandler(
         // A series the provider lists the seasons of is asked for season by season.
         var bySeason = command.MediaType == MediaType.Serie && details.Seasons is { Count: > 0 };
 
+        // Without seasons, following as it is watched cannot start from one: such a request asks
+        // the whole series, and needs its right.
+        if (command.MediaType == MediaType.Serie && !bySeason && command.Options.StartsWatching()
+            && await policyService.RefusalAsync(userId, command.MediaType, new MediaRequestOptions { WholeSeries = true }, access, cancellationToken) is { } notWhole)
+            throw new UnprocessableEntityException(notWhole);
+
         MediaRequest request;
         using (await gate.EnterAsync(cancellationToken))
         {
@@ -236,11 +242,23 @@ public class CreateMediaRequestCommandHandler(
     }
 
     // The seasons the request asks that nobody has or asks for: the ones it names, or every one
-    // for the whole series. Refused when none is left.
+    // for the whole series, or, following as it is watched, the first one the server lacks.
+    // Refused when none is left.
     private async Task<IReadOnlyList<int>> ChooseSeasonsAsync(
         string providerName, ExternalTitleDetails details, MediaRequestOptions? options, CancellationToken cancellationToken)
     {
         var states = await seasonService.GetSeasonsAsync(providerName, details, cancellationToken);
+        if (options.StartsWatching())
+        {
+            if (SerieRequestPlan.StartSeasonOf(states) is { } start)
+                return [start];
+
+            // The follow alone has nothing to ask now: the page starts it without a request.
+            var everyOnServer = states.Where(s => s.Number >= SerieSeasonRules.MinSeason)
+                .All(s => s.State is ExternalSeasonState.Present or ExternalSeasonState.Partial);
+            throw new UnprocessableEntityException(everyOnServer ? AlreadyInCatalog : AlreadyRequested);
+        }
+
         var named = options is null || options.AsksWholeSeries()
             ? states
             : states.Where(s => options.Seasons.Contains(s.Number)).ToList();

@@ -35,10 +35,6 @@
   <data name="MarkSerieUnwatched" xml:space="preserve"><value>Mark series as unwatched</value></data>
   <data name="NotFound" xml:space="preserve"><value>Series not found</value></data>
   <data name="RequestSeasonsTitle" xml:space="preserve"><value>Request seasons of {0}</value></data>
-  <data name="RequestSent" xml:space="preserve"><value>Request sent.</value></data>
-  <data name="RequestSentPending" xml:space="preserve"><value>Request sent. An administrator has to approve it.</value></data>
   <data name="RequestActionFailed" xml:space="preserve"><value>The action failed. Try again.</value></data>
-  <data name="FollowStarted" xml:space="preserve"><value>Follow saved.</value></data>
-  <data name="FollowStartedPending" xml:space="preserve"><value>Follow saved. An administrator has to approve it.</value></data>
   <data name="FollowStopped" xml:space="preserve"><value>Follow stopped.</value></data>
 </root>

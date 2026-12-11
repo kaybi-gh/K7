@@ -35,10 +35,6 @@
   <data name="MarkSerieUnwatched" xml:space="preserve"><value>Marquer la série comme non vue</value></data>
   <data name="NotFound" xml:space="preserve"><value>Série introuvable</value></data>
   <data name="RequestSeasonsTitle" xml:space="preserve"><value>Demander des saisons de {0}</value></data>
-  <data name="RequestSent" xml:space="preserve"><value>Demande envoyée.</value></data>
-  <data name="RequestSentPending" xml:space="preserve"><value>Demande envoyée. Un administrateur doit la valider.</value></data>
   <data name="RequestActionFailed" xml:space="preserve"><value>L'action a échoué. Réessayez.</value></data>
-  <data name="FollowStarted" xml:space="preserve"><value>Suivi enregistré.</value></data>
-  <data name="FollowStartedPending" xml:space="preserve"><value>Suivi enregistré. Un administrateur doit le valider.</value></data>
   <data name="FollowStopped" xml:space="preserve"><value>Suivi arrêté.</value></data>
 </root>

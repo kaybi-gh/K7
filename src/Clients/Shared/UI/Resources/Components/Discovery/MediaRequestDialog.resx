@@ -55,4 +55,5 @@
   <data name="LockedSerie" xml:space="preserve"><value>Ira dans {0} : la série y est déjà.</value></data>
   <data name="LockedArtist" xml:space="preserve"><value>Ira dans {0} : l'artiste y est déjà.</value></data>
   <data name="QualityProfile" xml:space="preserve"><value>Profil de qualité</value></data>
+  <data name="FollowWatchingStart" xml:space="preserve"><value>La saison {0}, la première que le serveur n'a pas, sera demandée dès l'acceptation et compte pour une saison du quota ; les suivantes viendront au fil du visionnage, hors quota.</value></data>
 </root>

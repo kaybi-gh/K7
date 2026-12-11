@@ -8,6 +8,8 @@ public class FollowSerieCommandValidator : AbstractValidator<FollowSerieCommand>
         RuleFor(x => x.Follow)
             .NotNull()
             .Must(f => f is null || f.FollowUpcomingSeasons || f.FollowWhileWatching)
-            .WithMessage("A follow asks for upcoming seasons, for the next season while watching, or both.");
+            .WithMessage("A follow asks for upcoming seasons or for the next season while watching.")
+            .Must(f => f is null || !(f.FollowUpcomingSeasons && f.FollowWhileWatching))
+            .WithMessage("A follow asks for upcoming seasons or for the next season while watching, not both.");
     }
 }

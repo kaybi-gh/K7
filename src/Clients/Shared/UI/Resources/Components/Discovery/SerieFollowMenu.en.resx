@@ -19,10 +19,12 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="Title" xml:space="preserve"><value>Followed seasons</value></data>
+  <data name="Title" xml:space="preserve"><value>Series follow</value></data>
   <data name="KindUpcoming" xml:space="preserve"><value>Upcoming seasons</value></data>
   <data name="KindWatching" xml:space="preserve"><value>While watching</value></data>
   <data name="By" xml:space="preserve"><value>{0}, by {1}</value></data>
-  <data name="Waiting" xml:space="preserve"><value>Waiting for approval</value></data>
-  <data name="Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Waiting" xml:space="preserve"><value>Waiting</value></data>
+  <data name="Stop" xml:space="preserve"><value>Stop following: {0}</value></data>
+  <data name="Followed" xml:space="preserve"><value>Followed</value></data>
+  <data name="FollowWaiting" xml:space="preserve"><value>Follow waiting</value></data>
 </root>

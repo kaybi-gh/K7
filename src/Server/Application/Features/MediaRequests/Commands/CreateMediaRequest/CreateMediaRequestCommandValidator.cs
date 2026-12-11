@@ -24,6 +24,14 @@ public class CreateMediaRequestCommandValidator : AbstractValidator<CreateMediaR
                 || (options.Seasons.Count == 0 && !options.WholeSeries && !options.FollowUpcomingSeasons && !options.FollowWhileWatching))
             .WithMessage("Seasons and follows of seasons are asked for a series only.")
             .When(x => x.MediaType != MediaType.Serie);
+        // Following as it is watched asks one season at a time: it is neither the whole series
+        // now nor, redundant, the upcoming seasons too.
+        RuleFor(x => x.Options)
+            .Must(options => options is null || !(options.FollowWhileWatching && options.WholeSeries))
+            .WithMessage("The whole series and following as it is watched exclude each other.")
+            .Must(options => options is null || !(options.FollowWhileWatching && options.FollowUpcomingSeasons))
+            .WithMessage("A request follows the upcoming seasons or follows as it is watched, not both.")
+            .When(x => x.MediaType == MediaType.Serie);
         RuleFor(x => x.ExternalId).NotEmpty().MaximumLength(64);
     }
 }

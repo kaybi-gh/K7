@@ -288,6 +288,9 @@ else
                 </K7Button>
             }
 
+            @* Whether the series is followed lasts: it sits with the actions, like on the page of a series of the catalog. *@
+            <SerieFollowMenu Follows="_title.SerieFollows" Busy="_busy" OnStop="StopFollowAsync" />
+
             @if (_title.Trailers.Count > 0)
             {
                 <K7Button Variant="outlined" Size="lg" StartIcon="@Phosphor.FilmSlate" Class="media-hero-action" OnClick="OpenTrailerAsync">@L["Trailer"]</K7Button>
@@ -318,8 +321,6 @@ else
         </Actions>
         <AfterActions>
             @RequestState()
-
-            <SerieFollowLine Follows="_title.SerieFollows" Busy="_busy" OnStop="StopFollowAsync" />
         </AfterActions>
         <ChildContent>
             @if (_title.Seasons.Count > 0)

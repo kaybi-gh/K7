@@ -579,7 +579,11 @@ public sealed record MediaRequestOptions
     /// <summary>For a series: ask for each season the provider announces from now on.</summary>
     public bool FollowUpcomingSeasons { get; init; }
 
-    /// <summary>For a series: ask for the next season when someone nears the end of the last one the server has.</summary>
+    /// <summary>
+    /// For a series: ask for the next season when someone nears the end of the last one the server
+    /// has. Excludes <see cref="WholeSeries"/> and <see cref="FollowUpcomingSeasons"/>. Without
+    /// seasons, the request asks the first season the server lacks (<see cref="MediaRequestOptionsExtensions.StartsWatching"/>).
+    /// </summary>
     public bool FollowWhileWatching { get; init; }
 
     /// <summary>
@@ -597,9 +601,20 @@ public sealed record MediaRequestOptions
 
 public static class MediaRequestOptionsExtensions
 {
-    /// <summary>A request for a series that names no season asks for the whole series.</summary>
+    /// <summary>
+    /// A request for a series that names no season asks for the whole series, unless it follows
+    /// the series as it is watched (<see cref="StartsWatching"/>).
+    /// </summary>
     public static bool AsksWholeSeries(this MediaRequestOptions? options) =>
-        options is null || options.WholeSeries || options.Seasons.Count == 0;
+        options is null || options.WholeSeries || (options.Seasons.Count == 0 && !options.FollowWhileWatching);
+
+    /// <summary>
+    /// A request for a series that only follows it as it is watched: it names no season and asks
+    /// the first one the server lacks (<see cref="SerieRequestPlan.StartSeason"/>), then the follow
+    /// asks the next ones.
+    /// </summary>
+    public static bool StartsWatching(this MediaRequestOptions? options) =>
+        options is { FollowWhileWatching: true, WholeSeries: false, Seasons.Count: 0 };
 }
 
 /// <summary>The bounds of a request for seasons.</summary>

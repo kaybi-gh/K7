@@ -91,11 +91,14 @@ public class SerieRequestTests
         int? quota = null,
         IReadOnlyList<int>? initial = null,
         IReadOnlyList<SerieFollowDto>? follows = null,
-        MediaType mediaType = MediaType.Serie) =>
+        MediaType mediaType = MediaType.Serie,
+        IReadOnlyList<ExternalSeasonDto>? seasons = null,
+        IReadOnlyList<RequestDestinationDto>? destinations = null) =>
         ctx.Render<MediaRequestDialog>(p => p
             .AddCascadingValue(_dialog)
             .Add(d => d.MediaType, mediaType)
-            .Add(d => d.Seasons, mediaType == MediaType.Serie ? Seasons() : [])
+            .Add(d => d.Seasons, seasons ?? (mediaType == MediaType.Serie ? Seasons() : []))
+            .Add(d => d.Destinations, destinations ?? [])
             .Add(d => d.Follows, follows ?? [])
             .Add(d => d.RequestRights, rights ?? (mediaType == MediaType.Serie ? MediaRequestRights.Series : MediaRequestRights.Music))
             .Add(d => d.QuotaRemaining, quota)
@@ -189,15 +192,17 @@ public class SerieRequestTests
     }
 
     [Test]
-    public void SeriePage_ShouldSayWhoFollows_AndStopAFollow()
+    public void SeriePage_ShouldSayWhoFollows_AndStopAFollow_FromTheFollowAction()
     {
         var follow = Follow(SerieFollowKind.Watching);
         _service.GetExternalTitleAsync(MediaType.Serie, ShowId, Arg.Any<CancellationToken>()).Returns(Show([follow]));
         using var ctx = CreateContext();
         var cut = RenderPage(ctx);
-        cut.WaitForAssertion(() => cut.Find("[data-testid=serie-follow-watching]").TextContent.Should().Contain("By"));
+        cut.WaitForAssertion(() => cut.Find(".serie-follow-watching").TextContent.Should().Contain("By"));
 
-        cut.Find("[data-testid=serie-follow-stop-watching]").Click();
+        cut.Find("[data-testid=serie-follow-state]").TextContent.Should().Contain("Followed");
+        cut.Find("[data-testid=external-title-request]");
+        cut.Find(".serie-follow-stop-watching").Click();
 
         cut.WaitForAssertion(() => _snackbar.Received(1).Add("FollowStopped", K7Severity.Success, Arg.Any<string?>()));
         _service.Received(1).StopSerieFollowAsync(follow.Id, Arg.Any<CancellationToken>());
@@ -330,6 +335,127 @@ public class SerieRequestTests
         Sent().Options.WholeSeries.Should().BeTrue();
     }
 
+    // Season 1 on the server, 2 and 3 missing: following as it is watched starts with season 2.
+    private static IReadOnlyList<ExternalSeasonDto> FromSeasonTwo() =>
+        [Season(1, ExternalSeasonState.Present), Season(2, ExternalSeasonState.Absent), Season(3, ExternalSeasonState.Absent)];
+
+    private static IReadOnlyList<RequestDestinationDto> TwoLibraries() =>
+    [
+        new() { LibraryId = Guid.NewGuid(), Title = "Series", IsDefault = true },
+        new() { LibraryId = Guid.NewGuid(), Title = "Anime" }
+    ];
+
+    private static bool IsSwitchDisabled(IRenderedComponent<MediaRequestDialog> cut, string testId) =>
+        cut.Find($"[data-testid={testId}] input").HasAttribute("disabled");
+
+    private static bool IsSwitchOn(IRenderedComponent<MediaRequestDialog> cut, string testId) =>
+        cut.Find($"[data-testid={testId}] input").HasAttribute("checked");
+
+    [Test]
+    public void Dialog_ShouldLockTheFollowAsItIsWatched_WhenTheWholeSeriesIsChosen()
+    {
+        using var ctx = CreateContext();
+        var cut = RenderDialog(ctx);
+
+        cut.Find("[data-testid=request-whole-series] input").Change(true);
+
+        IsSwitchDisabled(cut, "request-follow-watching").Should().BeTrue("the whole series and following as it is watched exclude each other");
+        IsSwitchDisabled(cut, "request-follow-upcoming").Should().BeFalse("the upcoming seasons go with the whole series");
+    }
+
+    [Test]
+    public void Dialog_ShouldLockTheWholeSeriesAndTheUpcomingSeasons_WhenTheFollowAsItIsWatchedIsChosen()
+    {
+        using var ctx = CreateContext();
+        var cut = RenderDialog(ctx);
+        cut.Find("[data-testid=request-follow-upcoming] input").Change(true);
+
+        cut.Find("[data-testid=request-follow-watching] input").Change(true);
+
+        IsSwitchDisabled(cut, "request-whole-series").Should().BeTrue();
+        IsSwitchOn(cut, "request-follow-upcoming").Should().BeFalse("following as it is watched makes it redundant");
+        IsSwitchDisabled(cut, "request-follow-upcoming").Should().BeTrue();
+        cut.Find("[data-testid=request-dialog-send]").Click();
+        Sent().Options.Should().Match<MediaRequestOptions>(o => o.FollowWhileWatching && !o.FollowUpcomingSeasons && !o.WholeSeries);
+    }
+
+    [Test]
+    public void Dialog_ShouldSendARequestStartingWithTheFirstMissingSeason_WhenOnlyFollowingAsItIsWatched()
+    {
+        using var ctx = CreateContext();
+        var cut = RenderDialog(ctx, seasons: FromSeasonTwo());
+
+        cut.Find("[data-testid=request-follow-watching] input").Change(true);
+
+        cut.Find("[data-testid=request-watching-start]").TextContent.Should().Contain("FollowWatchingStart");
+        cut.Find("[data-testid=request-dialog-send]").Click();
+        var choice = Sent();
+        choice.FollowOnly.Should().BeFalse("its first season is asked with the follow");
+        choice.Options.Seasons.Should().BeEmpty("the server picks the first season it lacks");
+        choice.Options.FollowWhileWatching.Should().BeTrue();
+    }
+
+    [Test]
+    public void Dialog_ShouldOnlyFollow_WhenTheFirstMissingSeasonIsAlreadyAsked()
+    {
+        using var ctx = CreateContext();
+        var cut = RenderDialog(ctx);
+
+        cut.Find("[data-testid=request-follow-watching] input").Change(true);
+        cut.Find("[data-testid=request-dialog-send]").Click();
+
+        Sent().Should().Match<MediaRequestChoice>(c => c.FollowOnly && c.Options.FollowWhileWatching);
+    }
+
+    [Test]
+    public void Dialog_ShouldShowTheFollowAsItIsWatchedOnAndLocked_AndNoSeasons_WhenItIsTheOnlyRight()
+    {
+        using var ctx = CreateContext();
+
+        // The dialog opens for the library: the follow is what it sends.
+        var cut = RenderDialog(ctx, rights: [MediaRequestRights.SerieWatching], seasons: FromSeasonTwo(), destinations: TwoLibraries());
+
+        cut.FindAll("[data-testid=request-seasons]").Should().BeEmpty("the account may neither choose seasons nor take them all");
+        cut.FindAll("[data-testid=request-whole-series]").Should().BeEmpty();
+        IsSwitchOn(cut, "request-follow-watching").Should().BeTrue();
+        IsSwitchDisabled(cut, "request-follow-watching").Should().BeTrue();
+        cut.Find("[data-testid=request-library]");
+        cut.Find("[data-testid=request-dialog-send]").Click();
+        Sent().Options.FollowWhileWatching.Should().BeTrue();
+    }
+
+    [Test]
+    public void SeriePage_ShouldSendWithoutTheDialog_WhenTheFollowAsItIsWatchedIsTheOnlyWay()
+    {
+        var title = Show() with { RequestRights = [MediaRequestRights.SerieWatching], Seasons = FromSeasonTwo() };
+        _service.GetExternalTitleAsync(MediaType.Serie, ShowId, Arg.Any<CancellationToken>()).Returns(title);
+        _service.CreateSerieRequestAsync(ShowId, Arg.Any<MediaRequestOptions>(), Arg.Any<CancellationToken>())
+            .Returns(new MediaRequestResult(DiscoveryTestSetup.Request(ShowId, "Glass Orchard", MediaRequestStatus.Pending), null));
+        using var ctx = CreateContext();
+        var dialogs = Choose(ctx, null);
+        var cut = RenderPage(ctx);
+        cut.WaitForAssertion(() => cut.Find("[data-testid=external-title-request]"));
+
+        cut.Find("[data-testid=external-title-request]").Click();
+
+        cut.WaitForAssertion(() => _snackbar.Received(1).Add("RequestSentPending", K7Severity.Success, Arg.Any<string?>()));
+        _service.Received(1).CreateSerieRequestAsync(
+            ShowId, Arg.Is<MediaRequestOptions>(o => o.FollowWhileWatching && o.Seasons.Count == 0), Arg.Any<CancellationToken>());
+        dialogs.DidNotReceive().ShowAsync<MediaRequestDialog>(Arg.Any<string>(), Arg.Any<K7DialogParameters>(), Arg.Any<K7DialogOptions>());
+    }
+
+    [Test]
+    public void DirectChoice_ShouldOpenTheDialog_WhenThereIsSomethingToChoose()
+    {
+        var everything = SerieRequestPlan.Of(FromSeasonTwo(), [], MediaRequestRights.Series, null);
+        var wholeOnly = SerieRequestPlan.Of(FromSeasonTwo(), [], [MediaRequestRights.SerieWhole], null);
+
+        MediaRequestFlow.DirectChoice(everything, FromSeasonTwo(), [], false).Should().BeNull();
+        MediaRequestFlow.DirectChoice(wholeOnly, FromSeasonTwo(), TwoLibraries(), false).Should().BeNull("the library is to choose");
+        MediaRequestFlow.DirectChoice(wholeOnly, FromSeasonTwo(), TwoLibraries().Take(1).ToList(), true).Should().BeNull("the profile is to choose");
+        MediaRequestFlow.DirectChoice(wholeOnly, FromSeasonTwo(), [], false)!.Options.WholeSeries.Should().BeTrue();
+    }
+
     // ---- The dialog for an artist ------------------------------------------------------
 
     [Test]
@@ -387,29 +513,42 @@ public class SerieRequestTests
         Sent().Options.Should().Match<MediaRequestOptions>(o => o.FollowNewReleases && o.SkipBackCatalog);
     }
 
-    // ---- The line of the follows -------------------------------------------------------
+    // ---- The follow action -------------------------------------------------------------
 
     [Test]
-    public void FollowLine_ShouldSayWhatWaits_AndOfferStopOnlyToWhoMay()
+    public void FollowMenu_ShouldSayWhatWaits_AndOfferStopOnlyToWhoMay()
     {
         using var ctx = CreateContext();
 
-        var cut = ctx.Render<SerieFollowLine>(p => p.Add(
+        var cut = ctx.Render<SerieFollowMenu>(p => p.Add(
             l => l.Follows,
             [Follow(SerieFollowKind.Upcoming, active: false), Follow(SerieFollowKind.Watching, canStop: false)]));
 
-        cut.Find("[data-testid=serie-follow-upcoming]").TextContent.Should().Contain("Waiting");
-        cut.Find("[data-testid=serie-follow-watching]").TextContent.Should().NotContain("Waiting");
-        cut.FindAll("[data-testid=serie-follow-stop-upcoming]").Should().HaveCount(1);
-        cut.FindAll("[data-testid=serie-follow-stop-watching]").Should().BeEmpty();
+        cut.Find("[data-testid=serie-follow-state]").TextContent.Should().Contain("Followed");
+        cut.Find(".serie-follow-upcoming").TextContent.Should().Contain("Waiting");
+        cut.Find(".serie-follow-watching").TextContent.Should().NotContain("Waiting");
+        cut.FindAll(".serie-follow-stop-upcoming").Should().HaveCount(1);
+        cut.FindAll(".serie-follow-stop-watching").Should().BeEmpty();
     }
 
     [Test]
-    public void FollowLine_ShouldRenderNothing_WithoutFollows()
+    public void FollowMenu_ShouldSayTheFollowWaits_WhenNoFollowIsActive()
     {
         using var ctx = CreateContext();
 
-        var cut = ctx.Render<SerieFollowLine>();
+        var cut = ctx.Render<SerieFollowMenu>(p => p
+            .Add(l => l.Follows, [Follow(SerieFollowKind.Upcoming, active: false)])
+            .Add(l => l.Compact, true));
+
+        cut.Find("[data-testid=serie-follow-state]").GetAttribute("aria-label").Should().Be("FollowWaiting");
+    }
+
+    [Test]
+    public void FollowMenu_ShouldRenderNothing_WithoutFollows()
+    {
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<SerieFollowMenu>();
 
         cut.Markup.Trim().Should().BeEmpty();
     }

@@ -5,8 +5,9 @@ namespace K7.Clients.Shared.UI.Components.Discovery;
 
 /// <summary>
 /// "Request the missing seasons" in the overflow menu of a series of the catalog: it shows when
-/// the account may ask for seasons, the provider knows some the server lacks and the quota is
-/// not used up. The page opens the request dialog on click.
+/// the account can use at least one way of asking for the series (<see cref="SerieRequestPlan"/>):
+/// seasons the server lacks within its quota, or a follow the series does not have. When only a
+/// follow is left it reads "Follow this series". The page opens the request on click.
 /// </summary>
 public partial class SerieMissingSeasonsMenuItem
 {
@@ -22,10 +23,14 @@ public partial class SerieMissingSeasonsMenuItem
 
     [Parameter] public EventCallback OnClick { get; set; }
 
-    /// <summary>The account may ask for seasons and the provider knows some the server lacks.</summary>
+    /// <summary>The account can use one of the ways of asking for the series: the server says so, and so does the plan.</summary>
     public static bool CanAsk(SerieRequestOptionsDto? options) =>
-        options is not null
-        && options.Seasons.Any(s => s.CanRequest)
-        && (options.RequestRights.Contains(MediaRequestRights.SerieSeason) || options.RequestRights.Contains(MediaRequestRights.SerieWhole))
-        && options.QuotaRemaining is not 0;
+        options is { CanRequest: true } && PlanOf(options).CanRequest;
+
+    /// <summary>Only a follow is left: no season can be asked now.</summary>
+    public static bool FollowsOnly(SerieRequestOptionsDto? options) =>
+        options is not null && PlanOf(options).FollowsOnly;
+
+    private static SerieRequestPlan PlanOf(SerieRequestOptionsDto options) =>
+        SerieRequestPlan.Of(options.Seasons, options.Follows, options.RequestRights, options.QuotaRemaining);
 }

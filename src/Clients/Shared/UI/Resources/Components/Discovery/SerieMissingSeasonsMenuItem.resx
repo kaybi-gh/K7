@@ -20,4 +20,5 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="RequestMissingSeasons" xml:space="preserve"><value>Demander les saisons manquantes</value></data>
+  <data name="FollowSerie" xml:space="preserve"><value>Suivre cette série</value></data>
 </root>

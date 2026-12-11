@@ -7,14 +7,19 @@ namespace K7.Clients.Shared.UI.Components.Discovery;
 
 /// <summary>
 /// What the request dialog chose. <paramref name="FollowOnly"/> is set when a series is only
-/// followed: no season is asked, only the follows in <paramref name="Options"/> are started.
+/// followed and nothing is asked now: only the follows in <paramref name="Options"/> are started.
+/// A series followed as it is watched whose first missing season can be asked is a request
+/// (<see cref="MediaRequestOptionsExtensions.StartsWatching"/>), not a follow alone.
 /// </summary>
 public sealed record MediaRequestChoice(MediaRequestOptions Options, bool FollowOnly);
 
 /// <summary>
-/// The request of a series or an artist. A series: the whole series or a tick list of its
-/// seasons (those on the server or already asked are shown and cannot be ticked), the two
-/// follows and the remaining quota. An artist: the kinds of release and the follow of what
+/// The request of a series or an artist. A series: only what the account can use
+/// (<see cref="SerieRequestPlan"/>): the whole series, a tick list of its seasons (those on the
+/// server or already asked are shown and cannot be ticked; no list when the account may neither
+/// choose seasons nor take the whole series), the follows, and the remaining quota. The whole
+/// series and following as it is watched exclude each other, and so do the two follows; a way
+/// that is the only one left is shown on and locked. An artist: the kinds of release and the follow of what
 /// it releases next. A movie or an album: only the library it goes to. Every kind shows the
 /// library: a list when the account may choose among several (the default preselected), a
 /// line with the reason when the title already has one. Closes with a <see cref="MediaRequestChoice"/>.
@@ -24,6 +29,7 @@ public partial class MediaRequestDialog
     private readonly HashSet<int> _seasons = [];
     private readonly HashSet<string> _artistKinds = new(StringComparer.Ordinal) { MusicReleaseKinds.Album };
     private IReadOnlyList<ExternalSeasonDto> _requestable = [];
+    private SerieRequestPlan _plan = new();
     private bool _whole;
     private bool _followUpcoming;
     private bool _followWatching;
@@ -75,14 +81,27 @@ public partial class MediaRequestDialog
 
     private bool MaySeason => RequestRights.Contains(MediaRequestRights.SerieSeason);
 
-    private bool MayFollowUpcoming =>
-        RequestRights.Contains(MediaRequestRights.SerieUpcoming) && Follows.All(f => f.Kind != SerieFollowKind.Upcoming);
+    private bool MayFollowUpcoming => _plan.MayFollowUpcoming;
 
-    private bool MayFollowWatching =>
-        RequestRights.Contains(MediaRequestRights.SerieWatching) && Follows.All(f => f.Kind != SerieFollowKind.Watching);
+    private bool MayFollowWatching => _plan.MayFollowWatching;
 
-    // The whole series costs as many seasons as it has left to ask.
-    private bool WholeDisabled => QuotaRemaining is { } remaining && remaining < _requestable.Count;
+    /// <summary>The list of seasons helps only an account that may choose them or take them all.</summary>
+    private bool ShowsSeasons => Seasons.Count > 0 && (MaySeason || MayWhole);
+
+    // The way left alone is the request: shown on, and locked.
+    private bool OnlyWay => _plan.OptionCount == 1;
+
+    // The whole series costs as many seasons as it has left to ask; following as it is watched excludes it.
+    private bool WholeOverQuota => QuotaRemaining is { } remaining && remaining < _requestable.Count;
+
+    private bool WholeDisabled => WholeOverQuota || _followWatching || (OnlyWay && _whole);
+
+    private bool UpcomingDisabled => _followWatching || (OnlyWay && _followUpcoming);
+
+    private bool WatchingDisabled => _whole || (OnlyWay && _followWatching);
+
+    // Following as it is watched with no season ticked asks the first season the server lacks.
+    private int? WatchingStartSeason => _followWatching && !_whole && _seasons.Count == 0 ? _plan.StartSeason : null;
 
     private bool MayRequestDiscography => RequestRights.Contains(MediaRequestRights.MusicDiscography);
 
@@ -109,10 +128,19 @@ public partial class MediaRequestDialog
     private void InitSeasons()
     {
         _requestable = [.. Seasons.Where(s => s.CanRequest)];
+        _plan = SerieRequestPlan.Of(Seasons, Follows, RequestRights, QuotaRemaining);
+        if (OnlyWay)
+        {
+            // The one way left is what the dialog sends: a library or a profile is what it opened for.
+            _whole = _plan.MayWhole;
+            _followUpcoming = _plan.MayFollowUpcoming;
+            _followWatching = _plan.MayFollowWatching;
+        }
+
         if (!MaySeason)
         {
             // Only the whole series may be asked: it is the request, when the quota allows it.
-            _whole = MayWhole && _requestable.Count > 0 && !WholeDisabled;
+            _whole = _whole || (_plan.MayWhole && !_plan.MayFollowWatching);
             return;
         }
 
@@ -141,9 +169,20 @@ public partial class MediaRequestDialog
 
     private void SetWhole(bool whole)
     {
-        _whole = whole && !WholeDisabled;
+        _whole = whole && !WholeOverQuota && !_followWatching;
         if (_whole)
             _seasons.Clear();
+    }
+
+    private void SetFollowUpcoming(bool follow) => _followUpcoming = follow && !_followWatching;
+
+    // Following as it is watched asks one season at a time: not the whole series, and the upcoming
+    // seasons would be redundant.
+    private void SetFollowWatching(bool follow)
+    {
+        _followWatching = follow && !_whole;
+        if (_followWatching)
+            _followUpcoming = false;
     }
 
     private void SetArtistKind(string kind, bool wanted)
@@ -245,11 +284,14 @@ public partial class MediaRequestDialog
         {
             WholeSeries = _whole,
             Seasons = _whole ? [] : [.. _seasons.Order()],
-            FollowUpcomingSeasons = _followUpcoming,
-            FollowWhileWatching = _followWatching,
+            FollowUpcomingSeasons = _followUpcoming && !_followWatching,
+            FollowWhileWatching = _followWatching && !_whole,
             LibraryId = libraryId,
             QualityProfileId = profileId
         };
-        return new MediaRequestChoice(options, !_whole && _seasons.Count == 0);
+
+        // Nothing asked now: the follows alone, unless following as it is watched starts with a season.
+        var followOnly = !_whole && _seasons.Count == 0 && !(options.FollowWhileWatching && _plan.StartSeason is not null);
+        return new MediaRequestChoice(options, followOnly);
     }
 }

@@ -1,0 +1,59 @@
+@namespace K7.Clients.Shared.UI.Components.Discovery
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<SerieFollowMenu> L
+
+@* Whether the series is followed, among the actions of its page: a "Followed" button whose menu
+   says how it is followed and, for the author of a follow or an administrator, stops it. Nothing
+   shows when the series has no follow. *@
+@if (Follows.Count > 0)
+{
+    <K7Menu Class="serie-follow-menu" Title="@L["Title"]" Disabled="Busy">
+        <ActivatorContent>
+            @if (Compact)
+            {
+                <K7IconButton Icon="@StateIcon" AriaLabel="@StateLabel" data-testid="serie-follow-state" />
+            }
+            else
+            {
+                <K7Button Variant="outlined"
+                          Color="primary"
+                          Size="lg"
+                          StartIcon="@StateIcon"
+                          EndIcon="@Phosphor.CaretDown"
+                          Class="media-hero-action"
+                          data-testid="serie-follow-state">
+                    @StateLabel
+                </K7Button>
+            }
+        </ActivatorContent>
+        <ChildContent>
+            <K7MenuSection>
+                @foreach (var follow in Follows)
+                {
+                    <K7MenuItem @key="follow.Id"
+                                Icon="@KindIcon(follow.Kind)"
+                                Disabled="true"
+                                Hint="@(follow.IsActive ? null : L["Waiting"].Value)"
+                                Class="@($"serie-follow-menu__entry serie-follow-{KindKey(follow.Kind)}")">
+                        @Describe(follow)
+                    </K7MenuItem>
+                }
+            </K7MenuSection>
+            @if (Follows.Any(f => f.CanStop))
+            {
+                <K7MenuSection>
+                    @foreach (var follow in Follows.Where(f => f.CanStop))
+                    {
+                        <K7MenuItem @key="follow.Id"
+                                    Icon="bell-slash"
+                                    Danger="true"
+                                    Class="@($"serie-follow-stop-{KindKey(follow.Kind)}")"
+                                    OnClick="@(() => OnStop.InvokeAsync(follow))">
+                            @string.Format(L["Stop"], KindLabel(follow.Kind))
+                        </K7MenuItem>
+                    }
+                </K7MenuSection>
+            }
+        </ChildContent>
+    </K7Menu>
+}

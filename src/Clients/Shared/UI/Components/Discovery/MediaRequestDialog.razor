@@ -4,9 +4,9 @@
 @inject IStringLocalizer<MediaRequestDialog> L
 @inject IStringLocalizer<SharedResource> S
 
-@* What a request for a series or an artist asks for. Only what the rights of the account
-   allow is offered; the dialog still opens when a single thing is allowed, so the account
-   sees what it sends. *@
+@* What a request for a series or an artist asks for. Only what the account can use is offered;
+   a series with a single way left opens the dialog only for a library or a profile, and shows
+   that way on and locked. *@
 <div class="k7-dialog-content" data-testid="media-request-dialog">
     <div class="media-request-dialog">
         @if (MediaType == MediaType.Serie)
@@ -19,13 +19,13 @@
                               Disabled="WholeDisabled"
                               ValueChanged="SetWhole" />
                 </div>
-                @if (WholeDisabled && !_whole)
+                @if (WholeOverQuota && !_whole)
                 {
                     <p class="media-request-dialog__hint" data-testid="request-whole-over-quota">@string.Format(L["WholeOverQuota"], _requestable.Count)</p>
                 }
             }
 
-            @if (Seasons.Count > 0)
+            @if (ShowsSeasons)
             {
                 <div data-testid="request-seasons">
                     <p class="media-request-dialog__title">@L["Seasons"]</p>
@@ -58,16 +58,23 @@
                     @if (MayFollowUpcoming)
                     {
                         <div data-testid="request-follow-upcoming">
-                            <K7Switch Label="@L["FollowUpcoming"]" Value="_followUpcoming" ValueChanged="@((bool value) => _followUpcoming = value)" />
+                            <K7Switch Label="@L["FollowUpcoming"]" Value="_followUpcoming" Disabled="UpcomingDisabled" ValueChanged="SetFollowUpcoming" />
                         </div>
                         <p class="media-request-dialog__hint">@L["FollowUpcomingHint"]</p>
                     }
                     @if (MayFollowWatching)
                     {
                         <div data-testid="request-follow-watching">
-                            <K7Switch Label="@L["FollowWatching"]" Value="_followWatching" ValueChanged="@((bool value) => _followWatching = value)" />
+                            <K7Switch Label="@L["FollowWatching"]" Value="_followWatching" Disabled="WatchingDisabled" ValueChanged="SetFollowWatching" />
                         </div>
-                        <p class="media-request-dialog__hint">@L["FollowWatchingHint"]</p>
+                        @if (WatchingStartSeason is { } start)
+                        {
+                            <p class="media-request-dialog__hint" data-testid="request-watching-start">@string.Format(L["FollowWatchingStart"], start)</p>
+                        }
+                        else
+                        {
+                            <p class="media-request-dialog__hint">@L["FollowWatchingHint"]</p>
+                        }
                     }
                 </div>
             }

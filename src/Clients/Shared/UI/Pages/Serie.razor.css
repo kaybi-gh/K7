@@ -289,10 +289,3 @@
     flex-direction: column;
     gap: var(--space-6);
 }
-
-/* The request of the missing seasons and the follows of the series, under the actions. */
-.serie-requests {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-}

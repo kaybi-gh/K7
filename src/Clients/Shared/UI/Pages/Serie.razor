@@ -155,6 +155,12 @@ else if (_serie is not null)
                             <K7IconButton Icon="@Phosphor.FilmSlate" OnClick="OpenTrailerAsync" AriaLabel="trailer" />
                         }
 
+                        @* Whether the series is followed, and how to stop it; the missing seasons and a new follow are asked from the menu. *@
+                        @if (_requestOptions is { } requestOptions)
+                        {
+                            <SerieFollowMenu Follows="requestOptions.Follows" Compact="true" Busy="_requestBusy" OnStop="StopSerieFollowAsync" />
+                        }
+
                         <AuthorizeView Roles="User,Administrator">
                             <K7Menu>
                                 <ActivatorContent>
@@ -210,13 +216,6 @@ else if (_serie is not null)
                     </div>
                 </div>
 
-                @if (_requestOptions is { } requestOptions && requestOptions.Follows.Count > 0)
-                {
-                    @* The follows of the series; the missing seasons are asked from the menu. *@
-                    <div class="serie-requests mt-4" data-testid="serie-requests">
-                        <SerieFollowLine Follows="requestOptions.Follows" Busy="_requestBusy" OnStop="StopSerieFollowAsync" />
-                    </div>
-                }
                 </div>
             </div>
             </div>

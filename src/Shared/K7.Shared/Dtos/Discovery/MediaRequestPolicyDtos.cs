@@ -123,7 +123,8 @@ public static class MediaRequestRights
     /// The values a request needs, all of them. A request for an artist asks for its
     /// discography, unless it only follows what comes next; following needs its own value.
     /// A request for a series asks for the whole series when it names no season, for seasons
-    /// one by one otherwise, plus the value of each follow it starts.
+    /// one by one otherwise, plus the value of each follow it starts; one that only follows the
+    /// series as it is watched needs that follow alone, the season it starts with included.
     /// </summary>
     public static IReadOnlyList<string> Required(MediaType mediaType, MediaRequestOptions? options = null)
     {
@@ -143,6 +144,10 @@ public static class MediaRequestRights
                     required.Add(MusicFollow);
                 return required;
             case MediaType.Serie:
+                // Following as it is watched asks its first season itself: the follow is the right it needs.
+                if (options.StartsWatching())
+                    return FollowsOf(options);
+
                 var serie = new List<string>(3) { options.AsksWholeSeries() ? SerieWhole : SerieSeason };
                 serie.AddRange(FollowsOf(options));
                 return serie;

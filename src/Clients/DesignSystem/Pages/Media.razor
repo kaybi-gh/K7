@@ -504,13 +504,14 @@
                 }
             </Carousel>
         </div>
-        <h3 class="ds-sub-heading">SerieFollowLine</h3>
-        <p class="ds-description">The "Followed seasons" line of a series: who follows the upcoming seasons, who follows it while watching, a follow still waiting for an administrator, and "Stop" for the author or an administrator (<code>CanStop</code>).</p>
-        <div class="ds-preview ds-preview--block ds-preview--narrow">
-            <SerieFollowLine Follows="MockDiscoveryService.SampleSerieFollows" />
+        <h3 class="ds-sub-heading">SerieFollowMenu</h3>
+        <p class="ds-description">The follow state of a series, among the actions of its page: "Followed" (or "Follow waiting" when no follow is approved yet) opens a menu listing each follow (who started it, for an administrator; which one waits) and "Stop following" for the author or an administrator (<code>CanStop</code>). Labelled on the page of a series outside the catalog, an icon (<code>Compact</code>) among the secondary actions of a series of the catalog.</p>
+        <div class="ds-preview">
+            <SerieFollowMenu Follows="MockDiscoveryService.SampleSerieFollows" />
+            <SerieFollowMenu Follows="MockDiscoveryService.SampleSerieFollows" Compact="true" />
         </div>
         <h3 class="ds-sub-heading">SerieMissingSeasonsMenuItem</h3>
-        <p class="ds-description">"Request the missing seasons" in the overflow menu of a series of the catalog, next to the other entries of the page. It shows only when the account may ask for seasons, the provider knows some the server lacks and the quota is not used up; it opens the request dialog.</p>
+        <p class="ds-description">"Request the missing seasons" in the overflow menu of a series of the catalog, next to the other entries of the page. It shows when the account can use a way of asking for the series (missing seasons within its quota, or a follow the series does not have) and reads "Follow this series" when only a follow is left; it opens the request dialog, or sends at once when a single way is left.</p>
         <div class="ds-preview">
             <K7Menu>
                 <ActivatorContent>

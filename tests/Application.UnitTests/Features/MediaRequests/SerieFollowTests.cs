@@ -350,6 +350,38 @@ public class SerieFollowTests
     }
 
     [Test]
+    public async Task GetSerieRequestOptions_ShouldOfferAFollow_WhenTheServerHasEverySeason()
+    {
+        _bed.AddSerieTitle(Show, "Glass Orchard", "1", (1, 2, null));
+        var (serieId, _) = _bed.AddCatalogSerie("Glass Orchard", Show, (1, 2));
+        await _bed.SaveAsync();
+        await _bed.Policy.SetAsync(_bed.UserId, new UserMediaRequestPolicyDto { SerieRights = [MediaRequestRights.SerieWatching] });
+
+        var options = await OptionsHandler().Handle(new GetSerieRequestOptionsQuery(serieId), CancellationToken.None);
+
+        options.Seasons.Should().NotContain(s => s.CanRequest);
+        options.CanRequest.Should().BeTrue("following as it is watched is left, and asks nothing now");
+
+        var follows = await FollowHandler().Handle(
+            new FollowSerieCommand(Show, new SerieFollowRequest { FollowWhileWatching = true }), CancellationToken.None);
+        follows.Should().ContainSingle().Which.Kind.Should().Be(SerieFollowKind.Watching);
+    }
+
+    [Test]
+    public async Task GetSerieRequestOptions_ShouldOfferNothing_WhenTheOnlyFollowAllowedIsTaken()
+    {
+        _bed.AddSerieTitle(Show, "Glass Orchard", "1", (1, 2, null));
+        var (serieId, _) = _bed.AddCatalogSerie("Glass Orchard", Show, (1, 2));
+        AddFollow(SerieFollowKind.Watching, _bed.Catalog.AddOtherUser());
+        await _bed.SaveAsync();
+        await _bed.Policy.SetAsync(_bed.UserId, new UserMediaRequestPolicyDto { SerieRights = [MediaRequestRights.SerieWatching] });
+
+        var options = await OptionsHandler().Handle(new GetSerieRequestOptionsQuery(serieId), CancellationToken.None);
+
+        options.CanRequest.Should().BeFalse();
+    }
+
+    [Test]
     public async Task Follow_ShouldStart_OnASeriesOfTheCatalog_WhenDiscoverIsOffForSeries()
     {
         _bed.AddSerieTitle(Show, "Glass Orchard", "1", (1, 2, null), (2, 2, null));

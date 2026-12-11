@@ -2,6 +2,7 @@ using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Discovery.Queries.GetExternalTitle;
 using K7.Server.Application.Features.MediaRequests.Commands.CreateMediaRequest;
+using K7.Server.Application.Features.MediaRequests.Commands.FollowSerie;
 using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Application.UnitTests.Features.Discovery;
 using K7.Server.Domain.Entities.Discovery;
@@ -280,10 +281,10 @@ public class SerieSeasonRequestsTests
     {
         AddShow();
 
-        var dto = await AskAsync(new MediaRequestOptions { Seasons = [1], FollowUpcomingSeasons = true, FollowWhileWatching = true });
+        var dto = await AskAsync(new MediaRequestOptions { Seasons = [1], FollowWhileWatching = true });
 
         var follows = await _bed.Context.SerieFollows.ToListAsync();
-        follows.Should().HaveCount(2).And.OnlyContain(f => !f.IsActive && f.RequestId == dto.Id && f.UserId == _bed.UserId);
+        follows.Should().ContainSingle().And.OnlyContain(f => !f.IsActive && f.RequestId == dto.Id && f.UserId == _bed.UserId);
 
         var request = await _bed.Context.MediaRequests.SingleAsync();
         await _bed.Processor.ApproveAsync(request, _bed.UserId);
@@ -332,12 +333,127 @@ public class SerieSeasonRequestsTests
         });
         await _bed.SaveAsync();
 
-        await AskAsync(new MediaRequestOptions { Seasons = [1], FollowUpcomingSeasons = true, FollowWhileWatching = true });
+        await AskAsync(new MediaRequestOptions { Seasons = [1], FollowUpcomingSeasons = true });
 
         var follows = await _bed.Context.SerieFollows.ToListAsync();
-        follows.Should().HaveCount(2);
+        follows.Should().ContainSingle();
         follows.Single(f => f.Kind == SerieFollowKind.Upcoming).UserId.Should().Be(other, "a follow belongs to the series and keeps its author");
     }
+
+    // ---- Following as it is watched ----------------------------------------------------
+
+    [Test]
+    public async Task Create_ShouldAskTheFirstMissingSeason_WhenTheRequestOnlyFollowsAsItIsWatched()
+    {
+        AddShow();
+        _bed.AddCatalogSerie("Glass Orchard", Show, (1, 10));
+        await _bed.SaveAsync();
+        await _bed.Policy.SetAsync(_bed.UserId, new UserMediaRequestPolicyDto { SerieRights = [MediaRequestRights.SerieWatching] });
+
+        var dto = await AskAsync(new MediaRequestOptions { FollowWhileWatching = true });
+
+        dto.Seasons.Should().Equal([2], "season 1 is on the server: the follow starts from the first one it lacks");
+        dto.WholeSeries.Should().BeFalse();
+        var follow = await _bed.Context.SerieFollows.SingleAsync();
+        follow.Kind.Should().Be(SerieFollowKind.Watching);
+        follow.RequestId.Should().Be(dto.Id);
+        follow.IsActive.Should().BeFalse("it starts when the request is accepted");
+    }
+
+    [Test]
+    public async Task Create_ShouldAskSeasonOne_WhenASeriesOutsideTheCatalogIsFollowedAsItIsWatched()
+    {
+        AddShow();
+
+        var dto = await AskAsync(new MediaRequestOptions { FollowWhileWatching = true });
+
+        dto.Seasons.Should().Equal(1);
+    }
+
+    [Test]
+    public async Task Create_ShouldCountTheFirstSeasonInTheQuota_WhenTheRequestOnlyFollowsAsItIsWatched()
+    {
+        AddShow();
+        _bed.Settings = _bed.Settings with { SerieQuotaLimit = 2 };
+        await AskAsync(new MediaRequestOptions { FollowWhileWatching = true });
+        var access = await _bed.Access.GetAsync();
+
+        (await _bed.Quota.GetRemainingAsync(_bed.UserId, MediaType.Serie, access)).Should().Be(1, "the first season counts one");
+    }
+
+    [Test]
+    public async Task Create_ShouldRefuseAsQuotaExceeded_WhenNoSeasonIsLeftForTheFirstOne()
+    {
+        AddShow();
+        _bed.Settings = _bed.Settings with { SerieQuotaLimit = 1 };
+        var used = _bed.AddRequest(MediaType.Serie, "900");
+        used.Seasons = "1";
+        await _bed.SaveAsync();
+
+        var act = () => AskAsync(new MediaRequestOptions { FollowWhileWatching = true });
+
+        (await act.Should().ThrowAsync<UnprocessableEntityException>()).WithMessage(CreateMediaRequestCommandHandler.QuotaExceeded);
+    }
+
+    [Test]
+    public async Task Create_ShouldRefuseAsAlreadyInCatalog_WhenTheServerHasEverySeasonToStartFrom()
+    {
+        AddShow();
+        _bed.AddCatalogSerie("Glass Orchard", Show, (1, 10), (2, 10), (3, 10));
+        await _bed.SaveAsync();
+
+        var act = () => AskAsync(new MediaRequestOptions { FollowWhileWatching = true });
+
+        (await act.Should().ThrowAsync<UnprocessableEntityException>("the follow alone is started without a request"))
+            .WithMessage(CreateMediaRequestCommandHandler.AlreadyInCatalog);
+    }
+
+    [Test]
+    public async Task Approve_ShouldStartTheFollow_AndKeepTheFirstSeasonAsked()
+    {
+        var sonarr = AddSonarr();
+        AddShow();
+        await AskAsync(new MediaRequestOptions { FollowWhileWatching = true });
+        var request = await _bed.Context.MediaRequests.SingleAsync();
+
+        await _bed.Processor.ApproveAsync(request, _bed.UserId);
+        await _bed.Processor.SubmitAsync(request);
+        await _bed.SaveAsync();
+
+        (await _bed.Context.SerieFollows.SingleAsync()).IsActive.Should().BeTrue();
+        await sonarr.Received(1).SubmitAsync(
+            Arg.Is<FulfillmentTarget>(t => t.Seasons != null && t.Seasons.SequenceEqual(new[] { 1 })), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Required_ShouldAskOnlyTheWatchingRight_ForAFollowAsItIsWatchedAlone()
+    {
+        MediaRequestRights.Required(MediaType.Serie, new MediaRequestOptions { FollowWhileWatching = true })
+            .Should().Equal(MediaRequestRights.SerieWatching);
+        MediaRequestRights.Required(MediaType.Serie, new MediaRequestOptions { Seasons = [2], FollowWhileWatching = true })
+            .Should().Equal(MediaRequestRights.SerieSeason, MediaRequestRights.SerieWatching);
+    }
+
+    [TestCase(true, false, true, false)]
+    [TestCase(false, true, true, false)]
+    [TestCase(true, true, false, true)]
+    [TestCase(false, false, true, true)]
+    public void Validator_ShouldKeepTheWaysOfFollowingApart(bool whole, bool upcoming, bool watching, bool valid)
+    {
+        var options = new MediaRequestOptions { WholeSeries = whole, FollowUpcomingSeasons = upcoming, FollowWhileWatching = watching };
+
+        new CreateMediaRequestCommandValidator().Validate(new CreateMediaRequestCommand(MediaType.Serie, Show, options))
+            .IsValid.Should().Be(valid);
+    }
+
+    [TestCase(true, false, true)]
+    [TestCase(false, true, true)]
+    [TestCase(true, true, false)]
+    [TestCase(false, false, false)]
+    public void FollowValidator_ShouldStartOneWayOfFollowing(bool upcoming, bool watching, bool valid) =>
+        new FollowSerieCommandValidator()
+            .Validate(new FollowSerieCommand(Show, new SerieFollowRequest { FollowUpcomingSeasons = upcoming, FollowWhileWatching = watching }))
+            .IsValid.Should().Be(valid);
 
     // ---- Availability ------------------------------------------------------------------
 

@@ -34,6 +34,9 @@ public partial class Serie : IAsyncDisposable
     [Inject] private IDiscoveryService Discovery { get; set; } = default!;
     [Inject] private IStringLocalizer<MediaRequestFlow> RequestFlowL { get; set; } = default!;
     [Inject] private IServiceProvider Services { get; set; } = default!;
+
+    private MediaRequestFlow RequestFlow => field ??= new MediaRequestFlow(
+        Discovery, DialogService, Snackbar, RequestFlowL, Services.GetService<IClientDiagnosticLog>());
     [Parameter]
     public required string Id { get; set; }
 
@@ -148,7 +151,7 @@ public partial class Serie : IAsyncDisposable
         StateHasChanged();
     }
 
-    // The account may ask for seasons and the provider knows some the server lacks.
+    // The account can use one of the ways of asking for the series: missing seasons or a follow.
     private bool CanAskMissingSeasons => SerieMissingSeasonsMenuItem.CanAsk(_requestOptions);
 
     private bool HasTvBelowContent =>
@@ -204,52 +207,16 @@ public partial class Serie : IAsyncDisposable
         }
     }
 
+    // The same flow as the page of a series outside the catalog: the dialog shows only what the
+    // account can use, and a single way left is sent without it.
     private async Task OpenMissingSeasonsDialogAsync()
     {
         if (_requestOptions is not { } requestOptions || _requestBusy)
             return;
 
-        var parameters = new K7DialogParameters<MediaRequestDialog>
-        {
-            { x => x.MediaType, MediaType.Serie },
-            { x => x.Seasons, requestOptions.Seasons },
-            { x => x.Follows, requestOptions.Follows },
-            { x => x.RequestRights, requestOptions.RequestRights },
-            { x => x.QuotaRemaining, requestOptions.QuotaRemaining },
-            { x => x.Destinations, requestOptions.Destinations },
-            { x => x.CanChooseProfile, requestOptions.CanChooseProfile }
-        };
-        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
-        var dialog = await DialogService.ShowAsync<MediaRequestDialog>(
-            string.Format(L["RequestSeasonsTitle"], requestOptions.Title), parameters, options);
-        var result = await dialog.Result;
-        if (result is not { Canceled: false, Data: MediaRequestChoice choice })
-            return;
-
-        await RunRequestActionAsync(async () =>
-        {
-            if (choice.FollowOnly)
-            {
-                var follow = await Discovery.FollowSerieAsync(
-                    requestOptions.ExternalId,
-                    new SerieFollowRequest
-                    {
-                        FollowUpcomingSeasons = choice.Options.FollowUpcomingSeasons,
-                        FollowWhileWatching = choice.Options.FollowWhileWatching
-                    });
-                if (follow.Succeeded)
-                    Snackbar.Add(follow.Follows!.Any(f => !f.IsActive) ? L["FollowStartedPending"] : L["FollowStarted"], K7Severity.Success);
-                else
-                    Snackbar.Add(RequestRefusal(follow.ErrorCode, follow.Diagnostic, follow: true), K7Severity.Warning);
-                return;
-            }
-
-            var request = await Discovery.CreateSerieRequestAsync(requestOptions.ExternalId, choice.Options);
-            if (request.Succeeded)
-                Snackbar.Add(request.Request!.Status == MediaRequestStatus.Pending ? L["RequestSentPending"] : L["RequestSent"], K7Severity.Success);
-            else
-                Snackbar.Add(RequestRefusal(request.ErrorCode, request.Diagnostic, follow: false), K7Severity.Warning);
-        });
+        await RunRequestActionAsync(() => RequestFlow.RequestSerieAsync(
+            SerieRequestInput.Of(requestOptions),
+            string.Format(L["RequestSeasonsTitle"], requestOptions.Title)));
     }
 
     private Task StopSerieFollowAsync(SerieFollowDto follow) =>
@@ -278,14 +245,6 @@ public partial class Serie : IAsyncDisposable
         {
             _requestBusy = false;
         }
-    }
-
-    // The same words as the pages of Discover, for seasons of a series or for a follow; a refusal
-    // without a known code goes to the diagnostic log with what the server answered.
-    private string RequestRefusal(string? errorCode, string? diagnostic, bool follow)
-    {
-        MediaRequestFlow.LogUnknownRefusal(Services.GetService<IClientDiagnosticLog>(), follow ? "Follow" : "Request", errorCode, diagnostic);
-        return MediaRequestFlow.RefusalMessage(RequestFlowL, errorCode, seasons: !follow, follow: follow);
     }
 
     private async Task LoadSerieAsync(bool isBackgroundRefresh = false, bool isPicturesRefresh = false)
