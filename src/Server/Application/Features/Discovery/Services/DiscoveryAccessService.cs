@@ -35,20 +35,20 @@ public sealed record DiscoveryAccess(
     public bool Issues { get; init; }
 
     /// <summary>
-    /// The kinds of Discover the account sees (<see cref="MediaRequestRights.Discover"/>), before
-    /// what the server suggests: every kind unless an administrator narrowed them.
+    /// The kinds of Discover the account sees (<see cref="MediaRequestRights.Discover"/>): its
+    /// own when an administrator chose some, which may hold a kind the server does not suggest
+    /// by default, else the kinds the server suggests. Null reads the settings of the server.
     /// </summary>
-    public IReadOnlyCollection<string> DiscoverRights { get; init; } = MediaRequestRights.Discover;
+    public IReadOnlyCollection<string>? DiscoverRights { get; init; }
 
     /// <summary>
-    /// Titles of this kind are suggested to the account: Discover is on for it, the server
-    /// suggests the kind and the account sees it.
+    /// Titles of this kind are suggested to the account: Discover is on for it and the kind is
+    /// one it sees, its own choice first, else what the server suggests.
     /// </summary>
     public bool CanDiscover(MediaType mediaType) =>
         Discover
-        && Settings.Discovers(mediaType)
         && MediaRequestRights.DiscoverOf(mediaType) is { } right
-        && DiscoverRights.Contains(right);
+        && (DiscoverRights?.Contains(right) ?? Settings.Discovers(mediaType));
 
     /// <summary>The account may ask for a title of this kind.</summary>
     public bool CanRequest(MediaType mediaType) => Requests && Settings.Requests(mediaType);
@@ -92,8 +92,9 @@ public interface IDiscoveryAccessService
 /// Combines the server settings, the role and capabilities of the account and its content
 /// restrictions. An age restriction filters titles by certification. A restriction profile is
 /// made of rules on catalog fields that cannot be checked on a title the server does not have,
-/// so an account under one is kept out. The kinds of Discover an administrator gave the account
-/// narrow the kinds the server suggests; without any left, Discover is off for it.
+/// so an account under one is kept out. The kinds of Discover the server suggests are a default:
+/// the kinds an administrator gave the account replace them, so a kind can be kept for a few
+/// accounts only. Without any kind, Discover is off for the account.
 /// </summary>
 public sealed class DiscoveryAccessService(
     IApplicationDbContext context,
@@ -123,14 +124,14 @@ public sealed class DiscoveryAccessService(
 
         var isAdministrator = role == Roles.Administrator;
         var suggested = settings.SuggestedDiscoverRights();
-        var discover = suggested.Count > 0
+        var discover = settings.DiscoverEnabled
             && !underProfile
             && await UserCapabilityEvaluator.HasForRoleAsync(context, userId, role, Capability.CanDiscover, cancellationToken);
-        IReadOnlyList<string> discoverRights = MediaRequestRights.Discover;
+        IReadOnlyList<string> discoverRights = suggested;
         if (discover)
         {
-            discoverRights = await policyService.GetDiscoverRightsAsync(userId, isAdministrator, cancellationToken);
-            discover = suggested.Any(discoverRights.Contains);
+            discoverRights = await policyService.GetDiscoverRightsAsync(userId, isAdministrator, cancellationToken) ?? suggested;
+            discover = discoverRights.Count > 0;
         }
         var requests = settings.RequestsEnabled
             && (settings.MovieRequestsEnabled || settings.SerieRequestsEnabled || settings.MusicRequestsEnabled)

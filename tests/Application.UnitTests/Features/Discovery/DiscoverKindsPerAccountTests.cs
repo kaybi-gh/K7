@@ -6,6 +6,7 @@ using K7.Server.Application.Features.Discovery.Queries.SearchExternalTitles;
 using K7.Server.Application.Features.MediaRequests.Commands.CreateMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Commands.UpdateUserMediaRequestPolicy;
 using K7.Server.Application.Features.MediaRequests.Services;
+using K7.Server.Application.Services;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities.Users;
 using K7.Server.Domain.Enums;
@@ -70,10 +71,23 @@ public class DiscoverKindsPerAccountTests
     }
 
     [Test]
-    public async Task GetAsync_ShouldNotGiveAKind_TheServerDoesNotSuggest()
+    public async Task GetAsync_ShouldGiveAKindTheServerDoesNotSuggest_ToTheAccountThatHasIt()
     {
         _bed.Settings = _bed.Settings with { MusicDiscoverEnabled = false };
         await SeeAsync(MediaRequestRights.MovieDiscover, MediaRequestRights.MusicDiscover);
+
+        var access = await _bed.Access.GetAsync();
+
+        access.CanDiscover(MediaType.MusicAlbum).Should().BeTrue("music is kept for the accounts that were given it");
+        access.CanDiscover(MediaType.MusicArtist).Should().BeTrue();
+        access.CanDiscover(MediaType.Movie).Should().BeTrue();
+        access.CanDiscover(MediaType.Serie).Should().BeFalse("its own kinds replace those of the server");
+    }
+
+    [Test]
+    public async Task GetAsync_ShouldNotGiveAKindTheServerDoesNotSuggest_ToAnAccountWithoutItsOwnKinds()
+    {
+        _bed.Settings = _bed.Settings with { MusicDiscoverEnabled = false };
 
         var access = await _bed.Access.GetAsync();
 
@@ -82,15 +96,64 @@ public class DiscoverKindsPerAccountTests
     }
 
     [Test]
-    public async Task GetAsync_ShouldTurnDiscoverOff_WhenTheAccountHasNoKindLeft()
+    public async Task GetAsync_ShouldOpenDiscover_WhenTheServerSuggestsNoKindButTheAccountHasOne()
     {
-        _bed.Settings = _bed.Settings with { SerieDiscoverEnabled = false, MusicDiscoverEnabled = false };
-        await SeeAsync(MediaRequestRights.SerieDiscover, MediaRequestRights.MusicDiscover);
+        _bed.Settings = _bed.Settings with { MovieDiscoverEnabled = false, SerieDiscoverEnabled = false, MusicDiscoverEnabled = false };
+        (await _bed.Access.GetAsync()).Discover.Should().BeFalse("the server suggests nothing");
+
+        await SeeAsync(MediaRequestRights.MusicDiscover);
+        var access = await _bed.Access.GetAsync();
+
+        access.Discover.Should().BeTrue();
+        access.CanDiscover(MediaType.MusicAlbum).Should().BeTrue();
+        access.CanDiscover(MediaType.Movie).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task GetAsync_ShouldKeepDiscoverOff_WhenItsPageIsOffOnTheServer_WhateverTheKinds()
+    {
+        _bed.Settings = _bed.Settings with { DiscoverEnabled = false };
+        await SeeAsync(MediaRequestRights.MusicDiscover);
 
         var access = await _bed.Access.GetAsync();
 
-        access.Discover.Should().BeFalse("none of the kinds it sees is suggested");
-        access.CanDiscover(MediaType.Movie).Should().BeFalse();
+        access.Discover.Should().BeFalse("the page is the switch of the server");
+        access.CanDiscover(MediaType.MusicAlbum).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task SomebodySeesMusic_ShouldBeTrue_WhenOneAccountAloneWasGivenMusic()
+    {
+        _bed.Settings = _bed.Settings with { MusicDiscoverEnabled = false };
+        (await MusicDiscoveryWarmupService.SomebodySeesMusicAsync(_bed.Context, _bed.Settings)).Should().BeFalse("nobody sees music");
+
+        await SeeAsync(MediaRequestRights.MovieDiscover);
+        (await MusicDiscoveryWarmupService.SomebodySeesMusicAsync(_bed.Context, _bed.Settings)).Should().BeFalse("its kinds leave music out");
+
+        await SeeAsync(MediaRequestRights.MovieDiscover, MediaRequestRights.MusicDiscover);
+        (await MusicDiscoveryWarmupService.SomebodySeesMusicAsync(_bed.Context, _bed.Settings)).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task SomebodySeesMusic_ShouldFollowTheServer_WhenItSuggestsMusicOrHasDiscoverOff()
+    {
+        (await MusicDiscoveryWarmupService.SomebodySeesMusicAsync(_bed.Context, _bed.Settings)).Should().BeTrue("the server suggests music");
+
+        await SeeAsync(MediaRequestRights.MusicDiscover);
+        var off = _bed.Settings with { DiscoverEnabled = false };
+        (await MusicDiscoveryWarmupService.SomebodySeesMusicAsync(_bed.Context, off)).Should().BeFalse("the page is off for everybody");
+    }
+
+    [Test]
+    public async Task GetAsync_ShouldNotOpenTheRequestsOfAKind_WithItsDiscoverAlone()
+    {
+        _bed.Settings = _bed.Settings with { MusicDiscoverEnabled = false, MusicRequestsEnabled = false };
+        await SeeAsync(MediaRequestRights.MusicDiscover);
+
+        var access = await _bed.Access.GetAsync();
+
+        access.CanDiscover(MediaType.MusicAlbum).Should().BeTrue();
+        access.CanStartRequest(MediaType.MusicAlbum).Should().BeFalse("requests of music stay off on the server");
     }
 
     [Test]
@@ -250,14 +313,14 @@ public class DiscoverKindsPerAccountTests
     // ---- Where it is kept --------------------------------------------------------------
 
     [Test]
-    public async Task Policy_ShouldFollowTheServer_WhenEveryKindIsGiven()
+    public async Task Policy_ShouldKeepEveryKind_AsAChoiceOfTheAccount()
     {
         await SeeAsync(MediaRequestRights.MusicDiscover, MediaRequestRights.MovieDiscover, MediaRequestRights.SerieDiscover);
 
         var policy = await _bed.Policy.GetAsync(_bed.UserId);
 
-        policy.DiscoverRights.Should().BeNull();
-        policy.IsDefault.Should().BeTrue();
+        policy.DiscoverRights.Should().Equal(MediaRequestRights.Discover, "a server that suggests fewer kinds would not give them all");
+        policy.IsDefault.Should().BeFalse();
     }
 
     [Test]

@@ -488,6 +488,7 @@ public sealed class MockDiscoveryService : IDiscoveryService
             IssueCount = SampleIssues.Count(i => i.ReportedByUserId == userId),
             Policy = _policies.GetValueOrDefault(userId) ?? new UserMediaRequestPolicyDto(),
             SuggestedDiscoverRights = _settings.SuggestedDiscoverRights(),
+            DiscoverEnabled = _settings.DiscoverEnabled,
             ServerQuotas = MediaRequestQuotaKinds.All.ToDictionary(kind => kind, _ => new MediaRequestQuotaDto { Limit = 5, Days = 7 }),
             DefaultRights = _settings.DefaultRequestRights
         });

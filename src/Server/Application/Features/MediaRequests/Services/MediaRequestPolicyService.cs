@@ -75,18 +75,19 @@ public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
     }
 
     /// <summary>
-    /// The kinds of Discover the account sees (<see cref="MediaRequestRights.Discover"/>): its own
-    /// when an administrator set some, else every kind. An administrator sees every kind. What
-    /// the server suggests narrows it again (<see cref="DiscoveryAccess.CanDiscover"/>).
+    /// The kinds of Discover an administrator chose for the account
+    /// (<see cref="MediaRequestRights.Discover"/>), which replace what the server suggests and
+    /// may hold a kind it does not suggest. Null follows the server, as an administrator
+    /// always does.
     /// </summary>
-    public async Task<IReadOnlyList<string>> GetDiscoverRightsAsync(
+    public async Task<IReadOnlyList<string>?> GetDiscoverRightsAsync(
         Guid userId, bool isAdministrator, CancellationToken cancellationToken = default)
     {
         if (isAdministrator)
-            return MediaRequestRights.Discover;
+            return null;
 
         var policy = await GetAsync(userId, cancellationToken);
-        return policy.DiscoverRights ?? MediaRequestRights.Discover;
+        return policy.DiscoverRights;
     }
 
     /// <summary>
@@ -228,17 +229,9 @@ public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
             SerieRights = policy?.SerieRights is { } serieRights ? MediaRequestRights.Normalize(serieRights, MediaRequestRights.Series) : null,
             AdvancedRights = policy?.AdvancedRights is { } advanced ? MediaRequestRights.Normalize(advanced, MediaRequestRights.Advanced) : null,
             AutoApprovalRights = policy?.AutoApprovalRights is { } auto ? MediaRequestRights.Normalize(auto, MediaRequestRights.AutoApproval) : null,
-            DiscoverRights = OwnDiscoverRights(policy?.DiscoverRights)
+            // Every kind is a choice too: it is not what a server that suggests fewer gives.
+            DiscoverRights = policy?.DiscoverRights is { } discover ? MediaRequestRights.Normalize(discover, MediaRequestRights.Discover) : null
         };
-
-    private static List<string>? OwnDiscoverRights(List<string>? rights)
-    {
-        if (rights is null)
-            return null;
-
-        var normalized = MediaRequestRights.Normalize(rights, MediaRequestRights.Discover);
-        return normalized.Count == MediaRequestRights.Discover.Count ? null : normalized;
-    }
 
     private static MediaRequestQuotaOverrideDto Unlimited(int days) =>
         days is >= 1 and <= UpdateDiscoverySettingsCommandValidator.MaxQuotaDays

@@ -47,6 +47,7 @@ public class GetUserMediaRequestPolicyQueryHandler(
             IssueCount = issueCount,
             Policy = await policyService.GetAsync(request.UserId, cancellationToken),
             SuggestedDiscoverRights = settings.SuggestedDiscoverRights(),
+            DiscoverEnabled = settings.DiscoverEnabled,
             ServerQuotas = new Dictionary<string, MediaRequestQuotaDto>
             {
                 [MediaRequestQuotaKinds.Movie] = settings.Quota(MediaType.Movie),

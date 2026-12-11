@@ -215,6 +215,7 @@ public class AdminUserRequestsSectionTests
     {
         using var ctx = CreateContext(AdminUserRequestsDialogTests.Data(requestsEnabled: false) with
         {
+            DiscoverEnabled = true,
             SuggestedDiscoverRights = [MediaRequestRights.MovieDiscover]
         });
 
@@ -229,6 +230,7 @@ public class AdminUserRequestsSectionTests
     {
         using var ctx = CreateContext(AdminUserRequestsDialogTests.Data(requestsEnabled: false) with
         {
+            DiscoverEnabled = true,
             SuggestedDiscoverRights = [MediaRequestRights.MovieDiscover]
         });
 

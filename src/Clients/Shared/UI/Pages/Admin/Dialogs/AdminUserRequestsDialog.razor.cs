@@ -45,13 +45,13 @@ public partial class AdminUserRequestsDialog
     /// <summary>What the account has now, with the quotas and the rights of the server.</summary>
     [Parameter, EditorRequired] public AdminUserMediaRequestsDto Data { get; set; } = new();
 
-    /// <summary>Discover while the server suggests a kind, the kinds of requests while they are on.</summary>
+    /// <summary>Discover while its page is on on the server, the kinds of requests while they are on.</summary>
     private IReadOnlyList<TabOption<string>> Tabs
     {
         get
         {
             var tabs = new List<TabOption<string>>(5);
-            if (Data.SuggestedDiscoverRights.Count > 0)
+            if (Data.DiscoverEnabled)
                 tabs.Add(new(DiscoverTab, L["KindDiscover"], Phosphor.Compass));
             if (Data.RequestsEnabled)
             {
@@ -100,17 +100,15 @@ public partial class AdminUserRequestsDialog
         _series = MediaRequestRights.Normalize(policy.SerieRights ?? Data.DefaultRights.Series, MediaRequestRights.Series);
         _profile = (policy.AdvancedRights ?? Data.DefaultRights.Advanced).Contains(MediaRequestRights.ProfileChoice);
         _auto = MediaRequestRights.Normalize(policy.AutoApprovalRights ?? Data.DefaultRights.AutoApproval, MediaRequestRights.AutoApproval);
-        _discover = MediaRequestRights.Normalize(policy.DiscoverRights ?? MediaRequestRights.Discover, MediaRequestRights.Discover);
+        _discover = MediaRequestRights.Normalize(policy.DiscoverRights ?? Data.SuggestedDiscoverRights, MediaRequestRights.Discover);
     }
 
-    /// <summary>The kinds of Discover the account sees, among those the server suggests.</summary>
-    private IReadOnlyList<string> SuggestedDiscover => [.. _discover.Where(Data.SuggestedDiscoverRights.Contains)];
-
-    /// <summary>Picks the kinds of Discover among those the server suggests; the others keep what they had.</summary>
+    /// <summary>
+    /// Picks the kinds of Discover of the account among every kind: one the server does not
+    /// suggest can be given to this account alone.
+    /// </summary>
     private void SetDiscover(IReadOnlyList<string> picked) =>
-        _discover = MediaRequestRights.Normalize(
-            [.. _discover.Where(r => !Data.SuggestedDiscoverRights.Contains(r)), .. picked.Where(Data.SuggestedDiscoverRights.Contains)],
-            MediaRequestRights.Discover);
+        _discover = MediaRequestRights.Normalize(picked, MediaRequestRights.Discover);
 
     // At least one kind of release stays: forbidding music is the choice of the music rights.
     private void SetMusicKinds(IReadOnlyList<string> kinds)
@@ -151,8 +149,8 @@ public partial class AdminUserRequestsDialog
             SerieRights = OwnRights(_series, Data.DefaultRights.Series, MediaRequestRights.Series),
             AdvancedRights = OwnRights(_profile ? [MediaRequestRights.ProfileChoice] : [], Data.DefaultRights.Advanced, MediaRequestRights.Advanced),
             AutoApprovalRights = OwnRights(_auto, Data.DefaultRights.AutoApproval ?? [], MediaRequestRights.AutoApproval),
-            // Every kind is what the server gives: the account then follows what it suggests.
-            DiscoverRights = OwnRights(_discover, MediaRequestRights.Discover, MediaRequestRights.Discover)
+            // The kinds the server suggests are what it gives: the account then follows it.
+            DiscoverRights = OwnRights(_discover, Data.SuggestedDiscoverRights, MediaRequestRights.Discover)
         };
     }
 
@@ -187,12 +185,17 @@ public partial class AdminUserRequestsDialog
             ? string.Format(L["ServerQuota"], quota.Limit, quota.Days)
             : L["ServerQuotaUnlimited"];
 
-    private string DiscoverLabel(string right) => right switch
+    // A kind the server does not suggest says so: picking it gives it to this account alone.
+    private string DiscoverLabel(string right)
     {
-        MediaRequestRights.SerieDiscover => L["KindSeries"],
-        MediaRequestRights.MusicDiscover => L["KindMusic"],
-        _ => L["KindMovies"]
-    };
+        var kind = right switch
+        {
+            MediaRequestRights.SerieDiscover => L["KindSeries"],
+            MediaRequestRights.MusicDiscover => L["KindMusic"],
+            _ => L["KindMovies"]
+        };
+        return Data.SuggestedDiscoverRights.Contains(right) ? kind : string.Format(L["DiscoverKindOffOnServer"], kind.Value);
+    }
 
     private string RightLabel(string right) => right switch
     {

@@ -59,9 +59,9 @@ public partial class AdminUserRequestsSection
         }
     }
 
-    /// <summary>The dialog has something to set: a kind of Discover the server suggests, or requests.</summary>
+    /// <summary>The dialog has something to set: the kinds of Discover while its page is on, or requests.</summary>
     private static bool Configurable(AdminUserMediaRequestsDto data) =>
-        data.RequestsEnabled || data.SuggestedDiscoverRights.Count > 0;
+        data.RequestsEnabled || data.DiscoverEnabled;
 
     /// <summary>What the queue filtered on the account lists: its requests and the problems it reported.</summary>
     private static IReadOnlyList<string> CountBadges(AdminUserMediaRequestsDto data) =>

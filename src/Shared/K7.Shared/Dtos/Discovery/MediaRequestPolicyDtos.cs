@@ -344,7 +344,8 @@ public sealed record UserMediaRequestPolicyDto
 
     /// <summary>
     /// Among <see cref="MediaRequestRights.Discover"/>: the kinds of Discover the account sees,
-    /// narrowed again by what the server suggests. Null sees every kind the server suggests.
+    /// in place of what the server suggests (a kind the server does not suggest may be given to
+    /// a few accounts this way). Null sees the kinds the server suggests.
     /// </summary>
     public List<string>? DiscoverRights { get; init; }
 
@@ -378,9 +379,12 @@ public sealed record AdminUserMediaRequestsDto
 
     /// <summary>
     /// The Discover values (<see cref="MediaRequestRights.Discover"/>) of the kinds the server
-    /// suggests, the only ones an account may be given. Empty while Discover is off on the server.
+    /// suggests: what an account without its own kinds sees. Empty while Discover is off on the server.
     /// </summary>
     public List<string> SuggestedDiscoverRights { get; init; } = [];
+
+    /// <summary>The Discover page is on on the server: an account may then be given its own kinds.</summary>
+    public bool DiscoverEnabled { get; init; }
 
     /// <summary>The quotas of the server, by <see cref="MediaRequestQuotaKinds"/>, to say what "server" means.</summary>
     public Dictionary<string, MediaRequestQuotaDto> ServerQuotas { get; init; } = [];

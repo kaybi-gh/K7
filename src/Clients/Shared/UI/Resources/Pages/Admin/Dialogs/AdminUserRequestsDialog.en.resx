@@ -38,9 +38,10 @@
   <data name="RightAutoApproval" xml:space="preserve"><value>Requests accepted at once</value></data>
   <data name="RightAutoApprovalHint" xml:space="preserve"><value>Requests of this kind are accepted without waiting for an administrator, and so is a pending request the account joins. Following the new releases of an artist always waits for an administrator.</value></data>
   <data name="KindDiscover" xml:space="preserve"><value>Discover</value></data>
-  <data name="DiscoverHint" xml:space="preserve"><value>Kinds suggested in Discover, among those of the server. With none, Discover is unavailable. The capability "See the Discover page" stays the main switch. Requests already made stay listed.</value></data>
+  <data name="DiscoverHint" xml:space="preserve"><value>Kinds suggested in Discover for this account, in place of those of the server: a kind the server does not suggest can be given to this account alone. With none, Discover is unavailable. The capability "See the Discover page" stays the main switch. Requests already made stay listed.</value></data>
   <data name="DiscoverKinds" xml:space="preserve"><value>Suggested kinds of media</value></data>
   <data name="DiscoverKindsNone" xml:space="preserve"><value>None</value></data>
+  <data name="DiscoverKindOffOnServer" xml:space="preserve"><value>{0} (not suggested by the server)</value></data>
   <data name="RightsMusicKinds" xml:space="preserve"><value>Kinds of release</value></data>
   <data name="RightsMusicKindsHint" xml:space="preserve"><value>What may be asked for in music: one album, with an artist or by following an artist. At least one kind stays picked; to allow no music, empty the choice above.</value></data>
   <data name="RightMusicKindAlbum" xml:space="preserve"><value>Albums (with live, compilations, soundtracks)</value></data>

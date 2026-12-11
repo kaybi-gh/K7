@@ -20,10 +20,10 @@
                 <K7Select TValue="string"
                           Multiple="true"
                           AriaLabel="@L["DiscoverKinds"]"
-                          Values="SuggestedDiscover"
+                          Values="_discover"
                           ValuesChanged="SetDiscover"
                           Placeholder="@L["DiscoverKindsNone"]">
-                    @foreach (var right in Data.SuggestedDiscoverRights)
+                    @foreach (var right in MediaRequestRights.Discover)
                     {
                         var label = DiscoverLabel(right);
                         <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>

@@ -372,7 +372,7 @@ public class AdminUserRequestsDialogTests
     }
 
     private static AdminUserMediaRequestsDto WithDiscover(AdminUserMediaRequestsDto data, params string[] suggested) =>
-        data with { SuggestedDiscoverRights = [.. suggested] };
+        data with { DiscoverEnabled = true, SuggestedDiscoverRights = [.. suggested] };
 
     private static string DiscoverText(IRenderedComponent<AdminUserRequestsDialog> cut) =>
         cut.Find("[data-testid='user-discover-kinds'] .k7-select-text").TextContent;
@@ -381,7 +381,7 @@ public class AdminUserRequestsDialogTests
         Pick(cut, "user-discover-kinds", $"{kind} {{0}}");
 
     [Test]
-    public void Render_ShouldOpenOnDiscover_WithTheKindsTheServerSuggests_AllPickedByDefault()
+    public void Render_ShouldOpenOnDiscover_WithEveryKind_ThoseOfTheServerPickedByDefault()
     {
         using var ctx = CreateContext();
 
@@ -391,8 +391,10 @@ public class AdminUserRequestsDialogTests
             "KindDiscover {0}", "KindMovies {0}", "KindSeries {0}", "KindMusic {0}", "KindAdvanced {0}");
         cut.Markup.Should().Contain("DiscoverHint");
         cut.FindAll("[data-testid='user-discover-kinds'] .k7-select-option").Select(o => o.TextContent.Trim())
-            .Should().Equal(["KindMovies {0}", "KindMusic {0}"], "a kind the server does not suggest cannot be given");
-        DiscoverText(cut).Should().Contain("KindMovies").And.Contain("KindMusic");
+            .Should().Equal(
+                ["KindMovies {0}", "DiscoverKindOffOnServer KindSeries {0}", "KindMusic {0}"],
+                "a kind the server does not suggest is offered and says so");
+        DiscoverText(cut).Should().Contain("KindMovies").And.Contain("KindMusic").And.NotContain("KindSeries");
         cut.Find("[data-testid='user-requests-reset']").HasAttribute("disabled").Should().BeTrue();
     }
 
@@ -408,18 +410,67 @@ public class AdminUserRequestsDialogTests
     }
 
     [Test]
-    public void Save_ShouldHideAKindOfDiscover_AndKeepWhatTheAccountHasForTheKindsTheServerDoesNotSuggest()
+    public void Save_ShouldHideAKindOfDiscover_AndKeepTheKindTheServerDoesNotSuggest()
     {
         using var ctx = CreateContext();
         var cut = Render(ctx, WithDiscover(
             Data(policy: new UserMediaRequestPolicyDto { DiscoverRights = [MediaRequestRights.MovieDiscover, MediaRequestRights.MusicDiscover] }),
             MediaRequestRights.MovieDiscover, MediaRequestRights.SerieDiscover));
 
-        DiscoverText(cut).Should().Contain("KindMovies").And.NotContain("KindSeries");
+        DiscoverText(cut).Should().Contain("KindMovies").And.Contain("KindMusic").And.NotContain("KindSeries");
         PickDiscover(cut, "KindMovies");
 
         Save(cut).DiscoverRights.Should().Equal([MediaRequestRights.MusicDiscover],
-            "music is not suggested now, so the dialog cannot change it");
+            "music was given to this account alone and stays");
+    }
+
+    [Test]
+    public void Save_ShouldGiveAKindTheServerDoesNotSuggest_ToThisAccountAlone()
+    {
+        using var ctx = CreateContext();
+        var cut = Render(ctx, WithDiscover(Data(), MediaRequestRights.MovieDiscover, MediaRequestRights.SerieDiscover));
+
+        PickDiscover(cut, "DiscoverKindOffOnServer KindMusic");
+
+        var policy = Save(cut);
+        policy.DiscoverRights.Should().Equal(
+            MediaRequestRights.MovieDiscover, MediaRequestRights.SerieDiscover, MediaRequestRights.MusicDiscover);
+        policy.IsDefault.Should().BeFalse();
+    }
+
+    [Test]
+    public void Save_ShouldFollowTheServer_WhenTheKindsAreThoseItSuggests()
+    {
+        using var ctx = CreateContext();
+        var cut = Render(ctx, WithDiscover(
+            Data(policy: new UserMediaRequestPolicyDto { DiscoverRights = [MediaRequestRights.MovieDiscover, MediaRequestRights.MusicDiscover] }),
+            MediaRequestRights.MovieDiscover));
+
+        PickDiscover(cut, "DiscoverKindOffOnServer KindMusic");
+
+        Save(cut).DiscoverRights.Should().BeNull("only what the server suggests is left");
+    }
+
+    [Test]
+    public void Render_ShouldOfferTheKinds_WhenTheServerSuggestsNone()
+    {
+        using var ctx = CreateContext();
+
+        var cut = Render(ctx, WithDiscover(Data(requestsEnabled: false)));
+
+        cut.FindAll("[role=tab]").Select(tab => tab.TextContent.Trim()).Should().Equal("KindDiscover {0}");
+        DiscoverText(cut).Should().Contain("DiscoverKindsNone");
+        cut.FindAll("[data-testid='user-discover-kinds'] .k7-select-option").Should().HaveCount(3);
+    }
+
+    [Test]
+    public void Render_ShouldNotShowDiscover_WhenItsPageIsOff()
+    {
+        using var ctx = CreateContext();
+
+        var cut = Render(ctx, Data() with { SuggestedDiscoverRights = [] });
+
+        cut.FindAll("[role=tab]").Select(tab => tab.TextContent.Trim()).Should().NotContain("KindDiscover {0}");
     }
 
     [Test]
@@ -439,7 +490,7 @@ public class AdminUserRequestsDialogTests
     }
 
     [Test]
-    public void ResetToServer_ShouldShowEveryKindOfDiscoverAgain()
+    public void ResetToServer_ShouldShowTheKindsOfTheServerAgain()
     {
         using var ctx = CreateContext();
         var cut = Render(ctx, WithDiscover(
