@@ -20,11 +20,39 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Title" xml:space="preserve"><value>Rétrospectives</value></data>
-  <data name="Subtitle" xml:space="preserve"><value>Le bilan d'une année de lectures, que chaque membre choisit ou non de montrer.</value></data>
-  <data name="Enabled" xml:space="preserve"><value>Activer les rétrospectives</value></data>
-  <data name="EnabledHint" xml:space="preserve"><value>Chaque membre autorisé à voir ses statistiques obtient sa rétrospective. Rien n'est partagé sans son accord.</value></data>
-  <data name="PublicLinks" xml:space="preserve"><value>Autoriser les liens publics</value></data>
-  <data name="PublicLinksHint" xml:space="preserve"><value>Les membres peuvent créer un lien lisible sans compte. Désactiver ferme aussitôt tous les liens, sans les supprimer.</value></data>
-  <data name="LinksTitle" xml:space="preserve"><value>Liens publics de tous les membres</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Les liens publics des rétrospectives de chaque membre. Chacun choisit ce qu'il montre.</value></data>
+  <data name="Settings" xml:space="preserve"><value>Paramètres</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Actualiser</value></data>
+  <data name="Disabled" xml:space="preserve"><value>Les rétrospectives sont désactivées</value></data>
+  <data name="DisabledHint" xml:space="preserve"><value>Activez-les dans les paramètres pour que chaque membre autorisé à voir ses statistiques obtienne la sienne.</value></data>
+  <data name="EnableInSettings" xml:space="preserve"><value>Activer dans les paramètres</value></data>
+  <data name="Empty" xml:space="preserve"><value>Aucun lien public</value></data>
+  <data name="EmptyHint" xml:space="preserve"><value>Les liens publics que les membres créent pour leur rétrospective apparaîtront ici.</value></data>
+  <data name="EmptyLinksOffHint" xml:space="preserve"><value>Les liens publics ne sont pas autorisés. Autorisez-les dans les paramètres pour que les membres puissent en créer.</value></data>
+  <data name="AllowLinksInSettings" xml:space="preserve"><value>Autoriser dans les paramètres</value></data>
+  <data name="LinksOffNote" xml:space="preserve"><value>Les liens publics ne sont pas autorisés : aucun de ces liens ne s'ouvre pour l'instant.</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Rechercher un membre ou une période</value></data>
+  <data name="FilterStatus" xml:space="preserve"><value>État</value></data>
+  <data name="AllStatuses" xml:space="preserve"><value>Tous les états</value></data>
+  <data name="NoMatch" xml:space="preserve"><value>Aucun lien ne correspond à la recherche.</value></data>
+  <data name="UnknownOwner" xml:space="preserve"><value>Membre inconnu</value></data>
+  <data name="Period" xml:space="preserve"><value>Du {0} au {1}</value></data>
+  <data name="Expires" xml:space="preserve"><value>Expire le {0}</value></data>
+  <data name="NoExpiry" xml:space="preserve"><value>Sans expiration</value></data>
+  <data name="OpenedCount" xml:space="preserve"><value>Ouvert {0} fois</value></data>
+  <data name="NeverOpened" xml:space="preserve"><value>Jamais ouvert</value></data>
+  <data name="StatusActive" xml:space="preserve"><value>Actif</value></data>
+  <data name="StatusExpired" xml:space="preserve"><value>Expiré</value></data>
+  <data name="StatusRevoked" xml:space="preserve"><value>Révoqué</value></data>
+  <data name="FieldOwner" xml:space="preserve"><value>Membre</value></data>
+  <data name="FieldPeriod" xml:space="preserve"><value>Période</value></data>
+  <data name="FieldCreated" xml:space="preserve"><value>Créé le</value></data>
+  <data name="FieldExpires" xml:space="preserve"><value>Expiration</value></data>
+  <data name="FieldOpened" xml:space="preserve"><value>Ouvertures</value></data>
+  <data name="FieldLastOpened" xml:space="preserve"><value>Dernière ouverture</value></data>
+  <data name="SectionActions" xml:space="preserve"><value>Actions</value></data>
+  <data name="Revoke" xml:space="preserve"><value>Révoquer le lien</value></data>
+  <data name="RevokeHint" xml:space="preserve"><value>Le lien cesse aussitôt de s'ouvrir. Seul son propriétaire peut en créer un autre.</value></data>
+  <data name="Revoked" xml:space="preserve"><value>Lien révoqué.</value></data>
   <data name="ErrorAction" xml:space="preserve"><value>L'action a échoué.</value></data>
 </root>

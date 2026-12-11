@@ -1,3 +1,70 @@
-.admin-retrospectives__links-title {
-    margin: var(--space-6) 0 var(--space-2);
+.admin-retrospectives-page {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* ---- Search and status above the list ---- */
+
+.admin-retrospectives-search {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+}
+
+.admin-retrospectives-search ::deep .k7-field {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.admin-retrospectives-search__status {
+    flex: 0 0 11rem;
+}
+
+.admin-retrospectives-note {
+    margin: 0;
+    padding: var(--space-4) var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+/* ---- Sheet of the selected link ---- */
+
+.admin-retrospective-sheet__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding-bottom: var(--space-3);
+}
+
+.admin-retrospective-sheet__value {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+}
+
+.admin-retrospective-sheet__heading {
+    margin: var(--space-5) 0 var(--space-2);
+}
+
+.admin-retrospective-sheet__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.admin-retrospective-sheet__hint {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+@media (max-width: 599.98px) {
+    .admin-retrospectives-search {
+        flex-wrap: wrap;
+    }
+
+    .admin-retrospectives-search__status {
+        flex: 1 1 100%;
+    }
 }

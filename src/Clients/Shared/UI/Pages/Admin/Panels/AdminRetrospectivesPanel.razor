@@ -1,42 +1,220 @@
 @page "/admin/retrospectives"
+@page "/admin/retrospectives/{ItemKey}"
 @layout AdminLayout
-@using K7.Clients.Shared.UI.Components.Retrospectives
-@using K7.Clients.Shared.UI.Pages.Admin.Components
+@using K7.Server.Domain.Enums
+@using K7.Shared.Dtos
 @inject IStringLocalizer<AdminRetrospectivesPanel> L
+@inject IStringLocalizer<SharedResource> S
 
 <PageTitle>@L["Title"]</PageTitle>
 
-@* Server switches of the retrospectives, saved as soon as they are flipped, and every
-   user's public links. Users manage their own from "My space". *@
-<div class="settings-form-page">
-    <div class="settings-form-page__body">
+@* The public links of every member's retrospective, one sheet per link on the right (same shell as
+   the request queue). The switches live on the settings sub-page; with retrospectives off, the page
+   says so and leads there. Members manage their own links from "My space". *@
+<div class="admin-retrospectives-page" aria-live="polite">
+    @if (_loading)
+    {
         <div class="admin-page-intro">
             <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
         </div>
-        @if (_isLoading)
+        <K7ProgressBar Indeterminate="true" />
+    }
+    else if (_loadFailed)
+    {
+        <div class="admin-page-intro">
+            <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
+                <Actions>
+                    @HeaderLinks
+                </Actions>
+            </AdminPageHeader>
+        </div>
+        <div data-testid="retrospectives-load-failed">
+            <K7EmptyState Icon="@Phosphor.CloudWarning" Title="@S["LoadFailedTitle"]" Subtitle="@S["LoadFailedSubtitle"]">
+                <ActionContent>
+                    <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowClockwise" Disabled="_refreshing"
+                              data-testid="retrospectives-retry" OnClick="RefreshAsync">
+                        @S["TryAgain"]
+                    </K7Button>
+                </ActionContent>
+            </K7EmptyState>
+        </div>
+    }
+    else if (!_flags.RetrospectivesEnabled || _links.Count == 0)
+    {
+        <div class="admin-page-intro">
+            <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
+                <Actions>
+                    @HeaderLinks
+                </Actions>
+            </AdminPageHeader>
+        </div>
+        @if (!_flags.RetrospectivesEnabled)
         {
-            <K7ProgressBar Indeterminate="true" />
+            <div data-testid="retrospectives-disabled">
+                <K7EmptyState Icon="@Phosphor.Prohibit" Title="@L["Disabled"]" Subtitle="@L["DisabledHint"]">
+                    <ActionContent>
+                        <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.ToggleRight"
+                                  Href="@AdminRetrospectiveSettingsPanel.BasePath"
+                                  data-testid="retrospectives-enable">
+                            @L["EnableInSettings"]
+                        </K7Button>
+                    </ActionContent>
+                </K7EmptyState>
+            </div>
         }
         else
         {
-            <K7SettingRow Label="@L["Enabled"]" Hint="@L["EnabledHint"]">
-                <K7Switch AriaLabel="@L["Enabled"]"
-                          Value="_flags.RetrospectivesEnabled"
-                          ValueChanged="OnEnabledChangedAsync"
-                          Disabled="_isSaving" />
-            </K7SettingRow>
-            <K7SettingRow Label="@L["PublicLinks"]" Hint="@L["PublicLinksHint"]">
-                <K7Switch AriaLabel="@L["PublicLinks"]"
-                          Value="_flags.RetrospectivePublicLinksEnabled"
-                          ValueChanged="OnPublicLinksChangedAsync"
-                          Disabled="@(_isSaving || !_flags.RetrospectivesEnabled)" />
-            </K7SettingRow>
-
-            @if (_flags.RetrospectivesEnabled)
-            {
-                <h6 class="admin-retrospectives__links-title">@L["LinksTitle"]</h6>
-                <RetrospectiveLinkList Links="_links" ShowOwner="true" OnChanged="LoadLinksAsync" />
-            }
+            <div data-testid="retrospectives-empty">
+                <K7EmptyState Icon="@Phosphor.LinkSimple"
+                              Title="@L["Empty"]"
+                              Subtitle="@(_flags.RetrospectivePublicLinksEnabled ? L["EmptyHint"] : L["EmptyLinksOffHint"])">
+                    <ActionContent>
+                        @if (!_flags.RetrospectivePublicLinksEnabled)
+                        {
+                            <K7Button Variant="outlined" StartIcon="@Phosphor.GearSix"
+                                      Href="@AdminRetrospectiveSettingsPanel.BasePath"
+                                      data-testid="retrospectives-links-settings">
+                                @L["AllowLinksInSettings"]
+                            </K7Button>
+                        }
+                    </ActionContent>
+                </K7EmptyState>
+            </div>
         }
-    </div>
+    }
+    else
+    {
+        var filtered = FilteredLinks;
+        var selected = GetSelected(filtered);
+
+        <K7SettingsSplit IndexLabel="@L["Title"]"
+                         WideIndex="true"
+                         DetailTitle="@(selected is null ? "" : GetTitle(selected))"
+                         BackHref="@BasePath"
+                         DetailOpen="IsItemOpen">
+            <Header>
+                <div class="admin-page-intro">
+                    <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
+                        <Actions>
+                            <K7ResultCount Count="filtered.Count" />
+                            @HeaderLinks
+                        </Actions>
+                    </AdminPageHeader>
+                </div>
+            </Header>
+            <Index>
+                <div class="admin-retrospectives-search">
+                    <K7TextField TValue="string"
+                                 Value="@_search"
+                                 ValueChanged="@(value => _search = value ?? "")"
+                                 Immediate="true"
+                                 Placeholder="@L["SearchPlaceholder"]"
+                                 AdornmentIcon="@Phosphor.MagnifyingGlass"
+                                 data-testid="retrospectives-search" />
+                    <div class="admin-retrospectives-search__status" data-testid="retrospectives-filter-status">
+                        <K7Select TValue="string" Value="@_statusFilter" AriaLabel="@L["FilterStatus"]"
+                                  ValueChanged="@(value => _statusFilter = value ?? "")">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@L["AllStatuses"]" />
+                            @foreach (var status in Enum.GetValues<RetrospectiveLinkStatus>())
+                            {
+                                <K7SelectItem TValue="string" Value="@status.ToString()" Text="@GetStatusLabel(status)" />
+                            }
+                        </K7Select>
+                    </div>
+                </div>
+
+                @if (!_flags.RetrospectivePublicLinksEnabled)
+                {
+                    <p class="admin-retrospectives-note" data-testid="retrospectives-links-off">@L["LinksOffNote"]</p>
+                }
+
+                @if (filtered.Count == 0)
+                {
+                    <p class="admin-retrospectives-note" data-testid="retrospectives-no-match">@L["NoMatch"]</p>
+                }
+
+                @foreach (var link in filtered)
+                {
+                    <div @key="link.Id" data-testid="retrospective-link">
+                        <K7EntityRow Id="@($"retrospective-link-{Key(link)}")"
+                                     Title="@GetTitle(link)"
+                                     Subtitle="@GetRowSubtitle(link)"
+                                     Href="@GetHref(link)"
+                                     Active="@(link.Id == selected?.Id)"
+                                     Dimmed="@(link.Status != RetrospectiveLinkStatus.Active)">
+                            <Leading>
+                                <K7Icon Icon="@Phosphor.LinkSimple" IconSize="@K7IconSize.Md" />
+                            </Leading>
+                            <Trailing>
+                                <K7Chip Size="sm" Color="@GetStatusColor(link.Status)">@GetStatusLabel(link.Status)</K7Chip>
+                            </Trailing>
+                        </K7EntityRow>
+                    </div>
+                }
+            </Index>
+            <Detail>
+                @if (selected is not null)
+                {
+                    <div class="admin-retrospective-sheet" data-testid="retrospective-sheet">
+                        <div class="admin-retrospective-sheet__chips">
+                            <K7Chip Size="sm" Color="@GetStatusColor(selected.Status)">@GetStatusLabel(selected.Status)</K7Chip>
+                        </div>
+
+                        <div>
+                            <K7SettingRow Label="@L["FieldOwner"]">
+                                <span class="admin-retrospective-sheet__value" data-testid="retrospective-owner">@GetOwner(selected)</span>
+                            </K7SettingRow>
+                            <K7SettingRow Label="@L["FieldPeriod"]">
+                                <span class="admin-retrospective-sheet__value" data-testid="retrospective-period">@GetPeriod(selected)</span>
+                            </K7SettingRow>
+                            <K7SettingRow Label="@L["FieldCreated"]">
+                                <span class="admin-retrospective-sheet__value">@FormatDate(selected.Created)</span>
+                            </K7SettingRow>
+                            <K7SettingRow Label="@L["FieldExpires"]">
+                                <span class="admin-retrospective-sheet__value">@(selected.ExpiresAt is { } expiresAt ? FormatDate(expiresAt) : L["NoExpiry"])</span>
+                            </K7SettingRow>
+                            <K7SettingRow Label="@L["FieldOpened"]">
+                                <span class="admin-retrospective-sheet__value" data-testid="retrospective-opened">@string.Format(L["OpenedCount"], selected.AccessCount)</span>
+                            </K7SettingRow>
+                            <K7SettingRow Label="@L["FieldLastOpened"]">
+                                <span class="admin-retrospective-sheet__value">@(selected.LastAccessedAt is { } lastAccessedAt ? FormatDate(lastAccessedAt) : L["NeverOpened"])</span>
+                            </K7SettingRow>
+                        </div>
+
+                        @if (selected.Status == RetrospectiveLinkStatus.Active)
+                        {
+                            <h6 class="admin-retrospective-sheet__heading">@L["SectionActions"]</h6>
+                            <div class="admin-retrospective-sheet__actions">
+                                <K7SheetAction Icon="@Phosphor.LinkBreak"
+                                               Label="@L["Revoke"]"
+                                               Danger="true"
+                                               Disabled="@(_busyId is not null)"
+                                               Class="retrospective-revoke"
+                                               OnClick="@(() => RevokeAsync(selected))" />
+                            </div>
+                            <p class="admin-retrospective-sheet__hint">@L["RevokeHint"]</p>
+                        }
+                    </div>
+                }
+            </Detail>
+        </K7SettingsSplit>
+    }
 </div>
+
+@code {
+    private RenderFragment HeaderLinks => __builder =>
+    {
+        <K7Button Variant="outlined"
+                  Size="sm"
+                  Href="@AdminRetrospectiveSettingsPanel.BasePath"
+                  StartIcon="@Phosphor.GearSix"
+                  data-testid="retrospectives-settings">
+            @L["Settings"]
+        </K7Button>
+        <K7IconButton Icon="@Phosphor.ArrowsClockwise"
+                      OnClick="RefreshAsync"
+                      Disabled="@(_loading || _refreshing)"
+                      AriaLabel="@L["Refresh"]"
+                      data-testid="retrospectives-refresh" />
+    };
+}

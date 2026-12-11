@@ -16,9 +16,6 @@ public partial class RetrospectiveLinkList
 
     [Parameter, EditorRequired] public IReadOnlyList<RetrospectiveLinkDto> Links { get; set; } = [];
 
-    /// <summary>Administrators: name the owner of each link.</summary>
-    [Parameter] public bool ShowOwner { get; set; }
-
     /// <summary>Raised after a link was revoked: the parent loads the list again.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }
 
@@ -28,16 +25,10 @@ public partial class RetrospectiveLinkList
     /// </summary>
     [Parameter] public EventCallback<RetrospectiveLinkCreatedDto> OnRenewed { get; set; }
 
-    private string GetTitle(RetrospectiveLinkDto link)
-    {
-        var period = IsCalendarYear(link)
+    private string GetTitle(RetrospectiveLinkDto link) =>
+        IsCalendarYear(link)
             ? link.From.Year.ToString(CultureInfo.InvariantCulture)
             : string.Format(L["Period"], FormatDate(link.From), FormatDate(link.To));
-
-        return ShowOwner && !string.IsNullOrWhiteSpace(link.OwnerDisplayName)
-            ? $"{link.OwnerDisplayName} - {period}"
-            : period;
-    }
 
     private string GetSubtitle(RetrospectiveLinkDto link)
     {

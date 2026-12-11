@@ -20,11 +20,39 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Title" xml:space="preserve"><value>Retrospectives</value></data>
-  <data name="Subtitle" xml:space="preserve"><value>The review of a year of plays, which each member chooses to show or not.</value></data>
-  <data name="Enabled" xml:space="preserve"><value>Turn on retrospectives</value></data>
-  <data name="EnabledHint" xml:space="preserve"><value>Every member allowed to see their stats gets their retrospective. Nothing is shared without their consent.</value></data>
-  <data name="PublicLinks" xml:space="preserve"><value>Allow public links</value></data>
-  <data name="PublicLinksHint" xml:space="preserve"><value>Members can create a link readable without an account. Turning this off closes every link at once, without deleting any.</value></data>
-  <data name="LinksTitle" xml:space="preserve"><value>Public links of every member</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>The public links of every member's retrospective. Each member chooses what they show.</value></data>
+  <data name="Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Disabled" xml:space="preserve"><value>Retrospectives are turned off</value></data>
+  <data name="DisabledHint" xml:space="preserve"><value>Turn them on in the settings so that every member allowed to see their stats gets their own.</value></data>
+  <data name="EnableInSettings" xml:space="preserve"><value>Turn on in the settings</value></data>
+  <data name="Empty" xml:space="preserve"><value>No public link</value></data>
+  <data name="EmptyHint" xml:space="preserve"><value>The public links members create for their retrospective will show here.</value></data>
+  <data name="EmptyLinksOffHint" xml:space="preserve"><value>Public links are not allowed. Allow them in the settings so that members can create some.</value></data>
+  <data name="AllowLinksInSettings" xml:space="preserve"><value>Allow in the settings</value></data>
+  <data name="LinksOffNote" xml:space="preserve"><value>Public links are not allowed: none of these links opens for now.</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Search a member or a period</value></data>
+  <data name="FilterStatus" xml:space="preserve"><value>State</value></data>
+  <data name="AllStatuses" xml:space="preserve"><value>All states</value></data>
+  <data name="NoMatch" xml:space="preserve"><value>No link matches the search.</value></data>
+  <data name="UnknownOwner" xml:space="preserve"><value>Unknown member</value></data>
+  <data name="Period" xml:space="preserve"><value>From {0} to {1}</value></data>
+  <data name="Expires" xml:space="preserve"><value>Expires on {0}</value></data>
+  <data name="NoExpiry" xml:space="preserve"><value>No expiry</value></data>
+  <data name="OpenedCount" xml:space="preserve"><value>Opened {0} times</value></data>
+  <data name="NeverOpened" xml:space="preserve"><value>Never opened</value></data>
+  <data name="StatusActive" xml:space="preserve"><value>Active</value></data>
+  <data name="StatusExpired" xml:space="preserve"><value>Expired</value></data>
+  <data name="StatusRevoked" xml:space="preserve"><value>Revoked</value></data>
+  <data name="FieldOwner" xml:space="preserve"><value>Member</value></data>
+  <data name="FieldPeriod" xml:space="preserve"><value>Period</value></data>
+  <data name="FieldCreated" xml:space="preserve"><value>Created on</value></data>
+  <data name="FieldExpires" xml:space="preserve"><value>Expiry</value></data>
+  <data name="FieldOpened" xml:space="preserve"><value>Openings</value></data>
+  <data name="FieldLastOpened" xml:space="preserve"><value>Last opened</value></data>
+  <data name="SectionActions" xml:space="preserve"><value>Actions</value></data>
+  <data name="Revoke" xml:space="preserve"><value>Revoke the link</value></data>
+  <data name="RevokeHint" xml:space="preserve"><value>The link stops opening at once. Only its owner can create another one.</value></data>
+  <data name="Revoked" xml:space="preserve"><value>Link revoked.</value></data>
   <data name="ErrorAction" xml:space="preserve"><value>The action failed.</value></data>
 </root>

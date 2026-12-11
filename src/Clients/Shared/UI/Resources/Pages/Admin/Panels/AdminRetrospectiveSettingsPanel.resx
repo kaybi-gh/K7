@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Paramètres des rétrospectives</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Enregistrés dès qu'un interrupteur change.</value></data>
+  <data name="BackToList" xml:space="preserve"><value>Retour aux rétrospectives</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Activer les rétrospectives</value></data>
+  <data name="EnabledHint" xml:space="preserve"><value>Chaque membre autorisé à voir ses statistiques obtient sa rétrospective. Rien n'est partagé sans son accord.</value></data>
+  <data name="PublicLinks" xml:space="preserve"><value>Autoriser les liens publics</value></data>
+  <data name="PublicLinksHint" xml:space="preserve"><value>Les membres peuvent créer un lien lisible sans compte. Désactiver ferme aussitôt tous les liens, sans les supprimer.</value></data>
+  <data name="ErrorAction" xml:space="preserve"><value>L'action a échoué.</value></data>
+</root>

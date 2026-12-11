@@ -1,0 +1,44 @@
+@page "/admin/retrospectives/settings"
+@layout AdminLayout
+@inject IStringLocalizer<AdminRetrospectiveSettingsPanel> L
+
+<PageTitle>@L["Title"]</PageTitle>
+
+@* The server switches of the retrospectives, one sub-page of the list of links, saved as soon as
+   they are flipped. *@
+<div class="settings-form-page">
+    <div class="settings-form-page__body">
+        <div class="admin-page-intro">
+            <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
+                <Actions>
+                    <K7Button Variant="text"
+                              Size="sm"
+                              Href="@AdminRetrospectivesPanel.BasePath"
+                              StartIcon="@Phosphor.ArrowLeft"
+                              data-testid="retrospective-settings-back">
+                        @L["BackToList"]
+                    </K7Button>
+                </Actions>
+            </AdminPageHeader>
+        </div>
+        @if (_isLoading)
+        {
+            <K7ProgressBar Indeterminate="true" />
+        }
+        else
+        {
+            <K7SettingRow Label="@L["Enabled"]" Hint="@L["EnabledHint"]">
+                <K7Switch AriaLabel="@L["Enabled"]"
+                          Value="_flags.RetrospectivesEnabled"
+                          ValueChanged="OnEnabledChangedAsync"
+                          Disabled="_isSaving" />
+            </K7SettingRow>
+            <K7SettingRow Label="@L["PublicLinks"]" Hint="@L["PublicLinksHint"]">
+                <K7Switch AriaLabel="@L["PublicLinks"]"
+                          Value="_flags.RetrospectivePublicLinksEnabled"
+                          ValueChanged="OnPublicLinksChangedAsync"
+                          Disabled="@(_isSaving || !_flags.RetrospectivesEnabled)" />
+            </K7SettingRow>
+        }
+    </div>
+</div>
