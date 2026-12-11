@@ -168,7 +168,7 @@ public class MediaRequestVoicesTests
     }
 
     [Test]
-    public async Task Join_ShouldStillApproveByVoice_WhenAnAdministratorDeclinedTheTitleBefore()
+    public async Task Join_ShouldNotApproveByVoice_WhenAnAdministratorDeclinedTheTitleBefore()
     {
         var refused = _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Declined, _author);
         refused.DecidedByUserId = _author;
@@ -177,7 +177,7 @@ public class MediaRequestVoicesTests
 
         var dto = await Join().Handle(new JoinMediaRequestCommand(request.Id), CancellationToken.None);
 
-        dto.Status.Should().Be(MediaRequestStatus.Approved, "an account whose requests are accepted at once keeps what the rules give it");
+        dto.Status.Should().Be(MediaRequestStatus.Pending, "the decline of an administrator holds, whatever the account may approve");
     }
 
     [Test]

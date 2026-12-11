@@ -11,7 +11,8 @@ namespace K7.Server.Application.Features.MediaRequests.Services;
 /// second account adds its voice to it ("I want it too") instead of asking again, and its
 /// voice counts against its own quota. The voice of an account whose requests are accepted at
 /// once accepts the request; enough voices accept it too when the server set a threshold for
-/// its kind, unless an administrator refused the title before.
+/// its kind. Neither does once an administrator refused the title (<see cref="WasDeclinedAsync(IApplicationDbContext, MediaRequest, CancellationToken)"/>):
+/// the request waits for an administrator again.
 /// </summary>
 public sealed class MediaRequestVoices(IApplicationDbContext context)
 {
@@ -48,7 +49,12 @@ public sealed class MediaRequestVoices(IApplicationDbContext context)
     /// when it shares a season with the request; a refusal or a request without seasons stands
     /// for the whole series.
     /// </summary>
-    public async Task<bool> WasDeclinedAsync(MediaRequest request, CancellationToken cancellationToken = default)
+    public Task<bool> WasDeclinedAsync(MediaRequest request, CancellationToken cancellationToken = default) =>
+        WasDeclinedAsync(context, request, cancellationToken);
+
+    /// <inheritdoc cref="WasDeclinedAsync(MediaRequest, CancellationToken)"/>
+    public static async Task<bool> WasDeclinedAsync(
+        IApplicationDbContext context, MediaRequest request, CancellationToken cancellationToken = default)
     {
         var requestId = request.Id;
         var declined = await context.MediaRequests

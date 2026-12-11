@@ -23,12 +23,12 @@ public sealed class ConfiguredFulfillerSource(
         if (RequestDestinationService.LibraryTypeOf(mediaType) is not { } libraryType)
             return null;
 
-        var candidates = await context.LibraryRequestDestinations
+        // A library named keeps its own destination: when it lost it, the request is not sent
+        // elsewhere behind the back of the administrator.
+        var destination = await context.LibraryRequestDestinations
             .AsNoTracking()
-            .Where(d => d.MediaType == libraryType && (d.IsDefault || d.LibraryId == libraryId))
-            .ToListAsync(cancellationToken);
-        var asked = libraryId is null ? null : candidates.FirstOrDefault(d => d.LibraryId == libraryId);
-        var destination = asked ?? candidates.FirstOrDefault(d => d.IsDefault);
+            .Where(d => d.MediaType == libraryType && (libraryId == null ? d.IsDefault : d.LibraryId == libraryId))
+            .FirstOrDefaultAsync(cancellationToken);
         if (destination is null)
             return null;
 
@@ -37,8 +37,8 @@ public sealed class ConfiguredFulfillerSource(
         if (service is null || !MediaServiceKinds.Supports(service.Kind, mediaType))
             return null;
 
-        // A profile chosen for another library belongs to its service: the default library keeps its own.
-        var route = RouteOf(destination, asked is not null ? qualityProfileId : null);
+        // A profile belongs to the service of the library it was chosen for.
+        var route = RouteOf(destination, libraryId is not null ? qualityProfileId : null);
         var driver = drivers.FirstOrDefault(d => d.Kind == service.Kind);
         return driver is not null && driver.IsReady(service, route)
             ? new ConfiguredFulfiller(driver, service, route, destination.LibraryId)

@@ -14,7 +14,8 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.CreateMediaReque
 /// <summary>
 /// Asks for a title the server does not have. One title has one request at a time: a second
 /// user sees who asked instead of asking again. The request is accepted at once when the
-/// server approves automatically or when an administrator asks. The notification rules learn
+/// server approves automatically or when an administrator asks; a title an administrator
+/// refused before waits for an administrator again, whatever the account may approve. The notification rules learn
 /// which of the two happened. The request is saved before any service hears about it, so
 /// nothing is fetched that the server does not know it asked for.
 /// An artist can be asked for even when the server has some of its albums: the request brings
@@ -184,9 +185,12 @@ public class CreateMediaRequestCommandHandler(
                     cancellationToken);
             }
 
-            // An account with the auto-approval right of the kind is accepted at once, even for
-            // a title an administrator refused before: the right is a trust it was given.
-            if (await policyService.ApprovesAtOnceAsync(userId, request, access, cancellationToken))
+            // An account with the auto-approval right of the kind is accepted at once, unless an
+            // administrator refused the title before (for a series, one of the seasons it asks):
+            // that refusal holds, and the request waits for an administrator. An administrator's
+            // own request is accepted whatever was refused.
+            if (await policyService.ApprovesAtOnceAsync(userId, request, access, cancellationToken)
+                && (access.IsAdministrator || !await MediaRequestVoices.WasDeclinedAsync(context, request, cancellationToken)))
                 await processor.ApproveAsync(request, userId, MediaRequestApproval.AutoApproval, cancellationToken);
 
             try

@@ -137,7 +137,8 @@
   <data name="FollowStopped" xml:space="preserve"><value>Follow stopped.</value></data>
   <data name="FieldDestination" xml:space="preserve"><value>Destination</value></data>
   <data name="DestinationNone" xml:space="preserve"><value>Not chosen: the default library if there is one, else by hand</value></data>
-  <data name="DestinationMissing" xml:space="preserve"><value>The library of this request has no destination any more: it goes to the default library.</value></data>
+  <data name="DestinationMissing" xml:space="preserve"><value>The library of this request no longer has a destination: the request waits. Give that library a destination again, or approve the request to another library.</value></data>
+  <data name="DestinationMissingChip" xml:space="preserve"><value>No destination</value></data>
   <data name="SortMostRequested" xml:space="preserve"><value>Most requested</value></data>
   <data name="RequesterCountHint" xml:space="preserve"><value>{0} accounts are waiting for this request</value></data>
   <data name="FieldRequestedByCount" xml:space="preserve"><value>Requested by ({0} accounts)</value></data>

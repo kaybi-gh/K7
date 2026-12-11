@@ -93,7 +93,10 @@ public class JoinMediaRequestCommandHandler(
 
             request.AddRequester(userId, timeProvider.GetUtcNow());
 
-            if (await policyService.ApprovesAtOnceAsync(userId, request, access, cancellationToken))
+            // A title an administrator refused before waits for an administrator, whatever the
+            // voice of the account may approve.
+            if (await policyService.ApprovesAtOnceAsync(userId, request, access, cancellationToken)
+                && (access.IsAdministrator || !await voices.WasDeclinedAsync(request, cancellationToken)))
                 await processor.ApproveAsync(request, userId, MediaRequestApproval.Voice, cancellationToken);
             else if (await voices.ReachesThresholdAsync(request, access.Settings, cancellationToken))
                 await processor.ApproveAsync(request, decidedByUserId: null, MediaRequestApproval.Threshold, cancellationToken);

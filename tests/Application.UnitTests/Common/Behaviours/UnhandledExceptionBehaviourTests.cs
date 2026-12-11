@@ -1,4 +1,5 @@
 using K7.Server.Application.Common.Behaviours;
+using K7.Server.Application.Common.Exceptions;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
@@ -49,6 +50,44 @@ public class UnhandledExceptionBehaviourTests
 
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
+
+    [Test]
+    public async Task Handle_ShouldLogAnError_WhenNextFailsUnexpectedly()
+    {
+        var behaviour = new UnhandledExceptionBehaviour<SampleRequest, Unit>(_logger);
+
+        var act = () => behaviour.Handle(
+            new SampleRequest(),
+            () => Task.FromException<Unit>(new InvalidOperationException("boom")),
+            CancellationToken.None);
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        LoggedLevels().Should().Equal(LogLevel.Error);
+    }
+
+    [Test]
+    public async Task Handle_ShouldNotLogAnError_WhenTheRequestIsRefused()
+    {
+        var behaviour = new UnhandledExceptionBehaviour<SampleRequest, Unit>(_logger);
+        Exception[] refusals =
+        [
+            new UnprocessableEntityException("QuotaExceeded"),
+            new ForbiddenAccessException(),
+            new K7.Server.Application.Common.Exceptions.ValidationException(),
+            new Ardalis.GuardClauses.NotFoundException("key", "object")
+        ];
+
+        foreach (var refusal in refusals)
+        {
+            var act = () => behaviour.Handle(new SampleRequest(), () => Task.FromException<Unit>(refusal), CancellationToken.None);
+            await act.Should().ThrowAsync<Exception>();
+        }
+
+        LoggedLevels().Should().OnlyContain(level => level == LogLevel.Information).And.HaveCount(refusals.Length);
+    }
+
+    private List<LogLevel> LoggedLevels() =>
+        [.. _logger.ReceivedCalls().Where(call => call.GetMethodInfo().Name == nameof(ILogger.Log)).Select(call => (LogLevel)call.GetArguments()[0]!)];
 
     public sealed class SampleRequest;
 }

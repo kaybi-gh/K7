@@ -248,6 +248,12 @@
                                     {
                                         <K7Chip Size="sm" Color="default" Icon="shooting-star">@entry.WishCount</K7Chip>
                                     }
+                                    @if (entry.Request is { } rowRequest && WaitsForDestination(rowRequest))
+                                    {
+                                        <span data-testid="media-request-destination-missing-chip" title="@L["DestinationMissing"]">
+                                            <K7Chip Size="sm" Color="warning" Icon="warning">@L["DestinationMissingChip"]</K7Chip>
+                                        </span>
+                                    }
                                     @if (entry.Status is { } status)
                                     {
                                         <MediaRequestStatusChip Status="status" />

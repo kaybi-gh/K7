@@ -137,7 +137,8 @@
   <data name="FollowStopped" xml:space="preserve"><value>Suivi arrêté.</value></data>
   <data name="FieldDestination" xml:space="preserve"><value>Destination</value></data>
   <data name="DestinationNone" xml:space="preserve"><value>Non choisie : la bibliothèque par défaut s'il y en a une, sinon à la main</value></data>
-  <data name="DestinationMissing" xml:space="preserve"><value>La bibliothèque de cette demande n'a plus de destination : elle part vers la bibliothèque par défaut.</value></data>
+  <data name="DestinationMissing" xml:space="preserve"><value>La bibliothèque de cette demande n'a plus de destination : la demande attend. Redonnez une destination à cette bibliothèque, ou approuvez la demande vers une autre bibliothèque.</value></data>
+  <data name="DestinationMissingChip" xml:space="preserve"><value>Sans destination</value></data>
   <data name="SortMostRequested" xml:space="preserve"><value>Les plus demandés</value></data>
   <data name="RequesterCountHint" xml:space="preserve"><value>{0} comptes attendent cette demande</value></data>
   <data name="FieldRequestedByCount" xml:space="preserve"><value>Demandé par ({0} comptes)</value></data>

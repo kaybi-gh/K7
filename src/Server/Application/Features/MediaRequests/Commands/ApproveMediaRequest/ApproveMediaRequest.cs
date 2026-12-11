@@ -14,7 +14,8 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.ApproveMediaRequ
 /// <summary>
 /// Accepts a request and hands it to the configured service. Approving a failed or a refused
 /// request tries again. Approving a title its service already took changes nothing: the
-/// service is not told twice. A request not handed over yet (pending, failed or declined) may
+/// service is not told twice. A request not handed over yet (pending, failed, declined, or
+/// approved and waiting because its library lost its destination) may
 /// go to another linked library of its kind (<paramref name="LibraryId"/>) or with another
 /// quality profile of the service of that library (<paramref name="QualityProfileId"/>); the
 /// albums of an artist follow. Refused with <see cref="MediaRequestErrorCodes.DestinationNotAvailable"/>
@@ -79,10 +80,17 @@ public class ApproveMediaRequestCommandHandler(
         return request.ToDto(request.User.DisplayName);
     }
 
+    private async Task<bool> WaitsForDestinationAsync(MediaRequest request, CancellationToken cancellationToken) =>
+        request is { Status: MediaRequestStatus.Approved, FulfillerReference: null, DestinationLibraryId: { } libraryId }
+        && request.MediaType != MediaType.MusicArtist
+        && !await context.LibraryRequestDestinations.AnyAsync(d => d.LibraryId == libraryId, cancellationToken);
+
     private async Task ChangeDestinationAsync(MediaRequest request, ApproveMediaRequestCommand command, CancellationToken cancellationToken)
     {
-        // Once the service has it, the request stays where it went.
-        var waiting = request.Status is MediaRequestStatus.Pending or MediaRequestStatus.Failed or MediaRequestStatus.Declined;
+        // Once the service has it, the request stays where it went. An approved request no
+        // service took because its library lost its destination may still go elsewhere.
+        var waiting = request.Status is MediaRequestStatus.Pending or MediaRequestStatus.Failed or MediaRequestStatus.Declined
+            || await WaitsForDestinationAsync(request, cancellationToken);
         var libraryId = command.LibraryId ?? request.DestinationLibraryId;
         var type = RequestDestinationService.LibraryTypeOf(request.MediaType);
         var destination = waiting && libraryId is { } id && type is { } libraryType

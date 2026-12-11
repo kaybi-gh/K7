@@ -37,6 +37,12 @@ public sealed record ArrActivity(IReadOnlyList<ArrQueueItem> Queue, IReadOnlyLis
 {
     public static readonly ArrActivity Empty = new([], []);
 
+    /// <summary>
+    /// How long after a search ended its title still reads as searched: the services look at
+    /// their download client about once a minute, so a release found shows in the queue by then.
+    /// </summary>
+    public static readonly TimeSpan HandOverTime = TimeSpan.FromSeconds(90);
+
     /// <summary>Reads <c>queue/details</c>. <paramref name="titleIdField"/> names the title of a line.</summary>
     public static IReadOnlyList<ArrQueueItem> ReadQueue(JsonNode? queue, string titleIdField)
     {
@@ -68,8 +74,13 @@ public sealed record ArrActivity(IReadOnlyList<ArrQueueItem> Queue, IReadOnlyLis
         return lines;
     }
 
-    /// <summary>Reads <c>command</c>, keeping the commands that are queued or running.</summary>
-    public static IReadOnlyList<ArrCommand> ReadCommands(JsonNode? commands)
+    /// <summary>
+    /// Reads <c>command</c>, keeping the commands that are queued or running, and those that
+    /// ended less than <see cref="HandOverTime"/> ago: a search that just found a release has
+    /// ended, but the release only shows in the queue once the service has looked at its
+    /// download client again. Until then the title is still being searched, not left waiting.
+    /// </summary>
+    public static IReadOnlyList<ArrCommand> ReadCommands(JsonNode? commands, DateTimeOffset now)
     {
         if (commands is not JsonArray items)
             return [];
@@ -77,7 +88,7 @@ public sealed record ArrActivity(IReadOnlyList<ArrQueueItem> Queue, IReadOnlyLis
         var running = new List<ArrCommand>();
         foreach (var item in items)
         {
-            if (item is null || Text(item["status"]) is not ("queued" or "started"))
+            if (item is null || !IsRunningOrJustEnded(item, now))
                 continue;
 
             var name = Text(item["name"]) ?? Text(item["commandName"]);
@@ -96,6 +107,17 @@ public sealed record ArrActivity(IReadOnlyList<ArrQueueItem> Queue, IReadOnlyLis
         }
 
         return running;
+    }
+
+    private static bool IsRunningOrJustEnded(JsonNode command, DateTimeOffset now)
+    {
+        var status = Text(command["status"]);
+        if (status is "queued" or "started")
+            return true;
+
+        return status is "completed"
+            && DateTimeOffset.TryParse(Text(command["ended"]), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var ended)
+            && now - ended < HandOverTime;
     }
 
     /// <summary>

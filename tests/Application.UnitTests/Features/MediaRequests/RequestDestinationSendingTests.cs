@@ -86,25 +86,41 @@ public class RequestDestinationSendingTests
     }
 
     [Test]
-    public async Task Submit_ShouldGoToTheDefaultLibrary_WithItsProfile_WhenTheLibraryAskedLostItsDestination()
+    public async Task Submit_ShouldLeaveTheRequestWaiting_WhenTheLibraryAskedLostItsDestination()
     {
         var source = Substitute.For<IMediaRequestFulfillerSource>();
         var processor = ProcessorWith(source);
         var gone = Guid.NewGuid();
-        var fallback = Guid.NewGuid();
-        var fulfiller = Fulfiller("radarr", fallback);
-        source.FindForAsync(MediaType.Movie, gone, 9, Arg.Any<CancellationToken>()).Returns(fulfiller);
+        source.FindForAsync(MediaType.Movie, gone, 9, Arg.Any<CancellationToken>()).Returns((IMediaRequestFulfiller?)null);
         _bed.AddTitle(MediaType.Movie, "603", "The Matrix");
         var request = _bed.AddRequest(MediaType.Movie, "603", MediaRequestStatus.Approved);
         request.DestinationLibraryId = gone;
         request.QualityProfileId = 9;
         request.QualityProfileName = "UHD";
 
-        await processor.SubmitAsync(request);
+        (await processor.SubmitAsync(request)).Should().BeFalse();
 
-        request.DestinationLibraryId.Should().Be(fallback);
-        request.QualityProfileId.Should().BeNull();
-        request.QualityProfileName.Should().BeNull();
+        request.Status.Should().Be(MediaRequestStatus.Approved, "the requester sees it accepted, not failed");
+        request.DestinationLibraryId.Should().Be(gone);
+        request.QualityProfileName.Should().Be("UHD");
+        request.FulfillerName.Should().BeNull();
+        request.FulfillerReference.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Submit_ShouldGiveTheDefaultLibrary_ToARequestMadeWithoutOne()
+    {
+        var source = Substitute.For<IMediaRequestFulfillerSource>();
+        var processor = ProcessorWith(source);
+        var library = Guid.NewGuid();
+        var fulfiller = Fulfiller("radarr", library);
+        source.FindForAsync(MediaType.Movie, null, null, Arg.Any<CancellationToken>()).Returns(fulfiller);
+        _bed.AddTitle(MediaType.Movie, "603", "The Matrix");
+        var request = _bed.AddRequest(MediaType.Movie, "603", MediaRequestStatus.Approved);
+
+        (await processor.SubmitAsync(request)).Should().BeTrue();
+
+        request.DestinationLibraryId.Should().Be(library);
         request.FulfillerReference.Should().Be("42");
     }
 

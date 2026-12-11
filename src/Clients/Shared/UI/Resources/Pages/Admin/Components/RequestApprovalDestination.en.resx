@@ -35,7 +35,7 @@
     <value>The service does not answer: the request keeps its profile.</value>
   </data>
   <data name="Missing" xml:space="preserve">
-    <value>{0} has no destination any more. Choose another library, or the request goes to the default library.</value>
+    <value>{0} no longer has a destination: the request waits. Choose another library and approve it, or give {0} a destination again.</value>
   </data>
   <data name="UnknownLibrary" xml:space="preserve">
     <value>The library of the request</value>

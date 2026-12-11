@@ -100,7 +100,7 @@ public class MediaRequestAutoApprovalTests
     }
 
     [Test]
-    public async Task Create_ShouldStillApprove_ATitleAnAdministratorDeclinedBefore()
+    public async Task Create_ShouldWait_ForATitleAnAdministratorDeclinedBefore_EvenWithTheRight()
     {
         _bed.AddTitle(MediaType.Movie, "10", "Dune");
         var refused = _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Declined, _author);
@@ -110,7 +110,54 @@ public class MediaRequestAutoApprovalTests
 
         var dto = await Create().Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
 
-        dto.Status.Should().Be(MediaRequestStatus.Approved, "the right is a trust the administrator gave the account");
+        dto.Status.Should().Be(MediaRequestStatus.Pending, "the decline of an administrator holds");
+    }
+
+    [Test]
+    public async Task Create_ShouldApprove_ATitleAnAdministratorDeclinedBefore_WhenAnAdministratorAsks()
+    {
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        var refused = _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Declined, _author);
+        refused.DecidedByUserId = _author;
+        await _bed.SaveAsync();
+        _bed.SetRole(K7.Server.Domain.Constants.Roles.Administrator);
+
+        var dto = await Create().Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Approved);
+    }
+
+    [Test]
+    public async Task Create_ShouldStillApprove_AnotherTitle_OrAnotherKind_ThanTheOneDeclined()
+    {
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+        _bed.AddTitle(MediaType.Serie, "10", "Dune: Prophecy");
+        var refused = _bed.AddRequest(MediaType.Movie, "11", MediaRequestStatus.Declined, _author);
+        refused.DecidedByUserId = _author;
+        await _bed.SaveAsync();
+        await GiveAsync(MediaRequestRights.MovieAuto, MediaRequestRights.SerieAuto);
+
+        (await Create().Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None)).Status
+            .Should().Be(MediaRequestStatus.Approved);
+    }
+
+    [Test]
+    public async Task Create_ShouldWait_ForASeasonAnAdministratorDeclined_AndApproveAnotherSeason()
+    {
+        _bed.AddSerieTitle("1399", "Glass Orchard", "1", (1, 10, null), (2, 10, null), (3, 10, null));
+        var refused = _bed.AddRequest(MediaType.Serie, "1399", MediaRequestStatus.Declined, _author);
+        refused.Seasons = MediaRequest.FormatSeasons([2]);
+        refused.DecidedByUserId = _author;
+        await _bed.SaveAsync();
+        await GiveAsync(MediaRequestRights.SerieAuto);
+
+        var other = await Create().Handle(
+            new CreateMediaRequestCommand(MediaType.Serie, "1399", new MediaRequestOptions { Seasons = [3] }), CancellationToken.None);
+        var declined = await Create().Handle(
+            new CreateMediaRequestCommand(MediaType.Serie, "1399", new MediaRequestOptions { Seasons = [1, 2] }), CancellationToken.None);
+
+        other.Status.Should().Be(MediaRequestStatus.Approved, "season 3 was never refused");
+        declined.Status.Should().Be(MediaRequestStatus.Pending, "season 2 was refused");
     }
 
     [Test]

@@ -210,8 +210,16 @@ public partial class AdminMediaRequestsPanel
     }
 
     /// <summary>A refused request can still be accepted: an administrator may change their mind.</summary>
+    // An approved request no service took because its library lost its destination may be
+    // approved again, to another library.
     private static bool CanApprove(MediaRequestDto request) =>
-        request.Status is MediaRequestStatus.Pending or MediaRequestStatus.Failed or MediaRequestStatus.Declined;
+        request.Status is MediaRequestStatus.Pending or MediaRequestStatus.Failed or MediaRequestStatus.Declined
+        || WaitsForDestination(request);
+
+    /// <summary>Approved, its library lost its destination and no service took it: it waits for an administrator.</summary>
+    private static bool WaitsForDestination(MediaRequestDto request) =>
+        request is { Status: MediaRequestStatus.Approved, DestinationMissing: true, Fulfiller: null or "" }
+        && request.MediaType != MediaType.MusicArtist;
 
     /// <summary>The server refuses to decline a title that already reached the catalog.</summary>
     private static bool CanDecline(MediaRequestDto request) =>

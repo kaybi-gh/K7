@@ -75,10 +75,11 @@ public interface IMediaRequestFulfillerSource
 {
     /// <summary>
     /// The service of the destination of <paramref name="libraryId"/>, or of the default
-    /// destination of the type when that library has none (any more). Null when the type has
-    /// no destination or its service is not ready: the request is then handled by hand.
-    /// <paramref name="qualityProfileId"/> replaces the profile of the destination, only when
-    /// the library asked for is the one found.
+    /// destination of the type when no library is named. A library named that has no destination
+    /// (any more) gives null, never the default: the request waits for an administrator. Null
+    /// too when the type has no destination or its service is not ready: the request is then
+    /// handled by hand. <paramref name="qualityProfileId"/> replaces the profile of the
+    /// destination of the library named.
     /// </summary>
     Task<IMediaRequestFulfiller?> FindForAsync(
         MediaType mediaType, Guid? libraryId = null, int? qualityProfileId = null, CancellationToken cancellationToken = default);

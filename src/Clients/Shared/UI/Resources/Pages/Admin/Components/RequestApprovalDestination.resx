@@ -35,7 +35,7 @@
     <value>Le service ne répond pas : la demande garde son profil.</value>
   </data>
   <data name="Missing" xml:space="preserve">
-    <value>{0} n'a plus de destination. Choisissez une autre bibliothèque, sinon la demande part vers la bibliothèque par défaut.</value>
+    <value>{0} n'a plus de destination : la demande attend. Choisissez une autre bibliothèque et approuvez-la, ou redonnez une destination à {0}.</value>
   </data>
   <data name="UnknownLibrary" xml:space="preserve">
     <value>La bibliothèque de la demande</value>

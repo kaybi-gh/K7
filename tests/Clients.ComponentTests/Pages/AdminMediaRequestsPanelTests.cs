@@ -1315,6 +1315,20 @@ public class AdminMediaRequestsPanelTests
     }
 
     [Test]
+    public void List_ShouldFlagAnApprovedRequestWaitingForADestination_AndOfferToApproveItElsewhere()
+    {
+        var request = Destined(MediaRequestStatus.Approved) with { DestinationLibraryId = Guid.NewGuid(), DestinationLibraryTitle = "Old", DestinationMissing = true };
+        using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [request] });
+        Destinations();
+
+        var cut = RenderOpen(ctx, Key(request));
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid='media-request-destination-missing-chip']").TextContent.Should().Contain("DestinationMissingChip"));
+        cut.Find("[data-testid='approval-destination-missing']").TextContent.Should().Contain("Old");
+        cut.FindAll(Approve).Should().ContainSingle("the administrator approves it to another library");
+    }
+
+    [Test]
     public void Sheet_ShouldOfferNoChange_OnceTheRequestIsApproved()
     {
         var request = Destined(MediaRequestStatus.Approved);

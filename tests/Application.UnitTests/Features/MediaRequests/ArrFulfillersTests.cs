@@ -201,19 +201,12 @@ public class ArrFulfillersTests
     }
 
     [Test]
-    public async Task FindFor_ShouldFallBackOnTheDefault_WithItsOwnProfile_WhenTheLibraryAskedHasNoDestination()
+    public async Task FindFor_ShouldGiveNoService_WhenTheLibraryAskedHasNoDestination()
     {
         var gone = Guid.NewGuid();
 
-        var fulfiller = await _source.FindForAsync(MediaType.Movie, gone, qualityProfileId: 7);
-
-        fulfiller!.LibraryId.Should().Be(_films);
-        _http.Respond(HttpMethod.Get, "/api/v3/movie?tmdbId=603", "[]");
-        _http.Respond(HttpMethod.Get, "/api/v3/movie/lookup/tmdb?tmdbId=603", """{"title":"The Matrix","tmdbId":603}""");
-        _http.Respond(HttpMethod.Post, "/api/v3/movie", """{"id":12,"tmdbId":603}""", HttpStatusCode.Created);
-        await fulfiller.SubmitAsync(Movie());
-        var body = JsonDocument.Parse(_http.Requests.Single(r => r.Method == HttpMethod.Post).Body!).RootElement;
-        body.GetProperty("qualityProfileId").GetInt32().Should().Be(4, "a profile chosen for another library belongs to its service");
+        (await _source.FindForAsync(MediaType.Movie, gone, qualityProfileId: 7)).Should().BeNull("the request waits for an administrator, never sent to the default library");
+        (await _source.FindForAsync(MediaType.Movie))!.LibraryId.Should().Be(_films, "a request made without a library still goes to the default one");
     }
 
     [Test]
@@ -406,6 +399,37 @@ public class ArrFulfillersTests
 
         progress!.State.Should().Be(MediaRequestProgressStates.Waiting);
         progress.Percent.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Radarr_Progress_ShouldStillSaySearching_WhenTheSearchJustEnded()
+    {
+        // A search that found a release has ended, but the release only shows in the queue once
+        // Radarr has looked at its download client again: in between it is not "nothing found".
+        var ended = DateTimeOffset.UtcNow.AddSeconds(-20).ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+        _http.Respond(HttpMethod.Get, "/api/v3/movie/12", """{"id":12,"hasFile":false,"monitored":true}""");
+        _http.Respond(HttpMethod.Get, "/api/v3/queue/details", "[]");
+        _http.Respond(HttpMethod.Get, "/api/v3/command",
+            """[{"name":"MoviesSearch","status":"completed","ended":"ENDED","body":{"movieIds":[12]}}]""".Replace("ENDED", ended, StringComparison.Ordinal));
+
+        var progress = await _radarr.GetProgressAsync("12");
+
+        progress!.State.Should().Be(MediaRequestProgressStates.Searching);
+    }
+
+    [Test]
+    public async Task Radarr_Progress_ShouldSayWaiting_WhenTheSearchEndedAWhileAgo()
+    {
+        var ended = DateTimeOffset.UtcNow.Add(-ArrActivity.HandOverTime).AddSeconds(-30)
+            .ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+        _http.Respond(HttpMethod.Get, "/api/v3/movie/12", """{"id":12,"hasFile":false,"monitored":true}""");
+        _http.Respond(HttpMethod.Get, "/api/v3/queue/details", "[]");
+        _http.Respond(HttpMethod.Get, "/api/v3/command",
+            """[{"name":"MoviesSearch","status":"completed","ended":"ENDED","body":{"movieIds":[12]}}]""".Replace("ENDED", ended, StringComparison.Ordinal));
+
+        var progress = await _radarr.GetProgressAsync("12");
+
+        progress!.State.Should().Be(MediaRequestProgressStates.Waiting);
     }
 
     [Test]

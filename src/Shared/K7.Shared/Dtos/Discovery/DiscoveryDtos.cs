@@ -1100,8 +1100,9 @@ public sealed record MediaRequestDto
     public string? QualityProfileName { get; init; }
 
     /// <summary>
-    /// For the administrators: the library of the request lost its destination since. Approved
-    /// as is, the title goes to the default library of its kind.
+    /// For the administrators: the library of the request lost its destination since. No service
+    /// takes it: approved, it waits until that library has a destination again, or until an
+    /// administrator approves it to another library.
     /// </summary>
     public bool DestinationMissing { get; init; }
 }

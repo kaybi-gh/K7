@@ -70,7 +70,9 @@ public sealed class MediaRequestProcessor(
     /// <summary>
     /// Hands an accepted request to the service chosen for its kind of title. Returns false
     /// when there is none: the request stays approved, for an administrator to add the title
-    /// or for a service set up later. A service that refuses, or that does not answer in time,
+    /// or for a service set up later. The same when the library of the request lost its
+    /// destination: it waits for an administrator to give that library a destination again or
+    /// to approve it to another library, never sent to the default one on its own. A service that refuses, or that does not answer in time,
     /// leaves the request failed, so it can be approved again. A request for an artist is
     /// never handed over: its albums are.
     /// </summary>
@@ -82,20 +84,16 @@ public sealed class MediaRequestProcessor(
         var fulfiller = await fulfillers.FindForAsync(
             request.MediaType, request.DestinationLibraryId, request.QualityProfileId, cancellationToken);
         if (fulfiller is null)
-            return false;
-
-        // The library asked for lost its destination (or the request predates them): the title
-        // goes to the default library of its type, with the profile of that library.
-        if (fulfiller.LibraryId is { } libraryId && libraryId != request.DestinationLibraryId)
         {
-            if (request.DestinationLibraryId is not null)
-            {
-                logger.LogInformation(
-                    "Request {RequestId} goes to the default library {LibraryId}: the one asked for has no destination any more",
-                    request.Id,
-                    libraryId);
-            }
+            if (request.DestinationLibraryId is { } waitingFor)
+                logger.LogDebug("Request {RequestId} waits: library {LibraryId} has no destination ready", request.Id, waitingFor);
 
+            return false;
+        }
+
+        // A request made without a library goes to the default one: it keeps that library.
+        if (request.DestinationLibraryId is null && fulfiller.LibraryId is { } libraryId)
+        {
             request.DestinationLibraryId = libraryId;
             request.QualityProfileId = null;
             request.QualityProfileName = null;

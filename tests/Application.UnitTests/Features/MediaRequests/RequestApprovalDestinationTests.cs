@@ -129,6 +129,56 @@ public class RequestApprovalDestinationTests
     }
 
     [Test]
+    public async Task Approve_ShouldMoveAnApprovedRequest_WhoseLibraryLostItsDestination()
+    {
+        var request = await WaitingAsync(MediaRequestStatus.Approved);
+        _bed.Context.LibraryRequestDestinations.RemoveRange(_bed.Context.LibraryRequestDestinations.Where(d => d.LibraryId == _films));
+        await _bed.SaveAsync();
+
+        var dto = await _approve.Handle(new ApproveMediaRequestCommand(request.Id, _uhd), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Approved);
+        dto.DestinationLibraryId.Should().Be(_uhd);
+        dto.QualityProfileName.Should().Be("UHD");
+    }
+
+    [Test]
+    public async Task Approve_ShouldKeepTheRequestWaiting_WhenItsLibraryLostItsDestination()
+    {
+        var request = await WaitingAsync();
+        _bed.Context.LibraryRequestDestinations.RemoveRange(_bed.Context.LibraryRequestDestinations.Where(d => d.LibraryId == _films));
+        await _bed.SaveAsync();
+        (await _bed.Context.LibraryRequestDestinations.SingleAsync(d => d.LibraryId == _uhd)).IsDefault = true;
+        await _bed.SaveAsync();
+        var radarr = Substitute.For<IMediaServiceDriver>();
+        radarr.Kind.Returns(MediaServiceKinds.Radarr);
+        radarr.IsReady(Arg.Any<MediaServiceDto>(), Arg.Any<MediaServiceRouteDto>()).Returns(true);
+        radarr.SubmitAsync(Arg.Any<MediaServiceDto>(), Arg.Any<MediaServiceRouteDto>(), Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>())
+            .Returns("42");
+        var processor = new MediaRequestProcessor(
+            _bed.Context,
+            new ConfiguredFulfillerSource(_bed.SettingsService, _bed.Context, [radarr]),
+            _bed.ExternalCatalog,
+            _bed.Music,
+            _bed.Notifier,
+            _bed.Time,
+            _bed.Library,
+            NullLogger<MediaRequestProcessor>.Instance);
+        var events = new MediaRequestEventPublisher(
+            _bed.Context, Substitute.For<IDomainEventPublisher>(), NullLogger<MediaRequestEventPublisher>.Instance);
+        var approve = new ApproveMediaRequestCommandHandler(
+            _bed.Context, _bed.CurrentUser, processor, _bed.Gate, _bed.Submissions, events, _bed.Destinations, _bed.SettingsService);
+
+        var dto = await approve.Handle(new ApproveMediaRequestCommand(request.Id), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Approved);
+        dto.DestinationLibraryId.Should().Be(_films, "it is not sent to the default library behind the back of the administrator");
+        dto.Fulfiller.Should().BeNull();
+        await radarr.DidNotReceive().SubmitAsync(
+            Arg.Any<MediaServiceDto>(), Arg.Any<MediaServiceRouteDto>(), Arg.Any<FulfillmentTarget>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
     public async Task Approve_ShouldSendTheAlbumsOfAnArtistWhereTheArtistGoes()
     {
         var music = _bed.AddLibrary("Music", LibraryMediaType.Music);

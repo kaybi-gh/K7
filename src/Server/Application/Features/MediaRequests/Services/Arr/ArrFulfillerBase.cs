@@ -85,7 +85,7 @@ public abstract class ArrFulfillerBase(ArrApiClient api, MediaServiceSnapshotCac
                 {
                 }
 
-                return new ArrActivity(ArrActivity.ReadQueue(queue, QueueTitleField), ArrActivity.ReadCommands(commands));
+                return new ArrActivity(ArrActivity.ReadQueue(queue, QueueTitleField), ArrActivity.ReadCommands(commands, DateTimeOffset.UtcNow));
             },
             cancellationToken);
 
