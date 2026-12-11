@@ -72,12 +72,12 @@ internal sealed class DiscoveryTestBed : IDisposable
             MusicProvider, SettingsService, Catalog.Cache, Time, NullLogger<ExternalMusicCatalogService>.Instance);
         ExternalCatalog = new ExternalCatalogService(
             Provider, Music, serverSettings, SettingsService, Catalog.Cache, Time, NullLogger<ExternalCatalogService>.Instance);
-        Access = new DiscoveryAccessService(Context, CurrentUser, Identity, accessFilter, SettingsService);
+        UserSettings = new UserSettingsService(Context, new MemoryCache(new MemoryCacheOptions()));
+        Policy = new MediaRequestPolicyService(UserSettings);
+        Access = new DiscoveryAccessService(Context, CurrentUser, Identity, accessFilter, SettingsService, Policy);
         Library = new MediaServiceLibraryIndex(Time);
         States = new ExternalTitleStateResolver(Context, accessFilter, Library);
         GenreRows = new DiscoveryGenreRowService(Context, ExternalCatalog);
-        UserSettings = new UserSettingsService(Context, new MemoryCache(new MemoryCacheOptions()));
-        Policy = new MediaRequestPolicyService(UserSettings);
         Quota = new MediaRequestQuotaService(Context, Policy, Time);
         Processor = new MediaRequestProcessor(
             Context, new ListedFulfillers(Fulfillers), ExternalCatalog, Music, Notifier, Time, Library, NullLogger<MediaRequestProcessor>.Instance);

@@ -29100,6 +29100,15 @@
               "type": "string"
             }
           },
+          "discoverRights": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
           "isDefault": {
             "type": "boolean"
           }

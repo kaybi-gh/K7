@@ -11,8 +11,8 @@ using K7.Shared.Json;
 namespace K7.Server.Application.Features.MediaRequests.Services;
 
 /// <summary>
-/// What an administrator set for one account about its requests: a quota per kind of title
-/// and the rights of each family. Kept as one setting of the account, read and written by
+/// What an administrator set for one account about its requests: a quota per kind of title,
+/// the rights of each family and the kinds of Discover it sees. Kept as one setting of the account, read and written by
 /// administrators only. Without it, an account follows the server.
 /// </summary>
 public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
@@ -72,6 +72,21 @@ public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
             _ => policy.MusicRights ?? access.Settings.DefaultRequestRights.Music
         };
         return MediaRequestRights.Normalize(rights, family);
+    }
+
+    /// <summary>
+    /// The kinds of Discover the account sees (<see cref="MediaRequestRights.Discover"/>): its own
+    /// when an administrator set some, else every kind. An administrator sees every kind. What
+    /// the server suggests narrows it again (<see cref="DiscoveryAccess.CanDiscover"/>).
+    /// </summary>
+    public async Task<IReadOnlyList<string>> GetDiscoverRightsAsync(
+        Guid userId, bool isAdministrator, CancellationToken cancellationToken = default)
+    {
+        if (isAdministrator)
+            return MediaRequestRights.Discover;
+
+        var policy = await GetAsync(userId, cancellationToken);
+        return policy.DiscoverRights ?? MediaRequestRights.Discover;
     }
 
     /// <summary>
@@ -166,7 +181,8 @@ public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
     }
 
     /// <summary>
-    /// Known kinds and known rights only; a quota that follows the server is not kept. An
+    /// Known kinds and known rights only; a quota that follows the server is not kept, nor are
+    /// Discover rights that hold every kind, which is what the server gives. An
     /// unlimited quota keeps no limit but keeps its period, which counts nothing and is only
     /// there to read back what the administrator typed; a period out of bounds becomes the
     /// default one.
@@ -186,8 +202,18 @@ public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
             MusicRights = policy?.MusicRights is { } rights ? MediaRequestRights.Normalize(rights, MediaRequestRights.Music) : null,
             SerieRights = policy?.SerieRights is { } serieRights ? MediaRequestRights.Normalize(serieRights, MediaRequestRights.Series) : null,
             AdvancedRights = policy?.AdvancedRights is { } advanced ? MediaRequestRights.Normalize(advanced, MediaRequestRights.Advanced) : null,
-            AutoApprovalRights = policy?.AutoApprovalRights is { } auto ? MediaRequestRights.Normalize(auto, MediaRequestRights.AutoApproval) : null
+            AutoApprovalRights = policy?.AutoApprovalRights is { } auto ? MediaRequestRights.Normalize(auto, MediaRequestRights.AutoApproval) : null,
+            DiscoverRights = OwnDiscoverRights(policy?.DiscoverRights)
         };
+
+    private static List<string>? OwnDiscoverRights(List<string>? rights)
+    {
+        if (rights is null)
+            return null;
+
+        var normalized = MediaRequestRights.Normalize(rights, MediaRequestRights.Discover);
+        return normalized.Count == MediaRequestRights.Discover.Count ? null : normalized;
+    }
 
     private static MediaRequestQuotaOverrideDto Unlimited(int days) =>
         days is >= 1 and <= UpdateDiscoverySettingsCommandValidator.MaxQuotaDays

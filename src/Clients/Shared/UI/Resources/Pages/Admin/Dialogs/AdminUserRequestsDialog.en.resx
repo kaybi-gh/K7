@@ -5,7 +5,7 @@
   <data name="ServerQuota" xml:space="preserve"><value>Server: {0} over {1} days</value></data>
   <data name="ServerQuotaUnlimited" xml:space="preserve"><value>Server: unlimited</value></data>
   <data name="RightsMusic" xml:space="preserve"><value>Music rights</value></data>
-  <data name="RightsMusicHint" xml:space="preserve"><value>What this account may ask for. Nothing chosen: it cannot ask for music.</value></data>
+  <data name="RightsMusicHint" xml:space="preserve"><value>No value: no music request.</value></data>
   <data name="RightsNone" xml:space="preserve"><value>No request</value></data>
   <data name="RightMusicDiscography" xml:space="preserve"><value>Discography of an artist</value></data>
   <data name="RightMusicAlbum" xml:space="preserve"><value>One album</value></data>
@@ -15,9 +15,8 @@
   <data name="RightSerieUpcoming" xml:space="preserve"><value>Upcoming seasons</value></data>
   <data name="RightSerieWatching" xml:space="preserve"><value>While watching</value></data>
   <data name="RightsSeries" xml:space="preserve"><value>Series rights</value></data>
-  <data name="RightsSeriesHint" xml:space="preserve"><value>What this account may request. No value: it cannot request series.</value></data>
+  <data name="RightsSeriesHint" xml:space="preserve"><value>No value: no series request.</value></data>
   <data name="RightsMovies" xml:space="preserve"><value>Request movies</value></data>
-  <data name="RightsMoviesHint" xml:space="preserve"><value>May this account request movies?</value></data>
   <data name="RightSerieWatchingHint" xml:space="preserve"><value>While watching: the next season is requested when two episodes or fewer remain unwatched in the last season the server has, whichever account watches.</value></data>
   <data name="ResetToServer" xml:space="preserve"><value>Back to the server values</value></data>
   <data name="KindMovies" xml:space="preserve"><value>Movies</value></data>
@@ -37,5 +36,7 @@
   <data name="RightProfile" xml:space="preserve"><value>Choose the quality profile</value></data>
   <data name="RightProfileHint" xml:space="preserve"><value>The account chooses the quality profile of its requests among those of the service of the library. The series type stays the one of the library. An administrator always has this right.</value></data>
   <data name="RightAutoApproval" xml:space="preserve"><value>Requests accepted at once</value></data>
-  <data name="RightAutoApprovalHint" xml:space="preserve"><value>The requests of this account for this kind are accepted without waiting for an administrator, and so is a pending request it joins. Following the new releases of an artist always waits for an administrator.</value></data>
+  <data name="RightAutoApprovalHint" xml:space="preserve"><value>Requests of this kind are accepted without waiting for an administrator, and so is a pending request the account joins. Following the new releases of an artist always waits for an administrator.</value></data>
+  <data name="KindDiscover" xml:space="preserve"><value>Discover</value></data>
+  <data name="DiscoverHint" xml:space="preserve"><value>Kinds suggested in Discover, among those of the server. With none, Discover is unavailable. The capability "See the Discover page" stays the main switch. Requests already made stay listed.</value></data>
 </root>

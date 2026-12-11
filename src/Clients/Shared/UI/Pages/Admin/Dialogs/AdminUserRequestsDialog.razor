@@ -2,17 +2,33 @@
 @inject IStringLocalizer<AdminUserRequestsDialog> L
 @inject IStringLocalizer<SharedResource> S
 
-@* The quotas and the rights of one account, with the very fields of the requests settings of
-   the server: a limit and a period per kind of title, a switch for movies, a choice of rights
-   for series and music. They open on what applies to the account. A value equal to the one of
-   the server follows the server. One tab per kind of media keeps the dialog short. Nothing is
-   saved before Save. *@
+@* The kinds of Discover, the quotas and the rights of one account, with the very fields of the
+   requests settings of the server: a limit and a period per kind of title, a switch for movies,
+   a choice of rights for series and music. They open on what applies to the account. A value
+   equal to the one of the server follows the server. One tab for Discover (while the server
+   suggests a kind) and one per kind of media (while requests are on) keep the dialog short.
+   Nothing is saved before Save. *@
 <div class="k7-dialog-content user-requests-dialog" data-testid="user-requests-dialog">
     <K7Tabs TValue="string" Tabs="Tabs" Value="_tab" ValueChanged="@(tab => _tab = tab)" />
-    @if (_tab == MoviesTab)
+    @if (_tab == DiscoverTab)
+    {
+    <section class="user-requests-dialog__group" data-testid="user-requests-discover">
+        <p class="user-requests-dialog__hint">@L["DiscoverHint"]</p>
+        @foreach (var right in Data.SuggestedDiscoverRights)
+        {
+            var label = DiscoverLabel(right);
+            <K7SettingRow @key="right" Label="@label">
+                <div data-testid="@($"user-discover-{right}")">
+                    <K7Switch AriaLabel="@label" Value="@_discover.Contains(right)" ValueChanged="@(value => SetDiscover(right, value))" />
+                </div>
+            </K7SettingRow>
+        }
+    </section>
+    }
+    else if (_tab == MoviesTab)
     {
     <section class="user-requests-dialog__group" data-testid="user-requests-movies">
-        <K7SettingRow Label="@L["RightsMovies"]" Hint="@L["RightsMoviesHint"]">
+        <K7SettingRow Label="@L["RightsMovies"]">
             <div data-testid="user-rights-movies">
                 <K7Switch AriaLabel="@L["RightsMovies"]" Value="_movies" ValueChanged="@(value => _movies = value)" />
             </div>

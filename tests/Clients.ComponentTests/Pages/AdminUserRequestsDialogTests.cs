@@ -297,4 +297,84 @@ public class AdminUserRequestsDialogTests
 
         Save(cut).AutoApprovalRights.Should().BeNull();
     }
+
+    private static AdminUserMediaRequestsDto WithDiscover(AdminUserMediaRequestsDto data, params string[] suggested) =>
+        data with { SuggestedDiscoverRights = [.. suggested] };
+
+    private static AngleSharp.Dom.IElement DiscoverSwitch(IRenderedComponent<AdminUserRequestsDialog> cut, string right) =>
+        cut.Find($"[data-testid='user-discover-{right}'] input");
+
+    [Test]
+    public void Render_ShouldOpenOnDiscover_WithOneSwitchPerKindTheServerSuggests_AllOnByDefault()
+    {
+        using var ctx = CreateContext();
+
+        var cut = Render(ctx, WithDiscover(Data(), MediaRequestRights.MovieDiscover, MediaRequestRights.MusicDiscover));
+
+        cut.FindAll("[role=tab]").Select(tab => tab.TextContent.Trim()).Should().Equal(
+            "KindDiscover {0}", "KindMovies {0}", "KindSeries {0}", "KindMusic {0}", "KindAdvanced {0}");
+        cut.Markup.Should().Contain("DiscoverHint");
+        DiscoverSwitch(cut, MediaRequestRights.MovieDiscover).HasAttribute("checked").Should().BeTrue();
+        DiscoverSwitch(cut, MediaRequestRights.MusicDiscover).HasAttribute("checked").Should().BeTrue();
+        cut.FindAll($"[data-testid='user-discover-{MediaRequestRights.SerieDiscover}']").Should().BeEmpty(
+            "a kind the server does not suggest cannot be given");
+        cut.Find("[data-testid='user-requests-reset']").HasAttribute("disabled").Should().BeTrue();
+    }
+
+    [Test]
+    public void Render_ShouldShowOnlyDiscover_WhenRequestsAreOff()
+    {
+        using var ctx = CreateContext();
+
+        var cut = Render(ctx, WithDiscover(Data(requestsEnabled: false), MediaRequestRights.MovieDiscover));
+
+        cut.FindAll("[role=tab]").Select(tab => tab.TextContent.Trim()).Should().Equal("KindDiscover {0}");
+        cut.FindAll("[data-testid='user-requests-movies']").Should().BeEmpty();
+    }
+
+    [Test]
+    public void Save_ShouldHideAKindOfDiscover_AndKeepWhatTheAccountHasForTheKindsTheServerDoesNotSuggest()
+    {
+        using var ctx = CreateContext();
+        var cut = Render(ctx, WithDiscover(
+            Data(policy: new UserMediaRequestPolicyDto { DiscoverRights = [MediaRequestRights.MovieDiscover, MediaRequestRights.MusicDiscover] }),
+            MediaRequestRights.MovieDiscover, MediaRequestRights.SerieDiscover));
+
+        DiscoverSwitch(cut, MediaRequestRights.SerieDiscover).HasAttribute("checked").Should().BeFalse();
+        DiscoverSwitch(cut, MediaRequestRights.MovieDiscover).Change(false);
+
+        Save(cut).DiscoverRights.Should().Equal([MediaRequestRights.MusicDiscover],
+            "music is not suggested now, so the dialog cannot change it");
+    }
+
+    [Test]
+    public void Save_ShouldFollowTheServerAgain_WhenEveryKindOfDiscoverIsBack()
+    {
+        using var ctx = CreateContext();
+        var cut = Render(ctx, WithDiscover(
+            Data(policy: new UserMediaRequestPolicyDto { DiscoverRights = [MediaRequestRights.MovieDiscover, MediaRequestRights.SerieDiscover] }),
+            MediaRequestRights.MovieDiscover, MediaRequestRights.SerieDiscover, MediaRequestRights.MusicDiscover));
+
+        cut.Find("[data-testid='user-requests-reset']").HasAttribute("disabled").Should().BeFalse();
+        DiscoverSwitch(cut, MediaRequestRights.MusicDiscover).Change(true);
+
+        var policy = Save(cut);
+        policy.DiscoverRights.Should().BeNull();
+        policy.IsDefault.Should().BeTrue();
+    }
+
+    [Test]
+    public void ResetToServer_ShouldShowEveryKindOfDiscoverAgain()
+    {
+        using var ctx = CreateContext();
+        var cut = Render(ctx, WithDiscover(
+            Data(policy: new UserMediaRequestPolicyDto { DiscoverRights = [] }),
+            MediaRequestRights.MovieDiscover, MediaRequestRights.MusicDiscover));
+
+        DiscoverSwitch(cut, MediaRequestRights.MusicDiscover).HasAttribute("checked").Should().BeFalse();
+        cut.Find("[data-testid='user-requests-reset']").Click();
+
+        DiscoverSwitch(cut, MediaRequestRights.MusicDiscover).HasAttribute("checked").Should().BeTrue();
+        Save(cut).DiscoverRights.Should().BeNull();
+    }
 }

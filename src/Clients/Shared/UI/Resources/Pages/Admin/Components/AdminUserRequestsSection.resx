@@ -2,12 +2,11 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="Title" xml:space="preserve"><value>Demandes</value></data>
-  <data name="AdministratorHint" xml:space="preserve"><value>Un administrateur n'a ni quota ni limite de droits.</value></data>
-  <data name="Saved" xml:space="preserve"><value>Demandes du compte enregistrées</value></data>
+  <data name="Title" xml:space="preserve"><value>Découverte et demandes</value></data>
+  <data name="AdministratorHint" xml:space="preserve"><value>Un administrateur n'a ni quota ni limite de droits, et voit tout ce que Découverte suggère.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Réglages du compte enregistrés</value></data>
   <data name="SaveFailed" xml:space="preserve"><value>Échec de l'enregistrement : {0}</value></data>
   <data name="ViewRequests" xml:space="preserve"><value>Voir les demandes</value></data>
-  <data name="Configure" xml:space="preserve"><value>Configurer les demandes</value></data>
+  <data name="Configure" xml:space="preserve"><value>Configurer Découverte et demandes</value></data>
   <data name="SummaryServer" xml:space="preserve"><value>Valeurs du serveur</value></data>
-  <data name="SummaryCustom" xml:space="preserve"><value>Réglages propres à ce compte</value></data>
 </root>

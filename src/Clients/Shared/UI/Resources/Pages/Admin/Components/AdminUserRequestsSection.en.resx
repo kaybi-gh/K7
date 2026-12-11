@@ -2,12 +2,11 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="Title" xml:space="preserve"><value>Requests</value></data>
-  <data name="AdministratorHint" xml:space="preserve"><value>An administrator has no quota and no limit on rights.</value></data>
-  <data name="Saved" xml:space="preserve"><value>Requests of the account saved</value></data>
+  <data name="Title" xml:space="preserve"><value>Discover and requests</value></data>
+  <data name="AdministratorHint" xml:space="preserve"><value>An administrator has no quota and no limit on rights, and sees everything Discover suggests.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Account settings saved</value></data>
   <data name="SaveFailed" xml:space="preserve"><value>Saving failed: {0}</value></data>
   <data name="ViewRequests" xml:space="preserve"><value>View requests</value></data>
-  <data name="Configure" xml:space="preserve"><value>Configure requests</value></data>
+  <data name="Configure" xml:space="preserve"><value>Configure Discover and requests</value></data>
   <data name="SummaryServer" xml:space="preserve"><value>Server values</value></data>
-  <data name="SummaryCustom" xml:space="preserve"><value>Settings of this account</value></data>
 </root>

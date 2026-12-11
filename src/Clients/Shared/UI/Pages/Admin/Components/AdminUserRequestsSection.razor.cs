@@ -8,10 +8,11 @@ using Microsoft.AspNetCore.Components;
 namespace K7.Clients.Shared.UI.Pages.Admin.Components;
 
 /// <summary>
-/// The requests of one account in its admin sheet: how many it made, with a link to the queue
-/// filtered on it, and a link to its quotas and rights apart from the server, edited in
-/// <see cref="AdminUserRequestsDialog"/> and saved when the dialog is saved. Nothing shows
-/// while requests are off on the server, or when the server cannot say.
+/// Discover and the requests of one account in its admin sheet: how many requests it made, with
+/// a link to the queue filtered on it, and a link to the kinds of Discover it sees and to its
+/// quotas and rights apart from the server, edited in <see cref="AdminUserRequestsDialog"/> and
+/// saved when the dialog is saved. Nothing shows while Discover, requests and problem reports
+/// are all off on the server, or when the server cannot say.
 /// </summary>
 public partial class AdminUserRequestsSection
 {
@@ -27,7 +28,7 @@ public partial class AdminUserRequestsSection
 
     [Parameter, EditorRequired] public Guid UserId { get; set; }
 
-    /// <summary>An administrator has no quota and every right: the section only links to the queue.</summary>
+    /// <summary>An administrator has no quota, every right and every kind of Discover: the section only links to the queue.</summary>
     [Parameter] public bool IsAdministrator { get; set; }
 
     protected override async Task OnParametersSetAsync()
@@ -58,13 +59,17 @@ public partial class AdminUserRequestsSection
         }
     }
 
+    /// <summary>The dialog has something to set: a kind of Discover the server suggests, or requests.</summary>
+    private static bool Configurable(AdminUserMediaRequestsDto data) =>
+        data.RequestsEnabled || data.SuggestedDiscoverRights.Count > 0;
+
     /// <summary>What the queue filtered on the account lists: its requests and the problems it reported.</summary>
     private static IReadOnlyList<string> CountBadges(AdminUserMediaRequestsDto data) =>
         [(data.RequestCount + data.IssueCount).ToString(CultureInfo.CurrentCulture)];
 
     private void OpenQueue() => Navigation.NavigateTo(AdminMediaRequestsPanel.RequesterHref(UserId));
 
-    /// <summary>Opens the quotas and the rights of the account, and saves what the dialog gives back.</summary>
+    /// <summary>Opens the kinds of Discover, the quotas and the rights of the account, and saves what the dialog gives back.</summary>
     private async Task ConfigureAsync()
     {
         if (_data is not { } data || _saving)

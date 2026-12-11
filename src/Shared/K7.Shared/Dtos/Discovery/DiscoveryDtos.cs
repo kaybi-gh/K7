@@ -99,6 +99,25 @@ public sealed record DiscoverySettingsDto
         _ => false
     };
 
+    /// <summary>
+    /// The Discover values (<see cref="MediaRequestRights.Discover"/>) of the kinds the server
+    /// suggests, in their order. Empty while Discover is off.
+    /// </summary>
+    public List<string> SuggestedDiscoverRights()
+    {
+        if (!DiscoverEnabled)
+            return [];
+
+        var rights = new List<string>(3);
+        if (MovieDiscoverEnabled)
+            rights.Add(MediaRequestRights.MovieDiscover);
+        if (SerieDiscoverEnabled)
+            rights.Add(MediaRequestRights.SerieDiscover);
+        if (MusicDiscoverEnabled)
+            rights.Add(MediaRequestRights.MusicDiscover);
+        return rights;
+    }
+
     /// <summary>The quota of the server for this kind of title. A limit of 0 means no limit.</summary>
     public MediaRequestQuotaDto Quota(MediaType mediaType) => mediaType switch
     {

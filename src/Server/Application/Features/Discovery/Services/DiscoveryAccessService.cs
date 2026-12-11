@@ -1,6 +1,7 @@
 using K7.Server.Application.Common;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Services;
+using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Application.Features.Restrictions.Services;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
@@ -9,6 +10,9 @@ using K7.Shared.Dtos.Discovery;
 namespace K7.Server.Application.Features.Discovery.Services;
 
 /// <summary>What one account may do with titles outside the catalog.</summary>
+/// <param name="Discover">
+/// The account sees Discover: the server suggests a kind the account sees, and its capability is on.
+/// </param>
 /// <param name="CanBrowse">
 /// The account may keep a title that is not in the catalog in a wish collection. Opening the page
 /// of such a title needs Discover of its kind (<see cref="CanDiscover"/>).
@@ -30,8 +34,21 @@ public sealed record DiscoveryAccess(
     /// </summary>
     public bool Issues { get; init; }
 
-    /// <summary>Titles of this kind are suggested to the account.</summary>
-    public bool CanDiscover(MediaType mediaType) => Discover && Settings.Discovers(mediaType);
+    /// <summary>
+    /// The kinds of Discover the account sees (<see cref="MediaRequestRights.Discover"/>), before
+    /// what the server suggests: every kind unless an administrator narrowed them.
+    /// </summary>
+    public IReadOnlyCollection<string> DiscoverRights { get; init; } = MediaRequestRights.Discover;
+
+    /// <summary>
+    /// Titles of this kind are suggested to the account: Discover is on for it, the server
+    /// suggests the kind and the account sees it.
+    /// </summary>
+    public bool CanDiscover(MediaType mediaType) =>
+        Discover
+        && Settings.Discovers(mediaType)
+        && MediaRequestRights.DiscoverOf(mediaType) is { } right
+        && DiscoverRights.Contains(right);
 
     /// <summary>The account may ask for a title of this kind.</summary>
     public bool CanRequest(MediaType mediaType) => Requests && Settings.Requests(mediaType);
@@ -66,14 +83,16 @@ public interface IDiscoveryAccessService
 /// Combines the server settings, the role and capabilities of the account and its content
 /// restrictions. An age restriction filters titles by certification. A restriction profile is
 /// made of rules on catalog fields that cannot be checked on a title the server does not have,
-/// so an account under one is kept out.
+/// so an account under one is kept out. The kinds of Discover an administrator gave the account
+/// narrow the kinds the server suggests; without any left, Discover is off for it.
 /// </summary>
 public sealed class DiscoveryAccessService(
     IApplicationDbContext context,
     IUser currentUser,
     IIdentityService identityService,
     MediaAccessFilter mediaAccessFilter,
-    IDiscoverySettingsService settingsService) : IDiscoveryAccessService
+    IDiscoverySettingsService settingsService,
+    MediaRequestPolicyService policyService) : IDiscoveryAccessService
 {
     public Task<DiscoveryAccess> GetAsync(CancellationToken cancellationToken = default) =>
         currentUser.Id is { } userId
@@ -93,10 +112,17 @@ public sealed class DiscoveryAccessService(
         var gates = await mediaAccessFilter.GetContentGatesAsync(userId, sharedProfileId, cancellationToken);
         var underProfile = gates.RestrictionProfile is { RuleFilter.Items.Count: > 0 };
 
-        var discover = settings.DiscoverEnabled
-            && (settings.MovieDiscoverEnabled || settings.SerieDiscoverEnabled || settings.MusicDiscoverEnabled)
+        var isAdministrator = role == Roles.Administrator;
+        var suggested = settings.SuggestedDiscoverRights();
+        var discover = suggested.Count > 0
             && !underProfile
             && await UserCapabilityEvaluator.HasForRoleAsync(context, userId, role, Capability.CanDiscover, cancellationToken);
+        IReadOnlyList<string> discoverRights = MediaRequestRights.Discover;
+        if (discover)
+        {
+            discoverRights = await policyService.GetDiscoverRightsAsync(userId, isAdministrator, cancellationToken);
+            discover = suggested.Any(discoverRights.Contains);
+        }
         var requests = settings.RequestsEnabled
             && (settings.MovieRequestsEnabled || settings.SerieRequestsEnabled || settings.MusicRequestsEnabled)
             && !underProfile
@@ -110,11 +136,12 @@ public sealed class DiscoveryAccessService(
             discover,
             requests,
             CanBrowse: !underProfile,
-            IsAdministrator: role == Roles.Administrator,
+            isAdministrator,
             gates.AgeGate,
             settings)
         {
-            Issues = issues
+            Issues = issues,
+            DiscoverRights = discoverRights
         };
     }
 }

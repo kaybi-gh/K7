@@ -119,7 +119,7 @@
 
     <section id="users" class="ds-section">
         <h2>Users</h2>
-        <p class="ds-description"><code>AdminUserRequestsDialog</code> edits the quotas and the request rights of one account from its sheet in the admin: each quota follows the server, has its own limit or none, each right is the server default or a choice of its own. <strong>Back to the server values</strong> empties every choice; nothing is kept before <strong>Save</strong>.</p>
+        <p class="ds-description"><code>AdminUserRequestsDialog</code> edits the kinds of Discover, the quotas and the request rights of one account from its sheet in the admin. The <strong>Discover</strong> tab has one switch per kind the server suggests (here movies and music, not series); hiding every kind closes Discover to the account. Each quota follows the server, has its own limit or none, each right is the server default or a choice of its own. <strong>Back to the server values</strong> empties every choice; nothing is kept before <strong>Save</strong>.</p>
         <div class="ds-preview ds-preview--bare">
             <K7Button OnClick="() => ShowUserRequests(custom: false)">Configure requests</K7Button>
             <K7Button OnClick="() => ShowUserRequests(custom: true)">Configure requests, own settings</K7Button>
@@ -297,6 +297,11 @@
         {
             RequestsEnabled = true,
             RequestCount = 3,
+            SuggestedDiscoverRights =
+            [
+                K7.Shared.Dtos.Discovery.MediaRequestRights.MovieDiscover,
+                K7.Shared.Dtos.Discovery.MediaRequestRights.MusicDiscover
+            ],
             ServerQuotas = K7.Shared.Dtos.Discovery.MediaRequestQuotaKinds.All.ToDictionary(
                 kind => kind, _ => new K7.Shared.Dtos.Discovery.MediaRequestQuotaDto { Limit = 5, Days = 7 }),
             Policy = custom
@@ -308,7 +313,8 @@
                         [K7.Shared.Dtos.Discovery.MediaRequestQuotaKinds.Album] = new() { Mode = K7.Shared.Dtos.Discovery.MediaRequestQuotaMode.Unlimited }
                     },
                     MovieRights = [],
-                    MusicRights = [K7.Shared.Dtos.Discovery.MediaRequestRights.MusicAlbum]
+                    MusicRights = [K7.Shared.Dtos.Discovery.MediaRequestRights.MusicAlbum],
+                    DiscoverRights = [K7.Shared.Dtos.Discovery.MediaRequestRights.MovieDiscover, K7.Shared.Dtos.Discovery.MediaRequestRights.SerieDiscover]
                 }
                 : new K7.Shared.Dtos.Discovery.UserMediaRequestPolicyDto()
         };

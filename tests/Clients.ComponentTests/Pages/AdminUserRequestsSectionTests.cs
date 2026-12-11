@@ -55,7 +55,7 @@ public class AdminUserRequestsSectionTests
             .Add(c => c.IsAdministrator, isAdministrator));
 
     [Test]
-    public void Render_ShouldShowNothing_WhenRequestsAreOffOnTheServer()
+    public void Render_ShouldShowNothing_WhenDiscoverRequestsAndProblemsAreOffOnTheServer()
     {
         using var ctx = CreateContext(AdminUserRequestsDialogTests.Data(requestsEnabled: false));
 
@@ -115,13 +115,13 @@ public class AdminUserRequestsSectionTests
     }
 
     [Test]
-    public void Render_ShouldSayTheAccountHasSettingsOfItsOwn()
+    public void Render_ShouldSayNothing_WhenTheAccountHasSettingsOfItsOwn()
     {
         using var ctx = CreateContext(AdminUserRequestsDialogTests.Data(policy: new UserMediaRequestPolicyDto { MovieRights = [] }));
 
         var cut = Render(ctx);
 
-        cut.Find("[data-testid='user-requests-summary']").TextContent.Should().Contain("SummaryCustom");
+        cut.FindAll("[data-testid='user-requests-summary']").Should().BeEmpty("settings of the sheet of an account are its own");
     }
 
     [Test]
@@ -152,7 +152,7 @@ public class AdminUserRequestsSectionTests
 
         _discovery.Received(1).UpdateUserMediaRequestPolicyAsync(UserId, policy, Arg.Any<CancellationToken>());
         _snackbar.Received(1).Add(Arg.Is<string>(message => message.StartsWith("Saved", StringComparison.Ordinal)), K7Severity.Success, Arg.Any<string?>());
-        cut.Find("[data-testid='user-requests-summary']").TextContent.Should().Contain("SummaryCustom");
+        cut.FindAll("[data-testid='user-requests-summary']").Should().BeEmpty();
     }
 
     [Test]
@@ -206,7 +206,35 @@ public class AdminUserRequestsSectionTests
 
         cut.FindAll("[data-testid='user-requests']").Should().HaveCount(1);
         cut.FindAll(".user-requests__queue").Should().HaveCount(1);
-        cut.FindAll(".user-requests__configure").Should().BeEmpty("quotas and rights only apply to requests");
+        cut.FindAll(".user-requests__configure").Should().BeEmpty("nothing to set without requests or Discover");
         cut.FindAll("[data-testid='user-requests-summary']").Should().BeEmpty();
+    }
+
+    [Test]
+    public void Render_ShouldOfferToConfigure_WhenOnlyDiscoverIsOn()
+    {
+        using var ctx = CreateContext(AdminUserRequestsDialogTests.Data(requestsEnabled: false) with
+        {
+            SuggestedDiscoverRights = [MediaRequestRights.MovieDiscover]
+        });
+
+        var cut = Render(ctx);
+
+        cut.FindAll(".user-requests__configure").Should().ContainSingle("the kinds of Discover of the account are set in the dialog");
+        cut.Find("[data-testid='user-requests-summary']").TextContent.Should().Contain("SummaryServer");
+    }
+
+    [Test]
+    public void Render_ShouldNotOfferToConfigureDiscover_ForAnAdministrator()
+    {
+        using var ctx = CreateContext(AdminUserRequestsDialogTests.Data(requestsEnabled: false) with
+        {
+            SuggestedDiscoverRights = [MediaRequestRights.MovieDiscover]
+        });
+
+        var cut = Render(ctx, isAdministrator: true);
+
+        cut.FindAll(".user-requests__configure").Should().BeEmpty();
+        cut.Find("[data-testid='user-requests-admin']").TextContent.Should().Contain("AdministratorHint");
     }
 }

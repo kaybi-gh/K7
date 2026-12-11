@@ -5,8 +5,9 @@ using Microsoft.AspNetCore.Components;
 namespace K7.Clients.Shared.UI.Pages.Admin.Dialogs;
 
 /// <summary>
-/// Edits the quotas and the rights of one account with the fields of the requests settings of
-/// the server. The fields open on what applies to the account; on Save, a value equal to the one
+/// Edits the kinds of Discover, the quotas and the rights of one account with the fields of the
+/// requests settings of the server. Discover offers only the kinds the server suggests, and
+/// keeps what the account had for the others; the requests show only while they are on. The fields open on what applies to the account; on Save, a value equal to the one
 /// of the server follows the server, any other becomes a choice of the account. Save closes with
 /// the <see cref="UserMediaRequestPolicyDto"/> to keep, Cancel with nothing. Back to the server
 /// values puts every field back on the server, to be saved like any other change.
@@ -17,18 +18,20 @@ public partial class AdminUserRequestsDialog
     private const int MaxQuotaLimit = 1000;
     private const int MaxQuotaDays = 365;
 
+    private const string DiscoverTab = "discover";
     private const string MoviesTab = "movies";
     private const string SeriesTab = "series";
     private const string MusicTab = "music";
     private const string AdvancedTab = "advanced";
 
     private readonly Dictionary<string, MediaRequestQuotaDto> _quotas = [];
-    private string _tab = MoviesTab;
+    private string _tab = "";
     private bool _movies;
     private bool _profile;
     private IReadOnlyList<string> _music = [];
     private IReadOnlyList<string> _series = [];
     private IReadOnlyList<string> _auto = [];
+    private IReadOnlyList<string> _discover = [];
     private AdminUserMediaRequestsDto? _source;
 
     [CascadingParameter] private IK7DialogInstance Dialog { get; set; } = null!;
@@ -36,13 +39,25 @@ public partial class AdminUserRequestsDialog
     /// <summary>What the account has now, with the quotas and the rights of the server.</summary>
     [Parameter, EditorRequired] public AdminUserMediaRequestsDto Data { get; set; } = new();
 
-    private IReadOnlyList<TabOption<string>> Tabs =>
-    [
-        new(MoviesTab, L["KindMovies"], Phosphor.FilmStrip),
-        new(SeriesTab, L["KindSeries"], Phosphor.MonitorPlay),
-        new(MusicTab, L["KindMusic"], Phosphor.MusicNotes),
-        new(AdvancedTab, L["KindAdvanced"], Phosphor.SlidersHorizontal)
-    ];
+    /// <summary>Discover while the server suggests a kind, the kinds of requests while they are on.</summary>
+    private IReadOnlyList<TabOption<string>> Tabs
+    {
+        get
+        {
+            var tabs = new List<TabOption<string>>(5);
+            if (Data.SuggestedDiscoverRights.Count > 0)
+                tabs.Add(new(DiscoverTab, L["KindDiscover"], Phosphor.Compass));
+            if (Data.RequestsEnabled)
+            {
+                tabs.Add(new(MoviesTab, L["KindMovies"], Phosphor.FilmStrip));
+                tabs.Add(new(SeriesTab, L["KindSeries"], Phosphor.MonitorPlay));
+                tabs.Add(new(MusicTab, L["KindMusic"], Phosphor.MusicNotes));
+                tabs.Add(new(AdvancedTab, L["KindAdvanced"], Phosphor.SlidersHorizontal));
+            }
+
+            return tabs;
+        }
+    }
 
     protected override void OnParametersSet()
     {
@@ -52,6 +67,8 @@ public partial class AdminUserRequestsDialog
         // The fields hold their own values: the sheet keeps what was saved until Save.
         _source = Data;
         Show(Data.Policy);
+        if (Tabs.All(tab => tab.Value != _tab))
+            _tab = Tabs.Count > 0 ? Tabs[0].Value : "";
     }
 
     /// <summary>
@@ -76,7 +93,12 @@ public partial class AdminUserRequestsDialog
         _series = MediaRequestRights.Normalize(policy.SerieRights ?? Data.DefaultRights.Series, MediaRequestRights.Series);
         _profile = (policy.AdvancedRights ?? Data.DefaultRights.Advanced).Contains(MediaRequestRights.ProfileChoice);
         _auto = MediaRequestRights.Normalize(policy.AutoApprovalRights ?? Data.DefaultRights.AutoApproval, MediaRequestRights.AutoApproval);
+        _discover = MediaRequestRights.Normalize(policy.DiscoverRights ?? MediaRequestRights.Discover, MediaRequestRights.Discover);
     }
+
+    /// <summary>Shows or hides one kind of Discover; the kinds the server does not suggest keep what they had.</summary>
+    private void SetDiscover(string right, bool on) =>
+        _discover = MediaRequestRights.Normalize(on ? [.. _discover, right] : _discover.Where(r => r != right), MediaRequestRights.Discover);
 
     private void SetAutoApproval(string right, bool on) =>
         _auto = MediaRequestRights.Normalize(on ? [.. _auto, right] : _auto.Where(r => r != right), MediaRequestRights.AutoApproval);
@@ -109,7 +131,9 @@ public partial class AdminUserRequestsDialog
             MusicRights = OwnRights(_music, Data.DefaultRights.Music, MediaRequestRights.Music),
             SerieRights = OwnRights(_series, Data.DefaultRights.Series, MediaRequestRights.Series),
             AdvancedRights = OwnRights(_profile ? [MediaRequestRights.ProfileChoice] : [], Data.DefaultRights.Advanced, MediaRequestRights.Advanced),
-            AutoApprovalRights = OwnRights(_auto, Data.DefaultRights.AutoApproval ?? [], MediaRequestRights.AutoApproval)
+            AutoApprovalRights = OwnRights(_auto, Data.DefaultRights.AutoApproval ?? [], MediaRequestRights.AutoApproval),
+            // Every kind is what the server gives: the account then follows what it suggests.
+            DiscoverRights = OwnRights(_discover, MediaRequestRights.Discover, MediaRequestRights.Discover)
         };
     }
 
@@ -143,6 +167,13 @@ public partial class AdminUserRequestsDialog
         ServerQuota(kind) is { Limit: > 0 } quota
             ? string.Format(L["ServerQuota"], quota.Limit, quota.Days)
             : L["ServerQuotaUnlimited"];
+
+    private string DiscoverLabel(string right) => right switch
+    {
+        MediaRequestRights.SerieDiscover => L["KindSeries"],
+        MediaRequestRights.MusicDiscover => L["KindMusic"],
+        _ => L["KindMovies"]
+    };
 
     private string RightLabel(string right) => right switch
     {

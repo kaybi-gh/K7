@@ -428,6 +428,7 @@ public class MediaRequestPolicyTests
         {
             MovieQuotaLimit = 2,
             MovieQuotaDays = 14,
+            SerieDiscoverEnabled = false,
             DefaultRequestRights = new MediaRequestRightsDto { Music = [MediaRequestRights.MusicAlbum] }
         };
         await SetOwnQuotaAsync(MediaRequestQuotaKinds.Serie, MediaRequestQuotaMode.Unlimited);
@@ -446,6 +447,8 @@ public class MediaRequestPolicyTests
         result.ServerQuotas[MediaRequestQuotaKinds.Movie].Should().Be(new MediaRequestQuotaDto { Limit = 2, Days = 14 });
         result.ServerQuotas.Keys.Should().BeEquivalentTo(MediaRequestQuotaKinds.All);
         result.DefaultRights.Music.Should().Equal(MediaRequestRights.MusicAlbum);
+        result.SuggestedDiscoverRights.Should().Equal(
+            [MediaRequestRights.MovieDiscover, MediaRequestRights.MusicDiscover], "only the kinds the server suggests can be given");
     }
 
     [Test]

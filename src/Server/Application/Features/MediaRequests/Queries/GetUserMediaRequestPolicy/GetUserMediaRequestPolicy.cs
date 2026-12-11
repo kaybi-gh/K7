@@ -10,8 +10,9 @@ namespace K7.Server.Application.Features.MediaRequests.Queries.GetUserMediaReque
 
 /// <summary>
 /// What the sheet of an account in the admin shows about its requests: whether requests are
-/// on, how many the account made, whether problem reports are on and how many it sent, and the quotas and rights an administrator set for it, with
-/// the values of the server they replace.
+/// on, how many the account made, whether problem reports are on and how many it sent, the
+/// quotas and rights an administrator set for it, with the values of the server they replace,
+/// and the kinds of Discover the server suggests, among which the account sees some or all.
 /// </summary>
 [Authorize(Roles = Roles.Administrator)]
 public record GetUserMediaRequestPolicyQuery(Guid UserId) : IRequest<AdminUserMediaRequestsDto>;
@@ -45,6 +46,7 @@ public class GetUserMediaRequestPolicyQueryHandler(
             IssuesEnabled = settings.IssuesEnabled,
             IssueCount = issueCount,
             Policy = await policyService.GetAsync(request.UserId, cancellationToken),
+            SuggestedDiscoverRights = settings.SuggestedDiscoverRights(),
             ServerQuotas = new Dictionary<string, MediaRequestQuotaDto>
             {
                 [MediaRequestQuotaKinds.Movie] = settings.Quota(MediaType.Movie),

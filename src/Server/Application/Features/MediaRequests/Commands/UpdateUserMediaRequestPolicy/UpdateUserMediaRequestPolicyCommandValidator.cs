@@ -37,6 +37,10 @@ public class UpdateUserMediaRequestPolicyCommandValidator : AbstractValidator<Up
                 .Must(rights => rights!.Count <= MediaRequestRights.AutoApproval.Count && rights.All(r => MediaRequestRights.AutoApproval.Contains(r)))
                 .When(x => x.Policy.AutoApprovalRights is not null)
                 .WithMessage("Unknown auto-approval right.");
+            RuleFor(x => x.Policy.DiscoverRights)
+                .Must(rights => rights!.Count <= MediaRequestRights.Discover.Count && rights.All(r => MediaRequestRights.Discover.Contains(r)))
+                .When(x => x.Policy.DiscoverRights is not null)
+                .WithMessage("Unknown kind of Discover.");
         });
     }
 

@@ -76,6 +76,33 @@ public static class MediaRequestRights
         _ => null
     };
 
+    /// <summary>Movies are suggested to the account in Discover.</summary>
+    public const string MovieDiscover = "movie.discover";
+
+    /// <summary>Series are suggested to the account in Discover.</summary>
+    public const string SerieDiscover = "serie.discover";
+
+    /// <summary>Music (artists and albums) is suggested to the account in Discover.</summary>
+    public const string MusicDiscover = "music.discover";
+
+    /// <summary>
+    /// The kinds of Discover an account sees, one value per kind, in the order of the tabs of the
+    /// page. Every value by default: an account sees every kind the server suggests, and an
+    /// administrator always does. A value only narrows what the server suggests
+    /// (<see cref="DiscoverySettingsDto.Discovers"/>); <c>Capability.CanDiscover</c> stays the
+    /// switch of the whole page.
+    /// </summary>
+    public static IReadOnlyList<string> Discover { get; } = [MovieDiscover, SerieDiscover, MusicDiscover];
+
+    /// <summary>The Discover value of a kind of title, null for a kind Discover does not suggest.</summary>
+    public static string? DiscoverOf(MediaType mediaType) => mediaType switch
+    {
+        MediaType.Movie => MovieDiscover,
+        MediaType.Serie => SerieDiscover,
+        MediaType.MusicAlbum or MediaType.MusicArtist => MusicDiscover,
+        _ => null
+    };
+
     /// <summary>The values of <paramref name="family"/> among <paramref name="rights"/>, each once, in the order of the family.</summary>
     public static List<string> Normalize(IEnumerable<string>? rights, IReadOnlyList<string> family)
     {
@@ -243,6 +270,12 @@ public sealed record UserMediaRequestPolicyDto
     /// <summary>Among <see cref="MediaRequestRights.AutoApproval"/>. Null follows <see cref="DiscoverySettingsDto.DefaultAutoApproval"/>.</summary>
     public List<string>? AutoApprovalRights { get; init; }
 
+    /// <summary>
+    /// Among <see cref="MediaRequestRights.Discover"/>: the kinds of Discover the account sees,
+    /// narrowed again by what the server suggests. Null sees every kind the server suggests.
+    /// </summary>
+    public List<string>? DiscoverRights { get; init; }
+
     /// <summary>The override of one kind, the server when there is none.</summary>
     public MediaRequestQuotaOverrideDto QuotaOf(string kind) =>
         Quotas.TryGetValue(kind, out var quota) && quota is not null ? quota : new MediaRequestQuotaOverrideDto();
@@ -250,13 +283,14 @@ public sealed record UserMediaRequestPolicyDto
     /// <summary>Nothing differs from the server.</summary>
     public bool IsDefault =>
         MovieRights is null && MusicRights is null && SerieRights is null && AdvancedRights is null && AutoApprovalRights is null
+        && DiscoverRights is null
         && Quotas.Values.All(q => q is null || q.Mode == MediaRequestQuotaMode.Server);
 }
 
 /// <summary>What the sheet of an account in the admin shows about its requests.</summary>
 public sealed record AdminUserMediaRequestsDto
 {
-    /// <summary>Requests are on on the server: the quotas and the rights show only then.</summary>
+    /// <summary>Requests are on on the server: the quotas and the rights of requests show only then.</summary>
     public bool RequestsEnabled { get; init; }
 
     /// <summary>Requests the account made, the albums an artist brought aside.</summary>
@@ -269,6 +303,12 @@ public sealed record AdminUserMediaRequestsDto
     public int IssueCount { get; init; }
 
     public UserMediaRequestPolicyDto Policy { get; init; } = new();
+
+    /// <summary>
+    /// The Discover values (<see cref="MediaRequestRights.Discover"/>) of the kinds the server
+    /// suggests, the only ones an account may be given. Empty while Discover is off on the server.
+    /// </summary>
+    public List<string> SuggestedDiscoverRights { get; init; } = [];
 
     /// <summary>The quotas of the server, by <see cref="MediaRequestQuotaKinds"/>, to say what "server" means.</summary>
     public Dictionary<string, MediaRequestQuotaDto> ServerQuotas { get; init; } = [];

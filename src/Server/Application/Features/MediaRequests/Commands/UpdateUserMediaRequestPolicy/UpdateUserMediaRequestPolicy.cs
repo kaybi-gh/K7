@@ -7,8 +7,8 @@ using K7.Shared.Dtos.Discovery;
 namespace K7.Server.Application.Features.MediaRequests.Commands.UpdateUserMediaRequestPolicy;
 
 /// <summary>
-/// Sets the quotas and the rights of one account apart from the server. A kind left on the
-/// server, or rights left null, follow the server again; a policy that differs in nothing is
+/// Sets the quotas, the rights and the kinds of Discover of one account apart from the server.
+/// A kind left on the server, or rights left null, follow the server again; a policy that differs in nothing is
 /// removed.
 /// </summary>
 [Authorize(Roles = Roles.Administrator)]

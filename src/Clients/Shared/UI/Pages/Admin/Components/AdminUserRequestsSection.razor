@@ -1,11 +1,12 @@
 @using K7.Shared.Dtos.Discovery
 @inject IStringLocalizer<AdminUserRequestsSection> L
 
-@* The requests of one account in its sheet: a shortcut to the queue filtered on it (its
-   requests and the problems it reported), then a way to its quotas and rights apart from the
-   server, edited in a dialog, with one line saying whether it has any. Shown while requests or
-   problem reports are on; the quotas and rights only while requests are. *@
-@if (_data is { } data && (data.RequestsEnabled || data.IssuesEnabled))
+@* Discover and the requests of one account in its sheet: a shortcut to the queue filtered on it
+   (its requests and the problems it reported), then a way to the kinds of Discover it sees and
+   to its quotas and rights apart from the server, edited in a dialog, with one line saying
+   when it has none. Shown while Discover suggests a kind, or requests or problem reports are
+   on; the settings only while Discover suggests a kind or requests are on. *@
+@if (_data is { } data && (Configurable(data) || data.IssuesEnabled))
 {
     <section class="user-requests" data-testid="user-requests" aria-label="@L["Title"]">
         <h6 class="user-requests__heading">@L["Title"]</h6>
@@ -15,7 +16,7 @@
                            Badges="CountBadges(data)"
                            Class="user-requests__queue"
                            OnClick="OpenQueue" />
-            @if (data.RequestsEnabled && !IsAdministrator)
+            @if (Configurable(data) && !IsAdministrator)
             {
                 <K7SheetAction Icon="@Phosphor.SlidersHorizontal"
                                Label="@L["Configure"]"
@@ -25,15 +26,13 @@
             }
         </div>
 
-        @if (data.RequestsEnabled && IsAdministrator)
+        @if (Configurable(data) && IsAdministrator)
         {
             <p class="user-requests__hint" data-testid="user-requests-admin">@L["AdministratorHint"]</p>
         }
-        else if (data.RequestsEnabled)
+        else if (Configurable(data) && data.Policy.IsDefault)
         {
-            <p class="user-requests__hint" data-testid="user-requests-summary">
-                @(data.Policy.IsDefault ? L["SummaryServer"] : L["SummaryCustom"])
-            </p>
+            <p class="user-requests__hint" data-testid="user-requests-summary">@L["SummaryServer"]</p>
         }
     </section>
 }

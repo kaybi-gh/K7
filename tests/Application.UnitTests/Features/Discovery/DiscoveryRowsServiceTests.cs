@@ -468,6 +468,18 @@ public class DiscoveryRowsServiceTests
         await act.Should().ThrowAsync<ForbiddenAccessException>();
     }
 
+    [Test]
+    public async Task Handle_ShouldRefuse_WhenTheAccountDoesNotSeeTheKind()
+    {
+        SetTrending(Titles("", 3));
+        await _bed.Policy.SetAsync(_bed.UserId, new UserMediaRequestPolicyDto { DiscoverRights = [MediaRequestRights.SerieDiscover] });
+        var handler = CreateHandler();
+
+        var act = () => handler.Handle(new GetDiscoveryRowsQuery(MediaType.Movie), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenAccessException>();
+    }
+
     [TestCase(MediaType.Movie, true)]
     [TestCase(MediaType.Serie, true)]
     [TestCase(MediaType.MusicAlbum, false)]
