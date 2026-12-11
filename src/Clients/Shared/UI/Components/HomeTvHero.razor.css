@@ -29,6 +29,8 @@
     filter: blur(12px);
     object-fit: cover;
     object-position: center 20%;
+    /* The reset caps img at max-width: 100%, which would leave a 4% strip on the right. */
+    max-width: none;
     width: 108%;
     height: 108%;
     inset: -4%;

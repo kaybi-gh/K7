@@ -16,6 +16,8 @@
 .retro-backdrop__image {
     position: absolute;
     inset: -10%;
+    /* The reset caps img at max-width: 100%, which would leave a 10% strip on the right. */
+    max-width: none;
     width: 120%;
     height: 120%;
     object-fit: cover;
