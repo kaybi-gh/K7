@@ -122,18 +122,21 @@ public sealed class MediaRequestProcessor(
 
     /// <summary>
     /// Asks for the albums of a followed artist that came out since <paramref name="since"/>
-    /// and that nobody has or asked for. Returns the requests it added, accepted and waiting
-    /// to be handed over. Throws when the provider cannot list what the artist released.
+    /// and that nobody has or asked for, of the kinds the request asked and, when given,
+    /// <paramref name="allowedKinds"/> (what its author may ask for today). Returns the requests it
+    /// added, accepted and waiting to be handed over. Throws when the provider cannot list what the
+    /// artist released.
     /// </summary>
     public async Task<IReadOnlyList<MediaRequest>> AddNewReleasesAsync(
-        MediaRequest artistRequest, DateOnly since, CancellationToken cancellationToken = default)
+        MediaRequest artistRequest, DateOnly since, IReadOnlyCollection<string>? allowedKinds = null, CancellationToken cancellationToken = default)
     {
         var releases = await music.ReadArtistReleasesAsync(artistRequest.ExternalId, cancellationToken);
         return await AddAlbumsAsync(
             artistRequest,
             releases.Where(r => r.ReleaseDate is { } date && date >= since),
             fromFollow: true,
-            cancellationToken);
+            cancellationToken,
+            allowedKinds);
     }
 
     /// <summary>
@@ -279,11 +282,15 @@ public sealed class MediaRequestProcessor(
         MediaRequest artistRequest,
         IEnumerable<ExternalTitle> releases,
         bool fromFollow,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyCollection<string>? allowedKinds = null)
     {
         var now = timeProvider.GetUtcNow();
         var today = DateOnly.FromDateTime(now.UtcDateTime);
-        var kinds = MusicReleaseKinds.Split(artistRequest.ReleaseKinds);
+        // The kinds the request asked, narrowed to those its author may still ask for.
+        var kinds = MusicReleaseKinds.Split(artistRequest.ReleaseKinds)
+            .Where(kind => allowedKinds is null || allowedKinds.Contains(kind))
+            .ToList();
 
         var wanted = releases
             .Where(r => r.MediaType == MediaType.MusicAlbum && r.ReleaseKind is not null && kinds.Contains(r.ReleaseKind))

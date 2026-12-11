@@ -91,6 +91,7 @@ public class CreateMediaRequestCommandHandler(
             throw new ForbiddenAccessException(MediaRequestErrorCodes.Restricted);
 
         var isArtist = command.MediaType == MediaType.MusicArtist;
+        var releaseKinds = await ReleaseKindsAsync(userId, access, command, details, cancellationToken);
         var providerName = catalog.GetProviderName(command.MediaType);
         var key = new ExternalTitleKey(command.MediaType, command.ExternalId);
 
@@ -154,7 +155,7 @@ public class CreateMediaRequestCommandHandler(
             if (isArtist)
             {
                 var follow = command.Options?.FollowNewReleases ?? false;
-                request.ReleaseKinds = MusicReleaseKinds.Join(command.Options?.ReleaseKinds);
+                request.ReleaseKinds = MusicReleaseKinds.Join(releaseKinds);
                 request.FollowNewReleases = follow;
                 request.SkipBackCatalog = follow && (command.Options?.SkipBackCatalog ?? false);
             }
@@ -270,6 +271,26 @@ public class CreateMediaRequestCommandHandler(
         // Nothing left to ask: what the server has says it is there, the rest that it is asked for.
         var onServer = named.Count > 0 && named.All(s => s.State is ExternalSeasonState.Present or ExternalSeasonState.Partial);
         throw new UnprocessableEntityException(onServer ? AlreadyInCatalog : AlreadyRequested);
+    }
+
+    // The kinds of release the account may ask for: one album of another kind is refused; an
+    // artist keeps the kinds asked that are allowed, and is refused when none is left.
+    private async Task<IReadOnlyList<string>> ReleaseKindsAsync(
+        Guid userId, DiscoveryAccess access, CreateMediaRequestCommand command, ExternalTitleDetails details, CancellationToken cancellationToken)
+    {
+        if (command.MediaType is not (MediaType.MusicAlbum or MediaType.MusicArtist))
+            return [];
+
+        var allowed = await policyService.GetReleaseKindsAsync(userId, access, cancellationToken);
+        if (command.MediaType == MediaType.MusicAlbum)
+        {
+            return allowed.Contains(MediaRequestRights.RequestableKindOf(details.Title.ReleaseKind))
+                ? []
+                : throw new UnprocessableEntityException(MediaRequestErrorCodes.NotAllowedReleaseKind);
+        }
+
+        var kinds = MusicReleaseKinds.Normalize(command.Options?.ReleaseKinds).Where(allowed.Contains).ToList();
+        return kinds.Count > 0 ? kinds : throw new UnprocessableEntityException(MediaRequestErrorCodes.NotAllowedReleaseKind);
     }
 
     // The missing seasons of a series the account may open in the catalog are asked from the

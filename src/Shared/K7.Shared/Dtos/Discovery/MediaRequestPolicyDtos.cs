@@ -24,8 +24,50 @@ public static class MediaRequestRights
     /// <summary>What an artist releases from now on.</summary>
     public const string MusicFollow = "music.follow";
 
+    /// <summary>What may be asked of the music: an album, a discography, a follow. The settings show them in one choice.</summary>
+    public static IReadOnlyList<string> MusicRequests { get; } = [MusicDiscography, MusicAlbum, MusicFollow];
+
+    /// <summary>Releases of the kind <see cref="MusicReleaseKinds.Album"/>, and the other long releases (live, compilations, soundtracks).</summary>
+    public const string MusicKindAlbum = "music.kind.album";
+
+    /// <summary>Releases of the kind <see cref="MusicReleaseKinds.Ep"/>.</summary>
+    public const string MusicKindEp = "music.kind.ep";
+
+    /// <summary>Releases of the kind <see cref="MusicReleaseKinds.Single"/>.</summary>
+    public const string MusicKindSingle = "music.kind.single";
+
+    /// <summary>
+    /// The kinds of release an account may ask for, by one album, with an artist or by a follow.
+    /// The settings show them in a choice of their own. A list that names none of them allows
+    /// every kind: what the account may ask is then said by <see cref="MusicRequests"/> alone.
+    /// </summary>
+    public static IReadOnlyList<string> MusicReleaseKindRights { get; } = [MusicKindAlbum, MusicKindEp, MusicKindSingle];
+
     /// <summary>Every value of the music family, in the order they are shown.</summary>
-    public static IReadOnlyList<string> Music { get; } = [MusicDiscography, MusicAlbum, MusicFollow];
+    public static IReadOnlyList<string> Music { get; } = [.. MusicRequests, .. MusicReleaseKindRights];
+
+    /// <summary>The value that allows a kind of release; <see cref="MusicReleaseKinds.Other"/> and an unknown kind go with the albums.</summary>
+    public static string ReleaseKindRight(string? kind) => kind switch
+    {
+        MusicReleaseKinds.Ep => MusicKindEp,
+        MusicReleaseKinds.Single => MusicKindSingle,
+        _ => MusicKindAlbum
+    };
+
+    /// <summary>The kinds of release among <see cref="MusicReleaseKinds.Requestable"/> that <paramref name="rights"/> allow; every kind when they name none.</summary>
+    public static IReadOnlyList<string> ReleaseKindsOf(IReadOnlyCollection<string> rights)
+    {
+        var named = MusicReleaseKinds.Requestable.Where(kind => rights.Contains(ReleaseKindRight(kind))).ToList();
+        return named.Count == 0 ? MusicReleaseKinds.Requestable : named;
+    }
+
+    /// <summary>The kind among <see cref="MusicReleaseKinds.Requestable"/> a release counts as: the long ones that are not albums go with the albums.</summary>
+    public static string RequestableKindOf(string? kind) =>
+        kind is MusicReleaseKinds.Ep or MusicReleaseKinds.Single ? kind : MusicReleaseKinds.Album;
+
+    /// <summary>True when <paramref name="rights"/> allow a release of <paramref name="kind"/>.</summary>
+    public static bool AllowsReleaseKind(IReadOnlyCollection<string> rights, string? kind) =>
+        ReleaseKindsOf(rights).Contains(RequestableKindOf(kind));
 
     /// <summary>A whole series: every season the server misses, and the ones it will get.</summary>
     public const string SerieWhole = "serie.whole";
@@ -109,6 +151,31 @@ public static class MediaRequestRights
         var asked = (rights ?? []).Where(r => r is not null).Select(r => r.Trim()).ToHashSet(StringComparer.Ordinal);
         return family.Where(asked.Contains).ToList();
     }
+
+    /// <summary>
+    /// The kinds of release of a music choice as values to show: every kind when it names none,
+    /// as <see cref="ReleaseKindsOf"/> reads it.
+    /// </summary>
+    public static IReadOnlyList<string> ReleaseKindRightsOf(IReadOnlyCollection<string> rights) =>
+        [.. ReleaseKindsOf(rights).Select(ReleaseKindRight)];
+
+    /// <summary>
+    /// A music choice with its kinds of release named: every kind when it names none. Two choices
+    /// that allow the same then read the same.
+    /// </summary>
+    public static List<string> WithReleaseKinds(IEnumerable<string>? rights)
+    {
+        var music = Normalize(rights, Music);
+        return MusicReleaseKindRights.Any(music.Contains) ? music : Normalize([.. music, .. MusicReleaseKindRights], Music);
+    }
+
+    /// <summary>
+    /// <paramref name="rights"/> with the values of <paramref name="part"/> replaced by those
+    /// picked, in the order of <paramref name="family"/>: two choices of one family edit it apart.
+    /// </summary>
+    public static List<string> ReplacePart(
+        IEnumerable<string> rights, IReadOnlyList<string> part, IEnumerable<string> picked, IReadOnlyList<string> family) =>
+        Normalize([.. rights.Where(r => !part.Contains(r)), .. picked.Where(part.Contains)], family);
 
     /// <summary>The values a family offers. Empty for a kind of media that has no choice.</summary>
     public static IReadOnlyList<string> FamilyOf(MediaType mediaType) => mediaType switch

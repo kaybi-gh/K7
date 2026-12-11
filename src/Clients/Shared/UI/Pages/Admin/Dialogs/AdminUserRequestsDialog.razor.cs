@@ -1,4 +1,5 @@
 using K7.Clients.Shared.UI.Components;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Shared.Dtos.Discovery;
 using Microsoft.AspNetCore.Components;
 
@@ -10,7 +11,9 @@ namespace K7.Clients.Shared.UI.Pages.Admin.Dialogs;
 /// keeps what the account had for the others; the requests show only while they are on. The fields open on what applies to the account; on Save, a value equal to the one
 /// of the server follows the server, any other becomes a choice of the account. Save closes with
 /// the <see cref="UserMediaRequestPolicyDto"/> to keep, Cancel with nothing. Back to the server
-/// values puts every field back on the server, to be saved like any other change.
+/// values puts every field back on the server, to be saved like any other change. Save is on only
+/// when the fields differ from what the dialog opened on (<see cref="SettingsFormTracker{T}"/>, as
+/// on the settings pages), back to the server only when they differ from the server.
 /// </summary>
 public partial class AdminUserRequestsDialog
 {
@@ -25,6 +28,9 @@ public partial class AdminUserRequestsDialog
     private const string AdvancedTab = "advanced";
 
     private readonly Dictionary<string, MediaRequestQuotaDto> _quotas = [];
+
+    // What the dialog opened on, as Save would send it: Save waits for something else.
+    private readonly SettingsFormTracker<UserMediaRequestPolicyDto> _tracker = new();
     private string _tab = "";
     private bool _movies;
     private bool _profile;
@@ -67,6 +73,7 @@ public partial class AdminUserRequestsDialog
         // The fields hold their own values: the sheet keeps what was saved until Save.
         _source = Data;
         Show(Data.Policy);
+        _tracker.Capture(BuildPolicy());
         if (Tabs.All(tab => tab.Value != _tab))
             _tab = Tabs.Count > 0 ? Tabs[0].Value : "";
     }
@@ -89,16 +96,28 @@ public partial class AdminUserRequestsDialog
         }
 
         _movies = (policy.MovieRights ?? Data.DefaultRights.Movies).Contains(MediaRequestRights.MovieRequest);
-        _music = MediaRequestRights.Normalize(policy.MusicRights ?? Data.DefaultRights.Music, MediaRequestRights.Music);
+        _music = MediaRequestRights.WithReleaseKinds(policy.MusicRights ?? Data.DefaultRights.Music);
         _series = MediaRequestRights.Normalize(policy.SerieRights ?? Data.DefaultRights.Series, MediaRequestRights.Series);
         _profile = (policy.AdvancedRights ?? Data.DefaultRights.Advanced).Contains(MediaRequestRights.ProfileChoice);
         _auto = MediaRequestRights.Normalize(policy.AutoApprovalRights ?? Data.DefaultRights.AutoApproval, MediaRequestRights.AutoApproval);
         _discover = MediaRequestRights.Normalize(policy.DiscoverRights ?? MediaRequestRights.Discover, MediaRequestRights.Discover);
     }
 
-    /// <summary>Shows or hides one kind of Discover; the kinds the server does not suggest keep what they had.</summary>
-    private void SetDiscover(string right, bool on) =>
-        _discover = MediaRequestRights.Normalize(on ? [.. _discover, right] : _discover.Where(r => r != right), MediaRequestRights.Discover);
+    /// <summary>The kinds of Discover the account sees, among those the server suggests.</summary>
+    private IReadOnlyList<string> SuggestedDiscover => [.. _discover.Where(Data.SuggestedDiscoverRights.Contains)];
+
+    /// <summary>Picks the kinds of Discover among those the server suggests; the others keep what they had.</summary>
+    private void SetDiscover(IReadOnlyList<string> picked) =>
+        _discover = MediaRequestRights.Normalize(
+            [.. _discover.Where(r => !Data.SuggestedDiscoverRights.Contains(r)), .. picked.Where(Data.SuggestedDiscoverRights.Contains)],
+            MediaRequestRights.Discover);
+
+    // At least one kind of release stays: forbidding music is the choice of the music rights.
+    private void SetMusicKinds(IReadOnlyList<string> kinds)
+    {
+        if (kinds.Count > 0)
+            _music = MediaRequestRights.ReplacePart(_music, MediaRequestRights.MusicReleaseKindRights, kinds, MediaRequestRights.Music);
+    }
 
     private void SetAutoApproval(string right, bool on) =>
         _auto = MediaRequestRights.Normalize(on ? [.. _auto, right] : _auto.Where(r => r != right), MediaRequestRights.AutoApproval);
@@ -128,7 +147,7 @@ public partial class AdminUserRequestsDialog
         {
             Quotas = quotas,
             MovieRights = _movies == serverMovies ? null : _movies ? [MediaRequestRights.MovieRequest] : [],
-            MusicRights = OwnRights(_music, Data.DefaultRights.Music, MediaRequestRights.Music),
+            MusicRights = OwnRights(_music, MediaRequestRights.WithReleaseKinds(Data.DefaultRights.Music), MediaRequestRights.Music),
             SerieRights = OwnRights(_series, Data.DefaultRights.Series, MediaRequestRights.Series),
             AdvancedRights = OwnRights(_profile ? [MediaRequestRights.ProfileChoice] : [], Data.DefaultRights.Advanced, MediaRequestRights.Advanced),
             AutoApprovalRights = OwnRights(_auto, Data.DefaultRights.AutoApproval ?? [], MediaRequestRights.AutoApproval),
@@ -180,6 +199,9 @@ public partial class AdminUserRequestsDialog
         MediaRequestRights.MusicDiscography => L["RightMusicDiscography"],
         MediaRequestRights.MusicAlbum => L["RightMusicAlbum"],
         MediaRequestRights.MusicFollow => L["RightMusicFollow"],
+        MediaRequestRights.MusicKindAlbum => L["RightMusicKindAlbum"],
+        MediaRequestRights.MusicKindEp => L["RightMusicKindEp"],
+        MediaRequestRights.MusicKindSingle => L["RightMusicKindSingle"],
         MediaRequestRights.SerieWhole => L["RightSerieWhole"],
         MediaRequestRights.SerieSeason => L["RightSerieSeason"],
         MediaRequestRights.SerieUpcoming => L["RightSerieUpcoming"],

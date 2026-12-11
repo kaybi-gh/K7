@@ -209,6 +209,7 @@ public sealed class MediaRequestFlow(
             MediaRequestErrorCodes.NotAllowedWholeSerie => localizer["ErrorNotAllowedWholeSerie"],
             MediaRequestErrorCodes.NotAllowedFollow => localizer["ErrorNotAllowedFollow"],
             MediaRequestErrorCodes.NotAllowedProfile => localizer["ErrorNotAllowedProfile"],
+            MediaRequestErrorCodes.NotAllowedReleaseKind => localizer["ErrorNotAllowedReleaseKind"],
             MediaRequestErrorCodes.RequestsOff => localizer["ErrorRequestsOff"],
             MediaRequestErrorCodes.DiscoverOff => localizer["ErrorDiscoverOff"],
             MediaRequestErrorCodes.Restricted => localizer["ErrorRestricted"],
@@ -238,7 +239,7 @@ public sealed class MediaRequestFlow(
     public static bool IsKnown(string? errorCode) => errorCode is
         MediaRequestErrorCodes.AlreadyRequested or MediaRequestErrorCodes.AlreadyInCatalog or MediaRequestErrorCodes.QuotaExceeded
         or MediaRequestErrorCodes.NotAllowed or MediaRequestErrorCodes.NotAllowedWholeSerie or MediaRequestErrorCodes.NotAllowedFollow
-        or MediaRequestErrorCodes.NotAllowedProfile or MediaRequestErrorCodes.RequestsOff or MediaRequestErrorCodes.DiscoverOff
+        or MediaRequestErrorCodes.NotAllowedProfile or MediaRequestErrorCodes.NotAllowedReleaseKind or MediaRequestErrorCodes.RequestsOff or MediaRequestErrorCodes.DiscoverOff
         or MediaRequestErrorCodes.Restricted or MediaRequestErrorCodes.DestinationNotAvailable or MediaRequestErrorCodes.ProfileNotAvailable
         or MediaRequestErrorCodes.NotPending;
 

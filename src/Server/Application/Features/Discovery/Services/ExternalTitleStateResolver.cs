@@ -57,18 +57,27 @@ public sealed record ExternalTitleStates(
     /// nothing without <see cref="Offers"/>, without the right, or when the title is on the server,
     /// fetched by a service or already asked; adding a voice to a pending request of someone
     /// else; asking for it. Either is <see cref="ExternalTitleRequestAction.QuotaReached"/> when
-    /// what is left of the quota is less than it costs.
+    /// what is left of the quota is less than it costs. An album of a kind of release the account
+    /// may not ask for (<paramref name="releaseKind"/>) offers nothing, nor does a pending artist
+    /// asked with such a kind.
     /// </summary>
-    public (ExternalTitleRequestAction Action, Guid? JoinableRequestId) GetRequestAction(ExternalTitleKey key)
+    public (ExternalTitleRequestAction Action, Guid? JoinableRequestId) GetRequestAction(ExternalTitleKey key, string? releaseKind = null)
     {
         if (Offers is null || !Offers.TryGetValue(key.MediaType, out var offer) || !offer.MayRequest)
+            return (ExternalTitleRequestAction.None, null);
+
+        if (key.MediaType == MediaType.MusicAlbum && offer.ReleaseKinds is { } allowed
+            && !allowed.Contains(MediaRequestRights.RequestableKindOf(releaseKind)))
             return (ExternalTitleRequestAction.None, null);
 
         // An artist the server has may still be asked for: its albums come with it.
         if ((key.MediaType != MediaType.MusicArtist && IsInCatalog(key)) || IsWantedByService(key))
             return (ExternalTitleRequestAction.State, null);
 
-        var joinable = JoinableBy(key, ViewerId);
+        var joinable = JoinableBy(key, ViewerId)
+            .Where(r => r.MediaType != MediaType.MusicArtist || offer.ReleaseKinds is not { } kinds
+                || MusicReleaseKinds.Split(r.ReleaseKinds).All(kinds.Contains))
+            .ToList();
         if (joinable.Count > 0)
         {
             var cost = joinable.Min(r => r.QuotaCost);
@@ -277,7 +286,7 @@ public sealed class ExternalTitleStateResolver(
     public static ExternalTitleDto ToDto(ExternalTitle title, ExternalTitleStates states)
     {
         var key = new ExternalTitleKey(title.MediaType, title.ExternalId);
-        var (action, joinableRequestId) = states.GetRequestAction(key);
+        var (action, joinableRequestId) = states.GetRequestAction(key, title.ReleaseKind);
         return new ExternalTitleDto
         {
             MediaType = title.MediaType,

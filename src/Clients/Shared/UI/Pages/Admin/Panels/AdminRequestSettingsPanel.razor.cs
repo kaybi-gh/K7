@@ -109,6 +109,9 @@ public partial class AdminRequestSettingsPanel
         MediaRequestRights.MusicDiscography => L["RightMusicDiscography"],
         MediaRequestRights.MusicAlbum => L["RightMusicAlbum"],
         MediaRequestRights.MusicFollow => L["RightMusicFollow"],
+        MediaRequestRights.MusicKindAlbum => L["RightMusicKindAlbum"],
+        MediaRequestRights.MusicKindEp => L["RightMusicKindEp"],
+        MediaRequestRights.MusicKindSingle => L["RightMusicKindSingle"],
         MediaRequestRights.SerieWhole => L["RightSerieWhole"],
         MediaRequestRights.SerieSeason => L["RightSerieSeason"],
         MediaRequestRights.SerieUpcoming => L["RightSerieUpcoming"],
@@ -189,11 +192,34 @@ public partial class AdminRequestSettingsPanel
             DefaultRequestRights = s.DefaultRequestRights with { AutoApproval = MediaRequestRights.Normalize(rights, MediaRequestRights.AutoApproval) }
         });
 
+    // The music rights other than the kinds of release, which have their own choice.
+    private IReadOnlyList<string> MusicRequestRights =>
+        _settings is null ? [] : MediaRequestRights.Normalize(_settings.DefaultRequestRights.Music, MediaRequestRights.MusicRequests);
+
     private void SetMusicRights(IReadOnlyList<string> rights) =>
         Update(s => s with
         {
-            DefaultRequestRights = s.DefaultRequestRights with { Music = MediaRequestRights.Normalize(rights, MediaRequestRights.Music) }
+            DefaultRequestRights = s.DefaultRequestRights with
+            {
+                Music = MediaRequestRights.ReplacePart(s.DefaultRequestRights.Music, MediaRequestRights.MusicRequests, rights, MediaRequestRights.Music)
+            }
         });
+
+    // At least one kind stays: forbidding music is the choice above. Every kind is named, so the
+    // choice reads back as it was made.
+    private void SetMusicKinds(IReadOnlyList<string> kinds)
+    {
+        if (kinds.Count == 0)
+            return;
+
+        Update(s => s with
+        {
+            DefaultRequestRights = s.DefaultRequestRights with
+            {
+                Music = MediaRequestRights.ReplacePart(s.DefaultRequestRights.Music, MediaRequestRights.MusicReleaseKindRights, kinds, MediaRequestRights.Music)
+            }
+        });
+    }
 
     private void SetSerieRights(IReadOnlyList<string> rights) =>
         Update(s => s with

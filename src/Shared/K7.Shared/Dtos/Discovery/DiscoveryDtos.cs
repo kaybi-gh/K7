@@ -1327,6 +1327,12 @@ public static class MediaRequestErrorCodes
     public const string NotAllowedProfile = "NotAllowedProfile";
 
     /// <summary>
+    /// The rights of the account do not cover this kind of release (an album, an EP, a single:
+    /// <see cref="MediaRequestRights.MusicReleaseKindRights"/>), or none of the kinds an artist was asked with.
+    /// </summary>
+    public const string NotAllowedReleaseKind = "NotAllowedReleaseKind";
+
+    /// <summary>
     /// Requests are off for this kind of title for the account: on the server, by its
     /// capability, or under a restriction profile. Sent with a 403.
     /// </summary>
@@ -1347,6 +1353,7 @@ public static class MediaRequestErrorCodes
         MediaRequestRights.SerieWhole => NotAllowedWholeSerie,
         MediaRequestRights.SerieUpcoming or MediaRequestRights.SerieWatching or MediaRequestRights.MusicFollow => NotAllowedFollow,
         MediaRequestRights.ProfileChoice => NotAllowedProfile,
+        MediaRequestRights.MusicKindAlbum or MediaRequestRights.MusicKindEp or MediaRequestRights.MusicKindSingle => NotAllowedReleaseKind,
         _ => NotAllowed
     };
 

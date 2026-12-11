@@ -58,6 +58,7 @@
   <data name="KindMovies" xml:space="preserve"><value>Movies</value></data>
   <data name="KindSeries" xml:space="preserve"><value>Series</value></data>
   <data name="KindMusic" xml:space="preserve"><value>Music</value></data>
+  <data name="RightsEveryKind" xml:space="preserve"><value>Every kind</value></data>
   <data name="QuotasPerAccount" xml:space="preserve"><value>These quotas can also be set account by account, from the list of users.</value></data>
   <data name="RightsPerAccount" xml:space="preserve"><value>These rights can also be set account by account, from the list of users.</value></data>
   <data name="UsersLink" xml:space="preserve"><value>See the users</value></data>
@@ -73,4 +74,9 @@
   <data name="RightAutoApproval" xml:space="preserve"><value>Accepted at once</value></data>
   <data name="RightAutoApprovalHint" xml:space="preserve"><value>Requests of these kinds are accepted without waiting for an administrator, and the voice of such an account accepts a request it joins. Following the new releases of an artist always waits for an administrator.</value></data>
   <data name="RightAutoApprovalNone" xml:space="preserve"><value>None: every request waits for an administrator</value></data>
+  <data name="RightsMusicKinds" xml:space="preserve"><value>Kinds of release</value></data>
+  <data name="RightsMusicKindsHint" xml:space="preserve"><value>What may be asked for in music: one album, with an artist or by following an artist. At least one kind stays picked; to allow no music, empty the choice above.</value></data>
+  <data name="RightMusicKindAlbum" xml:space="preserve"><value>Albums (with live, compilations, soundtracks)</value></data>
+  <data name="RightMusicKindEp" xml:space="preserve"><value>EPs</value></data>
+  <data name="RightMusicKindSingle" xml:space="preserve"><value>Singles</value></data>
 </root>

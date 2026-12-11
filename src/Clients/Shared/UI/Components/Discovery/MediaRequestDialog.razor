@@ -86,18 +86,22 @@
         }
         else if (MediaType == MediaType.MusicArtist)
         {
-            @* A whole artist is a lot to fetch: the account says which kinds of release it wants. *@
-            <p class="media-request-dialog__title">@L["ArtistKinds"]</p>
-            <div class="media-request-dialog__kinds">
-                @foreach (var kind in MusicReleaseKinds.Requestable)
-                {
-                    <span data-testid="@($"artist-option-{kind.ToLowerInvariant()}")">
-                        <K7Switch Label="@ReleaseKindLabel(kind)"
-                                  Value="@_artistKinds.Contains(kind)"
-                                  ValueChanged="@(value => SetArtistKind(kind, value))" />
-                    </span>
-                }
-            </div>
+            @* A whole artist is a lot to fetch: the account says which kinds of release it wants,
+               among those it may ask for; with one kind left there is nothing to say. *@
+            @if (AllowedKinds.Count > 1)
+            {
+                <p class="media-request-dialog__title">@L["ArtistKinds"]</p>
+                <div class="media-request-dialog__kinds">
+                    @foreach (var kind in AllowedKinds)
+                    {
+                        <span data-testid="@($"artist-option-{kind.ToLowerInvariant()}")">
+                            <K7Switch Label="@ReleaseKindLabel(kind)"
+                                      Value="@_artistKinds.Contains(kind)"
+                                      ValueChanged="@(value => SetArtistKind(kind, value))" />
+                        </span>
+                    }
+                </div>
+            }
             @* Without the discography, a request only follows what comes next; without the
                follow, it never does. *@
             @if (MayRequestDiscography && MayFollowArtist)

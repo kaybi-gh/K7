@@ -188,7 +188,8 @@ public class AdminUserRequestsDialogTests
         Pick(cut, "user-rights-music", "RightMusicFollow {0}");
 
         var policy = Save(cut);
-        policy.MusicRights.Should().Equal(MediaRequestRights.MusicAlbum, MediaRequestRights.MusicFollow);
+        policy.MusicRights.Should().Equal([MediaRequestRights.MusicAlbum, MediaRequestRights.MusicFollow, .. MediaRequestRights.MusicReleaseKindRights],
+            "a server that names no kind of release allows them all");
         policy.SerieRights.Should().Equal(MediaRequestRights.SerieWhole, MediaRequestRights.SerieSeason, MediaRequestRights.SerieUpcoming);
         policy.MovieRights.Should().BeEmpty();
     }
@@ -267,10 +268,13 @@ public class AdminUserRequestsDialogTests
     public void ProfileRight_ShouldFollowTheServer_WhenItIsTheSame()
     {
         using var ctx = CreateContext();
-        var cut = Render(ctx, Data() with { DefaultRights = new MediaRequestRightsDto { Advanced = [MediaRequestRights.ProfileChoice] } });
+        var cut = Render(ctx, Data(policy: new UserMediaRequestPolicyDto { AdvancedRights = [] })
+            with
+        { DefaultRights = new MediaRequestRightsDto { Advanced = [MediaRequestRights.ProfileChoice] } });
 
         Tab(cut, Advanced);
-        cut.Find("[data-testid='user-rights-profile'] input").HasAttribute("checked").Should().BeTrue();
+        cut.Find("[data-testid='user-rights-profile'] input").HasAttribute("checked").Should().BeFalse("the account has its own value");
+        cut.Find("[data-testid='user-rights-profile'] input").Change(true);
 
         Save(cut).AdvancedRights.Should().BeNull();
     }
@@ -291,21 +295,93 @@ public class AdminUserRequestsDialogTests
     public void AutoApproval_ShouldFollowTheServer_WhenItIsTheSame()
     {
         using var ctx = CreateContext();
-        var cut = Render(ctx, Data() with { DefaultRights = new MediaRequestRightsDto { AutoApproval = [MediaRequestRights.MovieAuto] } });
+        var cut = Render(ctx, Data(policy: new UserMediaRequestPolicyDto { AutoApprovalRights = [] })
+            with
+        { DefaultRights = new MediaRequestRightsDto { AutoApproval = [MediaRequestRights.MovieAuto] } });
 
-        cut.Find($"[data-testid='user-rights-auto-{MediaRequestRights.MovieAuto}'] input").HasAttribute("checked").Should().BeTrue();
+        cut.Find($"[data-testid='user-rights-auto-{MediaRequestRights.MovieAuto}'] input").HasAttribute("checked").Should().BeFalse();
+        cut.Find($"[data-testid='user-rights-auto-{MediaRequestRights.MovieAuto}'] input").Change(true);
 
         Save(cut).AutoApprovalRights.Should().BeNull();
+    }
+
+    [Test]
+    public void MusicKinds_ShouldOpenOnEveryKind_AndKeepOnlyThosePicked()
+    {
+        using var ctx = CreateContext();
+        var cut = Render(ctx, Data());
+        Tab(cut, Music);
+
+        cut.FindAll("[data-testid='user-rights-music'] .k7-select-option").Select(o => o.TextContent.Trim())
+            .Should().Equal("RightMusicDiscography {0}", "RightMusicAlbum {0}", "RightMusicFollow {0}");
+        cut.Find("[data-testid='user-rights-music-kinds'] .k7-select-text").TextContent
+            .Should().Contain("RightMusicKindAlbum").And.Contain("RightMusicKindEp").And.Contain("RightMusicKindSingle");
+        cut.Find("[data-testid='user-requests-save']").HasAttribute("disabled").Should().BeTrue("every kind is what the server gives");
+
+        Pick(cut, "user-rights-music-kinds", "RightMusicKindSingle {0}");
+
+        Save(cut).MusicRights.Should().Equal(
+            MediaRequestRights.MusicAlbum, MediaRequestRights.MusicKindAlbum, MediaRequestRights.MusicKindEp);
+    }
+
+    // ---- The buttons follow the fields -------------------------------------------------
+
+    private static bool IsDisabled(IRenderedComponent<AdminUserRequestsDialog> cut, string testId) =>
+        cut.Find($"[data-testid='{testId}']").HasAttribute("disabled");
+
+    [Test]
+    public void Save_ShouldWaitForAChange_AndStopWaitingWhenItIsUndone()
+    {
+        using var ctx = CreateContext();
+        var cut = Render(ctx, Data());
+
+        IsDisabled(cut, "user-requests-save").Should().BeTrue("nothing differs from what was loaded");
+
+        cut.Find("[data-testid='user-quota-movie-limit']").Change("3");
+        IsDisabled(cut, "user-requests-save").Should().BeFalse();
+
+        cut.Find("[data-testid='user-quota-movie-limit']").Change("5");
+        IsDisabled(cut, "user-requests-save").Should().BeTrue("the field is back to what was loaded");
+    }
+
+    [Test]
+    public void Save_ShouldWaitForAChange_OnAnAccountWithValuesOfItsOwn()
+    {
+        using var ctx = CreateContext();
+        var cut = Render(ctx, Data(policy: new UserMediaRequestPolicyDto { MovieRights = [] }));
+
+        IsDisabled(cut, "user-requests-save").Should().BeTrue();
+        IsDisabled(cut, "user-requests-reset").Should().BeFalse("the account differs from the server");
+
+        cut.Find("[data-testid='user-requests-reset']").Click();
+
+        IsDisabled(cut, "user-requests-reset").Should().BeTrue("what is shown is the server now");
+        IsDisabled(cut, "user-requests-save").Should().BeFalse("following the server again is a change to save");
+    }
+
+    [Test]
+    public void ResetToServer_ShouldWakeUp_AsSoonAsAFieldDiffersFromTheServer()
+    {
+        using var ctx = CreateContext();
+        var cut = Render(ctx, Data());
+        IsDisabled(cut, "user-requests-reset").Should().BeTrue();
+
+        cut.Find("[data-testid='user-rights-movies'] input").Change(false);
+
+        IsDisabled(cut, "user-requests-reset").Should().BeFalse("what is shown differs from the server, saved or not");
     }
 
     private static AdminUserMediaRequestsDto WithDiscover(AdminUserMediaRequestsDto data, params string[] suggested) =>
         data with { SuggestedDiscoverRights = [.. suggested] };
 
-    private static AngleSharp.Dom.IElement DiscoverSwitch(IRenderedComponent<AdminUserRequestsDialog> cut, string right) =>
-        cut.Find($"[data-testid='user-discover-{right}'] input");
+    private static string DiscoverText(IRenderedComponent<AdminUserRequestsDialog> cut) =>
+        cut.Find("[data-testid='user-discover-kinds'] .k7-select-text").TextContent;
+
+    private static void PickDiscover(IRenderedComponent<AdminUserRequestsDialog> cut, string kind) =>
+        Pick(cut, "user-discover-kinds", $"{kind} {{0}}");
 
     [Test]
-    public void Render_ShouldOpenOnDiscover_WithOneSwitchPerKindTheServerSuggests_AllOnByDefault()
+    public void Render_ShouldOpenOnDiscover_WithTheKindsTheServerSuggests_AllPickedByDefault()
     {
         using var ctx = CreateContext();
 
@@ -314,10 +390,9 @@ public class AdminUserRequestsDialogTests
         cut.FindAll("[role=tab]").Select(tab => tab.TextContent.Trim()).Should().Equal(
             "KindDiscover {0}", "KindMovies {0}", "KindSeries {0}", "KindMusic {0}", "KindAdvanced {0}");
         cut.Markup.Should().Contain("DiscoverHint");
-        DiscoverSwitch(cut, MediaRequestRights.MovieDiscover).HasAttribute("checked").Should().BeTrue();
-        DiscoverSwitch(cut, MediaRequestRights.MusicDiscover).HasAttribute("checked").Should().BeTrue();
-        cut.FindAll($"[data-testid='user-discover-{MediaRequestRights.SerieDiscover}']").Should().BeEmpty(
-            "a kind the server does not suggest cannot be given");
+        cut.FindAll("[data-testid='user-discover-kinds'] .k7-select-option").Select(o => o.TextContent.Trim())
+            .Should().Equal(["KindMovies {0}", "KindMusic {0}"], "a kind the server does not suggest cannot be given");
+        DiscoverText(cut).Should().Contain("KindMovies").And.Contain("KindMusic");
         cut.Find("[data-testid='user-requests-reset']").HasAttribute("disabled").Should().BeTrue();
     }
 
@@ -340,8 +415,8 @@ public class AdminUserRequestsDialogTests
             Data(policy: new UserMediaRequestPolicyDto { DiscoverRights = [MediaRequestRights.MovieDiscover, MediaRequestRights.MusicDiscover] }),
             MediaRequestRights.MovieDiscover, MediaRequestRights.SerieDiscover));
 
-        DiscoverSwitch(cut, MediaRequestRights.SerieDiscover).HasAttribute("checked").Should().BeFalse();
-        DiscoverSwitch(cut, MediaRequestRights.MovieDiscover).Change(false);
+        DiscoverText(cut).Should().Contain("KindMovies").And.NotContain("KindSeries");
+        PickDiscover(cut, "KindMovies");
 
         Save(cut).DiscoverRights.Should().Equal([MediaRequestRights.MusicDiscover],
             "music is not suggested now, so the dialog cannot change it");
@@ -356,7 +431,7 @@ public class AdminUserRequestsDialogTests
             MediaRequestRights.MovieDiscover, MediaRequestRights.SerieDiscover, MediaRequestRights.MusicDiscover));
 
         cut.Find("[data-testid='user-requests-reset']").HasAttribute("disabled").Should().BeFalse();
-        DiscoverSwitch(cut, MediaRequestRights.MusicDiscover).Change(true);
+        PickDiscover(cut, "KindMusic");
 
         var policy = Save(cut);
         policy.DiscoverRights.Should().BeNull();
@@ -371,10 +446,10 @@ public class AdminUserRequestsDialogTests
             Data(policy: new UserMediaRequestPolicyDto { DiscoverRights = [] }),
             MediaRequestRights.MovieDiscover, MediaRequestRights.MusicDiscover));
 
-        DiscoverSwitch(cut, MediaRequestRights.MusicDiscover).HasAttribute("checked").Should().BeFalse();
+        DiscoverText(cut).Should().Contain("DiscoverKindsNone");
         cut.Find("[data-testid='user-requests-reset']").Click();
 
-        DiscoverSwitch(cut, MediaRequestRights.MusicDiscover).HasAttribute("checked").Should().BeTrue();
+        DiscoverText(cut).Should().Contain("KindMovies").And.Contain("KindMusic");
         Save(cut).DiscoverRights.Should().BeNull();
     }
 }

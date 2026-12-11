@@ -12,12 +12,15 @@ namespace K7.Server.Application.Features.MediaRequests.Services;
 /// accepted, and hands again to its service an album that was refused not long ago. An artist
 /// that cannot be checked never stops the others. A follow asks in the name of an account:
 /// nothing is asked while music requests are switched off, nor for an account that may no
-/// longer ask. The follow is kept, and resumes when the account may ask again.
+/// longer ask. The follow is kept, and resumes when the account may ask again. The kinds of
+/// release it brings are read again at each check: an account that may no longer ask for EPs
+/// or singles gets none, even from an artist it followed with them.
 /// </summary>
 public sealed class ArtistFollowService(
     IApplicationDbContext context,
     MediaRequestProcessor processor,
     IDiscoveryAccessService accessService,
+    MediaRequestPolicyService policyService,
     MediaRequestGate gate,
     MediaRequestSubmissionSignal submissions,
     MediaRequestEventPublisher events,
@@ -43,17 +46,21 @@ public sealed class ArtistFollowService(
             .ToListAsync(cancellationToken);
 
         var total = 0;
-        var mayAsk = new Dictionary<Guid, bool>();
+        // Per account: null when it may not ask, else the kinds of release it may ask for.
+        var mayAsk = new Dictionary<Guid, IReadOnlyList<string>?>();
         foreach (var follow in follows)
         {
-            if (!mayAsk.TryGetValue(follow.UserId, out var allowed))
+            if (!mayAsk.TryGetValue(follow.UserId, out var kinds))
             {
-                allowed = (await accessService.GetForAsync(follow.UserId, cancellationToken)).CanRequest(MediaType.MusicArtist);
-                mayAsk[follow.UserId] = allowed;
+                var access = await accessService.GetForAsync(follow.UserId, cancellationToken);
+                kinds = access.CanRequest(MediaType.MusicArtist)
+                    ? await policyService.GetReleaseKindsAsync(follow.UserId, access, cancellationToken)
+                    : null;
+                mayAsk[follow.UserId] = kinds;
             }
 
-            if (allowed)
-                total += await CheckArtistAsync(follow, cancellationToken);
+            if (kinds is not null)
+                total += await CheckArtistAsync(follow, kinds, cancellationToken);
         }
 
         if (total > 0)
@@ -62,7 +69,7 @@ public sealed class ArtistFollowService(
         return total;
     }
 
-    private async Task<int> CheckArtistAsync(MediaRequest follow, CancellationToken cancellationToken)
+    private async Task<int> CheckArtistAsync(MediaRequest follow, IReadOnlyList<string> kinds, CancellationToken cancellationToken)
     {
         // What was out when the request was accepted belongs to the request, not to the follow.
         var since = DateOnly.FromDateTime((follow.DecidedAt ?? follow.RequestedAt).UtcDateTime);
@@ -72,7 +79,7 @@ public sealed class ArtistFollowService(
         {
             using (await gate.EnterAsync(cancellationToken))
             {
-                added = await processor.AddNewReleasesAsync(follow, since, cancellationToken);
+                added = await processor.AddNewReleasesAsync(follow, since, kinds, cancellationToken);
                 if (added.Count == 0)
                     return 0;
 

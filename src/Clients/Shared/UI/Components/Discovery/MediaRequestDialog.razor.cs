@@ -107,6 +107,9 @@ public partial class MediaRequestDialog
 
     private bool MayFollowArtist => RequestRights.Contains(MediaRequestRights.MusicFollow);
 
+    /// <summary>The kinds of release the account may ask for with an artist.</summary>
+    private IReadOnlyList<string> AllowedKinds => MediaRequestRights.ReleaseKindsOf(RequestRights);
+
     private bool ArtistFollows() => MayFollowArtist && (_followArtist || !MayRequestDiscography);
 
     private bool ArtistUpcomingOnly() => ArtistFollows() && (_upcomingOnly || !MayRequestDiscography);
@@ -121,8 +124,19 @@ public partial class MediaRequestDialog
     protected override async Task OnInitializedAsync()
     {
         _libraryId = RequestDestinationLocks.Preselected(Destinations);
+        InitArtistKinds();
         InitSeasons();
         await LoadProfilesAsync();
+    }
+
+    // Albums unless the account may not ask for them: then its first kind.
+    private void InitArtistKinds()
+    {
+        if (AllowedKinds.Contains(MusicReleaseKinds.Album))
+            return;
+
+        _artistKinds.Clear();
+        _artistKinds.Add(AllowedKinds[0]);
     }
 
     private void InitSeasons()
@@ -268,7 +282,7 @@ public partial class MediaRequestDialog
             return new MediaRequestChoice(
                 new MediaRequestOptions
                 {
-                    ReleaseKinds = MusicReleaseKinds.Normalize(_artistKinds),
+                    ReleaseKinds = MusicReleaseKinds.Normalize(_artistKinds.Where(AllowedKinds.Contains)),
                     FollowNewReleases = ArtistFollows(),
                     SkipBackCatalog = ArtistUpcomingOnly(),
                     LibraryId = libraryId,

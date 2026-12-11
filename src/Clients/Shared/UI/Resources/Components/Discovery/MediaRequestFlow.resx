@@ -45,4 +45,5 @@
   <data name="ErrorDiscoverOff" xml:space="preserve"><value>Découverte n'est pas disponible pour ce type de titre : une nouvelle demande n'est pas possible.</value></data>
   <data name="ErrorRestricted" xml:space="preserve"><value>Ce titre n'est pas disponible pour votre compte.</value></data>
   <data name="ErrorUnknown" xml:space="preserve"><value>La demande a été refusée par le serveur.</value></data>
+  <data name="ErrorNotAllowedReleaseKind" xml:space="preserve"><value>Votre compte ne peut pas demander ce type de sortie (album, EP ou single).</value></data>
 </root>

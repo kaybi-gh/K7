@@ -479,6 +479,37 @@ public class SerieRequestTests
     }
 
     [Test]
+    public void Dialog_ShouldOfferNoKindOfRelease_WhenTheAccountMayAskForOneKindOnly()
+    {
+        using var ctx = CreateContext();
+        var cut = RenderDialog(ctx, rights: [MediaRequestRights.MusicDiscography, MediaRequestRights.MusicKindEp], mediaType: MediaType.MusicArtist);
+
+        cut.FindAll("[data-testid^=artist-option-album], [data-testid=artist-option-ep], [data-testid=artist-option-single]")
+            .Should().BeEmpty("there is nothing to choose");
+        cut.Markup.Should().NotContain("ArtistKinds");
+        cut.Find("[data-testid=request-dialog-send]").Click();
+
+        Sent().Options.ReleaseKinds.Should().Equal(MusicReleaseKinds.Ep);
+    }
+
+    [Test]
+    public void Dialog_ShouldOfferOnlyTheKindsOfReleaseTheAccountMayAskFor()
+    {
+        using var ctx = CreateContext();
+        var cut = RenderDialog(
+            ctx,
+            rights: [MediaRequestRights.MusicDiscography, MediaRequestRights.MusicKindEp, MediaRequestRights.MusicKindSingle],
+            mediaType: MediaType.MusicArtist);
+
+        cut.FindAll("[data-testid=artist-option-album]").Should().BeEmpty();
+        cut.Find("[data-testid=artist-option-ep] input").HasAttribute("checked").Should().BeTrue("albums are out: the first kind allowed is picked");
+        cut.Find("[data-testid=artist-option-single] input").Change(true);
+        cut.Find("[data-testid=request-dialog-send]").Click();
+
+        Sent().Options.ReleaseKinds.Should().Equal(MusicReleaseKinds.Ep, MusicReleaseKinds.Single);
+    }
+
+    [Test]
     public void Dialog_ShouldNotSendAnArtistRequestForNothing()
     {
         using var ctx = CreateContext();

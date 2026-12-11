@@ -119,7 +119,7 @@
 
     <section id="users" class="ds-section">
         <h2>Users</h2>
-        <p class="ds-description"><code>AdminUserRequestsDialog</code> edits the kinds of Discover, the quotas and the request rights of one account from its sheet in the admin. The <strong>Discover</strong> tab has one switch per kind the server suggests (here movies and music, not series); hiding every kind closes Discover to the account. Each quota follows the server, has its own limit or none, each right is the server default or a choice of its own. <strong>Back to the server values</strong> empties every choice; nothing is kept before <strong>Save</strong>.</p>
+        <p class="ds-description"><code>AdminUserRequestsDialog</code> edits the kinds of Discover, the quotas and the request rights of one account from its sheet in the admin. The <strong>Discover</strong> tab picks among the kinds the server suggests (here movies and music, not series) with the multiple choice of the Discover settings; hiding every kind closes Discover to the account. Each quota follows the server, has its own limit or none, each right is the server default or a choice of its own. <strong>Back to the server values</strong> empties every choice and is greyed while the fields follow the server; nothing is kept before <strong>Save</strong>, greyed until a field changes. It opens large, full width.</p>
         <div class="ds-preview ds-preview--bare">
             <K7Button OnClick="() => ShowUserRequests(custom: false)">Configure requests</K7Button>
             <K7Button OnClick="() => ShowUserRequests(custom: true)">Configure requests, own settings</K7Button>
@@ -320,7 +320,7 @@
         };
         var p = new K7DialogParameters<K7.Clients.Shared.UI.Pages.Admin.Dialogs.AdminUserRequestsDialog>();
         p.Add(x => x.Data, data);
-        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Large, FullWidth = true, CloseOnEscapeKey = true };
         var reference = await DialogService.ShowAsync<K7.Clients.Shared.UI.Pages.Admin.Dialogs.AdminUserRequestsDialog>(
             "Configure requests", p, options);
         var result = await reference.Result;

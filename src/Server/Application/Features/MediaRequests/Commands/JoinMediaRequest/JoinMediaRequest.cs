@@ -90,6 +90,11 @@ public class JoinMediaRequestCommandHandler(
             if (await policyService.RefusalAsync(userId, request.MediaType, MediaRequestVoices.OptionsOf(request), access, cancellationToken) is { } notAllowed)
                 throw new UnprocessableEntityException(notAllowed);
 
+            // A voice asks what the request asks: kinds of release the account may not ask for are refused.
+            if (request.MediaType is MediaType.MusicAlbum or MediaType.MusicArtist
+                && !await AllowsReleaseKindsAsync(userId, request, access, cancellationToken))
+                throw new UnprocessableEntityException(MediaRequestErrorCodes.NotAllowedReleaseKind);
+
             if (await quotaService.GetRemainingAsync(userId, request.MediaType, access, cancellationToken) is { } left && left < request.QuotaCost)
                 throw new UnprocessableEntityException(MediaRequestErrorCodes.QuotaExceeded);
 
@@ -124,5 +129,14 @@ public class JoinMediaRequestCommandHandler(
         var names = await accountNames.ResolveAsync(AccountNameResolver.AccountsOf(request), cancellationToken);
         var dto = request.ToDto(names, albums: albums).ForViewer(userId, access.IsAdministrator);
         return access.IsAdministrator ? dto : dto.WithoutFailureDetail();
+    }
+
+    // An album needs its kind, an artist every kind it was asked with.
+    private async Task<bool> AllowsReleaseKindsAsync(Guid userId, MediaRequest request, DiscoveryAccess access, CancellationToken cancellationToken)
+    {
+        var allowed = await policyService.GetReleaseKindsAsync(userId, access, cancellationToken);
+        return request.MediaType == MediaType.MusicArtist
+            ? MusicReleaseKinds.Split(request.ReleaseKinds).All(allowed.Contains)
+            : allowed.Contains(MediaRequestRights.RequestableKindOf(request.ReleaseKind));
     }
 }

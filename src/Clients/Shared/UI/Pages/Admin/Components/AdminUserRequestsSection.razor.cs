@@ -76,7 +76,8 @@ public partial class AdminUserRequestsSection
             return;
 
         var parameters = new K7DialogParameters<AdminUserRequestsDialog> { { x => x.Data, data } };
-        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+        // As wide as the other admin dialogs of settings in tabs (a library group, a restriction profile).
+        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Large, FullWidth = true, CloseOnEscapeKey = true };
         var dialog = await DialogService.ShowAsync<AdminUserRequestsDialog>(L["Configure"], parameters, options);
         var result = await dialog.Result;
         if (result is not { Canceled: false, Data: UserMediaRequestPolicyDto policy })

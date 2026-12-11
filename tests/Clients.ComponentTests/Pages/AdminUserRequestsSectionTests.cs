@@ -137,7 +137,7 @@ public class AdminUserRequestsSectionTests
         _dialogs.Received(1).ShowAsync<AdminUserRequestsDialog>(
             Arg.Is<string>(title => title.StartsWith("Configure", StringComparison.Ordinal)),
             Arg.Is<K7DialogParameters>(parameters => ReferenceEquals(parameters[nameof(AdminUserRequestsDialog.Data)], data)),
-            Arg.Any<K7DialogOptions>());
+            Arg.Is<K7DialogOptions>(options => options.MaxWidth == K7DialogMaxWidth.Large && options.FullWidth));
     }
 
     [Test]

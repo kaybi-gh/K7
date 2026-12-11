@@ -4,25 +4,33 @@
 
 @* The kinds of Discover, the quotas and the rights of one account, with the very fields of the
    requests settings of the server: a limit and a period per kind of title, a switch for movies,
-   a choice of rights for series and music. They open on what applies to the account. A value
-   equal to the one of the server follows the server. One tab for Discover (while the server
-   suggests a kind) and one per kind of media (while requests are on) keep the dialog short.
-   Nothing is saved before Save. *@
+   a choice of rights for series and music, a choice of kinds for Discover. They open on what
+   applies to the account. A value equal to the one of the server follows the server. One tab
+   for Discover (while the server suggests a kind) and one per kind of media (while requests
+   are on) keep the dialog short. Nothing is saved before Save, which waits for a change; back
+   to the server waits for a field that differs from the server. *@
 <div class="k7-dialog-content user-requests-dialog" data-testid="user-requests-dialog">
     <K7Tabs TValue="string" Tabs="Tabs" Value="_tab" ValueChanged="@(tab => _tab = tab)" />
     @if (_tab == DiscoverTab)
     {
     <section class="user-requests-dialog__group" data-testid="user-requests-discover">
         <p class="user-requests-dialog__hint">@L["DiscoverHint"]</p>
-        @foreach (var right in Data.SuggestedDiscoverRights)
-        {
-            var label = DiscoverLabel(right);
-            <K7SettingRow @key="right" Label="@label">
-                <div data-testid="@($"user-discover-{right}")">
-                    <K7Switch AriaLabel="@label" Value="@_discover.Contains(right)" ValueChanged="@(value => SetDiscover(right, value))" />
-                </div>
-            </K7SettingRow>
-        }
+        <K7SettingRow Label="@L["DiscoverKinds"]" Stacked="true">
+            <div data-testid="user-discover-kinds">
+                <K7Select TValue="string"
+                          Multiple="true"
+                          AriaLabel="@L["DiscoverKinds"]"
+                          Values="SuggestedDiscover"
+                          ValuesChanged="SetDiscover"
+                          Placeholder="@L["DiscoverKindsNone"]">
+                    @foreach (var right in Data.SuggestedDiscoverRights)
+                    {
+                        var label = DiscoverLabel(right);
+                        <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
+                    }
+                </K7Select>
+            </div>
+        </K7SettingRow>
     </section>
     }
     else if (_tab == MoviesTab)
@@ -68,10 +76,25 @@
                 <K7Select TValue="string"
                           Multiple="true"
                           AriaLabel="@L["RightsMusic"]"
-                          Values="_music"
-                          ValuesChanged="@(rights => _music = MediaRequestRights.Normalize(rights, MediaRequestRights.Music))"
+                          Values="@MediaRequestRights.Normalize(_music, MediaRequestRights.MusicRequests)"
+                          ValuesChanged="@(rights => _music = MediaRequestRights.ReplacePart(_music, MediaRequestRights.MusicRequests, rights, MediaRequestRights.Music))"
                           Placeholder="@L["RightsNone"]">
-                    @foreach (var right in MediaRequestRights.Music)
+                    @foreach (var right in MediaRequestRights.MusicRequests)
+                    {
+                        var label = RightLabel(right);
+                        <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
+                    }
+                </K7Select>
+            </div>
+        </K7SettingRow>
+        <K7SettingRow Label="@L["RightsMusicKinds"]" Hint="@L["RightsMusicKindsHint"]" Stacked="true">
+            <div data-testid="user-rights-music-kinds">
+                <K7Select TValue="string"
+                          Multiple="true"
+                          AriaLabel="@L["RightsMusicKinds"]"
+                          Values="@MediaRequestRights.ReleaseKindRightsOf(_music)"
+                          ValuesChanged="SetMusicKinds">
+                    @foreach (var right in MediaRequestRights.MusicReleaseKindRights)
                     {
                         var label = RightLabel(right);
                         <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
@@ -96,15 +119,16 @@
     }
 </div>
 <div class="k7-dialog-actions">
+    @{ var policy = BuildPolicy(); }
     <div class="user-requests-dialog__reset">
         <K7Button Variant="text"
                   StartIcon="@Phosphor.ArrowCounterClockwise"
-                  Disabled="BuildPolicy().IsDefault"
+                  Disabled="policy.IsDefault"
                   data-testid="user-requests-reset"
                   OnClick="ResetToServer">@L["ResetToServer"]</K7Button>
     </div>
     <K7Button data-testid="user-requests-cancel" OnClick="Cancel">@S["Cancel"]</K7Button>
-    <K7Button Color="primary" Variant="filled" data-testid="user-requests-save" OnClick="Save">@S["Save"]</K7Button>
+    <K7Button Color="primary" Variant="filled" Disabled="@(!_tracker.IsDirty(policy))" data-testid="user-requests-save" OnClick="Save">@S["Save"]</K7Button>
 </div>
 
 @code {

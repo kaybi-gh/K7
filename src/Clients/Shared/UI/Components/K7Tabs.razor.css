@@ -2,6 +2,13 @@
     display: flex;
     gap: 0;
     border-bottom: 1px solid var(--color-border);
+    /* More tabs than the width (a phone): the row scrolls instead of squeezing the labels. */
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.k7-tabs::-webkit-scrollbar {
+    display: none;
 }
 
 .k7-tab {
@@ -15,8 +22,10 @@
     border-bottom: 2px solid transparent;
     transition: color var(--transition-fast), border-color var(--transition-fast);
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     gap: 6px;
+    white-space: nowrap;
 }
 
 .k7-tab:hover {

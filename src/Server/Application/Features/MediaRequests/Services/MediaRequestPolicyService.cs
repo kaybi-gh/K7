@@ -149,6 +149,17 @@ public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
         await RefusalAsync(userId, mediaType, options, access, cancellationToken) is null;
 
     /// <summary>
+    /// The kinds of release (<see cref="MusicReleaseKinds.Requestable"/>) the account may ask for,
+    /// by one album, with an artist or by a follow: every kind for an administrator, and when its
+    /// music rights name none (<see cref="MediaRequestRights.ReleaseKindsOf"/>).
+    /// </summary>
+    public async Task<IReadOnlyList<string>> GetReleaseKindsAsync(
+        Guid userId,
+        DiscoveryAccess access,
+        CancellationToken cancellationToken = default) =>
+        MediaRequestRights.ReleaseKindsOf(await GetRightsAsync(userId, MediaType.MusicAlbum, access, cancellationToken));
+
+    /// <summary>
     /// Why the rights of the account do not cover the request: the code of the first value it
     /// misses (<see cref="MediaRequestErrorCodes.NotAllowedFor"/>). Null when they cover it.
     /// </summary>

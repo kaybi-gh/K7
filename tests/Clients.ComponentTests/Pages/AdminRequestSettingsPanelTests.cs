@@ -550,7 +550,14 @@ public class AdminRequestSettingsPanelTests
 
         cut.Find(".k7-alert [data-testid='rights-per-account'] a").GetAttribute("href").Should().Be("/admin/users");
         cut.Find("[data-testid='rights-series-watching-hint']").TextContent.Should().Contain("RightSerieWatchingHint");
-        cut.FindAll(".k7-settings-split__panel--extra").Should().BeEmpty("only the quotas are split in groups");
+        cut.FindAll(".k7-settings-split__panel--extra").Select(p => p.GetAttribute("data-testid"))
+            .Should().Equal("rights-panel-movies", "rights-panel-series", "rights-panel-music", "rights-panel-shared");
+        cut.Find("[data-testid='rights-panel-movies'] [data-testid='rights-movies']");
+        cut.Find("[data-testid='rights-panel-series'] [data-testid='rights-series']");
+        cut.Find("[data-testid='rights-panel-music'] [data-testid='rights-music']");
+        cut.Find("[data-testid='rights-panel-music'] [data-testid='rights-music-kinds']");
+        cut.Find("[data-testid='rights-panel-shared'] [data-testid='rights-auto-approval']");
+        cut.Find("[data-testid='rights-panel-shared'] [data-testid='rights-profile']");
     }
 
     [Test]
@@ -662,10 +669,45 @@ public class AdminRequestSettingsPanelTests
         Pick(cut, "rights-music", "RightMusicFollow {0}");
         cut.Find(SaveButton).Click();
 
+        string[] expected = [MediaRequestRights.MusicDiscography, MediaRequestRights.MusicAlbum, .. MediaRequestRights.MusicReleaseKindRights];
         _discovery.Received(1).UpdateDiscoverySettingsAsync(
-            Arg.Is<DiscoverySettingsDto>(saved => saved.DefaultRequestRights.Music.SequenceEqual(
-                new[] { MediaRequestRights.MusicDiscography, MediaRequestRights.MusicAlbum })),
+            Arg.Is<DiscoverySettingsDto>(saved => saved.DefaultRequestRights.Music.SequenceEqual(expected)),
             Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Rights_ShouldOfferEveryKindOfRelease_AndSaveTheOnesKept()
+    {
+        using var ctx = CreateContext(Settings());
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.RightsSection);
+
+        Options(cut, "rights-music-kinds").Should().Equal(
+            "RightMusicKindAlbum {0}", "RightMusicKindEp {0}", "RightMusicKindSingle {0}");
+
+        // Every kind is given by default: picking one takes it away.
+        Pick(cut, "rights-music-kinds", "RightMusicKindEp {0}");
+        Pick(cut, "rights-music-kinds", "RightMusicKindSingle {0}");
+        cut.Find(SaveButton).Click();
+
+        string[] expected = [.. MediaRequestRights.MusicRequests, MediaRequestRights.MusicKindAlbum];
+        _discovery.Received(1).UpdateDiscoverySettingsAsync(
+            Arg.Is<DiscoverySettingsDto>(saved => saved.DefaultRequestRights.Music.SequenceEqual(expected)),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void Rights_ShouldKeepOneKindOfRelease()
+    {
+        using var ctx = CreateContext(Settings() with
+        {
+            DefaultRequestRights = new MediaRequestRightsDto { Music = [MediaRequestRights.MusicAlbum, MediaRequestRights.MusicKindAlbum] }
+        });
+        var cut = RenderSection(ctx, AdminRequestSettingsPanel.RightsSection);
+
+        Pick(cut, "rights-music-kinds", "RightMusicKindAlbum {0}");
+
+        cut.Find("[data-testid='rights-music-kinds'] .k7-select-text").TextContent.Should().Contain("RightMusicKindAlbum",
+            "forbidding music is the choice of the music rights, not of the kinds");
     }
 
     [Test]

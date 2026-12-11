@@ -38,7 +38,7 @@ public class ArtistFollowTests
             _published,
             NullLogger<MediaRequestEventPublisher>.Instance);
         _service = new ArtistFollowService(
-            _bed.Context, _bed.Processor, _bed.Access, _bed.Gate, _bed.Submissions, events, _bed.Time, NullLogger<ArtistFollowService>.Instance);
+            _bed.Context, _bed.Processor, _bed.Access, _bed.Policy, _bed.Gate, _bed.Submissions, events, _bed.Time, NullLogger<ArtistFollowService>.Instance);
     }
 
     [TearDown]

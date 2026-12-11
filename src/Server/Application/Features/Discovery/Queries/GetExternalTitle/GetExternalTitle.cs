@@ -107,11 +107,13 @@ public class GetExternalTitleQueryHandler(
             : [];
 
         // The rights of the account tell which buttons the page offers: a movie and an album
-        // need their own right, an artist the discography or the follow one.
+        // need their own right, an artist the discography or the follow one; an album its kind
+        // of release too.
         IReadOnlyList<string> rights = access.CanRequest(request.MediaType)
             ? await policyService.GetRightsAsync(userId, request.MediaType, access, cancellationToken)
             : [];
-        var mayRequest = access.CanRequest(request.MediaType) && MediaRequestRights.AllowsAny(request.MediaType, rights);
+        var mayRequest = access.CanRequest(request.MediaType) && MediaRequestRights.AllowsAny(request.MediaType, rights)
+            && (request.MediaType != MediaType.MusicAlbum || MediaRequestRights.AllowsReleaseKind(rights, details.Title.ReleaseKind));
         var quotaRemaining = mayRequest
             ? await quotaService.GetRemainingAsync(userId, request.MediaType, access, cancellationToken)
             : null;

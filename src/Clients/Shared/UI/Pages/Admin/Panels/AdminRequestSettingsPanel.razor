@@ -50,7 +50,7 @@ else
                              DetailTitle="@GetSectionTitle(section)"
                              BackHref="@BasePath"
                              DetailOpen="IsSectionOpen"
-                             Panels="@(section == QuotasSection ? QuotaPanels : [])">
+                             Panels="@(section == QuotasSection ? QuotaPanels : section == RightsSection ? RightPanels : [])">
                 <Header>
                     <div class="admin-page-intro">
                         <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
@@ -80,73 +80,9 @@ else
                             break;
 
                         case RightsSection:
+                            @* The rights themselves are in one panel per kind of media, below. *@
                             @PerAccountCallout("RightsPerAccount", "rights-per-account")
                             <p class="settings-field-hint">@L["RightsHint"]</p>
-                            <div>
-                                <K7SettingRow Label="@L["RightsMovies"]" Hint="@L["RightsMoviesHint"]">
-                                    <div data-testid="rights-movies">
-                                        <K7Switch AriaLabel="@L["RightsMovies"]"
-                                                  Value="@_settings.DefaultRequestRights.Movies.Contains(MediaRequestRights.MovieRequest)"
-                                                  ValueChanged="SetMovieRight" />
-                                    </div>
-                                </K7SettingRow>
-                                <K7SettingRow Label="@L["RightsMusic"]" Hint="@L["RightsMusicHint"]" Stacked="true">
-                                    <div data-testid="rights-music">
-                                        <K7Select TValue="string"
-                                                  Multiple="true"
-                                                  AriaLabel="@L["RightsMusic"]"
-                                                  Values="_settings.DefaultRequestRights.Music"
-                                                  ValuesChanged="SetMusicRights"
-                                                  Placeholder="@L["RightsNone"]">
-                                            @foreach (var right in MediaRequestRights.Music)
-                                            {
-                                                var label = RightLabel(right);
-                                                <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
-                                            }
-                                        </K7Select>
-                                    </div>
-                                </K7SettingRow>
-                                <K7SettingRow Label="@L["RightsSeries"]" Hint="@L["RightsSeriesHint"]" Stacked="true">
-                                    <div data-testid="rights-series">
-                                        <K7Select TValue="string"
-                                                  Multiple="true"
-                                                  AriaLabel="@L["RightsSeries"]"
-                                                  Values="_settings.DefaultRequestRights.Series"
-                                                  ValuesChanged="SetSerieRights"
-                                                  Placeholder="@L["RightsNone"]">
-                                            @foreach (var right in MediaRequestRights.Series)
-                                            {
-                                                var label = RightLabel(right);
-                                                <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
-                                            }
-                                        </K7Select>
-                                    </div>
-                                    <p class="settings-field-hint" data-testid="rights-series-watching-hint">@L["RightSerieWatchingHint"]</p>
-                                </K7SettingRow>
-                                <K7SettingRow Label="@L["RightAutoApproval"]" Hint="@L["RightAutoApprovalHint"]" Stacked="true">
-                                    <div data-testid="rights-auto-approval">
-                                        <K7Select TValue="string"
-                                                  Multiple="true"
-                                                  AriaLabel="@L["RightAutoApproval"]"
-                                                  Values="@(_settings.DefaultRequestRights.AutoApproval ?? [])"
-                                                  ValuesChanged="SetAutoApprovalRights"
-                                                  Placeholder="@L["RightAutoApprovalNone"]">
-                                            @foreach (var right in MediaRequestRights.AutoApproval)
-                                            {
-                                                var label = RightLabel(right);
-                                                <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
-                                            }
-                                        </K7Select>
-                                    </div>
-                                </K7SettingRow>
-                                <K7SettingRow Label="@L["RightProfile"]" Hint="@L["RightProfileHint"]">
-                                    <div data-testid="rights-profile">
-                                        <K7Switch AriaLabel="@L["RightProfile"]"
-                                                  Value="@_settings.DefaultRequestRights.Advanced.Contains(MediaRequestRights.ProfileChoice)"
-                                                  ValueChanged="SetProfileRight" />
-                                    </div>
-                                </K7SettingRow>
-                            </div>
                             break;
 
                         case MoviesSection:
@@ -259,6 +195,115 @@ else
             </span>
         </K7Alert>
     };
+
+    // The rights of the movies: asking for one, or not.
+    private RenderFragment MovieRightRows(DiscoverySettingsDto settings) => __builder =>
+    {
+        <K7SettingRow Label="@L["RightsMovies"]" Hint="@L["RightsMoviesHint"]">
+            <div data-testid="rights-movies">
+                <K7Switch AriaLabel="@L["RightsMovies"]"
+                          Value="@settings.DefaultRequestRights.Movies.Contains(MediaRequestRights.MovieRequest)"
+                          ValueChanged="SetMovieRight" />
+            </div>
+        </K7SettingRow>
+    };
+
+    // The rights of the series: what may be asked, with what the follow while watching does.
+    private RenderFragment SerieRightRows(DiscoverySettingsDto settings) => __builder =>
+    {
+        <K7SettingRow Label="@L["RightsSeries"]" Hint="@L["RightsSeriesHint"]" Stacked="true">
+            <div data-testid="rights-series">
+                <K7Select TValue="string"
+                          Multiple="true"
+                          AriaLabel="@L["RightsSeries"]"
+                          Values="settings.DefaultRequestRights.Series"
+                          ValuesChanged="SetSerieRights"
+                          Placeholder="@L["RightsNone"]">
+                    @foreach (var right in MediaRequestRights.Series)
+                    {
+                        var label = RightLabel(right);
+                        <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
+                    }
+                </K7Select>
+            </div>
+            <p class="settings-field-hint" data-testid="rights-series-watching-hint">@L["RightSerieWatchingHint"]</p>
+        </K7SettingRow>
+    };
+
+    // The rights of the music: what may be asked, then the kinds of release.
+    private RenderFragment MusicRightRows(DiscoverySettingsDto settings) => __builder =>
+    {
+        <K7SettingRow Label="@L["RightsMusic"]" Hint="@L["RightsMusicHint"]" Stacked="true">
+            <div data-testid="rights-music">
+                <K7Select TValue="string"
+                          Multiple="true"
+                          AriaLabel="@L["RightsMusic"]"
+                          Values="@MusicRequestRights"
+                          ValuesChanged="SetMusicRights"
+                          Placeholder="@L["RightsNone"]">
+                    @foreach (var right in MediaRequestRights.MusicRequests)
+                    {
+                        var label = RightLabel(right);
+                        <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
+                    }
+                </K7Select>
+            </div>
+        </K7SettingRow>
+        <K7SettingRow Label="@L["RightsMusicKinds"]" Hint="@L["RightsMusicKindsHint"]" Stacked="true">
+            <div data-testid="rights-music-kinds">
+                <K7Select TValue="string"
+                          Multiple="true"
+                          AriaLabel="@L["RightsMusicKinds"]"
+                          Values="@MediaRequestRights.ReleaseKindRightsOf(settings.DefaultRequestRights.Music)"
+                          ValuesChanged="SetMusicKinds">
+                    @foreach (var right in MediaRequestRights.MusicReleaseKindRights)
+                    {
+                        var label = RightLabel(right);
+                        <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
+                    }
+                </K7Select>
+            </div>
+        </K7SettingRow>
+    };
+
+    // The rights that are not of one kind: what is accepted at once, and the choice of a profile.
+    private RenderFragment SharedRightRows(DiscoverySettingsDto settings) => __builder =>
+    {
+        <K7SettingRow Label="@L["RightAutoApproval"]" Hint="@L["RightAutoApprovalHint"]" Stacked="true">
+            <div data-testid="rights-auto-approval">
+                <K7Select TValue="string"
+                          Multiple="true"
+                          AriaLabel="@L["RightAutoApproval"]"
+                          Values="@(settings.DefaultRequestRights.AutoApproval ?? [])"
+                          ValuesChanged="SetAutoApprovalRights"
+                          Placeholder="@L["RightAutoApprovalNone"]">
+                    @foreach (var right in MediaRequestRights.AutoApproval)
+                    {
+                        var label = RightLabel(right);
+                        <K7SelectItem @key="right" TValue="string" Value="right" Text="@label">@label</K7SelectItem>
+                    }
+                </K7Select>
+            </div>
+        </K7SettingRow>
+        <K7SettingRow Label="@L["RightProfile"]" Hint="@L["RightProfileHint"]">
+            <div data-testid="rights-profile">
+                <K7Switch AriaLabel="@L["RightProfile"]"
+                          Value="@settings.DefaultRequestRights.Advanced.Contains(MediaRequestRights.ProfileChoice)"
+                          ValueChanged="SetProfileRight" />
+            </div>
+        </K7SettingRow>
+    };
+
+    // One panel per kind of media under the section, then the rights shared by every kind.
+    private IReadOnlyList<SettingsPanel> RightPanels => _settings is not { } settings
+        ? []
+        :
+        [
+            new(L["KindMovies"], MovieRightRows(settings), "rights-panel-movies"),
+            new(L["KindSeries"], SerieRightRows(settings), "rights-panel-series"),
+            new(L["KindMusic"], MusicRightRows(settings), "rights-panel-music"),
+            new(L["RightsEveryKind"], SharedRightRows(settings), "rights-panel-shared")
+        ];
 
     // The music has two quotas: the albums and the artists.
     private RenderFragment MusicQuotaRows(DiscoverySettingsDto settings) => __builder =>
