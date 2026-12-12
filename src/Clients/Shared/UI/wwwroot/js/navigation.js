@@ -5332,7 +5332,8 @@ K7.SeekBar = {
         if (scrubEl && scrubEl !== el) targets.push(scrubEl);
         for (var t = 0; t < targets.length; t++) {
             var node = targets[t];
-            if (!node) continue;
+            // Disposed after Blazor removed it: the ElementReference arrives as a plain object.
+            if (!node || typeof node.removeAttribute !== 'function') continue;
             node.removeAttribute('data-scrub-time');
             node.removeAttribute('data-sn-editing');
             node.classList.remove('scrubbing');
