@@ -5,6 +5,9 @@
     /* More tabs than the width (a phone): the row scrolls instead of squeezing the labels. */
     overflow-x: auto;
     scrollbar-width: none;
+    /* A scrolling box may shrink to nothing in a flex column (a dialog with long content): the
+       row keeps its own height. */
+    flex-shrink: 0;
 }
 
 .k7-tabs::-webkit-scrollbar {
