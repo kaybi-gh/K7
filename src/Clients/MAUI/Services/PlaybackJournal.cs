@@ -1,18 +1,18 @@
 using K7.Clients.MAUI.Data;
 using K7.Clients.Shared.Interfaces;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.Sqlite;
 
 namespace K7.Clients.MAUI.Services;
 
 public class PlaybackJournal : IPlaybackJournal
 {
-    private readonly IDbContextFactory<OfflineMediaDbContext> _dbContextFactory;
+    private readonly OfflineDatabase _database;
     private DateTimeOffset _lastRecordedAt = DateTimeOffset.MinValue;
     private static readonly TimeSpan ThrottleInterval = TimeSpan.FromSeconds(10);
 
-    public PlaybackJournal(IDbContextFactory<OfflineMediaDbContext> dbContextFactory)
+    public PlaybackJournal(OfflineDatabase database)
     {
-        _dbContextFactory = dbContextFactory;
+        _database = database;
     }
 
     public async Task RecordProgressAsync(
@@ -29,18 +29,15 @@ public class PlaybackJournal : IPlaybackJournal
             return;
         _lastRecordedAt = now;
 
-        await using var db = await OpenAsync(cancellationToken);
+        await using var connection = await _database.OpenAsync(cancellationToken);
+        await using var transaction = connection.BeginTransaction();
 
-        var downloaded = await db.DownloadedMedia.FirstOrDefaultAsync(d => d.MediaId == mediaId, cancellationToken);
-        if (downloaded is not null)
-        {
-            downloaded.LastPlaybackPosition = position;
-            downloaded.LastPlayedAt = now;
-        }
+        await OfflineMediaStore.UpdateLastPlaybackPositionAsync(
+            connection, transaction, mediaId, position, now, cancellationToken);
 
         if (!string.IsNullOrEmpty(identityUserId))
         {
-            db.PendingPlaybackEvents.Add(CreateEvent(
+            await InsertAsync(connection, transaction, CreateEvent(
                 mediaId,
                 indexedFileId,
                 PlaybackEventType.Progress,
@@ -49,10 +46,10 @@ public class PlaybackJournal : IPlaybackJournal
                 identityUserId,
                 sharedProfileId,
                 ratingValue: null,
-                now));
+                now), cancellationToken);
         }
 
-        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public Task RecordCompletedAsync(
@@ -113,51 +110,66 @@ public class PlaybackJournal : IPlaybackJournal
         if (string.IsNullOrEmpty(identityUserId))
             return [];
 
-        await using var db = await OpenAsync(cancellationToken);
-        var entities = await db.PendingPlaybackEvents
-            .Where(e => !e.IsSynced && e.IdentityUserId == identityUserId)
-            .OrderBy(e => e.Timestamp)
-            .ToListAsync(cancellationToken);
+        await using var connection = await _database.OpenAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT "Id", "MediaId", "IndexedFileId", "EventType", "Position", "Duration", "Timestamp",
+                   "IdentityUserId", "RatingValue", "SharedProfileId", "IsSynced"
+            FROM "PendingPlaybackEvents"
+            WHERE "IsSynced" = 0 AND "IdentityUserId" = $userId
+            ORDER BY "Timestamp"
+            """;
+        SqliteValues.Add(command, "$userId", identityUserId);
 
-        return entities.Select(e => new PendingPlaybackEvent
+        var events = new List<PendingPlaybackEvent>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
         {
-            Id = e.Id,
-            MediaId = e.MediaId,
-            IndexedFileId = e.IndexedFileId,
-            EventType = e.EventType,
-            Position = e.Position,
-            Duration = e.Duration,
-            Timestamp = e.Timestamp,
-            IdentityUserId = e.IdentityUserId,
-            RatingValue = e.RatingValue,
-            SharedProfileId = e.SharedProfileId,
-            IsSynced = e.IsSynced
-        }).ToList();
+            events.Add(new PendingPlaybackEvent
+            {
+                Id = SqliteValues.GetGuid(reader, 0),
+                MediaId = SqliteValues.GetGuid(reader, 1),
+                IndexedFileId = SqliteValues.GetGuid(reader, 2),
+                EventType = (PlaybackEventType)reader.GetInt32(3),
+                Position = reader.GetDouble(4),
+                Duration = reader.GetDouble(5),
+                Timestamp = SqliteValues.GetDateTimeOffset(reader, 6),
+                IdentityUserId = reader.GetString(7),
+                RatingValue = SqliteValues.GetNullableInt32(reader, 8),
+                SharedProfileId = SqliteValues.GetNullableGuid(reader, 9),
+                IsSynced = reader.GetBoolean(10)
+            });
+        }
+
+        return events;
     }
 
     public async Task MarkSyncedAsync(IEnumerable<Guid> eventIds, CancellationToken cancellationToken = default)
     {
-        await using var db = await OpenAsync(cancellationToken);
-        var ids = eventIds.ToList();
-        var entities = await db.PendingPlaybackEvents
-            .Where(e => ids.Contains(e.Id))
-            .ToListAsync(cancellationToken);
+        await using var connection = await _database.OpenAsync(cancellationToken);
+        await using var transaction = connection.BeginTransaction();
 
-        foreach (var entity in entities)
-            entity.IsSynced = true;
-
-        await db.SaveChangesAsync(cancellationToken);
-
-        var cutoff = DateTimeOffset.UtcNow.AddHours(-24);
-        var old = await db.PendingPlaybackEvents
-            .Where(e => e.IsSynced && e.Timestamp < cutoff)
-            .ToListAsync(cancellationToken);
-
-        if (old.Count > 0)
+        await using (var update = connection.CreateCommand())
         {
-            db.PendingPlaybackEvents.RemoveRange(old);
-            await db.SaveChangesAsync(cancellationToken);
+            update.Transaction = transaction;
+            update.CommandText = "UPDATE \"PendingPlaybackEvents\" SET \"IsSynced\" = 1 WHERE \"Id\" = $id";
+            var id = update.Parameters.Add("$id", SqliteType.Text);
+            foreach (var eventId in eventIds.Distinct())
+            {
+                id.Value = SqliteValues.ToDb(eventId);
+                await update.ExecuteNonQueryAsync(cancellationToken);
+            }
         }
+
+        await using (var prune = connection.CreateCommand())
+        {
+            prune.Transaction = transaction;
+            prune.CommandText = "DELETE FROM \"PendingPlaybackEvents\" WHERE \"IsSynced\" = 1 AND \"Timestamp\" < $cutoff";
+            SqliteValues.Add(prune, "$cutoff", SqliteValues.ToDb(DateTimeOffset.UtcNow.AddHours(-24)));
+            await prune.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private async Task AddEventAsync(
@@ -174,8 +186,8 @@ public class PlaybackJournal : IPlaybackJournal
         if (string.IsNullOrEmpty(identityUserId))
             return;
 
-        await using var db = await OpenAsync(cancellationToken);
-        db.PendingPlaybackEvents.Add(CreateEvent(
+        await using var connection = await _database.OpenAsync(cancellationToken);
+        await InsertAsync(connection, transaction: null, CreateEvent(
             mediaId,
             indexedFileId,
             eventType,
@@ -184,11 +196,10 @@ public class PlaybackJournal : IPlaybackJournal
             identityUserId,
             sharedProfileId,
             ratingValue,
-            DateTimeOffset.UtcNow));
-        await db.SaveChangesAsync(cancellationToken);
+            DateTimeOffset.UtcNow), cancellationToken);
     }
 
-    private static PendingPlaybackEventEntity CreateEvent(
+    private static PendingPlaybackEvent CreateEvent(
         Guid mediaId,
         Guid indexedFileId,
         PlaybackEventType eventType,
@@ -213,9 +224,32 @@ public class PlaybackJournal : IPlaybackJournal
             IsSynced = false
         };
 
-    private async Task<OfflineMediaDbContext> OpenAsync(CancellationToken cancellationToken)
+    private static async Task InsertAsync(
+        SqliteConnection connection,
+        SqliteTransaction? transaction,
+        PendingPlaybackEvent playbackEvent,
+        CancellationToken cancellationToken)
     {
-        await OfflineDbBootstrap.Ready.WaitAsync(cancellationToken);
-        return await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            INSERT INTO "PendingPlaybackEvents"
+                ("Id", "MediaId", "IndexedFileId", "EventType", "Position", "Duration", "RatingValue",
+                 "SharedProfileId", "IdentityUserId", "Timestamp", "IsSynced")
+            VALUES ($id, $mediaId, $indexedFileId, $eventType, $position, $duration, $ratingValue,
+                    $sharedProfileId, $identityUserId, $timestamp, $isSynced)
+            """;
+        SqliteValues.Add(command, "$id", SqliteValues.ToDb(playbackEvent.Id));
+        SqliteValues.Add(command, "$mediaId", SqliteValues.ToDb(playbackEvent.MediaId));
+        SqliteValues.Add(command, "$indexedFileId", SqliteValues.ToDb(playbackEvent.IndexedFileId));
+        SqliteValues.Add(command, "$eventType", (int)playbackEvent.EventType);
+        SqliteValues.Add(command, "$position", playbackEvent.Position);
+        SqliteValues.Add(command, "$duration", playbackEvent.Duration);
+        SqliteValues.Add(command, "$ratingValue", SqliteValues.ToDb(playbackEvent.RatingValue));
+        SqliteValues.Add(command, "$sharedProfileId", SqliteValues.ToDb(playbackEvent.SharedProfileId));
+        SqliteValues.Add(command, "$identityUserId", playbackEvent.IdentityUserId);
+        SqliteValues.Add(command, "$timestamp", SqliteValues.ToDb(playbackEvent.Timestamp));
+        SqliteValues.Add(command, "$isSynced", SqliteValues.ToDb(playbackEvent.IsSynced));
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 }

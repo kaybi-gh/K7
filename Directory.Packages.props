@@ -93,6 +93,7 @@
     <PackageVersion Include="OpenIddict.Client" Version="7.10.1" />
     <PackageVersion Include="OpenIddict.Client.SystemIntegration" Version="7.10.1" />
     <PackageVersion Include="OpenIddict.Client.SystemNetHttp" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.Core" Version="7.10.1" />
     <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
     <PackageVersion Include="OpenIddict.Server" Version="7.10.1" />
     <PackageVersion Include="OpenIddict.Server.AspNetCore" Version="7.10.1" />

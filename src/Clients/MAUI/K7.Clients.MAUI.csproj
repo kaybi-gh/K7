@@ -143,11 +143,8 @@
       while TreatWarningsAsErrors is on. The shipping build does not inject that file.
     -->
     <NoWarn Condition="'$(MauiProfilingHelperInject)' == 'true'">$(NoWarn);CS0618;CA2255</NoWarn>
-    <!-- EF Core trimmer bug: IL2037 on ExecuteUpdateAsync -->
-    <TrimmerSingleWarn>false</TrimmerSingleWarn>
-    <NoWarn>$(NoWarn);IL2037</NoWarn>
     <!--
-      CoreCLR Release. Full ReadyToRun precompiles the app and the JIT keeps EF,
+      CoreCLR Release. Full ReadyToRun precompiles the app and the JIT keeps
       OpenIddict, reflection JSON and Exo. NativeAOT replaces that JIT, so it stays off.
       RunAOTCompilation must stay unset (XA1044 on CoreCLR).
       A recorded tour.mibc switches the app back to partial ReadyToRun plus that profile.
@@ -293,7 +290,7 @@ document.Save(ManifestPath);
     <PackageReference Include="CommunityToolkit.Maui.MediaElement" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
     <PackageReference Include="SkiaSharp.Extended.UI.Maui" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Microsoft.Maui.Controls" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" />
@@ -301,7 +298,7 @@ document.Save(ManifestPath);
     <PackageReference Include="Microsoft.Maui.Essentials" />
     <PackageReference Include="OpenIddict.Client.SystemIntegration" />
     <PackageReference Include="OpenIddict.Client.SystemNetHttp" />
-    <PackageReference Include="OpenIddict.EntityFrameworkCore" />
+    <PackageReference Include="OpenIddict.Core" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
   </ItemGroup>
 

@@ -8,7 +8,6 @@ using K7.Clients.Shared.Services;
 using K7.Server.Domain.Enums;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace K7.Clients.MAUI.Services;
@@ -169,9 +168,7 @@ internal static class MauiSessionBootstrap
         MauiStartupTrace.Mark("DeferredHeavy-start");
         try
         {
-            var offlineFactory = services.GetService<IDbContextFactory<OfflineMediaDbContext>>();
-            if (offlineFactory is not null)
-                OfflineDbBootstrap.Start(offlineFactory);
+            services.GetService<OfflineDatabase>()?.EnsureStarted();
             MauiStartupTrace.Mark("DeferredHeavy-offline-db");
 
             OpenIddictDbBootstrap.Start(services);

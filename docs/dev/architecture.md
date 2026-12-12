@@ -184,7 +184,7 @@ Each device stores one music snapshot in `DeviceMusicSessions` (source, cursor, 
 
 ## Offline downloads (MAUI)
 
-Offline transfers run in-process via `DownloadManager` (`HttpClient` streaming). The queue is in-memory: force-stop or process death still loses in-progress transfers (completed files persist in SQLite + `AppData/downloads`).
+Offline transfers run in-process via `DownloadManager` (`HttpClient` streaming). The queue is in-memory: force-stop or process death still loses in-progress transfers (completed files persist in SQLite + `AppData/downloads`)). The SQLite file is `k7-offline.db`, read and written with raw `Microsoft.Data.Sqlite` (`OfflineDatabase`, no EF Core); its schema is the one EF created before, so existing devices keep their downloads. The OpenIddict client tokens live in `k7-openiddict-tokens.db` (`K7TokenStore`); the former `k7-openiddict.db` held only short-lived flow tokens (the refresh token is in SecureStorage) and is deleted on first start.
 
 Offline playback progress and ratings are queued in `PendingPlaybackEvents` with `IdentityUserId`. `PlaybackSyncService` flushes them after first Blazor paint (past select-profile / splash), or immediately after a headless Android Auto session restore, for the currently **online** authenticated user. Rows without a user id are dropped and never sent.
 

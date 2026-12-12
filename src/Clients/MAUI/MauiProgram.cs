@@ -4,6 +4,7 @@ using K7.Clients.MAUI.Data;
 using K7.Clients.MAUI.Interfaces;
 using K7.Clients.MAUI.Services;
 using K7.Clients.MAUI.Services.Authentication;
+using K7.Clients.MAUI.Services.Authentication.TokenStore;
 using K7.Clients.MAUI.Services.Diagnostics;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.UI.Helpers;
@@ -14,7 +15,6 @@ using K7.Shared.Interfaces;
 using K7.Shared.Services;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.WebView.Maui;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;
@@ -335,11 +335,8 @@ public static partial class MauiProgram
         builder.Services.AddSingleton<AudioPlaybackProgressTracker>();
 
         // Offline playback services
-        builder.Services.AddDbContextFactory<Data.OfflineMediaDbContext>(options =>
-        {
-            var dbPath = Path.Combine(FileSystem.AppDataDirectory, "k7-offline.db");
-            options.UseSqlite($"Data Source={dbPath}");
-        });
+        builder.Services.AddSingleton(_ =>
+            new OfflineDatabase(Path.Combine(FileSystem.AppDataDirectory, "k7-offline.db")));
         builder.Services.AddSingleton<IConnectivityService, ConnectivityService>();
         builder.Services.AddSingleton<IOfflineMediaStore, OfflineMediaStore>();
         builder.Services.AddSingleton<IPlaybackJournal, PlaybackJournal>();
@@ -411,7 +408,7 @@ public static partial class MauiProgram
 #endif
         System.Diagnostics.Debug.WriteLine("K7 MAUI - builder.Build() completed");
 
-        // OfflineDb / OpenIddict EnsureCreated + playback warmups: ScheduleHeavyWorkAfterFirstPaint
+        // Offline / OpenIddict token schemas + playback warmups: ScheduleHeavyWorkAfterFirstPaint
         // (AppReady) or MauiSessionBootstrap.EnsureReadyAsync (Android Auto headless).
 
         System.Diagnostics.Debug.WriteLine("K7 MAUI - CreateMauiApp returning");
@@ -421,34 +418,28 @@ public static partial class MauiProgram
 
     private static void ConfigureOpenIddict(IServiceCollection services, string? serverUrl)
     {
-        string dbPath;
+        string dbDirectory;
         try
         {
-            dbPath = Path.Combine(FileSystem.AppDataDirectory, "k7-openiddict.db");
-            System.Diagnostics.Debug.WriteLine($"K7 MAUI - OpenIddict DB path: {dbPath}");
+            dbDirectory = FileSystem.AppDataDirectory;
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"K7 MAUI - FileSystem.AppDataDirectory failed: {ex}");
-            dbPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "k7-openiddict.db");
-            System.Diagnostics.Debug.WriteLine($"K7 MAUI - Fallback DB path: {dbPath}");
+            dbDirectory = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         }
 
         System.Diagnostics.Debug.WriteLine("K7 MAUI - Initializing SQLitePCL");
         SQLitePCL.Batteries_V2.Init();
-        System.Diagnostics.Debug.WriteLine("K7 MAUI - Registering DbContext");
-        services.AddDbContext<OpenIddictDbContext>(options =>
-        {
-            options.UseSqlite($"Filename={dbPath}");
-            options.UseOpenIddict();
-        });
+        services.AddSingleton(_ => new K7TokenDatabase(dbDirectory));
 
         System.Diagnostics.Debug.WriteLine("K7 MAUI - Registering OpenIddict");
         services.AddOpenIddict()
             .AddCore(options =>
             {
-                options.UseEntityFrameworkCore()
-                       .UseDbContext<OpenIddictDbContext>();
+                // The client only stores tokens: no application, authorization or scope store.
+                options.SetDefaultTokenEntity<K7Token>()
+                       .ReplaceTokenStore<K7Token, K7TokenStore>(ServiceLifetime.Singleton);
             })
             .AddClient(options =>
             {
