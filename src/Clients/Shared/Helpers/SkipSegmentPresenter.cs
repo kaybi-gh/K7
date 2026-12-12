@@ -1,6 +1,8 @@
+using K7.Clients.Shared.Interfaces;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Enums;
+using PlaybackState = K7.Server.Domain.Enums.PlaybackState;
 
 namespace K7.Clients.Shared.Helpers;
 
@@ -87,6 +89,21 @@ public static class SkipSegmentPresenter
     {
         return segment.Type == MediaSegmentType.Outro
             && NativeVideoPlaybackEnd.IsAtMediaEnd(segment.EndMs / 1000.0, durationSeconds, OutroEndToleranceSeconds);
+    }
+
+    /// <summary>
+    /// Ends playback after skipping an outro that <see cref="CompletesPlayback"/>. The playhead
+    /// moves to the end first, like a seek to the end: the Ended report then carries the full
+    /// duration, and a long outro no longer leaves the episode below the watched threshold.
+    /// </summary>
+    public static void EndPlaybackAfterOutroSkip(IPlayerService player)
+    {
+        if (player.Duration > 0)
+            player.CurrentTime = player.Duration;
+
+        player.Pause();
+        if (player.PlaybackState != PlaybackState.Ended)
+            player.PlaybackState = PlaybackState.Ended;
     }
 
     /// <summary>

@@ -1,7 +1,6 @@
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
-using K7.Server.Domain.Enums;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Interfaces;
@@ -221,9 +220,7 @@ public partial class SkipSegmentOverlay : IDisposable
 
         if (SkipSegmentPresenter.CompletesPlayback(segment, PlayerService.Duration))
         {
-            PlayerService.Pause();
-            if (PlayerService.PlaybackState != PlaybackState.Ended)
-                PlayerService.PlaybackState = PlaybackState.Ended;
+            SkipSegmentPresenter.EndPlaybackAfterOutroSkip(PlayerService);
             ShowSkippedNotification(segment.Type);
             return;
         }

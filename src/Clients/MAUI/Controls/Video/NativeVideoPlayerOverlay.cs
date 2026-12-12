@@ -3029,9 +3029,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             if (_handlingPlaybackEnded)
                 return;
 
-            _player.Pause();
-            if (_player.PlaybackState != PlaybackState.Ended)
-                _player.PlaybackState = PlaybackState.Ended;
+            SkipSegmentPresenter.EndPlaybackAfterOutroSkip(_player);
             return;
         }
 

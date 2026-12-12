@@ -1,7 +1,9 @@
 using K7.Clients.Shared.Helpers;
+using K7.Clients.Shared.Interfaces;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Enums;
+using PlaybackState = K7.Server.Domain.Enums.PlaybackState;
 
 namespace K7.Clients.ComponentTests.Helpers;
 
@@ -28,6 +30,23 @@ public class SkipSegmentPresenterTests
         IntroSkipBehavior intro = IntroSkipBehavior.ShowButton,
         IntroSkipBehavior outro = IntroSkipBehavior.ShowButton) =>
         new() { IntroSkipBehavior = intro, OutroSkipBehavior = outro };
+
+    [Test]
+    public void EndPlaybackAfterOutroSkip_ShouldMovePlayheadToEnd_WhenOutroRunsToFileEnd()
+    {
+        var player = Substitute.For<IPlayerService>();
+        player.Duration.Returns(1_262);
+        player.CurrentTime = 1_000;
+        player.PlaybackState = PlaybackState.Playing;
+
+        SkipSegmentPresenter.EndPlaybackAfterOutroSkip(player);
+
+        // The Ended report reads CurrentTime: it must not be the outro start, or a long
+        // outro keeps the episode below the watched threshold.
+        player.CurrentTime.Should().Be(1_262);
+        player.PlaybackState.Should().Be(PlaybackState.Ended);
+        player.Received(1).Pause();
+    }
 
     [Test]
     public void FindActive_ShouldReturnIntro_WhenTimeInsideIntro()
