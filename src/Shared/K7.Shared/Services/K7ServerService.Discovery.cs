@@ -117,7 +117,12 @@ public partial class K7ServerService
 
     public async Task<MediaRequestResult> CreateMediaRequestAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsync(TitlePath("api/media-requests", mediaType, externalId), content: null, cancellationToken);
+        // A JSON null, not an empty body: a body-less POST can reach the server without a content
+        // type, which the JSON binding of the endpoint refused.
+        var response = await HttpClient.PostAsync(
+            TitlePath("api/media-requests", mediaType, externalId),
+            JsonContent.Create<MediaRequestOptions?>(null, options: _serializerOptions),
+            cancellationToken);
         return await ReadMediaRequestResultAsync(response, cancellationToken);
     }
 

@@ -33,7 +33,8 @@ public class CreateMediaRequestEndpoint : IEndpoint
         endpointRouteBuilder.MapPost("/api/media-requests/{mediaType}/{externalId}", async (
             MediaType mediaType,
             string externalId,
-            [FromBody] MediaRequestOptions? options,
+            // The menu of a card asks with nothing to choose: no body at all.
+            [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] MediaRequestOptions? options,
             [FromServices] ISender sender,
             CancellationToken cancellationToken) =>
             Results.Ok(await sender.Send(new CreateMediaRequestCommand(mediaType, externalId, options), cancellationToken)))
@@ -231,7 +232,7 @@ public class DeclineMediaRequestEndpoint : IEndpoint
 
         endpointRouteBuilder.MapPost("/api/admin/media-requests/{id:guid}/decline", async (
             Guid id,
-            [FromBody] DeclineMediaRequestRequest? body,
+            [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] DeclineMediaRequestRequest? body,
             [FromServices] ISender sender,
             CancellationToken cancellationToken) =>
             Results.Ok(await sender.Send(new DeclineMediaRequestCommand(id, body?.Reason), cancellationToken)))
