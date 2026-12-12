@@ -10,6 +10,8 @@
       </intent-filter>
     </service>
     <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
+    <!-- Read by CastContext.GetSharedInstance: without it Cast never initializes. -->
+    <meta-data android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME" android:value="com.k7.maui.CastOptionsProvider" />
     <provider
       android:name="androidx.core.content.FileProvider"
       android:authorities="com.k7.maui.fileprovider"
