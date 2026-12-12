@@ -11,6 +11,13 @@ namespace K7.Server.Domain.Helpers;
 public static class MediaExternalIdRules
 {
     public const string TmdbProviderName = "tmdb";
+
+    /// <summary>
+    /// The TMDb movie a special of a series is, as TheTVDB links it. Kept apart from "tmdb": on
+    /// an episode, "tmdb" is the number of the episode at TMDb, never the one of a movie.
+    /// </summary>
+    public const string TmdbMovieProviderName = "tmdbmovie";
+
     public const string FederationProviderName = "federation";
 
     /// <summary>The message a manual edit gets for a TMDb id that is not a positive number.</summary>
@@ -27,7 +34,8 @@ public static class MediaExternalIdRules
 
     /// <summary>True when the ids of <paramref name="providerName"/> are stored as TMDb ids.</summary>
     public static bool IsTmdbProvider(string? providerName) =>
-        string.Equals(providerName?.Trim(), TmdbProviderName, StringComparison.OrdinalIgnoreCase);
+        string.Equals(providerName?.Trim(), TmdbProviderName, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(providerName?.Trim(), TmdbMovieProviderName, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A positive number, without sign, spaces or leading zeros: the one spelling TMDb gives.</summary>
     public static bool IsTmdbId(string? value) =>

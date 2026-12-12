@@ -227,6 +227,14 @@ public class SupplementalEpisodeMetadataResolverTests
                     : []
             });
 
+        public Task<IReadOnlyList<ExternalEpisodeSummary>> ListSeasonEpisodesAsync(
+            string providerId,
+            int seasonNumber,
+            string language,
+            string? fallbackLanguage = null,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<ExternalEpisodeSummary>>([]);
+
         public Task<ExternalSeasonMetadata> FetchSeasonMetadataAsync(
             string providerId,
             int seasonNumber,

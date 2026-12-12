@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261210012519_AddMediaRequestParticipants";
+    public override string LastMigrationId => "20261212094238_AddEpisodeMetadataSourceAndSerieLinkedMovies";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1716,7 +1716,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<double?>("ReplayGainTrackGain")
                     .HasColumnType("double precision");
 
-                b.Property<string>("WaveformPeaks")
+                b.PrimitiveCollection<string>("WaveformPeaks")
                     .HasColumnType("jsonb");
 
                 b.HasKey("Id");
@@ -1898,6 +1898,37 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("MusicArtistCredits");
+            });
+
+        modelBuilder.Entity("K7.Server.Domain.Entities.Medias.SerieLinkedMovie", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("SerieId")
+                    .HasColumnType("uuid");
+
+                b.Property<int?>("SpecialEpisodeNumber")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Title")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<string>("TmdbMovieId")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TmdbMovieId");
+
+                b.HasIndex("SerieId", "TmdbMovieId")
+                    .IsUnique();
+
+                b.ToTable("SerieLinkedMovies");
             });
 
         modelBuilder.Entity("K7.Server.Domain.Entities.MetadataPicture", b =>
@@ -4288,6 +4319,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("EpisodeNumber")
                     .HasColumnType("integer");
 
+                b.Property<int?>("MetadataEpisodeNumber")
+                    .HasColumnType("integer");
+
+                b.Property<string>("MetadataProviderName")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<int?>("MetadataSeasonNumber")
+                    .HasColumnType("integer");
+
                 b.Property<string>("Overview")
                     .HasColumnType("text");
 
@@ -5352,6 +5393,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("MusicArtist");
             });
 
+        modelBuilder.Entity("K7.Server.Domain.Entities.Medias.SerieLinkedMovie", b =>
+            {
+                b.HasOne("K7.Server.Domain.Entities.Medias.Serie", "Serie")
+                    .WithMany("LinkedMovies")
+                    .HasForeignKey("SerieId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Serie");
+            });
+
         modelBuilder.Entity("K7.Server.Domain.Entities.MetadataPicture", b =>
             {
                 b.HasOne("K7.Server.Domain.Entities.Collections.Collection", "Collection")
@@ -6324,6 +6376,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("K7.Server.Domain.Entities.Medias.Serie", b =>
             {
+                b.Navigation("LinkedMovies");
+
                 b.Navigation("Seasons");
             });
 

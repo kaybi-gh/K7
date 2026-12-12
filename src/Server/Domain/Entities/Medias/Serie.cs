@@ -18,6 +18,9 @@ public class Serie() : BaseMedia(MediaType.Serie)
     /// </summary>
     public string? NumberingProviderName { get; set; }
 
+    /// <summary>The movies of the series, as its specials at TheTVDB link them to TMDb.</summary>
+    public IList<SerieLinkedMovie> LinkedMovies { get; set; } = [];
+
     public void ApplyMetadata(ExternalSerieMetadata metadata)
     {
         if (!IsFieldLocked(nameof(Title)))

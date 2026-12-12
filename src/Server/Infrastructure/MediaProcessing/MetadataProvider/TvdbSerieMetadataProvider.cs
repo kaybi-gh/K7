@@ -1,3 +1,4 @@
+using System.Globalization;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Medias.Services;
 using K7.Server.Application.Helpers;
@@ -7,6 +8,7 @@ using K7.Server.Domain.Entities.Metadatas.External;
 using K7.Server.Domain.Entities.Metadatas.PersonRoles;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Events;
+using K7.Server.Domain.Helpers;
 using K7.Server.Domain.Interfaces;
 using K7.Server.Domain.Models;
 using K7.Server.Infrastructure.MediaProcessing.MetadataProvider.Tvdb;
@@ -16,8 +18,12 @@ using MediaType = K7.Server.Domain.Enums.MediaType;
 
 namespace K7.Server.Infrastructure.MediaProcessing.MetadataProvider;
 
-public class TvdbSerieMetadataProvider : ISerieMetadataProvider, ISearchableMetadataProvider, IMetadataImageProvider, IMetadataProviderInfo
+public class TvdbSerieMetadataProvider : ISerieMetadataProvider, ISerieLinkedMovieProvider, ISearchableMetadataProvider, IMetadataImageProvider, IMetadataProviderInfo
 {
+    // Minutes. A special shorter than this is an episode, a recap or a short, not a movie.
+    private const int LinkedMovieMinRuntime = 40;
+    private const int LinkedMovieMaxSpecials = 60;
+
     private readonly TvdbApiClient _apiClient;
     private readonly ILogger<TvdbSerieMetadataProvider> _logger;
     private readonly Dictionary<(int SeriesId, string SeasonType, string Language), IReadOnlyList<TvdbEpisodeBase>> _episodeCache = new();
@@ -335,6 +341,88 @@ public class TvdbSerieMetadataProvider : ISerieMetadataProvider, ISearchableMeta
         return episodes
             .Select(e => (e.SeasonNumber, e.Number))
             .ToHashSet();
+    }
+
+    public async Task<IReadOnlyList<ExternalEpisodeSummary>> ListSeasonEpisodesAsync(
+        string providerId,
+        int seasonNumber,
+        string language,
+        string? fallbackLanguage = null,
+        CancellationToken cancellationToken = default)
+    {
+        var seriesId = await ResolveSeriesIdAsync(providerId, cancellationToken);
+        if (!seriesId.HasValue)
+            return [];
+
+        var episodes = (await GetCachedEpisodesAsync(seriesId.Value, cancellationToken))
+            .Where(e => e.SeasonNumber == seasonNumber)
+            .OrderBy(e => e.Number)
+            .ToList();
+        if (episodes.Count == 0)
+            return [];
+
+        // One list per language, cached: no translation call per episode for a picker.
+        var localizedLists = new List<IReadOnlyList<TvdbEpisodeBase>>();
+        foreach (var tvdbLanguage in TvdbTranslationResolver.BuildLanguagePriority(language, fallbackLanguage))
+            localizedLists.Add(await GetCachedEpisodesAsync(seriesId.Value, cancellationToken, "default", tvdbLanguage));
+
+        return episodes
+            .Select(e =>
+            {
+                var title = localizedLists
+                    .Select(list => list.FirstOrDefault(l => l.Id == e.Id)?.Name)
+                    .FirstOrDefault(name => !string.IsNullOrWhiteSpace(name) && MetadataLocalizedText.IsUsable(name, language))
+                    ?? e.Name;
+                return new ExternalEpisodeSummary(e.SeasonNumber, e.Number, title, e.Runtime, ParseDate(e.Aired));
+            })
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<ExternalLinkedMovie>> ListLinkedMoviesAsync(
+        string tvdbSeriesId,
+        CancellationToken cancellationToken = default)
+    {
+        var seriesId = await ResolveSeriesIdAsync(tvdbSeriesId, cancellationToken);
+        if (!seriesId.HasValue)
+            return [];
+
+        // The link to the movie is only in the full record of an episode: one call per special.
+        // A special too short to be a movie is not asked about, and a series with hundreds of
+        // specials is read up to a bound.
+        var specials = (await GetCachedEpisodesAsync(seriesId.Value, cancellationToken))
+            .Where(e => e.SeasonNumber == 0 && (e.Runtime is null || e.Runtime >= LinkedMovieMinRuntime))
+            .OrderBy(e => e.Number)
+            .Take(LinkedMovieMaxSpecials)
+            .ToList();
+        if (specials.Count == 0)
+            return [];
+
+        var englishNames = await GetCachedEpisodesAsync(seriesId.Value, cancellationToken, "default", "eng");
+        var movies = new List<ExternalLinkedMovie>();
+        foreach (var special in specials)
+        {
+            TvdbEpisodeExtended? extended;
+            try
+            {
+                extended = await _apiClient.GetEpisodeExtendedAsync(special.Id, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogDebug(ex, "TVDB special {EpisodeId} of series {SeriesId} could not be read", special.Id, seriesId.Value);
+                continue;
+            }
+
+            var tmdbMovieId = BuildExternalIds(special.Id.ToString(CultureInfo.InvariantCulture), extended?.RemoteIds)
+                .FirstOrDefault(i => i.ProviderName == MediaExternalIdRules.TmdbMovieProviderName)
+                ?.Value;
+            if (tmdbMovieId is null || movies.Any(m => m.TmdbMovieId == tmdbMovieId))
+                continue;
+
+            var title = englishNames.FirstOrDefault(e => e.Id == special.Id)?.Name ?? special.Name;
+            movies.Add(new ExternalLinkedMovie(tmdbMovieId, special.Number, title));
+        }
+
+        return movies;
     }
 
     public async Task<ExternalEpisodeMetadata?> TryBuildEpisodeMetadataFromCatalogAsync(

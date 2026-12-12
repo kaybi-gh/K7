@@ -27,6 +27,14 @@ public interface ISerieMetadataProvider
     /// Builds episode metadata from a previously loaded catalog when possible (avoids per-episode extended HTTP).
     /// Returns null when the provider cannot satisfy the request without a dedicated fetch.
     /// </summary>
+    /// <summary>The episodes of one season, as the provider numbers them. Empty when it has no such season.</summary>
+    Task<IReadOnlyList<ExternalEpisodeSummary>> ListSeasonEpisodesAsync(
+        string providerId,
+        int seasonNumber,
+        string language,
+        string? fallbackLanguage = null,
+        CancellationToken cancellationToken = default);
+
     Task<ExternalEpisodeMetadata?> TryBuildEpisodeMetadataFromCatalogAsync(
         string providerId,
         int seasonNumber,

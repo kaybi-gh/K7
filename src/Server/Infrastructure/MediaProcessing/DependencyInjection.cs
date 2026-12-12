@@ -72,6 +72,7 @@ public static class DependencyInjection
         services.AddHttpClient<TvdbApiClient>();
         services.AddScoped<TvdbSerieMetadataProvider>();
         services.AddKeyedScoped<ISerieMetadataProvider>("tvdb", (sp, _) => sp.GetRequiredService<TvdbSerieMetadataProvider>());
+        services.AddScoped<ISerieLinkedMovieProvider>(sp => sp.GetRequiredService<TvdbSerieMetadataProvider>());
         services.AddScoped<ISearchableMetadataProvider>(sp => sp.GetRequiredService<TvdbSerieMetadataProvider>());
         services.AddScoped<IMetadataProviderInfo>(sp => sp.GetRequiredService<TvdbSerieMetadataProvider>());
         services.AddScoped<IMetadataImageProvider>(sp => sp.GetRequiredService<TvdbSerieMetadataProvider>());

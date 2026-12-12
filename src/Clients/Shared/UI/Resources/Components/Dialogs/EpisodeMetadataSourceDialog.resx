@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Intro" xml:space="preserve"><value>Choisissez l'épisode de TheTVDB ou de TMDb que ce fichier est vraiment. Utile pour un spécial que les deux sources numérotent différemment. Le choix est conservé aux prochaines actualisations.</value></data>
+  <data name="CurrentChosen" xml:space="preserve"><value>Lu actuellement depuis {0}, S{1:00}E{2:00} (choisi).</value></data>
+  <data name="CurrentNumbering" xml:space="preserve"><value>Lu actuellement depuis {0}, S{1:00}E{2:00} (son propre numéro).</value></data>
+  <data name="Provider" xml:space="preserve"><value>Source</value></data>
+  <data name="Season" xml:space="preserve"><value>Saison</value></data>
+  <data name="Episodes" xml:space="preserve"><value>Épisodes</value></data>
+  <data name="NoEpisodes" xml:space="preserve"><value>Cette source n'a aucun épisode pour cette saison.</value></data>
+  <data name="FileRuntime" xml:space="preserve"><value>Le fichier dure {0} min. Les durées proches sont mises en avant.</value></data>
+  <data name="Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Reset" xml:space="preserve"><value>Revenir à son numéro</value></data>
+  <data name="Saved" xml:space="preserve"><value>Choix enregistré. La série est en cours de relecture.</value></data>
+  <data name="SaveFailed" xml:space="preserve"><value>Le choix n'a pas pu être enregistré.</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>Les épisodes de cette source n'ont pas pu être lus.</value></data>
+</root>

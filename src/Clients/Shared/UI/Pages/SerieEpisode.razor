@@ -184,6 +184,7 @@ else if (_episode is not null)
                                     <AuthorizeView Roles="Administrator">
                                         <K7MenuSection>
                                             <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataAsync">@S["EditMetadata"]</K7MenuItem>
+                                            <K7MenuItem Icon="list-numbers" OnClick="OpenEpisodeSourceAsync">@L["ChooseEpisodeSource"]</K7MenuItem>
                                             @if (_episode.IndexedFiles is { Count: > 0 })
                                             {
                                                 <K7MenuItem Icon="file-zip" OnClick="OpenIndexedFilesAsync">@S["IndexedVersions"]</K7MenuItem>

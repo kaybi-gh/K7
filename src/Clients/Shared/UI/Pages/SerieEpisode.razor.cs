@@ -397,6 +397,17 @@ public partial class SerieEpisode : IAsyncDisposable
         }
     }
 
+    private async Task OpenEpisodeSourceAsync()
+    {
+        if (_episode is null) return;
+        var parameters = new K7DialogParameters<EpisodeMetadataSourceDialog>
+        {
+            { x => x.EpisodeId, _episode.Id }
+        };
+        var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Medium, FullWidth = true };
+        await DialogService.ShowAsync<EpisodeMetadataSourceDialog>(L["ChooseEpisodeSource"], parameters, options);
+    }
+
     private async Task OpenIndexedFilesAsync()
     {
         if (_episode is null) return;

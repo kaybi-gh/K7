@@ -37,6 +37,15 @@ public interface IMediaService
     Task ReidentifyMediaAsync(Guid id, ReidentifyMediaRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Where an episode reads its metadata from, with the episodes of one season of one provider
+    /// to choose another from (the current ones when none is named).
+    /// </summary>
+    Task<EpisodeMetadataSourceDto?> GetEpisodeMetadataSourceAsync(Guid episodeId, string? providerName = null, int? seasonNumber = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Tells which episode of a provider an episode is; no provider goes back to its own number.</summary>
+    Task SetEpisodeMetadataSourceAsync(Guid episodeId, SetEpisodeMetadataSourceRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Settles a music album on its local description (tags and folders) and closes its identification review.
     /// </summary>
     Task KeepLocalMusicAlbumIdentificationAsync(Guid id, CancellationToken cancellationToken = default);

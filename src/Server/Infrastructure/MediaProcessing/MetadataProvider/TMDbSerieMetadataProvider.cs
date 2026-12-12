@@ -425,6 +425,42 @@ public class TMDbSerieMetadataProvider : ISerieMetadataProvider, ISearchableMeta
         return keys;
     }
 
+    public async Task<IReadOnlyList<ExternalEpisodeSummary>> ListSeasonEpisodesAsync(
+        string providerId,
+        int seasonNumber,
+        string language,
+        string? fallbackLanguage = null,
+        CancellationToken cancellationToken = default)
+    {
+        await TmdbClientConfiguration.EnsureConfiguredAsync(_tmdbClient, cancellationToken);
+        var tmdbId = await ResolveTmdbIdAsync(providerId, cancellationToken);
+        var season = await GetCatalogSeasonAsync(tmdbId, seasonNumber, language, cancellationToken);
+        if (season?.Episodes is not { Count: > 0 } episodes)
+            return [];
+
+        var fallback = !string.IsNullOrWhiteSpace(fallbackLanguage)
+            && episodes.Any(e => !MetadataLocalizedText.IsUsable(e.Name, language))
+                ? await GetCatalogSeasonAsync(tmdbId, seasonNumber, fallbackLanguage, cancellationToken)
+                : null;
+
+        return episodes
+            .OrderBy(e => e.EpisodeNumber)
+            .Select(e =>
+            {
+                var number = TmdbLibCompat.ToEpisodeNumber(e.EpisodeNumber);
+                var title = !string.IsNullOrWhiteSpace(e.Name) && MetadataLocalizedText.IsUsable(e.Name, language)
+                    ? e.Name
+                    : fallback?.Episodes?.FirstOrDefault(f => f.EpisodeNumber == e.EpisodeNumber)?.Name ?? e.Name;
+                return new ExternalEpisodeSummary(
+                    e.SeasonNumber,
+                    number,
+                    title,
+                    e.Runtime,
+                    e.AirDate.HasValue ? DateOnly.FromDateTime(e.AirDate.Value) : null);
+            })
+            .ToList();
+    }
+
     public async Task<ExternalEpisodeMetadata?> TryBuildEpisodeMetadataFromCatalogAsync(
         string providerId,
         int seasonNumber,

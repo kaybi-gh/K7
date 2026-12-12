@@ -411,6 +411,26 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
+    public async Task<EpisodeMetadataSourceDto?> GetEpisodeMetadataSourceAsync(Guid episodeId, string? providerName = null, int? seasonNumber = null, CancellationToken cancellationToken = default)
+    {
+        var query = new List<string>();
+        if (!string.IsNullOrWhiteSpace(providerName))
+            query.Add($"provider={Uri.EscapeDataString(providerName)}");
+        if (seasonNumber is { } season)
+            query.Add($"season={season}");
+
+        var url = query.Count == 0
+            ? $"api/medias/{episodeId}/metadata-source"
+            : $"api/medias/{episodeId}/metadata-source?{string.Join("&", query)}";
+        return await HttpClient.GetFromJsonAsync<EpisodeMetadataSourceDto>(url, _serializerOptions, cancellationToken);
+    }
+
+    public async Task SetEpisodeMetadataSourceAsync(Guid episodeId, SetEpisodeMetadataSourceRequest request, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PutAsJsonAsync($"api/medias/{episodeId}/metadata-source", request, _serializerOptions, cancellationToken);
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+    }
+
     public async Task KeepLocalMusicAlbumIdentificationAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsync($"api/medias/{id}/identification/keep-local", null, cancellationToken);

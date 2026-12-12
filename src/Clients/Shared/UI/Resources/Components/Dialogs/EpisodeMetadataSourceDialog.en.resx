@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Intro" xml:space="preserve"><value>Choose the TheTVDB or TMDb episode this file really is. Useful for a special the two sources number differently. The choice is kept on later refreshes.</value></data>
+  <data name="CurrentChosen" xml:space="preserve"><value>Currently read from {0}, S{1:00}E{2:00} (chosen).</value></data>
+  <data name="CurrentNumbering" xml:space="preserve"><value>Currently read from {0}, S{1:00}E{2:00} (its own number).</value></data>
+  <data name="Provider" xml:space="preserve"><value>Source</value></data>
+  <data name="Season" xml:space="preserve"><value>Season</value></data>
+  <data name="Episodes" xml:space="preserve"><value>Episodes</value></data>
+  <data name="NoEpisodes" xml:space="preserve"><value>This source has no episode for this season.</value></data>
+  <data name="FileRuntime" xml:space="preserve"><value>The file runs {0} min. Close lengths are highlighted.</value></data>
+  <data name="Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Reset" xml:space="preserve"><value>Back to its own number</value></data>
+  <data name="Saved" xml:space="preserve"><value>Choice saved. The series is being read again.</value></data>
+  <data name="SaveFailed" xml:space="preserve"><value>The choice could not be saved.</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>The episodes of this source could not be read.</value></data>
+</root>

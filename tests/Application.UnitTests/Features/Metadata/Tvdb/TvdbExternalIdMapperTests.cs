@@ -31,6 +31,18 @@ public class TvdbExternalIdMapperTests
         ids.Select(i => (i.ProviderName, i.Value)).Should().Equal(("tvdb", "305167"), ("imdb", "tt5332206"));
     }
 
+    [TestCase("810693-0", "810693")]
+    [TestCase("810693", "810693")]
+    public void BuildExternalIds_ShouldKeepATmdbMovieApart_WhenTheSourceIsTheMovieType(string value, string expected)
+    {
+        // A special of TheTVDB that is a movie links to the TMDb movie (type 10), not to an
+        // episode of the TMDb series: the number is kept under its own provider.
+        var ids = TvdbExternalIdMapper.BuildExternalIds("8912617",
+            [new TvdbRemoteId { Id = value, SourceName = "TheMovieDB.com", Type = TvdbExternalIdMapper.TmdbMovieSourceType }]);
+
+        ids.Select(i => (i.ProviderName, i.Value)).Should().Equal(("tvdb", "8912617"), ("tmdbmovie", expected));
+    }
+
     [Test]
     public void BuildExternalIds_ShouldIgnoreUnknownRemoteSources()
     {

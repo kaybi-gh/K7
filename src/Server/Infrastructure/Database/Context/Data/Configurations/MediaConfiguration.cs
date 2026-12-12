@@ -122,6 +122,24 @@ public class SerieConfiguration : IEntityTypeConfiguration<Serie>
             .WithOne(ss => ss.Serie)
             .HasForeignKey(ss => ss.SerieId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder
+            .HasMany(s => s.LinkedMovies)
+            .WithOne(m => m.Serie)
+            .HasForeignKey(m => m.SerieId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class SerieLinkedMovieConfiguration : IEntityTypeConfiguration<SerieLinkedMovie>
+{
+    public void Configure(EntityTypeBuilder<SerieLinkedMovie> builder)
+    {
+        builder.Property(m => m.TmdbMovieId).HasMaxLength(32);
+        builder.Property(m => m.Title).HasMaxLength(512);
+
+        builder.HasIndex(m => new { m.SerieId, m.TmdbMovieId }).IsUnique();
+        builder.HasIndex(m => m.TmdbMovieId);
     }
 }
 
@@ -137,6 +155,8 @@ public class SerieEpisodeConfiguration : IEntityTypeConfiguration<SerieEpisode>
 
         builder
             .HasIndex(e => new { e.SeasonId, e.EpisodeNumber });
+
+        builder.Property(e => e.MetadataProviderName).HasMaxLength(32);
     }
 }
 

@@ -23,6 +23,43 @@ public class SerieEpisode() : BaseMedia(MediaType.SerieEpisode)
     /// </summary>
     public int? SegmentDetectionVersion { get; set; }
 
+    /// <summary>
+    /// The provider this episode reads its metadata from, when it is not the episode of the same
+    /// number at the provider that numbers the series: chosen by hand, or found for a special
+    /// whose length matches another provider only. Null reads the episode of its own number.
+    /// </summary>
+    public string? MetadataProviderName { get; private set; }
+
+    /// <summary>The season of the episode at <see cref="MetadataProviderName"/>.</summary>
+    public int? MetadataSeasonNumber { get; private set; }
+
+    /// <summary>The number of the episode at <see cref="MetadataProviderName"/>.</summary>
+    public int? MetadataEpisodeNumber { get; private set; }
+
+    public bool HasMetadataSource => MetadataProviderName is not null
+        && MetadataSeasonNumber is not null
+        && MetadataEpisodeNumber is not null;
+
+    /// <summary>Reads the metadata of this episode from that episode of that provider from now on.</summary>
+    public void UseMetadataSource(string providerName, int seasonNumber, int episodeNumber)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerName);
+        ArgumentOutOfRangeException.ThrowIfNegative(seasonNumber);
+        ArgumentOutOfRangeException.ThrowIfNegative(episodeNumber);
+
+        MetadataProviderName = providerName.Trim().ToLowerInvariant();
+        MetadataSeasonNumber = seasonNumber;
+        MetadataEpisodeNumber = episodeNumber;
+    }
+
+    /// <summary>Goes back to the episode of the same number at the provider that numbers the series.</summary>
+    public void ClearMetadataSource()
+    {
+        MetadataProviderName = null;
+        MetadataSeasonNumber = null;
+        MetadataEpisodeNumber = null;
+    }
+
     public void ApplyMetadata(ExternalEpisodeMetadata metadata)
     {
         if (!IsFieldLocked(nameof(Title)))

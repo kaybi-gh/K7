@@ -741,39 +741,79 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
         // Cast is resolved in a second pass so person lookups are batched across the serie.
         var episodeRemoteIds = new Dictionary<(int Season, int Episode), Guid>();
         var episodeCastJobs = new List<(SerieEpisode Episode, ExternalEpisodeMetadata Metadata)>();
+        var specialDurations = await LoadSpecialDurationsAsync(seasonsToRefresh, cancellationToken);
         foreach (var season in seasonsToRefresh)
         {
+            var isSpecials = SpecialEpisodeRules.IsSpecial(season.SeasonNumber);
             foreach (var episode in season.Episodes)
             {
                 if (request.Incremental && !SerieEpisodeEnrichmentHelper.IsUnenriched(episode))
                     continue;
 
                 ExternalEpisodeMetadata? episodeMetadata = null;
-                try
+                var fromChosenSource = false;
+                if (episode.HasMetadataSource && request.MetadataProviderName != "federation")
                 {
-                    episodeMetadata = await ResolveEpisodeMetadataAsync(
-                        metadataProvider,
-                        request.MetadataProviderExternalId,
-                        season.SeasonNumber,
-                        episode.EpisodeNumber,
-                        request.Language,
-                        request.FallbackLanguage,
-                        episode,
-                        request.Incremental,
-                        cancellationToken);
+                    // The episode was told which one it is: it reads that one, nothing else.
+                    episodeMetadata = await ResolveChosenEpisodeMetadataAsync(
+                        serie, episode, providerKey, request, cancellationToken);
+                    fromChosenSource = true;
                 }
-                catch (InvalidOperationException ex)
+                else
                 {
-                    _logger.LogDebug(
-                        ex,
-                        "Canon episode miss S{SeasonNumber}E{EpisodeNumber} for serie {MediaId} via {Provider}",
-                        season.SeasonNumber,
-                        episode.EpisodeNumber,
-                        serie.Id,
-                        request.MetadataProviderName);
+                    try
+                    {
+                        episodeMetadata = await ResolveEpisodeMetadataAsync(
+                            metadataProvider,
+                            request.MetadataProviderExternalId,
+                            season.SeasonNumber,
+                            episode.EpisodeNumber,
+                            request.Language,
+                            request.FallbackLanguage,
+                            episode,
+                            request.Incremental,
+                            cancellationToken);
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        _logger.LogDebug(
+                            ex,
+                            "Canon episode miss S{SeasonNumber}E{EpisodeNumber} for serie {MediaId} via {Provider}",
+                            season.SeasonNumber,
+                            episode.EpisodeNumber,
+                            serie.Id,
+                            request.MetadataProviderName);
+                    }
+                }
+
+                // A special is numbered apart by each provider: the one of the same number at the
+                // other provider is read only when the length of the file says it is that one.
+                if (isSpecials
+                    && !fromChosenSource
+                    && enrichmentProvider is not null
+                    && !string.IsNullOrWhiteSpace(enrichmentProviderName)
+                    && !string.IsNullOrWhiteSpace(enrichmentExternalId)
+                    && specialDurations.TryGetValue(episode.Id, out var fileDuration)
+                    && (episodeMetadata is null || SpecialEpisodeRules.RuntimeContradicts(episodeMetadata.Runtime, fileDuration)))
+                {
+                    var other = await TryResolveSpecialFromOtherProviderAsync(
+                        enrichmentProvider, enrichmentExternalId, episode, fileDuration, request, cancellationToken);
+                    if (other is not null)
+                    {
+                        _logger.LogInformation(
+                            "Special S00E{EpisodeNumber} of serie {MediaId} matches {Provider} by its length: read from it from now on",
+                            episode.EpisodeNumber,
+                            serie.Id,
+                            enrichmentProviderName);
+                        episode.UseMetadataSource(enrichmentProviderName, season.SeasonNumber, episode.EpisodeNumber);
+                        episodeMetadata = other;
+                        fromChosenSource = true;
+                    }
                 }
 
                 if (episodeMetadata is null
+                    && !isSpecials
+                    && !fromChosenSource
                     && enrichmentProvider is not null
                     && !string.IsNullOrWhiteSpace(enrichmentExternalId))
                 {
@@ -822,18 +862,22 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
 
                 SupplementalEpisodeMetadataResolver.MergeMetadataProviderRatings(episode, episodeRatings);
 
-                var preferredStillUrl = await PreferHdEpisodeStillUrlAsync(
-                    episode,
-                    stillImageUrl,
-                    enrichmentProvider,
-                    enrichmentExternalId,
-                    enrichmentProviderName,
-                    season.SeasonNumber,
-                    episode.EpisodeNumber,
-                    request.Language,
-                    request.FallbackLanguage,
-                    request.Incremental,
-                    cancellationToken);
+                // The other provider is asked by number for a better still: never for a special,
+                // nor for an episode read from a source of its own.
+                var preferredStillUrl = isSpecials || fromChosenSource
+                    ? stillImageUrl
+                    : await PreferHdEpisodeStillUrlAsync(
+                        episode,
+                        stillImageUrl,
+                        enrichmentProvider,
+                        enrichmentExternalId,
+                        enrichmentProviderName,
+                        season.SeasonNumber,
+                        episode.EpisodeNumber,
+                        request.Language,
+                        request.FallbackLanguage,
+                        request.Incremental,
+                        cancellationToken);
 
                 if (!episode.IsPictureTypeLocked(MetadataPictureType.Still))
                     stillImageUrl = preferredStillUrl;
@@ -888,6 +932,9 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
                     episode.PersonRoles.Add(role);
             }
         }
+
+        if (!request.Incremental && request.MetadataProviderName != "federation")
+            await RefreshLinkedMoviesAsync(serie, cancellationToken);
 
         // Re-parent RemoteIndexedFiles from serie to individual episodes
         if (request.MetadataProviderName == "federation" && episodeRemoteIds.Count > 0)
@@ -1419,6 +1466,165 @@ public class RefreshMediaMetadatasCommandHandler : IRequestHandler<RefreshMediaM
             TriggeredBy = BackgroundTaskTriggeredBy.System,
             MaxAttempts = 3
         }, cancellationToken);
+    }
+
+    // The movies of the series are its specials that TheTVDB links to a TMDb movie, whatever
+    // provider numbers the series. Read again on a full refresh only: one call per special.
+    // A provider that does not answer leaves the list as it was.
+    private async Task RefreshLinkedMoviesAsync(Serie serie, CancellationToken cancellationToken)
+    {
+        var tvdbId = serie.ExternalIds
+            .FirstOrDefault(e => string.Equals(e.ProviderName, MetadataProviderNames.Tvdb, StringComparison.OrdinalIgnoreCase))
+            ?.Value;
+        var linkedMovieProvider = _serviceProvider.GetService<ISerieLinkedMovieProvider>();
+        if (string.IsNullOrWhiteSpace(tvdbId) || linkedMovieProvider is null)
+            return;
+
+        IReadOnlyList<ExternalLinkedMovie> movies;
+        try
+        {
+            movies = await linkedMovieProvider.ListLinkedMoviesAsync(tvdbId, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Movies of serie {MediaId} could not be read from TVDB", serie.Id);
+            return;
+        }
+
+        await _context.Entry(serie).Collection(s => s.LinkedMovies).LoadAsync(cancellationToken);
+        foreach (var gone in serie.LinkedMovies.Where(l => movies.All(m => m.TmdbMovieId != l.TmdbMovieId)).ToList())
+            serie.LinkedMovies.Remove(gone);
+
+        foreach (var movie in movies)
+        {
+            var existing = serie.LinkedMovies.FirstOrDefault(l => l.TmdbMovieId == movie.TmdbMovieId);
+            if (existing is null)
+            {
+                serie.LinkedMovies.Add(new SerieLinkedMovie
+                {
+                    SerieId = serie.Id,
+                    TmdbMovieId = movie.TmdbMovieId,
+                    Title = movie.Title,
+                    SpecialEpisodeNumber = movie.SpecialEpisodeNumber
+                });
+                continue;
+            }
+
+            existing.Title = movie.Title;
+            existing.SpecialEpisodeNumber = movie.SpecialEpisodeNumber;
+        }
+    }
+
+    // The length of the video of each special that has one: what tells which provider has it.
+    private async Task<Dictionary<Guid, TimeSpan>> LoadSpecialDurationsAsync(
+        IEnumerable<SerieSeason> seasons,
+        CancellationToken cancellationToken)
+    {
+        var specialIds = seasons
+            .Where(s => SpecialEpisodeRules.IsSpecial(s.SeasonNumber))
+            .SelectMany(s => s.Episodes)
+            .Select(e => e.Id)
+            .ToList();
+        if (specialIds.Count == 0)
+            return [];
+
+        var durations = await _context.IndexedFiles
+            .AsNoTracking()
+            .Where(f => f.MediaId != null && specialIds.Contains(f.MediaId.Value) && f.FileMetadata is VideoFileMetadata)
+            .Select(f => new { MediaId = f.MediaId!.Value, ((VideoFileMetadata)f.FileMetadata!).Duration })
+            .ToListAsync(cancellationToken);
+
+        return durations
+            .Where(d => d.Duration > TimeSpan.Zero)
+            .GroupBy(d => d.MediaId)
+            .ToDictionary(g => g.Key, g => g.Max(d => d.Duration));
+    }
+
+    // The episode an administrator (or the length of its file) said this one is, at the
+    // provider named, whatever provider numbers the series.
+    private async Task<ExternalEpisodeMetadata?> ResolveChosenEpisodeMetadataAsync(
+        Serie serie,
+        SerieEpisode episode,
+        string numberingProviderKey,
+        RefreshMediaMetadatasCommand request,
+        CancellationToken cancellationToken)
+    {
+        var providerName = episode.MetadataProviderName!;
+        var providerId = string.Equals(providerName, numberingProviderKey, StringComparison.OrdinalIgnoreCase)
+            ? request.MetadataProviderExternalId
+            : serie.ExternalIds.FirstOrDefault(e => string.Equals(e.ProviderName, providerName, StringComparison.OrdinalIgnoreCase))?.Value;
+        var provider = _serviceProvider.GetKeyedService<ISerieMetadataProvider>(providerName);
+        if (provider is null || string.IsNullOrWhiteSpace(providerId))
+        {
+            _logger.LogWarning(
+                "Episode {MediaId} reads its metadata from {Provider}, which the serie {SerieId} has no id for",
+                episode.Id,
+                providerName,
+                serie.Id);
+            return null;
+        }
+
+        try
+        {
+            return await ResolveEpisodeMetadataAsync(
+                provider,
+                providerId,
+                episode.MetadataSeasonNumber!.Value,
+                episode.MetadataEpisodeNumber!.Value,
+                request.Language,
+                request.FallbackLanguage,
+                episode,
+                request.Incremental,
+                cancellationToken);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Episode {MediaId} could not be read from {Provider} S{SeasonNumber}E{EpisodeNumber}",
+                episode.Id,
+                providerName,
+                episode.MetadataSeasonNumber,
+                episode.MetadataEpisodeNumber);
+            return null;
+        }
+    }
+
+    private async Task<ExternalEpisodeMetadata?> TryResolveSpecialFromOtherProviderAsync(
+        ISerieMetadataProvider otherProvider,
+        string otherProviderId,
+        SerieEpisode episode,
+        TimeSpan fileDuration,
+        RefreshMediaMetadatasCommand request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var other = await ResolveEpisodeMetadataAsync(
+                otherProvider,
+                otherProviderId,
+                SpecialEpisodeRules.SpecialsSeasonNumber,
+                episode.EpisodeNumber,
+                request.Language,
+                request.FallbackLanguage,
+                episode,
+                request.Incremental,
+                cancellationToken);
+
+            // An unknown length proves nothing: only a length that agrees with the file counts.
+            return other is { Runtime: > 0 } && SpecialEpisodeRules.RuntimeMatches(other.Runtime, fileDuration)
+                ? other
+                : null;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogDebug(
+                ex,
+                "Special S00E{EpisodeNumber} not found at {Provider}",
+                episode.EpisodeNumber,
+                otherProvider.ProviderName);
+            return null;
+        }
     }
 
     private static async Task<ExternalEpisodeMetadata?> ResolveEpisodeMetadataAsync(

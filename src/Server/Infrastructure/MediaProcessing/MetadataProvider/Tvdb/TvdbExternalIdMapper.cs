@@ -5,6 +5,13 @@ namespace K7.Server.Infrastructure.MediaProcessing.MetadataProvider.Tvdb;
 
 internal static class TvdbExternalIdMapper
 {
+    /// <summary>
+    /// The TheTVDB source of a link to a TMDb movie. A link to a TMDb show has its own source
+    /// (12), under the same name: only the type tells a movie number from a show number. A
+    /// special that is a movie carries this link, the series and its episodes the other one.
+    /// </summary>
+    public const int TmdbMovieSourceType = 10;
+
     public static List<ExternalId> BuildExternalIds(string primaryTvdbId, IReadOnlyList<TvdbRemoteId>? remoteIds)
     {
         var ids = new List<ExternalId>
@@ -20,13 +27,17 @@ internal static class TvdbExternalIdMapper
             if (string.IsNullOrWhiteSpace(remote.Id) || string.IsNullOrWhiteSpace(remote.SourceName))
                 continue;
 
-            var providerName = MapRemoteSourceToProviderName(remote.SourceName);
+            var providerName = remote.Type == TmdbMovieSourceType
+                ? MediaExternalIdRules.TmdbMovieProviderName
+                : MapRemoteSourceToProviderName(remote.SourceName);
             if (providerName is null || ids.Any(i => i.ProviderName == providerName))
                 continue;
 
             // TheTVDB links are typed in by its contributors: a TMDb link holding an IMDb id is
             // left out rather than stored as a TMDb id that matches nothing.
-            var value = remote.Id.Trim();
+            var value = providerName == MediaExternalIdRules.TmdbMovieProviderName
+                ? ReadTmdbMovieId(remote.Id)
+                : remote.Id.Trim();
             if (!MediaExternalIdRules.IsValid(providerName, value))
                 continue;
 
@@ -34,6 +45,15 @@ internal static class TvdbExternalIdMapper
         }
 
         return ids;
+    }
+
+    // A movie link of TheTVDB sometimes ends with a suffix ("810693-0"): the number is what
+    // TMDb gives, the rest is left out. Anything else stays as it is, and is checked as an id.
+    private static string ReadTmdbMovieId(string value)
+    {
+        var trimmed = value.Trim();
+        var dash = trimmed.IndexOf('-');
+        return dash > 0 && trimmed[..dash].All(char.IsAsciiDigit) ? trimmed[..dash] : trimmed;
     }
 
     internal static string? MapRemoteSourceToProviderName(string sourceName)

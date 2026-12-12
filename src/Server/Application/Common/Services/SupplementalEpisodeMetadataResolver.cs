@@ -1,3 +1,4 @@
+using K7.Server.Application.Helpers;
 using K7.Server.Domain.Entities;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Entities.Metadatas.External;
@@ -84,6 +85,10 @@ public static class SupplementalEpisodeMetadataResolver
         string? fallbackLanguage,
         CancellationToken cancellationToken)
     {
+        // TMDb numbers the specials apart: its S00E02 is not the one of TheTVDB.
+        if (SpecialEpisodeRules.IsSpecial(seasonNumber))
+            return null;
+
         var supplementalProviderId = ResolveTmdbProviderId(serie);
         if (string.IsNullOrWhiteSpace(supplementalProviderId))
             return null;

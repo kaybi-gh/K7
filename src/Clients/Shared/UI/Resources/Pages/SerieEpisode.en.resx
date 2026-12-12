@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:element name="root" msdata:IsDataSet="true">
@@ -31,4 +31,5 @@
   <data name="ReIdentifyFileDialogTitle" xml:space="preserve"><value>Re-identify file</value></data>
   <data name="ReIdentifyFileSent" xml:space="preserve"><value>File re-identification sent and being processed by the server in the background.</value></data>
   <data name="NotFound" xml:space="preserve"><value>Episode not found</value></data>
+  <data name="ChooseEpisodeSource" xml:space="preserve"><value>Choose the episode</value></data>
 </root>

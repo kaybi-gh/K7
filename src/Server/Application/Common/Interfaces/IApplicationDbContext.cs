@@ -86,6 +86,7 @@ public interface IApplicationDbContext // How to put this into domain?
     DbSet<MediaRequestParticipant> MediaRequestParticipants { get; }
     DbSet<MediaIssue> MediaIssues { get; }
     DbSet<SerieFollow> SerieFollows { get; }
+    DbSet<SerieLinkedMovie> SerieLinkedMovies { get; }
     DbSet<LibraryRequestDestination> LibraryRequestDestinations { get; }
     DbSet<VisibilityGrant> VisibilityGrants { get; }
     DbSet<MetadataTag> MetadataTags { get; }

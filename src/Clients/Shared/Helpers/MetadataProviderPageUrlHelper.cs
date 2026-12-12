@@ -20,6 +20,8 @@ public static class MetadataProviderPageUrlHelper
             "musicbrainz" => $"https://musicbrainz.org/release-group/{id}",
             "tmdb" when IsSerieLike(mediaType) => $"https://www.themoviedb.org/tv/{id}",
             "tmdb" => $"https://www.themoviedb.org/movie/{id}",
+            // The TMDb movie a special of a series is (TheTVDB links its anime movies so).
+            "tmdbmovie" => $"https://www.themoviedb.org/movie/{id}",
             "tvdb" => $"https://www.thetvdb.com/dereferrer/series/{id}",
             _ => null
         };

@@ -255,6 +255,14 @@ public class FederationMetadataProvider(
         CancellationToken cancellationToken = default)
         => Task.FromResult<ExternalEpisodeMetadata?>(null);
 
+    public Task<IReadOnlyList<ExternalEpisodeSummary>> ListSeasonEpisodesAsync(
+        string providerId,
+        int seasonNumber,
+        string language,
+        string? fallbackLanguage = null,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<ExternalEpisodeSummary>>([]);
+
     private async Task<PeerFullMediaMetadataDto?> FetchRemoteMetadataAsync(string compositeProviderId, CancellationToken cancellationToken)
     {
         var (peer, baseUrl) = await ResolvePeerFromProviderId(compositeProviderId, cancellationToken);

@@ -103,6 +103,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<MediaRequestParticipant> MediaRequestParticipants => Set<MediaRequestParticipant>();
     public DbSet<MediaIssue> MediaIssues => Set<MediaIssue>();
     public DbSet<SerieFollow> SerieFollows => Set<SerieFollow>();
+    public DbSet<SerieLinkedMovie> SerieLinkedMovies => Set<SerieLinkedMovie>();
     public DbSet<LibraryRequestDestination> LibraryRequestDestinations => Set<LibraryRequestDestination>();
     public DbSet<VisibilityGrant> VisibilityGrants => Set<VisibilityGrant>();
     public DbSet<MetadataTag> MetadataTags => Set<MetadataTag>();

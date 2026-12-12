@@ -1,0 +1,80 @@
+@using K7.Shared.Dtos.Entities.Medias
+@inject IStringLocalizer<EpisodeMetadataSourceDialog> L
+@inject IStringLocalizer<SharedResource> S
+
+<div class="k7-dialog-content episode-source-dialog">
+    <p class="episode-source-dialog__intro">@L["Intro"]</p>
+
+    @if (_source is not null)
+    {
+        <p class="episode-source-dialog__current" aria-live="polite">
+            @if (_source.SourceProviderName is not null)
+            {
+                @string.Format(L["CurrentChosen"], ProviderLabel(_source.SourceProviderName), _source.SourceSeasonNumber, _source.SourceEpisodeNumber)
+            }
+            else
+            {
+                @string.Format(L["CurrentNumbering"], ProviderLabel(_source.NumberingProviderName), _source.SeasonNumber, _source.EpisodeNumber)
+            }
+        </p>
+    }
+
+    <div class="episode-source-dialog__filters">
+        <K7Select TValue="string" Value="_provider" ValueChanged="OnProviderChangedAsync" Label="@L["Provider"]"
+                  Disabled="@(_source is null || _source.ProviderNames.Count == 0)">
+            @foreach (var provider in _source?.ProviderNames ?? [])
+            {
+                <K7SelectItem Value="@provider" Text="@ProviderLabel(provider)">@ProviderLabel(provider)</K7SelectItem>
+            }
+        </K7Select>
+        <K7TextField TValue="int" Type="number" Label="@L["Season"]" Value="_season" ValueChanged="OnSeasonChangedAsync" />
+    </div>
+
+    @if (_loading)
+    {
+        <K7ProgressBar Indeterminate="true" />
+    }
+    else if (_source is null || _source.Candidates.Count == 0)
+    {
+        <p class="episode-source-dialog__empty">@L["NoEpisodes"]</p>
+    }
+    else
+    {
+        @if (_source.FileRuntime is { } fileRuntime)
+        {
+            <p class="episode-source-dialog__hint">@string.Format(L["FileRuntime"], fileRuntime)</p>
+        }
+        <div class="episode-source-dialog__list" role="listbox" aria-label="@L["Episodes"]">
+            @foreach (var candidate in _source.Candidates)
+            {
+                var c = candidate;
+                var selected = IsSelected(c);
+                <button type="button"
+                        role="option"
+                        aria-selected="@(selected ? "true" : "false")"
+                        class="@($"episode-source-dialog__item{(selected ? " episode-source-dialog__item--selected" : "")}")"
+                        @onclick="() => _selected = c">
+                    <span class="episode-source-dialog__number">@($"S{c.SeasonNumber:00}E{c.EpisodeNumber:00}")</span>
+                    <span class="episode-source-dialog__title">@(c.Title ?? "-")</span>
+                    @if (c.Runtime is { } runtime)
+                    {
+                        <span class="@($"episode-source-dialog__runtime{(MatchesFile(runtime) ? " episode-source-dialog__runtime--match" : "")}")">
+                            @string.Format(L["Minutes"], runtime)
+                        </span>
+                    }
+                </button>
+            }
+        </div>
+    }
+</div>
+<div class="k7-dialog-actions">
+    @if (_source?.SourceProviderName is not null)
+    {
+        <K7Button OnClick="ResetAsync" Disabled="_saving">@L["Reset"]</K7Button>
+    }
+    <K7Button OnClick="Cancel">@S["Cancel"]</K7Button>
+    <K7Button Color="primary" Variant="filled" OnClick="SaveAsync" Disabled="@(_saving || _selected is null)">
+        @if (_saving) { <K7Spinner Size="sm" /> }
+        @S["Save"]
+    </K7Button>
+</div>
