@@ -340,6 +340,7 @@ public class DiscoveryApiAuthorizationTests
         {
             ["GET /api/discovery/availability"] = Policies.GuestOrAbove,
             ["GET /api/discovery/titles/{mediaType}/{externalId}"] = Policies.UserOrAbove,
+            ["GET /api/discovery/series/{serieId:guid}/linked-movies"] = Policies.UserOrAbove,
             ["GET /api/discovery/albums/{externalId}/previews"] = Policies.UserOrAbove,
             ["GET /api/discovery/persons/{externalId}"] = Policies.UserOrAbove,
             ["GET /api/discovery/search"] = Policies.UserOrAbove,

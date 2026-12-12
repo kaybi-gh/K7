@@ -48,6 +48,9 @@ public partial class Serie : IAsyncDisposable
     private string? _logoUrl;
     private List<LiteSerieSeasonDto> _seasons = [];
     private List<MediaCardViewModel> _similarMedia = [];
+    private IReadOnlyList<ExternalTitleDto> _linkedMovies = [];
+
+    // Without Discover of movies, the row lists only the movies of the server: no badge to tell it.
     private List<MediaCardViewModel> _samePersonMedia = [];
     private bool _loading = true;
     private bool _canTrackProgress;
@@ -155,7 +158,7 @@ public partial class Serie : IAsyncDisposable
     private bool CanAskMissingSeasons => SerieMissingSeasonsMenuItem.CanAsk(_requestOptions);
 
     private bool HasTvBelowContent =>
-        (_serie?.PersonRoles?.Count ?? 0) > 0 || _similarMedia.Count > 0 || _samePersonMedia.Count > 0;
+        (_serie?.PersonRoles?.Count ?? 0) > 0 || _linkedMovies.Count > 0 || _similarMedia.Count > 0 || _samePersonMedia.Count > 0;
 
     private bool HasBelowContent =>
         _seasons.Count > 0 || HasTvBelowContent;
@@ -343,7 +346,10 @@ public partial class Serie : IAsyncDisposable
             _loading = false;
 
         if (!isPicturesRefresh)
+        {
             LoadSimilarMediaAsync().FireAndForget();
+            LoadLinkedMoviesAsync().FireAndForget();
+        }
 
         if (isBackgroundRefresh && media is SerieDto)
             Snackbar.Add(S["RefreshMetadataCompleted"], K7Severity.Success);
@@ -675,6 +681,23 @@ public partial class Serie : IAsyncDisposable
 
     [AllowNull]
     private string SamePersonTitle { get => string.Format(L["MoreFromPerson"], field); set; }
+
+    // The movies of the series, as TheTVDB lists them among its specials: in a library of
+    // movies, among the specials, or to ask for.
+    private async Task LoadLinkedMoviesAsync()
+    {
+        if (_serie is null) return;
+
+        try
+        {
+            _linkedMovies = await Discovery.GetSerieLinkedMoviesAsync(_serie.Id);
+            await InvokeAsync(StateHasChanged);
+        }
+        catch
+        {
+            // Non-critical - the row stays hidden when the movies cannot be read
+        }
+    }
 
     private async Task LoadSimilarMediaAsync()
     {

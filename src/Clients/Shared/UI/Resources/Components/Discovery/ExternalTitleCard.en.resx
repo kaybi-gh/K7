@@ -43,6 +43,7 @@
   <data name="AddToCollectionTitle" xml:space="preserve">
     <value>Add to a collection</value>
   </data>
+  <data name="NotOnServerBadge" xml:space="preserve"><value>Not on the server</value></data>
   <data name="NotOnServer" xml:space="preserve">
     <value>Not on the server yet</value>
   </data>

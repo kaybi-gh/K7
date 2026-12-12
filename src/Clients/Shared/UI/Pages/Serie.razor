@@ -260,7 +260,7 @@ else if (_serie is not null)
         }
         </div>
 
-        @if (!_isTv && (_seasons.Count > 0 || (_serie.PersonRoles?.Count ?? 0) > 0 || _similarMedia.Count > 0 || _samePersonMedia.Count > 0))
+        @if (!_isTv && (_seasons.Count > 0 || (_serie.PersonRoles?.Count ?? 0) > 0 || _linkedMovies.Count > 0 || _similarMedia.Count > 0 || _samePersonMedia.Count > 0))
         {
             <MediaPageContent Tinted="@(_dominantColor is not null)" DominantColor="@_dominantColor">
             <div class="serie-page-sections" data-tv-scroll-zone="below">
@@ -306,6 +306,8 @@ else if (_serie is not null)
                         }
                     </Carousel>
                 }
+
+                @LinkedMoviesRow
 
                 @if (_serie is not null)
                 {
@@ -377,6 +379,8 @@ else if (_serie is not null)
                     </Carousel>
                 }
 
+                @LinkedMoviesRow
+
                 @if (_serie is not null)
                 {
                     <MediaReviewsSection @ref="_reviewsSection" MediaId="_serie.Id" Watched="@MediaReviewsSection.IsWatched(_serie.UserState)" />
@@ -440,4 +444,37 @@ else
             <K7EmptyState Title="@L["NotFound"]" />
         </div>
     </div>
+}
+
+@code {
+    // The movies of the series, in both layouts.
+    private RenderFragment LinkedMoviesRow => __builder =>
+    {
+        @if (_linkedMovies.Count > 0)
+        {
+            <Carousel Title="@L["LinkedMovies"]">
+                @foreach (var movie in _linkedMovies)
+                {
+                    <CarouselItem @key="movie.ExternalId" ItemId="@($"serie-linked-movie-{movie.ExternalId}")">
+                        <ExternalTitleCard MediaType="movie.MediaType"
+                                           ExternalId="@movie.ExternalId"
+                                           Title="@movie.Title"
+                                           ReleaseYear="movie.ReleaseYear"
+                                           PosterUrl="@movie.PosterUrl"
+                                           CatalogMediaId="movie.CatalogMediaId"
+                                           CatalogSpecial="movie.CatalogSpecial"
+                                           InWishes="movie.InWishes"
+                                           RequestStatus="movie.RequestStatus"
+                                           InService="movie.InService"
+                                           RequestedByYou="movie.RequestedByYou"
+                                           RequestAction="movie.RequestAction"
+                                           JoinableRequestId="movie.JoinableRequestId"
+                                           Placement="ExternalTitleCardPlacement.Library"
+                                           UserState="movie.CatalogUserState"
+                                           OnRequestChanged="LoadLinkedMoviesAsync" />
+                    </CarouselItem>
+                }
+            </Carousel>
+        }
+    };
 }

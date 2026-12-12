@@ -188,6 +188,9 @@ public sealed class MockDiscoveryService : IDiscoveryService
     public Task<IReadOnlyList<ExternalTitleDto>> SearchExternalMusicAsync(string query, CancellationToken cancellationToken = default) =>
         Task.FromResult(SampleMusic);
 
+    public Task<IReadOnlyList<ExternalTitleDto>> GetSerieLinkedMoviesAsync(Guid serieId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<ExternalTitleDto>>(SampleTitles.Where(t => t.MediaType == MediaType.Movie).Take(3).ToList());
+
     public Task<ExternalTitleDetailsDto?> GetExternalTitleAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default) =>
         Task.FromResult<ExternalTitleDetailsDto?>(mediaType switch
         {

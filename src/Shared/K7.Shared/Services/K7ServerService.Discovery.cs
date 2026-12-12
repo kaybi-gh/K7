@@ -77,6 +77,16 @@ public partial class K7ServerService
         return await response.Content.ReadFromJsonAsync<ExternalTitleDetailsDto>(_serializerOptions, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<ExternalTitleDto>> GetSerieLinkedMoviesAsync(Guid serieId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.GetAsync($"api/discovery/series/{serieId}/linked-movies", cancellationToken);
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
+            return [];
+
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+        return await response.Content.ReadFromJsonAsync<List<ExternalTitleDto>>(_serializerOptions, cancellationToken) ?? [];
+    }
+
     public async Task<ExternalPersonDto?> GetExternalPersonAsync(string externalId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.GetAsync($"api/discovery/persons/{Uri.EscapeDataString(externalId)}", cancellationToken);

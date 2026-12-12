@@ -5,6 +5,7 @@ using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
+using K7.Shared.Dtos.Entities;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -99,6 +100,15 @@ public partial class ExternalTitleCard
     /// <summary>Where every card is in the wishes, the badge says nothing.</summary>
     [Parameter] public bool WishesBadgeHidden { get; set; }
 
+    /// <summary>Where the card stands: it decides what the badge tells.</summary>
+    [Parameter] public ExternalTitleCardPlacement Placement { get; set; }
+
+    /// <summary>
+    /// Where the account stands with the copy of the server: the card then shows its progress
+    /// and whether it was watched, like the cards of the library.
+    /// </summary>
+    [Parameter] public UserMediaStateDto? UserState { get; set; }
+
     /// <summary>The card no longer leads to the page: something around it takes the click (selection).</summary>
     [Parameter] public bool LinkDisabled { get; set; }
 
@@ -141,7 +151,9 @@ public partial class ExternalTitleCard
             Title = Title,
             PictureUrl = PosterUrl,
             MediaType = MediaType,
-            AdditionalInformations = Subtitle ?? ReleaseYear?.ToString()
+            AdditionalInformations = Subtitle ?? ReleaseYear?.ToString(),
+            Watched = UserState?.IsCompleted ?? false,
+            Progress = UserState?.ProgressPercentage ?? 0
         };
     }
 

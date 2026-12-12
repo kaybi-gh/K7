@@ -48,6 +48,12 @@ public interface IDiscoveryService
     Task<ExternalTitleDetailsDto?> GetExternalTitleAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// The movies of a series of the catalog, as TheTVDB lists them among its specials, each with
+    /// where it stands for the account. Empty when the series has none or the account may not see them.
+    /// </summary>
+    Task<IReadOnlyList<ExternalTitleDto>> GetSerieLinkedMoviesAsync(Guid serieId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// A person at the provider of the movies and the series, with the titles they are known
     /// for. Null when the provider does not know them or the account may not see them.
     /// </summary>

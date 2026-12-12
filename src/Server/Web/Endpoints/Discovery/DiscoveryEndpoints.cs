@@ -14,6 +14,7 @@ using K7.Server.Application.Features.Discovery.Queries.GetExternalGenres;
 using K7.Server.Application.Features.Discovery.Queries.GetExternalPerson;
 using K7.Server.Application.Features.Discovery.Queries.GetExternalTitle;
 using K7.Server.Application.Features.Discovery.Queries.GetMusicDiscoveryRows;
+using K7.Server.Application.Features.Discovery.Queries.GetSerieLinkedMovies;
 using K7.Server.Application.Features.Discovery.Queries.SearchExternalTitles;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
@@ -52,6 +53,24 @@ public class GetExternalTitleEndpoint : IEndpoint
             [FromServices] ISender sender,
             CancellationToken cancellationToken) =>
             Results.Ok(await sender.Send(new GetExternalTitleQuery(mediaType, externalId), cancellationToken)))
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class GetSerieLinkedMoviesEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/discovery/series/{serieId:guid}/linked-movies", async (
+            Guid serieId,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetSerieLinkedMoviesQuery(serieId), cancellationToken)))
         .RequireAuthorization(Policies.UserOrAbove)
         .WithName(type.Name)
         .WithTags(groupName);

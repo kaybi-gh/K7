@@ -6,11 +6,26 @@
     min-width: 0;
 }
 
-/* Above the artwork, out of the way of the title under the card. */
+/* Above the artwork, out of the way of the title under the card. Every state chip (on the
+   server, in the wishes, the state of a request) sits on the backing of the watched mark of
+   the media cards: the same colour, border, height and distance from the edges. The chip is
+   24px high (a small chip): an even gap around it brings the backing to the 32px of the mark
+   (a large icon and its border). */
 .external-title-card__badge {
+    --external-title-card-chip-gap: calc((var(--text-3xl) - 24px) / 2);
+    /* The watched mark sits inside the frame of the card: its 4px padding and 1px border. */
+    --external-title-card-frame: calc(4px + 1px);
     position: absolute;
-    top: var(--space-2);
-    left: var(--space-2);
+    top: calc(var(--external-title-card-frame) + var(--space-2));
+    left: calc(var(--external-title-card-frame) + var(--space-2));
     z-index: var(--z-above);
     pointer-events: none;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--external-title-card-chip-gap);
+    background-color: var(--media-watched-chip);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-2xl);
 }

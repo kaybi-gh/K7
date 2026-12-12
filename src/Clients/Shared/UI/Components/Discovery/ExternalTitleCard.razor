@@ -2,8 +2,8 @@
 @using K7.Shared.Dtos.Discovery
 @inject IStringLocalizer<ExternalTitleCard> L
 
-@* A title the server may not have. The card opens its page; the badge tells that the server
-   has it, or what the account already did with it; a right click or a long press keeps it in
+@* A title the server may not have. The card opens its page; the badge tells what matters where
+   the card stands (see ExternalTitleCardPlacement); a right click or a long press keeps it in
    the wishes without opening the page. *@
 <div class="external-title-card">
     <MediaCard Model="_model"
@@ -14,9 +14,28 @@
                HoverOverlayEnabled="LinkDisabled"
                Selected="Selected"
                FooterVisible="true"
+               ProgressEnabled="@(UserState is not null)"
+               WatchedStatusEnabled="@(UserState is not null)"
                ContextMenuEnabled="@MenuShown"
                ContextMenuContent="@(MenuShown ? _menu : null)" />
-    @if (ExternalTitleBadges.ShowsRequest(MediaType, RequestStatus, CatalogMediaId) && RequestStatus is { } status)
+    @if (Placement == ExternalTitleCardPlacement.Library)
+    {
+        @* Among the media of the server most titles are there: only the missing ones say so,
+           or tell where their request stands. *@
+        @if (CatalogMediaId is null && ExternalTitleBadges.ShowsRequest(MediaType, RequestStatus, CatalogMediaId) && RequestStatus is { } missingStatus)
+        {
+            <div class="external-title-card__badge">
+                <MediaRequestStatusChip Status="missingStatus" />
+            </div>
+        }
+        else if (CatalogMediaId is null)
+        {
+            <div class="external-title-card__badge" data-testid="external-title-card-not-on-server">
+                <K7Chip Size="sm" Variant="filled" Icon="cloud-slash">@L["NotOnServerBadge"]</K7Chip>
+            </div>
+        }
+    }
+    else if (ExternalTitleBadges.ShowsRequest(MediaType, RequestStatus, CatalogMediaId) && RequestStatus is { } status)
     {
         <div class="external-title-card__badge">
             <MediaRequestStatusChip Status="status" />
@@ -24,11 +43,11 @@
     }
     else if (CatalogMediaId is not null)
     {
-        @* The server has it: the card says so, or it looks like any title to ask for. A
+        @* The server has it: available, the same chip as a request that came through. A
            request keeps its own state, which for an artist is not the one of the server
            having it. A series asked for its missing seasons is on the server all the same. *@
         <div class="external-title-card__badge" data-testid="external-title-card-on-server">
-            <K7Chip Size="sm" Variant="filled" Color="success" Icon="check-circle">@L["OnServer"]</K7Chip>
+            <MediaRequestStatusChip Status="MediaRequestStatus.Available" />
         </div>
     }
     else if (_inWishes && !WishesBadgeHidden)

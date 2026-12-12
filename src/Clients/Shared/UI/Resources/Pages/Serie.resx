@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:element name="root" msdata:IsDataSet="true">
@@ -37,4 +37,5 @@
   <data name="RequestSeasonsTitle" xml:space="preserve"><value>Demander des saisons de {0}</value></data>
   <data name="RequestActionFailed" xml:space="preserve"><value>L'action a échoué. Réessayez.</value></data>
   <data name="FollowStopped" xml:space="preserve"><value>Suivi arrêté.</value></data>
+  <data name="LinkedMovies" xml:space="preserve"><value>Films liés</value></data>
 </root>

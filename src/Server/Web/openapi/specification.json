@@ -11312,6 +11312,30 @@
         }
       }
     },
+    "/api/discovery/series/{serieId}/linked-movies": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "GetSerieLinkedMoviesEndpoint",
+        "parameters": [
+          {
+            "name": "serieId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/discovery/albums/{externalId}/previews": {
       "get": {
         "tags": [

@@ -380,6 +380,12 @@ public record ExternalTitleDto
     /// </summary>
     public CatalogSpecialDto? CatalogSpecial { get; init; }
 
+    /// <summary>
+    /// Where the account stands with <see cref="CatalogMediaId"/>: progress, watched. Only the
+    /// lists that show it fill it (the related movies of a series). Null otherwise.
+    /// </summary>
+    public K7.Shared.Dtos.Entities.UserMediaStateDto? CatalogUserState { get; init; }
+
     /// <summary>The title is in the default wish collection of the account.</summary>
     public bool InWishes { get; init; }
     public MediaRequestStatus? RequestStatus { get; init; }

@@ -289,8 +289,103 @@ public class DiscoveryComponentsTests
             .Add(card => card.CatalogMediaId, Guid.NewGuid())
             .Add(card => card.InWishes, true));
 
-        cut.Find("[data-testid='external-title-card-on-server']").TextContent.Should().Contain("OnServer");
+        cut.Find("[data-testid='external-title-card-on-server']").TextContent.Should().Contain("StatusAvailable");
         cut.FindAll(".external-title-card__badge").Should().ContainSingle();
+    }
+
+    [Test]
+    public void Card_ShouldShowNoBadge_WhenTheServerHasTheTitle_InTheLibrary()
+    {
+        // The related movies of a series, the known-for of a person: most are on the server.
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<ExternalTitleCard>(parameters => parameters
+            .Add(card => card.MediaType, MediaType.Movie)
+            .Add(card => card.ExternalId, "900667")
+            .Add(card => card.Title, "One Piece Film Red")
+            .Add(card => card.CatalogMediaId, Guid.NewGuid())
+            .Add(card => card.InWishes, true)
+            .Add(card => card.Placement, ExternalTitleCardPlacement.Library));
+
+        cut.FindAll(".external-title-card__badge").Should().BeEmpty();
+    }
+
+    [Test]
+    public void Card_ShouldSayTheTitleIsMissing_WhenTheServerLacksIt_InTheLibrary()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<ExternalTitleCard>(parameters => parameters
+            .Add(card => card.MediaType, MediaType.Movie)
+            .Add(card => card.ExternalId, "41498")
+            .Add(card => card.Title, "One Piece Film Strong World")
+            .Add(card => card.InWishes, true)
+            .Add(card => card.Placement, ExternalTitleCardPlacement.Library));
+
+        cut.Find("[data-testid='external-title-card-not-on-server']").TextContent.Should().Contain("NotOnServerBadge");
+        cut.FindAll("[data-testid='external-title-card-in-wishes']").Should().BeEmpty();
+    }
+
+    [Test]
+    public void Card_ShouldShowTheRequest_WhenAMissingTitleWasAskedFor_InTheLibrary()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<ExternalTitleCard>(parameters => parameters
+            .Add(card => card.MediaType, MediaType.Movie)
+            .Add(card => card.ExternalId, "41498")
+            .Add(card => card.Title, "One Piece Film Strong World")
+            .Add(card => card.RequestStatus, MediaRequestStatus.Pending)
+            .Add(card => card.Placement, ExternalTitleCardPlacement.Library));
+
+        cut.FindAll("[data-testid='external-title-card-not-on-server']").Should().BeEmpty();
+        cut.Find(".external-title-card__badge").TextContent.Should().Contain("StatusPending");
+    }
+
+    [Test]
+    public void Card_ShouldNeverSayTheTitleIsMissing_OnDiscover()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<ExternalTitleCard>(parameters => parameters
+            .Add(card => card.MediaType, MediaType.Movie)
+            .Add(card => card.ExternalId, "41498")
+            .Add(card => card.Title, "One Piece Film Strong World"));
+
+        cut.FindAll(".external-title-card__badge").Should().BeEmpty();
+    }
+
+    [Test]
+    public void Card_ShouldShowTheWatchedMark_WhenTheAccountWatchedTheCopyOfTheServer()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<ExternalTitleCard>(parameters => parameters
+            .Add(card => card.MediaType, MediaType.Movie)
+            .Add(card => card.ExternalId, "900667")
+            .Add(card => card.Title, "One Piece Film Red")
+            .Add(card => card.CatalogMediaId, Guid.NewGuid())
+            .Add(card => card.UserState, new K7.Shared.Dtos.Entities.UserMediaStateDto { IsCompleted = true, ProgressPercentage = 100 }));
+
+        var card = cut.FindComponent<MediaCardStub>().Instance;
+        card.Model!.Watched.Should().BeTrue();
+        card.Model.Progress.Should().Be(100);
+        card.Others.Should().Contain("WatchedStatusEnabled", true).And.Contain("ProgressEnabled", true);
+    }
+
+    [Test]
+    public void Card_ShouldShowNoWatchState_WhenTheTitleHasNone()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<ExternalTitleCard>(parameters => parameters
+            .Add(card => card.MediaType, MediaType.Movie)
+            .Add(card => card.ExternalId, "568012")
+            .Add(card => card.Title, "One Piece Stampede"));
+
+        var card = cut.FindComponent<MediaCardStub>().Instance;
+        card.Model!.Watched.Should().BeFalse();
+        card.Others.Should().Contain("WatchedStatusEnabled", false).And.Contain("ProgressEnabled", false);
     }
 
     [Test]
@@ -321,7 +416,7 @@ public class DiscoveryComponentsTests
             .Add(card => card.CatalogMediaId, Guid.NewGuid())
             .Add(card => card.RequestStatus, MediaRequestStatus.Pending));
 
-        cut.Find("[data-testid='external-title-card-on-server']").TextContent.Should().Contain("OnServer");
+        cut.Find("[data-testid='external-title-card-on-server']").TextContent.Should().Contain("StatusAvailable");
         cut.Markup.Should().NotContain("StatusPending");
     }
 
