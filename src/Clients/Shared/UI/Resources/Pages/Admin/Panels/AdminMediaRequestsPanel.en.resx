@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
@@ -147,4 +147,8 @@
   <data name="ApprovalAuto" xml:space="preserve"><value>{0}, whose requests are accepted at once</value></data>
   <data name="ApprovalVoice" xml:space="preserve"><value>The voice of {0}, whose requests are accepted at once</value></data>
   <data name="ApprovalThreshold" xml:space="preserve"><value>The threshold of accounts ({0} accounts)</value></data>
+  <data name="AlreadyAsSpecialChip" xml:space="preserve"><value>Already a special</value></data>
+  <data name="AlreadyAsSpecial" xml:space="preserve"><value>This movie is already on the server, among the specials of {0} (special {1}).</value></data>
+  <data name="AlreadyAsSpecialHidden" xml:space="preserve"><value>This movie is already on the server, among the specials of {0} (special {1}), but the author of the request has no access to that library. Give them access to the library and decline the request, or approve it to add the movie anyway.</value></data>
+  <data name="OpenSpecial" xml:space="preserve"><value>Open the special</value></data>
 </root>

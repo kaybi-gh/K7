@@ -347,7 +347,7 @@ public partial class CollectionDetailPage
         if (row.Media is not null)
             NavigateToItem(row.Media);
         else if (row.External is { } title)
-            NavigationManager.NavigateTo(ExternalTitleRoutes.Href(title.MediaType, title.ExternalId, title.CatalogMediaId));
+            NavigationManager.NavigateTo(ExternalTitleRoutes.Href(title));
     }
 
     private void OnColumnPickerRequested() =>

@@ -105,6 +105,7 @@ public class CreateMediaRequestCommandHandler(
             throw new UnprocessableEntityException(notWhole);
 
         MediaRequest request;
+        var heldForAdministrator = false;
         using (await gate.EnterAsync(cancellationToken))
         {
             IReadOnlyList<int> seasons = [];
@@ -122,6 +123,14 @@ public class CreateMediaRequestCommandHandler(
 
                 if (!isArtist && states.IsInCatalog(key))
                     throw new UnprocessableEntityException(AlreadyInCatalog);
+
+                // A movie the server has as a special the account may open is there for it. One
+                // in a series it may not open may be asked for: an administrator decides whether
+                // to open the series to it or to bring the movie anyway.
+                if (states.GetOpenSpecial(key) is not null)
+                    throw new UnprocessableEntityException(AlreadyInCatalog);
+
+                heldForAdministrator = states.GetHiddenSpecial(key) is not null;
 
                 // An artist that is followed already brings what it releases: nothing more to ask.
                 if (states.Requests.TryGetValue(key, out var existing) && (existing.IsOpen || existing.IsFollowing))
@@ -204,7 +213,9 @@ public class CreateMediaRequestCommandHandler(
             // administrator refused the title before (for a series, one of the seasons it asks):
             // that refusal holds, and the request waits for an administrator. An administrator's
             // own request is accepted whatever was refused.
-            if (await policyService.ApprovesAtOnceAsync(userId, request, access, cancellationToken)
+            // A movie the server has as a special the account may not open waits for one too.
+            if (!heldForAdministrator
+                && await policyService.ApprovesAtOnceAsync(userId, request, access, cancellationToken)
                 && (access.IsAdministrator || !await MediaRequestVoices.WasDeclinedAsync(context, request, cancellationToken)))
                 await processor.ApproveAsync(request, userId, MediaRequestApproval.AutoApproval, cancellationToken);
 

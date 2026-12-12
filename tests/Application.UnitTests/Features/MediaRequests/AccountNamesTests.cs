@@ -51,7 +51,7 @@ public class AccountNamesTests
     }
 
     private GetAdminMediaRequestsQueryHandler AdminList() =>
-        new(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names);
+        new(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names, _bed.AccessFilter);
 
     [Test]
     public async Task AdminList_ShouldNameTheAuthorTheAccountsWaitingAndTheOneThatAccepted_FromTheIdentityStore()

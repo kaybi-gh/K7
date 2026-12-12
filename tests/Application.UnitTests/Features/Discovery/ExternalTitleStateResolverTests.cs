@@ -64,6 +64,73 @@ public class ExternalTitleStateResolverTests
     }
 
     [Test]
+    public async Task Resolve_ShouldGiveTheSpecial_WhenTheServerHasTheMovieOnlyAsASpecialTheAccountMayOpen()
+    {
+        // Jujutsu Kaisen 0: TheTVDB lists the movie as the second special of the series.
+        var (serieId, episodes) = _bed.AddCatalogSerie("Jujutsu Kaisen", "95479", (0, 2), (1, 24));
+        var special = episodes[0][1];
+        _bed.MakeSpecialMovie(special, "810693");
+        await _bed.SaveAsync();
+
+        var key = new ExternalTitleKey(MediaType.Movie, "810693");
+        var states = await ResolveAsync(MediaType.Movie, "810693");
+
+        states.IsInCatalog(key).Should().BeFalse();
+        states.GetHiddenSpecial(key).Should().BeNull();
+        var copy = states.GetOpenSpecial(key);
+        copy.Should().NotBeNull();
+        copy!.EpisodeId.Should().Be(special);
+        copy.SerieId.Should().Be(serieId);
+        copy.SeasonNumber.Should().Be(0);
+        copy.EpisodeNumber.Should().Be(2);
+    }
+
+    [Test]
+    public async Task Resolve_ShouldHideTheSpecial_WhenTheAccountMayNotOpenIt()
+    {
+        var (_, episodes) = _bed.AddCatalogSerie("Jujutsu Kaisen", "95479", (0, 2));
+        var special = episodes[0][1];
+        _bed.MakeSpecialMovie(special, "810693");
+        _bed.Context.UserMediaExclusions.Add(
+            new UserMediaExclusion { UserId = _bed.UserId, MediaId = special, IsAdminExcluded = true });
+        await _bed.SaveAsync();
+
+        var key = new ExternalTitleKey(MediaType.Movie, "810693");
+        var states = await ResolveAsync(MediaType.Movie, "810693");
+
+        states.GetOpenSpecial(key).Should().BeNull();
+        states.GetHiddenSpecial(key).Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task Resolve_ShouldPreferTheMovie_WhenTheServerHasItAsAMovieAndAsASpecial()
+    {
+        var movieId = _bed.AddCatalogMovie("Jujutsu Kaisen 0", "810693");
+        var (_, episodes) = _bed.AddCatalogSerie("Jujutsu Kaisen", "95479", (0, 2));
+        _bed.MakeSpecialMovie(episodes[0][1], "810693");
+        await _bed.SaveAsync();
+
+        var key = new ExternalTitleKey(MediaType.Movie, "810693");
+        var states = await ResolveAsync(MediaType.Movie, "810693");
+
+        states.GetAccessibleMediaId(key).Should().Be(movieId);
+        states.GetOpenSpecial(key).Should().BeNull();
+    }
+
+    [Test]
+    public async Task Resolve_ShouldNotReadTheTmdbNumberOfAnEpisodeAsAMovie()
+    {
+        // The TMDb number of an episode is not the number of a movie: only the movie link counts.
+        var (_, episodes) = _bed.AddCatalogSerie("Jujutsu Kaisen", "95479", (0, 2));
+        _bed.Catalog.AddExternalId(episodes[0][1], "tmdb", "810693");
+        await _bed.SaveAsync();
+
+        var states = await ResolveAsync(MediaType.Movie, "810693");
+
+        states.GetOpenSpecial(new ExternalTitleKey(MediaType.Movie, "810693")).Should().BeNull();
+    }
+
+    [Test]
     public async Task Resolve_ShouldGiveTheMovieTheAccountMayOpen_WhenTheServerHasItTwice()
     {
         var hidden = _bed.AddCatalogMovie("Dune", "438631");

@@ -1,4 +1,5 @@
 using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Discovery;
 
 namespace K7.Clients.Shared.UI.Helpers;
 
@@ -14,8 +15,18 @@ public static class ExternalTitleRoutes
     public const string PersonKind = "persons";
 
     /// <summary>The page of the title in the catalog when the account can open it, its page outside the catalog otherwise.</summary>
-    public static string Href(MediaType mediaType, string externalId, Guid? catalogMediaId = null)
+    public static string Href(ExternalTitleDto title) =>
+        Href(title.MediaType, title.ExternalId, title.CatalogMediaId, title.CatalogSpecial);
+
+    /// <summary>
+    /// The page of the title in the catalog when the account can open it, its page outside the
+    /// catalog otherwise. A movie the server has as a special of a series opens that special.
+    /// </summary>
+    public static string Href(MediaType mediaType, string externalId, Guid? catalogMediaId = null, CatalogSpecialDto? catalogSpecial = null)
     {
+        if (catalogSpecial is not null)
+            return SpecialHref(catalogSpecial);
+
         // The server rarely has everything an artist released: its card keeps leading to the
         // page that lists it all, which links to the artist in the catalog.
         if (catalogMediaId is { } mediaId && mediaType != MediaType.MusicArtist)
@@ -32,6 +43,10 @@ public static class ExternalTitleRoutes
         MediaType.MusicArtist => $"/music/artists/{mediaId}",
         _ => $"/movies/{mediaId}"
     };
+
+    /// <summary>The page of a special of a series that is a movie.</summary>
+    public static string SpecialHref(CatalogSpecialDto special) =>
+        $"/series/{special.SerieId}/seasons/{special.SeasonNumber}/episodes/{special.EpisodeNumber}";
 
     /// <summary>The page of a person in the catalog when the server has them, their page outside the catalog otherwise.</summary>
     public static string PersonHref(string personExternalId, Guid? catalogPersonId = null) =>

@@ -3,6 +3,7 @@ using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Enums;
+using K7.Server.Domain.Helpers;
 using K7.Shared.Dtos.Discovery;
 
 namespace K7.Server.Application.Features.Discovery.Services;
@@ -38,7 +39,33 @@ public sealed record ExternalTitleStates(
     /// <summary>What the account may ask for, by kind. Null when the list offers no request in the menus of its cards.</summary>
     public IReadOnlyDictionary<MediaType, MediaRequestOffer>? Offers { get; init; }
 
+    /// <summary>
+    /// The movies the catalog does not have as movies but as specials of a series, a copy the
+    /// account may open first (<see cref="SpecialMovieMatcher"/>).
+    /// </summary>
+    public IReadOnlyDictionary<ExternalTitleKey, SpecialMovieCopy> Specials { get; init; } =
+        new Dictionary<ExternalTitleKey, SpecialMovieCopy>();
+
+    /// <summary>The episodes among <see cref="Specials"/> the account may open.</summary>
+    public IReadOnlySet<Guid> AccessibleSpecialIds { get; init; } = new HashSet<Guid>();
+
     public bool IsInCatalog(ExternalTitleKey key) => CatalogMediaIds.ContainsKey(key);
+
+    /// <summary>
+    /// The special the account may open for a movie the catalog has no copy of. Such a movie is
+    /// on the server for the account: nothing more to ask. A special it may not open is not: it
+    /// may ask, and the request waits for an administrator (<see cref="GetHiddenSpecial"/>).
+    /// </summary>
+    public SpecialMovieCopy? GetOpenSpecial(ExternalTitleKey key) =>
+        !IsInCatalog(key) && Specials.TryGetValue(key, out var copy) && AccessibleSpecialIds.Contains(copy.EpisodeId)
+            ? copy
+            : null;
+
+    /// <summary>The special of a movie the catalog has no copy of, that the account may not open.</summary>
+    public SpecialMovieCopy? GetHiddenSpecial(ExternalTitleKey key) =>
+        !IsInCatalog(key) && Specials.TryGetValue(key, out var copy) && !AccessibleSpecialIds.Contains(copy.EpisodeId)
+            ? copy
+            : null;
 
     /// <summary>The account waits for an open request of the title: its own, or one it added its voice to.</summary>
     public bool IsRequestedBy(ExternalTitleKey key, Guid userId) =>
@@ -71,7 +98,7 @@ public sealed record ExternalTitleStates(
             return (ExternalTitleRequestAction.None, null);
 
         // An artist the server has may still be asked for: its albums come with it.
-        if ((key.MediaType != MediaType.MusicArtist && IsInCatalog(key)) || IsWantedByService(key))
+        if ((key.MediaType != MediaType.MusicArtist && IsInCatalog(key)) || GetOpenSpecial(key) is not null || IsWantedByService(key))
             return (ExternalTitleRequestAction.State, null);
 
         var joinable = JoinableBy(key, ViewerId)
@@ -240,6 +267,9 @@ public sealed class ExternalTitleStateResolver(
             }
         }
 
+        var (specials, accessibleSpecials) = await ResolveSpecialsAsync(
+            providerName, wanted, catalog, userId, sharedProfileId, cancellationToken);
+
         // Read from memory: the lists of the services are kept up to date in the background.
         var wantedByServices = libraryIndex.FindWanted(wanted.Where(key => !catalog.ContainsKey(key)));
 
@@ -251,8 +281,53 @@ public sealed class ExternalTitleStateResolver(
         {
             ViewerId = userId,
             OpenRequests = open.ToDictionary(o => o.Key, o => (IReadOnlyList<MediaRequest>)o.Value),
-            Offers = offers
+            Offers = offers,
+            Specials = specials,
+            AccessibleSpecialIds = accessibleSpecials
         };
+    }
+
+    // The TMDb movies asked about that the catalog has only as specials of a series. For each,
+    // a copy the account may open comes first.
+    private async Task<(Dictionary<ExternalTitleKey, SpecialMovieCopy> Specials, HashSet<Guid> Accessible)> ResolveSpecialsAsync(
+        string providerName,
+        IEnumerable<ExternalTitleKey> wanted,
+        IReadOnlyDictionary<ExternalTitleKey, Guid> catalog,
+        Guid userId,
+        Guid? sharedProfileId,
+        CancellationToken cancellationToken)
+    {
+        var specials = new Dictionary<ExternalTitleKey, SpecialMovieCopy>();
+        var accessible = new HashSet<Guid>();
+        if (!MediaExternalIdRules.IsTmdbProvider(providerName))
+            return (specials, accessible);
+
+        var movieIds = wanted
+            .Where(k => k.MediaType == MediaType.Movie && !catalog.ContainsKey(k))
+            .Select(k => k.ExternalId)
+            .Distinct()
+            .ToList();
+        var copies = new List<SpecialMovieCopy>();
+        foreach (var chunk in movieIds.Chunk(QueryChunkSize))
+            copies.AddRange(await SpecialMovieMatcher.FindAsync(context, chunk, cancellationToken));
+        if (copies.Count == 0)
+            return (specials, accessible);
+
+        var episodeIds = copies.Select(c => c.EpisodeId).Distinct().ToList();
+        var allowed = await mediaAccessFilter.ApplyAllAsync(
+            context.Medias.AsNoTracking().Where(m => episodeIds.Contains(m.Id)),
+            userId,
+            sharedProfileId,
+            cancellationToken);
+        accessible.UnionWith(await allowed.Select(m => m.Id).ToListAsync(cancellationToken));
+
+        foreach (var group in copies.GroupBy(c => c.TmdbMovieId))
+        {
+            var key = new ExternalTitleKey(MediaType.Movie, group.Key);
+            specials[key] = group.FirstOrDefault(c => accessible.Contains(c.EpisodeId)) ?? group.First();
+        }
+
+        return (specials, accessible);
     }
 
     /// <summary>The catalog has the title with a playable file in a copy the account may open.</summary>
@@ -300,7 +375,8 @@ public sealed class ExternalTitleStateResolver(
             BackdropUrl = title.BackdropUrl,
             Overview = title.Overview,
             Rating = title.Rating,
-            CatalogMediaId = states.GetAccessibleMediaId(key),
+            CatalogMediaId = states.GetAccessibleMediaId(key) ?? states.GetOpenSpecial(key)?.EpisodeId,
+            CatalogSpecial = states.GetOpenSpecial(key)?.ToDto(),
             InWishes = states.Wishes.Contains(key),
             RequestStatus = states.GetRequestStatus(key),
             InService = states.IsWantedByService(key),

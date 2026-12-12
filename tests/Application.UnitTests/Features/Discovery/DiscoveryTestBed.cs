@@ -68,6 +68,7 @@ internal sealed class DiscoveryTestBed : IDisposable
         Notifier = Substitute.For<IMediaRequestNotifier>();
 
         var accessFilter = new MediaAccessFilter(Context);
+        AccessFilter = accessFilter;
         Music = new ExternalMusicCatalogService(
             MusicProvider, SettingsService, Catalog.Cache, Time, NullLogger<ExternalMusicCatalogService>.Instance);
         ExternalCatalog = new ExternalCatalogService(
@@ -127,6 +128,8 @@ internal sealed class DiscoveryTestBed : IDisposable
     public ExternalCatalogService ExternalCatalog { get; }
     public ExternalMusicCatalogService Music { get; }
     public DiscoveryAccessService Access { get; }
+
+    public MediaAccessFilter AccessFilter { get; }
     public ExternalTitleStateResolver States { get; }
 
     /// <summary>What the media services watch for on their own: empty until a test sets a list.</summary>
@@ -251,6 +254,17 @@ internal sealed class DiscoveryTestBed : IDisposable
         }
 
         return (serieId, episodes);
+    }
+
+    /// <summary>
+    /// Makes an episode of the catalog the TMDb movie <paramref name="tmdbMovieId"/>, as TheTVDB
+    /// links a special that is a movie, in the library of the catalog like its file.
+    /// </summary>
+    public void MakeSpecialMovie(Guid episodeId, string tmdbMovieId)
+    {
+        Catalog.AddExternalId(episodeId, "tmdbmovie", tmdbMovieId);
+        Context.MediaLibraryAvailabilities.Add(
+            new K7.Server.Domain.Entities.MediaLibraryAvailability { MediaId = episodeId, LibraryId = Catalog.LibraryId });
     }
 
     /// <summary>Makes the music provider know an artist.</summary>

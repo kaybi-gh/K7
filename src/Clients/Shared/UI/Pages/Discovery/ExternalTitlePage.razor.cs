@@ -86,7 +86,15 @@ public partial class ExternalTitlePage : IDisposable
         DiscoveryService, DialogService, Snackbar, RequestFlowLocalizer, Services.GetService<IClientDiagnosticLog>());
 
     private string CatalogHref =>
-        _title is { CatalogMediaId: { } mediaId } ? ExternalTitleRoutes.CatalogHref(_title.MediaType, mediaId) : "";
+        _title is { CatalogSpecial: { } special } ? ExternalTitleRoutes.SpecialHref(special)
+        : _title is { CatalogMediaId: { } mediaId } ? ExternalTitleRoutes.CatalogHref(_title.MediaType, mediaId)
+        : "";
+
+    // A movie the server has as a special of a series says where it is, in place of "not on the server".
+    private string? HeroNote =>
+        _title is { CatalogSpecial: { } special }
+            ? string.Format(L["AvailableAsSpecial"], special.SerieTitle, special.EpisodeNumber)
+            : _title?.CatalogMediaId is null ? L["NotOnServer"].Value : null;
 
     private bool IsArtist => _title?.MediaType == MediaType.MusicArtist;
 

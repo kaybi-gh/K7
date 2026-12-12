@@ -415,7 +415,7 @@ public class MediaRequestHandlersTests
         _bed.AddCatalogMovie("Owned", "30");
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
-        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names);
+        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names, _bed.AccessFilter);
 
         var result = await handler.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None);
 
@@ -447,7 +447,7 @@ public class MediaRequestHandlersTests
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
         _bed.Settings = _bed.Settings with { RequestsEnabled = false };
-        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names);
+        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names, _bed.AccessFilter);
 
         var result = await handler.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None);
 
@@ -484,7 +484,7 @@ public class MediaRequestHandlersTests
             _bed.AddRequest(MediaType.Movie, (1000 + index).ToString(System.Globalization.CultureInfo.InvariantCulture));
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
-        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names);
+        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names, _bed.AccessFilter);
 
         var result = await handler.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None);
 

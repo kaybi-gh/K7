@@ -217,6 +217,13 @@ public partial class AdminMediaRequestsPanel
         || WaitsForDestination(request);
 
     /// <summary>Approved, its library lost its destination and no service took it: it waits for an administrator.</summary>
+    // A movie already on the server as a special of a series: where, and whether the author may open it.
+    private string SpecialNote(CatalogSpecialDto special) =>
+        string.Format(
+            special.RequesterCanOpen == false ? L["AlreadyAsSpecialHidden"] : L["AlreadyAsSpecial"],
+            special.SerieTitle,
+            special.EpisodeNumber);
+
     private static bool WaitsForDestination(MediaRequestDto request) =>
         request is { Status: MediaRequestStatus.Approved, DestinationMissing: true, Fulfiller: null or "" }
         && request.MediaType != MediaType.MusicArtist;

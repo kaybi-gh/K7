@@ -27,7 +27,8 @@ public class GetAdminMediaRequestsQueryHandler(
     ExternalTitleStateResolver stateResolver,
     IDiscoverySettingsService settingsService,
     MediaIssueReader issueReader,
-    AccountNameResolver accountNames)
+    AccountNameResolver accountNames,
+    MediaAccessFilter mediaAccessFilter)
     : IRequestHandler<GetAdminMediaRequestsQuery, AdminMediaRequestsDto>
 {
     /// <summary>How many requests the list holds, latest first.</summary>
@@ -49,6 +50,25 @@ public class GetAdminMediaRequestsQueryHandler(
             .ThenByDescending(f => f.Created)
             .Select(f => f.ToDto(names.GetValueOrDefault(f.UserId), canStop: true))
             .ToList();
+    }
+
+    private async Task<bool> CanOpenAsync(
+        Dictionary<(Guid UserId, Guid EpisodeId), bool> known,
+        Guid userId,
+        Guid episodeId,
+        CancellationToken cancellationToken)
+    {
+        if (known.TryGetValue((userId, episodeId), out var canOpen))
+            return canOpen;
+
+        var allowed = await mediaAccessFilter.ApplyAllAsync(
+            context.Medias.AsNoTracking().Where(m => m.Id == episodeId),
+            userId,
+            sharedProfileId: null,
+            cancellationToken);
+        canOpen = await allowed.AnyAsync(cancellationToken);
+        known[(userId, episodeId)] = canOpen;
+        return canOpen;
     }
 
     public async Task<AdminMediaRequestsDto> Handle(GetAdminMediaRequestsQuery request, CancellationToken cancellationToken)
@@ -116,6 +136,7 @@ public class GetAdminMediaRequestsQueryHandler(
             .ToListAsync(cancellationToken);
 
         var requestDtos = new List<MediaRequestDto>(requests.Count);
+        var specialAccess = new Dictionary<(Guid UserId, Guid EpisodeId), bool>();
         var demand = new List<WishDemandDto>();
         var providerNames = requests.Select(r => r.ProviderName)
             .Concat(demandRows.Select(d => d.ProviderName))
@@ -135,13 +156,23 @@ public class GetAdminMediaRequestsQueryHandler(
             foreach (var mediaRequest in providerRequests)
             {
                 var key = new ExternalTitleKey(mediaRequest.MediaType, mediaRequest.ExternalId);
+                // A movie the server has as a special: the administrator reads whether the author
+                // may open it, to open the series to them or to bring the movie anyway.
+                CatalogSpecialDto? special = null;
+                if (!states.IsInCatalog(key) && states.Specials.TryGetValue(key, out var copy))
+                {
+                    var canOpen = await CanOpenAsync(specialAccess, mediaRequest.UserId, copy.EpisodeId, cancellationToken);
+                    special = copy.ToDto(canOpen);
+                }
+
                 requestDtos.Add(mediaRequest.ToDto(
                     names,
                     states.GetAccessibleMediaId(key),
                     states.IsInCatalog(key),
                     albums: albums.GetValueOrDefault(mediaRequest.Id)) with
                 {
-                    DestinationMissing = mediaRequest.DestinationLibraryId is { } libraryId && !linked.Contains(libraryId)
+                    DestinationMissing = mediaRequest.DestinationLibraryId is { } libraryId && !linked.Contains(libraryId),
+                    CatalogSpecial = special
                 });
             }
 

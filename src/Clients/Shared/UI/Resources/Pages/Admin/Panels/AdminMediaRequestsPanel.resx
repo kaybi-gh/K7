@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
@@ -147,4 +147,8 @@
   <data name="ApprovalAuto" xml:space="preserve"><value>{0}, dont les demandes sont acceptées d'office</value></data>
   <data name="ApprovalVoice" xml:space="preserve"><value>La voix de {0}, dont les demandes sont acceptées d'office</value></data>
   <data name="ApprovalThreshold" xml:space="preserve"><value>Le seuil de comptes ({0} comptes)</value></data>
+  <data name="AlreadyAsSpecialChip" xml:space="preserve"><value>Déjà en spécial</value></data>
+  <data name="AlreadyAsSpecial" xml:space="preserve"><value>Ce film est déjà sur le serveur, dans les spéciaux de {0} (spécial {1}).</value></data>
+  <data name="AlreadyAsSpecialHidden" xml:space="preserve"><value>Ce film est déjà sur le serveur, dans les spéciaux de {0} (spécial {1}), mais l'auteur de la demande n'a pas accès à cette bibliothèque. Donnez-lui accès à la bibliothèque et refusez la demande, ou approuvez-la pour ajouter le film quand même.</value></data>
+  <data name="OpenSpecial" xml:space="preserve"><value>Voir le spécial</value></data>
 </root>

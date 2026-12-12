@@ -77,6 +77,37 @@ public class MediaRequestAutoApprovalTests
     }
 
     [Test]
+    public async Task Create_ShouldWaitForAnAdministrator_WhenTheMovieIsASpecialTheAccountMayNotOpen()
+    {
+        // The movie is on the server among the specials of a series the account has no access
+        // to: an administrator decides whether to open the series to it or to bring the movie.
+        _bed.AddTitle(MediaType.Movie, "810693", "Jujutsu Kaisen 0");
+        var (_, episodes) = _bed.AddCatalogSerie("Jujutsu Kaisen", "95479", (0, 2));
+        _bed.MakeSpecialMovie(episodes[0][1], "810693");
+        _bed.Context.UserMediaExclusions.Add(
+            new K7.Server.Domain.Entities.Users.UserMediaExclusion { UserId = _bed.UserId, MediaId = episodes[0][1], IsAdminExcluded = true });
+        await _bed.SaveAsync();
+        await GiveAsync(MediaRequestRights.MovieAuto);
+
+        var dto = await Create().Handle(new CreateMediaRequestCommand(MediaType.Movie, "810693"), CancellationToken.None);
+
+        dto.Status.Should().Be(MediaRequestStatus.Pending);
+    }
+
+    [Test]
+    public async Task Create_ShouldRefuse_WhenTheMovieIsASpecialTheAccountMayOpen()
+    {
+        _bed.AddTitle(MediaType.Movie, "810693", "Jujutsu Kaisen 0");
+        var (_, episodes) = _bed.AddCatalogSerie("Jujutsu Kaisen", "95479", (0, 2));
+        _bed.MakeSpecialMovie(episodes[0][1], "810693");
+        await _bed.SaveAsync();
+
+        var act = () => Create().Handle(new CreateMediaRequestCommand(MediaType.Movie, "810693"), CancellationToken.None);
+
+        await act.Should().ThrowAsync<UnprocessableEntityException>();
+    }
+
+    [Test]
     public async Task Create_ShouldWait_WhenTheRightCoversAnotherKindOnly()
     {
         _bed.AddTitle(MediaType.Movie, "10", "Dune");

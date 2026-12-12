@@ -373,6 +373,13 @@ public record ExternalTitleDto
     /// <summary>The catalog media of this title, when the server has it and the account may open it.</summary>
     public Guid? CatalogMediaId { get; init; }
 
+    /// <summary>
+    /// A movie the server has as a special of a series (TheTVDB lists many anime movies among
+    /// the specials), that the account may open: <see cref="CatalogMediaId"/> is then the
+    /// episode. Null for anything else.
+    /// </summary>
+    public CatalogSpecialDto? CatalogSpecial { get; init; }
+
     /// <summary>The title is in the default wish collection of the account.</summary>
     public bool InWishes { get; init; }
     public MediaRequestStatus? RequestStatus { get; init; }
@@ -1165,6 +1172,29 @@ public sealed record MediaRequestDto
     /// administrator approves it to another library.
     /// </summary>
     public bool DestinationMissing { get; init; }
+
+    /// <summary>
+    /// For the administrators: the movie asked for is already on the server, as a special of a
+    /// series. <see cref="CatalogSpecialDto.RequesterCanOpen"/> says whether its author may open it.
+    /// </summary>
+    public CatalogSpecialDto? CatalogSpecial { get; init; }
+}
+
+/// <summary>A movie the server has as a special of one of its series.</summary>
+public sealed record CatalogSpecialDto
+{
+    public Guid EpisodeId { get; init; }
+    public Guid SerieId { get; init; }
+    public string? SerieTitle { get; init; }
+    public int SeasonNumber { get; init; }
+    public int EpisodeNumber { get; init; }
+
+    /// <summary>
+    /// For an administrator reading a request: the author of the request may open the special.
+    /// A request is offered when the author may not: the administrator decides whether to open
+    /// the series to them or to bring the movie anyway.
+    /// </summary>
+    public bool? RequesterCanOpen { get; init; }
 }
 
 /// <summary>One account waiting for a request, as the administrators read it.</summary>

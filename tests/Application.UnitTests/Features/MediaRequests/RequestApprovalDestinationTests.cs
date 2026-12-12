@@ -205,7 +205,7 @@ public class RequestApprovalDestinationTests
         var request = await WaitingAsync();
         _bed.Context.LibraryRequestDestinations.RemoveRange(_bed.Context.LibraryRequestDestinations.Where(d => d.LibraryId == _films));
         await _bed.SaveAsync();
-        var list = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names);
+        var list = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names, _bed.AccessFilter);
 
         var dto = (await list.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None)).Requests.Single(r => r.Id == request.Id);
 

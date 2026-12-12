@@ -129,6 +129,7 @@ public class GetExternalTitleQueryHandler(
         var canRequest = !choice.Blocked && (serie?.CanRequest
             ?? (mayRequest
                 && !inCatalog
+                && states.GetOpenSpecial(key) is null
                 && !states.IsWantedByService(key)
                 && mediaRequest is not { IsOpen: true }
                 && mediaRequest is not { IsFollowing: true }
@@ -155,6 +156,7 @@ public class GetExternalTitleQueryHandler(
             Overview = summary.Overview,
             Rating = summary.Rating,
             CatalogMediaId = summary.CatalogMediaId,
+            CatalogSpecial = summary.CatalogSpecial,
             InWishes = summary.InWishes,
             RequestStatus = summary.RequestStatus,
             InService = summary.InService,

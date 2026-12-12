@@ -56,6 +56,9 @@ public partial class ExternalTitleCard
     /// <summary>Set when the server has the title and the account may open it: the card then leads there.</summary>
     [Parameter] public Guid? CatalogMediaId { get; set; }
 
+    /// <summary>A movie the server has as a special of a series: the card opens that special.</summary>
+    [Parameter] public CatalogSpecialDto? CatalogSpecial { get; set; }
+
     /// <summary>The title is in the default wish collection of the account.</summary>
     [Parameter] public bool InWishes { get; set; }
 
@@ -131,7 +134,7 @@ public partial class ExternalTitleCard
             MediaType.MusicAlbum => Phosphor.VinylRecord,
             _ => null
         };
-        _href = ExternalTitleRoutes.Href(MediaType, ExternalId, CatalogMediaId);
+        _href = ExternalTitleRoutes.Href(MediaType, ExternalId, CatalogMediaId, CatalogSpecial);
         _model = new MediaCardViewModel
         {
             Id = $"{ExternalTitleRoutes.ToKind(MediaType)}-{ExternalId}",

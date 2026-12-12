@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:element name="root" msdata:IsDataSet="true">
@@ -93,4 +93,5 @@
   <data name="JoinRequest" xml:space="preserve"><value>I want it too</value></data>
   <data name="JoinHint" xml:space="preserve"><value>Your voice counts in your quota and you will hear when it arrives.</value></data>
   <data name="JoinQuotaReached" xml:space="preserve"><value>Your request quota is reached: you cannot add your voice for now.</value></data>
+  <data name="AvailableAsSpecial" xml:space="preserve"><value>Already on the server, among the specials of {0} (special {1})</value></data>
 </root>

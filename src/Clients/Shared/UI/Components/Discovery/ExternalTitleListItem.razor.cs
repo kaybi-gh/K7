@@ -14,7 +14,7 @@ public partial class ExternalTitleListItem
 
     private bool IsMusic => ExternalTitleRoutes.IsMusic(Title.MediaType);
 
-    private string Href => ExternalTitleRoutes.Href(Title.MediaType, Title.ExternalId, Title.CatalogMediaId);
+    private string Href => ExternalTitleRoutes.Href(Title);
 
     private string RootClass => $"library-list-item focusable {(IsMusic ? "library-list-item--square" : "library-list-item--poster")}";
 

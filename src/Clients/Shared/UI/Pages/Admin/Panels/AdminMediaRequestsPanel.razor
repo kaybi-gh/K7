@@ -248,6 +248,12 @@
                                     {
                                         <K7Chip Size="sm" Color="default" Icon="shooting-star">@entry.WishCount</K7Chip>
                                     }
+                                    @if (entry.Request is { CatalogSpecial: { } rowSpecial })
+                                    {
+                                        <span data-testid="media-request-special-chip" title="@SpecialNote(rowSpecial)">
+                                            <K7Chip Size="sm" Color="info" Icon="television">@L["AlreadyAsSpecialChip"]</K7Chip>
+                                        </span>
+                                    }
                                     @if (entry.Request is { } rowRequest && WaitsForDestination(rowRequest))
                                     {
                                         <span data-testid="media-request-destination-missing-chip" title="@L["DestinationMissing"]">
@@ -517,6 +523,11 @@
                                 else if (request.DestinationMissing)
                                 {
                                     <span class="media-request-sheet__note" data-testid="media-request-destination-missing">@L["DestinationMissing"]</span>
+                                }
+                                @if (request.CatalogSpecial is { } special)
+                                {
+                                    <span class="media-request-sheet__note" data-testid="media-request-special">@SpecialNote(special)</span>
+                                    <K7Button Variant="text" Size="sm" StartIcon="@Phosphor.Television" Href="@ExternalTitleRoutes.SpecialHref(special)">@L["OpenSpecial"]</K7Button>
                                 }
                                 @if (!string.IsNullOrWhiteSpace(request.Fulfiller))
                                 {
