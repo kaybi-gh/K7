@@ -33,6 +33,8 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<ISaveChangesInterceptor, AuditableEntityInterceptor>();
+        // Before the events are collected: a dropped portrait takes its event along.
+        services.AddScoped<ISaveChangesInterceptor, PersonPortraitInterceptor>();
         services.AddScoped<ISaveChangesInterceptor, DispatchDomainEventsInterceptor>();
 
         services.AddSingleton<SqliteWalInterceptor>();
