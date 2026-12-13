@@ -24,6 +24,10 @@ public static class JsExceptionDebugListener
     private const int MaxReportsPerWindow = 10;
     private const int MaxTrackedKeys = 200;
 
+    // The log is rewritten at each start. A loop that keeps throwing must not keep a weak
+    // device (Android TV box) writing to storage: past this many entries only the count grows.
+    private const int MaxLoggedEntries = 500;
+
     private static readonly object ReportGate = new();
     private static readonly Dictionary<string, DateTime> LastReportedByKey = new();
 
@@ -84,7 +88,7 @@ public static class JsExceptionDebugListener
         Debug.WriteLine($"[K7-JS] {line}");
 
         var path = _logPath;
-        if (path is not null)
+        if (path is not null && n <= MaxLoggedEntries)
         {
             try
             {

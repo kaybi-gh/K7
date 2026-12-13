@@ -65,10 +65,10 @@ public static partial class MauiProgram
         // Native chrome over LibVLC Direct Play and Video.js HLS (Windows and Linux alike).
         MauiNativeVideoChrome.EnableForNativeMediaElementHosts();
 
-#if WINDOWS
-        // Capture JSException.Message (VS only shows "Exception thrown" without details).
-        // Also reports a rate-limited sample to the server via IClientErrorReporter once DI is ready.
+        // Every JSException, caught ones included, goes to k7-js-exceptions.log (part of the
+        // diagnostic report) and a rate-limited sample to the server via IClientErrorReporter.
         JsExceptionDebugListener.Install();
+#if WINDOWS
         WindowsNativeProtocol.EnsureRegistered();
 #endif
         NativeAuthTrace.Install();
