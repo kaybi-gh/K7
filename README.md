@@ -32,50 +32,66 @@ Open `http://localhost:7080` and complete first-run setup. Install details: [doc
 
 ## Features
 
-**Core**
+**Why K7**
+- **Movies, series and music** - one shelf for everything you own locally
+- **Federation** - link your server with a friend's to browse and stream each other's libraries without copying a file
+- **Discover and request** - find the movies, series and albums you do not have yet and ask for them from the app
+- **Same feel on every screen** - one familiar interface from the phone to the TV, nothing to learn twice
+- **Yours to shape** - themes, home page, media pages, cards and players are all customizable
+- **Private by default** - nothing you do is shared until you decide so
 - **Open source (AGPL-3.0)** - your server, your rules, no vendor lock-in
-- **Simple to deploy** - no complex stack required
-- **Movies, TV series, and music** - one shelf for everything you already own locally (more types may come)
-- **Local auth + optional 2FA + optional OIDC** - works offline at home, plug in your identity provider when you need SSO
-- **Guest mode** - optional limited access without a personal account (admin-controlled)
-- **Transcoding (ffmpeg, HLS)** - play anywhere, even when the client or network cannot handle the original file
-- **Federation** - link two K7 instances (yours and a friend's) to share and stream remote media and metadata without duplicating files
 
 **Clients**
-- **Web, Android (phone + TV), Windows, iOS, Mac, Linux (experimental GTK4)** - same UI everywhere (Blazor WASM or MAUI + Blazor)
-- **Fully keyboard-navigable** - spatial navigation across the whole app
-- **Remote control** - drive playback on one device (TV, phone, browser) from another logged-in client on the same server
-- **Chromecast (Web and Android only)** - cast video and music to any supported device
-- **OpenSubsonic** - connect apps like Symfonium or Feishin with an app password (Settings -> External clients)
-- iOS and Mac builds exist but are not tested by the maintainer (no Apple hardware)
+- **Apps** - web, Android phone and TV, and Windows, plus Linux (experimental) and Mac and iOS (untested, no Apple hardware)
+- **TV and keyboard navigation** - the whole app works with a TV remote or arrow keys
+- **Play on another device** - start or control playback on your TV from your phone, or any device from another
+- **Chromecast** - cast video and music to a TV from the web or Android
+- **External clients** - OpenSubsonic apps like Symfonium or Feishin, and MPC-HC or MPC-BE on Windows
 
-**Personalization**
-- **Server-wide defaults** - the admin can set default values for almost all customization (home layout, video player, playback, track selection, and more); each user can override them in their own settings
-- **Custom home page** - pin what matters to you instead of a one-size-fits-all dashboard
-- **Custom navigation** - optional shortcuts (library groups, collections, playlists, app pages) as a Home row or a desktop bar under the top menu
-- **Global media filters** - hide content you never want to see, across the whole app
-- **Playback preferences** - quality, subtitles, intro skip, seekbar thumbnails, and more, so each viewing session feels right
-- **Library and profile restrictions** - fine-tune who can access what beyond simple sharing rules
-- **Editable metadata with field locks** - fix or override titles, descriptions and more, lock individual fields so metadata refreshes do not overwrite your changes
+**Playback**
+- **Plays anything** - direct play when the device can, transcoding with hardware acceleration when it cannot
+- **Video player** - quality per network, audio and subtitle tracks, intro and outro skip, chapters, seekbar thumbnails and trailers
+- **Music player** - synced lyrics, a queue that picks up where you left off, and Android Auto in the car
+- **Offline downloads** - take media with you on native apps and sync progress when you are back
 
-**Your space**
-- **Playlists, collections, history, stats, reviews** - one place for "your" corner of the shelf, not buried in admin screens
-- **Dynamic playlists** - rule-based lists (genre, year, play count, artist, and more) that re-evaluate as your library grows, like a mixtape that updates itself
-- **Offline downloads** - take media on native clients and sync progress when you are back online
+**Your library**
+- **Playlists and collections** - manual lists, and dynamic playlists that grow with the library, like a mixtape that updates itself
+- **History, stats and reviews** - everything you played and what you thought of it
+- **Retrospectives** - your year of plays as story slides, to keep or to share
+- **Scrobbling** - Last.fm, ListenBrainz, Trakt, and webhooks for Yamtrack, Ryot and others
 
-**Music discovery (AudioMuse AI)**
-- Optional integration with self-hosted [AudioMuse AI](https://github.com/NeptuneHub/AudioMuse-AI) - mood radios, similar tracks, sonic paths, and playlists built from a text prompt, plus natural-language search in the library
-- Keeps AI-assisted discovery on infrastructure you control; disabled by default until you connect your AudioMuse server
+**Discovery**
+- **Taste profile** - the genres, people, artists and decades you come back to the most
+- **Discover** - trending, upcoming and picked-for-you titles the server does not have yet
+- **Wishes** - keep the titles you want in wish collections
+- **Requests** - ask for a movie, a series (whole or by season), an album or an artist, sent to your favorite PVR, and follow the download live
+- **Follows** - get the new seasons of a series or the new releases of an artist automatically
+- **AudioMuse AI** - optional self-hosted [AudioMuse AI](https://github.com/NeptuneHub/AudioMuse-AI) for mood radios, similar tracks, sonic paths, prompt playlists and natural-language search
 
-**Social**
+**Together**
 - **Sync Play** - watch or listen together remotely, as if you were on the same couch
-- **Shared profiles** - follow a series as a couple (or any group) with merged stats and history on each account
-- **Visibility controls** - separate what you **share** and what you **accept to see**, per content type (playback history, reviews, collections, playlists, dynamic playlists) from and to whoever you want: nobody, your local server, federated servers, specific people
+- **Shared profiles** - follow a series as a couple or a family, with merged history and stats
+- **Friends' activity** - see the reviews, lists, history and retrospectives your friends share, local or federated
+- **Visibility controls** - set apart what you **share** and what you **accept to see**, per content type: nobody, your server, federated servers or specific people
+- **Public share links** - share a movie, a series or an album with someone without an account, with password, expiry and access limits
+
+**Customization**
+- **Themes** - ten built-in themes, accent color, text size, and your own themes to share
+- **Home and navigation** - choose the rows of your home page and pin your shortcuts
+- **Media pages and cards** - choose the header and the parts of each page, and how cards look
+- **Theme songs** - the theme of a series or movie plays softly while you browse its pages
+- **Players** - background, layout and controls of the music and video players
+- **Global filters** - hide content you never want to see, across the whole app
+- **Server defaults** - the admin sets the defaults, each user can override them
 
 **Administration**
-- **Dashboard, diagnostics, background tasks** - see what the server is doing without SSH
-- **Outgoing notifications** - customizable webhook rules (event filters, payload templates) to plug K7 into your own tools
-- **Import tool** - migrate from Plex, Jellyfin, Spotify, and more ([tools/K7.Import](tools/K7.Import/README.md))
+- **Simple to deploy** - Docker Compose or a Helm chart, with Postgres
+- **Accounts** - local accounts that work offline at home, optional 2FA, OIDC single sign-on, guest mode, and guardians to sign in a child's TV
+- **Access control** - per-library and per-profile restrictions, and per-account rights for requests and sharing
+- **Metadata** - TMDb, TheTVDB and MusicBrainz, manually editable with field locks
+- **Dashboard and diagnostics** - active streams, background tasks and health at a glance
+- **Webhooks** - outgoing notifications with event filters and payload templates
+- **Import** - migrate from Plex, Jellyfin, Spotify and more ([tools/K7.Import](tools/K7.Import/README.md))
 
 ## Documentation
 
