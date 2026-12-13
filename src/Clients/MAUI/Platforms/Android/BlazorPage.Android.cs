@@ -21,6 +21,8 @@ namespace K7.Clients.MAUI;
 
 public partial class BlazorPage
 {
+    private static IPlayer? _unwrapSource;
+    private static IPlayer? _unwrapResult;
     private Android.Views.ViewTreeObserver.IOnGlobalFocusChangeListener? _videoFocusBounceListener;
     private bool _videoFocusBounceAttached;
     private string? _directTrackOverrideUrl;
@@ -1225,11 +1227,28 @@ public partial class BlazorPage
         }
     }
 
+    /// <summary>
+    /// Innermost player behind the toolkit wrappers. The walk probes methods and fields through
+    /// Java reflection, and most probes throw, so the result is kept for the same source player.
+    /// </summary>
     private static IPlayer? UnwrapPlayer(IPlayer? player)
     {
         if (player is null)
             return null;
 
+        if (ReferenceEquals(player, _unwrapSource)
+            && _unwrapResult is Java.Lang.Object cached
+            && cached.Handle != IntPtr.Zero)
+            return _unwrapResult;
+
+        var result = UnwrapPlayerUncached(player);
+        _unwrapSource = player;
+        _unwrapResult = result;
+        return result;
+    }
+
+    private static IPlayer UnwrapPlayerUncached(IPlayer player)
+    {
         try
         {
             if (player is not Java.Lang.Object javaObj)
