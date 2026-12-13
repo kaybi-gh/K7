@@ -1,6 +1,7 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Devices;
 using K7.Server.Application.Common.Models;
+using K7.Server.Application.Features.Devices.Commands.EnsureOpenSubsonicDevice;
 
 namespace K7.Server.Application.Features.Devices.Commands.AttachDeviceToCurrentUser;
 
@@ -48,13 +49,21 @@ public class AttachDeviceToCurrentUserCommandHandler : IRequestHandler<AttachDev
             return new EmptyHttpContentResult(404);
         }
 
+        var alreadyAttached = device.Users.Any(u => u.Id == domainUser.Id);
+
+        // An OpenSubsonic device id can be derived from public data, so knowing it proves nothing.
+        if (!alreadyAttached && EnsureOpenSubsonicDeviceCommandHandler.IsOpenSubsonicUniqueId(device.DeviceUniqueId))
+        {
+            return new EmptyHttpContentResult(404);
+        }
+
         var bound = await DeviceSessionStamp.TryBindAsync(
             _context,
             device,
             await _sessionBinder.GetBindableAuthorizationIdAsync(cancellationToken),
             cancellationToken);
 
-        if (device.Users.Any(u => u.Id == domainUser.Id))
+        if (alreadyAttached)
         {
             if (bound)
                 await _context.SaveChangesAsync(cancellationToken);

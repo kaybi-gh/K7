@@ -18,6 +18,8 @@ public class EnsureOpenSubsonicDeviceCommandHandler(
     IApplicationDbContext context,
     IUser currentUser) : IRequestHandler<EnsureOpenSubsonicDeviceCommand, Guid>
 {
+    public const string UniqueIdPrefix = "opensubsonic:";
+
     private const int MaxDeviceNameLength = 200;
 
     public async Task<Guid> Handle(EnsureOpenSubsonicDeviceCommand request, CancellationToken cancellationToken)
@@ -83,6 +85,13 @@ public class EnsureOpenSubsonicDeviceCommandHandler(
         var hash = Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(normalized)))
             .ToLowerInvariant();
 #pragma warning restore CA5351
-        return $"opensubsonic:{userId:D}:{hash}";
+        return $"{UniqueIdPrefix}{userId:D}:{hash}";
+    }
+
+    // The id is predictable from the user id and client name, so only the server mints it.
+    public static bool IsOpenSubsonicUniqueId(string? deviceUniqueId)
+    {
+        return deviceUniqueId is not null
+            && deviceUniqueId.TrimStart().StartsWith(UniqueIdPrefix, StringComparison.OrdinalIgnoreCase);
     }
 }

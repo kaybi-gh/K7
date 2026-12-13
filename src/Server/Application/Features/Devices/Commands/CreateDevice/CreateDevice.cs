@@ -1,6 +1,7 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Devices;
 using K7.Server.Application.Common.Models;
+using K7.Server.Application.Features.Devices.Commands.EnsureOpenSubsonicDevice;
 using K7.Server.Domain.Entities.Devices;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Events;
@@ -29,6 +30,12 @@ public class CreateDeviceCommandHandler : IRequestHandler<CreateDeviceCommand, H
 
     public async Task<HttpContentResult> Handle(CreateDeviceCommand request, CancellationToken cancellationToken)
     {
+        if (EnsureOpenSubsonicDeviceCommandHandler.IsOpenSubsonicUniqueId(request.CreateDeviceRequest.DeviceUniqueId))
+        {
+            throw new Common.Exceptions.ValidationException([new FluentValidation.Results.ValidationFailure(
+                nameof(CreateDeviceRequest.DeviceUniqueId), CreateDeviceCommandValidator.ReservedUniqueIdMessage)]);
+        }
+
         if (!string.IsNullOrEmpty(request.CreateDeviceRequest.DeviceUniqueId))
         {
             var existingDevice = await _context.Devices

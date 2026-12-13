@@ -1,14 +1,15 @@
-using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Features.Devices.Commands.EnsureOpenSubsonicDevice;
 
 namespace K7.Server.Application.Features.Devices.Commands.CreateDevice;
 
 public class CreateDeviceCommandValidator : AbstractValidator<CreateDeviceCommand>
 {
-    private readonly IApplicationDbContext _context;
+    public const string ReservedUniqueIdMessage = "This device unique id is reserved.";
 
-    public CreateDeviceCommandValidator(IApplicationDbContext context)
+    public CreateDeviceCommandValidator()
     {
-        _context = context;
-
+        RuleFor(x => x.CreateDeviceRequest.DeviceUniqueId)
+            .Must(id => !EnsureOpenSubsonicDeviceCommandHandler.IsOpenSubsonicUniqueId(id))
+            .WithMessage(ReservedUniqueIdMessage);
     }
 }
