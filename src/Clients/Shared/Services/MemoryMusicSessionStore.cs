@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using System.Text.Json;
 using K7.Clients.Shared.Interfaces;
 using K7.Shared.Dtos;
@@ -8,18 +9,17 @@ public sealed class MemoryMusicSessionStore : IMusicSessionStore
 {
     private readonly Dictionary<string, string> _json = [];
     private readonly HashSet<string> _synced = [];
-    private readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
 
     public MusicSessionSnapshotDto? Read(string scopeKey)
     {
         if (!_json.TryGetValue(scopeKey, out var json))
             return null;
 
-        return JsonSerializer.Deserialize<MusicSessionSnapshotDto>(json, _jsonOptions);
+        return JsonSerializer.Deserialize(json, ClientJsonContext.Default.MusicSessionSnapshotDto);
     }
 
     public void Write(string scopeKey, MusicSessionSnapshotDto snapshot) =>
-        _json[scopeKey] = JsonSerializer.Serialize(snapshot, _jsonOptions);
+        _json[scopeKey] = JsonSerializer.Serialize(snapshot, ClientJsonContext.Default.MusicSessionSnapshotDto);
 
     public void Delete(string scopeKey)
     {

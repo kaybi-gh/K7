@@ -1,3 +1,4 @@
+using K7.Clients.Shared.UI.Serialization;
 using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.UI.Components;
@@ -311,7 +312,7 @@ public partial class MySpacePlaylistsPage : IAsyncDisposable
     {
         try
         {
-            var state = await PageFilterStorage.LoadAsync<MySpacePlaylistsFilterState>(FilterStorageKey);
+            var state = await PageFilterStorage.LoadAsync(FilterStorageKey, UiPageFilterJsonContext.Default.MySpacePlaylistsFilterState);
             if (state is null)
                 return;
 
@@ -335,7 +336,7 @@ public partial class MySpacePlaylistsPage : IAsyncDisposable
         {
             await PageFilterStorage.SaveAsync(
                 FilterStorageKey,
-                new MySpacePlaylistsFilterState((int?)_mediaTypeFilter, (int)_selectedSort, _showShared));
+                new MySpacePlaylistsFilterState((int?)_mediaTypeFilter, (int)_selectedSort, _showShared), UiPageFilterJsonContext.Default.MySpacePlaylistsFilterState);
         }
         catch
         {
@@ -426,5 +427,5 @@ public partial class MySpacePlaylistsPage : IAsyncDisposable
         return L["LastListenedDays", (int)diff.TotalDays];
     }
 
-    private sealed record MySpacePlaylistsFilterState(int? MediaType, int Sort, bool ShowShared = false);
+    internal sealed record MySpacePlaylistsFilterState(int? MediaType, int Sort, bool ShowShared = false);
 }

@@ -1,6 +1,12 @@
 namespace K7.Shared;
 
-public sealed class PreferenceKey<T>(string name)
+/// <summary>The stored name of a preference, whatever its value type.</summary>
+public interface IPreferenceKey
+{
+    string Name { get; }
+}
+
+public sealed class PreferenceKey<T>(string name) : IPreferenceKey
 {
     public string Name { get; } = name;
 }

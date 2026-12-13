@@ -1,3 +1,4 @@
+using K7.Shared.Json;
 using System.Text.Json;
 using K7.Server.Domain.Enums;
 using K7.Shared.Enums;
@@ -45,7 +46,7 @@ public static class AppearanceSkins
         return skins;
     }
 
-    public static string Serialize(AppearanceSettingsDto settings) => JsonSerializer.Serialize(Only(settings));
+    public static string Serialize(AppearanceSettingsDto settings) => JsonSerializer.Serialize(Only(settings), K7PlainJsonContext.Default.AppearanceSettingsDto);
 
     /// <summary>The stored skins, or null when there are none, they are the built-in ones, or they cannot be read.</summary>
     public static AppearanceSettingsDto? Parse(string? json)
@@ -55,7 +56,7 @@ public static class AppearanceSkins
 
         try
         {
-            var settings = JsonSerializer.Deserialize<AppearanceSettingsDto>(json);
+            var settings = JsonSerializer.Deserialize(json, K7PlainJsonContext.Default.AppearanceSettingsDto);
             if (!IsValid(settings))
                 return null;
 
@@ -91,21 +92,21 @@ public static class AppearanceSkins
     {
         var shared = Only(skins.Default);
         shared.CornerStyle = skins.Default.CornerStyle;
-        var sharedJson = JsonSerializer.Serialize(shared);
+        var sharedJson = JsonSerializer.Serialize(shared, K7PlainJsonContext.Default.AppearanceSettingsDto);
         var normalized = new ServerSkinsDto { Default = shared };
         foreach (var (deviceType, settings) in skins.DeviceOverrides)
         {
             var own = Only(settings);
             own.CornerStyle = settings.CornerStyle;
             own.ThemeId = settings.ThemeId == skins.Default.ThemeId ? null : settings.ThemeId;
-            if (JsonSerializer.Serialize(own) != sharedJson)
+            if (JsonSerializer.Serialize(own, K7PlainJsonContext.Default.AppearanceSettingsDto) != sharedJson)
                 normalized.DeviceOverrides[deviceType] = own;
         }
 
         return normalized;
     }
 
-    public static string Serialize(ServerSkinsDto skins) => JsonSerializer.Serialize(Normalize(skins));
+    public static string Serialize(ServerSkinsDto skins) => JsonSerializer.Serialize(Normalize(skins), K7PlainJsonContext.Default.ServerSkinsDto);
 
     /// <summary>
     /// The stored sets, or null when there are none, they are all the built-in ones, or they
@@ -127,11 +128,11 @@ public static class AppearanceSkins
             if (document.RootElement.TryGetProperty(nameof(ServerSkinsDto.Default), out _)
                 || document.RootElement.TryGetProperty(nameof(ServerSkinsDto.DeviceOverrides), out _))
             {
-                skins = document.RootElement.Deserialize<ServerSkinsDto>();
+                skins = document.RootElement.Deserialize(K7PlainJsonContext.Default.ServerSkinsDto);
             }
             else
             {
-                var shared = document.RootElement.Deserialize<AppearanceSettingsDto>();
+                var shared = document.RootElement.Deserialize(K7PlainJsonContext.Default.AppearanceSettingsDto);
                 skins = shared is null ? null : new ServerSkinsDto { Default = shared };
             }
 

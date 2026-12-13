@@ -1,14 +1,10 @@
 using System.Text.Json;
+using K7.Shared.Json;
 
 namespace K7.Shared.Helpers;
 
 public static class LibraryPathMirror
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };
-
     public static string? TryGetRelativePath(string? filePath, string? libraryRootPath)
     {
         if (string.IsNullOrWhiteSpace(filePath) || string.IsNullOrWhiteSpace(libraryRootPath))
@@ -62,7 +58,7 @@ public static class LibraryPathMirror
         if (trimmed.Count == 0)
             return "";
 
-        return JsonSerializer.Serialize(trimmed, JsonOptions);
+        return JsonSerializer.Serialize(trimmed, K7PlainJsonContext.Default.DictionaryGuidString);
     }
 
     public static Dictionary<Guid, string> Deserialize(string? json)
@@ -72,7 +68,7 @@ public static class LibraryPathMirror
 
         try
         {
-            return JsonSerializer.Deserialize<Dictionary<Guid, string>>(json, JsonOptions)
+            return JsonSerializer.Deserialize(json, K7PlainJsonContext.Default.DictionaryGuidString)
                    ?? new Dictionary<Guid, string>();
         }
         catch (JsonException)

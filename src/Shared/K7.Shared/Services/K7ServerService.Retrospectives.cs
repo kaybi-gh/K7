@@ -1,3 +1,4 @@
+using K7.Shared.Json;
 using System.Net;
 using System.Net.Http.Json;
 using K7.Shared.Dtos;
@@ -8,7 +9,7 @@ public partial class K7ServerService
 {
     public async Task<RetrospectiveAvailabilityDto> GetRetrospectiveAvailabilityAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<RetrospectiveAvailabilityDto>(
+        var result = await HttpClient.GetFromK7JsonAsync<RetrospectiveAvailabilityDto>(
             "api/retrospectives/availability", _serializerOptions, cancellationToken);
         return result ?? new RetrospectiveAvailabilityDto();
     }
@@ -24,28 +25,28 @@ public partial class K7ServerService
             return null;
 
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<RetrospectiveDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<RetrospectiveDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task SetMyTimeZoneAsync(string timeZoneId, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync(
+        var response = await HttpClient.PutAsK7JsonAsync(
             "api/users/me/time-zone", new UpdateTimeZoneRequest(timeZoneId), _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task<List<RetrospectiveLinkDto>> GetRetrospectiveLinksAsync(bool all = false, CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<List<RetrospectiveLinkDto>>(
+        var result = await HttpClient.GetFromK7JsonAsync<List<RetrospectiveLinkDto>>(
             $"api/retrospectives/links?all={(all ? "true" : "false")}", _serializerOptions, cancellationToken);
         return result ?? [];
     }
 
     public async Task<RetrospectiveLinkCreatedDto> CreateRetrospectiveLinkAsync(CreateRetrospectiveLinkRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync("api/retrospectives/links", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/retrospectives/links", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<RetrospectiveLinkCreatedDto>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<RetrospectiveLinkCreatedDto>(_serializerOptions, cancellationToken))!;
     }
 
     public async Task RevokeRetrospectiveLinkAsync(Guid linkId, CancellationToken cancellationToken = default)
@@ -58,6 +59,6 @@ public partial class K7ServerService
     {
         var response = await HttpClient.PostAsync($"api/retrospectives/links/{linkId}/regenerate", content: null, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<RetrospectiveLinkCreatedDto>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<RetrospectiveLinkCreatedDto>(_serializerOptions, cancellationToken))!;
     }
 }

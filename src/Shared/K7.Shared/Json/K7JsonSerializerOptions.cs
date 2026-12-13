@@ -1,10 +1,19 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace K7.Shared.Json;
 
+/// <summary>
+/// Reflection-based options of the server. The clients use <see cref="K7JsonContext"/>, which
+/// carries the same settings without dynamic code.
+/// </summary>
 public static class K7JsonSerializerOptions
 {
+    private const string DynamicCodeMessage =
+        "JsonStringEnumConverter builds its converters at run time. Use K7JsonContext under NativeAOT.";
+
+    [RequiresDynamicCode(DynamicCodeMessage)]
     public static JsonSerializerOptions CreateDefault()
     {
         var options = new JsonSerializerOptions();
@@ -12,6 +21,7 @@ public static class K7JsonSerializerOptions
         return options;
     }
 
+    [RequiresDynamicCode(DynamicCodeMessage)]
     public static void Configure(JsonSerializerOptions options)
     {
         options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;

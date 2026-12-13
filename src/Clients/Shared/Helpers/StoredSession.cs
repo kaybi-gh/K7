@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
@@ -14,8 +15,6 @@ public static class StoredSession
 {
     /// <summary>Margin before expiry under which a stored access token is not reused.</summary>
     public static readonly TimeSpan ReuseSkew = TimeSpan.FromMinutes(1);
-
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public static string FormatExpiry(DateTimeOffset expiresAt) =>
         expiresAt.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
@@ -46,7 +45,7 @@ public static class StoredSession
         ArgumentNullException.ThrowIfNull(claims);
 
         var stored = claims.Select(c => new StoredClaim(c.Type, c.Value)).ToList();
-        return JsonSerializer.Serialize(stored, JsonOptions);
+        return JsonSerializer.Serialize(stored, ClientWebJsonContext.Default.ListStoredClaim);
     }
 
     /// <summary>Empty on missing or corrupt input: callers fall back to a network refresh.</summary>
@@ -57,7 +56,7 @@ public static class StoredSession
 
         try
         {
-            var stored = JsonSerializer.Deserialize<List<StoredClaim>>(json, JsonOptions);
+            var stored = JsonSerializer.Deserialize(json, ClientWebJsonContext.Default.ListStoredClaim);
             if (stored is null)
                 return [];
 
@@ -72,5 +71,5 @@ public static class StoredSession
         }
     }
 
-    private sealed record StoredClaim(string? Type, string? Value);
+    internal sealed record StoredClaim(string? Type, string? Value);
 }

@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using System.Net.Http;
 using System.Text.Json;
 using K7.Clients.Shared.Helpers;
@@ -202,7 +203,7 @@ public partial class SelectProfile : IAsyncDisposable
 
         try
         {
-            return JsonSerializer.Deserialize<List<string>>(json) ?? [];
+            return JsonSerializer.Deserialize(json, ClientJsonContext.Default.ListString) ?? [];
         }
         catch
         {
@@ -213,7 +214,7 @@ public partial class SelectProfile : IAsyncDisposable
     private void SaveOrder()
     {
         var tokens = _entries.Select(entry => entry.Token).ToList();
-        Storage.Set(PreferenceKeys.PROFILE_PICKER_ORDER, JsonSerializer.Serialize(tokens));
+        Storage.Set(PreferenceKeys.PROFILE_PICKER_ORDER, JsonSerializer.Serialize(tokens, ClientJsonContext.Default.ListString));
     }
 
     private void ComputeInitialFocusTarget()

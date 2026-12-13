@@ -11,8 +11,8 @@ namespace K7.Clients.Shared.UI.Pages;
 
 public partial class SettingsLibrariesPage : IDisposable
 {
-    private sealed record TapActionState(Guid GroupId, ExploreTapAction Action);
-    private sealed record LibrariesFormState(List<Guid> ExcludedLibraryIds, List<TapActionState> TapActions);
+    internal sealed record TapActionState(Guid GroupId, ExploreTapAction Action);
+    internal sealed record LibrariesFormState(List<Guid> ExcludedLibraryIds, List<TapActionState> TapActions);
 
     [Inject] private ILibraryService LibraryService { get; set; } = default!;
     [Inject] private IUserPreferencesService PreferencesService { get; set; } = default!;

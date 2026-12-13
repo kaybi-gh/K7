@@ -1,3 +1,4 @@
+using K7.Shared.Json;
 using System.Net.Http.Json;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
@@ -32,15 +33,13 @@ public sealed class ClientErrorReporter(
     {
         try
         {
-            var report = new
-            {
-                message = context is not null ? $"{context}: {exception.Message}" : exception.Message,
-                source = exception.Source,
-                stackTrace = exception.StackTrace,
-                deviceId = deviceService.GetDeviceId()
-            };
+            var report = new ClientErrorReportBody(
+                context is not null ? $"{context}: {exception.Message}" : exception.Message,
+                exception.Source,
+                exception.StackTrace,
+                deviceService.GetDeviceId());
 
-            await serverService.HttpClient.PostAsJsonAsync("/api/diagnostics/client-errors", report);
+            await serverService.HttpClient.PostAsK7JsonAsync("/api/diagnostics/client-errors", report);
         }
         catch
         {

@@ -6,7 +6,7 @@ namespace K7.Clients.Shared.UI.Pages;
 
 public partial class SettingsSocialPage : IDisposable
 {
-    private sealed record SocialFormState(
+    internal sealed record SocialFormState(
         FederationPrivacySettingsDto Privacy,
         ReviewPreferencesDto ReviewPreferences);
 

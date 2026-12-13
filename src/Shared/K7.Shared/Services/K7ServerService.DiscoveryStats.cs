@@ -1,3 +1,4 @@
+using K7.Shared.Json;
 using System.Net.Http.Json;
 using K7.Shared.Dtos.Discovery;
 
@@ -26,6 +27,6 @@ public partial class K7ServerService
         if (!response.IsSuccessStatusCode)
             return null;
 
-        return await response.Content.ReadFromJsonAsync<DiscoveryStatsDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<DiscoveryStatsDto>(_serializerOptions, cancellationToken);
     }
 }

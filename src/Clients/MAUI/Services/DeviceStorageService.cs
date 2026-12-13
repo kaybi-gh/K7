@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization.Metadata;
+using K7.Clients.Shared.Serialization;
 using System.Text.Json;
 using K7.Clients.Shared.Interfaces;
 using K7.Shared;
@@ -41,7 +43,7 @@ public class DeviceStorageService : IDeviceStorageService
         }
 
         var json = Preferences.Get(key.Name, null);
-        return json is null ? defaultValue : JsonSerializer.Deserialize<T>(json);
+        return json is null ? defaultValue : JsonSerializer.Deserialize(json, JsonTypeInfoFor<T>());
     }
 
     public void Set<T>(PreferenceKey<T> key, T value)
@@ -59,10 +61,16 @@ public class DeviceStorageService : IDeviceStorageService
         }
         else
         {
-            var json = JsonSerializer.Serialize(value);
+            var json = JsonSerializer.Serialize(value, JsonTypeInfoFor<T>());
             Preferences.Set(key.Name, json);
         }
     }
+
+    // Every preference key holds a primitive today. A key of another type must be listed in
+    // ClientJsonContext, which NativeAOT needs to serialize it without reflection.
+    private static JsonTypeInfo<T> JsonTypeInfoFor<T>() =>
+        ClientJsonContext.Default.GetTypeInfo(typeof(T)) as JsonTypeInfo<T>
+        ?? throw new NotSupportedException($"{typeof(T).Name} is missing from ClientJsonContext.");
 
     public void Remove<T>(PreferenceKey<T> key)
     {

@@ -1,3 +1,4 @@
+using K7.Shared.Json;
 using System.Text.Json;
 
 namespace K7.Shared.Theming;
@@ -8,7 +9,6 @@ namespace K7.Shared.Theming;
 /// </summary>
 public static class MediaCardStyles
 {
-    private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
 
     public static bool IsValid(MediaCardPreferencesDto? cards) =>
         cards?.Overrides is not null
@@ -22,7 +22,7 @@ public static class MediaCardStyles
         && Enum.IsDefined(style.DetailsPlacement)
         && Enum.IsDefined(style.Hover);
 
-    public static string Serialize(MediaCardPreferencesDto cards) => JsonSerializer.Serialize(cards, _jsonOptions);
+    public static string Serialize(MediaCardPreferencesDto cards) => JsonSerializer.Serialize(cards, K7WebJsonContext.Default.MediaCardPreferencesDto);
 
     /// <summary>Reads a stored default. Null when there is none, or when it is unreadable or not valid.</summary>
     public static MediaCardPreferencesDto? Parse(string? json)
@@ -32,7 +32,7 @@ public static class MediaCardStyles
 
         try
         {
-            var cards = JsonSerializer.Deserialize<MediaCardPreferencesDto>(json, _jsonOptions);
+            var cards = JsonSerializer.Deserialize(json, K7WebJsonContext.Default.MediaCardPreferencesDto);
             return IsValid(cards) ? cards : null;
         }
         catch (JsonException)

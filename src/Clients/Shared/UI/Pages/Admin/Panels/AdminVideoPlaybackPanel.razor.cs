@@ -10,7 +10,7 @@ namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
 public partial class AdminVideoPlaybackPanel
 {
-    private sealed record VideoFormState(
+    internal sealed record VideoFormState(
         VideoPlayerSettingsDto Settings,
         VideoPlaybackPolicySettingsDto Policy,
         TrackSelectionPreferencesDto Preferences,

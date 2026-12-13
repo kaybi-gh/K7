@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using System.Text.Json;
 using K7.Clients.Shared.Interfaces;
 using K7.Shared;
@@ -11,11 +12,6 @@ namespace K7.Clients.Shared.Helpers;
 /// </summary>
 public static class CachedGuestAccess
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
-
     public static bool? TryGetEnabled(IDeviceStorageService storage)
     {
         ArgumentNullException.ThrowIfNull(storage);
@@ -26,7 +22,7 @@ public static class CachedGuestAccess
 
         try
         {
-            var info = JsonSerializer.Deserialize<ServerInfoDto>(json, JsonOptions);
+            var info = JsonSerializer.Deserialize(json, ClientJsonContext.Default.ServerInfoDto);
             return info?.GuestEnabled;
         }
         catch

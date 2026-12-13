@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using System.Text.Json;
 using K7.Clients.MAUI.Constants;
 using K7.Clients.MAUI.Services;
@@ -9,11 +10,6 @@ namespace K7.Clients.MAUI;
 
 public partial class SetupPage : ContentPage
 {
-    private static readonly JsonSerializerOptions ServerInfoJsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
-
     private readonly K7ServerManagerService _k7ServerManagerService;
     private readonly IPlayerService _playerService;
     private readonly IAudioPlayerService _audioPlayerService;
@@ -196,7 +192,7 @@ public partial class SetupPage : ContentPage
     {
         try
         {
-            var info = JsonSerializer.Deserialize<ServerInfoDto>(json, ServerInfoJsonOptions);
+            var info = JsonSerializer.Deserialize(json, ClientJsonContext.Default.ServerInfoDto);
             // Any successful deserialize of our DTO shape is enough; GuestEnabled is always present.
             return info is not null;
         }

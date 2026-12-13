@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Models;
 using K7.Server.Domain.Enums;
@@ -74,10 +75,10 @@ public static class LibraryGroupBrowseNavigationHelper
             query["view"] = view.ToString().ToLowerInvariant();
 
         if (state?.Filter is { } filter && !MediaBrowseFilterPresets.IsEmpty(filter))
-            query["filter"] = FilterUrlCodec.Encode(filter);
+            query["filter"] = FilterUrlCodec.Encode(filter, PageFilterJsonContext.Default.RuleGroupDto);
 
         if (state?.IntelligentSearch is { } intelligentSearch)
-            query["isearch"] = FilterUrlCodec.Encode(intelligentSearch);
+            query["isearch"] = FilterUrlCodec.Encode(intelligentSearch, PageFilterJsonContext.Default.IntelligentSearchRequest);
 
         if (!string.IsNullOrWhiteSpace(state?.ContentSource))
             query["source"] = state.ContentSource;
@@ -115,7 +116,7 @@ public static class LibraryGroupBrowseNavigationHelper
         RuleGroupDto? filter = null;
         if (query.TryGetValue("filter", out var filterValue))
         {
-            filter = FilterUrlCodec.Decode<RuleGroupDto>(filterValue);
+            filter = FilterUrlCodec.Decode(filterValue, PageFilterJsonContext.Default.RuleGroupDto);
         }
         else
         {
@@ -126,7 +127,7 @@ public static class LibraryGroupBrowseNavigationHelper
         }
 
         IntelligentSearchRequest? intelligentSearch = query.TryGetValue("isearch", out var isearchValue)
-            ? FilterUrlCodec.Decode<IntelligentSearchRequest>(isearchValue)
+            ? FilterUrlCodec.Decode(isearchValue, PageFilterJsonContext.Default.IntelligentSearchRequest)
             : null;
 
         string? contentSource = null;

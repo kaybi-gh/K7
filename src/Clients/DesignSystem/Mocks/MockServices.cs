@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization.Metadata;
 using System.Security.Claims;
 using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Interfaces;
@@ -111,10 +112,10 @@ public sealed class MockDeviceStorageService : IDeviceStorageService
 
 public sealed class MockPageFilterStorage : IPageFilterStorage
 {
-    public Task<T?> LoadAsync<T>(string key, CancellationToken cancellationToken = default) where T : class =>
+    public Task<T?> LoadAsync<T>(string key, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken = default) where T : class =>
         Task.FromResult<T?>(null);
 
-    public Task SaveAsync<T>(string key, T value, CancellationToken cancellationToken = default) where T : class =>
+    public Task SaveAsync<T>(string key, T value, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken = default) where T : class =>
         Task.CompletedTask;
 
     public Task ClearAsync(string key, CancellationToken cancellationToken = default) =>

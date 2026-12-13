@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using System.Text.Json;
 using K7.Clients.Shared.Interfaces;
 using K7.Shared;
@@ -14,7 +15,7 @@ public static class ProfilePickerHiddenUsers
 
         try
         {
-            var ids = JsonSerializer.Deserialize<List<string>>(json) ?? [];
+            var ids = JsonSerializer.Deserialize(json, ClientJsonContext.Default.ListString) ?? [];
             return ids
                 .Where(id => !string.IsNullOrEmpty(id))
                 .ToHashSet(StringComparer.Ordinal);
@@ -38,7 +39,7 @@ public static class ProfilePickerHiddenUsers
             return;
         }
 
-        storage.Set(PreferenceKeys.HIDDEN_PROFILE_PICKER_USER_IDS, JsonSerializer.Serialize(ids));
+        storage.Set(PreferenceKeys.HIDDEN_PROFILE_PICKER_USER_IDS, JsonSerializer.Serialize(ids, ClientJsonContext.Default.ListString));
     }
 
     public static int VisibleCardCount(

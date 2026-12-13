@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Services.Diagnostics;
 using K7.Clients.Shared.Helpers;
@@ -842,7 +843,7 @@ public class AudioPlayerService(
     public void SetEqBands(double[] bands)
     {
         EqBands = bands;
-        deviceStorageService.Set(PreferenceKeys.EQ_BANDS_JSON, System.Text.Json.JsonSerializer.Serialize(bands));
+        deviceStorageService.Set(PreferenceKeys.EQ_BANDS_JSON, System.Text.Json.JsonSerializer.Serialize(bands, ClientJsonContext.Default.DoubleArray));
         EqSettingsChanged?.Invoke();
     }
 
@@ -858,7 +859,7 @@ public class AudioPlayerService(
         if (string.IsNullOrEmpty(json)) return new double[10];
         try
         {
-            return System.Text.Json.JsonSerializer.Deserialize<double[]>(json) ?? new double[10];
+            return System.Text.Json.JsonSerializer.Deserialize(json, ClientJsonContext.Default.DoubleArray) ?? new double[10];
         }
         catch
         {

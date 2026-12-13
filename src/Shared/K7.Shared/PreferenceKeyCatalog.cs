@@ -71,9 +71,9 @@ public static class PreferenceKeyCatalog
 
     private static string GetKeyName(FieldInfo field)
     {
-        var key = field.GetValue(null)
+        var key = field.GetValue(null) as IPreferenceKey
             ?? throw new InvalidOperationException($"Preference key field {field.Name} is null.");
 
-        return (string)field.FieldType.GetProperty(nameof(PreferenceKey<object>.Name))!.GetValue(key)!;
+        return key.Name;
     }
 }

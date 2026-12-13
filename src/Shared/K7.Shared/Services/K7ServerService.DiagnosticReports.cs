@@ -1,3 +1,4 @@
+using K7.Shared.Json;
 using System.Net.Http.Json;
 using K7.Shared.Dtos.Diagnostics;
 
@@ -7,7 +8,7 @@ public partial class K7ServerService
 {
     public async Task<string?> GetDiagnosticRedactionKeyAsync(CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.GetFromJsonAsync<RedactionKeyResponse>(
+        var response = await HttpClient.GetFromK7JsonAsync<RedactionKeyResponse>(
             "api/diagnostics/redaction-key",
             _serializerOptions,
             cancellationToken);
@@ -19,7 +20,7 @@ public partial class K7ServerService
         using var response = await SendSlowAsync(
             HttpMethod.Post,
             "api/diagnostics/client-reports",
-            JsonContent.Create(payload, options: _serializerOptions),
+            payload.ToK7JsonContent(_serializerOptions),
             cancellationToken);
         return await response.Content.ReadAsByteArrayAsync(cancellationToken);
     }
@@ -30,15 +31,15 @@ public partial class K7ServerService
         using var response = await SendSlowAsync(
             HttpMethod.Post,
             "api/diagnostics/client-reports/receipt",
-            JsonContent.Create(payload, options: _serializerOptions),
+            payload.ToK7JsonContent(_serializerOptions),
             cancellationToken);
-        var receipt = await response.Content.ReadFromJsonAsync<ClientDiagnosticReportReceiptDto>(_serializerOptions, cancellationToken);
+        var receipt = await response.Content.ReadFromK7JsonAsync<ClientDiagnosticReportReceiptDto>(_serializerOptions, cancellationToken);
         return receipt?.Id ?? Guid.Empty;
     }
 
     public async Task<IReadOnlyList<ClientDiagnosticReportListItemDto>> ListDiagnosticReportsAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<ClientDiagnosticReportListItemDto>>(
+        return await HttpClient.GetFromK7JsonAsync<List<ClientDiagnosticReportListItemDto>>(
             "api/diagnostics/client-reports",
             _serializerOptions,
             cancellationToken) ?? [];
@@ -87,7 +88,7 @@ public partial class K7ServerService
         return response;
     }
 
-    private sealed class RedactionKeyResponse
+    public sealed class RedactionKeyResponse
     {
         public string? Key { get; set; }
     }

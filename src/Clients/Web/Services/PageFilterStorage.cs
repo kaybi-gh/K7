@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization.Metadata;
 using System.Security.Claims;
 using Blazored.LocalStorage;
 using K7.Clients.Shared.Interfaces;
@@ -10,17 +11,17 @@ public sealed class PageFilterStorage(
     ISyncLocalStorageService localStorage,
     AuthenticationStateProvider authenticationStateProvider) : IPageFilterStorage
 {
-    public async Task<T?> LoadAsync<T>(string key, CancellationToken cancellationToken = default) where T : class
+    public async Task<T?> LoadAsync<T>(string key, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken = default) where T : class
     {
         cancellationToken.ThrowIfCancellationRequested();
         var json = localStorage.GetItemAsString(await StorageKeyAsync(key));
-        return PageFilterJson.Deserialize<T>(json);
+        return PageFilterJson.Deserialize(json, typeInfo);
     }
 
-    public async Task SaveAsync<T>(string key, T value, CancellationToken cancellationToken = default) where T : class
+    public async Task SaveAsync<T>(string key, T value, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken = default) where T : class
     {
         cancellationToken.ThrowIfCancellationRequested();
-        localStorage.SetItemAsString(await StorageKeyAsync(key), PageFilterJson.Serialize(value));
+        localStorage.SetItemAsString(await StorageKeyAsync(key), PageFilterJson.Serialize(value, typeInfo));
     }
 
     public async Task ClearAsync(string key, CancellationToken cancellationToken = default)

@@ -39,7 +39,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         HttpClient = httpClient;
 
-        _serializerOptions = K7JsonSerializerOptions.CreateDefault();
+        _serializerOptions = K7JsonContext.Default.Options;
     }
 
     public Uri? GetAbsoluteUri(string? relativePath)
@@ -52,15 +52,15 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     public async Task<Guid> CreateDeviceAsync(CreateDeviceRequest request, CancellationToken cancellationToken = default)
     {
         var requestUri = CreateDeviceRequestUriBuilder.Route;
-        var responseMessage = await HttpClient.PostAsJsonAsync(requestUri, request, _serializerOptions);
+        var responseMessage = await HttpClient.PostAsK7JsonAsync(requestUri, request, _serializerOptions);
         responseMessage.EnsureSuccessStatusCode();
-        var result = await responseMessage.Content.ReadFromJsonAsync<GetDeviceQuery>(_serializerOptions, cancellationToken);
+        var result = await responseMessage.Content.ReadFromK7JsonAsync<GetDeviceQuery>(_serializerOptions, cancellationToken);
         return result!.Id;
     }
 
     public async Task UpdateDeviceAsync(Guid deviceId, UpdateDeviceRequest request, CancellationToken cancellationToken = default)
     {
-        var responseMessage = await HttpClient.PutAsJsonAsync($"api/devices/{deviceId}", request, _serializerOptions, cancellationToken);
+        var responseMessage = await HttpClient.PutAsK7JsonAsync($"api/devices/{deviceId}", request, _serializerOptions, cancellationToken);
         responseMessage.EnsureSuccessStatusCode();
     }
 
@@ -73,7 +73,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     public async Task<PaginatedListDto<DeviceDto>?> GetDevicesAsync(GetDevicesQuery? query = null, CancellationToken cancellationToken = default)
     {
         var requestUri = GetDevicesQueryUriBuilder.Build(query);
-        return await HttpClient.GetFromJsonAsync<PaginatedListDto<DeviceDto>>(requestUri, _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<PaginatedListDto<DeviceDto>>(requestUri, _serializerOptions, cancellationToken);
     }
 
     public async Task DeleteDeviceAsync(Guid deviceId, CancellationToken cancellationToken = default)
@@ -86,7 +86,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         // A 401 before the Bearer is on the client must fail the probe. Swallowing it
         // as an empty catalog made every local codec look unsupported.
-        var formats = await HttpClient.GetFromJsonAsync<List<MediaFormatDto>>("api/media-formats", _serializerOptions, cancellationToken);
+        var formats = await HttpClient.GetFromK7JsonAsync<List<MediaFormatDto>>("api/media-formats", _serializerOptions, cancellationToken);
         return formats ?? [];
     }
 
@@ -95,7 +95,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         try
         {
             var url = BuildMediaUrl(id, bypassCache);
-            return await HttpClient.GetFromJsonAsync<MovieDto>(url, _serializerOptions, cancellationToken);
+            return await HttpClient.GetFromK7JsonAsync<MovieDto>(url, _serializerOptions, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -107,25 +107,25 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     public async Task<PaginatedListDto<LiteMediaDto>?> GetLiteMediasAsync(GetMediasWithPaginationQuery query, CancellationToken cancellationToken = default)
     {
         var requestUri = GetMediasWithPaginationQueryUriBuilder.Build(query);
-        return await HttpClient.GetFromJsonAsync<PaginatedListDto<LiteMediaDto>>(requestUri, _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<PaginatedListDto<LiteMediaDto>>(requestUri, _serializerOptions, cancellationToken);
     }
 
     public async Task<PaginatedListDto<LiteMediaDto>?> QueryMediasAsync(QueryMediasRequest request, CancellationToken cancellationToken = default)
     {
         using var httpRequest = new HttpRequestMessage(HttpMethod.Query, "api/medias")
         {
-            Content = JsonContent.Create(request, options: _serializerOptions)
+            Content = request.ToK7JsonContent(_serializerOptions)
         };
 
         using var response = await HttpClient.SendAsync(httpRequest, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<PaginatedListDto<LiteMediaDto>>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<PaginatedListDto<LiteMediaDto>>(_serializerOptions, cancellationToken);
     }
 
     public async Task<MediaTagsDto?> GetMediaTagsAsync(GetMediaTagsQuery query, CancellationToken cancellationToken = default)
     {
         var requestUri = GetMediaTagsQueryUriBuilder.Build(query);
-        return await HttpClient.GetFromJsonAsync<MediaTagsDto>(requestUri, _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<MediaTagsDto>(requestUri, _serializerOptions, cancellationToken);
     }
 
     public async Task<IReadOnlyList<string>?> GetMediaBrowseFilterSuggestionsAsync(
@@ -133,13 +133,13 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         CancellationToken cancellationToken = default)
     {
         var requestUri = GetMediaBrowseFilterSuggestionsQueryUriBuilder.Build(query);
-        return await HttpClient.GetFromJsonAsync<IReadOnlyList<string>>(requestUri, _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<IReadOnlyList<string>>(requestUri, _serializerOptions, cancellationToken);
     }
 
     public async Task<PaginatedListDto<HomeFeedItemDto>?> GetHomeFeedAsync(GetHomeFeedQuery query, CancellationToken cancellationToken = default)
     {
         var requestUri = GetHomeFeedQueryUriBuilder.Build(query);
-        return await HttpClient.GetFromJsonAsync<PaginatedListDto<HomeFeedItemDto>>(requestUri, _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<PaginatedListDto<HomeFeedItemDto>>(requestUri, _serializerOptions, cancellationToken);
     }
 
     public async Task<MediaDto?> GetMediaAsync(Guid id, CancellationToken cancellationToken = default, bool bypassCache = false)
@@ -147,7 +147,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         try
         {
             var url = BuildMediaUrl(id, bypassCache);
-            return await HttpClient.GetFromJsonAsync<MediaDto>(url, _serializerOptions, cancellationToken);
+            return await HttpClient.GetFromK7JsonAsync<MediaDto>(url, _serializerOptions, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -166,24 +166,24 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         var url = bypassCache
             ? $"api/persons/{id}?nocache={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}"
             : $"api/persons/{id}";
-        return await HttpClient.GetFromJsonAsync<PersonDto>(url, _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<PersonDto>(url, _serializerOptions, cancellationToken);
     }
 
     public async Task<PaginatedListDto<PersonDto>?> GetPersonsAsync(GetPersonsWithPaginationQuery query, CancellationToken cancellationToken = default)
     {
         var requestUri = GetPersonsWithPaginationQueryUriBuilder.Build(query);
-        return await HttpClient.GetFromJsonAsync<PaginatedListDto<PersonDto>>(requestUri, _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<PaginatedListDto<PersonDto>>(requestUri, _serializerOptions, cancellationToken);
     }
 
     public async Task<IndexedFileStreamUri?> GetIndexedFileStreamUriAsync(GetIndexedFileStreamsUriQuery query, CancellationToken cancellationToken = default)
     {
         var requestUri = GetIndexedFileStreamsUriQueryUriBuilder.Build(query);
-        return await HttpClient.GetFromJsonAsync<IndexedFileStreamUri>(requestUri, _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<IndexedFileStreamUri>(requestUri, _serializerOptions, cancellationToken);
     }
 
     public async Task<StreamingSessionDto?> CreateStreamSessionAsync(CreateStreamSessionRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync("api/stream-sessions", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/stream-sessions", request, _serializerOptions, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             var content = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -192,25 +192,25 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
             throw new HttpRequestException($"Creating stream session failed with status {response.StatusCode}: {content}", inner: null, statusCode: response.StatusCode);
         }
 
-        return await response.Content.ReadFromJsonAsync<StreamingSessionDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<StreamingSessionDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task<StreamingSessionDto?> CreateRemoteStreamSessionAsync(CreateRemoteStreamSessionRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync("api/remote-stream-sessions", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/remote-stream-sessions", request, _serializerOptions, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             var content = await response.Content.ReadAsStringAsync(cancellationToken);
             throw new HttpRequestException($"Creating remote stream session failed with status {response.StatusCode}: {content}", inner: null, statusCode: response.StatusCode);
         }
 
-        return await response.Content.ReadFromJsonAsync<StreamingSessionDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<StreamingSessionDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task ReportPlaybackProgressAsync(Guid mediaId, Guid sessionId, Guid referenceId, double position, double duration, int state, Guid? deviceId = null, Guid? playlistId = null, Guid? sharedProfileId = null, Guid? syncPlayGroupId = null, int? audioTrackIndex = null, int? subtitleTrackIndex = null, Guid? indexedFileId = null, CancellationToken cancellationToken = default)
     {
-        var payload = new { MediaId = mediaId, SessionId = sessionId, ReferenceId = referenceId, Position = position, Duration = duration, State = state, DeviceId = deviceId, PlaylistId = playlistId, SharedProfileId = sharedProfileId, SyncPlayGroupId = syncPlayGroupId, AudioTrackIndex = audioTrackIndex, SubtitleTrackIndex = subtitleTrackIndex, IndexedFileId = indexedFileId };
-        var response = await HttpClient.PostAsJsonAsync("api/medias/playback-progress", payload, _serializerOptions, cancellationToken);
+        var payload = new PlaybackProgressBody(mediaId, sessionId, referenceId, position, duration, state, deviceId, playlistId, sharedProfileId, syncPlayGroupId, audioTrackIndex, subtitleTrackIndex, indexedFileId);
+        var response = await HttpClient.PostAsK7JsonAsync("api/medias/playback-progress", payload, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -218,7 +218,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         var response = await HttpClient.PostAsync($"api/stream-sessions/{streamSessionId}/ephemeral-token", null, cancellationToken);
         response.EnsureSuccessStatusCode();
-        var result = await response.Content.ReadFromJsonAsync<EphemeralTokenResponse>(_serializerOptions, cancellationToken);
+        var result = await response.Content.ReadFromK7JsonAsync<EphemeralTokenResponse>(_serializerOptions, cancellationToken);
         return result?.Token;
     }
 
@@ -236,7 +236,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
             if (!response.IsSuccessStatusCode)
                 return null;
 
-            return await response.Content.ReadFromJsonAsync<TrackLyricsDto>(_serializerOptions, cancellationToken);
+            return await response.Content.ReadFromK7JsonAsync<TrackLyricsDto>(_serializerOptions, cancellationToken);
         }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
         {
@@ -246,19 +246,19 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task RateMediaAsync(Guid mediaId, int value, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/medias/{mediaId}/rating", new { Value = value }, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/medias/{mediaId}/rating", new RatingValueBody(value), _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task<SetMediaWatchStateResultDto?> SetMediaWatchStateAsync(Guid mediaId, bool watched, WatchStateScope scope = WatchStateScope.Item, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync(
+        var response = await HttpClient.PutAsK7JsonAsync(
             $"api/medias/{mediaId}/watch-state",
-            new { Watched = watched, Scope = scope },
+            new WatchStateBody(watched, scope),
             _serializerOptions,
             cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<SetMediaWatchStateResultDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<SetMediaWatchStateResultDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task DismissFromContinueWatchingAsync(Guid mediaId, CancellationToken cancellationToken = default)
@@ -274,7 +274,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (from is not null) queryParams.Add($"from={from.Value:O}");
         if (to is not null) queryParams.Add($"to={to.Value:O}");
         var url = $"api/stats?{string.Join("&", queryParams)}";
-        return await HttpClient.GetFromJsonAsync<WatchStatsDto>(url, _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<WatchStatsDto>(url, _serializerOptions, cancellationToken);
     }
 
     public async Task<PlaybackHistoryPageDto?> GetPlaybackHistoryAsync(int page = 1, int pageSize = 25, string? mediaType = null, string period = "month", DateTime? from = null, DateTime? to = null, string? q = null, CancellationToken cancellationToken = default)
@@ -285,12 +285,12 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (to is not null) queryParams.Add($"to={to.Value:O}");
         if (!string.IsNullOrWhiteSpace(q)) queryParams.Add($"q={Uri.EscapeDataString(q)}");
         var url = $"api/stats/history?{string.Join("&", queryParams)}";
-        return await HttpClient.GetFromJsonAsync<PlaybackHistoryPageDto>(url, _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<PlaybackHistoryPageDto>(url, _serializerOptions, cancellationToken);
     }
 
     public async Task ReassignPlaybackHistoryAsync(Guid referenceId, Guid? sharedProfileId, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync(
+        var response = await HttpClient.PutAsK7JsonAsync(
             $"api/stats/history/{referenceId}/assignment",
             new ReassignPlaybackHistoryRequest { SharedProfileId = sharedProfileId },
             _serializerOptions,
@@ -306,7 +306,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task ReassignAdminPlaybackHistoryAsync(Guid referenceId, Guid? sharedProfileId, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync(
+        var response = await HttpClient.PutAsK7JsonAsync(
             $"api/admin/stats/history/{referenceId}/assignment",
             new ReassignPlaybackHistoryRequest { SharedProfileId = sharedProfileId },
             _serializerOptions,
@@ -322,7 +322,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<IReadOnlyList<SharedProfileDto>> GetAdminSharedProfilesAsync(CancellationToken cancellationToken = default)
     {
-        var groups = await HttpClient.GetFromJsonAsync<List<SharedProfileDto>>(
+        var groups = await HttpClient.GetFromK7JsonAsync<List<SharedProfileDto>>(
             "api/admin/shared-profiles",
             _serializerOptions,
             cancellationToken);
@@ -352,7 +352,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
                 queryParams.Add($"excludeIds={excludeId}");
         }
         var url = $"api/music/radio?{string.Join("&", queryParams)}";
-        return await HttpClient.GetFromJsonAsync<List<LiteMediaDto>>(url, _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<List<LiteMediaDto>>(url, _serializerOptions, cancellationToken);
     }
 
     public async Task<IEnumerable<MetadataSearchResult>> SearchMetadataAsync(string query, int? year = null, string? providerId = null, K7.Server.Domain.Enums.MediaType? mediaType = null, Guid? libraryId = null, string? language = null, Guid? mediaId = null, CancellationToken cancellationToken = default)
@@ -395,19 +395,19 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         }
 
         var queryString = string.Join("&", queryParams);
-        var formats = await HttpClient.GetFromJsonAsync<IEnumerable<MetadataSearchResult>>($"api/metadata/search?{queryString}", _serializerOptions, cancellationToken);
+        var formats = await HttpClient.GetFromK7JsonAsync<IEnumerable<MetadataSearchResult>>($"api/metadata/search?{queryString}", _serializerOptions, cancellationToken);
         return formats ?? [];
     }
 
     public async Task ReidentifyIndexedFileAsync(Guid id, ReidentifyIndexedFileRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync($"api/indexed-files/{id}/reidentify", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync($"api/indexed-files/{id}/reidentify", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task ReidentifyMediaAsync(Guid id, ReidentifyMediaRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync($"api/medias/{id}/reidentify", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync($"api/medias/{id}/reidentify", request, _serializerOptions, cancellationToken);
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
@@ -422,12 +422,12 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         var url = query.Count == 0
             ? $"api/medias/{episodeId}/metadata-source"
             : $"api/medias/{episodeId}/metadata-source?{string.Join("&", query)}";
-        return await HttpClient.GetFromJsonAsync<EpisodeMetadataSourceDto>(url, _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<EpisodeMetadataSourceDto>(url, _serializerOptions, cancellationToken);
     }
 
     public async Task SetEpisodeMetadataSourceAsync(Guid episodeId, SetEpisodeMetadataSourceRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/medias/{episodeId}/metadata-source", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/medias/{episodeId}/metadata-source", request, _serializerOptions, cancellationToken);
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
@@ -451,7 +451,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task UpdateMediaMetadataAsync(Guid id, UpdateMediaMetadataRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/medias/{id}/metadata", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/medias/{id}/metadata", request, _serializerOptions, cancellationToken);
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
@@ -461,7 +461,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         content.Add(new StreamContent(stream), "file", fileName);
         var response = await HttpClient.PostAsync($"api/medias/{mediaId}/pictures?pictureType={pictureType}", content, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task DeleteMediaPictureAsync(Guid mediaId, Guid pictureId, CancellationToken cancellationToken = default)
@@ -474,14 +474,14 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         var response = await HttpClient.GetAsync($"api/medias/{mediaId}/provider-images", cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<IReadOnlyList<ProviderImageDto>>(_serializerOptions, cancellationToken) ?? [];
+        return await response.Content.ReadFromK7JsonAsync<IReadOnlyList<ProviderImageDto>>(_serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<Guid> ImportMediaPictureFromUrlAsync(Guid mediaId, ImportMediaPictureFromUrlRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync($"api/medias/{mediaId}/pictures/import", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync($"api/medias/{mediaId}/pictures/import", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task<Guid?> GenerateEpisodeStillFromSourceAsync(Guid mediaId, CancellationToken cancellationToken = default)
@@ -492,7 +492,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (response.StatusCode == System.Net.HttpStatusCode.NoContent)
             return null;
 
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task RefreshPersonMetadataAsync(Guid id, CancellationToken cancellationToken = default)
@@ -503,7 +503,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task UpdatePersonMetadataAsync(Guid id, UpdatePersonMetadataRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/persons/{id}/metadata", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/persons/{id}/metadata", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -513,7 +513,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         content.Add(new StreamContent(stream), "file", fileName);
         var response = await HttpClient.PostAsync($"api/persons/{personId}/pictures?pictureType={pictureType}", content, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task DeletePersonPictureAsync(Guid personId, CancellationToken cancellationToken = default)
@@ -524,16 +524,16 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<Guid> ImportPersonPictureFromUrlAsync(Guid personId, ImportMediaPictureFromUrlRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync($"api/persons/{personId}/pictures/import", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync($"api/persons/{personId}/pictures/import", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task<IReadOnlyList<ProviderImageDto>> GetPersonProviderImagesAsync(Guid personId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.GetAsync($"api/persons/{personId}/provider-images", cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<IReadOnlyList<ProviderImageDto>>(_serializerOptions, cancellationToken) ?? [];
+        return await response.Content.ReadFromK7JsonAsync<IReadOnlyList<ProviderImageDto>>(_serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<LiteSerieEpisodeDto?> GetNextEpisodeAsync(Guid serieId, Guid currentEpisodeId, CancellationToken cancellationToken = default)
@@ -542,7 +542,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (response.StatusCode == System.Net.HttpStatusCode.NoContent)
             return null;
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<LiteSerieEpisodeDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<LiteSerieEpisodeDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task<LiteSerieEpisodeDto?> GetEpisodeToPlayAsync(Guid serieId, CancellationToken cancellationToken = default)
@@ -551,31 +551,31 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (response.StatusCode == System.Net.HttpStatusCode.NoContent)
             return null;
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<LiteSerieEpisodeDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<LiteSerieEpisodeDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task<List<LibraryDto>> GetLibrariesAsync(CancellationToken cancellationToken = default)
     {
-        var libraries = await HttpClient.GetFromJsonAsync<List<LibraryDto>>("api/libraries", _serializerOptions, cancellationToken);
+        var libraries = await HttpClient.GetFromK7JsonAsync<List<LibraryDto>>("api/libraries", _serializerOptions, cancellationToken);
         return libraries ?? [];
     }
 
     public async Task<List<LibraryGroupDto>> GetLibraryGroupsAsync(CancellationToken cancellationToken = default)
     {
-        var groups = await HttpClient.GetFromJsonAsync<List<LibraryGroupDto>>("api/library-groups", _serializerOptions, cancellationToken);
+        var groups = await HttpClient.GetFromK7JsonAsync<List<LibraryGroupDto>>("api/library-groups", _serializerOptions, cancellationToken);
         return groups ?? [];
     }
 
     public async Task<List<LibraryStatisticsDto>> GetLibraryStatisticsAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<LibraryStatisticsDto>>("api/libraries/statistics", _serializerOptions, cancellationToken) ?? [];
+        return await HttpClient.GetFromK7JsonAsync<List<LibraryStatisticsDto>>("api/libraries/statistics", _serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<Guid> CreateLibraryAsync(CreateLibraryRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync("api/libraries", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/libraries", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task IndexLibraryFilesAsync(Guid libraryId, CancellationToken cancellationToken = default)
@@ -588,14 +588,14 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         var response = await HttpClient.PostAsync($"api/libraries/{libraryId}/subtitle-pre-extraction", null, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<int>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<int>(_serializerOptions, cancellationToken);
     }
 
     public async Task<int> QueueLyricsFetchAsync(Guid libraryId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsync($"api/libraries/{libraryId}/lyrics-fetch", null, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<int>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<int>(_serializerOptions, cancellationToken);
     }
 
     public async Task RematchLibraryMediaAsync(Guid libraryId, CancellationToken cancellationToken = default)
@@ -608,18 +608,18 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         var response = await HttpClient.PostAsync($"api/libraries/{libraryId}/refresh-metadata", null, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<int>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<int>(_serializerOptions, cancellationToken);
     }
 
     public async Task UpdateLibraryAsync(Guid id, UpdateLibraryRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/libraries/{id}", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/libraries/{id}", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task UpdateLibraryGroupAsync(Guid id, UpdateLibraryGroupRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/library-groups/{id}", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/library-groups/{id}", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -635,19 +635,19 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         content.Add(new StreamContent(stream), "file", fileName);
         var response = await HttpClient.PostAsync($"api/library-groups/{libraryGroupId}/cover", content, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task<Guid> SetLibraryGroupCoverFromPictureAsync(Guid libraryGroupId, Guid sourcePictureId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsync($"api/library-groups/{libraryGroupId}/cover?sourcePictureId={sourcePictureId}", null, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task<IReadOnlyList<SharedProfileDto>> GetSharedProfilesAsync(CancellationToken cancellationToken = default)
     {
-        var groups = await HttpClient.GetFromJsonAsync<List<SharedProfileDto>>("api/shared-profiles", _serializerOptions, cancellationToken);
+        var groups = await HttpClient.GetFromK7JsonAsync<List<SharedProfileDto>>("api/shared-profiles", _serializerOptions, cancellationToken);
         return groups ?? [];
     }
 
@@ -656,26 +656,26 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         var url = userId is null
             ? "api/shared-profiles/device-link"
             : $"api/shared-profiles/device-link?userId={userId:D}";
-        var groups = await HttpClient.GetFromJsonAsync<List<DeviceLinkSharedProfileDto>>(url, _serializerOptions, cancellationToken);
+        var groups = await HttpClient.GetFromK7JsonAsync<List<DeviceLinkSharedProfileDto>>(url, _serializerOptions, cancellationToken);
         return groups ?? [];
     }
 
     public async Task<IReadOnlyList<SharedProfileMemberCandidateDto>> GetSharedProfileMemberCandidatesAsync(CancellationToken cancellationToken = default)
     {
-        var candidates = await HttpClient.GetFromJsonAsync<List<SharedProfileMemberCandidateDto>>("api/shared-profiles/member-candidates", _serializerOptions, cancellationToken);
+        var candidates = await HttpClient.GetFromK7JsonAsync<List<SharedProfileMemberCandidateDto>>("api/shared-profiles/member-candidates", _serializerOptions, cancellationToken);
         return candidates ?? [];
     }
 
     public async Task<Guid> CreateSharedProfileAsync(CreateSharedProfileRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync("api/shared-profiles", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/shared-profiles", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task UpdateSharedProfileAsync(Guid id, UpdateSharedProfileRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/shared-profiles/{id}", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/shared-profiles/{id}", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -687,13 +687,13 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task SetSharedProfilePinAsync(Guid id, SetSharedProfilePinRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/shared-profiles/{id}/pin", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/shared-profiles/{id}/pin", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task<bool> VerifySharedProfilePinAsync(Guid id, string pin, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync($"api/shared-profiles/{id}/verify-pin", new { Pin = pin }, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync($"api/shared-profiles/{id}/verify-pin", new PinBody(pin), _serializerOptions, cancellationToken);
         return response.IsSuccessStatusCode;
     }
 
@@ -722,43 +722,43 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task LeaveSharedProfileAsync(Guid id, LeaveSharedProfileRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync($"api/shared-profiles/{id}/leave", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync($"api/shared-profiles/{id}/leave", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task<VideoPlaybackPolicySettingsDto> GetSharedProfileVideoPlaybackPolicyAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<VideoPlaybackPolicySettingsDto>(
+        var result = await HttpClient.GetFromK7JsonAsync<VideoPlaybackPolicySettingsDto>(
             $"api/shared-profiles/{id}/video-playback-policy", _serializerOptions, cancellationToken);
         return result ?? new VideoPlaybackPolicySettingsDto();
     }
 
     public async Task UpdateSharedProfileVideoPlaybackPolicyAsync(Guid id, VideoPlaybackPolicySettingsDto settings, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync(
+        var response = await HttpClient.PutAsK7JsonAsync(
             $"api/shared-profiles/{id}/video-playback-policy", settings, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task<AudioPlaybackPolicySettingsDto> GetSharedProfileAudioPlaybackPolicyAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<AudioPlaybackPolicySettingsDto>(
+        var result = await HttpClient.GetFromK7JsonAsync<AudioPlaybackPolicySettingsDto>(
             $"api/shared-profiles/{id}/audio-playback-policy", _serializerOptions, cancellationToken);
         return result ?? new AudioPlaybackPolicySettingsDto();
     }
 
     public async Task UpdateSharedProfileAudioPlaybackPolicyAsync(Guid id, AudioPlaybackPolicySettingsDto settings, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync(
+        var response = await HttpClient.PutAsK7JsonAsync(
             $"api/shared-profiles/{id}/audio-playback-policy", settings, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task AssignSharedProfileContentRestrictionAsync(Guid id, Guid? contentRestrictionProfileId, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync(
+        var response = await HttpClient.PutAsK7JsonAsync(
             $"api/shared-profiles/{id}/content-restriction",
-            new { ContentRestrictionProfileId = contentRestrictionProfileId },
+            new ContentRestrictionProfileBody(contentRestrictionProfileId),
             _serializerOptions,
             cancellationToken);
         response.EnsureSuccessStatusCode();
@@ -766,7 +766,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task UpdateSharedProfileAgeRestrictionAsync(Guid id, UpdateAgeRestrictionRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync(
+        var response = await HttpClient.PutAsK7JsonAsync(
             $"api/shared-profiles/{id}/age-restriction",
             request,
             _serializerOptions,
@@ -776,7 +776,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<IReadOnlyList<Guid>> GetSharedProfilePlaylistIdsAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<List<Guid>>(
+        var result = await HttpClient.GetFromK7JsonAsync<List<Guid>>(
             $"api/shared-profiles/{id}/playlists", _serializerOptions, cancellationToken);
         return result ?? [];
     }
@@ -799,12 +799,12 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (response.StatusCode == System.Net.HttpStatusCode.NoContent)
             return null;
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<HomeLayoutDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<HomeLayoutDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task UpdateSharedProfileHomeLayoutAsync(Guid id, HomeLayoutDto layout, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync(
+        var response = await HttpClient.PutAsK7JsonAsync(
             $"api/shared-profiles/{id}/home-layout", layout, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
@@ -833,7 +833,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<List<LibraryPictureDto>> GetLibraryPicturesAsync(Guid libraryId, CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<List<LibraryPictureDto>>($"api/libraries/{libraryId}/pictures", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<List<LibraryPictureDto>>($"api/libraries/{libraryId}/pictures", _serializerOptions, cancellationToken);
         return result ?? [];
     }
 
@@ -848,7 +848,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         var uri = mediaType.HasValue
             ? $"api/metadata-providers?mediaType={mediaType.Value}"
             : "api/metadata-providers";
-        var providers = await HttpClient.GetFromJsonAsync<List<MetadataProviderInfoDto>>(uri, _serializerOptions, cancellationToken);
+        var providers = await HttpClient.GetFromK7JsonAsync<List<MetadataProviderInfoDto>>(uri, _serializerOptions, cancellationToken);
         return providers ?? [];
     }
 
@@ -860,7 +860,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
         using var response = await HttpClient.GetAsync(requestUri, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<DirectoryContentDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<DirectoryContentDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task<PaginatedListDto<LitePlaylistDto>?> GetPlaylistsAsync(int pageNumber = 1, int pageSize = 20, MediaType? mediaType = null, LibraryItemOrderingOption? orderBy = null, CancellationToken cancellationToken = default)
@@ -870,30 +870,30 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
             url += $"&mediaType={(int)mediaType.Value}";
         if (orderBy.HasValue)
             url += $"&orderBy={orderBy.Value}";
-        return await HttpClient.GetFromJsonAsync<PaginatedListDto<LitePlaylistDto>>(url, _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<PaginatedListDto<LitePlaylistDto>>(url, _serializerOptions, cancellationToken);
     }
 
     public async Task<PlaylistDto?> GetPlaylistAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<PlaylistDto>($"api/playlists/{id}", _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<PlaylistDto>($"api/playlists/{id}", _serializerOptions, cancellationToken);
     }
 
     public async Task<PaginatedListDto<PlaylistItemDto>?> GetPlaylistItemsAsync(Guid playlistId, int pageNumber = 1, int pageSize = 50, bool includeUnavailable = false, CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<PaginatedListDto<PlaylistItemDto>>(
+        return await HttpClient.GetFromK7JsonAsync<PaginatedListDto<PlaylistItemDto>>(
             $"api/playlists/{playlistId}/items?pageNumber={pageNumber}&pageSize={pageSize}&includeUnavailable={includeUnavailable}", _serializerOptions, cancellationToken);
     }
 
     public async Task<Guid> CreatePlaylistAsync(CreatePlaylistRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync("api/playlists", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/playlists", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task UpdatePlaylistAsync(Guid id, UpdatePlaylistRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/playlists/{id}", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/playlists/{id}", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -909,14 +909,14 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         content.Add(new StreamContent(stream), "file", fileName);
         var response = await HttpClient.PostAsync($"api/playlists/{playlistId}/cover", content, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task<Guid> SetPlaylistCoverFromPictureAsync(Guid playlistId, Guid sourcePictureId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsync($"api/playlists/{playlistId}/cover?sourcePictureId={sourcePictureId}", null, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task RemovePlaylistCoverAsync(Guid playlistId, CancellationToken cancellationToken = default)
@@ -927,9 +927,9 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<Guid> AddPlaylistItemAsync(Guid playlistId, Guid mediaId, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync($"api/playlists/{playlistId}/items", new { MediaId = mediaId }, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync($"api/playlists/{playlistId}/items", new MediaIdBody(mediaId), _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task RemovePlaylistItemAsync(Guid playlistId, Guid itemId, CancellationToken cancellationToken = default)
@@ -946,25 +946,25 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<PaginatedListDto<LiteDynamicPlaylistDto>?> GetDynamicPlaylistsAsync(int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<PaginatedListDto<LiteDynamicPlaylistDto>>(
+        return await HttpClient.GetFromK7JsonAsync<PaginatedListDto<LiteDynamicPlaylistDto>>(
             $"api/dynamic-playlists?pageNumber={pageNumber}&pageSize={pageSize}", _serializerOptions, cancellationToken);
     }
 
     public async Task<DynamicPlaylistDto?> GetDynamicPlaylistAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<DynamicPlaylistDto>($"api/dynamic-playlists/{id}", _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<DynamicPlaylistDto>($"api/dynamic-playlists/{id}", _serializerOptions, cancellationToken);
     }
 
     public async Task<Guid> CreateDynamicPlaylistAsync(CreateDynamicPlaylistRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync("api/dynamic-playlists", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/dynamic-playlists", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task UpdateDynamicPlaylistAsync(Guid id, UpdateDynamicPlaylistRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/dynamic-playlists/{id}", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/dynamic-playlists/{id}", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -993,30 +993,30 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
             url += $"&kind={kind.Value}";
         if (includeHidden)
             url += "&includeHidden=true";
-        return await HttpClient.GetFromJsonAsync<PaginatedListDto<LiteCollectionDto>>(url, _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<PaginatedListDto<LiteCollectionDto>>(url, _serializerOptions, cancellationToken);
     }
 
     public async Task<CollectionDto?> GetCollectionAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<CollectionDto>($"api/collections/{id}", _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<CollectionDto>($"api/collections/{id}", _serializerOptions, cancellationToken);
     }
 
     public async Task<PaginatedListDto<CollectionItemDto>?> GetCollectionItemsAsync(Guid collectionId, int pageNumber = 1, int pageSize = 50, bool includeUnavailable = false, CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<PaginatedListDto<CollectionItemDto>>(
+        return await HttpClient.GetFromK7JsonAsync<PaginatedListDto<CollectionItemDto>>(
             $"api/collections/{collectionId}/items?pageNumber={pageNumber}&pageSize={pageSize}&includeUnavailable={includeUnavailable}", _serializerOptions, cancellationToken);
     }
 
     public async Task<Guid> CreateCollectionAsync(CreateCollectionRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync("api/collections", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/collections", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task UpdateCollectionAsync(Guid id, UpdateCollectionRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/collections/{id}", request with { Id = id }, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/collections/{id}", request with { Id = id }, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -1032,14 +1032,14 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         content.Add(new StreamContent(stream), "file", fileName);
         var response = await HttpClient.PostAsync($"api/collections/{collectionId}/cover", content, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task<Guid> SetCollectionCoverFromPictureAsync(Guid collectionId, Guid sourcePictureId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsync($"api/collections/{collectionId}/cover?sourcePictureId={sourcePictureId}", null, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task RemoveCollectionCoverAsync(Guid collectionId, CancellationToken cancellationToken = default)
@@ -1050,9 +1050,9 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<Guid> AddCollectionItemAsync(Guid collectionId, Guid mediaId, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync($"api/collections/{collectionId}/items", new { MediaId = mediaId }, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync($"api/collections/{collectionId}/items", new MediaIdBody(mediaId), _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task RemoveCollectionItemAsync(Guid collectionId, Guid itemId, CancellationToken cancellationToken = default)
@@ -1069,14 +1069,14 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<GlobalSearchResultDto?> GlobalSearchAsync(string q, int pageSize = 10, CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<GlobalSearchResultDto>($"api/search?q={Uri.EscapeDataString(q)}&pageSize={pageSize}", _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<GlobalSearchResultDto>($"api/search?q={Uri.EscapeDataString(q)}&pageSize={pageSize}", _serializerOptions, cancellationToken);
     }
 
     public async Task<AboutInfoDto?> GetAboutInfoAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            return await HttpClient.GetFromJsonAsync<AboutInfoDto>("api/about", _serializerOptions, cancellationToken);
+            return await HttpClient.GetFromK7JsonAsync<AboutInfoDto>("api/about", _serializerOptions, cancellationToken);
         }
         catch
         {
@@ -1088,7 +1088,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         try
         {
-            return await HttpClient.GetFromJsonAsync<ServerInfoDto>("api/server-info", _serializerOptions, cancellationToken);
+            return await HttpClient.GetFromK7JsonAsync<ServerInfoDto>("api/server-info", _serializerOptions, cancellationToken);
         }
         catch
         {
@@ -1098,33 +1098,33 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task UpdateDefaultLanguageAsync(string language, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/admin/settings/default-language", new { Language = language }, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/admin/settings/default-language", new LanguageBody(language), _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task UpdateDefaultThemeAsync(string theme, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/admin/settings/default-theme", new { Theme = theme }, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/admin/settings/default-theme", new ThemeBody(theme), _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task UpdateServerThemesAsync(IReadOnlyList<Theming.CustomThemeDto> themes, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/admin/settings/themes", new { Themes = themes }, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/admin/settings/themes", new ThemesBody(themes), _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task UpdateDefaultCardStyleAsync(Theming.MediaCardPreferencesDto cards, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/admin/settings/cards", new { Cards = cards }, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/admin/settings/cards", new CardsBody(cards), _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task UpdateDefaultSkinsAsync(Theming.ServerSkinsDto skins, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync(
+        var response = await HttpClient.PutAsK7JsonAsync(
             "api/admin/settings/skins",
-            new { Skins = skins.Default, DeviceSkins = skins.DeviceOverrides },
+            new SkinsBody(skins.Default, skins.DeviceOverrides),
             _serializerOptions,
             cancellationToken);
         response.EnsureSuccessStatusCode();
@@ -1132,12 +1132,12 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<List<ActiveStreamDto>?> GetActiveStreamsAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<ActiveStreamDto>>("api/admin/streams", _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<List<ActiveStreamDto>>("api/admin/streams", _serializerOptions, cancellationToken);
     }
 
     public async Task<ServerMetricsHistoryDto?> GetServerMetricsAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<ServerMetricsHistoryDto>("api/admin/metrics", _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<ServerMetricsHistoryDto>("api/admin/metrics", _serializerOptions, cancellationToken);
     }
 
     public async Task<PlaybackHistoryPageDto?> GetAdminPlaybackHistoryAsync(int page = 1, int pageSize = 25, string? mediaType = null, Guid? userId = null, string period = "all", DateTime? from = null, DateTime? to = null, string? q = null, CancellationToken cancellationToken = default)
@@ -1149,7 +1149,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (to.HasValue) queryParams.Add($"to={to.Value:O}");
         if (!string.IsNullOrWhiteSpace(q)) queryParams.Add($"q={Uri.EscapeDataString(q)}");
         var url = $"api/admin/stats/history?{string.Join("&", queryParams)}";
-        return await HttpClient.GetFromJsonAsync<PlaybackHistoryPageDto>(url, _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<PlaybackHistoryPageDto>(url, _serializerOptions, cancellationToken);
     }
 
     public async Task<WatchStatsDto?> GetAdminWatchStatsAsync(string? mediaType = null, string period = "month", Guid? userId = null, DateTime? from = null, DateTime? to = null, CancellationToken cancellationToken = default)
@@ -1160,12 +1160,12 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (from.HasValue) queryParams.Add($"from={from.Value:O}");
         if (to.HasValue) queryParams.Add($"to={to.Value:O}");
         var url = $"api/admin/stats?{string.Join("&", queryParams)}";
-        return await HttpClient.GetFromJsonAsync<WatchStatsDto>(url, _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<WatchStatsDto>(url, _serializerOptions, cancellationToken);
     }
 
     public async Task<AuthenticationInfoDto?> GetAuthenticationInfoAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<AuthenticationInfoDto>("api/admin/authentication-info", _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<AuthenticationInfoDto>("api/admin/authentication-info", _serializerOptions, cancellationToken);
     }
 
     public async Task<PasswordPolicyDto> GetPasswordPolicyAsync(CancellationToken cancellationToken = default)
@@ -1176,7 +1176,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task UpdatePasswordPolicyAsync(PasswordPolicyDto policy, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/admin/password-policy", policy, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/admin/password-policy", policy, _serializerOptions, cancellationToken);
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
@@ -1186,7 +1186,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     public async Task<List<UserDto>> GetUsersAsync(bool includeSystemUsers, CancellationToken cancellationToken = default)
     {
         var url = includeSystemUsers ? "api/users?includeSystem=true" : "api/users";
-        var users = await HttpClient.GetFromJsonAsync<List<UserDto>>(url, _serializerOptions, cancellationToken);
+        var users = await HttpClient.GetFromK7JsonAsync<List<UserDto>>(url, _serializerOptions, cancellationToken);
         return users ?? [];
     }
 
@@ -1194,7 +1194,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         try
         {
-            return await HttpClient.GetFromJsonAsync<UserDto>("api/users/me", _serializerOptions, cancellationToken);
+            return await HttpClient.GetFromK7JsonAsync<UserDto>("api/users/me", _serializerOptions, cancellationToken);
         }
         catch
         {
@@ -1204,13 +1204,13 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task UpdateUserRoleAsync(Guid userId, UpdateUserRoleRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/users/{userId}/role", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/users/{userId}/role", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task UpdateUserCapabilitiesAsync(Guid userId, UpdateUserCapabilitiesRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/users/{userId}/capabilities", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/users/{userId}/capabilities", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -1222,21 +1222,21 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<UserDto> CreateUserAsync(CreateUserRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync("api/users", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/users", request, _serializerOptions, cancellationToken);
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
-        return (await response.Content.ReadFromJsonAsync<UserDto>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<UserDto>(_serializerOptions, cancellationToken))!;
     }
 
     public async Task MergeUsersAsync(Guid sourceUserId, Guid targetUserId, MergeStrategy? strategy = null, CancellationToken cancellationToken = default)
     {
         var body = strategy is not null ? new MergeUsersRequest { Strategy = strategy } : null;
-        var response = await HttpClient.PostAsJsonAsync($"api/users/{sourceUserId}/merge-into/{targetUserId}", body, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync($"api/users/{sourceUserId}/merge-into/{targetUserId}", body, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task ResetUserPasswordAsync(Guid userId, ResetUserPasswordRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync($"api/users/{userId}/reset-password", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync($"api/users/{userId}/reset-password", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -1248,7 +1248,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task RevokeUserSessionsAsync(Guid userId, Guid? keepDeviceId = null, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync(
+        var response = await HttpClient.PostAsK7JsonAsync(
             $"api/users/{userId}/sessions/revoke",
             new RevokeUserSessionsRequest { KeepDeviceId = keepDeviceId },
             _serializerOptions,
@@ -1258,19 +1258,19 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task UpdateUserGuardiansAsync(Guid userId, UpdateUserGuardiansRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/users/{userId}/guardians", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/users/{userId}/guardians", request, _serializerOptions, cancellationToken);
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
     public async Task<List<ManagedAccountDto>> GetManagedAccountsAsync(CancellationToken cancellationToken = default)
     {
-        var accounts = await HttpClient.GetFromJsonAsync<List<ManagedAccountDto>>("api/users/me/managed-accounts", _serializerOptions, cancellationToken);
+        var accounts = await HttpClient.GetFromK7JsonAsync<List<ManagedAccountDto>>("api/users/me/managed-accounts", _serializerOptions, cancellationToken);
         return accounts ?? [];
     }
 
     public async Task UpdateProfileAsync(UpdateProfileRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/profile", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/profile", request, _serializerOptions, cancellationToken);
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
@@ -1306,13 +1306,13 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task ChangePasswordAsync(ChangePasswordRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/password", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/password", request, _serializerOptions, cancellationToken);
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
     public async Task SetPasswordAsync(SetPasswordRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync("api/users/me/password", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/users/me/password", request, _serializerOptions, cancellationToken);
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
@@ -1320,7 +1320,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         using var msg = new HttpRequestMessage(HttpMethod.Delete, "api/users/me/password")
         {
-            Content = JsonContent.Create(request, options: _serializerOptions)
+            Content = request.ToK7JsonContent(_serializerOptions)
         };
         var response = await HttpClient.SendAsync(msg, cancellationToken);
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
@@ -1328,7 +1328,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task UpdateEmailAsync(UpdateEmailRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/email", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/email", request, _serializerOptions, cancellationToken);
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
@@ -1336,7 +1336,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         using var msg = new HttpRequestMessage(HttpMethod.Delete, "api/users/me")
         {
-            Content = JsonContent.Create(request, options: _serializerOptions)
+            Content = request.ToK7JsonContent(_serializerOptions)
         };
         var response = await HttpClient.SendAsync(msg, cancellationToken);
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
@@ -1350,7 +1350,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<LoginMethodsDto> GetLoginMethodsAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<LoginMethodsDto>("api/users/me/login-methods", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<LoginMethodsDto>("api/users/me/login-methods", _serializerOptions, cancellationToken);
         return result!;
     }
 
@@ -1362,7 +1362,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<TwoFactorStatusDto> GetTwoFactorStatusAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<TwoFactorStatusDto>("api/users/me/two-factor", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<TwoFactorStatusDto>("api/users/me/two-factor", _serializerOptions, cancellationToken);
         return result!;
     }
 
@@ -1370,21 +1370,21 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         var response = await HttpClient.PostAsync("api/users/me/two-factor/setup", null, cancellationToken);
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
-        return (await response.Content.ReadFromJsonAsync<TwoFactorSetupDto>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<TwoFactorSetupDto>(_serializerOptions, cancellationToken))!;
     }
 
     public async Task<RecoveryCodesDto> VerifyTwoFactorSetupAsync(VerifyTwoFactorRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync("api/users/me/two-factor/verify", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/users/me/two-factor/verify", request, _serializerOptions, cancellationToken);
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
-        return (await response.Content.ReadFromJsonAsync<RecoveryCodesDto>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<RecoveryCodesDto>(_serializerOptions, cancellationToken))!;
     }
 
     public async Task<RecoveryCodesDto> GenerateTwoFactorRecoveryCodesAsync(CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsync("api/users/me/two-factor/recovery-codes", null, cancellationToken);
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
-        return (await response.Content.ReadFromJsonAsync<RecoveryCodesDto>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<RecoveryCodesDto>(_serializerOptions, cancellationToken))!;
     }
 
     public async Task DisableTwoFactorAsync(CancellationToken cancellationToken = default)
@@ -1395,19 +1395,19 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task ToggleUserActiveAsync(Guid userId, bool isActive, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/users/{userId}/active", new { IsActive = isActive }, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/users/{userId}/active", new IsActiveBody(isActive), _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task UpdateUserLibraryExclusionsAsync(Guid userId, UpdateUserLibraryExclusionsRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/users/{userId}/library-exclusions", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/users/{userId}/library-exclusions", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task UpdateUserMediaExclusionsAsync(Guid userId, UpdateUserMediaExclusionsRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/users/{userId}/media-exclusions", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/users/{userId}/media-exclusions", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -1415,27 +1415,27 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         var response = await HttpClient.PostAsync($"api/users/me/media-exclusions/{mediaId}", null, cancellationToken);
         response.EnsureSuccessStatusCode();
-        var result = await response.Content.ReadFromJsonAsync<ToggleExclusionResponse>(_serializerOptions, cancellationToken);
+        var result = await response.Content.ReadFromK7JsonAsync<ToggleExclusionResponse>(_serializerOptions, cancellationToken);
         return result?.Excluded ?? false;
     }
 
     public async Task<List<LiteMediaDto>> GetSelfMediaExclusionsAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<List<LiteMediaDto>>("api/users/me/media-exclusions", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<List<LiteMediaDto>>("api/users/me/media-exclusions", _serializerOptions, cancellationToken);
         return result ?? [];
     }
 
-    private sealed record ToggleExclusionResponse(bool Excluded);
+    public sealed record ToggleExclusionResponse(bool Excluded);
 
     public async Task UpdateUserPinAsync(Guid userId, string? pin, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/users/{userId}/pin", new { Pin = pin }, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/users/{userId}/pin", new PinBody(pin), _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task<bool> VerifyUserPinAsync(Guid userId, string pin, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync($"api/users/{userId}/verify-pin", new { Pin = pin }, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync($"api/users/{userId}/verify-pin", new PinBody(pin), _serializerOptions, cancellationToken);
         return response.IsSuccessStatusCode;
     }
 
@@ -1443,7 +1443,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         try
         {
-            var result = await HttpClient.GetFromJsonAsync<UserLanguageResponse>("api/users/me/language", _serializerOptions, cancellationToken);
+            var result = await HttpClient.GetFromK7JsonAsync<UserLanguageResponse>("api/users/me/language", _serializerOptions, cancellationToken);
             return result?.Language;
         }
         catch
@@ -1454,7 +1454,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task UpdateUserLanguageAsync(string language, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/language", new { Language = language }, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/language", new LanguageBody(language), _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -1464,25 +1464,25 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         response.EnsureSuccessStatusCode();
     }
 
-    private sealed record UserLanguageResponse(string? Language);
+    public sealed record UserLanguageResponse(string? Language);
 
     public async Task<List<ContentRestrictionProfileDto>> GetContentRestrictionProfilesAsync(CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.GetAsync("api/restriction-profiles", cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<List<ContentRestrictionProfileDto>>(_serializerOptions, cancellationToken) ?? [];
+        return await response.Content.ReadFromK7JsonAsync<List<ContentRestrictionProfileDto>>(_serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<Guid> CreateContentRestrictionProfileAsync(CreateContentRestrictionProfileRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync("api/restriction-profiles", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/restriction-profiles", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task UpdateContentRestrictionProfileAsync(Guid id, UpdateContentRestrictionProfileRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/restriction-profiles/{id}", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/restriction-profiles/{id}", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -1494,19 +1494,19 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task AssignContentRestrictionProfileAsync(Guid userId, Guid? profileId, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/users/{userId}/restriction-profile", new { ProfileId = profileId }, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/users/{userId}/restriction-profile", new RestrictionProfileBody(profileId), _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task UpdateUserAgeRestrictionAsync(Guid userId, UpdateAgeRestrictionRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/users/{userId}/age-restriction", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/users/{userId}/age-restriction", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task<List<RestrictedMediaPreviewDto>> PreviewRestrictedMediasAsync(Guid profileId, CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<RestrictedMediaPreviewDto>>($"api/restriction-profiles/{profileId}/restricted-medias", _serializerOptions, cancellationToken) ?? [];
+        return await HttpClient.GetFromK7JsonAsync<List<RestrictedMediaPreviewDto>>($"api/restriction-profiles/{profileId}/restricted-medias", _serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<PaginatedListDto<BackgroundTaskDto>> GetBackgroundTasksAsync(int pageNumber = 1, int pageSize = 20, IReadOnlyCollection<BackgroundTaskStatus>? statuses = null, IReadOnlyCollection<string>? names = null, IReadOnlyCollection<BackgroundTaskTriggeredBy>? triggeredBy = null, string? sortBy = null, bool sortDescending = true, CancellationToken cancellationToken = default)
@@ -1537,12 +1537,12 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         {
             uri += $"&sortBy={Uri.EscapeDataString(sortBy)}&sortDescending={sortDescending}";
         }
-        return await HttpClient.GetFromJsonAsync<PaginatedListDto<BackgroundTaskDto>>(uri, _serializerOptions, cancellationToken) ?? new PaginatedListDto<BackgroundTaskDto>();
+        return await HttpClient.GetFromK7JsonAsync<PaginatedListDto<BackgroundTaskDto>>(uri, _serializerOptions, cancellationToken) ?? new PaginatedListDto<BackgroundTaskDto>();
     }
 
     public async Task<BackgroundTaskDto> GetBackgroundTaskAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<BackgroundTaskDto>($"api/background-tasks/{id}", _serializerOptions, cancellationToken)
+        return await HttpClient.GetFromK7JsonAsync<BackgroundTaskDto>($"api/background-tasks/{id}", _serializerOptions, cancellationToken)
             ?? throw new InvalidOperationException("Task not found");
     }
 
@@ -1560,13 +1560,13 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<BackgroundTaskSettingsDto> GetSettingsAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<BackgroundTaskSettingsDto>("api/admin/background-tasks/settings", _serializerOptions, cancellationToken)
+        return await HttpClient.GetFromK7JsonAsync<BackgroundTaskSettingsDto>("api/admin/background-tasks/settings", _serializerOptions, cancellationToken)
             ?? throw new InvalidOperationException("Settings not found");
     }
 
     public async Task UpdateSettingsAsync(UpdateBackgroundTaskSettingsRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/admin/background-tasks/settings", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/admin/background-tasks/settings", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -1584,13 +1584,13 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (queryParams.Count > 0)
             uri += "?" + string.Join("&", queryParams);
 
-        return await HttpClient.GetFromJsonAsync<BackgroundTaskSummaryDto>(uri, _serializerOptions, cancellationToken)
+        return await HttpClient.GetFromK7JsonAsync<BackgroundTaskSummaryDto>(uri, _serializerOptions, cancellationToken)
             ?? new BackgroundTaskSummaryDto { TotalCount = 0, StatusCounts = [], TaskTypeCounts = [] };
     }
 
     public async Task<List<LibraryHealthSummaryDto>> GetDiagnosticsSummaryAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<LibraryHealthSummaryDto>>("api/diagnostics/summary", _serializerOptions, cancellationToken) ?? [];
+        return await HttpClient.GetFromK7JsonAsync<List<LibraryHealthSummaryDto>>("api/diagnostics/summary", _serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<PaginatedListDto<DiagnosticItemDto>> GetDiagnosticItemsAsync(Guid? libraryId = null, DiagnosticEntityType? entityType = null, DiagnosticIssue? issue = null, IReadOnlyCollection<DiagnosticIssue>? issues = null, int pageNumber = 1, int pageSize = 20, DiagnosticSeverity? severity = null, CancellationToken cancellationToken = default)
@@ -1608,47 +1608,47 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         else if (issues is { Count: > 0 })
             foreach (var i in issues)
                 uri += $"&issue={i}";
-        return await HttpClient.GetFromJsonAsync<PaginatedListDto<DiagnosticItemDto>>(uri, _serializerOptions, cancellationToken) ?? new PaginatedListDto<DiagnosticItemDto>();
+        return await HttpClient.GetFromK7JsonAsync<PaginatedListDto<DiagnosticItemDto>>(uri, _serializerOptions, cancellationToken) ?? new PaginatedListDto<DiagnosticItemDto>();
     }
 
     public async Task<int> FixDiagnosticItemsAsync(IReadOnlyList<Guid> entityIds, DiagnosticFixAction action, CancellationToken cancellationToken = default)
     {
         var request = new FixDiagnosticItemsRequest { EntityIds = entityIds, Action = action };
-        var response = await HttpClient.PostAsJsonAsync("api/diagnostics/fix", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/diagnostics/fix", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<int>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<int>(_serializerOptions, cancellationToken);
     }
 
     public async Task<int> QueueDiagnosticFixesAsync(DiagnosticIssue issue, Guid? libraryId = null, CancellationToken cancellationToken = default)
     {
         var request = new QueueDiagnosticFixesRequest { Issue = issue, LibraryId = libraryId };
-        var response = await HttpClient.PostAsJsonAsync(
+        var response = await HttpClient.PostAsK7JsonAsync(
             "api/diagnostics/queue-fixes", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<int>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<int>(_serializerOptions, cancellationToken);
     }
 
     public async Task<IReadOnlyList<Guid>> GetSelfLibraryExclusionsAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<List<Guid>>("api/users/me/preferences/library-exclusions", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<List<Guid>>("api/users/me/preferences/library-exclusions", _serializerOptions, cancellationToken);
         return result ?? [];
     }
 
     public async Task UpdateSelfLibraryExclusionsAsync(UpdateSelfLibraryExclusionsRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/preferences/library-exclusions", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/preferences/library-exclusions", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task<HomeLayoutDto> GetHomeLayoutAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<HomeLayoutDto>("api/users/me/preferences/home-layout", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<HomeLayoutDto>("api/users/me/preferences/home-layout", _serializerOptions, cancellationToken);
         return result!;
     }
 
     public async Task UpdateHomeLayoutAsync(HomeLayoutDto layout, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/preferences/home-layout", layout, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/preferences/home-layout", layout, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -1664,18 +1664,18 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (response.StatusCode == System.Net.HttpStatusCode.NoContent)
             return null;
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<HomeLayoutDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<HomeLayoutDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task<HomeLayoutDto> GetEffectiveServerHomeLayoutAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<HomeLayoutDto>("api/server/preferences/home-layout/effective", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<HomeLayoutDto>("api/server/preferences/home-layout/effective", _serializerOptions, cancellationToken);
         return result ?? new HomeLayoutDto { Rows = [] };
     }
 
     public async Task UpdateServerHomeLayoutAsync(HomeLayoutDto layout, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/server/preferences/home-layout", layout, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/server/preferences/home-layout", layout, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -1687,13 +1687,13 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<CustomNavLayoutDto> GetCustomNavLayoutAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<CustomNavLayoutDto>("api/users/me/preferences/custom-nav", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<CustomNavLayoutDto>("api/users/me/preferences/custom-nav", _serializerOptions, cancellationToken);
         return result ?? CustomNavLayoutDto.Disabled();
     }
 
     public async Task UpdateCustomNavLayoutAsync(CustomNavLayoutDto layout, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/preferences/custom-nav", layout, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/preferences/custom-nav", layout, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -1736,7 +1736,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         }
 
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task<CustomNavLayoutDto?> GetServerCustomNavLayoutAsync(CancellationToken cancellationToken = default)
@@ -1745,18 +1745,18 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (response.StatusCode == System.Net.HttpStatusCode.NoContent)
             return null;
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<CustomNavLayoutDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<CustomNavLayoutDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task<CustomNavLayoutDto> GetEffectiveServerCustomNavLayoutAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<CustomNavLayoutDto>("api/server/preferences/custom-nav/effective", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<CustomNavLayoutDto>("api/server/preferences/custom-nav/effective", _serializerOptions, cancellationToken);
         return result ?? CustomNavLayoutDto.Disabled();
     }
 
     public async Task UpdateServerCustomNavLayoutAsync(CustomNavLayoutDto layout, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/server/preferences/custom-nav", layout, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/server/preferences/custom-nav", layout, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -1768,7 +1768,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<IReadOnlyList<MediaSegmentDto>> GetMediaSegmentsAsync(Guid mediaId, CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<List<MediaSegmentDto>>($"api/medias/{mediaId}/segments", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<List<MediaSegmentDto>>($"api/medias/{mediaId}/segments", _serializerOptions, cancellationToken);
         return result ?? [];
     }
 
@@ -1783,26 +1783,26 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<List<LiteMediaDto>> GetSimilarMediaAsync(Guid mediaId, CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<List<LiteMediaDto>>($"api/medias/{mediaId}/similar", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<List<LiteMediaDto>>($"api/medias/{mediaId}/similar", _serializerOptions, cancellationToken);
         return result ?? [];
     }
 
     public async Task<MediaSuggestionsDto> GetMediaSuggestionsAsync(Guid mediaId, bool similar = true, bool samePerson = true, CancellationToken cancellationToken = default)
     {
         var url = $"api/medias/{mediaId}/suggestions?similar={(similar ? "true" : "false")}&samePerson={(samePerson ? "true" : "false")}";
-        var result = await HttpClient.GetFromJsonAsync<MediaSuggestionsDto>(url, _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<MediaSuggestionsDto>(url, _serializerOptions, cancellationToken);
         return result ?? new MediaSuggestionsDto();
     }
 
     public async Task<IReadOnlyList<LiteMusicTrackDto>> GetArtistTopTracksAsync(Guid artistId, CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<List<LiteMusicTrackDto>>($"api/medias/{artistId}/top-tracks", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<List<LiteMusicTrackDto>>($"api/medias/{artistId}/top-tracks", _serializerOptions, cancellationToken);
         return result ?? [];
     }
 
     public async Task<IReadOnlyList<LiteMusicArtistDto>> GetSimilarMusicArtistsAsync(Guid artistId, int count = 12, CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<List<LiteMusicArtistDto>>(
+        var result = await HttpClient.GetFromK7JsonAsync<List<LiteMusicArtistDto>>(
             $"api/medias/{artistId}/similar-artists?count={count}",
             _serializerOptions,
             cancellationToken);
@@ -1816,7 +1816,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
             query.AddRange(libraryIds.Select(id => $"libraryIds={id}"));
 
         var uri = $"api/music/top-tracks?{string.Join('&', query)}";
-        var result = await HttpClient.GetFromJsonAsync<List<PlayedMusicTrackDto>>(uri, _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<List<PlayedMusicTrackDto>>(uri, _serializerOptions, cancellationToken);
         return result ?? [];
     }
 
@@ -1844,30 +1844,30 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (season is not null) queryParams.Add($"season={Uri.EscapeDataString(season)}");
 
         var url = $"api/music/hit-parade?{string.Join("&", queryParams)}";
-        return await HttpClient.GetFromJsonAsync<MusicHitParadeDto>(url, _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<MusicHitParadeDto>(url, _serializerOptions, cancellationToken);
     }
 
     public async Task<List<PersonKnownForItemDto>> GetPersonKnownForAsync(Guid personId, CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<List<PersonKnownForItemDto>>($"api/persons/{personId}/known-for", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<List<PersonKnownForItemDto>>($"api/persons/{personId}/known-for", _serializerOptions, cancellationToken);
         return result ?? [];
     }
 
     public async Task<ServerFeatureFlagsDto> GetServerFeatureFlagsAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<ServerFeatureFlagsDto>("api/server/preferences/feature-flags", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<ServerFeatureFlagsDto>("api/server/preferences/feature-flags", _serializerOptions, cancellationToken);
         return result ?? new ServerFeatureFlagsDto();
     }
 
     public async Task UpdateServerFeatureFlagsAsync(ServerFeatureFlagsDto flags, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/server/preferences/feature-flags", flags, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/server/preferences/feature-flags", flags, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task<MusicIntelligenceStatusDto> GetMusicIntelligenceStatusAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<MusicIntelligenceStatusDto>("api/server/music-intelligence/status", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<MusicIntelligenceStatusDto>("api/server/music-intelligence/status", _serializerOptions, cancellationToken);
         return result ?? new MusicIntelligenceStatusDto();
     }
 
@@ -1875,23 +1875,23 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<List<PeerServerDto>> GetPeerServersAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<PeerServerDto>>("api/federation/peers", _serializerOptions, cancellationToken) ?? [];
+        return await HttpClient.GetFromK7JsonAsync<List<PeerServerDto>>("api/federation/peers", _serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<List<PeerRequestDto>> GetPeerRequestsAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<PeerRequestDto>>("api/federation/peers/requests", _serializerOptions, cancellationToken) ?? [];
+        return await HttpClient.GetFromK7JsonAsync<List<PeerRequestDto>>("api/federation/peers/requests", _serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task RequestPeerAsync(string remoteUrl, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync("api/federation/peers/request", new { remoteUrl }, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/federation/peers/request", new RemoteUrlBody(remoteUrl), _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task AcceptPeerAsync(Guid requestId, IReadOnlyList<Guid> sharedLibraryIds, bool autoShareNewLibraries = false, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync($"api/federation/peers/requests/{requestId}/accept", new { SharedLibraryIds = sharedLibraryIds, AutoShareNewLibraries = autoShareNewLibraries }, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync($"api/federation/peers/requests/{requestId}/accept", new AcceptPeerBody(sharedLibraryIds, autoShareNewLibraries), _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -1903,7 +1903,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task UpdatePeerAsync(Guid peerId, UpdatePeerRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/federation/peers/{peerId}", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/federation/peers/{peerId}", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -1913,7 +1913,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (!response.IsSuccessStatusCode)
             return false;
 
-        var result = await response.Content.ReadFromJsonAsync<TestPeerResponse>(_serializerOptions, cancellationToken);
+        var result = await response.Content.ReadFromK7JsonAsync<TestPeerResponse>(_serializerOptions, cancellationToken);
         return result?.Reachable ?? false;
     }
 
@@ -1933,7 +1933,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         var response = await HttpClient.PostAsync($"api/federation/peers/{peerId}/discover-libraries", null, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<List<PeerShareAgreementDto>>(_serializerOptions, cancellationToken) ?? [];
+        return await response.Content.ReadFromK7JsonAsync<List<PeerShareAgreementDto>>(_serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<IndexedFileDto?> GetRemoteFileDetailsAsync(Guid remoteFileId, CancellationToken cancellationToken = default)
@@ -1941,18 +1941,18 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         var response = await HttpClient.GetAsync($"api/remote-indexed-files/{remoteFileId}/details", cancellationToken);
         if (!response.IsSuccessStatusCode)
             return null;
-        return await response.Content.ReadFromJsonAsync<IndexedFileDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<IndexedFileDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task<GeneralPreferencesDto> GetEffectiveGeneralPreferencesAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<GeneralPreferencesDto>("api/users/me/preferences/general", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<GeneralPreferencesDto>("api/users/me/preferences/general", _serializerOptions, cancellationToken);
         return result ?? new GeneralPreferencesDto();
     }
 
     public async Task UpdateUserGeneralPreferencesAsync(GeneralPreferencesDto settings, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/preferences/general", settings, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/preferences/general", settings, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -1964,13 +1964,13 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<K7.Shared.Theming.AppearancePreferencesDto> GetAppearancePreferencesAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<K7.Shared.Theming.AppearancePreferencesDto>("api/users/me/preferences/appearance", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<K7.Shared.Theming.AppearancePreferencesDto>("api/users/me/preferences/appearance", _serializerOptions, cancellationToken);
         return result ?? new K7.Shared.Theming.AppearancePreferencesDto();
     }
 
     public async Task UpdateAppearancePreferencesAsync(K7.Shared.Theming.AppearancePreferencesDto preferences, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/preferences/appearance", preferences, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/preferences/appearance", preferences, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -1986,12 +1986,12 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (response.StatusCode == System.Net.HttpStatusCode.NoContent)
             return null;
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<VideoPlayerSettingsDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<VideoPlayerSettingsDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task UpdateServerVideoPlayerSettingsAsync(VideoPlayerSettingsDto settings, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/server/preferences/video-player", settings, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/server/preferences/video-player", settings, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -2007,12 +2007,12 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (response.StatusCode == System.Net.HttpStatusCode.NoContent)
             return null;
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<AudioPlayerSettingsDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<AudioPlayerSettingsDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task UpdateServerAudioPlayerSettingsAsync(AudioPlayerSettingsDto settings, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/server/preferences/audio-player", settings, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/server/preferences/audio-player", settings, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -2024,13 +2024,13 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<VideoPlayerSettingsDto> GetEffectiveVideoPlayerSettingsAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<VideoPlayerSettingsDto>("api/users/me/preferences/video-player", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<VideoPlayerSettingsDto>("api/users/me/preferences/video-player", _serializerOptions, cancellationToken);
         return result ?? new VideoPlayerSettingsDto();
     }
 
     public async Task UpdateUserVideoPlayerSettingsAsync(VideoPlayerSettingsDto settings, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/preferences/video-player", settings, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/preferences/video-player", settings, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -2042,14 +2042,14 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<AudioPlayerSettingsDto> GetEffectiveAudioPlayerSettingsAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<AudioPlayerSettingsDto>(
+        var result = await HttpClient.GetFromK7JsonAsync<AudioPlayerSettingsDto>(
             "api/users/me/preferences/audio-player", _serializerOptions, cancellationToken);
         return result ?? new AudioPlayerSettingsDto();
     }
 
     public async Task UpdateUserAudioPlayerSettingsAsync(AudioPlayerSettingsDto settings, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/preferences/audio-player", settings, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/preferences/audio-player", settings, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -2061,14 +2061,14 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<VideoPlaybackPolicySettingsDto> GetEffectiveVideoPlaybackPolicySettingsAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<VideoPlaybackPolicySettingsDto>(
+        var result = await HttpClient.GetFromK7JsonAsync<VideoPlaybackPolicySettingsDto>(
             "api/users/me/preferences/video-playback-policy", _serializerOptions, cancellationToken);
         return result ?? new VideoPlaybackPolicySettingsDto();
     }
 
     public async Task UpdateUserVideoPlaybackPolicySettingsAsync(VideoPlaybackPolicySettingsDto settings, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/preferences/video-playback-policy", settings, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/preferences/video-playback-policy", settings, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -2080,14 +2080,14 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<AudioPlaybackPolicySettingsDto> GetEffectiveAudioPlaybackPolicySettingsAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<AudioPlaybackPolicySettingsDto>(
+        var result = await HttpClient.GetFromK7JsonAsync<AudioPlaybackPolicySettingsDto>(
             "api/users/me/preferences/audio-playback-policy", _serializerOptions, cancellationToken);
         return result ?? new AudioPlaybackPolicySettingsDto();
     }
 
     public async Task UpdateUserAudioPlaybackPolicySettingsAsync(AudioPlaybackPolicySettingsDto settings, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/preferences/audio-playback-policy", settings, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/preferences/audio-playback-policy", settings, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -2102,7 +2102,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         var url = libraryId.HasValue
             ? $"api/users/me/preferences/track-selection?libraryId={libraryId.Value}"
             : "api/users/me/preferences/track-selection";
-        var result = await HttpClient.GetFromJsonAsync<TrackSelectionPreferencesDto>(url, _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<TrackSelectionPreferencesDto>(url, _serializerOptions, cancellationToken);
         return result ?? new TrackSelectionPreferencesDto();
     }
 
@@ -2111,7 +2111,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         var url = libraryId.HasValue
             ? $"api/users/me/preferences/track-selection?libraryId={libraryId.Value}"
             : "api/users/me/preferences/track-selection";
-        var response = await HttpClient.PutAsJsonAsync(url, preferences, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync(url, preferences, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -2129,7 +2129,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         LastVideoTrackSelectionDto selection,
         CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync(
+        var response = await HttpClient.PutAsK7JsonAsync(
             $"api/users/me/last-video-track-selection/{mediaId}",
             selection,
             _serializerOptions,
@@ -2140,31 +2140,31 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     public async Task<bool> UserSettingExistsAsync(string key, CancellationToken cancellationToken = default)
     {
         var url = $"api/users/me/settings/exists?key={Uri.EscapeDataString(key)}";
-        var result = await HttpClient.GetFromJsonAsync<SettingExistsResponse>(url, _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<SettingExistsResponse>(url, _serializerOptions, cancellationToken);
         return result?.Exists ?? false;
     }
 
     public async Task<SyncPlayPreferencesDto> GetSyncPlayPreferencesAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<SyncPlayPreferencesDto>("api/users/me/preferences/syncplay", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<SyncPlayPreferencesDto>("api/users/me/preferences/syncplay", _serializerOptions, cancellationToken);
         return result ?? new SyncPlayPreferencesDto();
     }
 
     public async Task UpdateSyncPlayPreferencesAsync(SyncPlayPreferencesDto preferences, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/preferences/syncplay", preferences, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/preferences/syncplay", preferences, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task<SharedProfilePreferencesDto> GetSharedProfilePreferencesAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<SharedProfilePreferencesDto>("api/users/me/preferences/shared-profiles", _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<SharedProfilePreferencesDto>("api/users/me/preferences/shared-profiles", _serializerOptions, cancellationToken);
         return result ?? new SharedProfilePreferencesDto();
     }
 
     public async Task UpdateSharedProfilePreferencesAsync(SharedProfilePreferencesDto preferences, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/preferences/shared-profiles", preferences, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/preferences/shared-profiles", preferences, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -2177,7 +2177,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (response.StatusCode == System.Net.HttpStatusCode.NoContent)
             return null;
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<TrackSelectionPreferencesDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<TrackSelectionPreferencesDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task UpdateServerTrackSelectionPreferencesAsync(TrackSelectionPreferencesDto preferences, Guid? libraryId = null, CancellationToken cancellationToken = default)
@@ -2185,7 +2185,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         var url = libraryId.HasValue
             ? $"api/server/preferences/track-selection?libraryId={libraryId.Value}"
             : "api/server/preferences/track-selection";
-        var response = await HttpClient.PutAsJsonAsync(url, preferences, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync(url, preferences, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -2204,12 +2204,12 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (response.StatusCode == System.Net.HttpStatusCode.NoContent)
             return null;
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<VideoPlaybackPolicySettingsDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<VideoPlaybackPolicySettingsDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task UpdateServerVideoPlaybackPolicySettingsAsync(VideoPlaybackPolicySettingsDto settings, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/server/preferences/video-playback-policy", settings, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/server/preferences/video-playback-policy", settings, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -2225,12 +2225,12 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         if (response.StatusCode == System.Net.HttpStatusCode.NoContent)
             return null;
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<AudioPlaybackPolicySettingsDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<AudioPlaybackPolicySettingsDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task UpdateServerAudioPlaybackPolicySettingsAsync(AudioPlaybackPolicySettingsDto settings, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/server/preferences/audio-playback-policy", settings, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/server/preferences/audio-playback-policy", settings, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -2244,14 +2244,14 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<DownloadDto> PrepareDownloadAsync(PrepareDownloadRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync("api/downloads/prepare", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/downloads/prepare", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<DownloadDto>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<DownloadDto>(_serializerOptions, cancellationToken))!;
     }
 
     public async Task<DownloadDto> GetDownloadAsync(Guid downloadId, CancellationToken cancellationToken = default)
     {
-        return (await HttpClient.GetFromJsonAsync<DownloadDto>($"api/downloads/{downloadId}", _serializerOptions, cancellationToken))!;
+        return (await HttpClient.GetFromK7JsonAsync<DownloadDto>($"api/downloads/{downloadId}", _serializerOptions, cancellationToken))!;
     }
 
     public async Task DeleteDownloadAsync(Guid downloadId, CancellationToken cancellationToken = default)
@@ -2267,24 +2267,24 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<List<NotificationRuleDto>> GetNotificationRulesAsync(CancellationToken cancellationToken = default)
     {
-        return (await HttpClient.GetFromJsonAsync<List<NotificationRuleDto>>("api/notifications/rules", _serializerOptions, cancellationToken))!;
+        return (await HttpClient.GetFromK7JsonAsync<List<NotificationRuleDto>>("api/notifications/rules", _serializerOptions, cancellationToken))!;
     }
 
     public async Task<NotificationRuleDto> GetNotificationRuleAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return (await HttpClient.GetFromJsonAsync<NotificationRuleDto>($"api/notifications/rules/{id}", _serializerOptions, cancellationToken))!;
+        return (await HttpClient.GetFromK7JsonAsync<NotificationRuleDto>($"api/notifications/rules/{id}", _serializerOptions, cancellationToken))!;
     }
 
     public async Task<Guid> CreateNotificationRuleAsync(CreateNotificationRuleRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync("api/notifications/rules", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/notifications/rules", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task UpdateNotificationRuleAsync(Guid id, UpdateNotificationRuleRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/notifications/rules/{id}", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/notifications/rules/{id}", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -2298,35 +2298,35 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         var response = await HttpClient.PostAsync($"api/notifications/rules/{id}/test", null, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<TestNotificationRuleResponse>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<TestNotificationRuleResponse>(_serializerOptions, cancellationToken))!;
     }
 
     public async Task<List<NotificationEventDescriptorDto>> GetAvailableEventsAsync(CancellationToken cancellationToken = default)
     {
-        return (await HttpClient.GetFromJsonAsync<List<NotificationEventDescriptorDto>>("api/notifications/events", _serializerOptions, cancellationToken))!;
+        return (await HttpClient.GetFromK7JsonAsync<List<NotificationEventDescriptorDto>>("api/notifications/events", _serializerOptions, cancellationToken))!;
     }
 
     public async Task<List<NotificationWebhookPresetDto>> GetWebhookPresetsAsync(CancellationToken cancellationToken = default)
     {
-        return (await HttpClient.GetFromJsonAsync<List<NotificationWebhookPresetDto>>("api/notifications/presets", _serializerOptions, cancellationToken))!;
+        return (await HttpClient.GetFromK7JsonAsync<List<NotificationWebhookPresetDto>>("api/notifications/presets", _serializerOptions, cancellationToken))!;
     }
 
-    private sealed record EphemeralTokenResponse(string Token);
-    private sealed record TestPeerResponse(bool Reachable);
+    public sealed record EphemeralTokenResponse(string Token);
+    public sealed record TestPeerResponse(bool Reachable);
 
     // IApiKeyAdminService
 
     public async Task<List<ApiKeyDto>> GetApiKeysAsync(CancellationToken cancellationToken = default)
     {
-        return (await HttpClient.GetFromJsonAsync<List<ApiKeyDto>>("api/admin/api-keys", _serializerOptions, cancellationToken))!;
+        return (await HttpClient.GetFromK7JsonAsync<List<ApiKeyDto>>("api/admin/api-keys", _serializerOptions, cancellationToken))!;
     }
 
     public async Task<CreateApiKeyResponse> CreateApiKeyAsync(string name, ApiKeyScope scope, DateTime? expiresAt = null, CancellationToken cancellationToken = default)
     {
-        var request = new { Name = name, Scope = scope, ExpiresAt = expiresAt };
-        var response = await HttpClient.PostAsJsonAsync("api/admin/api-keys", request, _serializerOptions, cancellationToken);
+        var request = new CreateApiKeyBody(name, scope, expiresAt);
+        var response = await HttpClient.PostAsK7JsonAsync("api/admin/api-keys", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<CreateApiKeyResponse>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<CreateApiKeyResponse>(_serializerOptions, cancellationToken))!;
     }
 
     public async Task RevokeApiKeyAsync(Guid id, CancellationToken cancellationToken = default)
@@ -2339,15 +2339,15 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<List<ClientAppPasswordDto>> GetClientAppPasswordsAsync(CancellationToken cancellationToken = default)
     {
-        return (await HttpClient.GetFromJsonAsync<List<ClientAppPasswordDto>>("api/users/me/client-app-passwords", _serializerOptions, cancellationToken))!;
+        return (await HttpClient.GetFromK7JsonAsync<List<ClientAppPasswordDto>>("api/users/me/client-app-passwords", _serializerOptions, cancellationToken))!;
     }
 
     public async Task<CreateClientAppPasswordResponse> CreateClientAppPasswordAsync(string name, CancellationToken cancellationToken = default)
     {
-        var request = new { Name = name };
-        var response = await HttpClient.PostAsJsonAsync("api/users/me/client-app-passwords", request, _serializerOptions, cancellationToken);
+        var request = new NameBody(name);
+        var response = await HttpClient.PostAsK7JsonAsync("api/users/me/client-app-passwords", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<CreateClientAppPasswordResponse>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<CreateClientAppPasswordResponse>(_serializerOptions, cancellationToken))!;
     }
 
     public async Task RevokeClientAppPasswordAsync(Guid id, CancellationToken cancellationToken = default)
@@ -2360,65 +2360,65 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     async Task<TranscodeSettingsDto> ITranscodeAdminService.GetSettingsAsync(CancellationToken cancellationToken)
     {
-        return (await HttpClient.GetFromJsonAsync<TranscodeSettingsDto>("api/admin/transcode/settings", _serializerOptions, cancellationToken))!;
+        return (await HttpClient.GetFromK7JsonAsync<TranscodeSettingsDto>("api/admin/transcode/settings", _serializerOptions, cancellationToken))!;
     }
 
     async Task ITranscodeAdminService.UpdateSettingsAsync(TranscodeSettingsDto settings, CancellationToken cancellationToken)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/admin/transcode/settings", settings, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/admin/transcode/settings", settings, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     async Task<FfmpegCapabilitiesDto> ITranscodeAdminService.GetCapabilitiesAsync(CancellationToken cancellationToken)
     {
-        return (await HttpClient.GetFromJsonAsync<FfmpegCapabilitiesDto>("api/admin/transcode/capabilities", _serializerOptions, cancellationToken))!;
+        return (await HttpClient.GetFromK7JsonAsync<FfmpegCapabilitiesDto>("api/admin/transcode/capabilities", _serializerOptions, cancellationToken))!;
     }
 
     async Task<FfmpegTranscodeTestResultDto> ITranscodeAdminService.TestEncoderAsync(CancellationToken cancellationToken)
     {
         var response = await HttpClient.PostAsync("api/admin/transcode/test", null, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<FfmpegTranscodeTestResultDto>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<FfmpegTranscodeTestResultDto>(_serializerOptions, cancellationToken))!;
     }
 
     // IMusicIntelligenceAdminService
 
     async Task<MusicIntelligenceSettingsDto> IMusicIntelligenceAdminService.GetSettingsAsync(CancellationToken cancellationToken)
     {
-        return (await HttpClient.GetFromJsonAsync<MusicIntelligenceSettingsDto>("api/admin/music-intelligence", _serializerOptions, cancellationToken))!;
+        return (await HttpClient.GetFromK7JsonAsync<MusicIntelligenceSettingsDto>("api/admin/music-intelligence", _serializerOptions, cancellationToken))!;
     }
 
     async Task<ScrobblingSettingsDto> IScrobblingAdminService.GetSettingsAsync(CancellationToken cancellationToken)
     {
-        return (await HttpClient.GetFromJsonAsync<ScrobblingSettingsDto>("api/admin/scrobbling", _serializerOptions, cancellationToken))!;
+        return (await HttpClient.GetFromK7JsonAsync<ScrobblingSettingsDto>("api/admin/scrobbling", _serializerOptions, cancellationToken))!;
     }
 
     async Task IScrobblingAdminService.UpdateSettingsAsync(ScrobblingSettingsDto settings, CancellationToken cancellationToken)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/admin/scrobbling", settings, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/admin/scrobbling", settings, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task<List<UserScrobblerAccountDto>> GetAccountsAsync(CancellationToken cancellationToken = default)
     {
-        return (await HttpClient.GetFromJsonAsync<List<UserScrobblerAccountDto>>("api/scrobbling/accounts", _serializerOptions, cancellationToken))!;
+        return (await HttpClient.GetFromK7JsonAsync<List<UserScrobblerAccountDto>>("api/scrobbling/accounts", _serializerOptions, cancellationToken))!;
     }
 
     public async Task<ScrobblingAvailabilityDto> GetAvailabilityAsync(CancellationToken cancellationToken = default)
     {
-        return (await HttpClient.GetFromJsonAsync<ScrobblingAvailabilityDto>("api/scrobbling/availability", _serializerOptions, cancellationToken))!;
+        return (await HttpClient.GetFromK7JsonAsync<ScrobblingAvailabilityDto>("api/scrobbling/availability", _serializerOptions, cancellationToken))!;
     }
 
     public async Task<Guid> CreateAccountAsync(CreateUserScrobblerAccountRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync("api/scrobbling/accounts", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/scrobbling/accounts", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task UpdateAccountAsync(Guid id, UpdateUserScrobblerAccountRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/scrobbling/accounts/{id}", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/scrobbling/accounts/{id}", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -2432,19 +2432,19 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         var response = await HttpClient.PostAsync($"api/scrobbling/accounts/{id}/test", null, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<ScrobbleTestResultDto>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<ScrobbleTestResultDto>(_serializerOptions, cancellationToken))!;
     }
 
     async Task<List<ScrobbleWebhookPresetDto>> IScrobblingUserService.GetWebhookPresetsAsync(CancellationToken cancellationToken)
     {
-        return (await HttpClient.GetFromJsonAsync<List<ScrobbleWebhookPresetDto>>("api/scrobbling/presets", _serializerOptions, cancellationToken))!;
+        return (await HttpClient.GetFromK7JsonAsync<List<ScrobbleWebhookPresetDto>>("api/scrobbling/presets", _serializerOptions, cancellationToken))!;
     }
 
     public async Task<LastFmAuthStartDto> StartLastFmAuthAsync(CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsync("api/scrobbling/lastfm/start", null, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<LastFmAuthStartDto>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<LastFmAuthStartDto>(_serializerOptions, cancellationToken))!;
     }
 
     public async Task<Guid> CompleteLastFmAuthAsync(
@@ -2452,20 +2452,20 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         IReadOnlyList<string>? mediaTypes = null,
         CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync(
+        var response = await HttpClient.PostAsK7JsonAsync(
             "api/scrobbling/lastfm/complete",
-            new { token, mediaTypes },
+            new LastFmCompleteBody(token, mediaTypes),
             _serializerOptions,
             cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task<TraktDeviceStartDto> StartTraktDeviceAsync(CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsync("api/scrobbling/trakt/start", null, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<TraktDeviceStartDto>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<TraktDeviceStartDto>(_serializerOptions, cancellationToken))!;
     }
 
     public async Task<Guid?> PollTraktDeviceAsync(
@@ -2474,18 +2474,18 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         string? displayName = null,
         CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync(
+        var response = await HttpClient.PostAsK7JsonAsync(
             "api/scrobbling/trakt/poll",
-            new { deviceCode, mediaTypes, displayName },
+            new TraktPollBody(deviceCode, mediaTypes, displayName),
             _serializerOptions,
             cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid?>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid?>(_serializerOptions, cancellationToken);
     }
 
     async Task IMusicIntelligenceAdminService.UpdateSettingsAsync(MusicIntelligenceSettingsDto settings, CancellationToken cancellationToken)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/admin/music-intelligence", settings, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/admin/music-intelligence", settings, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -2493,142 +2493,142 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         MusicIntelligenceSettingsDto? draftSettings,
         CancellationToken cancellationToken)
     {
-        var response = await HttpClient.PostAsJsonAsync(
+        var response = await HttpClient.PostAsK7JsonAsync(
             "api/admin/music-intelligence/test",
             draftSettings,
             _serializerOptions,
             cancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<MusicIntelligenceConnectionResultDto>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<MusicIntelligenceConnectionResultDto>(_serializerOptions, cancellationToken))!;
     }
 
     // IMusicIntelligenceClientService
 
     public async Task<List<MusicIntelligenceTrackMatchDto>> GetSimilarTracksAsync(Guid trackId, int count = 20, CancellationToken cancellationToken = default)
     {
-        return (await HttpClient.GetFromJsonAsync<List<MusicIntelligenceTrackMatchDto>>($"api/tracks/{trackId}/similar?count={count}", _serializerOptions, cancellationToken))!;
+        return (await HttpClient.GetFromK7JsonAsync<List<MusicIntelligenceTrackMatchDto>>($"api/tracks/{trackId}/similar?count={count}", _serializerOptions, cancellationToken))!;
     }
 
     public async Task<List<Guid>> GetSonicPathAsync(Guid fromId, Guid toId, CancellationToken cancellationToken = default)
     {
-        return (await HttpClient.GetFromJsonAsync<List<Guid>>($"api/tracks/sonic-path?from={fromId}&to={toId}", _serializerOptions, cancellationToken))!;
+        return (await HttpClient.GetFromK7JsonAsync<List<Guid>>($"api/tracks/sonic-path?from={fromId}&to={toId}", _serializerOptions, cancellationToken))!;
     }
 
     public async Task<List<MusicIntelligenceTrackMatchDto>> GetSuggestionsAsync(IEnumerable<Guid> recentTrackIds, int count = 20, CancellationToken cancellationToken = default)
     {
         var ids = string.Join(",", recentTrackIds);
-        return (await HttpClient.GetFromJsonAsync<List<MusicIntelligenceTrackMatchDto>>($"api/tracks/suggestions?recentIds={ids}&count={count}", _serializerOptions, cancellationToken))!;
+        return (await HttpClient.GetFromK7JsonAsync<List<MusicIntelligenceTrackMatchDto>>($"api/tracks/suggestions?recentIds={ids}&count={count}", _serializerOptions, cancellationToken))!;
     }
 
     public async Task<List<Guid>> CreateSmartPlaylistAsync(string prompt, int count = 30, CancellationToken cancellationToken = default)
     {
-        var request = new { Prompt = prompt, Count = count };
-        var response = await HttpClient.PostAsJsonAsync("api/playlists/ai-generate", request, _serializerOptions, cancellationToken);
+        var request = new SmartPlaylistBody(prompt, count);
+        var response = await HttpClient.PostAsK7JsonAsync("api/playlists/ai-generate", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<List<Guid>>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<List<Guid>>(_serializerOptions, cancellationToken))!;
     }
 
     public async Task<List<Guid>> SearchTracksBySonicTextAsync(string query, int count = 50, CancellationToken cancellationToken = default)
     {
         var request = new MusicIntelligenceSearchRequest { Query = query, Count = count };
-        var response = await HttpClient.PostAsJsonAsync("api/music-intelligence/search/sonic", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/music-intelligence/search/sonic", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<List<Guid>>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<List<Guid>>(_serializerOptions, cancellationToken))!;
     }
 
     public async Task<List<Guid>> SearchTracksByLyricsAsync(string query, int count = 50, CancellationToken cancellationToken = default)
     {
         var request = new MusicIntelligenceSearchRequest { Query = query, Count = count };
-        var response = await HttpClient.PostAsJsonAsync("api/music-intelligence/search/lyrics", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/music-intelligence/search/lyrics", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<List<Guid>>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<List<Guid>>(_serializerOptions, cancellationToken))!;
     }
 
     public async Task<IReadOnlyList<MediaReviewDto>> GetMediaReviewsAsync(Guid mediaId, CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<MediaReviewDto>>($"api/medias/{mediaId}/reviews", _serializerOptions, cancellationToken) ?? [];
+        return await HttpClient.GetFromK7JsonAsync<List<MediaReviewDto>>($"api/medias/{mediaId}/reviews", _serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<IReadOnlyList<FederatedReviewDto>> GetFederatedMediaReviewsAsync(Guid mediaId, CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<FederatedReviewDto>>($"api/medias/{mediaId}/federated-reviews", _serializerOptions, cancellationToken) ?? [];
+        return await HttpClient.GetFromK7JsonAsync<List<FederatedReviewDto>>($"api/medias/{mediaId}/federated-reviews", _serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task UpsertMediaReviewAsync(Guid mediaId, UpsertMediaReviewRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/medias/{mediaId}/review", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/medias/{mediaId}/review", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task<FederationPrivacySettingsDto> GetFederationPrivacyAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<FederationPrivacySettingsDto>("api/users/me/federation-privacy", _serializerOptions, cancellationToken)
+        return await HttpClient.GetFromK7JsonAsync<FederationPrivacySettingsDto>("api/users/me/federation-privacy", _serializerOptions, cancellationToken)
             ?? new FederationPrivacySettingsDto();
     }
 
     public async Task UpdateFederationPrivacyAsync(FederationPrivacySettingsDto settings, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/federation-privacy", settings, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/federation-privacy", settings, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task<ReviewPreferencesDto> GetReviewPreferencesAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<ReviewPreferencesDto>("api/users/me/review-preferences", _serializerOptions, cancellationToken)
+        return await HttpClient.GetFromK7JsonAsync<ReviewPreferencesDto>("api/users/me/review-preferences", _serializerOptions, cancellationToken)
             ?? new ReviewPreferencesDto();
     }
 
     public async Task UpdateReviewPreferencesAsync(ReviewPreferencesDto preferences, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/review-preferences", preferences, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/review-preferences", preferences, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task<FederationSocialPolicyDto> GetFederationSocialPolicyAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<FederationSocialPolicyDto>("api/admin/federation/social-policy", _serializerOptions, cancellationToken)
+        return await HttpClient.GetFromK7JsonAsync<FederationSocialPolicyDto>("api/admin/federation/social-policy", _serializerOptions, cancellationToken)
             ?? new FederationSocialPolicyDto();
     }
 
     public async Task UpdateFederationSocialPolicyAsync(FederationSocialPolicyDto policy, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/admin/federation/social-policy", policy, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/admin/federation/social-policy", policy, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
     public async Task<IReadOnlyList<FederationGrantTargetDto>> GetFederationGrantTargetsAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<FederationGrantTargetDto>>("api/users/me/federation-privacy/grant-targets", _serializerOptions, cancellationToken) ?? [];
+        return await HttpClient.GetFromK7JsonAsync<List<FederationGrantTargetDto>>("api/users/me/federation-privacy/grant-targets", _serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<IReadOnlyList<FederatedCollectionViewDto>> GetFederatedCollectionsAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<FederatedCollectionViewDto>>("api/federation/social/collections", _serializerOptions, cancellationToken) ?? [];
+        return await HttpClient.GetFromK7JsonAsync<List<FederatedCollectionViewDto>>("api/federation/social/collections", _serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<IReadOnlyList<FederatedPlaylistViewDto>> GetFederatedPlaylistsAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<FederatedPlaylistViewDto>>("api/federation/social/playlists", _serializerOptions, cancellationToken) ?? [];
+        return await HttpClient.GetFromK7JsonAsync<List<FederatedPlaylistViewDto>>("api/federation/social/playlists", _serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<IReadOnlyList<FederatedDynamicPlaylistViewDto>> GetFederatedDynamicPlaylistsAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<FederatedDynamicPlaylistViewDto>>("api/federation/social/dynamic-playlists", _serializerOptions, cancellationToken) ?? [];
+        return await HttpClient.GetFromK7JsonAsync<List<FederatedDynamicPlaylistViewDto>>("api/federation/social/dynamic-playlists", _serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<IReadOnlyList<FederatedPlaybackHistoryViewDto>> GetFederatedPlaybackHistoryAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<FederatedPlaybackHistoryViewDto>>("api/federation/social/playback-history", _serializerOptions, cancellationToken) ?? [];
+        return await HttpClient.GetFromK7JsonAsync<List<FederatedPlaybackHistoryViewDto>>("api/federation/social/playback-history", _serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<IReadOnlyList<SocialUserReviewViewDto>> GetMyMediaReviewsAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<SocialUserReviewViewDto>>("api/users/me/reviews", _serializerOptions, cancellationToken) ?? [];
+        return await HttpClient.GetFromK7JsonAsync<List<SocialUserReviewViewDto>>("api/users/me/reviews", _serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<int> GetMyMediaReviewCountAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<int>("api/users/me/reviews/count", _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<int>("api/users/me/reviews/count", _serializerOptions, cancellationToken);
     }
 
     public async Task<MyMediaReviewStateDto?> GetMyMediaReviewAsync(Guid mediaId, CancellationToken cancellationToken = default)
@@ -2638,7 +2638,7 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
             return null;
 
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<MyMediaReviewStateDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<MyMediaReviewStateDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task DeleteMediaReviewAsync(Guid mediaId, CancellationToken cancellationToken = default)
@@ -2649,28 +2649,28 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
 
     public async Task<IReadOnlyList<SocialUserDirectoryEntryDto>> GetSocialUserDirectoryAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<SocialUserDirectoryEntryDto>>("api/users/social/directory", _serializerOptions, cancellationToken) ?? [];
+        return await HttpClient.GetFromK7JsonAsync<List<SocialUserDirectoryEntryDto>>("api/users/social/directory", _serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<SocialUserProfileDto?> GetLocalUserProfileAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<SocialUserProfileDto>($"api/users/{userId}/social-profile", _serializerOptions, cancellationToken);
+        return await HttpClient.GetFromK7JsonAsync<SocialUserProfileDto>($"api/users/{userId}/social-profile", _serializerOptions, cancellationToken);
     }
 
     public async Task<SocialUserProfileDto?> GetFederatedUserProfileAsync(Guid peerServerId, Guid originUserId, CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<SocialUserProfileDto>(
+        return await HttpClient.GetFromK7JsonAsync<SocialUserProfileDto>(
             $"api/federation/peers/{peerServerId}/users/{originUserId}/social-profile", _serializerOptions, cancellationToken);
     }
 
     public async Task<IReadOnlyList<SharedCollectionBrowseDto>> GetSharedCollectionsAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<SharedCollectionBrowseDto>>("api/users/me/shared-collections", _serializerOptions, cancellationToken) ?? [];
+        return await HttpClient.GetFromK7JsonAsync<List<SharedCollectionBrowseDto>>("api/users/me/shared-collections", _serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<IReadOnlyList<SharedPlaylistBrowseDto>> GetSharedPlaylistsAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<List<SharedPlaylistBrowseDto>>("api/users/me/shared-playlists", _serializerOptions, cancellationToken) ?? [];
+        return await HttpClient.GetFromK7JsonAsync<List<SharedPlaylistBrowseDto>>("api/users/me/shared-playlists", _serializerOptions, cancellationToken) ?? [];
     }
 
     public async Task<Guid> CopyFederatedPlaylistAsync(Guid peerServerId, Guid originUserId, Guid playlistId, CancellationToken cancellationToken = default)
@@ -2680,14 +2680,14 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
             null,
             cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<Guid>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
     public async Task<SocialDiscoveryStateDto> GetSocialDiscoveryStateAsync(CancellationToken cancellationToken = default)
     {
-        return await HttpClient.GetFromJsonAsync<SocialDiscoveryStateDto>("api/users/social/discovery", _serializerOptions, cancellationToken)
+        return await HttpClient.GetFromK7JsonAsync<SocialDiscoveryStateDto>("api/users/social/discovery", _serializerOptions, cancellationToken)
             ?? new SocialDiscoveryStateDto();
     }
 
-    private sealed record SettingExistsResponse(bool Exists);
+    public sealed record SettingExistsResponse(bool Exists);
 }

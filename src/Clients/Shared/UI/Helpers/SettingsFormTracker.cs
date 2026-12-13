@@ -1,18 +1,24 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using K7.Clients.Shared.UI.Serialization;
 
 namespace K7.Clients.Shared.UI.Helpers;
 
 public sealed class SettingsFormTracker<T> where T : class
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        WriteIndented = false
-    };
-
+    private readonly JsonTypeInfo<T> _typeInfo;
     private string? _savedJson;
+
+    /// <summary>
+    /// <paramref name="typeInfo"/> defaults to the entry of <typeparamref name="T"/> in
+    /// SettingsFormJsonContext (camelCase, nulls left out), where every form state of the app is listed.
+    /// </summary>
+    public SettingsFormTracker(JsonTypeInfo<T>? typeInfo = null)
+    {
+        _typeInfo = typeInfo
+            ?? SettingsFormJsonContext.Default.GetTypeInfo(typeof(T)) as JsonTypeInfo<T>
+            ?? throw new InvalidOperationException($"{typeof(T).Name} is missing from SettingsFormJsonContext.");
+    }
 
     public void Capture(T state) => _savedJson = Serialize(state);
 
@@ -37,9 +43,9 @@ public sealed class SettingsFormTracker<T> where T : class
         return Deserialize(_savedJson);
     }
 
-    private static string Serialize(T state) => JsonSerializer.Serialize(state, JsonOptions);
+    private string Serialize(T state) => JsonSerializer.Serialize(state, _typeInfo);
 
-    private static T Deserialize(string json) =>
-        JsonSerializer.Deserialize<T>(json, JsonOptions)
+    private T Deserialize(string json) =>
+        JsonSerializer.Deserialize(json, _typeInfo)
         ?? throw new InvalidOperationException("Failed to deserialize settings snapshot.");
 }

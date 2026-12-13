@@ -23,16 +23,8 @@ public static class ThemeFile
     public const int Version = 1;
     public const int MaxLength = 8192;
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        PropertyNameCaseInsensitive = true,
-        WriteIndented = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-    };
-
     public static string Serialize(CustomThemeDto theme) =>
-        JsonSerializer.Serialize(new Document(Format, Version, theme.Name, theme.Palette), JsonOptions);
+        JsonSerializer.Serialize(new Document(Format, Version, theme.Name, theme.Palette), ThemeFileJsonContext.Default.Document);
 
     /// <summary>Reads a theme file. The returned theme has a fresh id.</summary>
     public static ThemeFileError TryParse(string? json, out CustomThemeDto? theme)
@@ -48,7 +40,7 @@ public static class ThemeFile
         Document? document;
         try
         {
-            document = JsonSerializer.Deserialize<Document>(json, JsonOptions);
+            document = JsonSerializer.Deserialize(json, ThemeFileJsonContext.Default.Document);
         }
         catch (JsonException)
         {
@@ -77,5 +69,16 @@ public static class ThemeFile
         return ThemeFileError.None;
     }
 
-    private sealed record Document(string? Format, int Version, string? Name, ThemePaletteDto? Palette);
+    internal sealed record Document(string? Format, int Version, string? Name, ThemePaletteDto? Palette);
+}
+
+/// <summary>Options of the shared theme file: camelCase, indented, nulls left out.</summary>
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    PropertyNameCaseInsensitive = true,
+    WriteIndented = true,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+[JsonSerializable(typeof(ThemeFile.Document))]
+internal sealed partial class ThemeFileJsonContext : JsonSerializerContext
+{
 }

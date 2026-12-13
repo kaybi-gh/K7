@@ -1,3 +1,5 @@
+using K7.Clients.Shared.Serialization;
+using K7.Clients.Shared.UI.Serialization;
 using System.Text.Json;
 using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Helpers;
@@ -414,11 +416,11 @@ public partial class LibraryGroupView : IDisposable
             var state = new LibraryGroupFilterState(
                 (int)_selectedMediaType,
                 (int)_selectedSort,
-                MediaBrowseFilterPresets.IsEmpty(_filter) ? null : JsonSerializer.Serialize(_filter),
-                _intelligentSearch is null ? null : JsonSerializer.Serialize(_intelligentSearch),
+                MediaBrowseFilterPresets.IsEmpty(_filter) ? null : JsonSerializer.Serialize(_filter, ClientJsonContext.Default.RuleGroupDto),
+                _intelligentSearch is null ? null : JsonSerializer.Serialize(_intelligentSearch, ClientJsonContext.Default.IntelligentSearchRequest),
                 (int)_browseViewMode,
                 string.IsNullOrEmpty(_selectedContentSource) ? null : _selectedContentSource);
-            await PageFilterStorage.SaveAsync(FilterStorageKey, state);
+            await PageFilterStorage.SaveAsync(FilterStorageKey, state, UiPageFilterJsonContext.Default.LibraryGroupFilterState);
         }
         catch
         {
@@ -810,7 +812,7 @@ public partial class LibraryGroupView : IDisposable
             : string.Empty;
         var filterJson = MediaBrowseFilterPresets.IsEmpty(_filter)
             ? string.Empty
-            : JsonSerializer.Serialize(_filter);
+            : JsonSerializer.Serialize(_filter, ClientJsonContext.Default.RuleGroupDto);
         return string.Join('|',
             libraryKey,
             (int)_selectedMediaType,
@@ -927,7 +929,7 @@ public partial class LibraryGroupView : IDisposable
     {
         try
         {
-            var state = await PageFilterStorage.LoadAsync<LibraryGroupFilterState>(FilterStorageKey);
+            var state = await PageFilterStorage.LoadAsync(FilterStorageKey, UiPageFilterJsonContext.Default.LibraryGroupFilterState);
             if (state is null)
                 return false;
 
@@ -951,13 +953,13 @@ public partial class LibraryGroupView : IDisposable
 
             if (!string.IsNullOrWhiteSpace(state.FilterJson))
             {
-                var loaded = JsonSerializer.Deserialize<RuleGroupDto>(state.FilterJson) ?? MediaBrowseFilterPresets.Empty;
+                var loaded = JsonSerializer.Deserialize(state.FilterJson, ClientJsonContext.Default.RuleGroupDto) ?? MediaBrowseFilterPresets.Empty;
                 _filter = SanitizeFilterForCurrentUser(loaded);
             }
 
             if (!_isGuest && !string.IsNullOrWhiteSpace(state.IntelligentSearchJson))
             {
-                _intelligentSearch = JsonSerializer.Deserialize<IntelligentSearchRequest>(state.IntelligentSearchJson);
+                _intelligentSearch = JsonSerializer.Deserialize(state.IntelligentSearchJson, ClientJsonContext.Default.IntelligentSearchRequest);
             }
 
             if (!string.IsNullOrWhiteSpace(state.ContentSource))

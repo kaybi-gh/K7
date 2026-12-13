@@ -1,3 +1,4 @@
+using K7.Shared.Json;
 using System.Net;
 using System.Net.Http.Json;
 using K7.Shared.Dtos;
@@ -9,7 +10,7 @@ public partial class K7ServerService
 {
     public async Task<IReadOnlyList<MusicSessionSummaryDto>> GetMusicSessionsAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<List<MusicSessionSummaryDto>>(
+        var result = await HttpClient.GetFromK7JsonAsync<List<MusicSessionSummaryDto>>(
             "api/users/me/music-sessions", _serializerOptions, cancellationToken);
         return result ?? [];
     }
@@ -21,12 +22,12 @@ public partial class K7ServerService
             return null;
 
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<MusicSessionSnapshotDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<MusicSessionSnapshotDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task UpsertMusicSessionAsync(UpsertMusicSessionRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync("api/users/me/music-session", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync("api/users/me/music-session", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 

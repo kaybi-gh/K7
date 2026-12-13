@@ -1,3 +1,4 @@
+using K7.Clients.Shared.UI.Serialization;
 using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
@@ -160,7 +161,7 @@ public partial class AdminDiagnosticsDetailsPanel : IDisposable
     {
         try
         {
-            var state = await PageFilterStorage.LoadAsync<DiagnosticsFilterState>(FilterStorageKey, CancellationToken.None);
+            var state = await PageFilterStorage.LoadAsync(FilterStorageKey, UiPageFilterJsonContext.Default.DiagnosticsFilterState, CancellationToken.None);
             if (state is null)
             {
                 return false;
@@ -193,6 +194,7 @@ public partial class AdminDiagnosticsDetailsPanel : IDisposable
                     _filterEntityType,
                     _filterIssue,
                     _filterWorkClass),
+                    UiPageFilterJsonContext.Default.DiagnosticsFilterState,
                 CancellationToken.None);
         }
         catch

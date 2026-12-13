@@ -3,6 +3,14 @@
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- The MAUI client ships with NativeAOT: no reflection-based JSON or dynamic code here. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <!--
+      IsAotCompatible also marks the assembly trimmable. Blazor WebAssembly (TrimMode partial)
+      would then trim it by reachability, and the server names the interactive components, so
+      the Release WASM publish dropped Shared.UI whole. Keep the analyzers, not the marking.
+    -->
+    <IsTrimmable>false</IsTrimmable>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using K7.Clients.Shared.Services;
 
 namespace K7.Clients.Shared.Helpers;
@@ -8,17 +9,17 @@ public static class FilterUrlCodec
 {
     private const int MaxEncodedLength = 4000;
 
-    public static string? Encode<T>(T? value) where T : class
+    public static string? Encode<T>(T? value, JsonTypeInfo<T> typeInfo) where T : class
     {
         if (value is null)
             return null;
 
-        var json = PageFilterJson.Serialize(value);
+        var json = PageFilterJson.Serialize(value, typeInfo);
         var encoded = ToBase64Url(Encoding.UTF8.GetBytes(json));
         return encoded.Length <= MaxEncodedLength ? encoded : null;
     }
 
-    public static T? Decode<T>(string? encoded) where T : class
+    public static T? Decode<T>(string? encoded, JsonTypeInfo<T> typeInfo) where T : class
     {
         if (string.IsNullOrWhiteSpace(encoded))
             return null;
@@ -26,7 +27,7 @@ public static class FilterUrlCodec
         try
         {
             var json = Encoding.UTF8.GetString(FromBase64Url(encoded));
-            return PageFilterJson.Deserialize<T>(json);
+            return PageFilterJson.Deserialize(json, typeInfo);
         }
         catch (JsonException)
         {

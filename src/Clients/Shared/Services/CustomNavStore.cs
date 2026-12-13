@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using System.Text.Json;
 using K7.Clients.Shared.Interfaces;
 using K7.Shared;
@@ -14,7 +15,6 @@ namespace K7.Clients.Shared.Services;
 
 public sealed class CustomNavStore : ICustomNavStore, IDisposable
 {
-    private static readonly JsonSerializerOptions JsonOptions = K7JsonSerializerOptions.CreateDefault();
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ICustomNavHubEvents _hubEvents;
@@ -256,7 +256,7 @@ public sealed class CustomNavStore : ICustomNavStore, IDisposable
 
         try
         {
-            _storage.Set(PreferenceKeys.CUSTOM_NAV_CACHE, JsonSerializer.Serialize(entry, JsonOptions));
+            _storage.Set(PreferenceKeys.CUSTOM_NAV_CACHE, JsonSerializer.Serialize(entry, ClientApiJsonContext.Default.CustomNavCacheEntry));
         }
         catch
         {
@@ -275,7 +275,7 @@ public sealed class CustomNavStore : ICustomNavStore, IDisposable
 
         try
         {
-            return JsonSerializer.Deserialize<CustomNavCacheEntry>(json, JsonOptions);
+            return JsonSerializer.Deserialize(json, ClientApiJsonContext.Default.CustomNavCacheEntry);
         }
         catch
         {
@@ -317,9 +317,9 @@ public sealed class CustomNavStore : ICustomNavStore, IDisposable
             Collections = collections.ToList(),
             Playlists = playlists.ToList(),
             GeneralPreferences = preferences
-        }, JsonOptions);
+        }, ClientApiJsonContext.Default.CustomNavCacheEntry);
 
-    private sealed class CustomNavCacheEntry
+    internal sealed class CustomNavCacheEntry
     {
         public string UserId { get; set; } = "";
 

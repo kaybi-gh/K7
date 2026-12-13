@@ -9,7 +9,7 @@ namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
 public partial class AdminAudioPlaybackPanel
 {
-    private sealed record AudioFormState(
+    internal sealed record AudioFormState(
         AudioPlayerSettingsDto Settings,
         AudioPlaybackPolicySettingsDto Policy);
 

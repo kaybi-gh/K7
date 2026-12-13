@@ -1,3 +1,4 @@
+using K7.Clients.Shared.UI.Serialization;
 using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
@@ -166,7 +167,7 @@ public partial class MySpaceReviewsPage
 
     private async Task LoadPersistedFiltersAsync()
     {
-        var state = await PageFilterStorage.LoadAsync<MySpaceReviewsFilterState>(FilterStorageKey);
+        var state = await PageFilterStorage.LoadAsync(FilterStorageKey, UiPageFilterJsonContext.Default.MySpaceReviewsFilterState);
         if (state is null)
             return;
 
@@ -182,9 +183,9 @@ public partial class MySpaceReviewsPage
         {
             MediaType = _mediaTypeFilter,
             Sort = _selectedSort
-        });
+        }, UiPageFilterJsonContext.Default.MySpaceReviewsFilterState);
 
-    private sealed class MySpaceReviewsFilterState
+    internal sealed class MySpaceReviewsFilterState
     {
         public MediaType? MediaType { get; set; }
         public ReviewOrderingOption Sort { get; set; } = ReviewOrderingOption.CreatedDesc;

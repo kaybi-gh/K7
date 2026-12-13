@@ -11,7 +11,7 @@ namespace K7.Clients.Shared.UI.Pages;
 
 public partial class SettingsHomePage : IDisposable
 {
-    private sealed record HomeFormState(List<HomeRowEditModel> Rows);
+    internal sealed record HomeFormState(List<HomeRowEditModel> Rows);
 
     [Inject] private IUserPreferencesService PreferencesService { get; set; } = default!;
     [Inject] private IHomeFeedStore HomeFeedStore { get; set; } = default!;

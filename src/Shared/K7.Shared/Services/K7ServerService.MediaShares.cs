@@ -1,3 +1,4 @@
+using K7.Shared.Json;
 using System.Net;
 using System.Net.Http.Json;
 using K7.Shared.Dtos.Shares;
@@ -8,7 +9,7 @@ public partial class K7ServerService
 {
     public async Task<MediaSharingAvailabilityDto> GetSharingAvailabilityAsync(CancellationToken cancellationToken = default)
     {
-        var result = await HttpClient.GetFromJsonAsync<MediaSharingAvailabilityDto>(
+        var result = await HttpClient.GetFromK7JsonAsync<MediaSharingAvailabilityDto>(
             "api/shares/availability", _serializerOptions, cancellationToken);
         return result ?? new MediaSharingAvailabilityDto();
     }
@@ -19,7 +20,7 @@ public partial class K7ServerService
         if (mediaId is { } id)
             url += $"&mediaId={id}";
 
-        var result = await HttpClient.GetFromJsonAsync<List<MediaShareDto>>(url, _serializerOptions, cancellationToken);
+        var result = await HttpClient.GetFromK7JsonAsync<List<MediaShareDto>>(url, _serializerOptions, cancellationToken);
         return result ?? [];
     }
 
@@ -30,19 +31,19 @@ public partial class K7ServerService
             return null;
 
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<MediaShareDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<MediaShareDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task<MediaShareLinkDto> CreateMediaShareAsync(CreateMediaShareRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PostAsJsonAsync("api/shares", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PostAsK7JsonAsync("api/shares", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<MediaShareLinkDto>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<MediaShareLinkDto>(_serializerOptions, cancellationToken))!;
     }
 
     public async Task UpdateMediaShareAsync(Guid id, UpdateMediaShareRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await HttpClient.PutAsJsonAsync($"api/shares/{id}", request, _serializerOptions, cancellationToken);
+        var response = await HttpClient.PutAsK7JsonAsync($"api/shares/{id}", request, _serializerOptions, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
 
@@ -56,7 +57,7 @@ public partial class K7ServerService
     {
         var response = await HttpClient.PostAsync($"api/shares/{id}/regenerate-link", content: null, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<MediaShareLinkDto>(_serializerOptions, cancellationToken))!;
+        return (await response.Content.ReadFromK7JsonAsync<MediaShareLinkDto>(_serializerOptions, cancellationToken))!;
     }
 
     public async Task DeleteMediaShareAsync(Guid id, CancellationToken cancellationToken = default)

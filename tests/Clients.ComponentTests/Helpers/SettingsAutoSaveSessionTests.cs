@@ -1,4 +1,5 @@
 using K7.Clients.Shared.UI.Components;
+using System.Text.Json.Serialization;
 using K7.Clients.Shared.UI.Helpers;
 
 namespace K7.Clients.ComponentTests.Helpers;
@@ -9,7 +10,7 @@ public class SettingsAutoSaveSessionTests
     private const int DelayMs = 30;
     private const int SettleMs = 300;
 
-    private sealed class Form
+    internal sealed class Form
     {
         public string Value { get; set; } = "";
     }
@@ -17,7 +18,7 @@ public class SettingsAutoSaveSessionTests
     private sealed class Page
     {
         public Form Form { get; } = new();
-        public SettingsFormTracker<Form> Tracker { get; } = new();
+        public SettingsFormTracker<Form> Tracker { get; } = new(SettingsAutoSaveSessionTestsJsonContext.Default.Form);
         public List<string> Sent { get; } = [];
         public List<Exception> Errors { get; } = [];
         public Exception? PersistFailure { get; set; }
@@ -142,4 +143,9 @@ public class SettingsAutoSaveSessionTests
 
         page.Sent.Should().BeEmpty();
     }
+}
+
+[JsonSerializable(typeof(SettingsAutoSaveSessionTests.Form))]
+internal sealed partial class SettingsAutoSaveSessionTestsJsonContext : JsonSerializerContext
+{
 }

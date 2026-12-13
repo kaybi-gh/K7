@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using System.Text.Json;
 using K7.Clients.Shared.Interfaces;
 using K7.Shared;
@@ -14,7 +15,7 @@ namespace K7.Clients.Shared.Services;
 /// </summary>
 public static class AppearanceCache
 {
-    private sealed record Entry(string UserId, AppearancePreferencesDto Preferences, MediaCardPreferencesDto? ServerDefaultCards);
+    internal sealed record Entry(string UserId, AppearancePreferencesDto Preferences, MediaCardPreferencesDto? ServerDefaultCards);
 
     /// <summary>What the device remembers: the preferences of the user, and the card style of the server they may follow.</summary>
     public sealed record CachedAppearance(AppearancePreferencesDto Preferences, MediaCardPreferencesDto? ServerDefaultCards);
@@ -31,7 +32,7 @@ public static class AppearanceCache
             if (string.IsNullOrEmpty(json))
                 return null;
 
-            var entry = JsonSerializer.Deserialize<Entry>(json);
+            var entry = JsonSerializer.Deserialize(json, ClientInternalJsonContext.Default.Entry);
             return entry?.Preferences is not null && string.Equals(entry.UserId, userId, StringComparison.Ordinal)
                 ? new CachedAppearance(entry.Preferences, entry.ServerDefaultCards)
                 : null;
@@ -54,7 +55,7 @@ public static class AppearanceCache
 
         try
         {
-            storage.Set(PreferenceKeys.APPEARANCE_PREFERENCES_CACHE, JsonSerializer.Serialize(new Entry(userId, preferences, serverDefaultCards)));
+            storage.Set(PreferenceKeys.APPEARANCE_PREFERENCES_CACHE, JsonSerializer.Serialize(new Entry(userId, preferences, serverDefaultCards), ClientInternalJsonContext.Default.Entry));
         }
         catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
         {

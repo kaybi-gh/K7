@@ -1,3 +1,4 @@
+using K7.Clients.Shared.UI.Serialization;
 using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
@@ -158,7 +159,7 @@ public partial class PlaybackHistory : IAsyncDisposable
     {
         try
         {
-            var state = await PageFilterStorage.LoadAsync<UserPlaybackHistoryFilterState>(FilterStorageKey, CancellationToken.None);
+            var state = await PageFilterStorage.LoadAsync(FilterStorageKey, UiPageFilterJsonContext.Default.UserPlaybackHistoryFilterState, CancellationToken.None);
             if (state is null)
             {
                 return false;
@@ -198,6 +199,7 @@ public partial class PlaybackHistory : IAsyncDisposable
                     _selectedPeriod == "custom" ? _fromDate.ToString("yyyy-MM-dd") : null,
                     _selectedPeriod == "custom" ? _toDate.ToString("yyyy-MM-dd") : null,
                     _appliedSearch),
+                    UiPageFilterJsonContext.Default.UserPlaybackHistoryFilterState,
                 CancellationToken.None);
         }
         catch

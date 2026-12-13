@@ -1,3 +1,4 @@
+using K7.Clients.Shared.UI.Serialization;
 using System.Text.Json;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
@@ -171,7 +172,7 @@ public partial class MySpacePage
                 return null;
 
             // What another account of this device was shown says nothing about this one.
-            var snapshot = JsonSerializer.Deserialize<Snapshot>(json);
+            var snapshot = JsonSerializer.Deserialize(json, UiJsonContext.Default.Snapshot);
             return string.Equals(snapshot?.UserId, userId, StringComparison.Ordinal) ? snapshot : null;
         }
         catch
@@ -209,7 +210,7 @@ public partial class MySpacePage
                 HasMusicLibrary = _hasMusicLibrary,
                 CanShare = _canShare,
                 HasRetrospective = _hasRetrospective
-            }));
+            }, UiJsonContext.Default.Snapshot));
         }
         catch
         {
@@ -217,7 +218,7 @@ public partial class MySpacePage
         }
     }
 
-    private sealed class Snapshot
+    internal sealed class Snapshot
     {
         public string UserId { get; set; } = "";
         public int PlaylistCount { get; set; }

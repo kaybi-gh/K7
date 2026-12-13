@@ -1,3 +1,4 @@
+using K7.Clients.Shared.UI.Serialization;
 using System.Text.Json;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
@@ -388,13 +389,11 @@ public partial class EditNotificationRuleDialog
 
     private string BuildProviderConfig()
     {
-        var config = new
-        {
-            url = _webhookUrl,
-            method = _webhookMethod,
-            headers = _webhookHeaders.Count == 0 ? null : _webhookHeaders
-        };
-        return JsonSerializer.Serialize(config);
+        var config = new WebhookProviderConfig(
+            _webhookUrl,
+            _webhookMethod,
+            _webhookHeaders.Count == 0 ? null : _webhookHeaders);
+        return JsonSerializer.Serialize(config, UiCompactJsonContext.Default.WebhookProviderConfig);
     }
 
     private bool IsEventSelected(string eventTypeName) => _selectedEventNames.Contains(eventTypeName);
@@ -447,7 +446,7 @@ public partial class EditNotificationRuleDialog
                 ["title"] = _titleTemplate ?? "",
                 ["body"] = _bodyTemplate ?? ""
             },
-            new JsonSerializerOptions { WriteIndented = true });
+            UiIndentedJsonContext.Default.DictionaryStringString);
     }
 
     private void SyncStructuredFromRaw()

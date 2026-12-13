@@ -12,7 +12,7 @@ namespace K7.Clients.Shared.UI.Pages;
 
 public partial class SettingsAudioPlayerPage : IDisposable
 {
-    private sealed record AudioFormState(
+    internal sealed record AudioFormState(
         AudioPlayerSettingsDto Settings,
         AudioPlaybackPolicySettingsDto Policy);
 

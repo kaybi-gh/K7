@@ -1,3 +1,4 @@
+using K7.Clients.Shared.UI.Serialization;
 using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
@@ -146,7 +147,7 @@ public partial class AdminBackgroundTasksPanel : IDisposable
     {
         try
         {
-            var state = await PageFilterStorage.LoadAsync<BackgroundTasksFilterState>(FilterStorageKey, CancellationToken.None);
+            var state = await PageFilterStorage.LoadAsync(FilterStorageKey, UiPageFilterJsonContext.Default.BackgroundTasksFilterState, CancellationToken.None);
             if (state is null)
             {
                 return false;
@@ -173,6 +174,7 @@ public partial class AdminBackgroundTasksPanel : IDisposable
             await PageFilterStorage.SaveAsync(
                 FilterStorageKey,
                 new BackgroundTasksFilterState(_selectedStatus, _selectedTaskType, _selectedSort, TriggeredBy: _selectedTriggeredBy),
+                UiPageFilterJsonContext.Default.BackgroundTasksFilterState,
                 CancellationToken.None);
         }
         catch

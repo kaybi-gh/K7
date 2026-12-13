@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using System.Diagnostics.Tracing;
 using System.Text.Json;
 using K7.Clients.Shared.Interfaces;
@@ -343,7 +344,7 @@ public static class AotProfileTour
     /// <summary>Clicks the index-th element matching the selector. Returns false when there is none.</summary>
     private static async Task<bool> ClickAsync(IJSRuntime js, string selector, int index = 0)
     {
-        var script = "(function(){var e=document.querySelectorAll(" + JsonSerializer.Serialize(selector) + ")[" + index
+        var script = "(function(){var e=document.querySelectorAll(" + JsonSerializer.Serialize(selector, ClientJsonContext.Default.String) + ")[" + index
             + "];if(!e||e.disabled)return false;e.click();return true;})()";
         return await js.InvokeAsync<bool>("eval", script);
     }

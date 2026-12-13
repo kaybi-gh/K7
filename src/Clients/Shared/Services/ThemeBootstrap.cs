@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using K7.Clients.Shared.Interfaces;
 using K7.Shared.Interfaces;
 using K7.Shared.Theming;
@@ -91,7 +92,7 @@ public static class ThemeBootstrap
         return preferences;
     }
 
-    private static async Task<T?> InvokeOrDefaultAsync<T>(IJSRuntime js, string identifier, CancellationToken cancellationToken)
+    private static async Task<T?> InvokeOrDefaultAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicProperties)] T>(IJSRuntime js, string identifier, CancellationToken cancellationToken)
     {
         try
         {

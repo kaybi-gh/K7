@@ -1,3 +1,4 @@
+using K7.Clients.Shared.UI.Serialization;
 using System.Text.Json;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
@@ -17,7 +18,6 @@ namespace K7.Clients.Shared.UI.Components;
 
 public partial class CustomNavBar : IAsyncDisposable
 {
-    private static readonly JsonSerializerOptions JsonOptions = K7JsonSerializerOptions.CreateDefault();
 
     private readonly string _jsId = Guid.NewGuid().ToString("N");
     private DeviceType _device = DeviceType.Desktop;
@@ -204,7 +204,7 @@ public partial class CustomNavBar : IAsyncDisposable
         CustomNavBarOverflowEntry? entry;
         try
         {
-            entry = JsonSerializer.Deserialize<CustomNavBarOverflowEntry>(json, JsonOptions);
+            entry = JsonSerializer.Deserialize(json, UiApiJsonContext.Default.CustomNavBarOverflowEntry);
         }
         catch (JsonException)
         {
@@ -237,7 +237,7 @@ public partial class CustomNavBar : IAsyncDisposable
 
         try
         {
-            Storage.Set(PreferenceKeys.CUSTOM_NAV_BAR_MEASURE, JsonSerializer.Serialize(entry, JsonOptions));
+            Storage.Set(PreferenceKeys.CUSTOM_NAV_BAR_MEASURE, JsonSerializer.Serialize(entry, UiApiJsonContext.Default.CustomNavBarOverflowEntry));
         }
         catch (InvalidOperationException)
         {
@@ -299,7 +299,7 @@ public partial class CustomNavBar : IAsyncDisposable
     private static bool IsBenignJsFailure(Exception ex) =>
         ex is JSDisconnectedException or ObjectDisposedException or JSException or InvalidOperationException;
 
-    private sealed class CustomNavBarOverflowEntry
+    internal sealed class CustomNavBarOverflowEntry
     {
         public string UserId { get; set; } = "";
 

@@ -11,7 +11,7 @@ namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
 public partial class AdminHomeLayoutPanel
 {
-    private sealed record HomeFormState(List<HomeRowEditModel> Rows);
+    internal sealed record HomeFormState(List<HomeRowEditModel> Rows);
 
     [Inject] private IServerPreferencesService ServerPreferencesService { get; set; } = default!;
     [Inject] private IHomeFeedStore HomeFeedStore { get; set; } = default!;

@@ -1,3 +1,4 @@
+using K7.Clients.Shared.UI.Serialization;
 using ApexCharts;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
@@ -181,7 +182,7 @@ public partial class AdminStatsPanel
     {
         try
         {
-            var state = await PageFilterStorage.LoadAsync<AdminWatchStatsFilterState>(FilterStorageKey, CancellationToken.None);
+            var state = await PageFilterStorage.LoadAsync(FilterStorageKey, UiPageFilterJsonContext.Default.AdminWatchStatsFilterState, CancellationToken.None);
             if (state is null)
             {
                 return false;
@@ -225,6 +226,7 @@ public partial class AdminStatsPanel
                     _selectedPeriod,
                     _selectedPeriod == "custom" ? _fromDate.ToString("yyyy-MM-dd") : null,
                     _selectedPeriod == "custom" ? _toDate.ToString("yyyy-MM-dd") : null),
+                    UiPageFilterJsonContext.Default.AdminWatchStatsFilterState,
                 CancellationToken.None);
         }
         catch

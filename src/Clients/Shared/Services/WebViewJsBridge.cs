@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.JSInterop;
 
 namespace K7.Clients.Shared.Services;
@@ -12,7 +13,7 @@ public sealed class WebViewJsBridge
 
     public void SetRuntime(IJSRuntime jsRuntime) => _jsRuntime = jsRuntime;
 
-    public async Task<T> InvokeAsync<T>(string identifier, CancellationToken cancellationToken = default)
+    public async Task<T> InvokeAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicProperties)] T>(string identifier, CancellationToken cancellationToken = default)
     {
         if (_jsRuntime is null)
             throw new InvalidOperationException("WebView JS runtime is not available yet.");

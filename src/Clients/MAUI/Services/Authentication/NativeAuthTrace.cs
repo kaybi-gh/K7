@@ -1,3 +1,4 @@
+using K7.Shared.Json;
 using System.Net.Http.Json;
 using K7.Shared.Interfaces;
 
@@ -89,12 +90,9 @@ internal static class NativeAuthTrace
 
             var deviceId = services?.GetService<K7.Clients.Shared.Interfaces.IDeviceService>()?.GetDeviceId();
             using var client = new HttpClient { BaseAddress = baseAddress, Timeout = TimeSpan.FromSeconds(3) };
-            await client.PostAsJsonAsync("/api/diagnostics/auth-trace", new
-            {
-                stage,
-                detail = Sanitize(detail),
-                deviceId
-            }).ConfigureAwait(false);
+            await client.PostAsK7JsonAsync(
+                "/api/diagnostics/auth-trace",
+                new AuthTraceBody(stage, Sanitize(detail), deviceId)).ConfigureAwait(false);
         }
         catch
         {

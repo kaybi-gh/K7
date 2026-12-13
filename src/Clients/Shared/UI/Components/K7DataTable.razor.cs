@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using System.Text.Json;
 using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Helpers;
@@ -402,7 +403,7 @@ public partial class K7DataTable<TItem> : IAsyncDisposable
             var json = DeviceStorage.Get(PreferenceKeys.DATA_TABLE_HIDDEN_COLUMNS);
             return string.IsNullOrEmpty(json)
                 ? []
-                : JsonSerializer.Deserialize<Dictionary<string, string[]>>(json) ?? [];
+                : JsonSerializer.Deserialize(json, ClientJsonContext.Default.DictionaryStringStringArray) ?? [];
         }
         catch (JsonException)
         {
@@ -431,7 +432,7 @@ public partial class K7DataTable<TItem> : IAsyncDisposable
         else
             map[key] = hidden;
 
-        DeviceStorage.Set(PreferenceKeys.DATA_TABLE_HIDDEN_COLUMNS, JsonSerializer.Serialize(map));
+        DeviceStorage.Set(PreferenceKeys.DATA_TABLE_HIDDEN_COLUMNS, JsonSerializer.Serialize(map, ClientJsonContext.Default.DictionaryStringStringArray));
     }
 
     private string GetSortIcon(K7DataColumn<TItem> column)

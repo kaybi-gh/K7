@@ -17,11 +17,11 @@ public class PublicShareService(HttpClient httpClient) : IPublicShareService
     /// </summary>
     public const string HttpClientName = "K7PublicShare";
 
-    private readonly JsonSerializerOptions _serializerOptions = K7JsonSerializerOptions.CreateDefault();
+    private readonly JsonSerializerOptions _serializerOptions = K7JsonContext.Default.Options;
 
     public async Task<OpenShareResultDto?> OpenAsync(string token, string? password, CancellationToken cancellationToken = default)
     {
-        using var response = await httpClient.PostAsJsonAsync(
+        using var response = await httpClient.PostAsK7JsonAsync(
             "api/public/shares/open",
             new OpenShareRequest { Token = token, Password = password },
             _serializerOptions,
@@ -31,12 +31,12 @@ public class PublicShareService(HttpClient httpClient) : IPublicShareService
             return null;
 
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<OpenShareResultDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<OpenShareResultDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task<RetrospectiveDto?> OpenRetrospectiveAsync(string token, CancellationToken cancellationToken = default)
     {
-        using var response = await httpClient.PostAsJsonAsync(
+        using var response = await httpClient.PostAsK7JsonAsync(
             "api/public/retrospectives/open",
             new OpenRetrospectiveLinkRequest(token),
             _serializerOptions,
@@ -46,7 +46,7 @@ public class PublicShareService(HttpClient httpClient) : IPublicShareService
             return null;
 
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<RetrospectiveDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<RetrospectiveDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task<OpenShareResultDto?> GetSessionAsync(Guid shareId, CancellationToken cancellationToken = default)
@@ -56,7 +56,7 @@ public class PublicShareService(HttpClient httpClient) : IPublicShareService
             return null;
 
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<OpenShareResultDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<OpenShareResultDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task<MediaDto?> GetMediaAsync(Guid shareId, Guid mediaId, CancellationToken cancellationToken = default)
@@ -66,7 +66,7 @@ public class PublicShareService(HttpClient httpClient) : IPublicShareService
             return null;
 
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<MediaDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<MediaDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task<StreamingSessionDto?> CreateStreamSessionAsync(
@@ -74,7 +74,7 @@ public class PublicShareService(HttpClient httpClient) : IPublicShareService
         CreateShareStreamSessionRequest request,
         CancellationToken cancellationToken = default)
     {
-        using var response = await httpClient.PostAsJsonAsync(
+        using var response = await httpClient.PostAsK7JsonAsync(
             $"api/public/shares/{shareId}/stream-sessions",
             request,
             _serializerOptions,
@@ -88,7 +88,7 @@ public class PublicShareService(HttpClient httpClient) : IPublicShareService
                 statusCode: response.StatusCode);
         }
 
-        return await response.Content.ReadFromJsonAsync<StreamingSessionDto>(_serializerOptions, cancellationToken);
+        return await response.Content.ReadFromK7JsonAsync<StreamingSessionDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task ReportProgressAsync(
@@ -100,7 +100,7 @@ public class PublicShareService(HttpClient httpClient) : IPublicShareService
         // share set to close once played.
         try
         {
-            using var response = await httpClient.PostAsJsonAsync(
+            using var response = await httpClient.PostAsK7JsonAsync(
                 $"api/public/shares/{shareId}/progress",
                 request,
                 _serializerOptions,

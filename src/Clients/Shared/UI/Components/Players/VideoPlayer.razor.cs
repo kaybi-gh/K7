@@ -1,3 +1,4 @@
+using K7.Clients.Shared.UI.Serialization;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
@@ -636,9 +637,9 @@ public partial class VideoPlayer : IAsyncDisposable
         {
             try
             {
-                var parsed = System.Text.Json.JsonSerializer.Deserialize<List<LadderLevelDto>>(
+                var parsed = System.Text.Json.JsonSerializer.Deserialize(
                     levelsJson,
-                    LadderJson);
+                    UiJsonContext.Default.ListLadderLevelDto);
                 if (parsed is not null)
                 {
                     foreach (var level in parsed)
@@ -697,12 +698,7 @@ public partial class VideoPlayer : IAsyncDisposable
         return _abrIndex;
     }
 
-    private static readonly System.Text.Json.JsonSerializerOptions LadderJson = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
-
-    private sealed record LadderLevelDto(string? Name, int Bitrate);
+    internal sealed record LadderLevelDto(string? Name, int Bitrate);
 
     private async Task ApplyWebPlayerVolumeAsync()
     {

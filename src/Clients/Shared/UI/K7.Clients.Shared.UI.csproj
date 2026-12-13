@@ -5,6 +5,17 @@
     <AssemblyName>K7.Clients.Shared.UI</AssemblyName>
     <EnableStaticWebAssets>true</EnableStaticWebAssets>
     <AddDefaultStaticWebAssetsEndpoints>true</AddDefaultStaticWebAssetsEndpoints>
+    <!-- The MAUI client ships with NativeAOT: no reflection-based JSON or dynamic code here. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <!--
+      IsAotCompatible also marks the assembly trimmable. Blazor WebAssembly (TrimMode partial)
+      would then trim it by reachability, and the server names the interactive components, so
+      the Release WASM publish dropped Shared.UI whole. Keep the analyzers, not the marking.
+    -->
+    <IsTrimmable>false</IsTrimmable>
+    <!-- IL2111: the Razor compiler sets DynamicComponent.Type and Router.NotFoundPage through a
+         generic helper the analyzer reads as reflection. Both values are typeof(...) literals. -->
+    <NoWarn>$(NoWarn);IL2111</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

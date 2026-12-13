@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using System.Text.Json;
 using K7.Clients.Shared.Interfaces;
 using K7.Shared;
@@ -19,7 +20,7 @@ public class SharedProfileLocalCache(
 
         try
         {
-            return JsonSerializer.Deserialize<List<SharedProfileDto>>(json) ?? [];
+            return JsonSerializer.Deserialize(json, ClientJsonContext.Default.ListSharedProfileDto) ?? [];
         }
         catch
         {
@@ -63,7 +64,7 @@ public class SharedProfileLocalCache(
 
     private void Persist(IEnumerable<SharedProfileDto> groups)
     {
-        var json = JsonSerializer.Serialize(groups.ToList());
+        var json = JsonSerializer.Serialize(groups.ToList(), ClientJsonContext.Default.ListSharedProfileDto);
         storage.Set(PreferenceKeys.SHARED_PROFILES_CACHE, json);
     }
 }

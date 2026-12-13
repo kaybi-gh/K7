@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using System.Text.Json;
 using K7.Server.Domain.Enums;
 using K7.Shared.Theming;
@@ -151,7 +152,7 @@ public class ThemeService
         Preferences = preferences;
         DeviceType = deviceType;
         IsResolved = true;
-        ExpectEcho(JsonSerializer.Serialize(preferences));
+        ExpectEcho(JsonSerializer.Serialize(preferences, ClientJsonContext.Default.AppearancePreferencesDto));
         ThemeOnChange?.Invoke();
     }
 
@@ -165,7 +166,7 @@ public class ThemeService
     /// </summary>
     public bool ApplyRemote(AppearancePreferencesDto preferences)
     {
-        var state = JsonSerializer.Serialize(preferences);
+        var state = JsonSerializer.Serialize(preferences, ClientJsonContext.Default.AppearancePreferencesDto);
         lock (_pendingEchoes)
         {
             DropExpiredEchoes();

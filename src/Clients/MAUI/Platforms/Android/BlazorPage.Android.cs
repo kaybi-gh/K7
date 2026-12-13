@@ -167,7 +167,7 @@ public partial class BlazorPage
         BounceWindowFocusToWebView();
 
         var keyCode = (int)e.KeyCode;
-        var arrowJson = System.Text.Json.JsonSerializer.Serialize(arrow);
+        var arrowJson = System.Text.Json.JsonSerializer.Serialize(arrow, K7.Clients.Shared.Serialization.ClientJsonContext.Default.String);
         var repeat = e.RepeatCount > 0 ? "true" : "false";
         TryEvaluateWebViewJs(
             "try{if(window.K7&&K7.dispatchTvShellDpad)K7.dispatchTvShellDpad("
@@ -585,7 +585,7 @@ public partial class BlazorPage
             return;
 
         var keyCode = (int)e.KeyCode;
-        var arrowJson = System.Text.Json.JsonSerializer.Serialize(arrow);
+        var arrowJson = System.Text.Json.JsonSerializer.Serialize(arrow, K7.Clients.Shared.Serialization.ClientJsonContext.Default.String);
 
         MainThread.BeginInvokeOnMainThread(() =>
         {

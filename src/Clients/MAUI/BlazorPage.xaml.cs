@@ -659,7 +659,7 @@ public partial class BlazorPage : ContentPage
             // Direct WebView JS - TryDispatchAsync silently dies after scrub/seek storms.
             if (TryEvaluateWebViewJs(
                     "try{if(window.K7&&K7.onTvRemoteSelect)K7.onTvRemoteSelect("
-                    + System.Text.Json.JsonSerializer.Serialize(phase)
+                    + System.Text.Json.JsonSerializer.Serialize(phase, K7.Clients.Shared.Serialization.ClientJsonContext.Default.String)
                     + ","
                     + keyCode
                     + ","

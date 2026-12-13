@@ -1,5 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using K7.Clients.Shared.Serialization;
 using K7.Clients.Shared.Interfaces;
 using K7.Shared;
 using K7.Shared.Diagnostics;
@@ -88,62 +90,62 @@ public sealed class ClientDiagnosticReportBuilder(
         }
 
         Guid? deviceId = Guid.TryParse(deviceService.GetDeviceId(), out var parsed) ? parsed : null;
-        var config = JsonSerializer.Serialize(new
+        var config = new JsonObject
         {
-            serverVersion = DisplayVersion(serverVersion),
-            clientType = deviceService.GetClientType().ToString(),
-            operatingSystem = os.ToString(),
-            codecs,
-            playback = new
+            ["serverVersion"] = DisplayVersion(serverVersion),
+            ["clientType"] = deviceService.GetClientType().ToString(),
+            ["operatingSystem"] = os.ToString(),
+            ["codecs"] = JsonSerializer.SerializeToNode(codecs, ClientJsonContext.Default.DeviceCodecSummaryDto),
+            ["playback"] = new JsonObject
             {
-                volume = deviceStorage.Get(PreferenceKeys.PLAYER_VOLUME),
-                playbackRate = deviceStorage.Get(PreferenceKeys.PLAYER_PLAYBACK_RATE),
-                muted = deviceStorage.Get(PreferenceKeys.PLAYER_IS_MUTED),
-                adaptiveCrossfade = deviceStorage.Get(PreferenceKeys.PLAYER_ADAPTIVE_CROSSFADE),
-                crossfadeSeconds = deviceStorage.Get(PreferenceKeys.PLAYER_CROSSFADE_DURATION),
-                loudness = deviceStorage.Get(PreferenceKeys.LOUDNESS_ENABLED),
-                loudnessTargetLufs = deviceStorage.Get(PreferenceKeys.LOUDNESS_TARGET_LUFS),
-                equalizer = deviceStorage.Get(PreferenceKeys.EQ_ENABLED),
-                streamingQualityWifi = deviceStorage.Get(PreferenceKeys.STREAMING_QUALITY_WIFI),
-                streamingQualityMobile = deviceStorage.Get(PreferenceKeys.STREAMING_QUALITY_MOBILE),
-                audioPassthrough = deviceStorage.Get(PreferenceKeys.VIDEO_AUDIO_PASSTHROUGH),
-                exoBuffer = deviceStorage.Get(PreferenceKeys.VIDEO_EXO_BUFFER),
-                hdmiAutoFrameRate = deviceStorage.Get(PreferenceKeys.VIDEO_HDMI_AFR),
-                dolbyVisionDecode = deviceStorage.Get(PreferenceKeys.VIDEO_DV_DECODE),
-                externalPlayer = deviceStorage.Get(PreferenceKeys.VIDEO_MPC_ENABLED),
-                skipBackSeconds = deviceStorage.Get(PreferenceKeys.SKIP_BACK_SECONDS),
-                skipForwardSeconds = deviceStorage.Get(PreferenceKeys.SKIP_FORWARD_SECONDS),
-                videoSkipBackSeconds = deviceStorage.Get(PreferenceKeys.VIDEO_SKIP_BACK_SECONDS),
-                videoSkipForwardSeconds = deviceStorage.Get(PreferenceKeys.VIDEO_SKIP_FORWARD_SECONDS),
-                autoplay = deviceStorage.Get(PreferenceKeys.AUTOPLAY_ENABLED),
-                keepScreenOn = deviceStorage.Get(PreferenceKeys.KEEP_SCREEN_ON)
+                ["volume"] = deviceStorage.Get(PreferenceKeys.PLAYER_VOLUME),
+                ["playbackRate"] = deviceStorage.Get(PreferenceKeys.PLAYER_PLAYBACK_RATE),
+                ["muted"] = deviceStorage.Get(PreferenceKeys.PLAYER_IS_MUTED),
+                ["adaptiveCrossfade"] = deviceStorage.Get(PreferenceKeys.PLAYER_ADAPTIVE_CROSSFADE),
+                ["crossfadeSeconds"] = deviceStorage.Get(PreferenceKeys.PLAYER_CROSSFADE_DURATION),
+                ["loudness"] = deviceStorage.Get(PreferenceKeys.LOUDNESS_ENABLED),
+                ["loudnessTargetLufs"] = deviceStorage.Get(PreferenceKeys.LOUDNESS_TARGET_LUFS),
+                ["equalizer"] = deviceStorage.Get(PreferenceKeys.EQ_ENABLED),
+                ["streamingQualityWifi"] = deviceStorage.Get(PreferenceKeys.STREAMING_QUALITY_WIFI),
+                ["streamingQualityMobile"] = deviceStorage.Get(PreferenceKeys.STREAMING_QUALITY_MOBILE),
+                ["audioPassthrough"] = deviceStorage.Get(PreferenceKeys.VIDEO_AUDIO_PASSTHROUGH),
+                ["exoBuffer"] = deviceStorage.Get(PreferenceKeys.VIDEO_EXO_BUFFER),
+                ["hdmiAutoFrameRate"] = deviceStorage.Get(PreferenceKeys.VIDEO_HDMI_AFR),
+                ["dolbyVisionDecode"] = deviceStorage.Get(PreferenceKeys.VIDEO_DV_DECODE),
+                ["externalPlayer"] = deviceStorage.Get(PreferenceKeys.VIDEO_MPC_ENABLED),
+                ["skipBackSeconds"] = deviceStorage.Get(PreferenceKeys.SKIP_BACK_SECONDS),
+                ["skipForwardSeconds"] = deviceStorage.Get(PreferenceKeys.SKIP_FORWARD_SECONDS),
+                ["videoSkipBackSeconds"] = deviceStorage.Get(PreferenceKeys.VIDEO_SKIP_BACK_SECONDS),
+                ["videoSkipForwardSeconds"] = deviceStorage.Get(PreferenceKeys.VIDEO_SKIP_FORWARD_SECONDS),
+                ["autoplay"] = deviceStorage.Get(PreferenceKeys.AUTOPLAY_ENABLED),
+                ["keepScreenOn"] = deviceStorage.Get(PreferenceKeys.KEEP_SCREEN_ON)
             }
-        });
+        }.ToJsonString();
 
         string? playback = null;
         if (includePlayback)
         {
             var source = playerService.Source;
-            playback = JsonSerializer.Serialize(new
+            playback = new JsonObject
             {
-                audio = audioPlayer.CurrentTrack is not null,
-                sessionId = PlaybackDiagnostic.Hash(key, source?.StreamSessionId),
-                mediaId = PlaybackDiagnostic.Hash(key, source?.MediaId),
-                indexedFileId = PlaybackDiagnostic.Hash(key, source?.IndexedFileId),
-                mimeType = source?.MimeType,
-                mode = source?.StreamDecision?.Mode.ToString(),
-                reason = source?.StreamDecision?.Reason.ToString(),
-                sourceVideoCodec = source?.StreamDecision?.SourceVideoCodec,
-                streamVideoCodec = source?.StreamDecision?.StreamVideoCodec,
-                sourceAudioCodec = source?.StreamDecision?.SourceAudioCodec,
-                streamAudioCodec = source?.StreamDecision?.StreamAudioCodec,
-                sourceResolution = source?.StreamDecision?.SourceResolution,
-                streamResolution = source?.StreamDecision?.StreamResolution,
-                bitrate = source?.StreamDecision?.Bitrate,
-                positionSeconds = playerService.CurrentTime,
-                durationSeconds = playerService.Duration,
-                state = playerService.PlaybackState.ToString()
-            });
+                ["audio"] = audioPlayer.CurrentTrack is not null,
+                ["sessionId"] = PlaybackDiagnostic.Hash(key, source?.StreamSessionId),
+                ["mediaId"] = PlaybackDiagnostic.Hash(key, source?.MediaId),
+                ["indexedFileId"] = PlaybackDiagnostic.Hash(key, source?.IndexedFileId),
+                ["mimeType"] = source?.MimeType,
+                ["mode"] = source?.StreamDecision?.Mode.ToString(),
+                ["reason"] = source?.StreamDecision?.Reason.ToString(),
+                ["sourceVideoCodec"] = source?.StreamDecision?.SourceVideoCodec,
+                ["streamVideoCodec"] = source?.StreamDecision?.StreamVideoCodec,
+                ["sourceAudioCodec"] = source?.StreamDecision?.SourceAudioCodec,
+                ["streamAudioCodec"] = source?.StreamDecision?.StreamAudioCodec,
+                ["sourceResolution"] = source?.StreamDecision?.SourceResolution,
+                ["streamResolution"] = source?.StreamDecision?.StreamResolution,
+                ["bitrate"] = source?.StreamDecision?.Bitrate,
+                ["positionSeconds"] = playerService.CurrentTime,
+                ["durationSeconds"] = playerService.Duration,
+                ["state"] = playerService.PlaybackState.ToString()
+            }.ToJsonString();
         }
 
         return new ClientDiagnosticReportPayload

@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
@@ -54,7 +55,7 @@ public partial class Welcome : IDisposable
             if (serverInfo is not null)
             {
                 _guestEnabled = serverInfo.GuestEnabled;
-                DeviceStorage.Set(PreferenceKeys.SERVER_INFO, System.Text.Json.JsonSerializer.Serialize(serverInfo));
+                DeviceStorage.Set(PreferenceKeys.SERVER_INFO, System.Text.Json.JsonSerializer.Serialize(serverInfo, ClientJsonContext.Default.ServerInfoDto));
                 if (!serverInfo.GuestEnabled && TryBypassWelcomeWhenGuestUnavailable())
                     return;
             }

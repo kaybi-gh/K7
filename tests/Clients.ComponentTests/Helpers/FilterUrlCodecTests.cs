@@ -1,6 +1,7 @@
 using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Models;
+using K7.Clients.Shared.Serialization;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Requests;
 using K7.Shared.Dtos.Rules;
@@ -40,10 +41,10 @@ public class FilterUrlCodecTests
             ]
         };
 
-        var encoded = FilterUrlCodec.Encode(filter);
+        var encoded = FilterUrlCodec.Encode(filter, PageFilterJsonContext.Default.RuleGroupDto);
         encoded.Should().NotBeNullOrWhiteSpace();
 
-        var decoded = FilterUrlCodec.Decode<RuleGroupDto>(encoded);
+        var decoded = FilterUrlCodec.Decode(encoded, PageFilterJsonContext.Default.RuleGroupDto);
         decoded.Should().BeEquivalentTo(filter);
     }
 

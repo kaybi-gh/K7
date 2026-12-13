@@ -1,4 +1,5 @@
-﻿using ApexCharts;
+﻿using K7.Clients.Shared.UI.Serialization;
+using ApexCharts;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.UI.Components;
@@ -184,7 +185,7 @@ public partial class WatchStats : IDisposable
     {
         try
         {
-            var state = await PageFilterStorage.LoadAsync<UserWatchStatsFilterState>(FilterStorageKey, CancellationToken.None);
+            var state = await PageFilterStorage.LoadAsync(FilterStorageKey, UiPageFilterJsonContext.Default.UserWatchStatsFilterState, CancellationToken.None);
             if (state is null)
             {
                 return false;
@@ -221,6 +222,7 @@ public partial class WatchStats : IDisposable
                     _selectedPeriod,
                     _selectedPeriod == "custom" ? _fromDate.ToString("yyyy-MM-dd") : null,
                     _selectedPeriod == "custom" ? _toDate.ToString("yyyy-MM-dd") : null),
+                    UiPageFilterJsonContext.Default.UserWatchStatsFilterState,
                 CancellationToken.None);
         }
         catch

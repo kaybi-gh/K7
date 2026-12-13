@@ -1,3 +1,4 @@
+using K7.Shared.Json;
 using System.Text.Json;
 
 namespace K7.Shared.Theming;
@@ -11,7 +12,6 @@ public static class ServerThemes
     public const string IdPrefix = "server-";
     public const int MaxCount = 20;
 
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public static string NewId() => $"{IdPrefix}{Guid.NewGuid():N}";
 
@@ -25,7 +25,7 @@ public static class ServerThemes
         && themes.Select(t => t.Id).Distinct(StringComparer.Ordinal).Count() == themes.Count;
 
     public static string Serialize(IReadOnlyCollection<CustomThemeDto> themes) =>
-        JsonSerializer.Serialize(themes, JsonOptions);
+        JsonSerializer.Serialize(themes, K7WebJsonContext.Default.IReadOnlyCollectionCustomThemeDto);
 
     /// <summary>Reads the stored list. Anything unreadable or not valid is left out.</summary>
     public static List<CustomThemeDto> Parse(string? json)
@@ -35,7 +35,7 @@ public static class ServerThemes
 
         try
         {
-            var themes = JsonSerializer.Deserialize<List<CustomThemeDto?>>(json, JsonOptions) ?? [];
+            var themes = JsonSerializer.Deserialize(json, K7WebJsonContext.Default.ListCustomThemeDto) ?? [];
             return
             [
                 .. themes

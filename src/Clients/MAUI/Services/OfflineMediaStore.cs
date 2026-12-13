@@ -1,7 +1,7 @@
 using K7.Clients.MAUI.Data;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Serialization;
 using K7.Server.Domain.Enums;
-using K7.Shared.Dtos.Entities.Metadatas.Files.Tracks;
 using Microsoft.Data.Sqlite;
 using System.Text.Json;
 
@@ -114,7 +114,7 @@ public class OfflineMediaStore : IOfflineMediaStore
         SqliteValues.Add(command, "$coverLocalPath", SqliteValues.ToDb(item.CoverLocalPath));
         SqliteValues.Add(command, "$mediaLocalPath", item.MediaLocalPath);
         SqliteValues.Add(command, "$subtitles", SqliteValues.ToDb(item.SubtitleTracks is { Length: > 0 }
-            ? JsonSerializer.Serialize(item.SubtitleTracks)
+            ? JsonSerializer.Serialize(item.SubtitleTracks, ClientJsonContext.Default.SubtitleFileTrackDtoArray)
             : null));
         SqliteValues.Add(command, "$fileSize", item.FileSize);
         SqliteValues.Add(command, "$downloadedAt", SqliteValues.ToDb(item.DownloadedAt));
@@ -229,7 +229,7 @@ public class OfflineMediaStore : IOfflineMediaStore
             CoverLocalPath = SqliteValues.GetNullableString(reader, 7),
             MediaLocalPath = reader.GetString(8),
             SubtitleTracks = subtitles is not null
-                ? JsonSerializer.Deserialize<SubtitleFileTrackDto[]>(subtitles)
+                ? JsonSerializer.Deserialize(subtitles, ClientJsonContext.Default.SubtitleFileTrackDtoArray)
                 : null,
             FileSize = reader.GetInt64(10),
             DownloadedAt = SqliteValues.GetDateTimeOffset(reader, 11),

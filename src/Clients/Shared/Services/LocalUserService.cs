@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using System.Text.Json;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
@@ -15,7 +16,7 @@ public class LocalUserService(IDeviceStorageService storage) : ILocalUserService
 
         try
         {
-            var users = JsonSerializer.Deserialize<List<LocalUser>>(json) ?? [];
+            var users = JsonSerializer.Deserialize(json, ClientJsonContext.Default.ListLocalUser) ?? [];
             foreach (var user in users)
             {
                 if (user.PinHash is not null)
@@ -159,7 +160,7 @@ public class LocalUserService(IDeviceStorageService storage) : ILocalUserService
 
     private void Persist(List<LocalUser> users)
     {
-        var json = JsonSerializer.Serialize(users);
+        var json = JsonSerializer.Serialize(users, ClientJsonContext.Default.ListLocalUser);
         storage.Set(PreferenceKeys.LOCAL_USERS, json);
     }
 

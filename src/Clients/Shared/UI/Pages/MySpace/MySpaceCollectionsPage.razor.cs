@@ -1,3 +1,4 @@
+using K7.Clients.Shared.UI.Serialization;
 using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.UI.Components;
@@ -295,7 +296,7 @@ public partial class MySpaceCollectionsPage : IAsyncDisposable
     {
         try
         {
-            var state = await PageFilterStorage.LoadAsync<MySpaceCollectionsFilterState>(FilterStorageKey);
+            var state = await PageFilterStorage.LoadAsync(FilterStorageKey, UiPageFilterJsonContext.Default.MySpaceCollectionsFilterState);
             if (state is null)
                 return;
 
@@ -317,7 +318,7 @@ public partial class MySpaceCollectionsPage : IAsyncDisposable
         {
             await PageFilterStorage.SaveAsync(
                 FilterStorageKey,
-                new MySpaceCollectionsFilterState((int)_selectedSort, _showShared, _showHidden));
+                new MySpaceCollectionsFilterState((int)_selectedSort, _showShared, _showHidden), UiPageFilterJsonContext.Default.MySpaceCollectionsFilterState);
         }
         catch
         {
@@ -395,5 +396,5 @@ public partial class MySpaceCollectionsPage : IAsyncDisposable
     private string GetOwnerLabel(MySpaceCollectionBrowseItem item) =>
         item.Owner is { } owner ? MySpaceSharedBrowseHelper.FormatOwner(owner) : L["OwnerMe"];
 
-    private sealed record MySpaceCollectionsFilterState(int Sort, bool ShowShared = false, bool ShowHidden = false);
+    internal sealed record MySpaceCollectionsFilterState(int Sort, bool ShowShared = false, bool ShowHidden = false);
 }

@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using System.Net.Http;
 using System.Text.Json;
 using K7.Clients.Shared.Helpers;
@@ -115,7 +116,7 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
     public IReadOnlyList<HomeRowConfigDto> SkeletonRows { get; private set; } = [];
 
     /// <summary>Shape of the home as stored on the device: whose home it is, and its visible rows.</summary>
-    private sealed record SkeletonShape(string? UserId, List<HomeRowConfigDto> Rows);
+    internal sealed record SkeletonShape(string? UserId, List<HomeRowConfigDto> Rows);
 
     // The shape kept in memory belongs to one user. For another user (or after a restart of the
     // app) it comes from the device, if this user is the one whose home was stored there.
@@ -133,7 +134,7 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
             if (string.IsNullOrEmpty(json))
                 return;
 
-            var shape = JsonSerializer.Deserialize<SkeletonShape>(json);
+            var shape = JsonSerializer.Deserialize(json, ClientInternalJsonContext.Default.SkeletonShape);
             if (shape?.Rows is { Count: > 0 } rows && string.Equals(shape.UserId, identityUserId, StringComparison.Ordinal))
                 SkeletonRows = rows;
         }
@@ -148,7 +149,7 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
         _skeletonUserId = identityUserId;
         try
         {
-            _deviceStorage.Set(PreferenceKeys.HOME_SKELETON_SHAPE, JsonSerializer.Serialize(new SkeletonShape(identityUserId, rows)));
+            _deviceStorage.Set(PreferenceKeys.HOME_SKELETON_SHAPE, JsonSerializer.Serialize(new SkeletonShape(identityUserId, rows), ClientInternalJsonContext.Default.SkeletonShape));
         }
         catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
         {

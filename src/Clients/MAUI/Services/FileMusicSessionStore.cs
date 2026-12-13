@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using System.Text.Json;
 using K7.Clients.Shared.Interfaces;
 using K7.Shared.Dtos;
@@ -7,7 +8,6 @@ namespace K7.Clients.MAUI.Services;
 public sealed class FileMusicSessionStore : IMusicSessionStore
 {
     private readonly string _directory;
-    private readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
 
     public FileMusicSessionStore()
     {
@@ -22,14 +22,14 @@ public sealed class FileMusicSessionStore : IMusicSessionStore
             return null;
 
         var json = File.ReadAllText(path);
-        return JsonSerializer.Deserialize<MusicSessionSnapshotDto>(json, _jsonOptions);
+        return JsonSerializer.Deserialize(json, ClientJsonContext.Default.MusicSessionSnapshotDto);
     }
 
     public void Write(string scopeKey, MusicSessionSnapshotDto snapshot)
     {
         var path = PathFor(scopeKey);
         var temp = path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(snapshot, _jsonOptions));
+        File.WriteAllText(temp, JsonSerializer.Serialize(snapshot, ClientJsonContext.Default.MusicSessionSnapshotDto));
         File.Move(temp, path, overwrite: true);
     }
 

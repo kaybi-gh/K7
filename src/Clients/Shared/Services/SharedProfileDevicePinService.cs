@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Serialization;
 using System.Text.Json;
 using K7.Clients.Shared.Interfaces;
 using K7.Shared;
@@ -14,7 +15,7 @@ public class SharedProfileDevicePinService(IDeviceStorageService storage) : ISha
 
         try
         {
-            return JsonSerializer.Deserialize<HashSet<Guid>>(json) ?? new HashSet<Guid>();
+            return JsonSerializer.Deserialize(json, ClientJsonContext.Default.HashSetGuid) ?? new HashSet<Guid>();
         }
         catch
         {
@@ -33,7 +34,7 @@ public class SharedProfileDevicePinService(IDeviceStorageService storage) : ISha
         else
             pinnedIds.Remove(groupId);
 
-        var json = JsonSerializer.Serialize(pinnedIds);
+        var json = JsonSerializer.Serialize(pinnedIds, ClientJsonContext.Default.HashSetGuid);
         storage.Set(PreferenceKeys.PINNED_SHARED_PROFILE_IDS, json);
     }
 }
