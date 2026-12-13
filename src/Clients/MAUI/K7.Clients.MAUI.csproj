@@ -143,15 +143,38 @@
       while TreatWarningsAsErrors is on. The shipping build does not inject that file.
     -->
     <NoWarn Condition="'$(MauiProfilingHelperInject)' == 'true'">$(NoWarn);CS0618;CA2255</NoWarn>
+    <!-- -p:K7TraceExceptions=true: first-chance exceptions and Blazor / WebView logs to logcat (K7-Trace). -->
+    <DefineConstants Condition="'$(K7TraceExceptions)' == 'true'">$(DefineConstants);K7_TRACE_EXCEPTIONS</DefineConstants>
     <!--
-      CoreCLR Release. Full ReadyToRun precompiles the app and the JIT keeps
-      OpenIddict, reflection JSON and Exo. NativeAOT replaces that JIT, so it stays off.
+      NativeAOT Release: the app is compiled ahead of time, with no JIT at startup.
+      -p:K7AndroidNativeAot=false builds the CoreCLR + ReadyToRun APK instead (A/B on a device).
+      The profiling launch (maui profile startup) needs CoreCLR, so it turns NativeAOT off.
+    -->
+    <K7AndroidNativeAot Condition="'$(K7AndroidNativeAot)' == '' and '$(MauiProfilingHelperInject)' != 'true'">true</K7AndroidNativeAot>
+    <PublishAot Condition="'$(K7AndroidNativeAot)' == 'true'">true</PublishAot>
+    <!--
+      Blazor JS interop serializes its arguments by their runtime type. K7 code and K7.Shared
+      use source-generated contexts; this keeps the reflection fallback for interop arguments.
+    -->
+    <JsonSerializerIsReflectionEnabledByDefault Condition="'$(K7AndroidNativeAot)' == 'true'">true</JsonSerializerIsReflectionEnabledByDefault>
+    <!--
+      IL2104 / IL3053: one summary warning per third-party assembly that is not trim or AOT
+      annotated (ApexCharts, Blazor JS interop, ASP.NET Core components). K7 assemblies set
+      IsAotCompatible, so their own warnings fail the build where they are compiled.
+      IL2111: the Razor compiler sets Router.NotFoundPage through a generic helper the analyzer
+      reads as reflection; the value is a typeof(...) literal.
+      IL3000: BlazorWebView's StaticWebAssetsLoader reads Assembly.Location for the development
+      static web assets manifest. Android serves wwwroot from the APK assets instead.
+    -->
+    <NoWarn Condition="'$(K7AndroidNativeAot)' == 'true'">$(NoWarn);IL2104;IL3053;IL2111;IL3000</NoWarn>
+    <!--
+      CoreCLR Release (K7AndroidNativeAot=false). Full ReadyToRun precompiles the app.
       RunAOTCompilation must stay unset (XA1044 on CoreCLR).
       A recorded tour.mibc switches the app back to partial ReadyToRun plus that profile.
       The profiling launch itself (maui profile startup) also skips full ReadyToRun.
     -->
-    <TrimMode>partial</TrimMode>
-    <MauiEnableFullReadyToRun Condition="'$(MauiProfilingHelperInject)' != 'true' and !Exists('$(MSBuildThisFileDirectory)tour.mibc')">true</MauiEnableFullReadyToRun>
+    <TrimMode Condition="'$(K7AndroidNativeAot)' != 'true'">partial</TrimMode>
+    <MauiEnableFullReadyToRun Condition="'$(K7AndroidNativeAot)' != 'true' and '$(MauiProfilingHelperInject)' != 'true' and !Exists('$(MSBuildThisFileDirectory)tour.mibc')">true</MauiEnableFullReadyToRun>
     <!--
       R8 shrinks the Java side (AndroidX, Media3, Play services, Material). Obfuscation and
       optimization are off by default on the .NET 11 Android SDK (AndroidR8ObfuscationMode =
@@ -164,9 +187,24 @@
     <AndroidR8ObfuscationMode>private-members</AndroidR8ObfuscationMode>
   </PropertyGroup>
 
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0-android' and '$(K7AndroidNativeAot)' == 'true'">
+    <!-- Generic instantiations over structs that reflection-based JSON needs at run time. -->
+    <RdXmlFile Include="Platforms/Android/NativeAot.rd.xml" />
+    <!--
+      Blazor creates components by reflection (ActivatorUtilities): the root component and the
+      pages, which only the router reaches through their [Route]. Rooting the K7 UI assemblies
+      keeps their constructors, as the Blazor WebAssembly build does for the app assembly.
+    -->
+    <TrimmerRootAssembly Include="K7.Clients.MAUI" />
+    <TrimmerRootAssembly Include="K7.Clients.Shared.UI" />
+    <TrimmerRootAssembly Include="K7.Clients.Shared" />
+    <!-- ApexCharts reads its option classes by reflection: trimmed, the options went out as {}. -->
+    <TrimmerRootAssembly Include="Blazor-ApexCharts" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net11.0-android|AnyCPU'">
     <ProguardConfiguration Include="Platforms\Android\proguard.cfg" />
-    <_ReadyToRunPgoFiles Include="$(MSBuildThisFileDirectory)tour.mibc" Condition="Exists('$(MSBuildThisFileDirectory)tour.mibc')" />
+    <_ReadyToRunPgoFiles Include="$(MSBuildThisFileDirectory)tour.mibc" Condition="'$(K7AndroidNativeAot)' != 'true' and Exists('$(MSBuildThisFileDirectory)tour.mibc')" />
   </ItemGroup>
 
   <!-- record-mibc-profile.ps1 writes this from its keystore parameters and deletes it afterwards. -->
@@ -517,7 +555,9 @@ document.Save(ManifestPath);
   <!--
     MediaLibraryService and MediaSessionService both bind JNI name onGetSession.
     The return types differ, so Java sees one method. The typemap generator emits both
-    and javac stops. Keep the MediaLibrarySession override, drop the MediaSession stub.
+    and javac stops. Keep the MediaLibrarySession override, drop the MediaSession override,
+    but keep its native n_OnGetSession_ declaration: NativeAOT registers every native method
+    of the class at load and stops the process when one is missing.
   -->
   <UsingTask TaskName="K7DedupMediaLibraryOnGetSession"
              TaskFactory="RoslynCodeTaskFactory"
@@ -532,8 +572,8 @@ document.Save(ManifestPath);
         if (File.Exists(JavaPath))
         {
             var text = File.ReadAllText(JavaPath);
-            var pattern = "\t@Override\r?\n\tpublic androidx\\.media3\\.session\\.MediaSession onGetSession \\([^)]+\\)\r?\n\t\\{\r?\n\t\treturn n_OnGetSession_[^;]+;\r?\n\t\\}\r?\n\tpublic native androidx\\.media3\\.session\\.MediaSession n_OnGetSession_[^;]+;\r?\n";
-            var stripped = Regex.Replace(text, pattern, "");
+            var pattern = "\t@Override\r?\n\tpublic androidx\\.media3\\.session\\.MediaSession onGetSession \\([^)]+\\)\r?\n\t\\{\r?\n\t\treturn n_OnGetSession_[^;]+;\r?\n\t\\}\r?\n(\tpublic native androidx\\.media3\\.session\\.MediaSession n_OnGetSession_[^;]+;\r?\n)";
+            var stripped = Regex.Replace(text, pattern, "$1");
             if (!string.Equals(text, stripped, StringComparison.Ordinal))
                 File.WriteAllText(JavaPath, stripped);
         }

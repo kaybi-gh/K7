@@ -171,6 +171,10 @@ public static partial class MauiProgram
 
         // Blazor errors outside an ErrorBoundary were invisible in Release (no log sink).
         builder.Services.AddSingleton<ILoggerProvider, BlazorErrorLoggerProvider>();
+#if K7_TRACE_EXCEPTIONS
+        builder.Logging.SetMinimumLevel(LogLevel.Debug);
+        builder.Services.AddSingleton<ILoggerProvider, TraceLoggerProvider>();
+#endif
 
         // https://github.com/dotnet/maui/issues/14185
         // https://github.com/microsoft/microsoft-ui-xaml/issues/6527

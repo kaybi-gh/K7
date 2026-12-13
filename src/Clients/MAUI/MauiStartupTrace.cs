@@ -79,6 +79,24 @@ internal static class MauiStartupTrace
 #endif
     }
 
+    /// <summary>Opt-in diagnostic line (K7TraceExceptions builds): <c>adb logcat -s K7-Trace</c>.</summary>
+    public static void WriteTrace(string line)
+    {
+        Debug.WriteLine("K7-Trace " + line);
+#if ANDROID
+        try
+        {
+            Log.Warn("K7-Trace", line);
+        }
+        catch
+        {
+            // Logging must never break the app.
+        }
+#else
+        Console.Error.WriteLine("K7-Trace " + line);
+#endif
+    }
+
     /// <summary>
     /// Sink for <see cref="K7.Clients.Shared.Services.PerfTrace"/> lines: <c>adb logcat -s K7-Perf</c>.
     /// </summary>

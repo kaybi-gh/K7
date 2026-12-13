@@ -1,0 +1,289 @@
+<!--
+  NativeAOT directives (K7AndroidNativeAot). Reflection-based System.Text.Json builds its
+  converters and property metadata as generic types at run time. Over a struct (enum, array of
+  structs, Nullable<T>, a struct-typed property), NativeAOT cannot make that instantiation later,
+  so each one the app needs is listed here. A missing one fails with
+  "Reflection_InsufficientMetadata_EdbNeeded, <type>" in `adb logcat -s K7-Error`.
+
+  Who serializes by reflection:
+  - the BlazorWebView IPC: JsonElement[] for every message from the page, and the arguments of
+    the messages to the page (JSCallType, JSCallResultType, NavigationOptions);
+  - Blazor JS interop: the arguments and results of IJSRuntime / IJSObjectReference calls and
+    the parameters of [JSInvokable] methods;
+  - Blazor-ApexCharts: the chart options (its assembly is also a TrimmerRootAssembly, so the
+    properties and the EnumMember names of its options stay readable by reflection). A new
+    ApexCharts version can add enums or struct-typed options: regenerate that block.
+  A new interop argument or result that is, or holds, a struct needs its entry here. An object
+  whose only constructor takes a struct (anonymous type, positional record) needs a converter
+  per type: pass a class with settable properties instead.
+-->
+<Directives xmlns="http://schemas.microsoft.com/netfx/2013/01/metadata">
+  <Application>
+    <Assembly Name="System.Text.Json">
+      <!-- BlazorWebView IPC -->
+      <Type Name="System.Text.Json.Serialization.Converters.ArrayConverter`2[[System.Text.Json.JsonElement[],System.Text.Json],[System.Text.Json.JsonElement,System.Text.Json]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[Microsoft.JSInterop.JSCallResultType,Microsoft.JSInterop]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[Microsoft.JSInterop.Infrastructure.JSCallType,Microsoft.JSInterop]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.ObjectDefaultConverter`1[[Microsoft.AspNetCore.Components.NavigationOptions,Microsoft.AspNetCore.Components]]" Dynamic="Required All" />
+
+      <!-- JS interop arguments and results of the K7 components -->
+      <Type Name="System.Text.Json.Serialization.Converters.ArrayConverter`2[[System.Double[],System.Private.CoreLib],[System.Double,System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.ArrayConverter`2[[System.Single[],System.Private.CoreLib],[System.Single,System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.ArrayConverter`2[[Microsoft.AspNetCore.Components.ElementReference[],Microsoft.AspNetCore.Components],[Microsoft.AspNetCore.Components.ElementReference,Microsoft.AspNetCore.Components]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[K7.Clients.Shared.Enums.BrowseViewMode,K7.Clients.Shared]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[System.Double,System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[System.Int32,System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[Microsoft.AspNetCore.Components.ElementReference,Microsoft.AspNetCore.Components]]" Dynamic="Required All" />
+
+      <!-- Struct-typed properties of reflection-serialized objects -->
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Boolean,System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Int32,System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Int64,System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Double,System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Single,System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[System.Double,System.Private.CoreLib]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[System.Int32,System.Private.CoreLib]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[Microsoft.AspNetCore.Components.ElementReference,Microsoft.AspNetCore.Components]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[K7.Clients.Shared.Enums.BrowseViewMode,K7.Clients.Shared]]" Dynamic="Required All" />
+
+      <!--
+        Collection converters System.Text.Json tries while resolving dictionaries (Blazor's
+        JSComponentConfigurationStore at startup) and strings. They fail and are caught, about
+        160 ms before the first render. One KeyValuePair<string, reference type> entry covers
+        every reference value type: they share the canonical code.
+      -->
+      <Type Name="System.Text.Json.Serialization.Converters.IEnumerableOfTConverter`2[[System.Collections.Generic.IEnumerable`1[[System.Collections.Generic.KeyValuePair`2[[System.String,System.Private.CoreLib],[System.Collections.Generic.List`1[[System.String,System.Private.CoreLib]],System.Private.CoreLib]],System.Private.CoreLib]],System.Private.CoreLib],[System.Collections.Generic.KeyValuePair`2[[System.String,System.Private.CoreLib],[System.Collections.Generic.List`1[[System.String,System.Private.CoreLib]],System.Private.CoreLib]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.IEnumerableOfTConverter`2[[System.Collections.Generic.IReadOnlyCollection`1[[System.Collections.Generic.KeyValuePair`2[[System.String,System.Private.CoreLib],[System.Collections.Generic.List`1[[System.String,System.Private.CoreLib]],System.Private.CoreLib]],System.Private.CoreLib]],System.Private.CoreLib],[System.Collections.Generic.KeyValuePair`2[[System.String,System.Private.CoreLib],[System.Collections.Generic.List`1[[System.String,System.Private.CoreLib]],System.Private.CoreLib]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.ICollectionOfTConverter`2[[System.Collections.Generic.ICollection`1[[System.Collections.Generic.KeyValuePair`2[[System.String,System.Private.CoreLib],[System.Collections.Generic.List`1[[System.String,System.Private.CoreLib]],System.Private.CoreLib]],System.Private.CoreLib]],System.Private.CoreLib],[System.Collections.Generic.KeyValuePair`2[[System.String,System.Private.CoreLib],[System.Collections.Generic.List`1[[System.String,System.Private.CoreLib]],System.Private.CoreLib]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.ObjectDefaultConverter`1[[System.Collections.Generic.KeyValuePair`2[[System.String,System.Private.CoreLib],[System.Collections.Generic.List`1[[System.String,System.Private.CoreLib]],System.Private.CoreLib]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.IEnumerableOfTConverter`2[[System.Collections.Generic.IEnumerable`1[[System.Char,System.Private.CoreLib]],System.Private.CoreLib],[System.Char,System.Private.CoreLib]]" Dynamic="Required All" />
+
+      <!--
+        Blazor-ApexCharts serializes its chart options by reflection (ChartSerializer), with
+        JsonStringEnumConverter for its enums. Struct-typed properties of the options, then one
+        group of four per ApexCharts enum, generated from the assembly.
+      -->
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Boolean,System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Decimal,System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Guid,System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Int32,System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[System.Boolean,System.Private.CoreLib]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[System.Decimal,System.Private.CoreLib]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[System.Int32,System.Private.CoreLib]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[System.Double,System.Private.CoreLib]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[System.Boolean,System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[System.Decimal,System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.ListOfTConverter`2[[System.Collections.Generic.List`1[[System.Decimal,System.Private.CoreLib]],System.Private.CoreLib],[System.Decimal,System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.ListOfTConverter`2[[System.Collections.Generic.List`1[[System.Double,System.Private.CoreLib]],System.Private.CoreLib],[System.Double,System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.IEnumerableOfTConverter`2[[System.Collections.Generic.IEnumerable`1[[System.Nullable`1[[System.Decimal,System.Private.CoreLib]],System.Private.CoreLib]],System.Private.CoreLib],[System.Nullable`1[[System.Decimal,System.Private.CoreLib]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.Align,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.Align,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.Align,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.Align,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.AnnotationEventTarget,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.AnnotationEventTarget,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.AnnotationEventTarget,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.AnnotationEventTarget,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.AnnotationEventType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.AnnotationEventType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.AnnotationEventType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.AnnotationEventType,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.AnnotationMarkerShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.AnnotationMarkerShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.AnnotationMarkerShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.AnnotationMarkerShape,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.AreaFillTo,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.AreaFillTo,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.AreaFillTo,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.AreaFillTo,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.AutoSelected,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.AutoSelected,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.AutoSelected,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.AutoSelected,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.AxisType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.AxisType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.AxisType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.AxisType,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.BarDataLabelPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.BarDataLabelPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.BarDataLabelPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.BarDataLabelPosition,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.BorderRadiusApplication,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.BorderRadiusApplication,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.BorderRadiusApplication,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.BorderRadiusApplication,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.BorderRadiusWhenStacked,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.BorderRadiusWhenStacked,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.BorderRadiusWhenStacked,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.BorderRadiusWhenStacked,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.BorderType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.BorderType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.BorderType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.BorderType,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.ChartType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.ChartType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.ChartType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.ChartType,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.ClusterGroupedSeriesOrientation,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.ClusterGroupedSeriesOrientation,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.ClusterGroupedSeriesOrientation,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.ClusterGroupedSeriesOrientation,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.Curve,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.Curve,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.Curve,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.Curve,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.DataPointSelectionSource,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.DataPointSelectionSource,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.DataPointSelectionSource,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.DataPointSelectionSource,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.DataReducerAlgorithm,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.DataReducerAlgorithm,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.DataReducerAlgorithm,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.DataReducerAlgorithm,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.Easing,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.Easing,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.Easing,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.Easing,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.FillPatternStyle,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.FillPatternStyle,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.FillPatternStyle,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.FillPatternStyle,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.FillType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.FillType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.FillType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.FillType,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.Format,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.Format,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.Format,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.Format,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.FunnelLastShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.FunnelLastShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.FunnelLastShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.FunnelLastShape,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.FunnelShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.FunnelShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.FunnelShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.FunnelShape,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.GradientLegendAlign,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.GradientLegendAlign,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.GradientLegendAlign,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.GradientLegendAlign,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.GradientShade,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.GradientShade,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.GradientShade,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.GradientShade,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.GradientType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.GradientType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.GradientType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.GradientType,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.GridPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.GridPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.GridPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.GridPosition,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.JitterPointShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.JitterPointShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.JitterPointShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.JitterPointShape,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.LabelPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.LabelPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.LabelPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.LabelPosition,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.LegendPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.LegendPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.LegendPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.LegendPosition,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.LineCap,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.LineCap,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.LineCap,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.LineCap,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.LinkMode,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.LinkMode,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.LinkMode,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.LinkMode,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.LinkOrder,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.LinkOrder,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.LinkOrder,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.LinkOrder,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.LinkType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.LinkType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.LinkType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.LinkType,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.MarkerShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.MarkerShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.MarkerShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.MarkerShape,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.MeasureMode,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.MeasureMode,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.MeasureMode,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.MeasureMode,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.MixedType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.MixedType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.MixedType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.MixedType,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.Mode,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.Mode,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.Mode,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.Mode,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.Orientation,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.Orientation,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.Orientation,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.Orientation,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.PaletteType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.PaletteType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.PaletteType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.PaletteType,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.RadialBarShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.RadialBarShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.RadialBarShape,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.RadialBarShape,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.Renderer,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.Renderer,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.Renderer,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.Renderer,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.SeriesType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.SeriesType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.SeriesType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.SeriesType,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.StackType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.StackType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.StackType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.StackType,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.StatesFilterType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.StatesFilterType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.StatesFilterType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.StatesFilterType,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.TextAnchor,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.TextAnchor,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.TextAnchor,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.TextAnchor,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.ThemeFollow,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.ThemeFollow,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.ThemeFollow,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.ThemeFollow,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.TickPlacement,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.TickPlacement,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.TickPlacement,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.TickPlacement,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.TooltipPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.TooltipPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.TooltipPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.TooltipPosition,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.VerticalAlign,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.VerticalAlign,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.VerticalAlign,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.VerticalAlign,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.ViolinNormalize,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.ViolinNormalize,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.ViolinNormalize,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.ViolinNormalize,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.XAxisPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.XAxisPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.XAxisPosition,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.XAxisPosition,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.EnumConverter`1[[ApexCharts.XAxisType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Converters.NullableConverter`1[[ApexCharts.XAxisType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[ApexCharts.XAxisType,Blazor-ApexCharts]]" Dynamic="Required All" />
+      <Type Name="System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[[System.Nullable`1[[ApexCharts.XAxisType,Blazor-ApexCharts]],System.Private.CoreLib]]" Dynamic="Required All" />
+    </Assembly>
+  </Application>
+</Directives>

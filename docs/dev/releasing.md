@@ -111,6 +111,18 @@ Windows ships libvlc 4 through the `VideoLAN.LibVLC.Windows` NuGet (copied to `l
 
 The output lands in `src/Clients/MAUI/libvlc/linux-x64` (gitignored). `K7CopyLibVlcLinuxNatives` / `K7PublishLibVlcLinuxNatives` copy it next to the app. At run time `LinuxLibVlcBundle` finds it (or `K7_LIBVLC_DIR`) and `LinuxVlcVideoPlayer` loads the private libraries and libvlccore by full path before libvlc, then sets `VLC_PLUGIN_PATH`. Without the directory the client still runs and uses a system VLC 4 when there is one.
 
+### Android NativeAOT check
+
+Release Android is NativeAOT (see [Developing](developing.md)). Reflection that was not compiled ahead of time builds fine and only fails on the device, so run the tour on a real device:
+
+- before a release;
+- after adding or bumping a .NET package the client UI uses: a Blazor component library such as Blazor-ApexCharts, `Microsoft.AspNetCore.Components.*`, MAUI, CommunityToolkit, `System.Text.Json`;
+- after adding a JS interop call that passes a new shape (an enum, a nullable, an array of structs, a struct property).
+
+A JS-only library, served from `wwwroot` with no .NET package, does not need it.
+
+Build the APK with `-p:K7MibcLaunch=true -p:K7TraceExceptions=true`, install it, let `AotProfileTour` run to `AotProfileTour-done`, and read `adb logcat -s K7-Error K7-Trace`. A `Reflection_InsufficientMetadata_EdbNeeded` line names the instantiation to add to `src/Clients/MAUI/Platforms/Android/NativeAot.rd.xml`. Reinstall a normal build afterwards: the `K7MibcLaunch` APK starts the tour on every launch. The tour does not reach Android Auto or Cast: check those by hand when their code or packages change.
+
 ### Android signing
 
 Prefer repository secrets so APK updates keep a stable signature:

@@ -10,9 +10,17 @@ public class MainApplication : MauiApplication
     public MainApplication(IntPtr handle, JniHandleOwnership ownership)
         : base(handle, ownership)
     {
+#if K7_TRACE_EXCEPTIONS
+        AppDomain.CurrentDomain.FirstChanceException += (sender, args) =>
+            K7.Clients.MAUI.Services.TraceLoggerProvider.Write(
+                "first-chance " + args.Exception.GetType().FullName + ": " + args.Exception.Message
+                + " | " + args.Exception.StackTrace);
+#endif
+
         AndroidEnvironment.UnhandledExceptionRaiser += (sender, args) =>
         {
             System.Diagnostics.Debug.WriteLine($"[K7-CRASH] AndroidEnvironment.UnhandledExceptionRaiser: {args.Exception}");
+            MauiStartupTrace.WriteError("crash AndroidEnvironment " + args.Exception);
             TryReportError(args.Exception, "AndroidEnvironment.UnhandledExceptionRaiser");
             args.Handled = true;
         };
@@ -20,6 +28,7 @@ public class MainApplication : MauiApplication
         AppDomain.CurrentDomain.UnhandledException += (sender, args) =>
         {
             System.Diagnostics.Debug.WriteLine($"[K7-CRASH] AppDomain.UnhandledException: {args.ExceptionObject}");
+            MauiStartupTrace.WriteError("crash AppDomain " + args.ExceptionObject);
             if (args.ExceptionObject is Exception ex)
             {
                 TryReportError(ex, "AppDomain.UnhandledException");
@@ -29,6 +38,7 @@ public class MainApplication : MauiApplication
         TaskScheduler.UnobservedTaskException += (sender, args) =>
         {
             System.Diagnostics.Debug.WriteLine($"[K7-CRASH] TaskScheduler.UnobservedTaskException: {args.Exception}");
+            MauiStartupTrace.WriteError("unobserved task " + args.Exception.Flatten().InnerExceptions.FirstOrDefault());
             // Report the faulting exception, not the AggregateException wrapper: the wrapper has
             // no stack trace, so the server log only showed "message | null | null".
             var faulting = args.Exception.Flatten().InnerExceptions.FirstOrDefault() ?? (Exception)args.Exception;
