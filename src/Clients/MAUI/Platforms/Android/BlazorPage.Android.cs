@@ -1,3 +1,4 @@
+using Android.Runtime;
 using AndroidX.Media3.Common;
 using AndroidX.Media3.DataSource;
 using AndroidX.Media3.ExoPlayer;
@@ -1931,17 +1932,17 @@ public partial class BlazorPage
 
     /// <summary>
     /// Parser/load failures after HTTP 200 often wrap IllegalStateException without a typed
-    /// HttpDataSourceException. Reflect DataSpec when the binding exposes it on any cause.
+    /// HttpDataSourceException. Read its public Java field dataSpec through JNI (no .NET reflection,
+    /// so it holds under NativeAOT).
     /// </summary>
     private static bool TryGetDataSpecUriFromCause(Java.Lang.Throwable cause, out string? uri)
     {
         uri = null;
         try
         {
-            var dataSpecProp = cause.GetType().GetProperty("DataSpec");
-            if (dataSpecProp?.GetValue(cause) is DataSpec dataSpec)
+            if (ReadJavaField(cause.JavaCast<Java.Lang.Object>(), "dataSpec") is { } spec)
             {
-                uri = dataSpec.Uri?.ToString();
+                uri = spec.JavaCast<DataSpec>().Uri?.ToString();
                 return !string.IsNullOrEmpty(uri);
             }
         }
@@ -1955,7 +1956,7 @@ public partial class BlazorPage
 
     /// <summary>
     /// Xamarin Media3 bindings expose LocalConfiguration as a nested type name that shadows the
-    /// instance property, so read the playlist URI via reflection.
+    /// instance field, so read the Java field localConfiguration through JNI.
     /// </summary>
     private static bool TryGetMediaItemUri(MediaItem? mediaItem, out string? uri)
     {
@@ -1965,19 +1966,34 @@ public partial class BlazorPage
 
         try
         {
-            var localConfigProp = typeof(MediaItem).GetProperty("LocalConfiguration");
-            var localConfig = localConfigProp?.GetValue(mediaItem);
+            var localConfig = ReadJavaField(mediaItem, "localConfiguration");
             if (localConfig is null)
                 return false;
 
-            var uriProp = localConfig.GetType().GetProperty("Uri");
-            uri = uriProp?.GetValue(localConfig)?.ToString();
+            uri = localConfig.JavaCast<MediaItem.LocalConfiguration>().Uri?.ToString();
             return !string.IsNullOrEmpty(uri);
         }
         catch
         {
             return false;
         }
+    }
+
+    /// <summary>A public instance field of a Java object, found through its class.</summary>
+    private static Java.Lang.Object? ReadJavaField(Java.Lang.Object target, string name)
+    {
+        for (var cls = target.Class; cls is not null; cls = cls.Superclass)
+        {
+            try
+            {
+                return cls.GetField(name).Get(target);
+            }
+            catch (Java.Lang.NoSuchFieldException)
+            {
+            }
+        }
+
+        return null;
     }
 
     private static readonly global::Android.Graphics.Color AndroidBrandShell =

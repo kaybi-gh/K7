@@ -6,7 +6,6 @@ using K7.Clients.MAUI.Controls.Video;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using System.Globalization;
-using System.Reflection;
 
 namespace K7.Clients.MAUI.Platforms.Android;
 
@@ -401,26 +400,18 @@ internal static class AndroidExoPlaybackStats
         skipped = 0;
         try
         {
-            var propertyName = video ? "VideoDecoderCounters" : "AudioDecoderCounters";
-            var counters = exo.GetType().GetProperty(propertyName)?.GetValue(exo);
+            var counters = video ? exo.VideoDecoderCounters : exo.AudioDecoderCounters;
             if (counters is null)
                 return;
 
-            counters.GetType().GetMethod("EnsureUpdated")?.Invoke(counters, null);
-            dropped = ReadInt(counters, "DroppedBufferCount");
-            rendered = ReadInt(counters, "RenderedOutputBufferCount");
-            skipped = ReadInt(counters, "SkippedOutputBufferCount");
+            counters.EnsureUpdated();
+            dropped = counters.DroppedBufferCount;
+            rendered = counters.RenderedOutputBufferCount;
+            skipped = counters.SkippedOutputBufferCount;
         }
         catch
         {
         }
-    }
-
-    private static int ReadInt(object counters, string name)
-    {
-        var value = counters.GetType().GetProperty(name)?.GetValue(counters)
-            ?? counters.GetType().GetField(name)?.GetValue(counters);
-        return value is int i ? i : 0;
     }
 
     private static void TryAddAnalyticsListener(IExoPlayer exo, IAnalyticsListener listener)
@@ -431,7 +422,6 @@ internal static class AndroidExoPlaybackStats
         }
         catch
         {
-            TryInvokeListener(exo, "AddAnalyticsListener", listener);
         }
     }
 
@@ -440,19 +430,6 @@ internal static class AndroidExoPlaybackStats
         try
         {
             exo.RemoveAnalyticsListener(listener);
-        }
-        catch
-        {
-            TryInvokeListener(exo, "RemoveAnalyticsListener", listener);
-        }
-    }
-
-    private static void TryInvokeListener(IExoPlayer exo, string methodName, IAnalyticsListener listener)
-    {
-        try
-        {
-            exo.GetType().GetMethod(methodName, BindingFlags.Public | BindingFlags.Instance)
-                ?.Invoke(exo, [listener]);
         }
         catch
         {

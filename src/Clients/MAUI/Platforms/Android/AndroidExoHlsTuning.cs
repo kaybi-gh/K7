@@ -1,4 +1,4 @@
-using System.Reflection;
+using System.Runtime.CompilerServices;
 using AndroidX.Media3.Common;
 using AndroidX.Media3.DataSource;
 using AndroidX.Media3.ExoPlayer;
@@ -8,6 +8,8 @@ using AndroidX.Media3.ExoPlayer.Source;
 using AndroidX.Media3.ExoPlayer.TrackSelection;
 using AndroidX.Media3.ExoPlayer.Upstream;
 using AndroidX.Media3.UI;
+using CommunityToolkit.Maui.Core.Handlers;
+using CommunityToolkit.Maui.Core.Views;
 using CommunityToolkit.Maui.Views;
 using K7.Clients.Shared.Helpers;
 using K7.Shared;
@@ -334,14 +336,10 @@ internal static class AndroidExoHlsTuning
     {
         try
         {
-            var handler = mediaElement.Handler;
-            if (handler is null)
+            if (mediaElement.Handler is not MediaElementHandler handler)
                 return;
 
-            var managerProp = handler.GetType().GetProperty(
-                "MediaManager",
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            var manager = managerProp?.GetValue(handler);
+            var manager = GetMediaManager(handler);
             if (manager is null)
                 return;
 
@@ -367,16 +365,21 @@ internal static class AndroidExoHlsTuning
                 }
             }
 
-            var playerProp = manager.GetType().GetProperty(
-                "Player",
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            if (playerProp is not null && playerProp.CanWrite)
-                playerProp.SetValue(manager, exo);
+            SetMediaManagerPlayer(manager, exo);
         }
         catch
         {
         }
     }
+
+    // MediaElementHandler.MediaManager and MediaManager.Player are protected. UnsafeAccessor
+    // reaches them without reflection, so NativeAOT keeps them; a signature change in the toolkit
+    // throws MissingMethodException, caught above.
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_MediaManager")]
+    private static extern MediaManager? GetMediaManager(MediaElementHandler handler);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "set_Player")]
+    private static extern void SetMediaManagerPlayer(MediaManager manager, IExoPlayer? player);
 
     internal static void ApplyPlaybackSurfaceTuning(
         IExoPlayer exo,
@@ -820,8 +823,7 @@ internal static class AndroidExoHlsTuning
     {
         try
         {
-            var prop = exo.GetType().GetProperty("TrackSelector");
-            if (prop?.GetValue(exo) is Java.Lang.Object fromProp)
+            if (exo.TrackSelector is Java.Lang.Object fromProp)
                 return fromProp;
         }
         catch
