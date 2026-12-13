@@ -629,6 +629,11 @@ internal static class AndroidExoHlsTuning
             if (!_chromeParked)
                 return true;
 
+            // Runs every frame of the window. A Gone PlayerView draws nothing, so the full pass
+            // (JNI, reflection, resource lookups) only runs when something showed it again.
+            if (_playerView.Visibility == global::Android.Views.ViewStates.Gone)
+                return true;
+
             try
             {
                 ForceParkedChrome(_playerView);
@@ -642,37 +647,20 @@ internal static class AndroidExoHlsTuning
     }
 
     /// <summary>
-    /// Install a no-op ErrorMessageProvider so PlayerView never renders its error TextView
+    /// Clear the ErrorMessageProvider so PlayerView never renders its error TextView
     /// ("media could not be loaded"). On close, setting Source=null can raise a late
     /// PlaybackException that PlayerView shows after our synchronous suppression; a null
     /// provider makes the error text impossible regardless of timing.
     /// </summary>
+    /// <remarks>
+    /// Typed binding call. The previous Class.forName lookup of the interface never found it
+    /// in the APK and threw on every call.
+    /// </remarks>
     private static void TryDisablePlayerViewErrorMessage(PlayerView playerView)
     {
         try
         {
-            var providerClass = Java.Lang.Class.ForName("androidx.media3.common.util.ErrorMessageProvider");
-            if (providerClass is null)
-                return;
-
-            for (var cls = playerView.Class; cls is not null; cls = cls.Superclass)
-            {
-                Java.Lang.Reflect.Method? method = null;
-                try
-                {
-                    method = cls.GetMethod("setErrorMessageProvider", providerClass);
-                }
-                catch (Java.Lang.NoSuchMethodException)
-                {
-                }
-
-                if (method is null)
-                    continue;
-
-                method.Accessible = true;
-                method.Invoke(playerView, new Java.Lang.Object[] { null! });
-                return;
-            }
+            playerView.SetErrorMessageProvider(null);
         }
         catch
         {
