@@ -10,7 +10,7 @@
   <a href="https://dotnet.microsoft.com/"><img src="https://img.shields.io/badge/.NET-11.0-512BD4" alt=".NET 11"></a>
 </p>
 
-K7 is a self-hosted media server for a small circle of family and friends.
+K7 is a self-hosted media server for movies, series and music, with built-in discovery, requests and federation.
 
 The name comes from the French pronunciation `/ka.sɛt/` *(cassette)*. The idea is to bring back that feeling of a shelf at home: audio tapes, VHS, everything yours and local.
 
