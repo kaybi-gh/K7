@@ -419,8 +419,9 @@ jobs:
             exit 1
           fi
           badging="$("${aapt2}" dump badging "${apk}" | head -n 1)"
-          package="$(sed -n "s/.*name='\([^']*\)'.*/\1/p" <<< "${badging}")"
-          version_code="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "${badging}")"
+          # Anchored: the line also holds platformBuildVersionName='..' and similar keys.
+          package="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "${badging}")"
+          version_code="$(sed -n "s/.* versionCode='\([0-9]*\)'.*/\1/p" <<< "${badging}")"
           if [ "${package}" != "${ANDROID_PACKAGE}" ] || [ -z "${version_code}" ]; then
             echo "::error::Unexpected APK identity: package '${package}', versionCode '${version_code}'."
             exit 1
