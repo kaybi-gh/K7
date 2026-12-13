@@ -62,13 +62,13 @@ public partial class VideoPlayer : IAsyncDisposable
                     var pendingSeek = PlayerService.Source?.PendingSeekTime;
                     // Always request autoplay when we intend to resume after a pipeline switch /
                     // quality change. changeSourceAndSeek also calls play() after seek.
-                    var options = new
+                    var options = new VideoJsInitOptions
                     {
                         // K7's own VideoPlayerControlsOverlay is the only UI; never let video.js render its default control bar.
-                        controls = false,
-                        volume = PlayerService.Volume,
-                        muted = PlayerService.IsMuted,
-                        autoplay = _playPending
+                        Controls = false,
+                        Volume = PlayerService.Volume,
+                        Muted = PlayerService.IsMuted,
+                        Autoplay = _playPending
                     };
 
                     _dotNetRef ??= DotNetObjectReference.Create(this);
@@ -1340,4 +1340,21 @@ public partial class VideoPlayer : IAsyncDisposable
 
     [JSInvokable]
     public void OnFullscreenChanged(bool isFullscreen) => PlayerService.IsFullScreen = isFullscreen;
+}
+
+/// <summary>Options object of <c>initVideoJs</c>; JS interop writes the names in camelCase.</summary>
+/// <remarks>
+/// A class with settable properties, not an anonymous type or a positional record: JS interop
+/// serializes by reflection, and under NativeAOT a constructor that takes a struct needs a
+/// converter compiled for it.
+/// </remarks>
+internal sealed class VideoJsInitOptions
+{
+    public bool Controls { get; init; }
+
+    public double Volume { get; init; }
+
+    public bool Muted { get; init; }
+
+    public bool Autoplay { get; init; }
 }

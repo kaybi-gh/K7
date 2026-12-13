@@ -194,7 +194,7 @@ public class MiniMusicPlayerTests
 
         using var ctx = CreateContext(audio, canRate: true, ratingService, connectivity);
         ctx.JSInterop.Setup<RatingPointerRect>("K7.getBoundingRect", _ => true)
-            .SetResult(new RatingPointerRect(0, 0, 110, 20));
+            .SetResult(new RatingPointerRect { Left = 0, Top = 0, Width = 110, Height = 20 });
 
         var cut = ctx.Render<MiniMusicPlayer>();
         var args = new PointerEventArgs

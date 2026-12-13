@@ -7,11 +7,11 @@ namespace K7.Clients.Shared.Services;
 public sealed class SpatialNavService(IJSRuntime jsRuntime) : ISpatialNavService
 {
     public Task PushLayerAsync(ElementReference element, string type, SpatialNavLayerOptions? options = null) =>
-        InvokeSafeAsync(() => jsRuntime.InvokeVoidAsync("SpatialNav.pushLayer", element, type, new
+        InvokeSafeAsync(() => jsRuntime.InvokeVoidAsync("SpatialNav.pushLayer", element, type, new SpatialNavLayerArgs
         {
-            onClose = options?.OnClose,
-            restoreFocus = options?.RestoreFocus,
-            focusSelector = options?.FocusSelector
+            OnClose = options?.OnClose,
+            RestoreFocus = options?.RestoreFocus,
+            FocusSelector = options?.FocusSelector
         }));
 
     public Task PopLayerAsync(ElementReference element) =>
@@ -62,4 +62,19 @@ public sealed class SpatialNavService(IJSRuntime jsRuntime) : ISpatialNavService
             System.Diagnostics.Debug.WriteLine($"[SpatialNav] JS call failed: {ex.Message}");
         }
     }
+}
+
+/// <summary>Options object of <c>SpatialNav.pushLayer</c>; JS interop writes the names in camelCase.</summary>
+/// <remarks>
+/// A class with settable properties, not an anonymous type or a positional record: JS interop
+/// serializes by reflection, and under NativeAOT a constructor that takes a struct needs a
+/// converter compiled for it.
+/// </remarks>
+internal sealed class SpatialNavLayerArgs
+{
+    public object? OnClose { get; init; }
+
+    public ElementReference? RestoreFocus { get; init; }
+
+    public string? FocusSelector { get; init; }
 }

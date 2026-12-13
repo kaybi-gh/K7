@@ -607,4 +607,19 @@ public partial class SeekBar : IAsyncDisposable
     }
 }
 
-internal sealed record BoundingRect(double Left, double Top, double Width, double Height);
+/// <summary>Result of <c>K7.getBoundingRect</c>.</summary>
+/// <remarks>
+/// A class with settable properties, not an anonymous type or a positional record: JS interop
+/// serializes by reflection, and under NativeAOT a constructor that takes a struct needs a
+/// converter compiled for it.
+/// </remarks>
+internal sealed class BoundingRect
+{
+    public double Left { get; init; }
+
+    public double Top { get; init; }
+
+    public double Width { get; init; }
+
+    public double Height { get; init; }
+}

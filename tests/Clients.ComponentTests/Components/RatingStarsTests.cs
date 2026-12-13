@@ -123,7 +123,7 @@ public class RatingStarsTests
 
     private static void SetupBounds(BunitContext ctx, double width) =>
         ctx.JSInterop.Setup<RatingPointerRect>("K7.getBoundingRect", _ => true)
-            .SetResult(new RatingPointerRect(0, 0, width, 20));
+            .SetResult(new RatingPointerRect { Left = 0, Top = 0, Width = width, Height = 20 });
 
     private static BunitContext CreateContext(IUserRatingSync sync, bool canRate) =>
         CreateContext(sync, Task.FromResult(canRate));
