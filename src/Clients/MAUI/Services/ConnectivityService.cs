@@ -5,7 +5,7 @@ namespace K7.Clients.MAUI.Services;
 
 public class ConnectivityService : IConnectivityService
 {
-    public bool IsOnline => Connectivity.Current.NetworkAccess == NetworkAccess.Internet;
+    public bool IsOnline => IsOnlineAccess(Connectivity.Current.NetworkAccess);
 
     public bool IsWifi => Connectivity.Current.ConnectionProfiles.Contains(ConnectionProfile.WiFi);
 
@@ -28,9 +28,16 @@ public class ConnectivityService : IConnectivityService
         Connectivity.Current.ConnectivityChanged += OnConnectivityChanged;
     }
 
+    /// <summary>
+    /// Whether the server may be reachable. Only <see cref="NetworkAccess.None"/> is offline:
+    /// a self-hosted server is often on a LAN with no upstream Internet, which the system reports
+    /// as <see cref="NetworkAccess.Local"/> or <see cref="NetworkAccess.ConstrainedInternet"/>.
+    /// A call that still fails falls back to the offline journal.
+    /// </summary>
+    public static bool IsOnlineAccess(NetworkAccess access) => access != NetworkAccess.None;
+
     private void OnConnectivityChanged(object? sender, ConnectivityChangedEventArgs e)
     {
-        var isOnline = e.NetworkAccess == NetworkAccess.Internet;
-        ConnectivityChanged?.Invoke(isOnline);
+        ConnectivityChanged?.Invoke(IsOnlineAccess(e.NetworkAccess));
     }
 }
