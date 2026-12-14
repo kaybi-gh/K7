@@ -20,6 +20,13 @@ on:
     # green PRs within a day: Renovate merges only when it runs.
     - cron: '0 5 * * *'
   workflow_dispatch:
+    inputs:
+      log_level:
+        description: 'Renovate log level (debug explains aborted runs)'
+        required: false
+        type: choice
+        options: [ info, debug ]
+        default: info
 
 concurrency:
   group: renovate
@@ -75,7 +82,7 @@ jobs:
           RENOVATE_PLATFORM: github
           RENOVATE_REPOSITORIES: ${{ github.repository }}
           RENOVATE_BINARY_SOURCE: global
-          LOG_LEVEL: info
+          LOG_LEVEL: ${{ inputs.log_level || 'info' }}
           # The cron above is the schedule. A Renovate time window would skip the
           # run when GitHub starts a scheduled job hours late, which it often does.
           RENOVATE_SCHEDULE: '["at any time"]'

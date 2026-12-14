@@ -287,7 +287,7 @@ Without the variable, the job falls back to the workflow `GITHUB_TOKEN`. Repo **
 
 `RENOVATE_IGNORE_PR_AUTHOR` is set so Renovate keeps managing PRs opened under the previous identity. `renovate/**` is not a `push` trigger of `build.yml`: the PR run already covers those branches.
 
-Run **Actions -> Renovate -> Run workflow** once to verify after changing Renovate config.
+Run **Actions -> Renovate -> Run workflow** once to verify after changing Renovate config. Pick the `debug` log level there when a run stops early (for example on "Repository has changed during renovation"): `info` does not say why.
 
 You can still enable **Dependabot alerts** (security advisories) in GitHub Settings without Dependabot version-update PRs.
 
