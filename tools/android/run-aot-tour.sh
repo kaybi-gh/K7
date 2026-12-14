@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Installs the K7MibcLaunch + K7TourServer APK on the running emulator, starts it and waits
-# for the AotProfileTour-done marker. Always exits 0 once adb answers: the outcome goes to
-# OUT_DIR/result (done, timeout, crashed, install-failed) and aot-check-report.py judges it.
-# A non-zero exit means the emulator itself is broken, which the workflow may retry.
+# for the AotProfileTour-done marker. The outcome goes to OUT_DIR/result (done, timeout,
+# crashed, install-failed, emulator-lost) and aot-check-report.py judges it.
+# Exits non-zero only when the emulator itself is broken (no adb at start, or the emulator
+# died during the tour), which the workflow retries once. A first emulator-lost attempt is
+# kept in OUT_DIR-attempt1.
 #
 # With K7_TOUR_USERNAME / K7_TOUR_PASSWORD and K7_TOUR_SERVER set (K7TourSignIn=account APK),
 # approve-device-code.py signs the app in as the tour account in the background.
@@ -15,6 +17,10 @@ out="$2"
 timeout="${3:-1800}"
 package="com.k7.maui"
 
+if [ "$(cat "${out}/result" 2>/dev/null)" = "emulator-lost" ]; then
+    rm -rf "${out}-attempt1"
+    mv "${out}" "${out}-attempt1"
+fi
 mkdir -p "${out}"
 rm -f "${out}/result"
 
@@ -24,6 +30,10 @@ result() {
 }
 
 # A dead emulator is the only failure worth a retry.
+emulator_alive() {
+    timeout 30 adb shell true > /dev/null 2>&1
+}
+
 adb wait-for-device || exit 1
 adb shell true || exit 1
 
@@ -64,8 +74,12 @@ while :; do
         last_marker="${marker}"
     fi
 
-    if adb shell pidof "${package}" > /dev/null 2>&1; then
+    if timeout 30 adb shell pidof "${package}" > /dev/null 2>&1; then
         seen_process=true
+    elif ! emulator_alive; then
+        # The emulator VM died (logcat stops, adb loses the device): not the app's fault.
+        outcome=emulator-lost
+        break
     elif [ "${seen_process}" = true ]; then
         outcome=crashed
         break
@@ -84,7 +98,7 @@ if [ -n "${approve_pid}" ]; then
     cat "${out}/approve.txt" 2>/dev/null || true
 fi
 
-adb exec-out screencap -p > "${out}/screen.png" 2>/dev/null || true
+timeout 30 adb exec-out screencap -p > "${out}/screen.png" 2>/dev/null || true
 sleep 2
 kill "${logcat_pid}" 2>/dev/null || true
 wait "${logcat_pid}" 2>/dev/null || true
@@ -92,4 +106,5 @@ wait "${logcat_pid}" 2>/dev/null || true
 grep -E " (K7-Error|K7-Trace|K7-Startup) *:" "${out}/logcat-full.txt" > "${out}/logcat-k7.txt" || true
 
 result "${outcome}"
+[ "${outcome}" = emulator-lost ] && exit 2
 exit 0

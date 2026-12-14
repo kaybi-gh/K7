@@ -142,7 +142,7 @@ The check needs the demo server up, with guest login on for the guest mode.
 
 When the check fails, the job summary says why. For missing metadata it lists each instantiation and drafts the `<Type>` entries to paste into `NativeAot.rd.xml`, grouped by `<Assembly>`. Assembly names come from the build; check any `CHECK-ASSEMBLY` placeholder. The `android-aot-check-logcat` artifact holds the K7 lines, the full logcat, the install output and a screenshot of the last screen.
 
-Only the emulator gets a second attempt (boot or adb failure). A tour that fails is never retried.
+Only the emulator gets a second attempt: a boot or adb failure, or the emulator dying during the tour (adb loses the device, logcat stops, result `emulator-lost`). A tour that fails in the app (crash, missing metadata, timeout) is never retried.
 
 It runs on pull requests that change `Directory.Packages.props`, `Directory.Build.props`, `global.json`, `src/Clients/**`, `src/Shared/K7.Shared/**` or the check itself, which covers Renovate NuGet bumps and PRs labeled `clients`. Adding the `clients` label to a PR runs it again. `workflow_dispatch` runs it on any branch, against another server if needed (the account secrets must work there, else guest login must be on). It takes about 30 minutes (15 to 20 for the build, about 10 on the emulator).
 

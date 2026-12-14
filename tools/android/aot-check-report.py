@@ -142,11 +142,17 @@ def main() -> int:
     md: list[str] = ["## Android NativeAOT tour", ""]
     md.append(f"Tour: **{result}**" + ("" if result == "done" else f" (last marker: `{markers[-1] if markers else 'none'}`)"))
     md.append("")
+    if (read_lines(Path(f"{out}-attempt1") / "result") or [""])[0].strip() == "emulator-lost":
+        md.append("The emulator died during the first attempt; this is the second one. The first attempt's logs are in `aot-check-out-attempt1` in the logcat artifact.")
+        md.append("")
     if result == "install-failed":
         md.append("The APK did not install on the emulator. See `install.txt` in the logcat artifact.")
         md.append("")
     elif result == "crashed":
         md.append("The app process died before `AotProfileTour-done`. Look for `FATAL EXCEPTION` or `crash` in `logcat-full.txt`.")
+        md.append("")
+    elif result == "emulator-lost":
+        md.append("The emulator died during the tour, twice (adb lost the device and the logcat stops). That is the runner, not the app: re-run the job.")
         md.append("")
     elif result == "timeout" and any("TourServer-device-link" in line for line in logs) and not any("AotProfileTour-start" in line for line in logs):
         approve = (read_lines(out / "approve.txt") or ["approve-device-code.py did not run (K7_TOUR_USERNAME / K7_TOUR_PASSWORD secrets missing?)"])
@@ -157,7 +163,7 @@ def main() -> int:
         md.append("```")
         md.append("")
     elif result == "timeout" and any("TourServer-guest-login-failed" in line for line in logs):
-        md.append("Guest sign-in to the tour server failed (`TourServer-guest-login-failed`): the tour never started. Check `POST /api/authentication/guest-login` on the server.")
+        md.append("Guest sign-in to the tour server failed (`TourServer-guest-login-failed`): the tour never started. Check the guest grant on the server's `/connect/token`.")
         md.append("")
     elif result == "timeout" and any("TourServer-guest-disabled" in line for line in logs):
         md.append("Guest login is off on the tour server (`TourServer-guest-disabled`): the tour never started.")

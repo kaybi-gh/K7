@@ -143,8 +143,9 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      # The tour script exits 0 whatever the tour does: a failed step here is the emulator
-      # (boot, adb), and only that gets a second attempt. The tour result is never retried.
+      # The tour script exits 0 whatever the app does: a failed step here is the emulator
+      # (boot, adb, or the VM dying mid-tour), and only that gets a second attempt. A tour
+      # that fails in the app (crash, missing metadata, timeout) is never retried.
       - name: Run tour
         id: attempt1
         continue-on-error: true
@@ -175,6 +176,8 @@ jobs:
           script: bash tools/android/run-aot-tour.sh "$APK" "$OUT" 1800
 
       - name: Check logcat
+        # Also after a second emulator failure, so the summary says what happened.
+        if: ${{ !cancelled() }}
         run: python3 -I tools/android/aot-check-report.py "$OUT" aot-check/assemblies.txt "$GITHUB_STEP_SUMMARY"
 
       - name: Upload logcat
@@ -182,6 +185,8 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: android-aot-check-logcat
-          path: ${{ github.workspace }}/aot-check-out
+          path: |
+            ${{ github.workspace }}/aot-check-out
+            ${{ github.workspace }}/aot-check-out-attempt1
           retention-days: 14
           if-no-files-found: ignore
