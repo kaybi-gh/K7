@@ -1,4 +1,4 @@
-﻿using System.Runtime.CompilerServices;
+using System.Runtime.CompilerServices;
 using K7.Server.Domain.Common;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +11,8 @@ public class DispatchDomainEventsInterceptor : SaveChangesInterceptor
     private readonly IMediator _mediator;
 
     // Options may resolve this interceptor once (captive). Pending events must be per DbContext.
-    private static readonly ConditionalWeakTable<DbContext, List<BaseEvent>> PendingByContext = new();
+    // Each event keeps its entity: a failed save hands the events back, so a retry still sends them.
+    private static readonly ConditionalWeakTable<DbContext, List<PendingEvent>> PendingByContext = new();
 
     public DispatchDomainEventsInterceptor(IMediator mediator)
     {
@@ -52,7 +53,7 @@ public class DispatchDomainEventsInterceptor : SaveChangesInterceptor
 
     public override void SaveChangesFailed(DbContextErrorEventData eventData)
     {
-        ClearPending(eventData.Context);
+        RestorePending(eventData.Context);
         base.SaveChangesFailed(eventData);
     }
 
@@ -60,7 +61,7 @@ public class DispatchDomainEventsInterceptor : SaveChangesInterceptor
         DbContextErrorEventData eventData,
         CancellationToken cancellationToken = default)
     {
-        ClearPending(eventData.Context);
+        RestorePending(eventData.Context);
         return base.SaveChangesFailedAsync(eventData, cancellationToken);
     }
 
@@ -78,7 +79,7 @@ public class DispatchDomainEventsInterceptor : SaveChangesInterceptor
             if (entry.Entity.DomainEvents.Count == 0)
                 continue;
 
-            pending.AddRange(entry.Entity.DomainEvents);
+            pending.AddRange(entry.Entity.DomainEvents.Select(e => new PendingEvent(entry.Entity, e)));
             entry.Entity.ClearDomainEvents();
         }
     }
@@ -91,13 +92,24 @@ public class DispatchDomainEventsInterceptor : SaveChangesInterceptor
         var events = pending.ToList();
         pending.Clear();
 
-        foreach (var domainEvent in events)
-            await _mediator.Publish(domainEvent);
+        foreach (var pendingEvent in events)
+            await _mediator.Publish(pendingEvent.Event);
     }
 
-    private static void ClearPending(DbContext? context)
+    /// <summary>
+    /// Nothing was saved: the events go back to their entities, so the next save of the same
+    /// changes (a retry after a conflict) still publishes them.
+    /// </summary>
+    private static void RestorePending(DbContext? context)
     {
-        if (context is not null && PendingByContext.TryGetValue(context, out var pending))
-            pending.Clear();
+        if (context is null || !PendingByContext.TryGetValue(context, out var pending))
+            return;
+
+        foreach (var pendingEvent in pending)
+            pendingEvent.Entity.AddDomainEvent(pendingEvent.Event);
+
+        pending.Clear();
     }
+
+    private sealed record PendingEvent(BaseEntity Entity, BaseEvent Event);
 }

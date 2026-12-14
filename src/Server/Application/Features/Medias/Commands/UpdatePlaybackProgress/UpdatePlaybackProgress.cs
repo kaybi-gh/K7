@@ -79,6 +79,21 @@ public class UpdatePlaybackProgressCommandHandler(
     private const double ResumeToleranceSeconds = 30;
     private const double ResumeMinPositionSeconds = 1;
 
+    private static readonly string[] DuplicatePlaybackInsertMarkers =
+    [
+        // Postgres names the index, Sqlite the columns.
+        "IX_PlaybackBookmarks_UserId_MediaId_Item",
+        "IX_PlaybackBookmarks_SharedProfileId_MediaId_Item",
+        "PlaybackBookmarks.UserId, PlaybackBookmarks.MediaId",
+        "PlaybackBookmarks.SharedProfileId, PlaybackBookmarks.MediaId",
+        "IX_UserMediaStates_UserId_MediaId",
+        "UserMediaStates.UserId, UserMediaStates.MediaId",
+        "IX_SharedProfileMediaStates_SharedProfileId_MediaId",
+        "SharedProfileMediaStates.SharedProfileId, SharedProfileMediaStates.MediaId",
+        "IX_MediaPlaybackSessionCoViewers_ReferenceId_UserId",
+        "MediaPlaybackSessionCoViewers.ReferenceId, MediaPlaybackSessionCoViewers.UserId"
+    ];
+
     public async Task Handle(UpdatePlaybackProgressCommand request, CancellationToken cancellationToken)
     {
         if (_currentUser.Id is not { } userId)
@@ -738,8 +753,9 @@ public class UpdatePlaybackProgressCommandHandler(
     /// <summary>
     /// Progress ticks race on bookmark delete / state updates. Without row versions EF still
     /// throws concurrency when a DELETE/UPDATE affects 0 rows. Retry so completion domain
-    /// events (scrobble Watched) are not dropped. Concurrent first ticks can also both insert
-    /// the resume bookmark; the loser folds its values into the row that won and retries.
+    /// events (scrobble Watched) are not dropped. Concurrent ticks can also both insert the
+    /// same resume bookmark, media state or co-viewer; the loser folds its values into the
+    /// row that won and retries.
     /// </summary>
     private async Task SavePlaybackChangesAsync(CancellationToken cancellationToken)
     {
@@ -777,23 +793,32 @@ public class UpdatePlaybackProgressCommandHandler(
                     entry.OriginalValues.SetValues(databaseValues);
                 }
             }
-            catch (DbUpdateException ex) when (attempt < maxAttempts && IsDuplicateItemBookmark(ex))
+            catch (DbUpdateException ex) when (attempt < maxAttempts && IsDuplicatePlaybackInsert(ex))
             {
                 _logger.LogWarning(
                     ex,
-                    "Playback bookmark insert conflict on attempt {Attempt}, retrying",
+                    "Playback insert conflict on attempt {Attempt}, retrying",
                     attempt);
 
-                if (!await MergeDuplicateItemBookmarksAsync(cancellationToken))
+                if (!await MergeDuplicateInsertsAsync(cancellationToken))
                     throw;
             }
         }
     }
 
     /// <summary>
-    /// Replaces pending bookmark inserts that lost a race with an update of the stored row.
+    /// Replaces pending inserts that lost a race with an update of the stored row.
     /// Returns false when nothing could be reconciled, so the caller does not retry blindly.
     /// </summary>
+    private async Task<bool> MergeDuplicateInsertsAsync(CancellationToken cancellationToken)
+    {
+        var merged = await MergeDuplicateItemBookmarksAsync(cancellationToken);
+        merged |= await MergeDuplicateUserMediaStatesAsync(cancellationToken);
+        merged |= await MergeDuplicateSharedProfileMediaStatesAsync(cancellationToken);
+        merged |= await DropDuplicateCoViewersAsync(cancellationToken);
+        return merged;
+    }
+
     private async Task<bool> MergeDuplicateItemBookmarksAsync(CancellationToken cancellationToken)
     {
         var pending = _context.PlaybackBookmarks.Local
@@ -826,13 +851,93 @@ public class UpdatePlaybackProgressCommandHandler(
         return merged;
     }
 
-    private static bool IsDuplicateItemBookmark(DbUpdateException ex)
+    // Both ticks saw no row for the same play, so they count the same play, skip or
+    // completion: the stored row keeps the higher counts, never their sum.
+    private async Task<bool> MergeDuplicateUserMediaStatesAsync(CancellationToken cancellationToken)
+    {
+        var pending = _context.UserMediaStates.Local
+            .Where(s => _context.Entry(s).State is EntityState.Added)
+            .ToList();
+
+        var merged = false;
+        foreach (var state in pending)
+        {
+            var stored = await _context.UserMediaStates
+                .FirstOrDefaultAsync(
+                    s => s.Id != state.Id && s.UserId == state.UserId && s.MediaId == state.MediaId,
+                    cancellationToken);
+            if (stored is null)
+                continue;
+
+            _context.Entry(state).State = EntityState.Detached;
+            stored.IsCompleted |= state.IsCompleted;
+            stored.PlayCount = Math.Max(stored.PlayCount, state.PlayCount);
+            stored.SkipCount = Math.Max(stored.SkipCount, state.SkipCount);
+            stored.LastInteractedAt = Latest(stored.LastInteractedAt, state.LastInteractedAt);
+            merged = true;
+        }
+
+        return merged;
+    }
+
+    private async Task<bool> MergeDuplicateSharedProfileMediaStatesAsync(CancellationToken cancellationToken)
+    {
+        var pending = _context.SharedProfileMediaStates.Local
+            .Where(s => _context.Entry(s).State is EntityState.Added)
+            .ToList();
+
+        var merged = false;
+        foreach (var state in pending)
+        {
+            var stored = await _context.SharedProfileMediaStates
+                .FirstOrDefaultAsync(
+                    s => s.Id != state.Id && s.SharedProfileId == state.SharedProfileId && s.MediaId == state.MediaId,
+                    cancellationToken);
+            if (stored is null)
+                continue;
+
+            _context.Entry(state).State = EntityState.Detached;
+            stored.IsCompleted |= state.IsCompleted;
+            stored.PlayCount = Math.Max(stored.PlayCount, state.PlayCount);
+            stored.SkipCount = Math.Max(stored.SkipCount, state.SkipCount);
+            stored.LastInteractedAt = Latest(stored.LastInteractedAt, state.LastInteractedAt);
+            merged = true;
+        }
+
+        return merged;
+    }
+
+    // A co-viewer row only says who watched along: the stored one already says it.
+    private async Task<bool> DropDuplicateCoViewersAsync(CancellationToken cancellationToken)
+    {
+        var pending = _context.MediaPlaybackSessionCoViewers.Local
+            .Where(c => _context.Entry(c).State is EntityState.Added)
+            .ToList();
+
+        var merged = false;
+        foreach (var coViewer in pending)
+        {
+            var exists = await _context.MediaPlaybackSessionCoViewers
+                .AnyAsync(
+                    c => c.Id != coViewer.Id && c.ReferenceId == coViewer.ReferenceId && c.UserId == coViewer.UserId,
+                    cancellationToken);
+            if (!exists)
+                continue;
+
+            _context.Entry(coViewer).State = EntityState.Detached;
+            merged = true;
+        }
+
+        return merged;
+    }
+
+    private static DateTime? Latest(DateTime? first, DateTime? second) =>
+        first is null || (second is not null && second > first) ? second : first;
+
+    private static bool IsDuplicatePlaybackInsert(DbUpdateException ex)
     {
         var message = ex.InnerException?.Message ?? ex.Message;
-        return message.Contains("IX_PlaybackBookmarks_UserId_MediaId_Item", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("IX_PlaybackBookmarks_SharedProfileId_MediaId_Item", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("PlaybackBookmarks.UserId, PlaybackBookmarks.MediaId", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("PlaybackBookmarks.SharedProfileId, PlaybackBookmarks.MediaId", StringComparison.OrdinalIgnoreCase);
+        return DuplicatePlaybackInsertMarkers.Any(marker => message.Contains(marker, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

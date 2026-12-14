@@ -4,10 +4,10 @@ using K7.Server.Application.Features.Medias.Commands.UpdatePlaybackProgress;
 using K7.Server.Application.Features.Scrobbling.Services;
 using K7.Server.Application.Services;
 using K7.Server.Domain.Constants;
-using K7.Server.Domain.Interfaces;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Entities.Users;
 using K7.Server.Domain.Enums;
+using K7.Server.Domain.Interfaces;
 using K7.Server.Domain.Settings;
 using K7.Server.Infrastructure.Database.Context.Data;
 using K7.Shared.Dtos;
@@ -560,6 +560,97 @@ public class UpdatePlaybackProgressCommandHandlerTests
         var bookmark = await _context.PlaybackBookmarks.OfType<ItemPlaybackBookmark>().SingleAsync();
         bookmark.PositionSeconds.Should().Be(10);
         (await _context.MediaPlaybackSessions.SingleAsync(s => s.SessionId == sessionId)).PositionSeconds.Should().Be(10);
+    }
+
+    [Test]
+    public async Task Handle_ShouldFoldIntoStoredState_WhenConcurrentTickAlreadyInsertedUserMediaState()
+    {
+        var interactedAt = DateTime.UtcNow.AddSeconds(-1);
+        _context.UserMediaStates.Add(new UserMediaState
+        {
+            UserId = _userId,
+            MediaId = _movieId,
+            IsCompleted = true,
+            PlayCount = 1,
+            LastInteractedAt = interactedAt
+        });
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        // The losing side of the race: its lookup ran before the other tick committed the row.
+        _stateUpdater.ApplyAsync(
+                Arg.Any<Guid>(), Arg.Any<BaseMedia>(), Arg.Any<Guid>(), Arg.Any<double>(), Arg.Any<double>(),
+                Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                _context.UserMediaStates.Add(new UserMediaState
+                {
+                    UserId = _userId,
+                    MediaId = _movieId,
+                    PlayCount = 0,
+                    IsCompleted = false,
+                    LastInteractedAt = call.ArgAt<DateTime>(5)
+                });
+                return new UserMediaStateUpdateResult(10, false, false, null);
+            });
+
+        var sessionId = Guid.NewGuid();
+        await _handler.Handle(new UpdatePlaybackProgressCommand(
+            _movieId,
+            sessionId,
+            Guid.NewGuid(),
+            Position: 10,
+            Duration: 100,
+            State: PlaybackState.Playing), CancellationToken.None);
+
+        _context.ChangeTracker.Clear();
+        var state = await _context.UserMediaStates.SingleAsync();
+        state.IsCompleted.Should().BeTrue();
+        state.PlayCount.Should().Be(1);
+        state.LastInteractedAt.Should().BeAfter(interactedAt);
+        (await _context.MediaPlaybackSessions.SingleAsync(s => s.SessionId == sessionId)).PositionSeconds.Should().Be(10);
+    }
+
+    [Test]
+    public async Task Handle_ShouldKeepStoredCoViewer_WhenConcurrentTickAlreadyInsertedIt()
+    {
+        var coViewerId = Guid.NewGuid();
+        var referenceId = Guid.NewGuid();
+        _context.Users.Add(new User { Id = coViewerId, IdentityUserId = "co-ident", DisplayName = "co-viewer" });
+        _context.MediaPlaybackSessionCoViewers.Add(new MediaPlaybackSessionCoViewer
+        {
+            ReferenceId = referenceId,
+            UserId = coViewerId
+        });
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        // The losing side of the race: its co-viewer lookup ran before the other tick committed.
+        _stateUpdater.ApplyAsync(
+                Arg.Any<Guid>(), Arg.Any<BaseMedia>(), Arg.Any<Guid>(), Arg.Any<double>(), Arg.Any<double>(),
+                Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                _context.MediaPlaybackSessionCoViewers.Add(new MediaPlaybackSessionCoViewer
+                {
+                    ReferenceId = referenceId,
+                    UserId = coViewerId
+                });
+                return new UserMediaStateUpdateResult(10, false, false, null);
+            });
+
+        var sessionId = Guid.NewGuid();
+        await _handler.Handle(new UpdatePlaybackProgressCommand(
+            _movieId,
+            sessionId,
+            referenceId,
+            Position: 0,
+            Duration: 100,
+            State: PlaybackState.Playing), CancellationToken.None);
+
+        _context.ChangeTracker.Clear();
+        (await _context.MediaPlaybackSessionCoViewers.CountAsync()).Should().Be(1);
+        (await _context.MediaPlaybackSessions.SingleAsync(s => s.SessionId == sessionId)).ReferenceId.Should().Be(referenceId);
     }
 
     [Test]
