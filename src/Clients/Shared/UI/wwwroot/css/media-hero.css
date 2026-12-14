@@ -1,5 +1,25 @@
 /* Shared hero layout for media detail pages (mobile: fill page-viewport above bottom nav). */
 
+/* The color of the artwork, registered so the page of a person can fade from one to the next.
+   A registered property is always defined: var(--media-dominant-color, ...) never falls back.
+   So a media page without a color of its own takes the page color here, and its inline style
+   replaces it when there is one. Its wash is then the page color itself, like the sections
+   under the hero, which are not tinted either: the fade has no edge. Left transparent, the
+   wash under the title was see-through on a phone and the artwork showed under the text. */
+@property --media-dominant-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: transparent;
+}
+
+.movie-page,
+.serie-page,
+.person-page,
+.episode-page,
+.season-tv {
+    --media-dominant-color: var(--color-bg);
+}
+
 /* Shell holds MediaPageBackdrop; scroll child owns overflow so a transparent
    scrollbar sits on the backdrop (including its scrims) instead of a --color-bg strip. */
 .media-page-scroll {

@@ -1,12 +1,7 @@
 /* Page of a person - viewport-locked hero with internal scroll. Shared by the page of a person
    of the catalog and the page of a person the server does not have: one frame for both. */
 
-@property --media-dominant-color {
-    syntax: '<color>';
-    inherits: true;
-    initial-value: transparent;
-}
-
+/* --media-dominant-color is registered in media-hero.css: the transition below needs it. */
 .person-page {
     position: relative;
     display: flex;
