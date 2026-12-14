@@ -61,6 +61,9 @@ internal static class DiscoveryTestSetup
         service.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>()).Returns(new DiscoveryAvailabilityDto
         {
             DiscoverEnabled = discover,
+            DiscoverAllowed = discover,
+            AllowedDiscoverKinds = discover ? MediaRequestRights.Discover : [],
+            DefaultDiscoverKinds = discover ? MediaRequestRights.Discover : [],
             MovieDiscoverEnabled = discover,
             SerieDiscoverEnabled = discover,
             MusicDiscoverEnabled = discover,

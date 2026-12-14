@@ -351,6 +351,15 @@ public partial class K7ServerService
     public Task ResetDiscoveryPreferencesAsync(CancellationToken cancellationToken = default) =>
         DeleteDiscoveryPreferencesAsync("api/discovery/preferences", cancellationToken);
 
+    public async Task UpdateDiscoveryVisibilityAsync(DiscoveryVisibilityDto visibility, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PutAsK7JsonAsync("api/discovery/visibility", visibility, _serializerOptions, cancellationToken);
+        await response.EnsureSuccessWithDetailsAsync(cancellationToken);
+    }
+
+    public Task ResetDiscoveryVisibilityAsync(CancellationToken cancellationToken = default) =>
+        DeleteDiscoveryPreferencesAsync("api/discovery/visibility", cancellationToken);
+
     public Task<DiscoveryPreferencesDto> GetDefaultDiscoveryPreferencesAsync(CancellationToken cancellationToken = default) =>
         GetDiscoveryPreferencesAsync("api/admin/discovery/preferences", cancellationToken);
 

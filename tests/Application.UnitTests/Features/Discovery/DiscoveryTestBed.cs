@@ -76,7 +76,8 @@ internal sealed class DiscoveryTestBed : IDisposable
         Names = new AccountNameResolver(Context, Identity);
         UserSettings = new UserSettingsService(Context, new MemoryCache(new MemoryCacheOptions()));
         Policy = new MediaRequestPolicyService(UserSettings);
-        Access = new DiscoveryAccessService(Context, CurrentUser, Identity, accessFilter, SettingsService, Policy);
+        Preferences = new DiscoveryPreferencesService(UserSettings, serverSettings);
+        Access = new DiscoveryAccessService(Context, CurrentUser, Identity, accessFilter, SettingsService, Policy, Preferences);
         Library = new MediaServiceLibraryIndex(Time);
         States = new ExternalTitleStateResolver(Context, accessFilter, Library);
         GenreRows = new DiscoveryGenreRowService(Context, ExternalCatalog);
@@ -128,6 +129,7 @@ internal sealed class DiscoveryTestBed : IDisposable
     public ExternalCatalogService ExternalCatalog { get; }
     public ExternalMusicCatalogService Music { get; }
     public DiscoveryAccessService Access { get; }
+    public DiscoveryPreferencesService Preferences { get; }
 
     public MediaAccessFilter AccessFilter { get; }
     public ExternalTitleStateResolver States { get; }

@@ -67,10 +67,10 @@ public partial class InterfaceSettingsSplit
             return;
         }
 
-        // The rows of a page the account does not have are not offered.
+        // A page the account may not see is not offered; one it hid is, to show it again.
         try
         {
-            _discoverShown = (await DiscoveryService.GetDiscoveryAvailabilityAsync()).DiscoverEnabled;
+            _discoverShown = (await DiscoveryService.GetDiscoveryAvailabilityAsync()).DiscoverAllowed;
         }
         catch (HttpRequestException)
         {

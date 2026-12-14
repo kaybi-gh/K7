@@ -380,7 +380,7 @@
 
     <section id="discovery" class="ds-section">
         <h2>Outside the catalog</h2>
-        <p class="ds-description">Titles the server does not have. <code>ExternalTitleCard</code> is a poster card with a badge for what the account did with the title. A right click or a long press opens its menu: open the page, add to the default wish collection or remove from it in one click ("Add to my wishes", a fixed label), add to another wish collection with the picker, the request entry the server decided in the list (<code>RequestAction</code>: "Request", which opens the same request dialog as the page of the title or sends at once when there is nothing to choose; "I want it too" on a pending request of another account; "Request" greyed with "Quota reached"; or where the title stands, greyed: on the server, accepted, requested by you; no entry without the right), plus the items the page adds with <code>MenuContent</code>; <code>ExternalTitleListItem</code> is the same title as a line of a list (the list view of a wish collection); <code>MediaRequestStatusChip</code> and <code>MediaRequestProgress</code> follow a request; <code>DiscoveryRowsEditor</code> picks the rows of the Discover page and <code>DiscoveryContentEditor</code> which titles they keep.</p>
+        <p class="ds-description">Titles the server does not have. <code>ExternalTitleCard</code> is a poster card with a badge for what the account did with the title. A right click or a long press opens its menu: open the page, add to the default wish collection or remove from it in one click ("Add to my wishes", a fixed label), add to another wish collection with the picker, the request entry the server decided in the list (<code>RequestAction</code>: "Request", which opens the same request dialog as the page of the title or sends at once when there is nothing to choose; "I want it too" on a pending request of another account; "Request" greyed with "Quota reached"; or where the title stands, greyed: on the server, accepted, requested by you; no entry without the right), plus the items the page adds with <code>MenuContent</code>; <code>ExternalTitleListItem</code> is the same title as a line of a list (the list view of a wish collection); <code>MediaRequestStatusChip</code> and <code>MediaRequestProgress</code> follow a request; <code>DiscoveryVisibilityEditor</code> what the account sees of Discover, <code>DiscoveryRowsEditor</code> picks the rows of the Discover page and <code>DiscoveryContentEditor</code> which titles they keep.</p>
         <h3 class="ds-sub-heading">ExternalTitleCard</h3>
         <div class="ds-preview">
             @foreach (var title in MockDiscoveryService.SampleTitles)
@@ -604,6 +604,21 @@
         <div class="ds-preview ds-preview--column ds-preview--narrow">
             <DiscoveryRowsEditor Preferences="_discoveryRowsDisabled" Kinds="_allDiscoverKinds" Disabled="true" />
         </div>
+        <h3 class="ds-sub-heading">DiscoveryVisibilityEditor</h3>
+        <p class="ds-description">What the account sees of Discover, on top of its settings page: a switch for the page, then the kinds it suggests among those the account may see. Here an administrator, offered every kind, with music not suggested by the server and marked as such. It gives the new choice with <code>VisibilityChanged</code>; the page saves it.</p>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <DiscoveryVisibilityEditor Visibility="_discoveryVisibility"
+                                       Allowed="MediaRequestRights.Discover"
+                                       Defaults="_serverDiscoverKinds"
+                                       VisibilityChanged="@(v => _discoveryVisibility = v)" />
+        </div>
+        <h3 class="ds-sub-heading">DiscoveryVisibilityEditor, page hidden</h3>
+        <div class="ds-preview ds-preview--column ds-preview--narrow">
+            <DiscoveryVisibilityEditor Visibility="_discoveryHidden"
+                                       Allowed="MediaRequestRights.Discover"
+                                       Defaults="MediaRequestRights.Discover"
+                                       VisibilityChanged="@(v => _discoveryHidden = v)" />
+        </div>
         <h3 class="ds-sub-heading">DiscoveryContentEditor</h3>
         <p class="ds-description">Which titles the suggestions and the Browse view keep: the original languages (none picked means all), the country whose release dates count, and whether available or requested titles show. It changes the choices in place and tells the page with <code>OnChanged</code>.</p>
         <div class="ds-preview ds-preview--column ds-preview--narrow">
@@ -703,6 +718,9 @@
     private readonly DiscoveryPreferencesDto _discoveryRowsDisabled = DiscoveryPreferencesRules.Normalize(
         new DiscoveryPreferencesDto { MovieRows = [new DiscoveryRowPreferenceDto { Kind = DiscoveryRowKinds.Trakt, Enabled = false }] });
 
+    private static readonly IReadOnlyList<string> _serverDiscoverKinds = [MediaRequestRights.MovieDiscover, MediaRequestRights.SerieDiscover];
+    private DiscoveryVisibilityDto _discoveryVisibility = new();
+    private DiscoveryVisibilityDto _discoveryHidden = new() { Hidden = true };
     private readonly DiscoveryPreferencesDto _discoveryContent = new() { Languages = ["fr", "en"], Region = "FR", HideRequested = true };
 
     private RuleGroupDto _browseFilter = MediaBrowseFilterPresets.Empty;

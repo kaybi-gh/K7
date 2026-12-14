@@ -26,6 +26,15 @@ public interface IDiscoveryService
     /// <summary>Forgets the choice of the account, which follows the default of the server again.</summary>
     Task ResetDiscoveryPreferencesAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Keeps what the account chose to see of Discover. It is read with the availability
+    /// (<see cref="DiscoveryAvailabilityDto.Visibility"/>).
+    /// </summary>
+    Task UpdateDiscoveryVisibilityAsync(DiscoveryVisibilityDto visibility, CancellationToken cancellationToken = default);
+
+    /// <summary>Forgets what the account chose to see of Discover: it sees what it is given again.</summary>
+    Task ResetDiscoveryVisibilityAsync(CancellationToken cancellationToken = default);
+
     /// <summary>The rows an account sees when it chose nothing.</summary>
     Task<DiscoveryPreferencesDto> GetDefaultDiscoveryPreferencesAsync(CancellationToken cancellationToken = default);
 

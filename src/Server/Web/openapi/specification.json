@@ -11643,6 +11643,40 @@
         }
       }
     },
+    "/api/discovery/visibility": {
+      "put": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "UpdateDiscoveryVisibilityEndpoint",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscoveryVisibilityDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "DeleteDiscoveryVisibilityEndpoint",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/admin/discovery/preferences": {
       "get": {
         "tags": [
@@ -18228,6 +18262,26 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "DiscoveryVisibilityDto": {
+        "type": "object",
+        "properties": {
+          "hidden": {
+            "type": "boolean"
+          },
+          "hiddenKinds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "isDefault": {
+            "type": "boolean"
           }
         }
       },

@@ -293,8 +293,33 @@ public static class MediaServiceKinds
 /// <summary>What the signed-in account may use, server settings and its own restrictions combined.</summary>
 public sealed record DiscoveryAvailabilityDto
 {
-    /// <summary>The account may open the Discover page: at least one kind of title is suggested to it.</summary>
+    /// <summary>
+    /// The account sees the Discover page: at least one kind of title is suggested to it, among
+    /// those it may see and has not hidden (<see cref="Visibility"/>).
+    /// </summary>
     public bool DiscoverEnabled { get; init; }
+
+    /// <summary>
+    /// The account may see the Discover page, whatever it chose: its settings offer to show or
+    /// hide it, and to pick its kinds among <see cref="AllowedDiscoverKinds"/>.
+    /// </summary>
+    public bool DiscoverAllowed { get; init; }
+
+    /// <summary>
+    /// The kinds of Discover (<see cref="MediaRequestRights.Discover"/>) the account may pick:
+    /// those an administrator gives it, else those the server suggests. Every kind for an
+    /// administrator.
+    /// </summary>
+    public IReadOnlyList<string> AllowedDiscoverKinds { get; init; } = [];
+
+    /// <summary>
+    /// The kinds shown while the account chose none: every kind it may see, or for an
+    /// administrator the kinds the server suggests.
+    /// </summary>
+    public IReadOnlyList<string> DefaultDiscoverKinds { get; init; } = [];
+
+    /// <summary>What the account chose to see of Discover. Its default hides nothing.</summary>
+    public DiscoveryVisibilityDto Visibility { get; init; } = new();
 
     /// <summary>The account may ask for a title of one kind at least.</summary>
     public bool RequestsEnabled { get; init; }
@@ -324,6 +349,65 @@ public sealed record DiscoveryAvailabilityDto
         MediaType.MusicAlbum or MediaType.MusicArtist => MusicDiscoverEnabled,
         _ => false
     };
+}
+
+/// <summary>
+/// What one account chose to see of Discover, within what it may see. Kept apart from the rows
+/// of the page (<see cref="DiscoveryPreferencesDto"/>), which follow a default of the server:
+/// this choice has none, its default is what an administrator gives.
+/// </summary>
+public sealed record DiscoveryVisibilityDto
+{
+    /// <summary>The account hides the Discover page.</summary>
+    public bool Hidden { get; init; }
+
+    /// <summary>
+    /// The kinds of Discover (<see cref="MediaRequestRights.Discover"/>) the account hides. Null
+    /// follows the default: nothing hidden, or for an administrator the kinds the server does
+    /// not suggest. Kept as hidden rather than shown, so a kind an administrator gives later
+    /// shows up.
+    /// </summary>
+    public List<string>? HiddenKinds { get; init; }
+
+    /// <summary>True when the account follows the default: nothing of its own to keep.</summary>
+    public bool IsDefault => !Hidden && HiddenKinds is null;
+
+    /// <summary>Known kinds only, in their order; an empty list stays a choice.</summary>
+    public static DiscoveryVisibilityDto Normalize(DiscoveryVisibilityDto? visibility) =>
+        new()
+        {
+            Hidden = visibility?.Hidden ?? false,
+            HiddenKinds = visibility?.HiddenKinds is { } kinds
+                ? MediaRequestRights.Normalize(kinds, MediaRequestRights.Discover)
+                : null
+        };
+
+    /// <summary>
+    /// The kinds the account sees: those it may see (<paramref name="allowed"/>) less those it
+    /// hides, or less those outside <paramref name="defaults"/> while it hides none of its own.
+    /// </summary>
+    public IReadOnlyList<string> Shown(IReadOnlyCollection<string> allowed, IReadOnlyCollection<string> defaults) =>
+        MediaRequestRights.Discover
+            .Where(kind => allowed.Contains(kind) && (HiddenKinds is { } hidden ? !hidden.Contains(kind) : defaults.Contains(kind)))
+            .ToList();
+
+    /// <summary>
+    /// The choice that shows <paramref name="picked"/> among <paramref name="allowed"/>. A kind
+    /// hidden while it may not be seen stays hidden for the day it is given again; a choice that
+    /// shows what <paramref name="defaults"/> shows follows the default again.
+    /// </summary>
+    public DiscoveryVisibilityDto WithShown(
+        IReadOnlyCollection<string> allowed, IReadOnlyCollection<string> defaults, IEnumerable<string> picked)
+    {
+        var shown = picked.ToHashSet(StringComparer.Ordinal);
+        var kept = (HiddenKinds ?? []).Where(kind => !allowed.Contains(kind)).ToList();
+        var hidden = MediaRequestRights.Normalize(
+            kept.Concat(allowed.Where(kind => !shown.Contains(kind))), MediaRequestRights.Discover);
+        var hiddenByDefault = MediaRequestRights.Normalize(
+            allowed.Where(kind => !defaults.Contains(kind)), MediaRequestRights.Discover);
+        var followsDefault = kept.Count == 0 && hidden.SequenceEqual(hiddenByDefault);
+        return this with { HiddenKinds = followsDefault ? null : hidden };
+    }
 }
 
 /// <summary>Where one account stands against the quota of one kind of title, over its sliding period.</summary>

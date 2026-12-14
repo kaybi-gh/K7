@@ -92,6 +92,9 @@ public sealed class MockDiscoveryService : IDiscoveryService
         Task.FromResult(new DiscoveryAvailabilityDto
         {
             DiscoverEnabled = true,
+            DiscoverAllowed = true,
+            AllowedDiscoverKinds = MediaRequestRights.Discover,
+            DefaultDiscoverKinds = MediaRequestRights.Discover,
             RequestsEnabled = true,
             IssuesEnabled = true,
             MovieDiscoverEnabled = true,
@@ -473,6 +476,11 @@ public sealed class MockDiscoveryService : IDiscoveryService
         Task.CompletedTask;
 
     public Task ResetDiscoveryPreferencesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task UpdateDiscoveryVisibilityAsync(DiscoveryVisibilityDto visibility, CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
+
+    public Task ResetDiscoveryVisibilityAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     public Task<DiscoveryPreferencesDto> GetDefaultDiscoveryPreferencesAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(DiscoveryPreferencesRules.Normalize(null));

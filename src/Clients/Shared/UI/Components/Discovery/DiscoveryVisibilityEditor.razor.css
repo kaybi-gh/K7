@@ -1,0 +1,9 @@
+.discovery-visibility-editor {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: var(--space-6);
+}
+
+.discovery-visibility-editor ::deep .discovery-visibility-editor__kinds {
+    width: 100%;
+}

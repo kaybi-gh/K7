@@ -54,7 +54,7 @@ public class InterfaceSettingsSplitTests
         ctx.Services.AddSingleton(Substitute.For<IFeatureAccessService>());
         var discovery = Substitute.For<IDiscoveryService>();
         discovery.GetDiscoveryAvailabilityAsync(Arg.Any<CancellationToken>())
-            .Returns(new DiscoveryAvailabilityDto { DiscoverEnabled = discover });
+            .Returns(new DiscoveryAvailabilityDto { DiscoverEnabled = discover, DiscoverAllowed = discover });
         ctx.Services.AddSingleton(discovery);
 
         var cut = ctx.Render<InterfaceSettingsSplit>(p => p

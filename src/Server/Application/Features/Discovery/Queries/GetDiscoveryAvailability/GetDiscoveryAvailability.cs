@@ -27,6 +27,10 @@ public class GetDiscoveryAvailabilityQueryHandler(
         return new DiscoveryAvailabilityDto
         {
             DiscoverEnabled = access.Discover,
+            DiscoverAllowed = access.DiscoverAllowed,
+            AllowedDiscoverKinds = access.AllowedDiscoverRights,
+            DefaultDiscoverKinds = access.DefaultDiscoverRights,
+            Visibility = access.Visibility,
             RequestsEnabled = access.Requests,
             IssuesEnabled = access.Issues,
             MovieDiscoverEnabled = access.CanDiscover(MediaType.Movie),

@@ -77,15 +77,12 @@ public sealed class MediaRequestPolicyService(IUserSettingsService userSettings)
     /// <summary>
     /// The kinds of Discover an administrator chose for the account
     /// (<see cref="MediaRequestRights.Discover"/>), which replace what the server suggests and
-    /// may hold a kind it does not suggest. Null follows the server, as an administrator
-    /// always does.
+    /// may hold a kind it does not suggest. Null follows the server. An administrator may see
+    /// every kind and chooses its own in its settings (<see cref="DiscoveryVisibilityDto"/>).
     /// </summary>
     public async Task<IReadOnlyList<string>?> GetDiscoverRightsAsync(
-        Guid userId, bool isAdministrator, CancellationToken cancellationToken = default)
+        Guid userId, CancellationToken cancellationToken = default)
     {
-        if (isAdministrator)
-            return null;
-
         var policy = await GetAsync(userId, cancellationToken);
         return policy.DiscoverRights;
     }

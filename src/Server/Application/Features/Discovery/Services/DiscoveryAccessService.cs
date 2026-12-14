@@ -11,7 +11,8 @@ namespace K7.Server.Application.Features.Discovery.Services;
 
 /// <summary>What one account may do with titles outside the catalog.</summary>
 /// <param name="Discover">
-/// The account sees Discover: the server suggests a kind the account sees, and its capability is on.
+/// The account sees Discover: the server suggests a kind the account sees, its capability is
+/// on, and it did not hide the page nor every kind it may see (<see cref="Visibility"/>).
 /// </param>
 /// <param name="CanBrowse">
 /// The account may keep a title that is not in the catalog in a wish collection. Opening the page
@@ -40,6 +41,24 @@ public sealed record DiscoveryAccess(
     /// by default, else the kinds the server suggests. Null reads the settings of the server.
     /// </summary>
     public IReadOnlyCollection<string>? DiscoverRights { get; init; }
+
+    /// <summary>
+    /// The account may see Discover, whatever it chose to see of it: its settings offer the page
+    /// and the kinds of <see cref="AllowedDiscoverRights"/>.
+    /// </summary>
+    public bool DiscoverAllowed { get; init; }
+
+    /// <summary>
+    /// The kinds of Discover the account may pick: those an administrator gives it, else those
+    /// the server suggests; every kind for an administrator. Empty while Discover is not allowed.
+    /// </summary>
+    public IReadOnlyList<string> AllowedDiscoverRights { get; init; } = [];
+
+    /// <summary>The kinds shown while the account hides none of its own: all it may see, or what the server suggests to an administrator.</summary>
+    public IReadOnlyList<string> DefaultDiscoverRights { get; init; } = [];
+
+    /// <summary>What the account chose to see of Discover.</summary>
+    public DiscoveryVisibilityDto Visibility { get; init; } = new();
 
     /// <summary>
     /// Titles of this kind are suggested to the account: Discover is on for it and the kind is
@@ -83,7 +102,8 @@ public interface IDiscoveryAccessService
 
     /// <summary>
     /// Access of an account that is not the one signed in: what a background check needs
-    /// before it asks for a title in the name of an account.
+    /// before it asks for a title in the name of an account. What the account chose to see of
+    /// Discover is a choice of display and does not count.
     /// </summary>
     Task<DiscoveryAccess> GetForAsync(Guid userId, CancellationToken cancellationToken = default);
 }
@@ -94,7 +114,9 @@ public interface IDiscoveryAccessService
 /// made of rules on catalog fields that cannot be checked on a title the server does not have,
 /// so an account under one is kept out. The kinds of Discover the server suggests are a default:
 /// the kinds an administrator gave the account replace them, so a kind can be kept for a few
-/// accounts only. Without any kind, Discover is off for the account.
+/// accounts only. An administrator may see every kind, those the server suggests by default.
+/// The account then narrows what it may see (<see cref="DiscoveryVisibilityDto"/>): it hides
+/// the page or some kinds. Without any kind, Discover is off for the account.
 /// </summary>
 public sealed class DiscoveryAccessService(
     IApplicationDbContext context,
@@ -102,17 +124,18 @@ public sealed class DiscoveryAccessService(
     IIdentityService identityService,
     MediaAccessFilter mediaAccessFilter,
     IDiscoverySettingsService settingsService,
-    MediaRequestPolicyService policyService) : IDiscoveryAccessService
+    MediaRequestPolicyService policyService,
+    DiscoveryPreferencesService preferencesService) : IDiscoveryAccessService
 {
     public Task<DiscoveryAccess> GetAsync(CancellationToken cancellationToken = default) =>
         currentUser.Id is { } userId
-            ? GetAsync(userId, currentUser.SharedProfileId, cancellationToken)
+            ? GetAsync(userId, currentUser.SharedProfileId, ownChoice: true, cancellationToken)
             : Task.FromResult(DiscoveryAccess.None);
 
     public Task<DiscoveryAccess> GetForAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        GetAsync(userId, sharedProfileId: null, cancellationToken);
+        GetAsync(userId, sharedProfileId: null, ownChoice: false, cancellationToken);
 
-    private async Task<DiscoveryAccess> GetAsync(Guid userId, Guid? sharedProfileId, CancellationToken cancellationToken)
+    private async Task<DiscoveryAccess> GetAsync(Guid userId, Guid? sharedProfileId, bool ownChoice, CancellationToken cancellationToken)
     {
         var settings = await settingsService.GetAsync(cancellationToken);
         var role = await UserCapabilityEvaluator.GetRoleAsync(context, identityService, userId, cancellationToken);
@@ -128,9 +151,23 @@ public sealed class DiscoveryAccessService(
             && !underProfile
             && await UserCapabilityEvaluator.HasForRoleAsync(context, userId, role, Capability.CanDiscover, cancellationToken);
         IReadOnlyList<string> discoverRights = suggested;
+        IReadOnlyList<string> allowedRights = [];
+        IReadOnlyList<string> defaultRights = [];
+        var visibility = new DiscoveryVisibilityDto();
+        var discoverAllowed = false;
         if (discover)
         {
-            discoverRights = await policyService.GetDiscoverRightsAsync(userId, isAdministrator, cancellationToken) ?? suggested;
+            // An administrator may see every kind, and sees what the server suggests until it
+            // chooses; an account sees every kind it is given until it hides some.
+            allowedRights = isAdministrator
+                ? MediaRequestRights.Discover
+                : await policyService.GetDiscoverRightsAsync(userId, cancellationToken) ?? suggested;
+            defaultRights = isAdministrator ? suggested : allowedRights;
+            discoverAllowed = allowedRights.Count > 0;
+            if (ownChoice)
+                visibility = await preferencesService.GetVisibilityAsync(userId, cancellationToken);
+
+            discoverRights = visibility.Hidden ? [] : visibility.Shown(allowedRights, defaultRights);
             discover = discoverRights.Count > 0;
         }
         var requests = settings.RequestsEnabled
@@ -151,7 +188,11 @@ public sealed class DiscoveryAccessService(
             settings)
         {
             Issues = issues,
-            DiscoverRights = discoverRights
+            DiscoverRights = discoverRights,
+            DiscoverAllowed = discoverAllowed,
+            AllowedDiscoverRights = allowedRights,
+            DefaultDiscoverRights = defaultRights,
+            Visibility = visibility
         };
     }
 }

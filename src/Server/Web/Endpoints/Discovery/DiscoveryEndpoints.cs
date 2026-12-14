@@ -1,7 +1,9 @@
 using K7.Server.Application.Features.Discovery.Commands.DeleteDefaultDiscoveryPreferences;
 using K7.Server.Application.Features.Discovery.Commands.DeleteDiscoveryPreferences;
+using K7.Server.Application.Features.Discovery.Commands.DeleteDiscoveryVisibility;
 using K7.Server.Application.Features.Discovery.Commands.UpdateDefaultDiscoveryPreferences;
 using K7.Server.Application.Features.Discovery.Commands.UpdateDiscoveryPreferences;
+using K7.Server.Application.Features.Discovery.Commands.UpdateDiscoveryVisibility;
 using K7.Server.Application.Features.Discovery.Commands.UpdateDiscoverySettings;
 using K7.Server.Application.Features.Discovery.Queries.BrowseExternalTitles;
 using K7.Server.Application.Features.Discovery.Queries.GetDefaultDiscoveryPreferences;
@@ -312,6 +314,47 @@ public class DeleteDiscoveryPreferencesEndpoint : IEndpoint
             CancellationToken cancellationToken) =>
         {
             await sender.Send(new DeleteDiscoveryPreferencesCommand(), cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class UpdateDiscoveryVisibilityEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapPut("/api/discovery/visibility", async (
+            [FromBody] DiscoveryVisibilityDto visibility,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            await sender.Send(new UpdateDiscoveryVisibilityCommand { Visibility = visibility }, cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class DeleteDiscoveryVisibilityEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapDelete("/api/discovery/visibility", async (
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            await sender.Send(new DeleteDiscoveryVisibilityCommand(), cancellationToken);
             return Results.NoContent();
         })
         .RequireAuthorization(Policies.UserOrAbove)

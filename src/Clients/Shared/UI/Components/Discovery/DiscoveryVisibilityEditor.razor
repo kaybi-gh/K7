@@ -1,0 +1,35 @@
+@namespace K7.Clients.Shared.UI.Components.Discovery
+@using K7.Shared.Dtos.Discovery
+@inject IStringLocalizer<DiscoveryVisibilityEditor> L
+
+@* What the account chooses to see of Discover: the page itself, then its kinds among those it
+   may see. A kind the server does not suggest (offered to an administrator) says so. *@
+<div class="discovery-visibility-editor" data-testid="discovery-visibility">
+    <K7SettingRow Label="@L["Page"]" Hint="@L["PageHint"]">
+        <div data-testid="discovery-visibility-page">
+            <K7Switch AriaLabel="@L["Page"]" Value="@(!Visibility.Hidden)" ValueChanged="SetPageAsync" Disabled="Disabled" />
+        </div>
+    </K7SettingRow>
+
+    @if (!Visibility.Hidden)
+    {
+        <K7SettingRow Label="@L["Kinds"]" Hint="@L["KindsHint"]" Stacked="true">
+            <div data-testid="discovery-visibility-kinds">
+                <K7Select TValue="string"
+                          Multiple="true"
+                          AriaLabel="@L["Kinds"]"
+                          Class="discovery-visibility-editor__kinds"
+                          Values="Shown"
+                          ValuesChanged="SetKindsAsync"
+                          Placeholder="@L["KindsNone"]"
+                          Disabled="Disabled">
+                    @foreach (var kind in Allowed)
+                    {
+                        var label = KindLabel(kind);
+                        <K7SelectItem @key="kind" TValue="string" Value="kind" Text="@label">@label</K7SelectItem>
+                    }
+                </K7Select>
+            </div>
+        </K7SettingRow>
+    }
+</div>

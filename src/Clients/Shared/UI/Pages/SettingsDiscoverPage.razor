@@ -13,25 +13,34 @@
             {
                 <K7ProgressBar Indeterminate="true" />
             }
-            else if (!_enabled)
+            else if (!_allowed)
             {
                 <K7EmptyState Icon="@Phosphor.Prohibit" Title="@L["DisabledTitle"]" Subtitle="@L["DisabledSubtitle"]" Compact="true" />
             }
             else
             {
-                <p class="settings-field-hint">@L["Description"]</p>
-                <DiscoveryRowsEditor Preferences="_preferences" Kinds="_kinds" OnChanged="OnRowsChanged" />
-                <DiscoveryContentEditor Preferences="_preferences" OnChanged="OnRowsChanged" />
+                @* What the account sees of Discover first: the rows only matter while it shows something. *@
+                <DiscoveryVisibilityEditor Visibility="_visibility"
+                                           Allowed="_allowedKinds"
+                                           Defaults="_defaultKinds"
+                                           Disabled="_savingVisibility"
+                                           VisibilityChanged="SetVisibilityAsync" />
+                @if (_kinds.Count > 0)
+                {
+                    <p class="settings-field-hint">@L["Description"]</p>
+                    <DiscoveryRowsEditor Preferences="_preferences" Kinds="_kinds" OnChanged="OnRowsChanged" />
+                    <DiscoveryContentEditor Preferences="_preferences" OnChanged="OnRowsChanged" />
+                }
             }
         </InterfaceSettingsSplit>
     </div>
 
-    @if (_loaded && _enabled)
+    @if (_loaded && _allowed)
     {
         <K7SettingsActionBar AutoSave="true"
                              SaveState="SaveState"
                              IsSaving="IsBusy"
-                             ResetDisabled="@(!_hasOwnChoice)"
+                             ResetDisabled="@(!_hasOwnChoice && _visibility.IsDefault)"
                              OnResetToDefaults="ResetAsync" />
     }
 </div>

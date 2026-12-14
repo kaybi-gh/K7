@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Page" xml:space="preserve"><value>Discover page</value></data>
+  <data name="PageHint" xml:space="preserve"><value>Off, Discover disappears for you. Your wishes and requests stay.</value></data>
+  <data name="Kinds" xml:space="preserve"><value>Suggested kinds of media</value></data>
+  <data name="KindsHint" xml:space="preserve"><value>A kind left out disappears from Discover for you: its rows, its search and its pages.</value></data>
+  <data name="KindsNone" xml:space="preserve"><value>None</value></data>
+  <data name="KindMovies" xml:space="preserve"><value>Movies</value></data>
+  <data name="KindSeries" xml:space="preserve"><value>Series</value></data>
+  <data name="KindMusic" xml:space="preserve"><value>Music</value></data>
+  <data name="KindOffOnServer" xml:space="preserve"><value>{0} (not suggested by the server)</value></data>
+</root>
