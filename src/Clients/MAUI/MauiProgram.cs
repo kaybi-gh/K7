@@ -383,6 +383,10 @@ public static partial class MauiProgram
         builder.Services.AddSingleton<ISyncPlayMediaLoader, SyncPlayMediaLoader>();
         builder.Services.AddSingleton<SyncPlayPlaybackHandler>();
 
+        // A K7TourServer build (CI NativeAOT check) skips the native server setup page.
+        if (TourServer.Url is { } tourServer && string.IsNullOrEmpty(Preferences.Get(PreferenceKeys.K7_SERVER_URL, null)))
+            Preferences.Set(PreferenceKeys.K7_SERVER_URL, tourServer);
+
         var serverUrl = Preferences.Get(PreferenceKeys.K7_SERVER_URL, null);
         ConfigureOpenIddict(builder.Services, serverUrl);
 

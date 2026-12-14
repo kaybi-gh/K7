@@ -226,6 +226,23 @@
   </Target>
 
   <!--
+    -p:K7TourServer=URL (CI NativeAOT check, with K7MibcLaunch): the app saves that server,
+    skips the setup page and signs in by itself, so the tour runs with nobody on the device.
+    -p:K7TourSignIn=account opens the device link for CI to approve as the tour account;
+    anything else signs in as guest.
+  -->
+  <Target Name="K7WriteTourServerEnv"
+          BeforeTargets="PrepareForBuild"
+          Condition="'$(K7TourServer)' != ''">
+    <WriteLinesToFile File="$(IntermediateOutputPath)k7-tour.env"
+                      Lines="K7_TOUR_SERVER=$(K7TourServer);K7_TOUR_SIGNIN=$(K7TourSignIn)"
+                      Overwrite="true" />
+    <ItemGroup>
+      <AndroidEnvironment Include="$(IntermediateOutputPath)k7-tour.env" />
+    </ItemGroup>
+  </Target>
+
+  <!--
     maui profile injects a helper and a runtime env that still dies in OnCreate.
     Keep the launch on the normal runtime and mark it with K7_MIBC so MainActivity
     calls AndroidX onCreate itself and the tour still runs.

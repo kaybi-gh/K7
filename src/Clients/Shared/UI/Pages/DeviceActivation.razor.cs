@@ -1,6 +1,7 @@
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
+using K7.Clients.Shared.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -67,6 +68,8 @@ public partial class DeviceActivation : IDisposable
 
                 receivedCode = true;
                 _deviceCode = info;
+                if (TourServer.UsesAccount)
+                    ColdStartTrace.Write(TourServer.DeviceCodeMarker(info.UserCode));
                 _displayUri = info.VerificationUri.Replace("/connect/verify", "/link");
                 _loading = false;
 

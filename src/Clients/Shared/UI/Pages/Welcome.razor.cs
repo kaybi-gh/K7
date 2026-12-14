@@ -66,6 +66,28 @@ public partial class Welcome : IDisposable
                 Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Warning);
         }
 
+        // Unattended tour build (CI NativeAOT check): nobody is there to press the button.
+        if (TourServer.UsesAccount)
+        {
+            // CI approves the code of the device-link page as the dedicated tour account.
+            ColdStartTrace.Write("TourServer-device-link");
+            Navigation.NavigateTo("/linkdevice", replace: true);
+        }
+        else if (TourServer.IsSet && _guestEnabled)
+        {
+            ColdStartTrace.Write("TourServer-guest-login");
+            await AuthService.LoginAsGuestAsync();
+            var tourAuth = await authProvider.GetAuthenticationStateAsync();
+            if (tourAuth.User.Identity?.IsAuthenticated == true)
+                Navigation.NavigateTo("/");
+            else
+                ColdStartTrace.Write("TourServer-guest-login-failed");
+        }
+        else if (TourServer.IsSet)
+        {
+            ColdStartTrace.Write("TourServer-guest-disabled");
+        }
+
         // AppReadySignal: EmptyLayout OnAfterRender after first paint (avoid black WebView).
     }
 
