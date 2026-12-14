@@ -395,6 +395,16 @@ public static partial class MauiProgram
         builder.Services.AddSingleton(sp => (AuthenticationStateProvider)sp.GetRequiredService<ICustomAuthenticationStateProvider>());
         builder.Services.AddSingleton<IFeatureAccessService, FeatureAccessService>();
 
+#if K7_DEVFLOW
+        // -p:K7DevFlow=true only: lets `maui devflow` drive the app and reach the WebView over CDP.
+        Microsoft.Maui.DevFlow.Agent.AgentServiceExtensions.AddMauiDevFlowAgent(builder);
+        Microsoft.Maui.DevFlow.Blazor.BlazorDevFlowExtensions.AddMauiBlazorDevFlowTools(builder);
+#if !DEBUG
+        // The WebView DevTools socket (webview_devtools_remote_<pid> on Android): raw CDP for tracing.
+        builder.Services.AddBlazorWebViewDeveloperTools();
+#endif
+#endif
+
         System.Diagnostics.Debug.WriteLine("K7 MAUI - Calling builder.Build()");
         MauiStartupTrace.Mark("builder.Build-start");
         var app = builder.Build();

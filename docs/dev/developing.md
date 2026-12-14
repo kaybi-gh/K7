@@ -152,6 +152,25 @@ An admin can turn on **Settings -> About -> Diagnostics -> Performance measureme
 
 Both root layouts (`MainLayout` and `EmptyLayout`, which hosts the profile picker) initialize it, so the picker is covered from cold start. Read them with `adb logcat -s K7-Perf` on Android and in the browser console on the web. Independently of that switch, MAUI writes Blazor errors (renderer and component exceptions, including those outside an ErrorBoundary such as the dialog host) to `adb logcat -s K7-Error` and reports them to the server error list once per minute per kind (`BlazorErrorLoggerProvider`). When it is off, each call returns after one field read and the JS listeners are not installed, so the calls stay in Release builds and measure what ships. Add a `PerfTrace.Mark(page, "ready")` in the `OnAfterRender(Async)` of a new page to measure it.
 
+### Driving the app on a device (DevFlow)
+
+`-p:K7DevFlow=true` builds the MAUI app with the DevFlow agent ([dotnet/maui-labs](https://github.com/dotnet/maui-labs), experimental) and the WebView DevTools socket on, so an agent can drive and measure the real app on an emulator or a TV over adb. It is off by default and never set in CI or in a release. The Linux GTK host does not wire it.
+
+```bash
+dotnet publish src/Clients/MAUI/K7.Clients.MAUI.csproj -f net11.0-android -c Release \
+  -p:K7PublishPlatform=android -p:K7AndroidRids=android-arm -p:K7DevFlow=true \
+  -p:K7TourServer=https://your.server -o artifacts/devflow-android-arm
+```
+
+- RID: `android-arm` for a 32-bit TV box (`adb shell getprop ro.product.cpu.abilist`), `android-x64` for an x86_64 emulator. .NET Android does not run on the 32-bit x86 emulator images.
+- The APK is signed with the debug key: it cannot update a release install, so uninstall K7 first (the device loses its server link and local settings).
+- `-p:K7TourServer` skips the native server setup; sign in through the device link (`/link`) when the server has Guest off.
+- Native side: `adb forward tcp:9223 tcp:9223`, then `maui devflow ui status --agent-port 9223` (screenshots, visual tree, logs).
+- WebView side (raw CDP): `adb forward tcp:9222 localabstract:webview_devtools_remote_<pid>` (`adb shell pidof com.k7.maui`), then `http://127.0.0.1:9222/json` for the DevTools target: `Performance.getMetrics`, `Tracing`, `Runtime.evaluate`. The DevFlow Blazor bridge (`maui devflow webview`) does not register the WebView yet in this build.
+- D-pad: `adb shell input keyevent 22` (right), `21` (left), `20` (down), `19` (up), `23` (OK). Several codes in one call act like a held key.
+- `adb shell dumpsys gfxinfo com.k7.maui` counts the frames the WebView draws (`reset` first); a main thread that drops frames shows better in a `requestAnimationFrame` probe or in the trace than in `gfxinfo`.
+- An emulator on a PC hides most of the cost of a TV box: measure on the device.
+
 ## DesignSystem
 
 `src/Clients/DesignSystem` is a **Blazor Server catalog** of the shared UI library (branding, tokens, components, forms, settings, collections, media, players, dialogs, layout). It uses mock services - no K7 server required. Wide pages (forms, settings, collections, media, players) drop the 900px column so split settings, heroes, and virtual lists can lay out.

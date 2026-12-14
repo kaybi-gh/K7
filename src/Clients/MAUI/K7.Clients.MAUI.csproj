@@ -357,6 +357,24 @@ document.Save(ManifestPath);
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
   </ItemGroup>
 
+  <!--
+    -p:K7DevFlow=true: embeds the DevFlow agent (dotnet/maui-labs) and its Blazor CDP bridge, so
+    `maui devflow` can inspect and drive the app (local perf work, emulator or TV over adb).
+    Off by default; never set in CI or in a release. Not wired on the Linux GTK host.
+  -->
+  <PropertyGroup Condition="'$(K7DevFlow)' == 'true' and '$(TargetFramework)' != 'net11.0'">
+    <DefineConstants>$(DefineConstants);K7_DEVFLOW</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(K7DevFlow)' == 'true' and '$(TargetFramework)' != 'net11.0'">
+    <PackageReference Include="Microsoft.Maui.DevFlow.Agent" />
+    <PackageReference Include="Microsoft.Maui.DevFlow.Blazor" />
+    <!-- The Blazor bridge finds the agent by reflection: trimmed (NativeAOT), CDP never comes up. -->
+    <TrimmerRootAssembly Include="Microsoft.Maui.DevFlow.Agent" />
+    <TrimmerRootAssembly Include="Microsoft.Maui.DevFlow.Agent.Core" />
+    <TrimmerRootAssembly Include="Microsoft.Maui.DevFlow.Blazor" />
+  </ItemGroup>
+
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
     <PackageReference Include="LibVLCSharp.MAUI" />
     <PackageReference Include="NAudio" />
