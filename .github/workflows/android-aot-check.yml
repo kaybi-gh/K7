@@ -1,0 +1,187 @@
+name: Android NativeAOT check
+
+# Runs AotProfileTour on an Android emulator against the demo server, so a bump of a package
+# the clients use cannot land with NativeAOT metadata missing (it builds, then crashes on the
+# device). See docs/dev/releasing.md#android-nativeaot-check.
+# Publish flags match client-release.yml, plus the tour flags and an x64 RID for the emulator.
+
+on:
+  pull_request:
+    branches: [ main ]
+    types: [ opened, synchronize, reopened, labeled ]
+    paths:
+      - Directory.Packages.props
+      - Directory.Build.props
+      - global.json
+      - src/Clients/**
+      - src/Shared/K7.Shared/**
+      - tools/android/**
+      - .github/workflows/android-aot-check.yml
+  workflow_dispatch:
+    inputs:
+      server:
+        description: 'K7 server the tour signs in to (guest login must be on)'
+        required: false
+        type: string
+        default: 'https://k7.kaybi.dev'
+
+# A labeled event for any label but clients gets a group of its own: it skips the build, and
+# in the PR group it would cancel the real run, leaving only skipped checks for automerge.
+concurrency:
+  group: android-aot-check-${{ github.event.pull_request.number || github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'clients' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  MAUI_PROJECT: src/Clients/MAUI/K7.Clients.MAUI.csproj
+  TOUR_SERVER: ${{ inputs.server || 'https://k7.kaybi.dev' }}
+
+jobs:
+  build:
+    name: Build APK
+    # A labeled event only matters for the clients label (it reruns the check on demand).
+    if: github.event.action != 'labeled' || github.event.label.name == 'clients'
+    # Windows runner: Linux hits NU1102 on the Mono runtime packs (see client-release.yml).
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          global-json-file: global.json
+
+      - name: Setup Java
+        uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android --version $(dotnet --version)
+
+      - name: Restore LibMan libraries
+        working-directory: src/Clients/Shared/UI
+        run: |
+          dotnet tool restore
+          dotnet tool run libman -- restore
+
+      # K7MibcLaunch starts the tour, K7TraceExceptions logs first-chance exceptions (K7-Trace),
+      # K7TourServer saves the server and signs in by itself: as the dedicated tour account
+      # when its secrets exist (the whole tour), else as guest (fork PRs). android-x64 runs on
+      # the KVM emulator; the NativeAOT metadata does not depend on the architecture.
+      # Debug keystore: never shipped. No credential goes into the APK.
+      - name: Publish Android APK
+        shell: bash
+        env:
+          TOUR_SIGNIN: ${{ secrets.K7_TOUR_PASSWORD != '' && 'account' || 'guest' }}
+        run: |
+          set -euo pipefail
+          echo "Tour sign-in: ${TOUR_SIGNIN}"
+          dotnet publish "${{ env.MAUI_PROJECT }}" \
+            -f net11.0-android \
+            -c Release \
+            -p:K7PublishPlatform=android \
+            -p:K7AndroidRids=android-x64 \
+            -p:K7MibcLaunch=true \
+            -p:K7TraceExceptions=true \
+            -p:K7TourServer="${TOUR_SERVER}" \
+            -p:K7TourSignIn="${TOUR_SIGNIN}" \
+            -o "${{ runner.temp }}/android-publish"
+
+      - name: Stage APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="${{ runner.temp }}/aot-check"
+          mkdir -p "${stage}"
+          apk=$(find "${{ runner.temp }}/android-publish" -type f -name '*-Signed.apk' | head -n 1)
+          [ -n "${apk}" ] || apk=$(find "${{ runner.temp }}/android-publish" -type f -name '*.apk' | head -n 1)
+          if [ -z "${apk}" ]; then
+            echo "::error::No APK produced under android-publish"
+            find "${{ runner.temp }}/android-publish" -type f | head -n 50
+            exit 1
+          fi
+          cp "${apk}" "${stage}/k7.apk"
+          # Assembly names let the report write the rd.xml entries with the right assemblies.
+          find src/Clients/MAUI/obj/Release -type f -name '*.dll' -printf '%f\n' \
+            | sed 's/\.dll$//' | sort -u > "${stage}/assemblies.txt"
+          echo "Staged ${apk} ($(wc -l < "${stage}/assemblies.txt") assembly names)"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android-aot-check-apk
+          path: ${{ runner.temp }}/aot-check
+          retention-days: 3
+
+  tour:
+    name: Tour on emulator
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      APK: ${{ github.workspace }}/aot-check/k7.apk
+      OUT: ${{ github.workspace }}/aot-check-out
+      # Read by approve-device-code.py, which signs in on the server and approves the app's code.
+      K7_TOUR_SERVER: ${{ inputs.server || 'https://k7.kaybi.dev' }}
+      K7_TOUR_USERNAME: ${{ secrets.K7_TOUR_USERNAME }}
+      K7_TOUR_PASSWORD: ${{ secrets.K7_TOUR_PASSWORD }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: android-aot-check-apk
+          path: aot-check
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # The tour script exits 0 whatever the tour does: a failed step here is the emulator
+      # (boot, adb), and only that gets a second attempt. The tour result is never retried.
+      - name: Run tour
+        id: attempt1
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 6G
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          script: bash tools/android/run-aot-tour.sh "$APK" "$OUT" 1800
+
+      - name: Run tour (emulator retry)
+        if: steps.attempt1.outcome == 'failure'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 6G
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          script: bash tools/android/run-aot-tour.sh "$APK" "$OUT" 1800
+
+      - name: Check logcat
+        run: python3 -I tools/android/aot-check-report.py "$OUT" aot-check/assemblies.txt "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload logcat
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android-aot-check-logcat
+          path: ${{ github.workspace }}/aot-check-out
+          retention-days: 14
+          if-no-files-found: ignore

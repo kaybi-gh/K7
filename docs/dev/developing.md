@@ -259,7 +259,7 @@ Renovate groups only packages that must bump together (OpenIddict, OpenTelemetry
 
 `Directory.Packages.props` also pins some transitive packages (`Azure.Identity`, `System.Drawing.Common`, `SSH.NET`) to patched versions. CI fails `dotnet list package --vulnerable` if those pins are removed.
 
-A bump of a .NET package the client UI uses needs the [Android NativeAOT check](releasing.md#android-nativeaot-check) on a device before merge: the build does not catch missing NativeAOT metadata.
+A bump of a .NET package the client UI uses needs the [Android NativeAOT check](releasing.md#android-nativeaot-check) before merge: the build does not catch missing NativeAOT metadata. The **Android NativeAOT check** workflow runs it on an emulator for every PR that changes `Directory.Packages.props` or client code. When it fails, its job summary lists the entries to add to `NativeAot.rd.xml`.
 
 ### Automerge
 
@@ -267,7 +267,7 @@ Renovate merges minor, patch and digest updates by itself (squash), never majors
 
 - only when every check on the PR is green, and for minor and patch updates only 3 days after the release (`minimumReleaseAge`), so a release pulled the next day never lands. Digest updates (same tag, rebuilt image, such as `postgres:18-alpine`) skip that delay: a digest often has no release timestamp, and Renovate would then hold it forever;
 - on its next run, not when CI finishes: `platformAutomerge` is off because `main` has no required status checks, and GitHub native auto-merge would then merge before CI ends. Hence the daily run;
-- never for NuGet packages the clients use (MAUI, `Microsoft.AspNetCore.*`, `Microsoft.Extensions.*`, `System.*`, OpenIddict, SkiaSharp, LibVLC, CommunityToolkit, Google Play Services, SQLite natives, and the other client references listed in `renovate.json`). Those need the NativeAOT check above, so their PRs wait for a manual merge. A group merges only when every package in it may automerge, so the Microsoft runtime and MAUI groups always wait.
+- never for NuGet packages the clients use (MAUI, `Microsoft.AspNetCore.*`, `Microsoft.Extensions.*`, `System.*`, OpenIddict, SkiaSharp, LibVLC, CommunityToolkit, Google Play Services, SQLite natives, and the other client references listed in `renovate.json`). Those need the NativeAOT check above, so their PRs wait for a manual merge. The emulator check makes that check automatic. It does not reach Cast, Android Auto or LibVLC playback, so those packages stay manual even once the others can automerge. A group merges only when every package in it may automerge, so the Microsoft runtime and MAUI groups always wait.
 
 Add a new client package to that list in `renovate.json`. Automerged commits land on `main` on GitHub: pull before pushing local work.
 

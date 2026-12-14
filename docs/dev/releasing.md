@@ -123,6 +123,29 @@ A JS-only library, served from `wwwroot` with no .NET package, does not need it.
 
 Build the APK with `-p:K7MibcLaunch=true -p:K7TraceExceptions=true`, install it, let `AotProfileTour` run to `AotProfileTour-done`, and read `adb logcat -s K7-Error K7-Trace`. A `Reflection_InsufficientMetadata_EdbNeeded` line names the instantiation to add to `src/Clients/MAUI/Platforms/Android/NativeAot.rd.xml`. Reinstall a normal build afterwards: the `K7MibcLaunch` APK starts the tour on every launch. The tour does not reach Android Auto or Cast: check those by hand when their code or packages change.
 
+#### In CI
+
+**Android NativeAOT check** (`.github/workflows/android-aot-check.yml`) runs the same tour on an emulator:
+
+1. A Windows job publishes the release APK with the `client-release.yml` flags, plus `-p:K7MibcLaunch=true -p:K7TraceExceptions=true`, `-p:K7AndroidRids=android-x64` (the emulator architecture; the metadata does not depend on it) and `-p:K7TourServer=https://k7.kaybi.dev`. It is signed with the debug key and kept 3 days as an artifact, never shipped.
+2. A Linux job boots an API 34 x86_64 emulator with KVM, installs the APK and waits up to 30 minutes for `AotProfileTour-done` (`tools/android/run-aot-tour.sh`).
+3. `tools/android/aot-check-report.py` fails the check when the tour does not finish (timeout or crash), on any `Reflection_InsufficientMetadata_EdbNeeded` line, and on any `K7-Error` line.
+
+`K7TourServer` bakes `K7_TOUR_SERVER` into the APK. With it set, the app saves that server instead of showing the setup page and signs in by itself. How depends on `K7TourSignIn`:
+
+- `account` (when the repository has the `K7_TOUR_PASSWORD` secret): the welcome page opens the device link and logs its code as the `TourServer-device-code-<code>` marker. `tools/android/approve-device-code.py` reads it from logcat, signs in on the server's `/sign-in` page with the `K7_TOUR_USERNAME` and `K7_TOUR_PASSWORD` secrets, and approves the code on `/connect/verify`, as a person would on `/link`. No credential goes into the APK or the artifacts.
+- `guest` (no secret, such as a PR from a fork): the welcome page signs in as guest. The tour then sees what a guest sees: admin pages and some account settings are not covered.
+
+The tour account is a dedicated local account on the demo, kept for this check: User role: the tour then reaches every page but the admin ones (`/users`, `/sessions`), and an exposed secret gives no admin right on the demo. No two-factor authentication: the script cannot answer it. The tour plays a movie, an episode and an album and opens menus, so its history and continue watching change on every run; it changes no setting. To set it up once: create the account on the demo, then add the repository secrets `K7_TOUR_USERNAME` and `K7_TOUR_PASSWORD`. Changing the password means updating the secret.
+
+The check needs the demo server up, with guest login on for the guest mode.
+
+When the check fails, the job summary says why. For missing metadata it lists each instantiation and drafts the `<Type>` entries to paste into `NativeAot.rd.xml`, grouped by `<Assembly>`. Assembly names come from the build; check any `CHECK-ASSEMBLY` placeholder. The `android-aot-check-logcat` artifact holds the K7 lines, the full logcat, the install output and a screenshot of the last screen.
+
+Only the emulator gets a second attempt (boot or adb failure). A tour that fails is never retried.
+
+It runs on pull requests that change `Directory.Packages.props`, `Directory.Build.props`, `global.json`, `src/Clients/**`, `src/Shared/K7.Shared/**` or the check itself, which covers Renovate NuGet bumps and PRs labeled `clients`. Adding the `clients` label to a PR runs it again. `workflow_dispatch` runs it on any branch, against another server if needed (the account secrets must work there, else guest login must be on). It takes about 30 minutes (15 to 20 for the build, about 10 on the emulator).
+
 ### Android signing
 
 Prefer repository secrets so APK updates keep a stable signature:
@@ -134,6 +157,7 @@ Prefer repository secrets so APK updates keep a stable signature:
 | `ANDROID_KEY_ALIAS` | Key alias |
 | `ANDROID_KEY_PASSWORD` | Key password (defaults to store password if unset) |
 | `RENOVATE_APP_PRIVATE_KEY` | Private key of the Renovate GitHub App, with the repository variable `RENOVATE_APP_CLIENT_ID` (see [Developing - Dependency updates](developing.md#dependency-updates)) |
+| `K7_TOUR_USERNAME`, `K7_TOUR_PASSWORD` | Dedicated account of the [Android NativeAOT check](#in-ci) on the demo server. Without them the check tours as guest |
 
 If secrets are missing, CI generates an ephemeral keystore (sideload only; signature changes each run).
 
