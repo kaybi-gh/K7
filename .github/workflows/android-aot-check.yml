@@ -39,10 +39,39 @@ env:
   TOUR_SERVER: ${{ inputs.server || 'https://k7.kaybi.dev' }}
 
 jobs:
-  build:
-    name: Build APK
+  scope:
+    name: Tour scope
     # A labeled event only matters for the clients label (it reruns the check on demand).
     if: github.event.action != 'labeled' || github.event.label.name == 'clients'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          fetch-depth: 0
+
+      # Skips the tour for a PR that cannot change the APK, such as a bump of a server or
+      # test package (tools/android/aot-check-scope.py). A manual run or the clients label always tours.
+      - name: Decide
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          LABEL: ${{ github.event.label.name }}
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] || [ "${LABEL}" = "clients" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "Manual run or clients label: the tour always runs." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python3 -I tools/android/aot-check-scope.py "$BASE_SHA" "$HEAD_SHA" "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build APK
+    needs: scope
+    if: needs.scope.outputs.run == 'true'
     # Windows runner: Linux hits NU1102 on the Mono runtime packs (see client-release.yml).
     runs-on: windows-latest
     timeout-minutes: 60

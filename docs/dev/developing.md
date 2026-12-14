@@ -259,7 +259,7 @@ Renovate groups only packages that must bump together (OpenIddict, OpenTelemetry
 
 `Directory.Packages.props` also pins some transitive packages (`Azure.Identity`, `System.Drawing.Common`, `SSH.NET`) to patched versions. CI fails `dotnet list package --vulnerable` if those pins are removed.
 
-A bump of a .NET package the client UI uses needs the [Android NativeAOT check](releasing.md#android-nativeaot-check) before merge: the build does not catch missing NativeAOT metadata. The **Android NativeAOT check** workflow runs it on an emulator for every PR that changes `Directory.Packages.props` or client code. When it fails, its job summary lists the entries to add to `NativeAot.rd.xml`.
+A bump of a .NET package the client UI uses needs the [Android NativeAOT check](releasing.md#android-nativeaot-check) before merge: the build does not catch missing NativeAOT metadata. The **Android NativeAOT check** workflow runs it on an emulator for every PR that changes client code or the version of a package the clients reference. When it fails, its job summary lists the entries to add to `NativeAot.rd.xml`.
 
 ### Automerge
 
@@ -267,7 +267,7 @@ Renovate merges minor, patch and digest updates by itself (squash), never majors
 
 - only when every check on the PR is green, and for minor and patch updates only 3 days after the release (`minimumReleaseAge`), so a release pulled the next day never lands. Digest updates (same tag, rebuilt image, such as `postgres:18-alpine`) skip that delay: a digest often has no release timestamp, and Renovate would then hold it forever;
 - on its next run, not when CI finishes: `platformAutomerge` is off because `main` has no required status checks, and GitHub native auto-merge would then merge before CI ends. Hence the daily run;
-- for NuGet packages the clients use, only once the **Android NativeAOT check** is green: Renovate waits for every check on the PR, and that check runs on any change to `Directory.Packages.props`. The check does not reach Cast (`Xamarin.GooglePlayServices.*`), LibVLC playback, the Windows audio stack (`NAudio`, `SharpDX`) or the browser sign-in (OpenIddict), so those packages never automerge. Android Auto has no package of its own. A group merges only when every package in it may automerge.
+- for NuGet packages the clients use, only once the **Android NativeAOT check** is green: Renovate waits for every check on the PR, and that check tours the app for any bump of a package a client project references (a server or test package skips it, see [the check](releasing.md#in-ci)). The check does not reach Cast (`Xamarin.GooglePlayServices.*`), LibVLC playback, the Windows audio stack (`NAudio`, `SharpDX`) or the browser sign-in (OpenIddict), so those packages never automerge. Android Auto has no package of its own. A group merges only when every package in it may automerge.
 
 Add a client package the check cannot reach to that list in `renovate.json`. Automerged commits land on `main` on GitHub: pull before pushing local work.
 
