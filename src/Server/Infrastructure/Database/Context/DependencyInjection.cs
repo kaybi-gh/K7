@@ -110,6 +110,7 @@ public static class DependencyInjection
                        .AllowRefreshTokenFlow()
                        .AllowDeviceAuthorizationFlow()
                        .AllowClientCredentialsFlow()
+                       .AllowCustomFlow(K7.Server.Domain.Constants.K7GrantTypes.Guest)
                        .RequireProofKeyForCodeExchange();
 
                 options.SetAccessTokenLifetime(TimeSpan.FromHours(1))

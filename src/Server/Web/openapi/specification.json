@@ -13255,19 +13255,6 @@
         }
       }
     },
-    "/api/authentication/guest-login": {
-      "post": {
-        "tags": [
-          "Authentication"
-        ],
-        "operationId": "GuestLogin",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
     "/api/authentication/link": {
       "get": {
         "tags": [

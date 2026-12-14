@@ -36,6 +36,7 @@ public static class OidcInitializer
                     Permissions.GrantTypes.AuthorizationCode,
                     Permissions.GrantTypes.DeviceCode,
                     Permissions.GrantTypes.RefreshToken,
+                    Permissions.Prefixes.GrantType + K7.Server.Domain.Constants.K7GrantTypes.Guest,
                     Permissions.ResponseTypes.Code,
                     Permissions.Scopes.Email,
                     Permissions.Scopes.Profile,

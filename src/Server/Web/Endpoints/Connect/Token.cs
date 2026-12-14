@@ -26,10 +26,17 @@ public class Token : IEndpoint
             [FromServices] UserManager<ApplicationUser> userManager,
             [FromServices] SignInManager<ApplicationUser> signInManager,
             [FromServices] IApplicationDbContext dbContext,
-            [FromServices] IOpenIddictApplicationManager applicationManager) =>
+            [FromServices] IOpenIddictApplicationManager applicationManager,
+            [FromServices] IOpenIddictAuthorizationManager authorizationManager,
+            [FromServices] IOpenIddictScopeManager scopeManager) =>
         {
             var request = context.GetOpenIddictServerRequest() ??
                 throw new InvalidOperationException("The OpenID Connect request cannot be retrieved.");
+
+            if (request.GrantType == K7.Server.Domain.Constants.K7GrantTypes.Guest)
+            {
+                return await SignInGuestAsync(context, request, userManager, dbContext, applicationManager, authorizationManager, scopeManager);
+            }
 
             if (request.IsClientCredentialsGrantType())
             {
@@ -138,6 +145,60 @@ public class Token : IEndpoint
         .WithTags(groupName)
         .RequireRateLimiting(RateLimitingExtensions.AuthPolicy)
         .DisableAntiforgery();
+    }
+
+    /// <summary>
+    /// Guest sign-in of the native clients. A sign-in only works from an OpenIddict endpoint,
+    /// so it is a grant of the token endpoint, not an API route of its own.
+    /// </summary>
+    private static async Task<IResult> SignInGuestAsync(
+        HttpContext context,
+        OpenIddictRequest request,
+        UserManager<ApplicationUser> userManager,
+        IApplicationDbContext dbContext,
+        IOpenIddictApplicationManager applicationManager,
+        IOpenIddictAuthorizationManager authorizationManager,
+        IOpenIddictScopeManager scopeManager)
+    {
+        var guestUser = await userManager.FindByNameAsync(K7.Server.Domain.Constants.Roles.Guest);
+        var guestDomainUser = guestUser is null
+            ? null
+            : await dbContext.Users
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.IdentityUserId == guestUser.Id, context.RequestAborted);
+
+        if (guestUser is null || guestDomainUser is null || !guestDomainUser.IsActive)
+        {
+            return Results.Forbid(new AuthenticationProperties(new Dictionary<string, string?>
+            {
+                [OpenIddictServerAspNetCoreConstants.Properties.Error] = Errors.AccessDenied,
+                [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = "Guest access is disabled on this server."
+            }), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
+        }
+
+        var identity = new ClaimsIdentity(TokenValidationParameters.DefaultAuthenticationType, Claims.Name, Claims.Role);
+        identity.SetClaim(Claims.Subject, await userManager.GetUserIdAsync(guestUser))
+                .SetClaim(Claims.Name, await userManager.GetUserNameAsync(guestUser))
+                .SetClaims(Claims.Role, [.. (await userManager.GetRolesAsync(guestUser))]);
+
+        identity.SetScopes(Scopes.OpenId, Scopes.Profile, Scopes.Email, "api");
+        identity.SetResources(await scopeManager.ListResourcesAsync(identity.GetScopes(), context.RequestAborted).ToListAsync(context.RequestAborted));
+
+        var application = string.IsNullOrEmpty(request.ClientId)
+            ? null
+            : await applicationManager.FindByClientIdAsync(request.ClientId, context.RequestAborted);
+        await DeviceSessionAuthorization.CreateAsync(
+            authorizationManager,
+            identity,
+            await userManager.GetUserIdAsync(guestUser),
+            application is null ? null : await applicationManager.GetIdAsync(application, context.RequestAborted),
+            AuthorizationTypes.AdHoc,
+            context.RequestAborted);
+
+        identity.SetDestinations(GetDestinations);
+
+        return Results.SignIn(new ClaimsPrincipal(identity),
+            authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 
     private static IEnumerable<string> GetDestinations(Claim claim)

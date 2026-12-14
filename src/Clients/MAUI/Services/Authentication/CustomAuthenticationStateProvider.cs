@@ -397,7 +397,13 @@ public class CustomAuthenticationStateProvider : AuthenticationStateProvider, IC
     {
         try
         {
-            var response = await _k7ServerService.HttpClient.PostAsync("api/authentication/guest-login", null, cancellationToken);
+            // Guest grant of the token endpoint: a sign-in only works from an OpenIddict endpoint.
+            using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["grant_type"] = K7.Server.Domain.Constants.K7GrantTypes.Guest,
+                ["client_id"] = "k7-native"
+            });
+            var response = await _k7ServerService.HttpClient.PostAsync("connect/token", form, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
                 _currentUser = new ClaimsPrincipal(new ClaimsIdentity());
