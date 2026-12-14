@@ -166,6 +166,8 @@ const VIRTUAL_PLACEHOLDER_FOCUS_SELECTOR = [
     'tr.k7-data-table-placeholder'
 ].join(', ');
 
+// A row that never mounts (network) must not lock the grid: presses move again after this.
+const PENDING_ROW_HOLD_MS = 700;
 const VIRTUAL_BROWSE_ROOT_SELECTOR = '.k7-virtual-grid, .k7-virtual-list, .k7-data-table-scroll, .browse-view-table, .k7-table-wrap';
 
 function isTransientFocus(el) {
@@ -227,6 +229,10 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
     let _totalRows = 0;
     let _recovering = false;
     let _waitingForRow = false;
+    // When the current wait began: a held or spammed key does not move again before the
+    // pending row has taken focus (see handleVerticalArrow).
+    let _waitingSince = 0;
+    let _stepFramePending = false;
     let _pendingDir = 'down';
     let _leaveGridOnPurpose = false;
     let _lastFocusTop = 0;
@@ -371,6 +377,7 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
 
     function requestAdjacentRow(direction, col, fromRow) {
         _waitingForRow = true;
+        _waitingSince = performance.now();
         _pendingDir = direction;
         _lastCol = col;
         capturePendingSlot(direction, fromRow);
@@ -467,6 +474,7 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
         if (_totalRows > 0 && next >= _totalRows) {
             if (!isGridAtBottom()) {
                 _waitingForRow = true;
+                _waitingSince = performance.now();
                 _pendingDir = direction;
                 nudgeScroll(direction);
                 requestAnimationFrame(() => tryFulfillPendingFocus());
@@ -477,6 +485,7 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
         _logicalRow = next;
         _lastCol = col;
         _waitingForRow = true;
+        _waitingSince = performance.now();
         _pendingDir = direction;
         scrollToLogicalRow(next, direction);
         if (focusLogicalRow(next, col)) {
@@ -556,17 +565,34 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
         }
 
         _waitingForRow = true;
+        _waitingSince = performance.now();
         capturePendingSlot(_pendingDir, null);
         tryFulfillPendingFocus();
     }
 
-    function handleVerticalArrow(arrowKey, focused) {
+    function handleVerticalArrow(arrowKey, focused, isRepeat) {
         const isDown = arrowKey === 'ArrowDown';
         const isUp = arrowKey === 'ArrowUp';
         if (!isDown && !isUp) return false;
 
         const focusedInGrid = !!(focused && scrollRoot.contains(focused)
             && focused.matches && focused.matches(focusableSelector));
+
+        if (focusedInGrid) {
+            // The next row is still mounting and focus is still on the previous card.
+            // Every extra press used to scroll one more row from there, so the grid ran
+            // ahead of the focus and jumped back when the row finally took focus.
+            if (_waitingForRow && performance.now() - _waitingSince < PENDING_ROW_HOLD_MS)
+                return true;
+            // Held key: one row per painted frame. Repeats queued behind a busy frame
+            // (slow TV box) are dropped instead of replayed long after release.
+            if (isRepeat && _stepFramePending)
+                return true;
+            if (isRepeat) {
+                _stepFramePending = true;
+                requestAnimationFrame(() => { _stepFramePending = false; });
+            }
+        }
         if (!focusedInGrid) {
             // Focus on the navbar, filter bar, or any other real control must
             // keep moving. A pending row only continues while focus was dropped
@@ -698,7 +724,7 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
         }
 
         if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-        if (handleVerticalArrow(e.key, focused)) {
+        if (handleVerticalArrow(e.key, focused, !!e.repeat)) {
             e.preventDefault();
             e.stopPropagation();
         }
@@ -811,7 +837,7 @@ export function disposeTableKeyNav(scrollElement) {
 }
 
 /** Called from navigation.js (document capture) before SpatialNavigation can steal Down to jump-index. */
-export function handleVirtualBrowseArrow(arrowKey, focusedEl) {
+export function handleVirtualBrowseArrow(arrowKey, focusedEl, isRepeat) {
     if (arrowKey !== 'ArrowDown' && arrowKey !== 'ArrowUp') return false;
     if (focusedEl && focusedEl.closest && focusedEl.closest('.k7-jump-index')) return false;
 
@@ -847,7 +873,7 @@ export function handleVirtualBrowseArrow(arrowKey, focusedEl) {
     const handlers = _gridKeyHandlers.get(root);
     if (!handlers || typeof handlers.handleVerticalArrow !== 'function') return false;
     try {
-        return handlers.handleVerticalArrow(arrowKey, focusedEl);
+        return handlers.handleVerticalArrow(arrowKey, focusedEl, !!isRepeat);
     } catch {
         return false;
     }

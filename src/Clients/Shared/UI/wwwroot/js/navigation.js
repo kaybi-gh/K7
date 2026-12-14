@@ -607,14 +607,19 @@ var SpatialNav = (function () {
     // Carousel Navigation
 
     var _carouselNavHandled = false;
+    // One held-key step per painted frame: key repeats that queue up behind a busy frame
+    // (slow TV box) are dropped instead of replayed back to back after release.
+    var _carouselStepFramePending = false;
 
-    function handleCarouselNav(active, direction) {
+    function handleCarouselNav(active, direction, isRepeat) {
         var carousel = active.closest('[data-carousel]');
         if (!carousel) return false;
         if (direction === 'ArrowUp' || direction === 'ArrowDown') return false;
 
         var currentItem = active.closest('[data-carousel-item]');
         if (!currentItem) return false;
+
+        if (isRepeat && _carouselStepFramePending) return true;
 
         // Block ArrowRight from the loop-back item (action is click/Enter only)
         if (currentItem.hasAttribute('data-carousel-loop-back') && direction === 'ArrowRight') {
@@ -664,6 +669,23 @@ var SpatialNav = (function () {
             }
         }
         if (!target) return false;
+
+        if (isRepeat) {
+            // Held key: move focus and step the track in the same task (same frame), without
+            // the glide. Each repeat used to restart the glide while focus had already jumped
+            // one card ahead (saw-tooth); stepping first and focusing 10 ms later showed the
+            // focused card off-screen for a frame. Focus first: Embla re-snaps a slide that
+            // takes focus, then the jump below sets the final position.
+            _carouselNavHandled = true;
+            _carouselStepFramePending = true;
+            requestAnimationFrame(function () { _carouselStepFramePending = false; });
+            target.focus({ preventScroll: true });
+            if (carousel.__embla) {
+                try { carousel.__embla.scrollTo(targetIdx, true); } catch (e) { /* ignore */ }
+            }
+            setTimeout(function () { _carouselNavHandled = false; }, 60);
+            return true;
+        }
 
         if (carousel.__embla) {
             try {
@@ -2237,7 +2259,7 @@ var SpatialNav = (function () {
                     window.K7.beginSeekBarScrub(arrowKey === 'ArrowLeft' ? -1 : 1);
                 return;
             }
-            if (el && el.closest('[data-carousel]') && handleCarouselNav(el, arrowKey)) {
+            if (el && el.closest('[data-carousel]') && handleCarouselNav(el, arrowKey, !!e.repeat)) {
                 e.preventDefault();
                 e.stopPropagation();
                 return;
@@ -2246,7 +2268,7 @@ var SpatialNav = (function () {
             // Right still reaches the jump-index via SpatialNavigation.
             if ((arrowKey === 'ArrowDown' || arrowKey === 'ArrowUp')
                 && window.K7 && typeof window.K7.handleVirtualBrowseArrow === 'function'
-                && window.K7.handleVirtualBrowseArrow(arrowKey, el)) {
+                && window.K7.handleVirtualBrowseArrow(arrowKey, el, !!e.repeat)) {
                 e.preventDefault();
                 e.stopImmediatePropagation();
                 return;
@@ -3329,7 +3351,7 @@ var SpatialNav = (function () {
                 var active = document.activeElement;
                 if ((arrowKey === 'ArrowLeft' || arrowKey === 'ArrowRight')
                     && active && active.closest && active.closest('[data-carousel]')) {
-                    if (handleCarouselNav(active, arrowKey))
+                    if (handleCarouselNav(active, arrowKey, !!repeat))
                         return true;
                 }
 
