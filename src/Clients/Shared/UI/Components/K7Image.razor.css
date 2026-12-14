@@ -74,3 +74,15 @@
     transition: opacity 0.15s ease, visibility 0.15s ease;
 }
 
+/* A hidden infinite animation still ticks every frame. Home on a 32-bit TV box kept ~150
+   of them running (one per cover): ~20 ms of style work per frame, 30 fps at best. */
+.k7-img-wrap--css-loading:has(.k7-img--loaded) .k7-img-loading .k7-spinner {
+    animation: none;
+}
+
+/* TV: no spinner. Rows mount ~50 lazy covers each, most of them off-screen and still
+   loading; the surface placeholder is enough at couch distance. */
+html.platform-tv .k7-img-loading ::deep .k7-spinner {
+    display: none;
+}
+

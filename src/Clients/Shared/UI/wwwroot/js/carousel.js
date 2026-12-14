@@ -146,9 +146,19 @@ export async function init(rootElement, dotNetRef) {
         });
     }
 
+    // Runs on every Embla scroll frame: no layout reads, and no DOM writes unless a value changed.
+    // It used to measure every slide here (offsetWidth, getComputedStyle) right after Embla moved
+    // the track: a forced style + layout per frame, ~20 ms each on a 32-bit TV box (30 fps or worse).
+    var lastCanPrev = null;
+    var lastCanNext = null;
     function updateArrows() {
         var canPrev = embla.canScrollPrev();
         var canNext = embla.canScrollNext();
+        if (canPrev === lastCanPrev && canNext === lastCanNext)
+            return;
+
+        lastCanPrev = canPrev;
+        lastCanNext = canNext;
         var hasOverflow = canPrev || canNext;
 
         if (prevBtn) {
@@ -159,21 +169,27 @@ export async function init(rootElement, dotNetRef) {
             nextBtn.style.display = hasOverflow ? '' : 'none';
             nextBtn.disabled = !canNext;
         }
-        if (loopBackBtn) {
-            var realSlides = container ? container.querySelectorAll('[data-carousel-item]:not([data-carousel-loop-back])') : [];
-            var totalWidth = 0;
-            var gap = container ? parseInt(getComputedStyle(container).gap) || 0 : 0;
-            for (var i = 0; i < realSlides.length; i++) {
-                totalWidth += realSlides[i].offsetWidth;
-                if (i > 0) totalWidth += gap;
-            }
-            totalWidth += getPadStart() + (parseInt(getComputedStyle(container).paddingInlineEnd, 10) || 0);
-            var needsLoopBack = totalWidth > viewportNode.offsetWidth;
-            loopBackBtn.classList.toggle('visible', needsLoopBack);
-            // Keep out of browser tab order until the control is actually shown (TV focus restore).
-            var loopAction = loopBackBtn.querySelector('.carousel-loop-back__image');
-            if (loopAction) loopAction.tabIndex = needsLoopBack ? 0 : -1;
+    }
+
+    // The loop-back card depends on the slide widths, not on the scroll position:
+    // init / reInit only (Embla re-inits on resize and on slide changes).
+    function updateLoopBack() {
+        if (!loopBackBtn)
+            return;
+
+        var realSlides = container ? container.querySelectorAll('[data-carousel-item]:not([data-carousel-loop-back])') : [];
+        var totalWidth = 0;
+        var gap = container ? parseInt(getComputedStyle(container).gap) || 0 : 0;
+        for (var i = 0; i < realSlides.length; i++) {
+            totalWidth += realSlides[i].offsetWidth;
+            if (i > 0) totalWidth += gap;
         }
+        totalWidth += getPadStart() + (parseInt(getComputedStyle(container).paddingInlineEnd, 10) || 0);
+        var needsLoopBack = totalWidth > viewportNode.offsetWidth;
+        loopBackBtn.classList.toggle('visible', needsLoopBack);
+        // Keep out of browser tab order until the control is actually shown (TV focus restore).
+        var loopAction = loopBackBtn.querySelector('.carousel-loop-back__image');
+        if (loopAction) loopAction.tabIndex = needsLoopBack ? 0 : -1;
     }
 
     function scrollToInitialFocus() {
@@ -194,11 +210,13 @@ export async function init(rootElement, dotNetRef) {
 
     embla.on('init', function () {
         updateArrows();
+        updateLoopBack();
         scrollToInitialFocus();
         reportVisibleSlides(rootElement, embla, dotNetRef);
     });
     embla.on('reInit', function () {
         updateArrows();
+        updateLoopBack();
         reportVisibleSlides(rootElement, embla, dotNetRef);
     });
     embla.on('select', function () {
@@ -209,6 +227,9 @@ export async function init(rootElement, dotNetRef) {
     if (typeof embla.on === 'function') {
         try { embla.on('slidesInView', function () { reportVisibleSlides(rootElement, embla, dotNetRef); }); } catch (e) { /* older Embla */ }
     }
+    // Embla 8 emits 'init' from its constructor, before the listeners above exist.
+    updateArrows();
+    updateLoopBack();
     scrollToInitialFocus();
     reportVisibleSlides(rootElement, embla, dotNetRef);
 
