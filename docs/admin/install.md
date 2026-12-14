@@ -185,6 +185,14 @@ Use the import tool: [tools/K7.Import/README.md](../../tools/K7.Import/README.md
 
 **Back up the database first.** The import tool has no rollback; a failed or unwanted import is recovered by restoring that backup (see [Backup and troubleshooting](backup-and-troubleshooting.md)).
 
+## Unraid
+
+K7 is in Unraid Community Applications: search for **K7** in the Apps tab. The template comes from [kaybi-gh/unraid-templates](https://github.com/kaybi-gh/unraid-templates).
+
+The template runs K7 alone, without a database. Install a PostgreSQL container first (official `postgres:18` image, appdata mapped to `/var/lib/postgresql`, see [Postgres 18 volume mount](#postgres-18-volume-mount)), then fill in the database fields of the K7 template. K7 creates its database on first start. Step-by-step guide, including a shared Docker network: [unraid-templates README](https://github.com/kaybi-gh/unraid-templates#install).
+
+The template uses the `latest` tag, so Unraid shows an update for each release. Read [Upgrades](#upgrades) before a major version.
+
 ## Kubernetes (Helm)
 
 The chart is published as an OCI artifact on GHCR: `oci://ghcr.io/kaybi-gh/charts/k7`.

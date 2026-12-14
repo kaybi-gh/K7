@@ -212,6 +212,18 @@ Post-push Trivy scan (`docker-release`) is best-effort: the step uses `continue-
 
 Operator upgrade notes: [Install - Upgrades](../admin/install.md#upgrades).
 
+### Unraid template
+
+The Unraid Community Applications template lives in a separate repository: [kaybi-gh/unraid-templates](https://github.com/kaybi-gh/unraid-templates) (`templates/k7.xml`). It pulls `ghcr.io/kaybi-gh/k7:latest`, so a normal release needs nothing there.
+
+Update the template in the same release when the container contract changes:
+
+- a new required environment variable, or a renamed or removed one that the template sets (`Database__*`, `Security__*`, `Paths__*`, `PUID` / `PGID`, `K7_SETUP_TOKEN`, `BaseUrl`);
+- a changed port, container path (`/data`, `/media`) or default value;
+- a new dependency, or a new requirement on Postgres (major version, extension, volume path).
+
+Also check the setup guide in that repository's README. Community Applications picks up the change from `main` within a few hours; no new submission is needed.
+
 Contributors do not cut releases from a PR - focus on correct labels and commit titles so draft notes stay accurate.
 
 ## Demo media and screenshots

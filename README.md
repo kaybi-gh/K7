@@ -30,6 +30,8 @@ docker compose up -d   # pulls ghcr.io/kaybi-gh/k7:latest
 
 Open `http://localhost:7080` and complete first-run setup. Install details: [docs/admin/install.md](docs/admin/install.md).
 
+On Unraid, install **K7** from Community Applications - see [Install - Unraid](docs/admin/install.md#unraid).
+
 ## Features
 
 **Why K7**
