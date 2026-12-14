@@ -277,7 +277,7 @@ The job installs the `maui-android` workload on the runner so NuGet restore work
 
 Renovate pushes and opens PRs with a **GitHub App** installation token, so its PRs start **Build** through `pull_request` like any other PR. Setup, once:
 
-1. Create a GitHub App owned by the repository owner. No webhook. Repository permissions: Contents, Issues, Pull requests and Workflows read and write; Checks, Commit statuses and Dependabot alerts read (automerge reads the checks, vulnerability alerts read the Dependabot alerts).
+1. Create a GitHub App owned by the repository owner. No webhook. Repository permissions: Contents, Issues, Pull requests, Workflows and Commit statuses read and write; Checks and Dependabot alerts read (automerge reads the checks, vulnerability alerts read the Dependabot alerts). Commit statuses must be write: Renovate sets `renovate/stability-days` on each branch, and without it every run aborts after the first branch with "Repository has changed during renovation".
 2. Install it on this repository only.
 3. Add the repository **variable** `RENOVATE_APP_CLIENT_ID` (the app's client ID) and the repository **secret** `RENOVATE_APP_PRIVATE_KEY` (a private key generated for the app).
 
