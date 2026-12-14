@@ -267,9 +267,9 @@ Renovate merges minor, patch and digest updates by itself (squash), never majors
 
 - only when every check on the PR is green, and for minor and patch updates only 3 days after the release (`minimumReleaseAge`), so a release pulled the next day never lands. Digest updates (same tag, rebuilt image, such as `postgres:18-alpine`) skip that delay: a digest often has no release timestamp, and Renovate would then hold it forever;
 - on its next run, not when CI finishes: `platformAutomerge` is off because `main` has no required status checks, and GitHub native auto-merge would then merge before CI ends. Hence the daily run;
-- never for NuGet packages the clients use (MAUI, `Microsoft.AspNetCore.*`, `Microsoft.Extensions.*`, `System.*`, OpenIddict, SkiaSharp, LibVLC, CommunityToolkit, Google Play Services, SQLite natives, and the other client references listed in `renovate.json`). Those need the NativeAOT check above, so their PRs wait for a manual merge. The emulator check makes that check automatic. It does not reach Cast, Android Auto or LibVLC playback, so those packages stay manual even once the others can automerge. A group merges only when every package in it may automerge, so the Microsoft runtime and MAUI groups always wait.
+- for NuGet packages the clients use, only once the **Android NativeAOT check** is green: Renovate waits for every check on the PR, and that check runs on any change to `Directory.Packages.props`. The check does not reach Cast (`Xamarin.GooglePlayServices.*`), LibVLC playback, the Windows audio stack (`NAudio`, `SharpDX`) or the browser sign-in (OpenIddict), so those packages never automerge. Android Auto has no package of its own. A group merges only when every package in it may automerge.
 
-Add a new client package to that list in `renovate.json`. Automerged commits land on `main` on GitHub: pull before pushing local work.
+Add a client package the check cannot reach to that list in `renovate.json`. Automerged commits land on `main` on GitHub: pull before pushing local work.
 
 Commit messages use `chore(deps): bump <package> to vX.Y.Z`. Renovate always writes **one commit per PR** (it force-pushes that single commit when it rebases). Isolated per-package history therefore comes from ungrouped PRs, not from multiple commits inside a grouped PR.
 

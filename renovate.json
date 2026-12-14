@@ -126,29 +126,15 @@
       "automerge": true
     },
     {
-      "description": "No automerge for packages the clients use: they need the Android NativeAOT check on a device (docs/dev/releasing.md#android-nativeaot-check)",
+      "description": "No automerge for client packages the Android NativeAOT check cannot reach: Cast, LibVLC playback, Windows audio, browser sign-in (docs/dev/developing.md#automerge)",
       "matchManagers": ["nuget"],
       "matchPackageNames": [
-        "/^Microsoft\\.AspNetCore\\./",
-        "/^Microsoft\\.Maui\\./",
-        "/^Microsoft\\.Extensions\\./",
-        "Microsoft.JSInterop",
-        "Microsoft.Data.Sqlite",
-        "Microsoft.Web.LibraryManager.Build",
-        "Blazor-ApexCharts",
-        "Blazored.LocalStorage",
-        "/^CommunityToolkit\\./",
+        "/^Xamarin\\.GooglePlayServices/",
         "/^LibVLCSharp/",
         "VideoLAN.LibVLC.Windows",
         "NAudio",
         "/^SharpDX\\./",
-        "/^OpenIddict\\./",
-        "/^SkiaSharp/",
-        "Svg.Skia",
-        "/^System\\./",
-        "/^Xamarin\\./",
-        "/^SQLitePCLRaw/",
-        "SourceGear.sqlite3"
+        "/^OpenIddict\\./"
       ],
       "automerge": false
     }
