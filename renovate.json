@@ -16,6 +16,9 @@
   "commitMessageAction": "bump",
   "commitMessageTopic": "{{depName}}",
   "osvVulnerabilityAlerts": true,
+  "platformAutomerge": false,
+  "automergeType": "pr",
+  "automergeStrategy": "squash",
   "packageRules": [
     {
       "description": "Group OpenIddict packages (must bump together)",
@@ -110,6 +113,44 @@
       "matchManagers": ["nuget"],
       "matchPackageNames": ["MediatR"],
       "allowedVersions": "<13"
+    },
+    {
+      "description": "Automerge minor and patch updates once CI is green, 3 days after the release (Renovate merges on its next run)",
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true,
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "Automerge digest and pin updates once CI is green, without release age: a digest often has no release timestamp, which would hold it forever",
+      "matchUpdateTypes": ["digest", "pin", "pinDigest"],
+      "automerge": true
+    },
+    {
+      "description": "No automerge for packages the clients use: they need the Android NativeAOT check on a device (docs/dev/releasing.md#android-nativeaot-check)",
+      "matchManagers": ["nuget"],
+      "matchPackageNames": [
+        "/^Microsoft\\.AspNetCore\\./",
+        "/^Microsoft\\.Maui\\./",
+        "/^Microsoft\\.Extensions\\./",
+        "Microsoft.JSInterop",
+        "Microsoft.Data.Sqlite",
+        "Microsoft.Web.LibraryManager.Build",
+        "Blazor-ApexCharts",
+        "Blazored.LocalStorage",
+        "/^CommunityToolkit\\./",
+        "/^LibVLCSharp/",
+        "VideoLAN.LibVLC.Windows",
+        "NAudio",
+        "/^SharpDX\\./",
+        "/^OpenIddict\\./",
+        "/^SkiaSharp/",
+        "Svg.Skia",
+        "/^System\\./",
+        "/^Xamarin\\./",
+        "/^SQLitePCLRaw/",
+        "SourceGear.sqlite3"
+      ],
+      "automerge": false
     }
   ]
 }

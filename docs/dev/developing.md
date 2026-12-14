@@ -253,7 +253,7 @@ The workflow definition used for a comment is the one on the default branch. `wo
 
 ## Dependency updates
 
-K7 uses **[Renovate](https://docs.renovatebot.com/)** (self-hosted via GitHub Actions), not Dependabot version updates. Config: [`renovate.json`](../../renovate.json). Workflow: [`.github/workflows/renovate.yml`](../../.github/workflows/renovate.yml) (weekly Monday + `workflow_dispatch`).
+K7 uses **[Renovate](https://docs.renovatebot.com/)** (self-hosted via GitHub Actions), not Dependabot version updates. Config: [`renovate.json`](../../renovate.json). Workflow: [`.github/workflows/renovate.yml`](../../.github/workflows/renovate.yml) (daily + `workflow_dispatch`). The cron is the only schedule: the job runs Renovate with `at any time`, because GitHub often starts scheduled jobs hours late and a Renovate time window would then skip the run.
 
 Renovate groups only packages that must bump together (OpenIddict, OpenTelemetry, SkiaSharp, LibVLC, SQLite natives, Google Play Services, Microsoft runtime minors including `dotnet-ef`, Microsoft MAUI). The Microsoft 11.0.x runtime group is intentional: with `CentralPackageTransitivePinningEnabled`, splitting EF Core from Extensions/AspNetCore causes NU1109. MAUI stays in its own group (`11.0.x`-style versions). Everything else gets its own PR so one breaking bump cannot block the rest. Majors for `Microsoft.OpenApi` (4.x is incompatible with `Microsoft.AspNetCore.OpenApi` 11) are disabled.
 
@@ -261,13 +261,23 @@ Renovate groups only packages that must bump together (OpenIddict, OpenTelemetry
 
 A bump of a .NET package the client UI uses needs the [Android NativeAOT check](releasing.md#android-nativeaot-check) on a device before merge: the build does not catch missing NativeAOT metadata.
 
+### Automerge
+
+Renovate merges minor, patch and digest updates by itself (squash), never majors:
+
+- only when every check on the PR is green, and for minor and patch updates only 3 days after the release (`minimumReleaseAge`), so a release pulled the next day never lands. Digest updates (same tag, rebuilt image, such as `postgres:18-alpine`) skip that delay: a digest often has no release timestamp, and Renovate would then hold it forever;
+- on its next run, not when CI finishes: `platformAutomerge` is off because `main` has no required status checks, and GitHub native auto-merge would then merge before CI ends. Hence the daily run;
+- never for NuGet packages the clients use (MAUI, `Microsoft.AspNetCore.*`, `Microsoft.Extensions.*`, `System.*`, OpenIddict, SkiaSharp, LibVLC, CommunityToolkit, Google Play Services, SQLite natives, and the other client references listed in `renovate.json`). Those need the NativeAOT check above, so their PRs wait for a manual merge. A group merges only when every package in it may automerge, so the Microsoft runtime and MAUI groups always wait.
+
+Add a new client package to that list in `renovate.json`. Automerged commits land on `main` on GitHub: pull before pushing local work.
+
 Commit messages use `chore(deps): bump <package> to vX.Y.Z`. Renovate always writes **one commit per PR** (it force-pushes that single commit when it rebases). Isolated per-package history therefore comes from ungrouped PRs, not from multiple commits inside a grouped PR.
 
 The job installs the `maui-android` workload on the runner so NuGet restore works for MAUI, including `android-arm` (Fire Stick / 32-bit).
 
 Renovate pushes and opens PRs with a **GitHub App** installation token, so its PRs start **Build** through `pull_request` like any other PR. Setup, once:
 
-1. Create a GitHub App owned by the repository owner. No webhook. Repository permissions: Contents, Issues, Pull requests and Workflows read and write.
+1. Create a GitHub App owned by the repository owner. No webhook. Repository permissions: Contents, Issues, Pull requests and Workflows read and write; Checks, Commit statuses and Dependabot alerts read (automerge reads the checks, vulnerability alerts read the Dependabot alerts).
 2. Install it on this repository only.
 3. Add the repository **variable** `RENOVATE_APP_CLIENT_ID` (the app's client ID) and the repository **secret** `RENOVATE_APP_PRIVATE_KEY` (a private key generated for the app).
 
