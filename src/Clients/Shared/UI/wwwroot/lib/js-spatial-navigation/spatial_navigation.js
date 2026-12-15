@@ -522,14 +522,16 @@
         !_sections[sectionId] || _sections[sectionId].disabled) {
       return false;
     }
-    if ((elem.offsetWidth <= 0 && elem.offsetHeight <= 0) ||
-        elem.hasAttribute('disabled')) {
+    if (elem.hasAttribute('disabled')) {
       return false;
     }
     if (verifySectionSelector &&
         !matchSelector(elem, _sections[sectionId].selector)) {
       return false;
     }
+    // K7: filters before the size check. offsetWidth forces style and layout, also of
+    // parked hub pages and of the page under an open menu, that the filter rejects
+    // anyway (~250 ms per key press on a 32-bit TV box).
     if (typeof _sections[sectionId].navigableFilter === 'function') {
       if (_sections[sectionId].navigableFilter(elem, sectionId) === false) {
         return false;
@@ -538,6 +540,9 @@
       if (GlobalConfig.navigableFilter(elem, sectionId) === false) {
         return false;
       }
+    }
+    if (elem.offsetWidth <= 0 && elem.offsetHeight <= 0) {
+      return false;
     }
     return true;
   }
