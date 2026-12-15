@@ -3169,6 +3169,28 @@ var SpatialNav = (function () {
             return false;
         }
 
+        // Android WebView sends a held key as keydown after keydown with repeat false (the
+        // KeyEvent repeat count is dropped), and one keyup at the end. A keydown of a key
+        // that has not come up again is a repeat: mark it so before any other listener reads
+        // e.repeat (window capture runs first). Held-key paths (grid glide, carousel steps)
+        // never started on a real remote without this.
+        var heldKeys = new Set();
+        window.addEventListener('keydown', function (e) {
+            if (!e.key) return;
+            if (!e.repeat && heldKeys.has(e.key)) {
+                try {
+                    Object.defineProperty(e, 'repeat', { value: true });
+                } catch (exRepeat) { }
+            }
+            heldKeys.add(e.key);
+        }, true);
+        window.addEventListener('keyup', function (e) {
+            heldKeys.delete(e.key);
+        }, true);
+        window.addEventListener('blur', function () {
+            heldKeys.clear();
+        });
+
         document.addEventListener('keydown', handleKeyDown, true);
         document.addEventListener('keyup', handleKeyUp, true);
         document.addEventListener('click', function (e) {
