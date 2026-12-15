@@ -50,4 +50,32 @@ public class K7VirtualGridTests
 
         cut.Find(".k7-virtual-grid").GetAttribute("style").Should().Contain("--item-ratio: 1 / 1");
     }
+
+    [Test]
+    public void Render_ShouldWaitForWidth_WhenItemsAreGivenAndWidthIsUnknown()
+    {
+        using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = ctx.Render<K7VirtualGrid<string>>(p => p
+            .Add(c => c.Items, ["a", "b", "c"])
+            .Add<string>(c => c.ItemTemplate, item => item));
+
+        cut.FindAll(".k7-virtual-grid-row").Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Render_ShouldShowRows_WhenItemsAreGivenAndWidthIsMeasured()
+    {
+        using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = ctx.Render<K7VirtualGrid<string>>(p => p
+            .Add(c => c.Items, ["a", "b", "c"])
+            .Add<string>(c => c.ItemTemplate, item => item));
+
+        await cut.InvokeAsync(() => cut.Instance.OnContainerWidthChanged(1920, 1080));
+
+        cut.FindAll(".k7-virtual-grid-row").Should().NotBeEmpty();
+    }
 }

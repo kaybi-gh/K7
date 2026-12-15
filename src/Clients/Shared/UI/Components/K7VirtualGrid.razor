@@ -9,8 +9,10 @@
         {
             @EmptyContent
         }
-        else
+        else if (_containerWidth > 0)
         {
+            @* Rows wait for the first width measure, as with ItemsProvider: before it the
+               column count came from a zero width and every tile was drawn ~3x too large. *@
             <Virtualize Items="_rows" Context="row" ItemSize="_estimatedRowHeight"
                         OverscanCount="OverscanCount" @ref="_virtualizeRef">
                 @* Keyed by row index, as below: unkeyed rows recreated every mounted card on scroll. *@
