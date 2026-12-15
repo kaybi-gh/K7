@@ -698,7 +698,10 @@ var SpatialNav = (function () {
         }
         _carouselNavHandled = true;
         setTimeout(function () {
-            target.focus({ preventScroll: true });
+            // Input runs before timers on a busy TV box: held-key repeats may already have
+            // moved focus further. Focusing this card then pulled it back several cards.
+            if (document.activeElement === active)
+                target.focus({ preventScroll: true });
             setTimeout(function () { _carouselNavHandled = false; }, 50);
         }, 10);
         return true;
