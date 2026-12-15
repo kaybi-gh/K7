@@ -68,13 +68,13 @@ public class K7MenuTests
         await cut.WaitForStateAsync(() => cut.Find(".k7-menu--open") is not null);
         await cut.WaitForAssertionAsync(() =>
             ctx.JSInterop.Invocations
-                .Count(i => i.Identifier == "K7.positionDropdownDeferred")
+                .Count(i => i.Identifier == "K7.placeMenuDropdown")
                 .Should().Be(1));
 
         cut.Render();
 
         ctx.JSInterop.Invocations
-            .Count(i => i.Identifier == "K7.positionDropdownDeferred")
+            .Count(i => i.Identifier == "K7.placeMenuDropdown")
             .Should().Be(1);
     }
 
@@ -90,7 +90,7 @@ public class K7MenuTests
         await cut.InvokeAsync(() => button.Click());
         await cut.WaitForAssertionAsync(() =>
             ctx.JSInterop.Invocations
-                .Count(i => i.Identifier == "K7.positionDropdownDeferred")
+                .Count(i => i.Identifier == "K7.placeMenuDropdown")
                 .Should().Be(1));
 
         await cut.InvokeAsync(() => button.Click());
@@ -99,7 +99,7 @@ public class K7MenuTests
         await cut.InvokeAsync(() => button.Click());
         await cut.WaitForAssertionAsync(() =>
             ctx.JSInterop.Invocations
-                .Count(i => i.Identifier == "K7.positionDropdownDeferred")
+                .Count(i => i.Identifier == "K7.placeMenuDropdown")
                 .Should().Be(2));
         cut.Find(".k7-menu-dropdown").ClassList.Should().Contain("k7-menu-dropdown--placed");
     }

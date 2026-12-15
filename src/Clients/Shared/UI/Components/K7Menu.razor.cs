@@ -26,6 +26,7 @@ public partial class K7Menu : IAsyncDisposable
     private bool _layerPushed;
     private bool _dropdownChromeReady;
     private bool _dropdownPlaced;
+    private bool _placementPending;
     private bool _mobileMenuAttached;
     private bool _openParameterSeen;
     private bool _lastOpenParameter;
@@ -130,6 +131,7 @@ public partial class K7Menu : IAsyncDisposable
             _layerPushed = false;
             _dropdownChromeReady = false;
             _dropdownPlaced = false;
+            _placementPending = false;
             if (_mobileMenuAttached)
             {
                 try
@@ -166,16 +168,26 @@ public partial class K7Menu : IAsyncDisposable
             return;
         }
 
+        // A render during the awaits below (menu content arriving, parent StateHasChanged)
+        // ran this placement again: it took --placed off an already shown menu, so the
+        // menu blinked once on a long press. One placement at a time.
+        if (_placementPending)
+            return;
+
+        _placementPending = true;
         try
         {
-            if (HasPositionAnchor)
-                await JS.InvokeVoidAsync("K7.setMenuPositionAnchor", PositionAnchor);
-            else
-                await JS.InvokeVoidAsync("K7.clearMenuPositionAnchor");
-
-            await JS.InvokeVoidAsync("K7.attachMobileMenu", _root, _dropdown, _backdrop);
+            // Anchor, portal and position in one call: each interop call is a round trip,
+            // about 50 ms apart on a TV box, before the menu can show.
+            await JS.InvokeVoidAsync(
+                "K7.placeMenuDropdown",
+                _root,
+                _dropdown,
+                _backdrop,
+                HasPositionAnchor ? PositionAnchor : null);
             _mobileMenuAttached = true;
-            await JS.InvokeVoidAsync("K7.positionDropdownDeferred", _root, _dropdown);
+            // Positioned: a render from here on keeps --placed in the class attribute.
+            _dropdownPlaced = true;
 
             if (!_layerPushed)
             {
@@ -193,6 +205,11 @@ public partial class K7Menu : IAsyncDisposable
         catch (Exception ex) when (ex is JSException or InvalidOperationException)
         {
             // Element not yet rendered. Retry on the next render.
+            _dropdownPlaced = false;
+        }
+        finally
+        {
+            _placementPending = false;
         }
     }
 
@@ -207,6 +224,7 @@ public partial class K7Menu : IAsyncDisposable
         _layerPushed = false;
         _dropdownChromeReady = false;
         _dropdownPlaced = false;
+        _placementPending = false;
         try
         {
             await JS.InvokeVoidAsync("K7.clearMenuPositionAnchor");

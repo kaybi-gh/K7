@@ -4470,6 +4470,13 @@ K7.clearMenuPositionAnchor = function () {
     K7._menuPositionAnchor = null;
 };
 
+// K7Menu open: anchor, portal and position in one interop call.
+K7.placeMenuDropdown = function (root, dropdown, backdrop, anchor) {
+    K7._menuPositionAnchor = anchor || null;
+    K7.attachMobileMenu(root, dropdown, backdrop);
+    K7.positionDropdownDeferred(root, dropdown);
+};
+
 K7.suppressEnterUntilKeyUp = function (callback) {
     K7._suppressEnterUntilKeyUp = true;
     K7._swallowNextEnterClick = true;
