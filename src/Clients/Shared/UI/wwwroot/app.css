@@ -606,7 +606,9 @@ body.k7-overlay-locked {
     overflow: hidden;
 }
 
-body.k7-overlay-locked .app-main {
+/* Not on TV: no pointer there, and pointer-events is inherited, so the toggle restyled
+   the whole page on every menu open and close (~280 ms on a 32-bit TV box). */
+html:not(.platform-tv) body.k7-overlay-locked .app-main {
     pointer-events: none;
     touch-action: none;
 }
