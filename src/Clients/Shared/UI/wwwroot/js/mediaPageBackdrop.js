@@ -13,20 +13,8 @@ function getInstance(backdropEl) {
     return instance;
 }
 
-export function pickHeroImageUrl(cappedUrl, highResUrl, pixelBudget) {
-    if (!cappedUrl) {
-        return highResUrl || null;
-    }
-
-    if (!highResUrl || highResUrl === cappedUrl) {
-        return cappedUrl;
-    }
-
-    var budget = typeof pixelBudget === 'number' && pixelBudget > 0 ? pixelBudget : 1920;
-    // CSS pixels only: a 1080p TV with DPR 1.5/2 must keep Medium (already
-    // fetched on Home) instead of decoding a 4K original on the UI thread.
-    var need = window.innerWidth || 0;
-    return need > budget ? highResUrl : cappedUrl;
+export function viewportCssWidth() {
+    return window.innerWidth || 0;
 }
 
 function updateSoftStillBlur(backdropEl) {

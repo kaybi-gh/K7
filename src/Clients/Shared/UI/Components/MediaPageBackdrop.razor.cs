@@ -74,6 +74,10 @@ public partial class MediaPageBackdrop : IAsyncDisposable
     private DebouncedActionRunner? _focusedLayerSettleRunner;
     private DotNetObjectReference<MediaPageBackdrop>? _dotNetRef;
     private volatile bool _disposed;
+    // CSS viewport width from the last pick. A media page then picks its backdrop in the
+    // first render, so the image request leaves with the page instead of after three interop
+    // round trips that each waited behind the page build (seconds on a TV box).
+    private static int? _lastViewportCssWidth;
 
     private string StyleAttribute => DominantColorCss.ToVariableStyle("--media-dominant-color", DominantColor);
 
@@ -87,6 +91,14 @@ public partial class MediaPageBackdrop : IAsyncDisposable
 
     protected override async Task OnParametersSetAsync()
     {
+        if (!_hasResolvedInputs && _lastViewportCssWidth is int width)
+        {
+            _resolvedImageUrl = PickHeroImageUrl(ImageUrl, HighResImageUrl, width);
+            _resolvedSecondaryImageUrl = PickHeroImageUrl(SecondaryImageUrl, SecondaryHighResImageUrl, width);
+            _resolvedInputs = (ImageUrl, HighResImageUrl, SecondaryImageUrl, SecondaryHighResImageUrl);
+            _hasResolvedInputs = true;
+        }
+
         if (_disposed || _module is null)
             return;
 
@@ -241,23 +253,13 @@ public partial class MediaPageBackdrop : IAsyncDisposable
 
         try
         {
-            var primary = await _module.InvokeAsync<string?>(
-                "pickHeroImageUrl",
-                ImageUrl,
-                HighResImageUrl,
-                MetadataPictureDisplayHelper.HeroBackdropPixelBudget);
-
-            if (_disposed || _module is null)
-                return;
-
-            var secondary = await _module.InvokeAsync<string?>(
-                "pickHeroImageUrl",
-                SecondaryImageUrl,
-                SecondaryHighResImageUrl,
-                MetadataPictureDisplayHelper.HeroBackdropPixelBudget);
-
+            var width = await _module.InvokeAsync<int>("viewportCssWidth");
             if (_disposed)
                 return;
+
+            _lastViewportCssWidth = width;
+            var primary = PickHeroImageUrl(ImageUrl, HighResImageUrl, width);
+            var secondary = PickHeroImageUrl(SecondaryImageUrl, SecondaryHighResImageUrl, width);
 
             _resolvedInputs = inputs;
             _hasResolvedInputs = true;
@@ -285,6 +287,19 @@ public partial class MediaPageBackdrop : IAsyncDisposable
         catch (Exception ex) when (IsBenignJsInteropFailure(ex))
         {
         }
+    }
+
+    // CSS pixels only: a 1080p TV with DPR 1.5 or 2 keeps the capped image (already fetched
+    // on Home) instead of decoding a 4K original on the UI thread.
+    internal static string? PickHeroImageUrl(string? cappedUrl, string? highResUrl, int viewportCssWidth)
+    {
+        if (string.IsNullOrEmpty(cappedUrl))
+            return string.IsNullOrEmpty(highResUrl) ? null : highResUrl;
+
+        if (string.IsNullOrEmpty(highResUrl) || highResUrl == cappedUrl)
+            return cappedUrl;
+
+        return viewportCssWidth > MetadataPictureDisplayHelper.HeroBackdropPixelBudget ? highResUrl : cappedUrl;
     }
 
     private async Task SwapFocusedLayerAsync(string? url, bool soft)

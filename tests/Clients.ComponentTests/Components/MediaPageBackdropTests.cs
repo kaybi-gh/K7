@@ -12,14 +12,12 @@ public class MediaPageBackdropTests
     {
         using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
-        var module = ctx.JSInterop.SetupModule(ModulePath);
-        module.Mode = JSRuntimeMode.Loose;
-        module.Setup<string?>("pickHeroImageUrl", _ => true).SetResult("https://img.test/a.jpg");
+        var module = SetupModule(ctx);
 
         var cut = ctx.Render<MediaPageBackdrop>(p => p
             .Add(x => x.ImageUrl, "https://img.test/a.jpg")
             .Add(x => x.ScrollFadeEnabled, false));
-        cut.WaitForAssertion(() => PickCount(module).Should().BeGreaterThan(0));
+        cut.WaitForAssertion(() => ImageSrc(cut).Should().Be("https://img.test/a.jpg"));
         var afterFirstRender = PickCount(module);
 
         cut.Render(p => p.Add(x => x.ImageUrl, "https://img.test/a.jpg"));
@@ -33,21 +31,37 @@ public class MediaPageBackdropTests
     {
         using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
-        var module = ctx.JSInterop.SetupModule(ModulePath);
-        module.Mode = JSRuntimeMode.Loose;
-        module.Setup<string?>("pickHeroImageUrl", _ => true).SetResult("https://img.test/a.jpg");
+        SetupModule(ctx);
 
         var cut = ctx.Render<MediaPageBackdrop>(p => p
             .Add(x => x.ImageUrl, "https://img.test/a.jpg")
             .Add(x => x.ScrollFadeEnabled, false));
-        cut.WaitForAssertion(() => PickCount(module).Should().BeGreaterThan(0));
-        var afterFirstRender = PickCount(module);
+        cut.WaitForAssertion(() => ImageSrc(cut).Should().Be("https://img.test/a.jpg"));
 
         cut.Render(p => p.Add(x => x.ImageUrl, "https://img.test/b.jpg"));
 
-        cut.WaitForAssertion(() => PickCount(module).Should().BeGreaterThan(afterFirstRender));
+        cut.WaitForAssertion(() => ImageSrc(cut).Should().Be("https://img.test/b.jpg"));
     }
 
+    [TestCase(1920, "https://img.test/capped.jpg")]
+    [TestCase(3840, "https://img.test/full.jpg")]
+    public void PickHeroImageUrl_ShouldUseFullImage_WhenViewportIsWiderThanBudget(int width, string expected)
+    {
+        MediaPageBackdrop.PickHeroImageUrl("https://img.test/capped.jpg", "https://img.test/full.jpg", width)
+            .Should().Be(expected);
+    }
+
+    private static BunitJSModuleInterop SetupModule(BunitContext ctx)
+    {
+        var module = ctx.JSInterop.SetupModule(ModulePath);
+        module.Mode = JSRuntimeMode.Loose;
+        module.Setup<int>("viewportCssWidth").SetResult(1920);
+        return module;
+    }
+
+    private static string? ImageSrc(IRenderedComponent<MediaPageBackdrop> cut) =>
+        cut.FindAll(".media-page-backdrop__image").FirstOrDefault()?.GetAttribute("src");
+
     private static int PickCount(BunitJSModuleInterop module) =>
-        module.Invocations["pickHeroImageUrl"].Count;
+        module.Invocations["viewportCssWidth"].Count;
 }
