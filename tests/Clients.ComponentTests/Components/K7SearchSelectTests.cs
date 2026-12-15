@@ -26,6 +26,41 @@ public class K7SearchSelectTests
     }
 
     [Test]
+    public void Inline_ShouldListSuggestions_WhenRendered()
+    {
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<K7SearchSelect>(p => p
+            .Add(x => x.Inline, true)
+            .Add(x => x.IsSelected, v => v == "Beta")
+            .Add(x => x.SearchAsync, (_, _) => Task.FromResult<IReadOnlyList<string>>(["Alpha", "Beta"])));
+
+        cut.WaitForAssertion(() => cut.FindAll(".k7-search-select-inline__option").Count.Should().Be(2));
+        cut.FindAll(".k7-search-select-inline__option--selected").Single().TextContent.Should().Contain("Beta");
+        cut.FindAll(".k7-search-select-dropdown").Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Inline_ShouldKeepList_WhenSuggestionIsPicked()
+    {
+        string? committed = null;
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<K7SearchSelect>(p => p
+            .Add(x => x.Inline, true)
+            .Add(x => x.ClearOnSelect, true)
+            .Add(x => x.CommitOnSelectOnly, true)
+            .Add(x => x.OnDebouncedCommit, v => committed = v)
+            .Add(x => x.SearchAsync, (_, _) => Task.FromResult<IReadOnlyList<string>>(["Alpha", "Beta"])));
+
+        cut.WaitForAssertion(() => cut.FindAll(".k7-search-select-inline__option").Count.Should().Be(2));
+        await cut.FindAll(".k7-search-select-inline__option")[0].ClickAsync(new MouseEventArgs());
+
+        committed.Should().Be("Alpha");
+        cut.WaitForAssertion(() => cut.FindAll(".k7-search-select-inline__option").Count.Should().Be(2));
+    }
+
+    [Test]
     public async Task FocusWithoutEnter_ShouldNotSearch()
     {
         var searchCount = 0;

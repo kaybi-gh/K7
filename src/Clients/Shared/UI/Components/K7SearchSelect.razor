@@ -17,7 +17,38 @@
                  OnKeyDown="OnInputKeyDown"
                  OnClick="OnInputClick" />
 
-    @if (_open)
+    @if (Inline)
+    {
+        @* Inline: the hints are a plain option list under the field, shown from the start.
+           D-pad moves from the field to a hint like to any menu row: no dropdown to keep open. *@
+        @if (_suggestions.Count > 0)
+        {
+            <div class="k7-search-select-inline" role="listbox">
+                @foreach (var suggestion in _suggestions)
+                {
+                    var selected = IsSelected?.Invoke(suggestion.Value) == true;
+                    <button type="button"
+                            class="k7-search-select-inline__option focusable @(selected ? "k7-search-select-inline__option--selected" : "")"
+                            role="option"
+                            aria-selected="@selected"
+                            @onclick="() => SelectSuggestionAsync(suggestion)">
+                        <span class="k7-search-select-inline__label">@suggestion.Label</span>
+                        @if (selected)
+                        {
+                            <K7Icon Icon="@Phosphor.Check" IconSize="@K7IconSize.Sm" />
+                        }
+                    </button>
+                }
+            </div>
+        }
+        else if (_loading)
+        {
+            <div class="k7-search-select-status">
+                <K7Spinner Size="sm" />
+            </div>
+        }
+    }
+    else if (_open)
     {
         <div class="k7-search-select-dropdown" role="listbox" @ref="_dropdown">
             @if (_loading)

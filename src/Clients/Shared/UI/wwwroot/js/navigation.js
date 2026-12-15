@@ -3917,7 +3917,9 @@ K7.attachSearchSelectPortal = function (root, dropdown) {
 };
 
 K7.detachSearchSelectPortal = function (root, dropdown) {
-    if (!dropdown) return;
+    // A dropdown that never rendered (closed, or Inline mode) arrives as an empty
+    // element reference: an object without classList.
+    if (!dropdown || !dropdown.classList) return;
     K7._restoreMenuElement(dropdown, root);
     dropdown.classList.remove('k7-search-select-dropdown--teleported');
 };

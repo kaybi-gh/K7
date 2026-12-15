@@ -44,6 +44,8 @@
                     <div class="library-browse-filters__section-label">@L["FilterActor"]</div>
                     <div class="library-browse-filters__search">
                         <K7SearchSelect Value="@(_actorDraft ?? "")"
+                                        Inline="true"
+                                        IsSelected="v => v == SelectedActor"
                                         ValueChanged="v => _actorDraft = v"
                                         CommitOnSelectOnly="true"
                                         OnDebouncedCommit="SetActorAsync"
@@ -56,6 +58,8 @@
                     <div class="library-browse-filters__section-label">@L["FilterStudio"]</div>
                     <div class="library-browse-filters__search">
                         <K7SearchSelect Value="@(_studioDraft ?? "")"
+                                        Inline="true"
+                                        IsSelected="v => v == SelectedStudio"
                                         ValueChanged="v => _studioDraft = v"
                                         CommitOnSelectOnly="true"
                                         OnDebouncedCommit="SetStudioAsync"
@@ -68,6 +72,8 @@
                     <div class="library-browse-filters__section-label">@L["FilterArtist"]</div>
                     <div class="library-browse-filters__search">
                         <K7SearchSelect Value="@(_artistDraft ?? "")"
+                                        Inline="true"
+                                        IsSelected="v => v == SelectedArtist"
                                         ValueChanged="v => _artistDraft = v"
                                         CommitOnSelectOnly="true"
                                         OnDebouncedCommit="SetArtistAsync"
@@ -116,6 +122,9 @@
                     <div class="library-browse-filters__section-label">@L["FilterGenres"]</div>
                     <div class="library-browse-filters__search">
                         <K7SearchSelect Value="@(_genreDraft ?? "")"
+                                        Inline="true"
+                                        IsSelected="v => SelectedGenres.Contains(v)"
+                                        ClearOnSelect="true"
                                         ValueChanged="v => _genreDraft = v"
                                         CommitOnSelectOnly="true"
                                         MinSearchLength="0"
@@ -174,6 +183,7 @@
                     <p class="library-browse-filters__hint">@L["SimilarArtistsHint"]</p>
                     <div class="library-browse-filters__search">
                         <K7SearchSelect Value="@(_similarArtistDraft ?? "")"
+                                        Inline="true"
                                         ValueChanged="v => _similarArtistDraft = v"
                                         CommitOnSelectOnly="true"
                                         OnDebouncedCommit="ApplySimilarArtistsFilterAsync"

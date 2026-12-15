@@ -26,6 +26,16 @@ public partial class K7SearchSelect : ComponentBase, IAsyncDisposable
     /// </summary>
     [Parameter] public Func<string, CancellationToken, Task<IReadOnlyList<RuleFieldOptionDto>>>? SearchOptionsAsync { get; set; }
     [Parameter] public Func<string, CancellationToken, Task<string?>>? ResolveDisplayAsync { get; set; }
+    /// <summary>
+    /// Shows the suggestions as a list under the field, loaded when the field appears and
+    /// filtered while typing, instead of a dropdown that only opens in edit mode. For menus
+    /// driven by a remote: the hints stay put while focus moves between field and list.
+    /// </summary>
+    [Parameter] public bool Inline { get; set; }
+    /// <summary>Inline only: marks a suggestion value as picked (multi-select filters).</summary>
+    [Parameter] public Func<string, bool>? IsSelected { get; set; }
+    /// <summary>Inline only: empties the field after a pick and shows the full list again.</summary>
+    [Parameter] public bool ClearOnSelect { get; set; }
 
     private bool _open;
     private bool _loading;
@@ -155,8 +165,8 @@ public partial class K7SearchSelect : ComponentBase, IAsyncDisposable
         var token = _searchCts.Token;
 
         _loading = true;
-        _open = true;
-        _positionDropdown = true;
+        _open = !Inline;
+        _positionDropdown = !Inline;
         if (!_disposed)
             StateHasChanged();
 
@@ -166,7 +176,7 @@ public partial class K7SearchSelect : ComponentBase, IAsyncDisposable
             if (_disposed || token.IsCancellationRequested)
                 return;
 
-            _open = _suggestions.Count > 0;
+            _open = !Inline && _suggestions.Count > 0;
             _highlightedIndex = _open ? 0 : -1;
             _scrollToHighlighted = _open;
             _scrollIntoMenuView = _open;
@@ -186,6 +196,39 @@ public partial class K7SearchSelect : ComponentBase, IAsyncDisposable
             if (!_disposed && !token.IsCancellationRequested)
             {
                 _loading = false;
+            }
+        }
+    }
+
+    private async Task LoadInlineAsync(string text)
+    {
+        var trimmed = text.Trim();
+        if (trimmed.Length < MinSearchLength)
+            return;
+
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = new CancellationTokenSource();
+        var token = _searchCts.Token;
+        _loading = true;
+        StateHasChanged();
+        try
+        {
+            var suggestions = await LoadSuggestionsAsync(trimmed, token);
+            if (_disposed || token.IsCancellationRequested)
+                return;
+
+            _suggestions = suggestions;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            if (!_disposed && !token.IsCancellationRequested)
+            {
+                _loading = false;
+                StateHasChanged();
             }
         }
     }
@@ -221,10 +264,18 @@ public partial class K7SearchSelect : ComponentBase, IAsyncDisposable
         await ValueChanged.InvokeAsync(suggestion.Value);
 
         // Close the dropdown before the (often slow) parent filter refresh so Enter/click feel instant.
-        await EndEditingAsync();
+        if (!Inline)
+            await EndEditingAsync();
 
         if (OnDebouncedCommit.HasDelegate)
             await OnDebouncedCommit.InvokeAsync(suggestion.Value);
+
+        if (Inline && ClearOnSelect && !_disposed)
+        {
+            Value = "";
+            _displayText = "";
+            await LoadInlineAsync("");
+        }
     }
 
     private async Task OnSuggestionKeyDown(KeyboardEventArgs e, RuleFieldOptionDto suggestion)
@@ -241,7 +292,7 @@ public partial class K7SearchSelect : ComponentBase, IAsyncDisposable
             return;
         }
 
-        if (!_editing && !_open)
+        if (Inline || (!_editing && !_open))
             return;
 
         if (!_open || _loading || _suggestions.Count == 0)
@@ -328,6 +379,13 @@ public partial class K7SearchSelect : ComponentBase, IAsyncDisposable
     {
         _editing = false;
 
+        if (Inline)
+        {
+            if (!_disposed)
+                await InvokeAsync(StateHasChanged);
+            return;
+        }
+
         // Keep suggestions open after IME dismiss so TV can D-pad + OK a hint.
         if (_open && _suggestions.Count > 0)
         {
@@ -342,7 +400,8 @@ public partial class K7SearchSelect : ComponentBase, IAsyncDisposable
     private async Task EndEditingAsync()
     {
         _editing = false;
-        _suggestions = [];
+        if (!Inline)
+            _suggestions = [];
         await CloseDropdownAsync();
         try
         {
@@ -400,6 +459,10 @@ public partial class K7SearchSelect : ComponentBase, IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // The field may be prefilled with the current pick: the list starts unfiltered.
+        if (firstRender && Inline && !_disposed)
+            await LoadInlineAsync("");
+
         if (!_editingListenerBound)
         {
             _dotNetRef ??= DotNetObjectReference.Create(this);
