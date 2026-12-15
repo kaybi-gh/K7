@@ -210,3 +210,4 @@ Video and audio playback (settings and admin) are the reference implementations.
 - Using `--color-accent` for labels on light surfaces (too light). Use `--color-accent-text`. Filled rating stars keep `--color-accent` so they stay gold in both themes.
 - Falling back to `#fff` when a text token is missing
 - Hiding primary actions behind mobile-only overflow menus when desktop shows them plainly
+- `X:has(Y) Z` rules where `Z` is common on a page (card titles, image spinners, table cells): with them, any DOM change re-checks every `Z` (about 75 ms a frame on a TV box with a few such rules). Put a class on `X` from the component, or use a sibling selector

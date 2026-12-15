@@ -29,7 +29,7 @@
     display: none;
 }
 
-.playlist-detail-page:not(.is-header-compact) .browse-view:has(.k7-jump-index) {
+.playlist-detail-page:not(.is-header-compact) .browse-view.browse-view--jump-index {
     --browse-jump-index-inset: 0px;
 }
 

@@ -2,7 +2,7 @@
 @typeparam TItem
 @inject IStringLocalizer<SharedResource> S
 
-<div class="browse-view @Class">
+<div class="browse-view @(ShowJumpIndex ? "browse-view--jump-index" : null) @Class">
     <div class="browse-view-toolbar">
         <div class="browse-view-toolbar-start">
             @ToolbarContent
@@ -186,7 +186,7 @@
                 </div>
             }
 
-            @if (JumpIndexLabels is { Count: > 0 } && _currentMode is not BrowseViewMode.Table)
+            @if (ShowJumpIndex)
             {
                 <K7JumpIndex Labels="JumpIndexLabels" OnJumpRequested="OnJumpRequested" AriaLabel="@S["JumpIndex"]" />
             }

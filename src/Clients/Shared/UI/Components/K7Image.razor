@@ -22,12 +22,6 @@
                 <K7Spinner Size="sm" />
             </div>
         }
-        else if (ShowCssSpinner)
-        {
-            <div class="k7-img-loading k7-img-loading--css" aria-hidden="true">
-                <span class="k7-spinner k7-spinner--sm"></span>
-            </div>
-        }
 
         @if (UseInteractiveLoading)
         {
@@ -53,6 +47,14 @@
                  decoding="async"
                  @onerror="OnError"
                  @attributes="ImageAttributes" />
+        }
+
+        @* After the image: the CSS hides it with a sibling selector once the image loads. *@
+        @if (ShowCssSpinner)
+        {
+            <div class="k7-img-loading k7-img-loading--css" aria-hidden="true">
+                <span class="k7-spinner k7-spinner--sm"></span>
+            </div>
         }
     }
 </div>

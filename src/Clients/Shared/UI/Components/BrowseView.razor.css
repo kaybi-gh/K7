@@ -46,14 +46,14 @@
     z-index: 0;
 }
 
-.browse-view:has(.k7-jump-index) {
+.browse-view.browse-view--jump-index {
     --browse-jump-index-inset: 48px;
 }
 
-.browse-view:has(.k7-jump-index) ::deep .k7-virtual-grid,
-.browse-view:has(.k7-jump-index) ::deep .k7-virtual-list,
-.browse-view:has(.k7-jump-index) .browse-view-simple-grid,
-.browse-view:has(.k7-jump-index) .browse-view-list {
+.browse-view.browse-view--jump-index ::deep .k7-virtual-grid,
+.browse-view.browse-view--jump-index ::deep .k7-virtual-list,
+.browse-view.browse-view--jump-index .browse-view-simple-grid,
+.browse-view.browse-view--jump-index .browse-view-list {
     padding-right: calc(16px + var(--browse-jump-index-inset));
 }
 
@@ -76,8 +76,8 @@
         padding-inline-end: var(--space-4);
     }
 
-    .browse-view:has(.k7-jump-index) ::deep .k7-data-table-el th:last-child,
-    .browse-view:has(.k7-jump-index) ::deep .k7-data-table-el td:last-child {
+    .browse-view.browse-view--jump-index ::deep .k7-data-table-el th:last-child,
+    .browse-view.browse-view--jump-index ::deep .k7-data-table-el td:last-child {
         padding-inline-end: calc(var(--space-4) + var(--browse-jump-index-inset));
     }
 }
@@ -634,19 +634,19 @@
         padding: var(--space-2) var(--space-3);
     }
 
-    .browse-view:has(.k7-jump-index) {
+    .browse-view.browse-view--jump-index {
         --browse-jump-index-inset: 36px;
     }
 
-    .browse-view:has(.k7-jump-index) ::deep .k7-virtual-grid,
-    .browse-view:has(.k7-jump-index) ::deep .k7-virtual-list,
-    .browse-view:has(.k7-jump-index) .browse-view-simple-grid,
-    .browse-view:has(.k7-jump-index) .browse-view-list {
+    .browse-view.browse-view--jump-index ::deep .k7-virtual-grid,
+    .browse-view.browse-view--jump-index ::deep .k7-virtual-list,
+    .browse-view.browse-view--jump-index .browse-view-simple-grid,
+    .browse-view.browse-view--jump-index .browse-view-list {
         padding-right: calc(var(--space-3) + var(--browse-jump-index-inset));
     }
 
-    .browse-view:has(.k7-jump-index) ::deep .k7-data-table-el th:last-child,
-    .browse-view:has(.k7-jump-index) ::deep .k7-data-table-el td:last-child {
+    .browse-view.browse-view--jump-index ::deep .k7-data-table-el th:last-child,
+    .browse-view.browse-view--jump-index ::deep .k7-data-table-el td:last-child {
         padding-inline-end: calc(var(--space-2) + var(--browse-jump-index-inset));
     }
 

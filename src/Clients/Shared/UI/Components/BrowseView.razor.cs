@@ -228,6 +228,10 @@ public partial class BrowseView<TItem> : IAsyncDisposable
 
     private bool UseProvider => ItemsProvider is not null;
 
+    // A class, not ".browse-view:has(.k7-jump-index)": that :has() made every DOM change in
+    // the app re-check the browse view's cells (about 20 ms a frame on a TV box).
+    private bool ShowJumpIndex => JumpIndexLabels is { Count: > 0 } && _currentMode is not BrowseViewMode.Table;
+
     private async ValueTask<ItemsProviderResult<TItem>> WrappedItemsProvider(ItemsProviderRequest request)
     {
         if (ItemsProvider is null) return default;

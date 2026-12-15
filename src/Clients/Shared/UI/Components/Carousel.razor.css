@@ -223,20 +223,23 @@
     pointer-events: none;
 }
 
+/* Loop-back variants key off an earlier sibling item, not ".carousel-container:has(...)":
+   a container-wide :has() with a descendant made every DOM change in the app re-check the
+   loop-back titles (about 20 ms a frame on a TV box). */
 .carousel-loop-back__visual:has(.carousel-loop-back__image:focus-visible)::after {
     border-color: var(--color-accent-text);
 }
 
-.carousel-container:has(.media-card--cover) .carousel-loop-back__visual,
-.carousel-container:has(.music-radio-presets__item) .carousel-loop-back__visual {
+.carousel-item:has(.media-card--cover) ~ .carousel-loop-back .carousel-loop-back__visual,
+.carousel-item:has(.music-radio-presets__item) ~ .carousel-loop-back .carousel-loop-back__visual {
     aspect-ratio: 1 / 1;
 }
 
-.carousel-container:has(.media-card--backdrop) .carousel-loop-back__visual {
+.carousel-item:has(.media-card--backdrop) ~ .carousel-loop-back .carousel-loop-back__visual {
     aspect-ratio: 16 / 9;
 }
 
-.carousel-container:has(.personrole-item) .carousel-loop-back__visual {
+.carousel-item:has(.personrole-item) ~ .carousel-loop-back .carousel-loop-back__visual {
     width: 150px;
     height: 150px;
     aspect-ratio: auto;
@@ -246,7 +249,7 @@
     overflow: visible;
 }
 
-.carousel-container:has(.select-profile-card) .carousel-loop-back__visual {
+.carousel-item:has(.select-profile-card) ~ .carousel-loop-back .carousel-loop-back__visual {
     aspect-ratio: 1 / 1;
     border-radius: 50%;
     border: none;
@@ -254,24 +257,24 @@
     overflow: visible;
 }
 
-.carousel-container:has(.custom-nav-feed-card) .carousel-loop-back__visual {
+.carousel-item:has(.custom-nav-feed-card) ~ .carousel-loop-back .carousel-loop-back__visual {
     aspect-ratio: auto;
     height: 80px;
 }
 
-.carousel-container:has(.custom-nav-feed-card) .carousel-loop-back-card .media-card-subtitle {
+.carousel-item:has(.custom-nav-feed-card) ~ .carousel-loop-back .carousel-loop-back-card .media-card-subtitle {
     display: none;
 }
 
-.carousel-container:has(.custom-nav-feed-card) .carousel-loop-back-card .media-card-title {
+.carousel-item:has(.custom-nav-feed-card) ~ .carousel-loop-back .carousel-loop-back-card .media-card-title {
     margin-top: var(--space-1);
 }
 
-.carousel-container:has(.personrole-item) .carousel-loop-back-card {
+.carousel-item:has(.personrole-item) ~ .carousel-loop-back .carousel-loop-back-card {
     padding: 4px;
 }
 
-.carousel-container:has(.personrole-item) .carousel-loop-back__image {
+.carousel-item:has(.personrole-item) ~ .carousel-loop-back .carousel-loop-back__image {
     border-radius: 50%;
     border: 1px solid var(--color-border-subtle);
     box-shadow: var(--shadow-md);
@@ -334,16 +337,16 @@
     overflow: hidden;
 }
 
-.carousel-container:has(.personrole-item) .carousel-loop-back-card .media-card-title {
+.carousel-item:has(.personrole-item) ~ .carousel-loop-back .carousel-loop-back-card .media-card-title {
     margin-top: 0;
 }
 
-.carousel-container:has(.personrole-item) .carousel-loop-back-card .media-card-footer {
+.carousel-item:has(.personrole-item) ~ .carousel-loop-back .carousel-loop-back-card .media-card-footer {
     margin-top: 8px;
 }
 
-.carousel-container:has(.personrole-item) .carousel-loop-back-card .media-card-title,
-.carousel-container:has(.personrole-item) .carousel-loop-back-card .media-card-title-inner {
+.carousel-item:has(.personrole-item) ~ .carousel-loop-back .carousel-loop-back-card .media-card-title,
+.carousel-item:has(.personrole-item) ~ .carousel-loop-back .carousel-loop-back-card .media-card-title-inner {
     font-size: inherit;
     font-weight: inherit;
     color: var(--color-text);
@@ -372,7 +375,7 @@
 }
 
 @media (max-width: 599.98px) {
-    .carousel-container:has(.personrole-item) .carousel-loop-back__visual {
+    .carousel-item:has(.personrole-item) ~ .carousel-loop-back .carousel-loop-back__visual {
         width: 120px;
         height: 120px;
     }

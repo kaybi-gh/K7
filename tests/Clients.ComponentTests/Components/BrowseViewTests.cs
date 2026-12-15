@@ -67,6 +67,40 @@ public class BrowseViewTests
         });
     }
 
+    [Test]
+    public void Render_ShouldMarkTheBrowseView_WhenAJumpIndexIsShown()
+    {
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<BrowseView<string>>(p => p
+            .Add(x => x.Items, new List<string> { "alpha" })
+            .Add(x => x.DefaultMode, BrowseViewMode.Grid)
+            .Add(x => x.DisableViewModePersistence, true)
+            .Add(x => x.GridItemAspectRatio, (float?)null)
+            .Add(x => x.JumpIndexLabels, new List<string> { "A", "B" })
+            .Add(x => x.GridTemplate, item => (RenderFragment)(builder =>
+                builder.AddContent(0, $"grid-{item}"))));
+
+        cut.Find(".browse-view").ClassList.Should().Contain("browse-view--jump-index");
+        cut.FindAll(".k7-jump-index").Should().HaveCount(1);
+    }
+
+    [Test]
+    public void Render_ShouldNotMarkTheBrowseView_WhenThereIsNoJumpIndex()
+    {
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<BrowseView<string>>(p => p
+            .Add(x => x.Items, new List<string> { "alpha" })
+            .Add(x => x.DefaultMode, BrowseViewMode.Grid)
+            .Add(x => x.DisableViewModePersistence, true)
+            .Add(x => x.GridItemAspectRatio, (float?)null)
+            .Add(x => x.GridTemplate, item => (RenderFragment)(builder =>
+                builder.AddContent(0, $"grid-{item}"))));
+
+        cut.Find(".browse-view").ClassList.Should().NotContain("browse-view--jump-index");
+    }
+
     private static BunitContext CreateContext()
     {
         var ctx = new BunitContext();
