@@ -20,3 +20,13 @@
 .external-season-card__badge ::deep .external-season-card__state {
     border: 1px solid var(--color-border-subtle);
 }
+
+/* TV: same small chip as the title cards (see ExternalTitleCard.razor.css). */
+html.platform-tv .external-season-card__badge ::deep .k7-chip {
+    font-size: var(--text-xs);
+    padding: 2px var(--space-2);
+}
+
+html.platform-tv .external-season-card__badge ::deep .k7-chip .k7-icon {
+    font-size: var(--text-sm);
+}

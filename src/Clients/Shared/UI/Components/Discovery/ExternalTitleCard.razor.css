@@ -29,3 +29,20 @@
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-2xl);
 }
+
+/* TV: a thin backing. The desktop gap comes from text-3xl, larger on TV, and drew a
+   10px ring around the chip. */
+html.platform-tv .external-title-card__badge {
+    --external-title-card-chip-gap: 3px;
+}
+
+/* TV: the global TV chip size (text-base, wide padding) made this badge cover the whole
+   width of a 200px poster. On the artwork it keeps a small chip, as on desktop. */
+html.platform-tv .external-title-card__badge ::deep .k7-chip {
+    font-size: var(--text-xs);
+    padding: 2px var(--space-2);
+}
+
+html.platform-tv .external-title-card__badge ::deep .k7-chip .k7-icon {
+    font-size: var(--text-sm);
+}
