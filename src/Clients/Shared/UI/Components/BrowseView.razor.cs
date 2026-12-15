@@ -19,6 +19,8 @@ public partial class BrowseView<TItem> : IAsyncDisposable
     [Parameter] public Func<Task>? OnLoadMore { get; set; }
 
     [Parameter] public RenderFragment<TItem>? GridTemplate { get; set; }
+    /// <summary>ItemsProvider grids: cell for rows that mount while a D-pad key is held.</summary>
+    [Parameter] public RenderFragment<TItem>? GridLiteTemplate { get; set; }
     [Parameter] public bool GridEnabled { get; set; } = true;
     [Parameter] public RenderFragment<TItem>? ListTemplate { get; set; }
     [Parameter] public RenderFragment? TableHeaderContent { get; set; }

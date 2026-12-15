@@ -168,6 +168,8 @@ const VIRTUAL_PLACEHOLDER_FOCUS_SELECTOR = [
 
 // A row that never mounts (network) must not lock the grid: presses move again after this.
 const PENDING_ROW_HOLD_MS = 700;
+// A held key counts as released when no repeat came for this long.
+const FAST_NAV_SETTLE_MS = 250;
 const VIRTUAL_BROWSE_ROOT_SELECTOR = '.k7-virtual-grid, .k7-virtual-list, .k7-data-table-scroll, .browse-view-table, .k7-table-wrap';
 
 function isTransientFocus(el) {
@@ -570,10 +572,28 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
         tryFulfillPendingFocus();
     }
 
+    // Held key: tell the grid so rows mounting meanwhile use lite cells (title only).
+    let _fastNav = false;
+    let _fastNavTimer = 0;
+    function noteFastNavigation(isRepeat) {
+        if (typeof options.onFastNav !== 'function') return;
+        if (isRepeat && !_fastNav) {
+            _fastNav = true;
+            options.onFastNav(true);
+        }
+        if (!_fastNav) return;
+        clearTimeout(_fastNavTimer);
+        _fastNavTimer = setTimeout(() => {
+            _fastNav = false;
+            options.onFastNav(false);
+        }, FAST_NAV_SETTLE_MS);
+    }
+
     function handleVerticalArrow(arrowKey, focused, isRepeat) {
         const isDown = arrowKey === 'ArrowDown';
         const isUp = arrowKey === 'ArrowUp';
         if (!isDown && !isUp) return false;
+        noteFastNavigation(isRepeat);
 
         const focusedInGrid = !!(focused && scrollRoot.contains(focused)
             && focused.matches && focused.matches(focusableSelector));
@@ -730,18 +750,27 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
         }
     };
 
+    // One check per frame: Blazor applies several batches per mounted row, and each
+    // check reads layout and may focus. Run per batch, it forced style and layout in the
+    // middle of every batch (1 s of a held-key trace on a TV box).
+    let _mutationFrame = 0;
+    const onGridMutated = () => {
+        _mutationFrame = 0;
+        if (!isGridKeyNavEligible(scrollRoot)) return;
+        if (_leaveGridOnPurpose) return;
+        if (_waitingForRow) {
+            tryFulfillPendingFocus();
+            return;
+        }
+
+        const active = document.activeElement;
+        if (!active || !active.isConnected || active === document.body)
+            recoverFocus();
+    };
     const mutationObserver = typeof MutationObserver !== 'undefined'
         ? new MutationObserver(() => {
-            if (!isGridKeyNavEligible(scrollRoot)) return;
-            if (_leaveGridOnPurpose) return;
-            if (_waitingForRow) {
-                tryFulfillPendingFocus();
-                return;
-            }
-
-            const active = document.activeElement;
-            if (!active || !active.isConnected || active === document.body)
-                recoverFocus();
+            if (_mutationFrame) return;
+            _mutationFrame = requestAnimationFrame(onGridMutated);
         })
         : null;
 
@@ -793,9 +822,12 @@ export function setVirtualKeyNavExtent(scrollRoot, rowHeight, totalRows) {
         handlers.setExtent(rowHeight, totalRows);
 }
 
-export function initGridKeyNav(gridElement, rowHeight) {
+export function initGridKeyNav(gridElement, rowHeight, dotnetRef) {
     initVirtualKeyNav(gridElement, rowHeight, {
-        getColumns: (fallback) => getGridColumnCount(gridElement, fallback)
+        getColumns: (fallback) => getGridColumnCount(gridElement, fallback),
+        onFastNav: dotnetRef
+            ? (active) => invokeDotNet(dotnetRef, "OnFastNavigationChanged", active)
+            : null
     });
 }
 

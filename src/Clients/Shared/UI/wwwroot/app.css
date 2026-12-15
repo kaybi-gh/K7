@@ -346,6 +346,17 @@ html.platform-tv .k7-dialog-paper {
     background: transparent;
 }
 
+.k7-virtual-grid-lite__title {
+    display: block;
+    margin-top: var(--space-2);
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .k7-virtual-grid-placeholder-focus::before {
     content: "";
     display: block;

@@ -13,6 +13,12 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
     [Parameter] public IList<TItem>? Items { get; set; }
     [Parameter] public ItemsProviderDelegate<TItem>? ItemsProvider { get; set; }
     [Parameter] public RenderFragment<TItem>? ItemTemplate { get; set; }
+    /// <summary>
+    /// ItemsProvider grids: a cheap cell (title only) for rows that mount while a D-pad key
+    /// is held. They become <see cref="ItemTemplate"/> cells once the key is released, so a
+    /// held key keeps moving instead of waiting for each row of full cards to render.
+    /// </summary>
+    [Parameter] public RenderFragment<TItem>? LiteItemTemplate { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
     [Parameter] public int ItemWidth { get; set; } = 160;
     [Parameter] public int Spacing { get; set; } = 6;
@@ -40,6 +46,9 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
     private bool _pendingProviderRefresh;
 
     private List<List<TItem>> _rows = [];
+    private bool _fastNavigation;
+    private readonly HashSet<int> _fullRows = [];
+    private readonly HashSet<int> _liteRows = [];
 
     protected override void OnParametersSet()
     {
@@ -89,7 +98,11 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
                 StateHasChanged();
             }
 
-            await _module.InvokeVoidAsync("initGridKeyNav", _gridRef, _estimatedRowHeight);
+            await _module.InvokeVoidAsync(
+                "initGridKeyNav",
+                _gridRef,
+                _estimatedRowHeight,
+                LiteItemTemplate is not null && ItemsProvider is not null ? _dotnetRef : null);
             SyncKeyNavExtent();
             try
             {
@@ -101,6 +114,36 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
         }
 
         await FlushPendingProviderRefreshAsync();
+    }
+
+    [JSInvokable]
+    public Task OnFastNavigationChanged(bool active)
+    {
+        if (_disposed || _fastNavigation == active)
+            return Task.CompletedTask;
+
+        _fastNavigation = active;
+        if (active || _liteRows.Count == 0)
+            return Task.CompletedTask;
+
+        // Key released: the lite rows still mounted render their full cards now.
+        _liteRows.Clear();
+        return InvokeAsync(StateHasChanged);
+    }
+
+    // Rows already drawn with full cards stay full (no downgrade while the key is held).
+    // A row first drawn during a held key gets the lite cells.
+    private bool IsLiteRow(int rowIndex)
+    {
+        if (LiteItemTemplate is null || !_fastNavigation || _fullRows.Contains(rowIndex))
+        {
+            _fullRows.Add(rowIndex);
+            _liteRows.Remove(rowIndex);
+            return false;
+        }
+
+        _liteRows.Add(rowIndex);
+        return true;
     }
 
     [JSInvokable]
@@ -172,6 +215,8 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
     public async Task RefreshAsync()
     {
         _rowsCache.Clear();
+        _fullRows.Clear();
+        _liteRows.Clear();
 
         if (_virtualizeRef is not null)
         {
