@@ -99,7 +99,7 @@ Change server later: **Settings -> My device** -> disconnect (trash), then enter
 
 ### Trailers
 
-On a movie or series page, the clapperboard opens a trailer when metadata includes one (YouTube from TMDb / TVDB). It plays fullscreen in K7 by default. **Settings -> Video playback -> Open trailers in YouTube** (server default under Admin -> Video playback) sends YouTube to the system app on native clients and TV instead. That can leave K7, and on a TV that keeps only one app in memory the system may unload K7. The browser (except TV) always stays in K7. Sites that cannot be embedded still open externally.
+On a movie or series page, the clapperboard opens a trailer when metadata includes one (YouTube from TMDb / TVDB). It plays fullscreen in K7 by default. The Android TV app always opens it in the YouTube app (the YouTube player inside K7 stutters on TV boxes), and falls back to K7 when no YouTube app is installed, so the setting below is not shown there. **Settings -> Video playback -> Open trailers in YouTube** (server default under Admin -> Video playback) sends YouTube to the system app on other native clients and on a TV browser instead. That can leave K7, and on a TV that keeps only one app in memory the system may unload K7. The browser (except TV) always stays in K7. Sites that cannot be embedded still open externally.
 
 ### Windows external player (MPC-HC / MPC-BE)
 

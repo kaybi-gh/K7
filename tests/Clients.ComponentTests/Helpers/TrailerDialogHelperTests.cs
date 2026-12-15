@@ -125,6 +125,34 @@ public class TrailerDialogHelperTests
     }
 
     [Test]
+    public async Task OpenAsync_ShouldOpenExternally_WhenNativeTvAndSettingOff()
+    {
+        _device.CachedDeviceType.Returns(DeviceType.TV);
+        _externalLinks.OpenAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(true);
+
+        await OpenAsync(CreateYouTube());
+
+        await _externalLinks.Received(1).OpenAsync(
+            "https://www.youtube.com/watch?v=abc",
+            Arg.Any<CancellationToken>());
+        await _dialogs.DidNotReceiveWithAnyArgs().ShowAsync<TrailerDialog>(default!, default, default);
+    }
+
+    [Test]
+    public async Task OpenAsync_ShouldShowOverlay_WhenNativeTvHasNoYouTubeApp()
+    {
+        _device.CachedDeviceType.Returns(DeviceType.TV);
+        _externalLinks.OpenAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(false);
+
+        await OpenAsync(CreateYouTube());
+
+        await _dialogs.Received(1).ShowAsync<TrailerDialog>(
+            Arg.Any<string>(),
+            Arg.Any<K7DialogParameters>(),
+            Arg.Any<K7DialogOptions>());
+    }
+
+    [Test]
     public async Task OpenAsync_ShouldShowOverlay_WhenPreferencesFail()
     {
         _preferences.GetEffectiveVideoPlayerSettingsAsync(Arg.Any<CancellationToken>())

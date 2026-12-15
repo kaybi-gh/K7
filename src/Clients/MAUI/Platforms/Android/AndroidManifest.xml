@@ -44,5 +44,34 @@
     <intent>
       <action android:name="android.support.customtabs.action.CustomTabsService" />
     </intent>
+    <!-- External links: see which apps open an https link (YouTube app vs browser vs the
+         browser stub of Android TV), MauiExternalLinkService. -->
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <category android:name="android.intent.category.BROWSABLE" />
+      <data android:scheme="https" />
+    </intent>
+    <!-- An app that takes only some hosts (SmartTube, YouTube) is visible only through a
+         query for those hosts: trailer links. -->
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <category android:name="android.intent.category.BROWSABLE" />
+      <data android:scheme="https" android:host="www.youtube.com" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <category android:name="android.intent.category.BROWSABLE" />
+      <data android:scheme="https" android:host="youtube.com" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <category android:name="android.intent.category.BROWSABLE" />
+      <data android:scheme="https" android:host="m.youtube.com" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <category android:name="android.intent.category.BROWSABLE" />
+      <data android:scheme="https" android:host="youtu.be" />
+    </intent>
   </queries>
 </manifest>

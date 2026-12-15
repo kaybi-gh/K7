@@ -14,8 +14,11 @@ public static class TrailerPlaybackHelper
     }
 
     /// <summary>
-    /// Non-embeddable sites always leave K7. YouTube stays in the overlay unless
-    /// the user opted into the system app on native or TV (web desktop/phone stays in K7).
+    /// Non-embeddable sites always leave K7. The native TV app always opens the YouTube app:
+    /// the YouTube web player runs on the main thread of the WebView, and a TV box spent 80%
+    /// of it on youtube.com scripts, so the embed stuttered. Elsewhere YouTube stays in the
+    /// overlay unless the user opted into the system app on native or TV (web desktop/phone
+    /// stays in K7).
     /// </summary>
     public static bool ShouldOpenExternally(
         ClientType clientType,
@@ -23,7 +26,11 @@ public static class TrailerPlaybackHelper
         string? site,
         bool openTrailersExternally) =>
         !IsEmbeddable(site)
+        || IsNativeTv(clientType, deviceType)
         || (openTrailersExternally && (clientType == ClientType.Native || deviceType == DeviceType.TV));
+
+    public static bool IsNativeTv(ClientType clientType, DeviceType deviceType) =>
+        clientType == ClientType.Native && deviceType == DeviceType.TV;
 
     public static string? TryBuildWatchUrl(string? site, string? key)
     {

@@ -80,6 +80,8 @@ public partial class SettingsVideoPlaybackPage : IDisposable
     private readonly SettingsAutoSave _autoSave = new();
     private SettingsSaveState _saveStatus;
     private bool _disposed;
+    // The native TV app always opens trailers in the YouTube app (TrailerPlaybackHelper).
+    private bool _hideTrailers;
 
     private IReadOnlyList<SettingsSection> Sections
     {
@@ -92,10 +94,15 @@ public partial class SettingsVideoPlaybackPage : IDisposable
                 new(VideoSettingsSections.Seekbar, Phosphor.FastForward, L["SeekbarSection"], L["SeekbarSectionDescription"]),
                 new(VideoSettingsSections.Skip, Phosphor.SkipForward, L["IntroSkipSection"], L["IntroSkipSectionDescription"]),
                 new(VideoSettingsSections.NextEpisode, Phosphor.Queue, L["NextEpisodeSection"], L["NextEpisodeSectionDescription"]),
-                new(VideoSettingsSections.Trailers, Phosphor.FilmStrip, L["TrailersSection"], L["TrailersSectionDescription"]),
                 new(VideoSettingsSections.Subtitles, Phosphor.ClosedCaptioning, L["SubtitleSection"], L["SubtitleSectionDescription"]),
                 new(VideoSettingsSections.Resume, Phosphor.ClockCounterClockwise, L["ResumeSectionTitle"], L["ResumeSectionDescription"])
             };
+
+            if (!_hideTrailers)
+            {
+                sections.Insert(5, new SettingsSection(
+                    VideoSettingsSections.Trailers, Phosphor.FilmStrip, L["TrailersSection"], L["TrailersSectionDescription"]));
+            }
 
             if (_showDeviceAdvanced)
             {
@@ -247,6 +254,7 @@ public partial class SettingsVideoPlaybackPage : IDisposable
         try
         {
             isTelevision = await DeviceService.GetDeviceTypeAsync() == DeviceType.TV;
+            _hideTrailers = isTelevision;
             var details = await DeviceService.GetNativeDeviceDetailsAsync();
             manufacturer = details.RawManufacturer;
             model = details.RawModel;

@@ -41,8 +41,12 @@ public static class TrailerDialogHelper
                 && await externalLinks.OpenAsync(watchUrl, cancellationToken))
                 return;
 
-            if (deviceService.GetClientType() != ClientType.Web
-                || TrailerPlaybackHelper.TryBuildEmbedUrl(site, trailer.Key) is null)
+            // No YouTube app on a native TV: the overlay is slow there, but it still plays.
+            var embeddable = TrailerPlaybackHelper.TryBuildEmbedUrl(site, trailer.Key) is not null;
+            var tvFallback = embeddable
+                && TrailerPlaybackHelper.IsNativeTv(deviceService.GetClientType(), deviceType);
+            if (!tvFallback
+                && (deviceService.GetClientType() != ClientType.Web || !embeddable))
             {
                 snackbar.Add(sharedLocalizer["TrailerOpenFailed"], K7Severity.Error);
                 return;
