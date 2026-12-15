@@ -35,6 +35,7 @@ public class CollectionDetailPageTests
         ctx.Services.AddSingleton(Substitute.For<IK7DialogService>());
         ctx.Services.AddSingleton(Substitute.For<IK7Snackbar>());
         ctx.Services.AddSingleton(Substitute.For<IFeatureAccessService>());
+        ctx.Services.AddSingleton(Substitute.For<IDeviceService>());
         ctx.Services.AddSingleton(Substitute.For<IUserAdminService>());
         ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
         ctx.Services.AddSingleton(Substitute.For<IMediaCardContextMenuService>());

@@ -23,6 +23,7 @@ public partial class CollectionDetailPage
     [Parameter] public required string Id { get; set; }
 
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
+    [Inject] private IDeviceService DeviceService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private NavigationManager NavigationManager { get; set; } = default!;
     [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
@@ -98,8 +99,17 @@ public partial class CollectionDetailPage
         ReleaseDateDesc
     }
 
+
+    // TV: at most eight columns, as the library browse grid.
+    private const int TvMaxColumns = 8;
+
+    private bool _isTv;
+
+    private int? TvMaxColumnCount => _isTv ? TvMaxColumns : null;
+
     protected override async Task OnParametersSetAsync()
     {
+        _isTv = (DeviceService.CachedDeviceType ?? await DeviceService.GetDeviceTypeAsync()) == DeviceType.TV;
         _canTrackProgress = await FeatureAccess.HasCapabilityAsync(Capability.CanResumePlayback);
         (_canExclude, _isAdmin) = await MediaCardExcludeActions.LoadPermissionsAsync(FeatureAccess);
         _canSetWatchState = await WatchStateActions.CanSetWatchStateAsync(FeatureAccess);

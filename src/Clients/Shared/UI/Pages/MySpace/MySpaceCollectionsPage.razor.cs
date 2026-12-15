@@ -39,14 +39,24 @@ public partial class MySpaceCollectionsPage : IAsyncDisposable
     private bool AllSelected => OwnedCount > 0 && _selectedIds.Count == OwnedCount;
 
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
+    [Inject] private IDeviceService DeviceService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
     [Inject] private IPageFilterStorage PageFilterStorage { get; set; } = default!;
     [Inject] private ISocialUserService SocialUserService { get; set; } = default!;
     [Inject] private ISpatialNavService SpatialNav { get; set; } = default!;
 
+
+    // TV: at most eight columns, as the library browse grid.
+    private const int TvMaxColumns = 8;
+
+    private bool _isTv;
+
+    private int? TvMaxColumnCount => _isTv ? TvMaxColumns : null;
+
     protected override async Task OnInitializedAsync()
     {
+        _isTv = (DeviceService.CachedDeviceType ?? await DeviceService.GetDeviceTypeAsync()) == DeviceType.TV;
         _selectionKeys = new SelectionModeKeyboardBinder(
             SpatialNav,
             onEscape: () => _ = InvokeAsync(OnSelectionEscape),

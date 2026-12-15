@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Entities;
@@ -15,11 +16,21 @@ public partial class Playlists
     private bool _canCreate;
 
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
+    [Inject] private IDeviceService DeviceService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
 
+
+    // TV: at most eight columns, as the library browse grid.
+    private const int TvMaxColumns = 8;
+
+    private bool _isTv;
+
+    private int? TvMaxColumnCount => _isTv ? TvMaxColumns : null;
+
     protected override async Task OnInitializedAsync()
     {
+        _isTv = (DeviceService.CachedDeviceType ?? await DeviceService.GetDeviceTypeAsync()) == DeviceType.TV;
         _canCreate = await FeatureAccess.HasCapabilityAsync(Capability.CanCreatePlaylist);
         await LoadPlaylistsAsync();
     }
