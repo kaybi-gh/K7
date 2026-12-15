@@ -3,6 +3,7 @@ using FluentValidation.Results;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Security;
 using K7.Server.Application.Services;
+using K7.Server.Domain.Common;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Entities.Users;
@@ -54,10 +55,14 @@ public class SetMediaWatchStateCommandHandler(
         if (targetMediaIds.Count == 0)
             return new SetMediaWatchStateResult([]);
 
+        // A shared profile keeps its own watch state and bookmarks, which is what its pages read.
+        var sharedProfileId = await currentUser.GetSharedProfileIdAsync(cancellationToken);
+        Guid? bookmarkUserId = sharedProfileId is null ? userId : null;
+
         var timeNow = DateTime.UtcNow;
-        var existingStates = await context.UserMediaStates
-            .Where(s => s.UserId == userId && targetMediaIds.Contains(s.MediaId))
-            .ToDictionaryAsync(s => s.MediaId, cancellationToken);
+        var existingStates = sharedProfileId is { } profileId
+            ? await LoadSharedProfileStatesAsync(profileId, targetMediaIds, cancellationToken)
+            : await LoadUserStatesAsync(userId, targetMediaIds, cancellationToken);
 
         var notifications = new List<(Guid MediaId, double Progress, bool IsCompleted, MediaType MediaType)>();
         Guid? episodeToComplete = null;
@@ -66,14 +71,7 @@ public class SetMediaWatchStateCommandHandler(
         {
             if (!existingStates.TryGetValue(mediaId, out var state))
             {
-                state = new UserMediaState
-                {
-                    UserId = userId,
-                    MediaId = mediaId,
-                    PlayCount = 0,
-                    IsCompleted = false
-                };
-                context.UserMediaStates.Add(state);
+                state = CreateState(userId, sharedProfileId, mediaId);
                 existingStates[mediaId] = state;
             }
 
@@ -84,9 +82,8 @@ public class SetMediaWatchStateCommandHandler(
             {
                 if (!wasCompleted)
                 {
-                    state.IsCompleted = true;
-                    state.LastInteractedAt = timeNow;
-                    await bookmarkService.RemoveItemBookmarkAsync(userId, sharedProfileId: null, mediaId, cancellationToken);
+                    state.Mark(completed: true, timeNow);
+                    await bookmarkService.RemoveItemBookmarkAsync(bookmarkUserId, sharedProfileId, mediaId, cancellationToken);
                     notifications.Add((mediaId, 100, true, notifyType));
 
                     if (request.Scope == WatchStateScope.Item
@@ -101,21 +98,26 @@ public class SetMediaWatchStateCommandHandler(
             {
                 if (wasCompleted)
                 {
-                    state.IsCompleted = false;
-                    state.LastInteractedAt = timeNow;
+                    state.Mark(completed: false, timeNow);
                     notifications.Add((mediaId, 0, false, notifyType));
                 }
 
-                await bookmarkService.RemoveItemBookmarkAsync(userId, sharedProfileId: null, mediaId, cancellationToken);
+                await bookmarkService.RemoveItemBookmarkAsync(bookmarkUserId, sharedProfileId, mediaId, cancellationToken);
             }
         }
 
         // A series followed while watched may need its next season: told once the marks are saved.
-        if (request.Watched && notifications.Count > 0 && SerieOf(media) is { } watchedSerieId)
-            existingStates[notifications[0].MediaId].AddDomainEvent(new SerieEpisodesWatchedEvent(userId, watchedSerieId));
+        // The follow belongs to the user, so a shared profile's marks do not count.
+        if (sharedProfileId is null
+            && request.Watched
+            && notifications.Count > 0
+            && SerieOf(media) is { } watchedSerieId)
+        {
+            existingStates[notifications[0].MediaId].Entity.AddDomainEvent(new SerieEpisodesWatchedEvent(userId, watchedSerieId));
+        }
 
         if (request.Watched && episodeToComplete is { } episodeId)
-            await bookmarkService.OnEpisodeCompletedAsync(userId, sharedProfileId: null, episodeId, timeNow, cancellationToken);
+            await bookmarkService.OnEpisodeCompletedAsync(bookmarkUserId, sharedProfileId, episodeId, timeNow, cancellationToken);
         else if (request.Watched && request.Scope == WatchStateScope.Season)
         {
             var lastEpisodeId = await context.Medias
@@ -126,7 +128,7 @@ public class SetMediaWatchStateCommandHandler(
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (lastEpisodeId != default)
-                await bookmarkService.OnEpisodeCompletedAsync(userId, sharedProfileId: null, lastEpisodeId, timeNow, cancellationToken);
+                await bookmarkService.OnEpisodeCompletedAsync(bookmarkUserId, sharedProfileId, lastEpisodeId, timeNow, cancellationToken);
         }
         else if (request.Watched && request.Scope == WatchStateScope.Serie)
         {
@@ -139,7 +141,7 @@ public class SetMediaWatchStateCommandHandler(
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (lastEpisodeId != default)
-                await bookmarkService.OnEpisodeCompletedAsync(userId, sharedProfileId: null, lastEpisodeId, timeNow, cancellationToken);
+                await bookmarkService.OnEpisodeCompletedAsync(bookmarkUserId, sharedProfileId, lastEpisodeId, timeNow, cancellationToken);
         }
         else if (!request.Watched && request.Scope is WatchStateScope.Serie or WatchStateScope.Season)
         {
@@ -151,7 +153,9 @@ public class SetMediaWatchStateCommandHandler(
                     .Select(s => s.SerieId)
                     .FirstOrDefaultAsync(cancellationToken);
 
-            if (serieId != default)
+            if (serieId != default && sharedProfileId is { } dismissProfileId)
+                await bookmarkService.DismissForSharedProfileAsync(serieId, dismissProfileId, cancellationToken);
+            else if (serieId != default)
                 await bookmarkService.DismissAsync(serieId, userId, cancellationToken);
         }
 
@@ -187,6 +191,76 @@ public class SetMediaWatchStateCommandHandler(
         }
 
         return new SetMediaWatchStateResult(notifications.Select(n => n.MediaId).ToList());
+    }
+
+    private async Task<Dictionary<Guid, WatchStateRow>> LoadUserStatesAsync(
+        Guid userId,
+        List<Guid> mediaIds,
+        CancellationToken cancellationToken)
+    {
+        var states = await context.UserMediaStates
+            .Where(s => s.UserId == userId && mediaIds.Contains(s.MediaId))
+            .ToListAsync(cancellationToken);
+
+        return states.ToDictionary(s => s.MediaId, s => new WatchStateRow(s, null));
+    }
+
+    private async Task<Dictionary<Guid, WatchStateRow>> LoadSharedProfileStatesAsync(
+        Guid sharedProfileId,
+        List<Guid> mediaIds,
+        CancellationToken cancellationToken)
+    {
+        var states = await context.SharedProfileMediaStates
+            .Where(s => s.SharedProfileId == sharedProfileId && mediaIds.Contains(s.MediaId))
+            .ToListAsync(cancellationToken);
+
+        return states.ToDictionary(s => s.MediaId, s => new WatchStateRow(null, s));
+    }
+
+    private WatchStateRow CreateState(Guid userId, Guid? sharedProfileId, Guid mediaId)
+    {
+        if (sharedProfileId is { } profileId)
+        {
+            var shared = new SharedProfileMediaState
+            {
+                SharedProfileId = profileId,
+                MediaId = mediaId,
+                PlayCount = 0,
+                IsCompleted = false
+            };
+            context.SharedProfileMediaStates.Add(shared);
+            return new WatchStateRow(null, shared);
+        }
+
+        var state = new UserMediaState
+        {
+            UserId = userId,
+            MediaId = mediaId,
+            PlayCount = 0,
+            IsCompleted = false
+        };
+        context.UserMediaStates.Add(state);
+        return new WatchStateRow(state, null);
+    }
+
+    private sealed record WatchStateRow(UserMediaState? User, SharedProfileMediaState? Shared)
+    {
+        public BaseEntity Entity => (BaseEntity?)User ?? Shared!;
+
+        public bool IsCompleted => User?.IsCompleted ?? Shared!.IsCompleted;
+
+        public void Mark(bool completed, DateTime timeNow)
+        {
+            if (User is not null)
+            {
+                User.IsCompleted = completed;
+                User.LastInteractedAt = timeNow;
+                return;
+            }
+
+            Shared!.IsCompleted = completed;
+            Shared.LastInteractedAt = timeNow;
+        }
     }
 
     private static Guid? SerieOf(BaseMedia media) => media switch

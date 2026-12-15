@@ -177,6 +177,81 @@ public class SetMediaWatchStateCommandHandlerTests
         (await _context.UserMediaStates.SingleAsync(s => s.MediaId == movieId)).IsCompleted.Should().BeFalse();
     }
 
+    [Test]
+    public async Task Handle_ShouldMarkSharedProfileState_WhenEpisodeMarkedWatchedAsSharedProfile()
+    {
+        var profileId = await AddSharedProfileAsync();
+        var handler = CreateHandler(profileId);
+
+        await handler.Handle(
+            new SetMediaWatchStateCommand(_episode1Id, Watched: true, WatchStateScope.Item),
+            CancellationToken.None);
+
+        var shared = await _context.SharedProfileMediaStates.SingleAsync();
+        shared.SharedProfileId.Should().Be(profileId);
+        shared.MediaId.Should().Be(_episode1Id);
+        shared.IsCompleted.Should().BeTrue();
+        (await _context.UserMediaStates.CountAsync()).Should().Be(0);
+
+        var bookmark = await _context.PlaybackBookmarks.OfType<SeriesPlaybackBookmark>().SingleAsync();
+        bookmark.SharedProfileId.Should().Be(profileId);
+        bookmark.UserId.Should().BeNull();
+        bookmark.NextEpisodeId.Should().Be(_episode2Id);
+    }
+
+    [Test]
+    public async Task Handle_ShouldClearSharedProfileState_WhenSerieMarkedUnwatchedAsSharedProfile()
+    {
+        var profileId = await AddSharedProfileAsync();
+        var bookmarkService = new PlaybackBookmarkService(_context, NullLogger<PlaybackBookmarkService>.Instance);
+        await bookmarkService.OnEpisodeCompletedAsync(null, profileId, _episode1Id, DateTime.UtcNow);
+        _context.SharedProfileMediaStates.Add(new SharedProfileMediaState
+        {
+            SharedProfileId = profileId,
+            MediaId = _episode1Id,
+            IsCompleted = true,
+            LastInteractedAt = DateTime.UtcNow
+        });
+        await _context.SaveChangesAsync();
+
+        await CreateHandler(profileId).Handle(
+            new SetMediaWatchStateCommand(_serieId, Watched: false, WatchStateScope.Serie),
+            CancellationToken.None);
+
+        (await _context.SharedProfileMediaStates.CountAsync(s => s.IsCompleted)).Should().Be(0);
+        (await _context.PlaybackBookmarks.CountAsync()).Should().Be(0);
+    }
+
+    private async Task<Guid> AddSharedProfileAsync()
+    {
+        var profile = new SharedProfile
+        {
+            Id = Guid.NewGuid(),
+            Name = "Couch",
+            HostUserId = _userId,
+            CreatedByUserId = _userId
+        };
+        _context.SharedProfiles.Add(profile);
+        await _context.SaveChangesAsync();
+        return profile.Id;
+    }
+
+    private SetMediaWatchStateCommandHandler CreateHandler(Guid sharedProfileId)
+    {
+        var currentUser = Substitute.For<IUser>();
+        currentUser.Id.Returns(_userId);
+        currentUser.IdentityId.Returns("ident");
+        currentUser.GetSharedProfileIdAsync(Arg.Any<CancellationToken>()).Returns(sharedProfileId);
+
+        return new SetMediaWatchStateCommandHandler(
+            _context,
+            currentUser,
+            Substitute.For<IMediaAccessGuard>(),
+            new PlaybackBookmarkService(_context, NullLogger<PlaybackBookmarkService>.Instance),
+            Substitute.For<IPlaybackProgressNotifier>(),
+            Substitute.For<IMediaQueryCacheInvalidator>());
+    }
+
     private static SerieEpisode CreateEpisode(Guid id, Serie serie, SerieSeason season, int number) =>
         new()
         {
