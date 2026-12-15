@@ -69,6 +69,8 @@ public partial class DiscoverBrowsePage : IDisposable
 
     [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
 
+    [Inject] private IDeviceService DeviceService { get; set; } = default!;
+
     private bool IsMusic => _mediaType == MediaType.MusicAlbum;
 
     private int FirstPages => IsMusic ? FirstLoadMusicPages : FirstLoadPages;
@@ -78,8 +80,17 @@ public partial class DiscoverBrowsePage : IDisposable
     // Albums are square, as in a music library.
     private MediaCardVariant GridCardVariant => IsMusic ? MediaCardVariant.Cover : MediaCardVariant.Poster;
 
+    // TV: at most eight columns, as the library browse grid, so a poster and its state chip
+    // stay readable from the couch.
+    private const int TvMaxColumns = 8;
+
+    private bool _isTv;
+
+    private int? TvMaxColumnCount => _isTv ? TvMaxColumns : null;
+
     protected override async Task OnInitializedAsync()
     {
+        _isTv = (DeviceService.CachedDeviceType ?? await DeviceService.GetDeviceTypeAsync()) == DeviceType.TV;
         var currentYear = DateTime.UtcNow.Year;
         var lastYear = currentYear + ExternalBrowseRules.YearsAhead;
         _years = [.. Enumerable.Range(FirstYear, lastYear - FirstYear + 1).Reverse()];
