@@ -5197,6 +5197,51 @@ K7.focusById = function (id, preventScroll) {
     return true;
 };
 
+// Hub pages whose cards carry no element id (discover): the link of the last focused card is
+// kept on the page itself, which stays mounted while a title is open, and focused again when
+// the page comes back.
+document.addEventListener('focusin', function (e) {
+    var link = e.target && e.target.closest && e.target.closest('a.media-card-link[href]');
+    if (!link) return;
+    var page = link.closest('.feed-hub-page--active');
+    if (page) page.setAttribute('data-last-card-href', link.getAttribute('href'));
+}, true);
+
+K7.restoreHubCardFocus = function () {
+    var page = document.querySelector('.feed-hub-page--active');
+    var href = page && page.getAttribute('data-last-card-href');
+    if (!href) return false;
+    var links = page.querySelectorAll('a.media-card-link[href]');
+    var link = null;
+    for (var i = 0; i < links.length; i++) {
+        if (links[i].getAttribute('href') === href) { link = links[i]; break; }
+    }
+    if (!link) return false;
+    var carousel = link.closest('[data-carousel]');
+    var item = link.closest('[data-carousel-item]');
+    if (carousel && carousel.__embla && item && item.parentElement) {
+        var items = item.parentElement.querySelectorAll('[data-carousel-item]:not([data-carousel-loop-back])');
+        for (var j = 0; j < items.length; j++) {
+            if (items[j] === item) { carousel.__embla.scrollTo(j, true); break; }
+        }
+    }
+    (item ? (carousel || item) : link).scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    var focusLink = function () {
+        if (window.SpatialNav && window.SpatialNav.focusElement) window.SpatialNav.focusElement(link);
+        else link.focus({ preventScroll: true });
+    };
+    focusLink();
+    // The page focus that follows a back navigation can land a moment later on the first
+    // control of the page: take the card back once, unless focus already went to a card.
+    setTimeout(function () {
+        var active = document.activeElement;
+        if (active === link || !link.isConnected || !page.classList.contains('feed-hub-page--active')) return;
+        if (active && active.closest && active.closest('.media-card')) return;
+        focusLink();
+    }, 300);
+    return document.activeElement === link;
+};
+
 K7.isAppNavFocused = function () {
     var el = document.activeElement;
     return !!(el && el.closest && el.closest('.app-nav'));

@@ -8,6 +8,7 @@ using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace K7.Clients.Shared.UI.Pages.Discovery;
 
@@ -66,6 +67,8 @@ public partial class DiscoverBrowsePage : IDisposable
 
     [Inject] private IFeedHubHostService FeedHub { get; set; } = default!;
 
+    [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
+
     private bool IsMusic => _mediaType == MediaType.MusicAlbum;
 
     private int FirstPages => IsMusic ? FirstLoadMusicPages : FirstLoadPages;
@@ -102,7 +105,27 @@ public partial class DiscoverBrowsePage : IDisposable
         var becameActive = active && !_hubActive;
         _hubActive = active;
         if (becameActive)
-            InvokeAsync(FollowAddressAsync).FireAndForget();
+            InvokeAsync(OnHubBecameActiveAsync).FireAndForget();
+    }
+
+    private async Task OnHubBecameActiveAsync()
+    {
+        await FollowAddressAsync();
+        // Back from a title: the card that opened it takes the focus again, not the first control.
+        await Task.Delay(50);
+        try
+        {
+            await JSRuntime.InvokeAsync<bool>("K7.restoreHubCardFocus");
+        }
+        catch (JSException)
+        {
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
     }
 
     private async Task FollowAddressAsync()
