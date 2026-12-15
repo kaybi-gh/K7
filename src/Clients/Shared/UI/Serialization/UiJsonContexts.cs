@@ -34,6 +34,7 @@ internal sealed partial class UiJsonContext : JsonSerializerContext
     UseStringEnumConverter = true,
     ReferenceHandler = JsonKnownReferenceHandler.IgnoreCycles)]
 [JsonSerializable(typeof(CustomNavBar.CustomNavBarOverflowEntry))]
+[JsonSerializable(typeof(ExplorePage.Snapshot))]
 internal sealed partial class UiApiJsonContext : JsonSerializerContext
 {
 }

@@ -173,6 +173,9 @@ public static class PreferenceKeys
     // Which My Space entries the account gets and their counts, so the hub paints whole at once.
     public static readonly PreferenceKey<string> MY_SPACE_CACHE = new("MySpaceCache");
 
+    // The cards of Explore (library groups, Discover, other users), so the page paints at once.
+    public static readonly PreferenceKey<string> EXPLORE_CACHE = new("ExploreCache");
+
     /// <summary>The tab of the Discover page last opened on this device: movies, series or music.</summary>
     public static readonly PreferenceKey<string> DISCOVER_KIND = new("DiscoverKind");
 

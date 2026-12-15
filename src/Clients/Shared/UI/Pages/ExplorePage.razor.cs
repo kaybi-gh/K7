@@ -1,10 +1,15 @@
+using System.Text.Json;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.UI.Helpers;
+using K7.Clients.Shared.UI.Serialization;
+using K7.Shared;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Entities;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 
 namespace K7.Clients.Shared.UI.Pages;
 
@@ -19,6 +24,8 @@ public partial class ExplorePage
     [Inject] private ISocialUserService SocialUserService { get; set; } = default!;
     [Inject] private IUserPreferencesService UserPreferencesService { get; set; } = default!;
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
+    [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider AuthenticationState { get; set; } = default!;
 
     private List<LibraryGroupDto> _libraryGroups = [];
     private LibraryGroupDto? _activeGroup;
@@ -27,12 +34,31 @@ public partial class ExplorePage
     private bool _canDiscover;
     private GeneralPreferencesDto _generalPreferences = new();
     private Guid? _loadedGroupId;
+    private string? _userId;
 
     private string PageTitleText => _activeGroup is not null
         ? $"{_activeGroup.Title} - {L["PageTitle"]}"
         : L["PageTitle"];
 
-    protected override async Task OnInitializedAsync() => await LoadAsync();
+    /// <summary>
+    /// The cards depend on four calls to the server. What the last visit found is kept on the
+    /// device and shown at once, like My space, so the page does not open on a spinner; the
+    /// calls then run together and correct it.
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        _userId = await DeviceSnapshotUser.ReadAsync(DeviceStorage, AuthenticationState);
+        if (ReadSnapshot(_userId) is { } snapshot)
+        {
+            _libraryGroups = snapshot.LibraryGroups;
+            _showSocialDirectory = snapshot.ShowSocialDirectory;
+            _canDiscover = snapshot.CanDiscover;
+            _generalPreferences = snapshot.GeneralPreferences ?? new GeneralPreferencesDto();
+            _loading = false;
+        }
+
+        await LoadAsync();
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -44,17 +70,37 @@ public partial class ExplorePage
 
     private async Task LoadAsync()
     {
-        _loading = true;
+        // A refresh over cards already shown keeps them: no spinner in between.
+        _loading = _libraryGroups.Count == 0 && !_canDiscover && !_showSocialDirectory;
 
+        await Task.WhenAll(
+            LoadLibraryGroupsAsync(),
+            LoadSocialDirectoryAsync(),
+            LoadCanDiscoverAsync(),
+            LoadGeneralPreferencesAsync());
+
+        _activeGroup = LibraryGroupId.HasValue
+            ? _libraryGroups.FirstOrDefault(g => g.Id == LibraryGroupId.Value)
+            : null;
+        _loadedGroupId = LibraryGroupId;
+        _loading = false;
+        PersistSnapshot();
+    }
+
+    // A call that fails keeps what the device remembered: a card does not vanish offline.
+    private async Task LoadLibraryGroupsAsync()
+    {
         try
         {
             _libraryGroups = await LibraryService.GetLibraryGroupsAsync();
         }
         catch
         {
-            _libraryGroups = [];
         }
+    }
 
+    private async Task LoadSocialDirectoryAsync()
+    {
         try
         {
             var discovery = await SocialUserService.GetSocialDiscoveryStateAsync();
@@ -62,33 +108,73 @@ public partial class ExplorePage
         }
         catch
         {
-            _showSocialDirectory = false;
         }
+    }
 
-        // Discover is off by default and given per account: no card for an account that may not use it.
+    // Discover is off by default and given per account: no card for an account that may not use it.
+    private async Task LoadCanDiscoverAsync()
+    {
         try
         {
             _canDiscover = (await DiscoveryService.GetDiscoveryAvailabilityAsync()).DiscoverEnabled;
         }
         catch
         {
-            _canDiscover = false;
         }
+    }
 
+    private async Task LoadGeneralPreferencesAsync()
+    {
         try
         {
             _generalPreferences = await UserPreferencesService.GetEffectiveGeneralPreferencesAsync();
         }
         catch
         {
-            _generalPreferences = new GeneralPreferencesDto();
         }
+    }
 
-        _activeGroup = LibraryGroupId.HasValue
-            ? _libraryGroups.FirstOrDefault(g => g.Id == LibraryGroupId.Value)
-            : null;
-        _loadedGroupId = LibraryGroupId;
-        _loading = false;
+    private Snapshot? ReadSnapshot(string? userId)
+    {
+        if (string.IsNullOrEmpty(userId))
+            return null;
+
+        try
+        {
+            var json = DeviceStorage.Get(PreferenceKeys.EXPLORE_CACHE);
+            if (string.IsNullOrWhiteSpace(json))
+                return null;
+
+            // What another account of this device was shown says nothing about this one.
+            var snapshot = JsonSerializer.Deserialize(json, UiApiJsonContext.Default.Snapshot);
+            return string.Equals(snapshot?.UserId, userId, StringComparison.Ordinal) ? snapshot : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private void PersistSnapshot()
+    {
+        if (string.IsNullOrEmpty(_userId))
+            return;
+
+        try
+        {
+            DeviceStorage.Set(PreferenceKeys.EXPLORE_CACHE, JsonSerializer.Serialize(new Snapshot
+            {
+                UserId = _userId,
+                LibraryGroups = _libraryGroups,
+                ShowSocialDirectory = _showSocialDirectory,
+                CanDiscover = _canDiscover,
+                GeneralPreferences = _generalPreferences
+            }, UiApiJsonContext.Default.Snapshot));
+        }
+        catch
+        {
+            // A full or private-mode storage must not break the page: it only loses the head start.
+        }
     }
 
     private void OnCategoryClick(Guid groupId)
@@ -111,4 +197,13 @@ public partial class ExplorePage
         LibraryMediaType.Music => "music-notes",
         _ => "folder"
     };
+
+    internal sealed class Snapshot
+    {
+        public string UserId { get; set; } = "";
+        public List<LibraryGroupDto> LibraryGroups { get; set; } = [];
+        public bool ShowSocialDirectory { get; set; }
+        public bool CanDiscover { get; set; }
+        public GeneralPreferencesDto? GeneralPreferences { get; set; }
+    }
 }

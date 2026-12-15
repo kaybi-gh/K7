@@ -1,13 +1,17 @@
+using System.Security.Claims;
+using System.Text.Json;
 using K7.Clients.ComponentTests.Discovery;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.UI.Pages;
 using K7.Server.Domain.Enums;
+using K7.Shared;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities;
 using K7.Shared.Dtos.Federation.Social;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
@@ -18,6 +22,8 @@ public class ExplorePageTests
 {
     private ILibraryService _libraries = null!;
     private IDiscoveryService _discovery = null!;
+    private IDeviceStorageService _storage = null!;
+    private const string UserId = "user-1";
 
     private BunitContext CreateContext(bool discover, params LibraryGroupDto[] groups)
     {
@@ -38,10 +44,69 @@ public class ExplorePageTests
         ctx.Services.AddSingleton(_discovery);
         ctx.Services.AddSingleton(social);
         ctx.Services.AddSingleton(preferences);
+        _storage = Substitute.For<IDeviceStorageService>();
+        _storage.Get(PreferenceKeys.LAST_ACTIVE_USER_ID).Returns(UserId);
+        ctx.Services.AddSingleton(_storage);
+        ctx.Services.AddSingleton<AuthenticationStateProvider>(new SignedOut());
         ctx.Services.AddSingleton(Substitute.For<IK7ServerService>());
         ctx.Services.AddSingleton(Substitute.For<IMediaCardContextMenuService>());
         ctx.Services.AddSingleton(typeof(IStringLocalizer<>), typeof(EchoLocalizer<>));
         return ctx;
+    }
+
+    private void Remember(string userId, params string[] titles) =>
+        _storage.Get(PreferenceKeys.EXPLORE_CACHE).Returns(JsonSerializer.Serialize(new
+        {
+            UserId = userId,
+            LibraryGroups = titles.Select(title => new { Id = Guid.NewGuid(), Title = title, MediaType = "Movie" }).ToList(),
+            ShowSocialDirectory = false,
+            CanDiscover = false
+        }));
+
+    private sealed class SignedOut : AuthenticationStateProvider
+    {
+        public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
+            Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity())));
+    }
+
+    [Test]
+    public void Render_ShouldShowWhatTheDeviceRemembers_BeforeTheServerAnswers()
+    {
+        using var ctx = CreateContext(discover: false);
+        Remember(UserId, "Films", "Series");
+        _libraries.GetLibraryGroupsAsync(Arg.Any<CancellationToken>())
+            .Returns(new TaskCompletionSource<List<LibraryGroupDto>>().Task);
+
+        var cut = ctx.Render<ExplorePage>();
+
+        // The groups come from the device; the other users card from the call that answered.
+        CardTitles(cut).Should().Equal("Films", "Series", "OtherUsers");
+        cut.FindAll(".k7-spinner").Should().BeEmpty();
+    }
+
+    [Test]
+    public void Render_ShouldIgnoreTheSnapshot_WhenAnotherAccountLeftIt()
+    {
+        using var ctx = CreateContext(discover: false);
+        Remember("someone-else", "Their films");
+        _libraries.GetLibraryGroupsAsync(Arg.Any<CancellationToken>())
+            .Returns(new TaskCompletionSource<List<LibraryGroupDto>>().Task);
+
+        var cut = ctx.Render<ExplorePage>();
+
+        CardTitles(cut).Should().BeEmpty();
+    }
+
+    [Test]
+    public void Render_ShouldRememberTheCards_WhenTheServerAnswered()
+    {
+        using var ctx = CreateContext(discover: true, Group("Films"));
+
+        var cut = ctx.Render<ExplorePage>();
+
+        cut.WaitForAssertion(() => _storage.Received().Set(
+            PreferenceKeys.EXPLORE_CACHE,
+            Arg.Is<string>(json => json.Contains("Films") && json.Contains("\"canDiscover\":true"))));
     }
 
     private static LibraryGroupDto Group(string title) =>

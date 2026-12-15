@@ -1,3 +1,4 @@
+using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Serialization;
 using System.Text.Json;
 using K7.Clients.Shared.Helpers;
@@ -43,7 +44,7 @@ public partial class MySpacePage
     /// </summary>
     protected override async Task OnInitializedAsync()
     {
-        var userId = await ReadUserIdAsync();
+        var userId = await DeviceSnapshotUser.ReadAsync(DeviceStorage, AuthenticationState);
         ApplySnapshot(ReadSnapshot(userId));
 
         // Each answer is remembered as it comes: one call that hangs, or a visit that ends
@@ -55,26 +56,6 @@ public partial class MySpacePage
             RememberAsync(LoadHasMusicLibraryAsync(), userId),
             RememberAsync(LoadCanShareAsync(), userId),
             RememberAsync(LoadHasRetrospectiveAsync(), userId));
-    }
-
-    // Whose snapshot it is. The device only remembers the last account where accounts are
-    // picked from a list (the apps, the profile screen): a browser signed in with a password
-    // never wrote it, and nothing was ever kept there. The session says who is signed in.
-    private async Task<string?> ReadUserIdAsync()
-    {
-        var remembered = DeviceStorage.Get(PreferenceKeys.LAST_ACTIVE_USER_ID);
-        if (!string.IsNullOrEmpty(remembered))
-            return remembered;
-
-        try
-        {
-            var state = await AuthenticationState.GetAuthenticationStateAsync();
-            return AuthIdentity.GetUserId(state.User);
-        }
-        catch
-        {
-            return null;
-        }
     }
 
     private async Task RememberAsync(Task load, string? userId)
