@@ -36,13 +36,15 @@
     z-index: 0;
 }
 
-/* Carousel loop-back (and similar) set visibility:visible on themselves; force
-   them hidden while the hub page is parked so they cannot paint or steal focus.
-   ::deep is required: without it CSS isolation only matches host markup, and a
-   visibility:visible descendant still paints under a visibility:hidden ancestor. */
-.feed-hub-page:not(.feed-hub-page--active),
-.feed-hub-page:not(.feed-hub-page--active) ::deep * {
-    visibility: hidden !important;
+/* A parked page skips style, layout and paint (content-visibility: hidden keeps its
+   DOM, state and last layout). It also cannot paint a descendant that sets
+   visibility: visible on itself (carousel loop-back) or take focus.
+   Parked pages were most of the DOM behind a media page (6 000 of 7 000 elements on a
+   32-bit TV box): each recalc and frame paid for them, and parking or unparking one
+   toggled visibility on every element (600 ms of style on that box). */
+.feed-hub-page:not(.feed-hub-page--active) {
+    visibility: hidden;
+    content-visibility: hidden;
 }
 
 .feed-hub-page--active {
