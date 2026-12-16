@@ -109,6 +109,7 @@ public static class DependencyInjection
         services.AddHostedService<MusicDiscoveryWarmupService>();
         services.AddHostedService<LibraryScanSchedulerService>();
         services.AddHostedService<MediaTmdbIdRepairService>();
+        services.AddHostedService<MediaSortTitleRepairService>();
         services.AddSingleton<LibraryFolderWatcherService>();
         services.AddSingleton<ILibraryFolderWatcher>(sp => sp.GetRequiredService<LibraryFolderWatcherService>());
         services.AddHostedService(sp => sp.GetRequiredService<LibraryFolderWatcherService>());

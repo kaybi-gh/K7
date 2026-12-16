@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using K7.Server.Application.Common.Services;
+using K7.Server.Domain.Helpers;
 
 namespace K7.Server.Application.Features.Medias.Services;
 
@@ -44,8 +44,7 @@ public static partial class MediaSortTitleHelper
             }
         }
 
-        sortTitle = MediaTextSearchHelper.RemoveDiacritics(sortTitle);
-        return CapitalizeFirstLetter(sortTitle);
+        return SortTitleText.Normalize(sortTitle);
     }
 
     private static string Sanitize(string title)
@@ -70,22 +69,6 @@ public static partial class MediaSortTitleHelper
         }
 
         return builder.ToString().Trim();
-    }
-
-    private static string CapitalizeFirstLetter(string value)
-    {
-        for (var i = 0; i < value.Length; i++)
-        {
-            if (!char.IsLetter(value[i]))
-                continue;
-
-            if (char.IsUpper(value[i]))
-                return value;
-
-            return value[..i] + char.ToUpperInvariant(value[i]) + value[(i + 1)..];
-        }
-
-        return value;
     }
 
     [GeneratedRegex(

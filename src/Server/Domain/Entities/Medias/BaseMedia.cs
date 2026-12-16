@@ -13,7 +13,9 @@ public abstract class BaseMedia(MediaType type) : BaseAuditableEntity
     public MediaType Type { get; protected set; } = type;
 
     public string? Title { get; set; }
-    public string? SortTitle { get; set; }
+    /// <summary>Stored normalized (<see cref="SortTitleText"/>), whatever wrote it: metadata
+    /// providers, peers or a manual edit.</summary>
+    public string? SortTitle { get; set => field = SortTitleText.Normalize(value); }
     public string? OriginalTitle { get; set; }
     public DateOnly? ReleaseDate { get; set; }
 

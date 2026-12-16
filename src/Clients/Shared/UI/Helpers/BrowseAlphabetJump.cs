@@ -22,8 +22,8 @@ internal static class BrowseAlphabetJump
         {
             var mid = (low + high) / 2;
             var title = titles[mid];
-            var itemChar = title.Length > 0 ? char.ToUpperInvariant(title[0]) : '#';
-            var isLetter = char.IsLetter(itemChar);
+            var itemChar = InitialOf(title)[0];
+            var isLetter = itemChar != '#';
 
             int cmp;
             if (!isLetter && targetChar == '#')

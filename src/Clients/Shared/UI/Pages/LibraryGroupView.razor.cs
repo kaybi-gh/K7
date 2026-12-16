@@ -1753,9 +1753,10 @@ public partial class LibraryGroupView : IDisposable
 
                 if (items is null || offset >= items.Count) break;
 
-                var itemTitle = items[offset].SortTitle ?? items[offset].Title ?? "";
-                var itemChar = itemTitle.Length > 0 ? char.ToUpperInvariant(itemTitle[0]) : '#';
-                var isLetter = char.IsLetter(itemChar);
+                // Same initial as the jump index and the glide letter: "E" for "Ete", "#" for "2001".
+                var itemChar = BrowseAlphabetJump.InitialOf(
+                    BrowseAlphabetJump.GetSortTitle(items[offset].SortTitle, items[offset].Title))[0];
+                var isLetter = itemChar != '#';
 
                 int cmp;
                 if (!isLetter && targetChar == '#')
