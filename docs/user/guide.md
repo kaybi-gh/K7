@@ -447,7 +447,9 @@ When playback moves to another device, the previous player can dismiss, switch t
 
 ### Chromecast
 
-**Web and Android only.** Use the Chromecast section in Play on device. The Cast device must be on the same network as usual.
+**Web and Android only.** Use the Chromecast section in Play on device, from the player or straight from a movie or episode page (nothing starts on the current device first). The Cast device (a Chromecast, or an Android TV box with Chromecast built-in) must be on the same network as the phone or browser, and must reach your server at the address the app uses. When the app reaches the server as `localhost` (or `127.0.0.1`), the Chromecast section is hidden: use the server's network address instead.
+
+On Android, the section lists the Cast devices found on the network and shows **Searching for devices...** until one answers. On Android 17, allow local network access when asked, or Cast finds nothing. On the web, **Cast to device** opens the browser's own Cast picker. Local playback pauses only once the Cast device has loaded the title. If it cannot, a message says so and playback stays on the current device. A downloaded title is still cast from the server, not from the copy on the phone, so the server must be reachable.
 
 ### Sync Play
 

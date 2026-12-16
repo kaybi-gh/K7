@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
 using K7.Shared.Dtos;
 using K7.Shared.Interfaces;
@@ -8,6 +9,7 @@ namespace K7.Clients.Shared.UI.Components.Players;
 public partial class MediaPlayOnDeviceButton
 {
     [Inject] private RemotePlaybackLauncher RemotePlayback { get; set; } = default!;
+    [Inject] private ICastOrchestrationService CastOrchestration { get; set; } = default!;
 
     [Parameter] public Guid IndexedFileId { get; set; }
     [Parameter] public Guid? MediaId { get; set; }
@@ -19,6 +21,25 @@ public partial class MediaPlayOnDeviceButton
     [Parameter] public string? Artist { get; set; }
     [Parameter] public string? AlbumTitle { get; set; }
     [Parameter] public string? ButtonClass { get; set; }
+
+    /// <summary>Casts straight from the media page: no local playback is started first.</summary>
+    private Task<bool> CastToDeviceAsync(CastDeviceInfo device)
+    {
+        if (IndexedFileId == Guid.Empty)
+            return Task.FromResult(false);
+
+        return CastOrchestration.CastMediaAsync(device, new CastMediaItem
+        {
+            IndexedFileId = IndexedFileId,
+            IsAudio = IsAudio,
+            Title = Title,
+            Artist = Artist,
+            AlbumTitle = AlbumTitle,
+            CoverUrl = CoverUrl,
+            Duration = Duration,
+            StartPosition = StartPosition is > 0 ? StartPosition : null
+        });
+    }
 
     private Task OnRemoteDeviceSelected(ConnectedDeviceDto device)
     {
