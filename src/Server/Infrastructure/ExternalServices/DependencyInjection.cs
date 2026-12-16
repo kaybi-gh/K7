@@ -31,6 +31,8 @@ public static class DependencyInjection
                 options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(20);
                 options.Retry.MaxRetryAttempts = 2;
             });
+        services.AddSingleton<MusicIntelligenceAnalysisScheduler>();
+        services.AddHostedService(sp => sp.GetRequiredService<MusicIntelligenceAnalysisScheduler>());
         services.AddSingleton<IMusicIntelligenceCatalogReconciler, MusicIntelligenceCatalogReconciler>();
         services.AddScoped<IMusicIntelligenceService, MusicIntelligenceService>();
 

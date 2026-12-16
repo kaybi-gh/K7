@@ -42,6 +42,36 @@ public partial class AdminMusicIntelligencePanel
         _settings = _settings with { InstantPlaylistEnabled = enabled };
     }
 
+    private void OnAutoAnalysisEnabledChanged(bool enabled)
+    {
+        if (_settings is null)
+            return;
+
+        _settings = _settings with { AutoAnalysisEnabled = enabled };
+    }
+
+    private void OnAutoAnalysisDelayChanged(int minutes)
+    {
+        if (_settings is null)
+            return;
+
+        _settings = _settings with
+        {
+            AutoAnalysisDelayMinutes = Math.Clamp(minutes, 1, MusicIntelligenceSettingsDto.MaxAutoAnalysisDelayMinutes)
+        };
+    }
+
+    private void OnFullAnalysisIntervalChanged(int days)
+    {
+        if (_settings is null)
+            return;
+
+        _settings = _settings with
+        {
+            FullAnalysisIntervalDays = Math.Clamp(days, 0, MusicIntelligenceSettingsDto.MaxFullAnalysisIntervalDays)
+        };
+    }
+
     private async Task SaveAsync()
     {
         if (_settings is null)

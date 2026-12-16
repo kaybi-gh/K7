@@ -24519,6 +24519,25 @@
           },
           "instantPlaylistEnabled": {
             "type": "boolean"
+          },
+          "autoAnalysisEnabled": {
+            "type": "boolean"
+          },
+          "autoAnalysisDelayMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fullAnalysisIntervalDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

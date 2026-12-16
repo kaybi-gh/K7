@@ -770,6 +770,10 @@ K7 talks to AudioMuse over AudioMuse's own HTTP API. AudioMuse talks back to K7 
 
 After music Guids are deleted or replaced (merge rematch / reidentify onto another album, orphan track cleanup after file delete), K7 debounces a best-effort AudioMuse **server align** then **catalogue cleaning**. Align remaps server item ids when fingerprints still match; cleaning drops mappings that no longer exist on any server. Pure in-place ExternalId corrections keep the same Guids and do not trigger reconcile.
 
+**Analysis of new music:** AudioMuse only knows the tracks it has analysed, and it never learns about new files by itself. **Analyse new music automatically** on the same page is on by default. Once music files reach an album (new album, tracks added to an album that already exists, a file replaced on disk), K7 waits until no file has arrived for the configured delay (10 minutes by default), then starts an AudioMuse analysis (`POST /api/analysis/start`). The analysis only covers the albums whose files changed since the last analysis K7 started (`num_recent_albums`), and it waits while AudioMuse runs another task or while new music files still wait for their album. The first time, K7 does not know what AudioMuse has seen, so it asks for every album. AudioMuse skips the tracks it already analysed either way. **Periodic full analysis (days)** lists the whole library at that interval to catch anything missed (0 turns it off, the first run comes one interval after it is turned on).
+
+The OpenSubsonic `getAlbumList2?type=newest` list, which AudioMuse uses for its recent albums, follows the files: an album moves to the top when one of its files is indexed or changes on disk, or when the album is created. Metadata edits and refreshes do not move it. With several music libraries, AudioMuse reads them one after the other in name order, so K7 asks for enough albums to reach the changed ones in the last library.
+
 When disabled, AI discovery stays hidden; basic radios still work. User features: [Using K7 - Music discovery](../user/guide.md#music-discovery-audiomuse).
 
 ### Import from other servers

@@ -36,4 +36,10 @@
   <data name="ConnectionFailed" xml:space="preserve"><value>Echec de connexion</value></data>
   <data name="SaveSuccess" xml:space="preserve"><value>Configuration sauvegardee</value></data>
   <data name="SaveError" xml:space="preserve"><value>Erreur lors de la sauvegarde</value></data>
+  <data name="AutoAnalysisEnabled" xml:space="preserve"><value>Analyser la nouvelle musique automatiquement</value></data>
+  <data name="AutoAnalysisEnabledHint" xml:space="preserve"><value>Apr&#232;s l'ajout ou la modification de fichiers musicaux, K7 demande &#224; AudioMuse d'analyser les albums concern&#233;s. La premi&#232;re fois, toute la biblioth&#232;que est parcourue (les morceaux d&#233;j&#224; analys&#233;s sont ignor&#233;s).</value></data>
+  <data name="AutoAnalysisDelay" xml:space="preserve"><value>D&#233;lai apr&#232;s le dernier fichier (minutes)</value></data>
+  <data name="AutoAnalysisDelayHint" xml:space="preserve"><value>L'analyse d&#233;marre quand plus aucun fichier n'est arriv&#233; pendant ce d&#233;lai, pour regrouper un import en une seule analyse.</value></data>
+  <data name="FullAnalysisInterval" xml:space="preserve"><value>Analyse compl&#232;te p&#233;riodique (jours)</value></data>
+  <data name="FullAnalysisIntervalHint" xml:space="preserve"><value>Parcourt toute la biblioth&#232;que &#224; cet intervalle pour rattraper ce qui aurait &#233;chapp&#233;. 0 pour d&#233;sactiver.</value></data>
 </root>

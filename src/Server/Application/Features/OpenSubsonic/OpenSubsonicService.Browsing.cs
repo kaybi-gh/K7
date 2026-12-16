@@ -83,7 +83,9 @@ public sealed partial class OpenSubsonicService
 
         albums = type.ToLowerInvariant() switch
         {
-            "newest" => albums.OrderByDescending(a => a.Created),
+            // AudioMuse reads its "recent albums" from this list: an album completed with new
+            // files must come back to the top, not stay at the date the album was first created.
+            "newest" => albums.OrderByLatestFileActivity(),
             "highest" => albums
                 .OrderByDescending(a => a.Ratings.OfType<UserRating>().Where(r => r.UserId == userId).Select(r => (double?)r.Value).FirstOrDefault() ?? 0),
             "frequent" => albums

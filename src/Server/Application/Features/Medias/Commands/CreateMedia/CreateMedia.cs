@@ -720,6 +720,9 @@ public class CreateMediaCommandHandler : IRequestHandler<CreateMediaCommand, Gui
         }
 
         await QueueAudioAnalysisForIndexedFilesAsync(indexedFiles, library, cancellationToken);
+
+        // Files reached an album: AudioMuse analyses the changed albums once the arrivals settle.
+        _musicIntelligenceCatalogReconciler.RequestAnalysis();
         return album.Id;
     }
 

@@ -1,5 +1,6 @@
 @page "/admin/music-intelligence"
 @layout AdminLayout
+@using K7.Shared.Dtos
 @inject IStringLocalizer<AdminMusicIntelligencePanel> L
 @inject IStringLocalizer<SharedResource> S
 @inject IMusicIntelligenceAdminService MusicIntelligenceAdmin
@@ -54,6 +55,31 @@
                         <K7Alert Severity="K7Severity.Info" Variant="outlined">
                             @L["InstantPlaylistCallout"]
                         </K7Alert>
+                    </div>
+
+                    <div class="d-flex flex-col gap-2">
+                        <K7SettingRow Label="@L["AutoAnalysisEnabled"]" Hint="@L["AutoAnalysisEnabledHint"]">
+                            <K7Switch AriaLabel="@L["AutoAnalysisEnabled"]"
+                                      Value="_settings.AutoAnalysisEnabled"
+                                      ValueChanged="OnAutoAnalysisEnabledChanged" />
+                        </K7SettingRow>
+
+                        @if (_settings.AutoAnalysisEnabled)
+                        {
+                            <K7SettingRow Label="@L["AutoAnalysisDelay"]" Hint="@L["AutoAnalysisDelayHint"]">
+                                <K7TextField TValue="int" Type="number" min="1" max="@MusicIntelligenceSettingsDto.MaxAutoAnalysisDelayMinutes"
+                                             aria-label="@L["AutoAnalysisDelay"]"
+                                             Value="_settings.AutoAnalysisDelayMinutes"
+                                             ValueChanged="OnAutoAnalysisDelayChanged" />
+                            </K7SettingRow>
+                        }
+
+                        <K7SettingRow Label="@L["FullAnalysisInterval"]" Hint="@L["FullAnalysisIntervalHint"]">
+                            <K7TextField TValue="int" Type="number" min="0" max="@MusicIntelligenceSettingsDto.MaxFullAnalysisIntervalDays"
+                                         aria-label="@L["FullAnalysisInterval"]"
+                                         Value="_settings.FullAnalysisIntervalDays"
+                                         ValueChanged="OnFullAnalysisIntervalChanged" />
+                        </K7SettingRow>
                     </div>
 
                     <div class="d-flex align-center gap-2">

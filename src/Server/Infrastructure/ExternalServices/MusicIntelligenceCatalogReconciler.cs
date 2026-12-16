@@ -8,9 +8,11 @@ namespace K7.Server.Infrastructure.ExternalServices;
 /// Debounces AudioMuse align + catalogue cleaning after music Guid churn.
 /// Align remaps server item ids against the shared catalogue when fingerprints match;
 /// cleaning removes mappings/catalogue rows that no longer exist on any server.
+/// Analysis requests go to <see cref="MusicIntelligenceAnalysisScheduler"/>.
 /// </summary>
 public sealed class MusicIntelligenceCatalogReconciler(
     IServiceScopeFactory scopeFactory,
+    MusicIntelligenceAnalysisScheduler analysisScheduler,
     ILogger<MusicIntelligenceCatalogReconciler> logger) : IMusicIntelligenceCatalogReconciler
 {
     private static readonly TimeSpan Debounce = TimeSpan.FromSeconds(30);
@@ -31,6 +33,8 @@ public sealed class MusicIntelligenceCatalogReconciler(
             _ = RunAfterDebounceAsync(token);
         }
     }
+
+    public void RequestAnalysis() => analysisScheduler.RequestAnalysis();
 
     private async Task RunAfterDebounceAsync(CancellationToken debounceToken)
     {

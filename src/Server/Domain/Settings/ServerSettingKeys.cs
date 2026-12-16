@@ -39,6 +39,15 @@ public static class ServerSettingKeys
     public static readonly SettingKey<string> TrackSelectionPreferences = new("TrackSelectionPreferences");
     public static readonly SettingKey<string> AudioMuseAi = new("AudioMuseAi");
 
+    /// <summary>
+    /// When K7 last started an AudioMuse analysis. Albums with file activity after it are the
+    /// ones the next automatic analysis sends. Absent until the first analysis K7 starts.
+    /// </summary>
+    public static readonly SettingKey<DateTimeOffset?> AudioMuseLastAnalysis = new("AudioMuseLastAnalysis");
+
+    /// <summary>When K7 last started an AudioMuse analysis of the whole library.</summary>
+    public static readonly SettingKey<DateTimeOffset?> AudioMuseLastFullAnalysis = new("AudioMuseLastFullAnalysis");
+
     /// <summary>JSON of the discovery and media request settings.</summary>
     public static readonly SettingKey<string> Discovery = new("Discovery");
 

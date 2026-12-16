@@ -416,6 +416,59 @@ public class AudioMuseMusicIntelligenceAdapter(
             body);
     }
 
+    /// <summary>
+    /// True when AudioMuse runs a task (analysis, clustering, cleaning...) or cannot tell: a new
+    /// analysis would be refused while one runs.
+    /// </summary>
+    public async Task<bool> HasActiveTaskAsync(CancellationToken cancellationToken = default)
+    {
+        var endpoint = await ResolveEndpointAsync(cancellationToken);
+
+        using var response = await SendAsync(HttpMethod.Get, "api/active_tasks", endpoint, content: null, cancellationToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            return false;
+
+        if (!response.IsSuccessStatusCode)
+            return true;
+
+        var content = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        return content.ValueKind == JsonValueKind.Object
+            && content.TryGetProperty("task_id", out var taskId)
+            && taskId.ValueKind is not JsonValueKind.Null and not JsonValueKind.Undefined;
+    }
+
+    /// <summary>
+    /// Starts an AudioMuse analysis of the <paramref name="numRecentAlbums"/> newest albums, or of
+    /// every album when 0. AudioMuse skips the tracks it already analysed.
+    /// </summary>
+    public async Task<bool> StartAnalysisAsync(int numRecentAlbums, CancellationToken cancellationToken = default)
+    {
+        var endpoint = await ResolveEndpointAsync(cancellationToken);
+
+        using var response = await SendAsync(
+            HttpMethod.Post,
+            "api/analysis/start",
+            endpoint,
+            JsonContent.Create(new { num_recent_albums = numRecentAlbums }),
+            cancellationToken);
+
+        if (response.IsSuccessStatusCode)
+        {
+            logger.LogInformation(
+                "AudioMuse analysis enqueued for {NumRecentAlbums} recent album(s) (0 = all, {StatusCode})",
+                numRecentAlbums,
+                (int)response.StatusCode);
+            return true;
+        }
+
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        logger.LogWarning(
+            "AudioMuse analysis start failed with {StatusCode}: {Body}",
+            (int)response.StatusCode,
+            body);
+        return false;
+    }
+
     private readonly record struct AudioMuseEndpoint(Uri BaseUri, string? ApiKey);
 
     private async Task<AudioMuseEndpoint> ResolveEndpointAsync(CancellationToken cancellationToken, bool requireEnabled = true)
