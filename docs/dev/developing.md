@@ -272,7 +272,7 @@ The workflow definition used for a comment is the one on the default branch. `wo
 
 ## Dependency updates
 
-K7 uses **[Renovate](https://docs.renovatebot.com/)** (self-hosted via GitHub Actions), not Dependabot version updates. Config: [`renovate.json`](../../renovate.json). Workflow: [`.github/workflows/renovate.yml`](../../.github/workflows/renovate.yml) (daily + `workflow_dispatch`). The cron is the only schedule: the job runs Renovate with `at any time`, because GitHub often starts scheduled jobs hours late and a Renovate time window would then skip the run.
+K7 uses **[Renovate](https://docs.renovatebot.com/)** (self-hosted via GitHub Actions), not Dependabot version updates. Config: [`renovate.json`](../../renovate.json). Workflow: [`.github/workflows/renovate.yml`](../../.github/workflows/renovate.yml) (every 6 hours + `workflow_dispatch`). The cron is the only schedule: the job runs Renovate with `at any time`, because GitHub often starts scheduled jobs hours late and a Renovate time window would then skip the run.
 
 Renovate groups only packages that must bump together (OpenIddict, OpenTelemetry, SkiaSharp, LibVLC, SQLite natives, Google Play Services, Microsoft runtime minors including `dotnet-ef`, Microsoft MAUI). The Microsoft 11.0.x runtime group is intentional: with `CentralPackageTransitivePinningEnabled`, splitting EF Core from Extensions/AspNetCore causes NU1109. MAUI stays in its own group (`11.0.x`-style versions). Everything else gets its own PR so one breaking bump cannot block the rest. Majors for `Microsoft.OpenApi` (4.x is incompatible with `Microsoft.AspNetCore.OpenApi` 11) are disabled.
 
@@ -285,7 +285,8 @@ A bump of a .NET package the client UI uses needs the [Android NativeAOT check](
 Renovate merges minor, patch and digest updates by itself (squash), never majors:
 
 - only when every check on the PR is green, and for minor and patch updates only 3 days after the release (`minimumReleaseAge`), so a release pulled the next day never lands. Digest updates (same tag, rebuilt image, such as `postgres:18-alpine`) skip that delay: a digest often has no release timestamp, and Renovate would then hold it forever;
-- on its next run, not when CI finishes: `platformAutomerge` is off because `main` has no required status checks, and GitHub native auto-merge would then merge before CI ends. Hence the daily run;
+- on its next run, not when CI finishes: `platformAutomerge` is off because `main` has no required status checks, and GitHub native auto-merge would then merge before CI ends. Hence a run every 6 hours;
+- without rebasing a branch that is only behind `main` (`rebaseWhen: conflicted`). Rebasing on every push to `main` restarts CI, so each run found the checks pending and never merged. `main` does not require an up-to-date branch, so the squash merge still lands. Renovate rebases only on a conflict, or when you tick the rebase box on the PR;
 - for NuGet packages the clients use, only once the **Android NativeAOT check** is green: Renovate waits for every check on the PR, and that check tours the app for any bump of a package a client project references (a server or test package skips it, see [the check](releasing.md#in-ci)). The check does not reach Cast (`Xamarin.GooglePlayServices.*`), LibVLC playback, the Windows audio stack (`NAudio`, `SharpDX`) or the browser sign-in (OpenIddict), so those packages never automerge. Android Auto has no package of its own. A group merges only when every package in it may automerge.
 
 Add a client package the check cannot reach to that list in `renovate.json`. Automerged commits land on `main` on GitHub: pull before pushing local work.

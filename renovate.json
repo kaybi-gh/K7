@@ -19,6 +19,7 @@
   "platformAutomerge": false,
   "automergeType": "pr",
   "automergeStrategy": "squash",
+  "rebaseWhen": "conflicted",
   "packageRules": [
     {
       "description": "Group OpenIddict packages (must bump together)",

@@ -16,9 +16,9 @@ name: Renovate
 
 on:
   schedule:
-    # Daily 05:00 UTC (~07:00 Europe/Paris in winter). Daily so automerge lands
-    # green PRs within a day: Renovate merges only when it runs.
-    - cron: '0 5 * * *'
+    # Every 6 hours. Renovate merges only when it runs, and GitHub often starts
+    # a scheduled job hours late: several runs a day let one find the checks green.
+    - cron: '0 */6 * * *'
   workflow_dispatch:
     inputs:
       log_level:
