@@ -19,8 +19,12 @@ public partial class BrowseView<TItem> : IAsyncDisposable
     [Parameter] public Func<Task>? OnLoadMore { get; set; }
 
     [Parameter] public RenderFragment<TItem>? GridTemplate { get; set; }
-    /// <summary>ItemsProvider grids: cell for rows that mount while a D-pad key is held.</summary>
-    [Parameter] public RenderFragment<TItem>? GridLiteTemplate { get; set; }
+    /// <summary>ItemsProvider grids: titles for the glide of a held D-pad key (see K7VirtualGrid).</summary>
+    [Parameter] public Func<int, int, IReadOnlyList<GlideTileLabel?>>? GridGlideLabels { get; set; }
+    /// <summary>Items grids: title of an item for the glide of a held D-pad key.</summary>
+    [Parameter] public Func<TItem, GlideTileLabel?>? GridGlideItemLabel { get; set; }
+    /// <summary>The glide of the grid shows the initial of the focused row (sorted by title).</summary>
+    [Parameter] public bool GridGlideLetters { get; set; }
     [Parameter] public bool GridEnabled { get; set; } = true;
     [Parameter] public RenderFragment<TItem>? ListTemplate { get; set; }
     [Parameter] public RenderFragment? TableHeaderContent { get; set; }

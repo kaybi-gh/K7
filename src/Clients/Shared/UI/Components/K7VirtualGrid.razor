@@ -41,9 +41,6 @@
             <ItemContent>
                 @* Keyed by row index: without it Virtualize reuses row elements by position, so
                    each scrolled row changed every cell key and recreated every mounted card. *@
-                @{
-                    var lite = IsLiteRow(GetRowIndex(row));
-                }
                 <div @key="GetRowIndex(row)"
                      class="k7-virtual-grid-row @(IsCompactGrid ? "k7-virtual-grid-row--compact" : "")"
                      data-grid-row="@GetRowIndex(row)"
@@ -54,14 +51,7 @@
                         @if (ItemTemplate is not null)
                         {
                             <div @key="GetCellSlotKey(row, i)">
-                                @if (lite)
-                                {
-                                    @LiteItemTemplate!(item)
-                                }
-                                else
-                                {
-                                    @ItemTemplate(item)
-                                }
+                                @ItemTemplate(item)
                             </div>
                         }
                     }

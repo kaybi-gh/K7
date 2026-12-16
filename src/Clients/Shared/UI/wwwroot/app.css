@@ -346,8 +346,81 @@ html.platform-tv .k7-dialog-paper {
     background: transparent;
 }
 
-.k7-virtual-grid-lite__title {
-    display: block;
+/* Glide: drawn stand-in of a virtual grid while a D-pad key is held (browseView.js).
+   Its content is in a shadow root (see there why), styled through ::part(). Positions
+   come from the grid it covers; it only moves transforms. */
+.k7-grid-glide {
+    position: fixed;
+    z-index: var(--z-above);
+    overflow: hidden;
+    pointer-events: none;
+    contain: strict;
+    transition: opacity 0.15s ease;
+}
+
+.k7-grid-glide--leaving {
+    opacity: 0;
+}
+
+/* Opaque up to the jump index, which stays visible beside it. */
+.k7-grid-glide::part(pane) {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    overflow: hidden;
+    background: var(--color-bg);
+}
+
+.k7-grid-glide::part(track) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(var(--scrollbar-track), var(--scrollbar-track)), var(--color-bg);
+}
+
+.k7-grid-glide::part(thumb) {
+    width: 100%;
+    border-radius: var(--radius-full);
+    background: var(--scrollbar-thumb);
+    will-change: transform;
+}
+
+.k7-grid-glide::part(row) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    will-change: transform;
+}
+
+.k7-grid-glide::part(row-hidden) {
+    visibility: hidden;
+}
+
+.k7-grid-glide::part(cell) {
+    position: absolute;
+    top: 0;
+    box-sizing: border-box;
+    padding: 4px;
+}
+
+.k7-grid-glide::part(tile) {
+    width: 100%;
+    aspect-ratio: var(--item-ratio, 2 / 3);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-2);
+    border: 1px solid var(--color-border-subtle);
+    box-sizing: border-box;
+}
+
+.k7-grid-glide::part(tile-focus) {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+.k7-grid-glide::part(title) {
     margin-top: var(--space-2);
     overflow: hidden;
     color: var(--color-text-muted);
@@ -355,6 +428,10 @@ html.platform-tv .k7-dialog-paper {
     text-align: center;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.k7-grid-glide::part(title-focus) {
+    color: var(--color-text);
 }
 
 .k7-virtual-grid-placeholder-focus::before {

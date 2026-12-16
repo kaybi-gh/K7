@@ -169,7 +169,22 @@ const VIRTUAL_PLACEHOLDER_FOCUS_SELECTOR = [
 // A row that never mounts (network) must not lock the grid: presses move again after this.
 const PENDING_ROW_HOLD_MS = 700;
 // A held key counts as released when no repeat came for this long.
-const FAST_NAV_SETTLE_MS = 250;
+const GLIDE_SETTLE_MS = 250;
+// Share of the remaining distance the glide covers per frame (eases into each new row).
+const GLIDE_EASE = 0.3;
+// Titles asked of .NET at most this often while gliding (it also fetches those pages).
+const GLIDE_LABELS_MS = 200;
+// Glide speed ramps with the hold, like the seekbar: Android repeats about 20 times a
+// second. Until GLIDE_SLOW_MS one row every other repeat (aim at a near letter), then one
+// row per repeat, and after GLIDE_FAST_MS two rows per repeat (long libraries).
+const GLIDE_SLOW_MS = 1000;
+const GLIDE_FAST_MS = 3000;
+// The grid behind the glide gets this long to mount and focus the row reached.
+const GLIDE_REVEAL_TIMEOUT_MS = 2000;
+// A page whose header folds on scroll (collections, playlists) hides the jump index until it
+// has folded, and the grid does not scroll during a glide: the held key first moves row by
+// row until the index shows, for this long at most.
+const GLIDE_INDEX_WAIT_MS = 800;
 const VIRTUAL_BROWSE_ROOT_SELECTOR = '.k7-virtual-grid, .k7-virtual-list, .k7-data-table-scroll, .browse-view-table, .k7-table-wrap';
 
 function isTransientFocus(el) {
@@ -572,31 +587,383 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
         tryFulfillPendingFocus();
     }
 
-    // Held key: tell the grid so rows mounting meanwhile use lite cells (title only).
-    let _fastNav = false;
-    let _fastNavTimer = 0;
-    function noteFastNavigation(isRepeat) {
-        if (typeof options.onFastNav !== 'function') return;
-        if (isRepeat && !_fastNav) {
-            _fastNav = true;
-            options.onFastNav(true);
+    // Glide: a held key moves a drawn stand-in of the grid (tiles, titles, focus ring)
+    // instead of the grid. Mounting a row of MediaCards takes about 300 ms on a TV box, so a
+    // held key that moved real focus stopped at every new row. The stand-in only moves
+    // transforms; the grid moves once, to the row reached, when the key is released, and
+    // the stand-in stays until that row has focus.
+    const glideEnabled = options.glide === true;
+    let _glide = null;
+    let _glideWaitSince = 0;
+    // Sorted by title: the stand-in shows the initial of the focused row.
+    let _glideLetters = false;
+
+    function jumpIndexElement() {
+        const view = scrollRoot.closest('.browse-view');
+        return view ? view.querySelector('.k7-jump-index') : null;
+    }
+
+    // Lights the jump index letter of the focused title, held or not. Set from JS (an
+    // attribute Blazor does not render), so following focus costs no .NET render.
+    let _jumpLetter = '';
+    let _jumpLetterEl = null;
+    function markJumpLetter(letter) {
+        if (!_glideLetters) letter = '';
+        if (letter === _jumpLetter && (!_jumpLetterEl || _jumpLetterEl.isConnected)) return;
+        _jumpLetter = letter;
+        if (_jumpLetterEl) _jumpLetterEl.removeAttribute('aria-current');
+        _jumpLetterEl = null;
+        if (!letter) return;
+        const index = jumpIndexElement();
+        if (!index) return;
+        for (const item of index.children) {
+            if (item.textContent.trim() === letter) {
+                item.setAttribute('aria-current', 'true');
+                _jumpLetterEl = item;
+                break;
+            }
         }
-        if (!_fastNav) return;
-        clearTimeout(_fastNavTimer);
-        _fastNavTimer = setTimeout(() => {
-            _fastNav = false;
-            options.onFastNav(false);
-        }, FAST_NAV_SETTLE_MS);
+    }
+
+    function readGlideGeometry() {
+        const rows = getRows().filter(row => row.hasAttribute('data-grid-row'));
+        if (rows.length === 0) return null;
+        const full = rows.reduce((best, row) =>
+            row.children.length > best.children.length ? row : best, rows[0]);
+        const cells = Array.from(full.children).map(cell => cell.getBoundingClientRect());
+        if (cells.length === 0) return null;
+        const rootRect = scrollRoot.getBoundingClientRect();
+        const cols = Math.max(cells.length, getColumns(_colCount) || 1);
+        const pitch = cells.length > 1 ? cells[1].left - cells[0].left : cells[0].width;
+        const left0 = cells[0].left - rootRect.left;
+        const fullRect = full.getBoundingClientRect();
+        // The stand-in leaves the jump index uncovered: it shows the current letter.
+        const jump = jumpIndexElement();
+        const jumpRect = jump ? jump.getBoundingClientRect() : null;
+        const scrollbar = Math.max(6, scrollRoot.offsetWidth - scrollRoot.clientWidth);
+        const paneWidth = jumpRect && jumpRect.width > 0
+            ? Math.max(0, jumpRect.left - rootRect.left - 8)
+            : rootRect.width - scrollbar;
+        return {
+            rect: rootRect,
+            paneWidth,
+            scrollbar,
+            cols,
+            cellWidth: cells[0].width,
+            cellLeft: (col) => left0 + col * pitch,
+            // Content Y of row 0, so row n sits at origin + n * row height.
+            origin: fullRect.top - rootRect.top + scrollRoot.scrollTop - readLogicalRow(full) * itemHeightPx,
+            ratio: getComputedStyle(scrollRoot).getPropertyValue('--item-ratio').trim() || '2 / 3'
+        };
+    }
+
+    // The stand-in lives in a shadow root, styled from app.css through ::part(). Its text
+    // changes on every row: in the document, each change re-ran the page's :has() rules
+    // (842 elements, 110 ms a frame on a TV box). The document's :has() never looks into it.
+    function glidePart(tag, part) {
+        const el = document.createElement(tag);
+        el.setAttribute('part', part);
+        return el;
+    }
+
+    function buildGlideLayer(geometry) {
+        const layer = document.createElement('div');
+        layer.className = 'k7-grid-glide';
+        layer.setAttribute('aria-hidden', 'true');
+        const shadow = layer.attachShadow({ mode: 'open' });
+        const rect = geometry.rect;
+        layer.style.left = rect.left + 'px';
+        layer.style.top = rect.top + 'px';
+        layer.style.width = rect.width + 'px';
+        layer.style.height = rect.height + 'px';
+        layer.style.setProperty('--item-ratio', geometry.ratio);
+
+        const pane = glidePart('div', 'pane');
+        pane.style.width = geometry.paneWidth + 'px';
+        shadow.appendChild(pane);
+
+        const count = Math.ceil(rect.height / itemHeightPx) + 2;
+        const rows = [];
+        for (let r = 0; r < count; r++) {
+            const rowEl = glidePart('div', 'row');
+            rowEl.style.height = itemHeightPx + 'px';
+            const cells = [];
+            for (let c = 0; c < geometry.cols; c++) {
+                const cell = glidePart('div', 'cell');
+                cell.style.left = geometry.cellLeft(c) + 'px';
+                cell.style.width = geometry.cellWidth + 'px';
+                const tile = glidePart('div', 'tile');
+                const title = glidePart('div', 'title');
+                cell.append(tile, title);
+                rowEl.appendChild(cell);
+                cells.push({ tile, title, text: '', focused: false });
+            }
+            pane.appendChild(rowEl);
+            rows.push({ el: rowEl, index: -1, hidden: false, cells });
+        }
+
+        // Drawn over the grid's own scrollbar, which does not move while the key is held.
+        const track = glidePart('div', 'track');
+        track.style.width = geometry.scrollbar + 'px';
+        const thumb = glidePart('div', 'thumb');
+        track.appendChild(thumb);
+        shadow.appendChild(track);
+        document.body.appendChild(layer);
+        return { layer, rows, thumb, thumbY: -1 };
+    }
+
+    function glideTargetScroll(g) {
+        const maxScroll = Math.max(0, scrollRoot.scrollHeight - scrollRoot.clientHeight);
+        const target = g.geometry.origin + g.row * itemHeightPx - g.slot;
+        return Math.min(maxScroll, Math.max(0, target));
+    }
+
+    function glideLabel(g, index) {
+        const tile = g.labels.get(index);
+        return (tile && tile.title) || '';
+    }
+
+    function glideInitial(g, index) {
+        const tile = g.labels.get(index);
+        return (tile && tile.initial) || '';
+    }
+
+    function drawGlide(g) {
+        const target = glideTargetScroll(g);
+        const diff = target - g.scroll;
+        g.scroll = Math.abs(diff) < 0.5 ? target : g.scroll + diff * GLIDE_EASE;
+        // At full speed the eased scroll trails the focused row by more than a screen on a
+        // TV box (20 to 30 frames a second): keep that row inside the stand-in.
+        const rowTop = g.geometry.origin + g.row * itemHeightPx;
+        const room = g.geometry.rect.height - itemHeightPx;
+        if (room > 0)
+            g.scroll = Math.min(rowTop, Math.max(rowTop - room, g.scroll));
+
+        const cols = g.geometry.cols;
+        const first = Math.max(0, Math.floor((g.scroll - g.geometry.origin) / itemHeightPx) - 1);
+        // Ring of row slots: a row keeps its slot (and its laid-out titles) while it is on
+        // screen, so stepping one row rewrites one slot, not all of them.
+        for (let k = 0; k < g.rows.length; k++) {
+            const index = first + k;
+            const slot = g.rows[index % g.rows.length];
+            const y = g.geometry.origin + index * itemHeightPx - g.scroll;
+            slot.el.style.transform = 'translate3d(0,' + y + 'px,0)';
+            const hidden = _totalRows > 0 && index >= _totalRows;
+            if (slot.hidden !== hidden) {
+                slot.hidden = hidden;
+                slot.el.part.toggle('row-hidden', hidden);
+            }
+            if (slot.index !== index || g.labelsChanged) {
+                slot.index = index;
+                for (let c = 0; c < slot.cells.length; c++) {
+                    const cell = slot.cells[c];
+                    const text = glideLabel(g, index * cols + c);
+                    if (cell.text !== text) {
+                        cell.text = text;
+                        cell.title.textContent = text;
+                    }
+                }
+            }
+            for (let c = 0; c < slot.cells.length; c++) {
+                const cell = slot.cells[c];
+                const focused = index === g.row && c === g.col;
+                if (cell.focused !== focused) {
+                    cell.focused = focused;
+                    cell.tile.part.toggle('tile-focus', focused);
+                    cell.title.part.toggle('title-focus', focused);
+                }
+            }
+        }
+        g.labelsChanged = false;
+
+        drawGlideThumb(g);
+
+        // The initial of the sort title (from .NET, same letters as the jump index): the
+        // displayed title of "Le ..." starts with L while the list sorts it elsewhere. A row
+        // whose title is not loaded yet keeps the last letter: clearing it there made it blink
+        // while the glide ran ahead of the pages.
+        const initial = glideInitial(g, g.row * cols + g.col) || glideInitial(g, g.row * cols);
+        if (initial)
+            markJumpLetter(initial);
+        return Math.abs(target - g.scroll) < 0.5;
+    }
+
+    // Same size and place as the grid's scrollbar thumb at that scroll position, so the
+    // real one takes over where this one stops when the grid lands.
+    function drawGlideThumb(g) {
+        const height = g.geometry.rect.height;
+        const content = _totalRows > 0
+            ? Math.max(scrollRoot.scrollHeight, g.geometry.origin + _totalRows * itemHeightPx)
+            : scrollRoot.scrollHeight;
+        const maxScroll = Math.max(1, content - height);
+        const thumbHeight = Math.max(24, Math.round(height * height / Math.max(height, content)));
+        const y = Math.round(Math.min(1, Math.max(0, g.scroll / maxScroll)) * (height - thumbHeight));
+        if (g.thumbHeight !== thumbHeight) {
+            g.thumbHeight = thumbHeight;
+            g.thumb.style.height = thumbHeight + 'px';
+        }
+        if (g.thumbY !== y) {
+            g.thumbY = y;
+            g.thumb.style.transform = 'translate3d(0,' + y + 'px,0)';
+        }
+    }
+
+    function runGlideFrame() {
+        const g = _glide;
+        if (!g) return;
+        drawGlide(g);
+        g.frame = requestAnimationFrame(runGlideFrame);
+    }
+
+    function requestGlideLabels(g, force) {
+        if (typeof options.onGlide !== 'function') return;
+        const now = performance.now();
+        if (!force && now - g.labelsAt < GLIDE_LABELS_MS) return;
+        g.labelsAt = now;
+        const cols = g.geometry.cols;
+        // Reaches ahead in the direction of the glide: going up, the rows asked for must
+        // be above, or the letter stayed on the last one known all the way to the top.
+        const rowCount = g.rows.length + 6;
+        const firstRow = Math.max(0, g.direction < 0 ? g.row - rowCount + 4 : g.row - 2);
+        Promise.resolve(options.onGlide(firstRow * cols, rowCount * cols)).then(labels => {
+            if (_glide !== g || !Array.isArray(labels)) return;
+            for (let i = 0; i < labels.length; i++) {
+                if (labels[i] && labels[i].title)
+                    g.labels.set(firstRow * cols + i, labels[i]);
+            }
+            g.labelsChanged = true;
+        }).catch(() => { });
+    }
+
+    function startGlide(focused) {
+        const jump = jumpIndexElement();
+        if (_glideLetters && jump && jump.getBoundingClientRect().width === 0) {
+            const now = performance.now();
+            if (!_glideWaitSince) _glideWaitSince = now;
+            if (now - _glideWaitSince < GLIDE_INDEX_WAIT_MS) return false;
+        }
+        _glideWaitSince = 0;
+        const geometry = readGlideGeometry();
+        const row = focused.closest(VIRTUAL_ROW_SELECTOR);
+        if (!geometry || !row) return false;
+        const cells = getRowFocusables(row);
+        const col = Math.max(0, cells.indexOf(focused));
+        _logicalRow = readLogicalRow(row);
+        _lastCol = col;
+        _waitingForRow = false;
+        const built = buildGlideLayer(geometry);
+        _glide = {
+            ...built,
+            geometry,
+            row: _logicalRow,
+            col: Math.min(col, geometry.cols - 1),
+            scroll: scrollRoot.scrollTop,
+            // Screen offset of the focused row: the glide keeps it there.
+            slot: geometry.origin + _logicalRow * itemHeightPx - scrollRoot.scrollTop,
+            labels: new Map(),
+            labelsChanged: false,
+            labelsAt: 0,
+            thumbHeight: 0,
+            direction: 1,
+            startedAt: performance.now(),
+            repeats: 0,
+            landing: false,
+            settleTimer: 0,
+            frame: 0
+        };
+        requestGlideLabels(_glide, true);
+        _glide.frame = requestAnimationFrame(runGlideFrame);
+        return true;
+    }
+
+    function glideRowsPerRepeat(g) {
+        const held = performance.now() - g.startedAt;
+        g.repeats++;
+        if (held < GLIDE_SLOW_MS)
+            return g.repeats % 2 === 1 ? 1 : 0;
+        return held < GLIDE_FAST_MS ? 1 : 2;
+    }
+
+    function stepGlide(direction) {
+        const g = _glide;
+        g.landing = false;
+        g.direction = direction;
+        const last = _totalRows > 0 ? _totalRows - 1 : Number.MAX_SAFE_INTEGER;
+        g.row = Math.min(last, Math.max(0, g.row + direction * glideRowsPerRepeat(g)));
+        requestGlideLabels(g, false);
+        clearTimeout(g.settleTimer);
+        g.settleTimer = setTimeout(() => landGlide(g), GLIDE_SETTLE_MS);
+    }
+
+    // Key released: put the grid where the glide shows the row, then wait for that row to
+    // mount and take focus before the stand-in goes.
+    function landGlide(g) {
+        if (_glide !== g) return;
+        g.landing = true;
+        const settle = () => {
+            if (_glide !== g || !g.landing) return;
+            if (Math.abs(glideTargetScroll(g) - g.scroll) >= 0.5) {
+                requestAnimationFrame(settle);
+                return;
+            }
+            _logicalRow = g.row;
+            _lastCol = g.col;
+            _pendingDir = 'down';
+            _waitingForRow = true;
+            _waitingSince = performance.now();
+            scrollRoot.scrollTop = g.scroll;
+            rememberUserScroll();
+            requestGlideLabels(g, true);
+            g.landedAt = performance.now();
+            requestAnimationFrame(revealWhenReady);
+        };
+        const revealWhenReady = () => {
+            if (_glide !== g || !g.landing) return;
+            const row = findRowByLogical(g.row);
+            const active = document.activeElement;
+            const ready = row && active && row.contains(active);
+            if (!ready && performance.now() - g.landedAt < GLIDE_REVEAL_TIMEOUT_MS) {
+                requestAnimationFrame(revealWhenReady);
+                return;
+            }
+            endGlide();
+        };
+        settle();
+    }
+
+    function endGlide() {
+        const g = _glide;
+        if (!g) return;
+        _glide = null;
+        clearTimeout(g.settleTimer);
+        cancelAnimationFrame(g.frame);
+        g.layer.classList.add('k7-grid-glide--leaving');
+        setTimeout(() => g.layer.remove(), 160);
     }
 
     function handleVerticalArrow(arrowKey, focused, isRepeat) {
         const isDown = arrowKey === 'ArrowDown';
         const isUp = arrowKey === 'ArrowUp';
         if (!isDown && !isUp) return false;
-        noteFastNavigation(isRepeat);
+        if (!isRepeat) _glideWaitSince = 0;
 
         const focusedInGrid = !!(focused && scrollRoot.contains(focused)
             && focused.matches && focused.matches(focusableSelector));
+
+        // A press while the stand-in is shown (held key, or landing) moves the stand-in.
+        if (_glide) {
+            // A new press (landing) moves one row and starts the speed ramp again.
+            if (!isRepeat) {
+                _glide.startedAt = performance.now();
+                _glide.repeats = 0;
+            }
+            stepGlide(isDown ? 1 : -1);
+            return true;
+        }
+        if (glideEnabled && isRepeat && focusedInGrid && hasLogicalRows() && startGlide(focused)) {
+            stepGlide(isDown ? 1 : -1);
+            return true;
+        }
 
         if (focusedInGrid) {
             // The next row is still mounting and focus is still on the previous card.
@@ -787,6 +1154,7 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
     };
     scrollRoot.addEventListener('scroll', onScroll, { passive: true });
     _gridKeyHandlers.set(scrollRoot, {
+        endGlide,
         onKeyDown,
         onFocusIn,
         onFocusOut,
@@ -801,7 +1169,12 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
             if (typeof height === 'number' && height > 0)
                 itemHeightPx = height;
         },
-        setExtent: (height, totalRows) => {
+        setExtent: (height, totalRows, glideLetters) => {
+            if (typeof glideLetters === 'boolean') {
+                _glideLetters = glideLetters;
+                if (!glideLetters)
+                    markJumpLetter('');
+            }
             if (typeof height === 'number' && height > 0)
                 itemHeightPx = height;
             if (typeof totalRows === 'number' && totalRows >= 0)
@@ -816,17 +1189,20 @@ export function setVirtualKeyNavItemHeight(scrollRoot, rowHeight) {
         handlers.setItemHeight(rowHeight);
 }
 
-export function setVirtualKeyNavExtent(scrollRoot, rowHeight, totalRows) {
+export function setVirtualKeyNavExtent(scrollRoot, rowHeight, totalRows, glideLetters) {
     const handlers = _gridKeyHandlers.get(scrollRoot);
     if (handlers && typeof handlers.setExtent === 'function')
-        handlers.setExtent(rowHeight, totalRows);
+        handlers.setExtent(rowHeight, totalRows, glideLetters);
 }
 
 export function initGridKeyNav(gridElement, rowHeight, dotnetRef) {
     initVirtualKeyNav(gridElement, rowHeight, {
         getColumns: (fallback) => getGridColumnCount(gridElement, fallback),
-        onFastNav: dotnetRef
-            ? (active) => invokeDotNet(dotnetRef, "OnFastNavigationChanged", active)
+        glide: true,
+        // Title and sort initial of the items in range (null where not loaded); .NET also
+        // fetches their pages.
+        onGlide: dotnetRef
+            ? (firstIndex, count) => invokeDotNet(dotnetRef, "OnGlideRangeAsync", firstIndex, count)
             : null
     });
 }
@@ -844,6 +1220,8 @@ export function initTableKeyNav(scrollElement, rowHeight) {
 export function disposeVirtualKeyNav(scrollRoot) {
     const handlers = _gridKeyHandlers.get(scrollRoot);
     if (handlers) {
+        if (handlers.endGlide)
+            handlers.endGlide();
         scrollRoot.removeEventListener('keydown', handlers.onKeyDown, true);
         scrollRoot.removeEventListener('focusin', handlers.onFocusIn);
         scrollRoot.removeEventListener('focusout', handlers.onFocusOut);

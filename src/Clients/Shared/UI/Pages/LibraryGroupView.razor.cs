@@ -621,6 +621,32 @@ public partial class LibraryGroupView : IDisposable
             SchedulePageFetch(lastVisiblePage + offset, fingerprint);
     }
 
+    // Held D-pad key in the grid (glide): titles and sort initials of the range, from the page
+    // cache, null where not loaded. The pages of the range are fetched meanwhile, and the
+    // ones far behind dropped, so the grid lands on loaded cards when the key is released.
+    private IReadOnlyList<GlideTileLabel?> GetGlideLabels(int firstIndex, int count)
+    {
+        var fingerprint = _queryFingerprint;
+        if (string.IsNullOrEmpty(fingerprint) || count <= 0)
+            return [];
+
+        var end = _totalCountKnown ? Math.Min(_totalCount, firstIndex + count) : firstIndex + count;
+        var firstPage = (firstIndex / PageSize) + 1;
+        var lastPage = (Math.Max(firstIndex, end - 1) / PageSize) + 1;
+        CancelStalePageFetches(firstPage, lastPage);
+        for (var page = firstPage; page <= lastPage; page++)
+            SchedulePageFetch(page, fingerprint);
+
+        var labels = new List<GlideTileLabel?>(Math.Max(0, end - firstIndex));
+        for (var index = firstIndex; index < end; index++)
+        {
+            var item = GetCachedSlotOrPlaceholder(index, fingerprint);
+            labels.Add(item is UnloadedBrowseItem ? null : GlideTileLabel.For(item.Title, item.SortTitle));
+        }
+
+        return labels;
+    }
+
     private void EnsurePagesAroundSlot(int slotIndex)
     {
         if (slotIndex < 0 || string.IsNullOrEmpty(_queryFingerprint))

@@ -47,6 +47,17 @@ internal static class BrowseAlphabetJump
         return Math.Clamp(result, 0, titles.Count - 1);
     }
 
+    /// <summary>Jump index label of a sort title: its first letter without accents, or "#".</summary>
+    public static string InitialOf(string sortTitle)
+    {
+        if (sortTitle.Length == 0)
+            return "#";
+
+        var first = sortTitle[..1].Normalize(System.Text.NormalizationForm.FormD)[0];
+        var upper = char.ToUpperInvariant(first);
+        return upper is >= 'A' and <= 'Z' ? upper.ToString() : "#";
+    }
+
     public static string GetSortTitle(string? sortTitle, string? title) =>
         sortTitle ?? title ?? "";
 }

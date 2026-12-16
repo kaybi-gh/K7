@@ -610,6 +610,8 @@ var SpatialNav = (function () {
     // One held-key step per painted frame: key repeats that queue up behind a busy frame
     // (slow TV box) are dropped instead of replayed back to back after release.
     var _carouselStepFramePending = false;
+    // Embla scroll duration while a key is held (its default, for a press, is 25).
+    var CAROUSEL_HOLD_DURATION = 12;
 
     function handleCarouselNav(active, direction, isRepeat) {
         var carousel = active.closest('[data-carousel]');
@@ -671,17 +673,24 @@ var SpatialNav = (function () {
         if (!target) return false;
 
         if (isRepeat) {
-            // Held key: move focus and step the track in the same task (same frame), without
-            // the glide. Each repeat used to restart the glide while focus had already jumped
-            // one card ahead (saw-tooth); stepping first and focusing 10 ms later showed the
-            // focused card off-screen for a frame. Focus first: Embla re-snaps a slide that
-            // takes focus, then the jump below sets the final position.
+            // Held key: focus moves at once and the track follows it. Embla's scroll keeps
+            // its velocity when the target changes, so retargeting it on each repeat is one
+            // continuous movement, and it joins the scroll the first press started. Placing
+            // the track at once on each repeat cut that scroll short (a jump when the hold
+            // started) and moved the row a card at a time. A shorter duration than a press
+            // keeps the focused card on screen at the repeat rate.
             _carouselNavHandled = true;
             _carouselStepFramePending = true;
             requestAnimationFrame(function () { _carouselStepFramePending = false; });
             target.focus({ preventScroll: true });
             if (carousel.__embla) {
-                try { carousel.__embla.scrollTo(targetIdx, true); } catch (e) { /* ignore */ }
+                try {
+                    var engine = carousel.__embla.internalEngine();
+                    engine.scrollBody.useBaseFriction().useDuration(CAROUSEL_HOLD_DURATION);
+                    engine.scrollTo.index(targetIdx, 0);
+                } catch (e) {
+                    try { carousel.__embla.scrollTo(targetIdx); } catch (e2) { /* ignore */ }
+                }
             }
             setTimeout(function () { _carouselNavHandled = false; }, 60);
             return true;
@@ -2434,6 +2443,10 @@ var SpatialNav = (function () {
 
         setTimeout(function () {
             if (!el.matches || !el.matches(FOCUSABLE)) return;
+            // Focus moved on before this ran. A held key on a busy TV box queues one of
+            // these per card (input runs before timers) and they all ran after release:
+            // the carousel jumped back to each old card and walked forward again.
+            if (document.activeElement !== el) return;
             // Mouse / touch focus must not auto-scroll the page (carousel drag, clicks).
             if (window.K7 && window.K7.isKeyboardNavMode && !window.K7.isKeyboardNavMode()) return;
             // Virtual browse grids own vertical scroll (browseView.js). Generic

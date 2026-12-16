@@ -58,8 +58,22 @@
     }
 }
 
+/* Letter of the focused title (set by browseView.js), held D-pad or not. */
+.k7-jump-index-item[aria-current="true"] {
+    color: var(--color-accent-fg);
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+}
+
 .k7-jump-index--active .k7-jump-index-item--active {
     background: var(--color-accent);
-    color: var(--color-on-accent);
+    color: var(--color-accent-fg);
     border-color: var(--color-accent);
+}
+
+/* While a finger drags the index, only the dragged letter is lit. */
+.k7-jump-index--active .k7-jump-index-item[aria-current="true"]:not(.k7-jump-index-item--active) {
+    color: var(--color-text-muted);
+    background: none;
+    border-color: transparent;
 }

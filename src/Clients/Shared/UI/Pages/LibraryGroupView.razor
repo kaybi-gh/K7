@@ -29,6 +29,8 @@
             OverscanCount="_overscanCount"
             MaxColumnCount="TvMaxColumnCount"
             JumpIndexLabels="JumpLabels"
+            GridGlideLabels="GetGlideLabels"
+            GridGlideLetters="@(JumpLabels is not null)"
             OnJumpRequested="OnJumpRequested"
             OnColumnPickerRequested="OnColumnPickerRequested">
     <ToolbarContent>
@@ -136,19 +138,6 @@
                        OnFocused="@CreateSilentCardFocusCallback(item)" />
         }
     </GridTemplate>
-    <GridLiteTemplate Context="item">
-        @* Held D-pad key: a title on an empty tile. The full MediaCard replaces it once
-           the key is released, so moving through rows does not wait for card renders. *@
-        <div class="k7-virtual-grid-placeholder-focus k7-virtual-grid-lite focusable"
-             tabindex="0"
-             role="presentation"
-             aria-busy="true">
-            @if (item is not UnloadedBrowseItem)
-            {
-                <span class="k7-virtual-grid-lite__title">@item.Title</span>
-            }
-        </div>
-    </GridLiteTemplate>
     <TableContent>
         <K7DataTable PersistenceKey="@($"library-{Id}")" TItem="LiteMediaDto"
                      @key="_tableScopeKey"

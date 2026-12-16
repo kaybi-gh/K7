@@ -14,11 +14,16 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
     [Parameter] public ItemsProviderDelegate<TItem>? ItemsProvider { get; set; }
     [Parameter] public RenderFragment<TItem>? ItemTemplate { get; set; }
     /// <summary>
-    /// ItemsProvider grids: a cheap cell (title only) for rows that mount while a D-pad key
-    /// is held. They become <see cref="ItemTemplate"/> cells once the key is released, so a
-    /// held key keeps moving instead of waiting for each row of full cards to render.
+    /// Titles shown on the tiles of the glide (held D-pad key), by item index, null where the
+    /// item is not loaded. The page can also fetch the pages of that range: the grid lands
+    /// there when the key is released. ItemsProvider grids; <see cref="Items"/> grids use
+    /// <see cref="GlideItemLabel"/>.
     /// </summary>
-    [Parameter] public RenderFragment<TItem>? LiteItemTemplate { get; set; }
+    [Parameter] public Func<int, int, IReadOnlyList<GlideTileLabel?>>? GlideLabels { get; set; }
+    /// <summary>Title of an item on the tiles of the glide, for <see cref="Items"/> grids.</summary>
+    [Parameter] public Func<TItem, GlideTileLabel?>? GlideItemLabel { get; set; }
+    /// <summary>The glide shows the initial of the focused row (lists sorted by title).</summary>
+    [Parameter] public bool GlideLetters { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
     [Parameter] public int ItemWidth { get; set; } = 160;
     [Parameter] public int Spacing { get; set; } = 6;
@@ -46,12 +51,13 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
     private bool _pendingProviderRefresh;
 
     private List<List<TItem>> _rows = [];
-    private bool _fastNavigation;
-    private readonly HashSet<int> _fullRows = [];
-    private readonly HashSet<int> _liteRows = [];
+    private bool _syncedGlideLetters;
 
     protected override void OnParametersSet()
     {
+        if (_syncedGlideLetters != GlideLetters)
+            SyncKeyNavExtent();
+
         if (Items is not null)
         {
             RebuildRows();
@@ -102,7 +108,7 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
                 "initGridKeyNav",
                 _gridRef,
                 _estimatedRowHeight,
-                LiteItemTemplate is not null && ItemsProvider is not null ? _dotnetRef : null);
+                _dotnetRef);
             SyncKeyNavExtent();
             try
             {
@@ -116,34 +122,24 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
         await FlushPendingProviderRefreshAsync();
     }
 
+    /// <summary>Tiles of the items in range for the glide (held D-pad key), null where unknown.</summary>
     [JSInvokable]
-    public Task OnFastNavigationChanged(bool active)
+    public IReadOnlyList<GlideTileLabel?> OnGlideRangeAsync(int firstIndex, int count)
     {
-        if (_disposed || _fastNavigation == active)
-            return Task.CompletedTask;
+        if (_disposed || firstIndex < 0 || count <= 0)
+            return [];
 
-        _fastNavigation = active;
-        if (active || _liteRows.Count == 0)
-            return Task.CompletedTask;
+        if (GlideLabels is not null)
+            return GlideLabels(firstIndex, count);
 
-        // Key released: the lite rows still mounted render their full cards now.
-        _liteRows.Clear();
-        return InvokeAsync(StateHasChanged);
-    }
+        if (Items is null || GlideItemLabel is null)
+            return [];
 
-    // Rows already drawn with full cards stay full (no downgrade while the key is held).
-    // A row first drawn during a held key gets the lite cells.
-    private bool IsLiteRow(int rowIndex)
-    {
-        if (LiteItemTemplate is null || !_fastNavigation || _fullRows.Contains(rowIndex))
-        {
-            _fullRows.Add(rowIndex);
-            _liteRows.Remove(rowIndex);
-            return false;
-        }
-
-        _liteRows.Add(rowIndex);
-        return true;
+        var end = Math.Min(Items.Count, firstIndex + count);
+        var labels = new List<GlideTileLabel?>(Math.Max(0, end - firstIndex));
+        for (var i = firstIndex; i < end; i++)
+            labels.Add(GlideItemLabel(Items[i]));
+        return labels;
     }
 
     [JSInvokable]
@@ -215,8 +211,6 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
     public async Task RefreshAsync()
     {
         _rowsCache.Clear();
-        _fullRows.Clear();
-        _liteRows.Clear();
 
         if (_virtualizeRef is not null)
         {
@@ -489,11 +483,13 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
 
         try
         {
+            _syncedGlideLetters = GlideLetters;
             await _module.InvokeVoidAsync(
                 "setVirtualKeyNavExtent",
                 _gridRef,
                 _estimatedRowHeight,
-                _lastTotalRows);
+                _lastTotalRows,
+                GlideLetters);
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException)
         {

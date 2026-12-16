@@ -78,4 +78,64 @@ public class K7VirtualGridTests
 
         cut.FindAll(".k7-virtual-grid-row").Should().NotBeEmpty();
     }
+
+    [Test]
+    public void OnGlideRangeAsync_ShouldReturnItemLabels_WhenItemsAreGiven()
+    {
+        using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = ctx.Render<K7VirtualGrid<string>>(p => p
+            .Add(c => c.Items, ["alpha", "beta", "gamma"])
+            .Add(c => c.GlideItemLabel, item => GlideTileLabel.For(item.ToUpperInvariant(), null))
+            .Add<string>(c => c.ItemTemplate, item => item));
+
+        cut.Instance.OnGlideRangeAsync(1, 5).Select(label => label?.Title).Should().Equal("BETA", "GAMMA");
+    }
+
+    [Test]
+    public void OnGlideRangeAsync_ShouldAskThePage_WhenItemsComeFromAProvider()
+    {
+        using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        var asked = (First: -1, Count: -1);
+
+        var cut = ctx.Render<K7VirtualGrid<string>>(p => p
+            .Add(c => c.ItemsProvider, _ => ValueTask.FromResult(new ItemsProviderResult<string>([], 0)))
+            .Add(c => c.GlideLabels, (first, count) =>
+            {
+                asked = (first, count);
+                return [GlideTileLabel.For("Movie", null), null];
+            })
+            .Add<string>(c => c.ItemTemplate, item => item));
+
+        cut.Instance.OnGlideRangeAsync(16, 2).Select(label => label?.Title).Should().Equal("Movie", null);
+        asked.Should().Be((16, 2));
+    }
+
+    [Test]
+    public void OnGlideRangeAsync_ShouldReturnNothing_WhenNoLabelSourceIsGiven()
+    {
+        using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = ctx.Render<K7VirtualGrid<string>>(p => p
+            .Add(c => c.Items, ["alpha"])
+            .Add<string>(c => c.ItemTemplate, item => item));
+
+        cut.Instance.OnGlideRangeAsync(0, 4).Should().BeEmpty();
+    }
+
+    [TestCase("Le Seigneur des anneaux", "Seigneur des anneaux, Le", "S")]
+    [TestCase("Ete 85", null, "E")]
+    [TestCase("\u00c9t\u00e9 85", null, "E")]
+    [TestCase("2001", null, "#")]
+    [TestCase("", null, "#")]
+    public void GlideTileLabelFor_ShouldTakeTheSortInitial_WhenTitlesDiffer(string title, string? sortTitle, string expected)
+    {
+        var label = GlideTileLabel.For(title, sortTitle);
+
+        label.Title.Should().Be(title);
+        label.Initial.Should().Be(expected);
+    }
 }

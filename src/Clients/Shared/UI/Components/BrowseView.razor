@@ -71,7 +71,7 @@
                         <K7VirtualGrid TItem="TItem"
                                        @key="GridCardVariant"
                                        ItemsProvider="WrappedItemsProvider"
-                                       LiteItemTemplate="GridLiteTemplate"
+                                       GlideLabels="GridGlideLabels"
                                        ItemWidth="_itemWidth"
                                        Spacing="_spacing"
                                        AspectRatio="GridItemAspectRatio.Value"
@@ -80,6 +80,7 @@
                                        OverscanCount="OverscanCount"
                                        SingleColumnOnMobile="SingleColumnOnMobile"
                                        MaxColumnCount="MaxColumnCount"
+                                       GlideLetters="GridGlideLetters"
                                        OnNearEnd="OnSentinelVisible"
                                        @ref="_gridComponentRef">
                             <ItemTemplate>@GridTemplate(context)</ItemTemplate>
@@ -90,6 +91,7 @@
                         <K7VirtualGrid TItem="TItem"
                                        @key="GridCardVariant"
                                        Items="Items"
+                                       GlideItemLabel="GridGlideItemLabel"
                                        ItemWidth="_itemWidth"
                                        Spacing="_spacing"
                                        AspectRatio="GridItemAspectRatio.Value"
@@ -98,6 +100,7 @@
                                        OverscanCount="OverscanCount"
                                        SingleColumnOnMobile="SingleColumnOnMobile"
                                        MaxColumnCount="MaxColumnCount"
+                                       GlideLetters="GridGlideLetters"
                                        OnNearEnd="OnSentinelVisible"
                                        @ref="_gridComponentRef">
                             <ItemTemplate>@GridTemplate(context)</ItemTemplate>
