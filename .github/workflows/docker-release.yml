@@ -36,7 +36,7 @@ jobs:
             cache_scope: import
 
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         name: Checkout code
         with:
           ref: ${{ github.event.release.tag_name || inputs.tag }}
@@ -102,4 +102,4 @@ jobs:
           exit-code: '1'
           severity: CRITICAL,HIGH
           ignore-unfixed: true
-          version: v0.72.0
+          version: v0.77.0
