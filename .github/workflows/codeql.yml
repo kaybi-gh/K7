@@ -27,12 +27,12 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@b7351df727350dca84cb9d725d57dcf5bc82ba26 # v3
+        uses: github/codeql-action/init@107d1bed955603d0450c957e04541fd3660ec063 # v3
         with:
           languages: csharp
           build-mode: ${{ github.event_name == 'schedule' && 'manual' || 'none' }}
@@ -50,6 +50,6 @@ jobs:
           dotnet build K7.CI.slnf --configuration Release --no-restore
 
       - name: Perform CodeQL analysis
-        uses: github/codeql-action/analyze@b7351df727350dca84cb9d725d57dcf5bc82ba26 # v3
+        uses: github/codeql-action/analyze@107d1bed955603d0450c957e04541fd3660ec063 # v3
         with:
           category: "/language:csharp${{ github.event_name == 'schedule' && '-traced' || '' }}"
