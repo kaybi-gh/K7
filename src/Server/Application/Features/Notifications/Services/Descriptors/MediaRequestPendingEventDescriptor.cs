@@ -21,6 +21,7 @@ public class MediaRequestPendingEventDescriptor : INotificationEventDescriptor
         NotificationParams.RequestUserName,
         NotificationParams.RequestProviderName,
         NotificationParams.RequestExternalId,
+        ..NotificationParams.RequestImages,
         NotificationParams.RequestId
     ];
 }

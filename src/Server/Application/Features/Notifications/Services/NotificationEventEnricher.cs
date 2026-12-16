@@ -1,4 +1,5 @@
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Domain.Common;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Enums;
@@ -19,9 +20,12 @@ public class NotificationEventEnricher(
         var enriched = EnrichWithGlobals(eventData);
         ApplyTemplateAliases(domainEvent, enriched);
 
-        var mediaId = TryGetMediaId(enriched);
+        var mediaId = TryGetMediaId(enriched)
+            ?? await FindCatalogTitleAsync(domainEvent, cancellationToken);
         if (mediaId is Guid id)
             await AddMediaFieldsAsync(enriched, id, cancellationToken);
+
+        ApplyImageUrl(enriched);
 
         return enriched;
     }
@@ -172,6 +176,45 @@ public class NotificationEventEnricher(
     private static string FormatPlaybackState(PlaybackState state) =>
         state == PlaybackState.Idle ? "Stopped" : state.ToString();
 
+    /// <summary>
+    /// A request or a wish names its title by the provider. When the catalog has it (the request
+    /// is available, or the title was already there), the media fields describe it as well.
+    /// </summary>
+    private async Task<Guid?> FindCatalogTitleAsync(BaseEvent domainEvent, CancellationToken cancellationToken)
+    {
+        var (providerName, externalId, mediaType) = domainEvent switch
+        {
+            MediaRequestEvent request => (request.ProviderName, request.ExternalId, request.MediaType),
+            WishTitleAvailableEvent wish => (wish.ProviderName, wish.ExternalId, wish.MediaType),
+            _ => ("", "", default(MediaType))
+        };
+
+        if (string.IsNullOrWhiteSpace(providerName) || string.IsNullOrWhiteSpace(externalId))
+            return null;
+
+        var matches = await ExternalCatalogMatcher.FindAsync(context, providerName, [externalId], cancellationToken);
+        return matches
+            .Where(m => m.MediaType == mediaType && m.Value == externalId)
+            .Select(m => (Guid?)m.MediaId)
+            .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// The picture of the catalog when there is one, else the poster the provider showed for a
+    /// request or a wish. Set to empty when the event could carry one but has none.
+    /// </summary>
+    private static void ApplyImageUrl(Dictionary<string, object?> data)
+    {
+        var picture = data.TryGetValue("PictureUrl", out var pictureValue) ? pictureValue as string : null;
+        var poster = data.TryGetValue("PosterUrl", out var posterValue) ? posterValue as string : null;
+        var image = !string.IsNullOrWhiteSpace(picture) ? picture
+            : !string.IsNullOrWhiteSpace(poster) ? poster
+            : null;
+
+        if (image is not null || data.ContainsKey("PosterUrl"))
+            data["ImageUrl"] = image;
+    }
+
     private static Guid? TryGetMediaId(IReadOnlyDictionary<string, object?> data)
     {
         foreach (var key in new[] { "Media.Id", "Session.MediaId", "MediaId" })
@@ -246,11 +289,11 @@ public class NotificationEventEnricher(
             ?? media.Pictures.FirstOrDefault(p => p.Type == MetadataPictureType.Poster)
             ?? media.Pictures.FirstOrDefault(p => p.Type == MetadataPictureType.Cover);
         if (picture is not null)
-            data["PictureUrl"] = $"/api/metadata-pictures/{picture.Id}?size=Small";
+            data["PictureUrl"] = $"{ServerBaseUrl()}/api/metadata-pictures/{picture.Id}?size=Small";
 
         var backdrop = media.Pictures.FirstOrDefault(p => p.Type == MetadataPictureType.Backdrop);
         if (backdrop is not null)
-            data["BackdropUrl"] = $"/api/metadata-pictures/{backdrop.Id}?size=Medium";
+            data["BackdropUrl"] = $"{ServerBaseUrl()}/api/metadata-pictures/{backdrop.Id}?size=Medium";
 
         switch (media)
         {
@@ -356,9 +399,11 @@ public class NotificationEventEnricher(
         data["LibraryGroup.Title"] = library.LibraryGroup?.Title;
     }
 
+    private string ServerBaseUrl() => serverInfo.Url.TrimEnd('/');
+
     private string? BuildMediaUrl(BaseMedia media)
     {
-        var baseUrl = serverInfo.Url.TrimEnd('/');
+        var baseUrl = ServerBaseUrl();
         return media switch
         {
             Movie => $"{baseUrl}/movies/{media.Id}",

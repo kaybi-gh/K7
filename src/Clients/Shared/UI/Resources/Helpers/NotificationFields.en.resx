@@ -39,6 +39,8 @@
   <data name="ParamPictureUrl" xml:space="preserve"><value>Picture</value></data>
   <data name="ParamBackdropUrl" xml:space="preserve"><value>Backdrop</value></data>
   <data name="ParamMediaUrl" xml:space="preserve"><value>Media link</value></data>
+  <data name="ParamImageUrl" xml:space="preserve"><value>Picture (catalog, else poster)</value></data>
+  <data name="ParamPosterUrl" xml:space="preserve"><value>Poster at the provider</value></data>
   <data name="ParamExternalTmdb" xml:space="preserve"><value>TMDB</value></data>
   <data name="ParamExternalImdb" xml:space="preserve"><value>IMDb</value></data>
   <data name="ParamExternalTvdb" xml:space="preserve"><value>TVDB</value></data>

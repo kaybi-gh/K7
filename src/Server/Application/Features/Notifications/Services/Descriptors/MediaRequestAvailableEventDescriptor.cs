@@ -22,6 +22,7 @@ public class MediaRequestAvailableEventDescriptor : INotificationEventDescriptor
         NotificationParams.RequestFulfillerName,
         NotificationParams.RequestProviderName,
         NotificationParams.RequestExternalId,
+        ..NotificationParams.RequestImages,
         NotificationParams.RequestId
     ];
 }

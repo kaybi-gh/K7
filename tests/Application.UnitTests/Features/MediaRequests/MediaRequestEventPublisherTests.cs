@@ -104,6 +104,11 @@ public class MediaRequestEventPublisherTests
         request.ReleaseYear = 2024;
         var item = _bed.AddWish(MediaType.Serie, "20");
         var serializer = new NotificationEventDataSerializer();
+        // The link and the pictures of the catalog title come from NotificationEventEnricher.
+        var enriched = NotificationParams.RequestImages
+            .Where(p => p != NotificationParams.RequestPosterUrl)
+            .Select(p => p.Name)
+            .ToHashSet();
         var descriptors = ApplicationServices()
             .Where(d => d.ServiceType == typeof(INotificationEventDescriptor))
             .Select(d => (INotificationEventDescriptor)Activator.CreateInstance(d.ImplementationType!)!)
@@ -126,7 +131,9 @@ public class MediaRequestEventPublisherTests
 
             descriptor.Category.Should().Be(NotificationEventCategory.Request);
             descriptor.DisplayNameKey.Should().Be("Event" + domainEvent.GetType().Name);
-            descriptor.Parameters.Should().OnlyContain(p => data.ContainsKey(p.Name) && !string.IsNullOrWhiteSpace(p.SampleValue));
+            descriptor.Parameters.Should().OnlyContain(p =>
+                (data.ContainsKey(p.Name) || enriched.Contains(p.Name)) && !string.IsNullOrWhiteSpace(p.SampleValue));
+            data.Should().ContainKey(NotificationParams.RequestPosterUrl.Name);
         }
     }
 

@@ -22,6 +22,7 @@ public abstract class MediaRequestEvent : BaseEvent
         UserName = userName;
         Reason = reason;
         FulfillerName = request.FulfillerName;
+        PosterUrl = request.PosterUrl;
     }
 
     public Guid RequestId { get; }
@@ -45,4 +46,7 @@ public abstract class MediaRequestEvent : BaseEvent
 
     /// <summary>The service the request was handed to, when there is one.</summary>
     public string? FulfillerName { get; }
+
+    /// <summary>The poster the provider showed when the title was asked for, when there is one.</summary>
+    public string? PosterUrl { get; }
 }

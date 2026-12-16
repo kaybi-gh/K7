@@ -18,6 +18,7 @@ public class WishTitleAvailableEventDescriptor : INotificationEventDescriptor
         NotificationParams.RequestMediaType,
         NotificationParams.RequestUserName,
         NotificationParams.RequestProviderName,
-        NotificationParams.RequestExternalId
+        NotificationParams.RequestExternalId,
+        ..NotificationParams.RequestImages
     ];
 }

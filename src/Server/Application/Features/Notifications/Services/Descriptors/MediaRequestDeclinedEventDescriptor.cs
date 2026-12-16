@@ -22,6 +22,7 @@ public class MediaRequestDeclinedEventDescriptor : INotificationEventDescriptor
         NotificationParams.RequestReason,
         NotificationParams.RequestProviderName,
         NotificationParams.RequestExternalId,
+        ..NotificationParams.RequestImages,
         NotificationParams.RequestId
     ];
 }

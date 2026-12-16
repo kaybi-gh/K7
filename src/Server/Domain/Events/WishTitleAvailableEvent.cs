@@ -14,6 +14,9 @@ public class WishTitleAvailableEvent(CollectionItem item, string? userName) : Ba
     public string ProviderName { get; } = item.ProviderName ?? string.Empty;
     public string ExternalId { get; } = item.ExternalId ?? string.Empty;
 
+    /// <summary>The poster the provider showed when the title was wished, when there is one.</summary>
+    public string? PosterUrl { get; } = item.ExternalPosterUrl;
+
     /// <summary>The display name of the account that keeps the title in its wishes.</summary>
     public string? UserName { get; } = userName;
 }

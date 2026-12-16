@@ -185,10 +185,13 @@ public static class NotificationParams
         Number("Media.IndexedFiles.Count", NotificationParameterGroup.Media, "1");
 
     public static readonly NotificationParameterInfo PictureUrl =
-        Text("PictureUrl", NotificationParameterGroup.Media, "https://k7.example.com/api/metadata-pictures/a1b2c3d4-e5f6-7890-abcd-ef1234567890");
+        Text("PictureUrl", NotificationParameterGroup.Media, "https://k7.example.com/api/metadata-pictures/a1b2c3d4-e5f6-7890-abcd-ef1234567890?size=Small");
 
     public static readonly NotificationParameterInfo BackdropUrl =
-        Text("BackdropUrl", NotificationParameterGroup.Media, "https://k7.example.com/api/metadata-pictures/f9e8d7c6-b5a4-3210-fedc-ba9876543210");
+        Text("BackdropUrl", NotificationParameterGroup.Media, "https://k7.example.com/api/metadata-pictures/f9e8d7c6-b5a4-3210-fedc-ba9876543210?size=Medium");
+
+    public static readonly NotificationParameterInfo ImageUrl =
+        Text("ImageUrl", NotificationParameterGroup.Media, "https://k7.example.com/api/metadata-pictures/a1b2c3d4-e5f6-7890-abcd-ef1234567890?size=Small");
 
     public static readonly NotificationParameterInfo MediaUrl =
         Text("Media.Url", NotificationParameterGroup.Media, "https://k7.example.com/movies/a1b2c3d4-e5f6-7890-abcd-ef1234567890");
@@ -589,6 +592,9 @@ public static class NotificationParams
     public static readonly NotificationParameterInfo RequestExternalId =
         Text("ExternalId", NotificationParameterGroup.Request, "157336");
 
+    public static readonly NotificationParameterInfo RequestPosterUrl =
+        Text("PosterUrl", NotificationParameterGroup.Request, "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg");
+
     public static readonly NotificationParameterInfo RequestId =
         Text("RequestId", NotificationParameterGroup.Request, "a1b2c3d4-e5f6-7890-abcd-ef1234567890");
 
@@ -653,6 +659,15 @@ public static class NotificationParams
         ExternalTmdb, ExternalImdb, ExternalTvdb,
         LibraryId, LibraryTitle, LibraryGroupId, LibraryGroupTitle,
         ShowName, SeasonNumber, EpisodeNumber, EpisodeName
+    ];
+
+    /// <summary>
+    /// A request or a wish names a title by the provider. The poster comes from the provider; the
+    /// link and the pictures of the catalog are set only when the catalog has the title.
+    /// </summary>
+    public static readonly IReadOnlyList<NotificationParameterInfo> RequestImages =
+    [
+        RequestPosterUrl, ImageUrl, MediaUrl, PictureUrl, BackdropUrl
     ];
 
     public static readonly IReadOnlyList<NotificationParameterInfo> MediaAdded =
