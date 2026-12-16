@@ -14,6 +14,7 @@ internal sealed class WebCastService : ICastService, IAsyncDisposable
 
     public bool IsAvailable { get; private set; }
     public bool IsLocalNetworkDenied => false;
+    public bool ListsDevices => false;
     public bool IsCasting { get; private set; }
     public IReadOnlyList<CastDeviceInfo> DiscoveredDevices => _devices;
 
@@ -46,10 +47,10 @@ internal sealed class WebCastService : ICastService, IAsyncDisposable
         StateChanged?.Invoke();
     }
 
-    public async Task CastAsync(CastMediaRequest request)
+    public async Task<bool> CastAsync(CastMediaRequest request)
     {
         var sessionStarted = await _jsRuntime.InvokeAsync<bool>("K7Cast.requestSession");
-        if (!sessionStarted) return;
+        if (!sessionStarted) return false;
 
         await _jsRuntime.InvokeVoidAsync("K7Cast.castMedia",
             request.StreamUrl,
@@ -59,6 +60,7 @@ internal sealed class WebCastService : ICastService, IAsyncDisposable
             request.ThumbnailUrl,
             request.Duration,
             request.StartPosition);
+        return true;
     }
 
     public async Task StopCastingAsync()

@@ -1381,10 +1381,8 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
         public bool IsFullscreen { get; set; }
     }
 
-    private async Task OnCastDeviceSelected(CastDeviceInfo device)
-    {
-        await CastOrchestration.CastCurrentVideoAsync(device);
-    }
+    private Task<bool> CastToDeviceAsync(CastDeviceInfo device) =>
+        CastOrchestration.CastCurrentVideoAsync(device);
 
     private async Task OnRemoteDeviceSelected(ConnectedDeviceDto device)
     {

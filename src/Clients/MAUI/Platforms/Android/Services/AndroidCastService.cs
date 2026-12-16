@@ -7,7 +7,9 @@ using AndroidX.MediaRouter.Media;
 using Android.Gms.Cast;
 using Android.Gms.Cast.Framework;
 using Android.Gms.Cast.Framework.Media;
+using Android.Gms.Common.Apis;
 using Android.Gms.Common.Images;
+using Android.Runtime;
 
 namespace K7.Clients.MAUI.Platforms.Android.Services;
 
@@ -17,6 +19,9 @@ namespace K7.Clients.MAUI.Platforms.Android.Services;
 /// </summary>
 internal sealed class AndroidCastService : ICastService, IDisposable
 {
+    private static readonly TimeSpan SessionStartTimeout = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan MediaLoadTimeout = TimeSpan.FromSeconds(20);
+
     private readonly ILogger<AndroidCastService> _logger;
     private CastContext? _castContext;
     private SessionManager? _sessionManager;
@@ -27,6 +32,7 @@ internal sealed class AndroidCastService : ICastService, IDisposable
     private readonly List<CastDeviceInfo> _devices = [];
     private bool _isCasting;
     private bool _castContextInitialized;
+    private TaskCompletionSource<bool>? _pendingSessionStart;
 
     public bool IsAvailable
     {
@@ -38,6 +44,8 @@ internal sealed class AndroidCastService : ICastService, IDisposable
     }
 
     public bool IsLocalNetworkDenied { get; private set; }
+
+    public bool ListsDevices => true;
 
     public bool IsCasting => _isCasting;
     public IReadOnlyList<CastDeviceInfo> DiscoveredDevices => _devices;
@@ -109,9 +117,15 @@ internal sealed class AndroidCastService : ICastService, IDisposable
         EnsureCastContext();
         if (_mediaRouter is null || _mediaRouteSelector is null) return;
 
-        _routerCallback = new CastMediaRouterCallback(this);
-        _mediaRouter.AddCallback(_mediaRouteSelector, _routerCallback, MediaRouter.CallbackFlagPerformActiveScan);
-        _logger.LogDebug("Started Cast device discovery");
+        if (_routerCallback is null)
+        {
+            _routerCallback = new CastMediaRouterCallback(this);
+            _mediaRouter.AddCallback(_mediaRouteSelector, _routerCallback, MediaRouter.CallbackFlagPerformActiveScan);
+            _logger.LogDebug("Started Cast device discovery");
+        }
+
+        // Receivers found by an earlier scan are already in the router.
+        OnDevicesUpdated();
     }
 
     public Task StopDiscoveryAsync()
@@ -124,18 +138,25 @@ internal sealed class AndroidCastService : ICastService, IDisposable
         return Task.CompletedTask;
     }
 
-    public async Task CastAsync(CastMediaRequest request)
+    public async Task<bool> CastAsync(CastMediaRequest request)
     {
         EnsureCastContext();
-        var castSession = _sessionManager?.CurrentCastSession;
-        if (castSession is null)
-        {
-            _logger.LogWarning("No active Cast session");
-            return;
-        }
+        if (_sessionManager is null)
+            return false;
 
-        var remoteMediaClient = castSession.RemoteMediaClient;
-        if (remoteMediaClient is null) return;
+        // MediaRouter and RemoteMediaClient must be driven from the main thread.
+        return await MainThread.InvokeOnMainThreadAsync(() => ConnectAndLoadAsync(request));
+    }
+
+    private async Task<bool> ConnectAndLoadAsync(CastMediaRequest request)
+    {
+        var castSession = await ConnectAsync(request.DeviceId);
+        var remoteMediaClient = castSession?.RemoteMediaClient;
+        if (remoteMediaClient is null)
+        {
+            _logger.LogWarning("No Cast session for receiver {DeviceId}", request.DeviceId);
+            return false;
+        }
 
         var metadata = new MediaMetadata(MediaMetadata.MediaTypeMovie);
         if (!string.IsNullOrEmpty(request.Title))
@@ -161,16 +182,60 @@ internal sealed class AndroidCastService : ICastService, IDisposable
             mediaInfoBuilder.SetStreamDuration((long)(request.Duration.Value * 1000));
         }
 
-        var mediaInfo = mediaInfoBuilder.Build();
-
         var loadOptions = new MediaLoadOptions.Builder()
             .SetAutoplay(true)
             .SetPlayPosition((long)(request.StartPosition * 1000))
             .Build();
 
-        await Task.Run(() => remoteMediaClient.Load(mediaInfo, loadOptions));
+        var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pendingResult = remoteMediaClient.Load(mediaInfoBuilder.Build(), loadOptions);
+        pendingResult.SetResultCallback(new MediaLoadResultCallback(loaded));
+
+        var finished = await Task.WhenAny(loaded.Task, Task.Delay(MediaLoadTimeout));
+        if (finished != loaded.Task || !loaded.Task.Result)
+        {
+            _logger.LogWarning("Cast receiver did not load {ContentType}", request.ContentType);
+            return false;
+        }
+
         _isCasting = true;
         StateChanged?.Invoke();
+        return true;
+    }
+
+    /// <summary>
+    /// Selecting the receiver's route makes the Cast framework open a session; wait for the
+    /// session listener to report it. A null id keeps the session already open, if any.
+    /// </summary>
+    private async Task<CastSession?> ConnectAsync(string? deviceId)
+    {
+        var current = _sessionManager?.CurrentCastSession;
+        if (deviceId is null || _mediaRouter is null)
+            return current is { IsConnected: true } ? current : null;
+
+        if (current is { IsConnected: true } && _mediaRouter.SelectedRoute.Id == deviceId)
+            return current;
+
+        var route = _mediaRouter.Routes.FirstOrDefault(r => r.Id == deviceId);
+        if (route is null)
+        {
+            _logger.LogWarning("Cast receiver {DeviceId} is no longer on the network", deviceId);
+            return null;
+        }
+
+        var started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _pendingSessionStart = started;
+        _mediaRouter.SelectRoute(route);
+
+        var finished = await Task.WhenAny(started.Task, Task.Delay(SessionStartTimeout));
+        _pendingSessionStart = null;
+        if (finished != started.Task || !started.Task.Result)
+        {
+            _logger.LogWarning("Cast session to {DeviceName} did not start", route.Name);
+            return null;
+        }
+
+        return _sessionManager?.CurrentCastSession;
     }
 
     public Task StopCastingAsync()
@@ -213,9 +278,10 @@ internal sealed class AndroidCastService : ICastService, IDisposable
         _devices.Clear();
         foreach (var route in _mediaRouter.Routes)
         {
-            if (route.IsDefault || !route.IsEnabled) continue;
-            if (route.ConnectionState == MediaRouter.RouteInfo.ConnectionStateDisconnected
-                || string.IsNullOrEmpty(route.Name)) continue;
+            // A receiver found by the scan stays "disconnected" until it is selected:
+            // keep every enabled Cast route, not only the connected one.
+            if (route.IsDefault || !route.IsEnabled || string.IsNullOrEmpty(route.Name)) continue;
+            if (_mediaRouteSelector is not null && !route.MatchesSelector(_mediaRouteSelector)) continue;
 
             _devices.Add(new CastDeviceInfo(route.Id, route.Name));
         }
@@ -226,8 +292,14 @@ internal sealed class AndroidCastService : ICastService, IDisposable
 
     internal void OnSessionStarted()
     {
-        _isCasting = true;
+        _pendingSessionStart?.TrySetResult(true);
         StateChanged?.Invoke();
+    }
+
+    internal void OnSessionStartFailed(int error)
+    {
+        _logger.LogWarning("Cast session failed to start with error {Error}", error);
+        _pendingSessionStart?.TrySetResult(false);
     }
 
     internal void OnSessionEnded()
@@ -253,13 +325,19 @@ internal sealed class AndroidCastService : ICastService, IDisposable
     {
         public void OnSessionEnded(Java.Lang.Object p0, int p1) => service.OnSessionEnded();
         public void OnSessionEnding(Java.Lang.Object p0) { }
-        public void OnSessionResumeFailed(Java.Lang.Object p0, int p1) { }
+        public void OnSessionResumeFailed(Java.Lang.Object p0, int p1) => service.OnSessionStartFailed(p1);
         public void OnSessionResumed(Java.Lang.Object p0, bool p1) => service.OnSessionStarted();
         public void OnSessionResuming(Java.Lang.Object p0, string p1) { }
-        public void OnSessionStartFailed(Java.Lang.Object p0, int p1) { }
+        public void OnSessionStartFailed(Java.Lang.Object p0, int p1) => service.OnSessionStartFailed(p1);
         public void OnSessionStarted(Java.Lang.Object p0, string p1) => service.OnSessionStarted();
         public void OnSessionStarting(Java.Lang.Object p0) { }
         public void OnSessionSuspended(Java.Lang.Object p0, int p1) { }
+    }
+
+    private sealed class MediaLoadResultCallback(TaskCompletionSource<bool> loaded) : Java.Lang.Object, IResultCallback
+    {
+        public void OnResult(Java.Lang.Object result) =>
+            loaded.TrySetResult(result.JavaCast<IResult>()?.Status?.IsSuccess == true);
     }
 
     private sealed class CastMediaRouterCallback(AndroidCastService service) : MediaRouter.Callback

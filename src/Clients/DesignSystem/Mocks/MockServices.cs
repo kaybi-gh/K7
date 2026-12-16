@@ -543,7 +543,10 @@ public sealed class MockAudioPlayerService : IAudioPlayerService, IDisposable
 public sealed class MockK7ServerService : IK7ServerService
 {
     public HttpClient HttpClient { get; } = new();
-    public Uri? GetAbsoluteUri(string? relativePath) => null;
+
+    // Only the server root resolves: a LAN-style address keeps the Cast section in the catalog.
+    public Uri? GetAbsoluteUri(string? relativePath) =>
+        relativePath == "/" ? new Uri("https://k7.example/") : null;
 }
 
 public sealed class MockFederationService : IFederationService
@@ -1226,6 +1229,7 @@ public sealed class MockCastService : ICastService
 {
     public bool IsAvailable => true;
     public bool IsLocalNetworkDenied => false;
+    public bool ListsDevices => true;
     public bool IsCasting => false;
     public IReadOnlyList<CastDeviceInfo> DiscoveredDevices { get; } = [new("living-room", "Living room")];
 #pragma warning disable CS0067
@@ -1235,15 +1239,16 @@ public sealed class MockCastService : ICastService
 #pragma warning restore CS0067
     public Task StartDiscoveryAsync() => Task.CompletedTask;
     public Task StopDiscoveryAsync() => Task.CompletedTask;
-    public Task CastAsync(CastMediaRequest request) => Task.CompletedTask;
+    public Task<bool> CastAsync(CastMediaRequest request) => Task.FromResult(true);
     public Task StopCastingAsync() => Task.CompletedTask;
     public Task SendTransportCommandAsync(CastTransportCommand command) => Task.CompletedTask;
 }
 
 public sealed class MockCastOrchestrationService : ICastOrchestrationService
 {
-    public Task CastCurrentVideoAsync(CastDeviceInfo device, CancellationToken cancellationToken = default) => Task.CompletedTask;
-    public Task CastCurrentAudioAsync(CastDeviceInfo device, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<bool> CastCurrentVideoAsync(CastDeviceInfo device, CancellationToken cancellationToken = default) => Task.FromResult(true);
+    public Task<bool> CastCurrentAudioAsync(CastDeviceInfo device, CancellationToken cancellationToken = default) => Task.FromResult(true);
+    public Task<bool> CastMediaAsync(CastDeviceInfo device, CastMediaItem item, CancellationToken cancellationToken = default) => Task.FromResult(true);
     public Task StopCastingAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
 

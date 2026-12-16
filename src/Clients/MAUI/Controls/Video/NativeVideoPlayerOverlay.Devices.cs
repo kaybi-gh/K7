@@ -19,10 +19,14 @@ public sealed partial class NativeVideoPlayerOverlay
     private readonly VerticalStackLayout _deviceList = new() { Spacing = 4, Padding = new Thickness(8) };
     private readonly List<CastFocusRow> _castFocusRows = [];
     private int _castFocusIndex = -1;
+    private string? _castFailedDeviceName;
     private IReadOnlyList<ConnectedDeviceDto> _remoteDevices = [];
 
+    /// <summary>A receiver cannot reach a server opened as localhost: no Cast section then.</summary>
+    private bool CastAllowed => _castService is not null && CastServerAddress.IsReachableByReceiver(_server);
+
     private bool HasAnyCastOrRemoteDevice() =>
-        _castService?.IsAvailable == true || _remoteDevices.Count > 0;
+        (CastAllowed && _castService?.IsAvailable == true) || _remoteDevices.Count > 0;
 
     private void BuildDevicePanel()
     {
@@ -60,6 +64,8 @@ public sealed partial class NativeVideoPlayerOverlay
     private void SetCastPanelOpen(bool open)
     {
         _castPanelOpen = open;
+        if (!open)
+            _castFailedDeviceName = null;
         _castPanel.IsVisible = open;
         if (open)
         {
@@ -79,7 +85,7 @@ public sealed partial class NativeVideoPlayerOverlay
 
     private async Task StartCastDiscoveryAsync()
     {
-        if (_castService is null)
+        if (_castService is null || !CastAllowed)
             return;
 
         try
@@ -113,8 +119,20 @@ public sealed partial class NativeVideoPlayerOverlay
         _castFocusRows.Clear();
         _castFocusIndex = -1;
 
-        var castDevices = _castService?.DiscoveredDevices ?? [];
-        if (_castService?.IsLocalNetworkDenied == true)
+        var castAllowed = CastAllowed;
+        var castDevices = castAllowed ? _castService!.DiscoveredDevices : [];
+        if (_castFailedDeviceName is not null)
+        {
+            _deviceList.Children.Add(new Label
+            {
+                Text = string.Format(NativeStrings.CastFailed, _castFailedDeviceName),
+                TextColor = Colors.White,
+                FontSize = 14,
+                Padding = new Thickness(12, 10)
+            });
+        }
+
+        if (castAllowed && _castService?.IsLocalNetworkDenied == true)
         {
             _deviceList.Children.Add(new Label
             {
@@ -124,21 +142,12 @@ public sealed partial class NativeVideoPlayerOverlay
                 Padding = new Thickness(12, 10)
             });
         }
-        else if (_castService?.IsAvailable == true)
+        else if (castAllowed && _castService?.IsAvailable == true && castDevices.Count > 0)
         {
+            // No row until the scan finds a receiver: the "Searching" label below covers it.
             _deviceList.Children.Add(CreateSectionHeader(NativeStrings.Chromecast));
-            if (castDevices.Count > 0)
-            {
-                foreach (var device in castDevices)
-                    AddCastFocusRow(NativePlayerGlyphs.Television, device.Name, () => _ = OnCastDeviceRowClicked(device));
-            }
-            else
-            {
-                AddCastFocusRow(
-                    NativePlayerGlyphs.Television,
-                    NativeStrings.CastToDevice,
-                    () => _ = OnCastDeviceRowClicked(new CastDeviceInfo("default", "Chromecast")));
-            }
+            foreach (var device in castDevices)
+                AddCastFocusRow(NativePlayerGlyphs.Television, device.Name, () => _ = OnCastDeviceRowClicked(device));
         }
 
         if (_remoteDevices.Count > 0)
@@ -306,9 +315,19 @@ public sealed partial class NativeVideoPlayerOverlay
 
     private async Task OnCastDeviceRowClicked(CastDeviceInfo device)
     {
-        if (_castOrchestration is not null)
-            await _castOrchestration.CastCurrentVideoAsync(device);
-        SetCastPanelOpen(false);
+        if (_castOrchestration is null)
+            return;
+
+        _castFailedDeviceName = null;
+        if (await _castOrchestration.CastCurrentVideoAsync(device))
+        {
+            SetCastPanelOpen(false);
+            return;
+        }
+
+        // Keep the panel open with the reason instead of leaving a dead remote screen.
+        _castFailedDeviceName = device.Name;
+        MainThread.BeginInvokeOnMainThread(RebuildDeviceList);
     }
 
     /// <summary>Mirrors VideoPlayerControlsOverlay.OnRemoteDeviceSelected: pause locally, hand

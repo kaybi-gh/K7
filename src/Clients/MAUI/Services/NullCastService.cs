@@ -9,6 +9,7 @@ internal sealed class NullCastService : ICastService
 {
     public bool IsAvailable => false;
     public bool IsLocalNetworkDenied => false;
+    public bool ListsDevices => false;
     public bool IsCasting => false;
     public IReadOnlyList<CastDeviceInfo> DiscoveredDevices => [];
 
@@ -20,7 +21,7 @@ internal sealed class NullCastService : ICastService
 
     public Task StartDiscoveryAsync() => Task.CompletedTask;
     public Task StopDiscoveryAsync() => Task.CompletedTask;
-    public Task CastAsync(CastMediaRequest request) => Task.CompletedTask;
+    public Task<bool> CastAsync(CastMediaRequest request) => Task.FromResult(false);
     public Task StopCastingAsync() => Task.CompletedTask;
     public Task SendTransportCommandAsync(CastTransportCommand command) => Task.CompletedTask;
 }

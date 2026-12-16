@@ -314,10 +314,8 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         }
     }
 
-    private async Task OnCastDeviceSelected(CastDeviceInfo device)
-    {
-        await CastOrchestration.CastCurrentAudioAsync(device);
-    }
+    private Task<bool> CastToDeviceAsync(CastDeviceInfo device) =>
+        CastOrchestration.CastCurrentAudioAsync(device);
 
     private async Task OnRemoteDeviceSelected(ConnectedDeviceDto device)
     {

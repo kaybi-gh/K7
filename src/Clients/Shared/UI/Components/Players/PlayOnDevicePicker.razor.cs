@@ -1,4 +1,6 @@
+using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Models;
 using K7.Shared;
 using K7.Shared.Dtos;
 using K7.Shared.Interfaces;
@@ -9,20 +11,27 @@ namespace K7.Clients.Shared.UI.Components.Players;
 public partial class PlayOnDevicePicker : ComponentBase, IDisposable
 {
     [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
+    [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
+    [Inject] private IK7ServerService Server { get; set; } = default!;
 
     [Parameter] public string? ButtonClass { get; set; }
-    [Parameter] public EventCallback<CastDeviceInfo> CastDeviceSelected { get; set; }
+    /// <summary>Casts to the chosen receiver. False shows the cast failure message.</summary>
+    [Parameter] public Func<CastDeviceInfo, Task<bool>>? CastToDevice { get; set; }
     [Parameter] public EventCallback<ConnectedDeviceDto> RemoteDeviceSelected { get; set; }
     [Parameter] public bool ShowCast { get; set; } = true;
 
     private bool _isOpen;
     private IReadOnlyList<ConnectedDeviceDto> _remoteDevices = [];
 
+    private bool _castAllowed;
+
     private bool _hasAnyDevice =>
-        (ShowCast && CastService.IsAvailable) || _remoteDevices.Count > 0;
+        (_castAllowed && CastService.IsAvailable) || _remoteDevices.Count > 0;
 
     protected override void OnInitialized()
     {
+        // A receiver cannot reach a server opened as localhost: no Cast section then.
+        _castAllowed = ShowCast && CastServerAddress.IsReachableByReceiver(Server);
         CastService.StateChanged += OnCastStateChanged;
         CastService.DevicesDiscovered += OnDevicesDiscovered;
         HubClient.ConnectedDevicesUpdated += OnConnectedDevicesUpdated;
@@ -32,7 +41,7 @@ public partial class PlayOnDevicePicker : ComponentBase, IDisposable
     {
         if (firstRender)
         {
-            if (ShowCast)
+            if (_castAllowed)
                 await CastService.StartDiscoveryAsync();
             await HubClient.RequestConnectedDevicesAsync();
         }
@@ -60,7 +69,11 @@ public partial class PlayOnDevicePicker : ComponentBase, IDisposable
     private async Task OnCastDeviceSelected(CastDeviceInfo device)
     {
         _isOpen = false;
-        await CastDeviceSelected.InvokeAsync(device);
+        if (CastToDevice is null)
+            return;
+
+        if (!await CastToDevice(device))
+            Snackbar.Add(string.Format(L["CastFailed"], device.Name), K7Severity.Error);
     }
 
     private async Task OnRemoteDeviceSelected(ConnectedDeviceDto device)

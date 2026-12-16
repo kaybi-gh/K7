@@ -50,7 +50,7 @@
                 {
                     @if (!IsShareVisitor)
                     {
-                        <PlayOnDevicePicker CastDeviceSelected="OnCastDeviceSelected" RemoteDeviceSelected="OnRemoteDeviceSelected" />
+                        <PlayOnDevicePicker CastToDevice="CastToDeviceAsync" RemoteDeviceSelected="OnRemoteDeviceSelected" />
                     }
                     <K7IconButton Icon="@Phosphor.MicrophoneStage" OnClick="ToggleLyrics" AriaLabel="Lyrics" Color="@(_view == FullScreenView.Lyrics ? "active" : "")" />
                     <K7IconButton Icon="@Phosphor.Queue" OnClick="ToggleQueue" AriaLabel="Queue" Color="@(_view == FullScreenView.Queue ? "active" : "")" />

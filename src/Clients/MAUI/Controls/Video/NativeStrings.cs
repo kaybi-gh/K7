@@ -43,6 +43,7 @@ internal static class NativeStrings
     public static string Chromecast => "Chromecast";
     public static string RemoteDevices => IsFrench ? "Appareils distants" : "Remote devices";
     public static string SearchingForDevices => IsFrench ? "Recherche d'appareils..." : "Searching for devices...";
+    public static string CastFailed => IsFrench ? "Impossible de diffuser sur {0}." : "Could not cast to {0}.";
     public static string LocalNetworkDenied =>
         IsFrench
             ? "Accès au réseau local refusé. Autorisez-le dans les réglages pour trouver les appareils Cast."

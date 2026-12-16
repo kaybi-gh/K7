@@ -111,7 +111,7 @@
             <div class="controls-bar-right">
                 <PlaybackSettingsMenu @ref="_playbackSettingsMenu" @bind-Open="_isMenuOpen" />
 
-                        <PlayOnDevicePicker CastDeviceSelected="OnCastDeviceSelected" RemoteDeviceSelected="OnRemoteDeviceSelected" />
+                        <PlayOnDevicePicker CastToDevice="CastToDeviceAsync" RemoteDeviceSelected="OnRemoteDeviceSelected" />
 
                         @if (SyncPlay.IsInGroup)
                         {
