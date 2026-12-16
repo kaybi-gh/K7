@@ -142,6 +142,15 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
         return labels;
     }
 
+    /// <summary>
+    /// Jump index initial of a cell (lists sorted by title), read by browseView.js to light
+    /// the letter of the focused title. Null when there is no letter to show.
+    /// </summary>
+    private string? GetCellInitial(TItem item) =>
+        GlideLetters && GlideItemLabel is not null && item is not null
+            ? GlideItemLabel(item)?.Initial
+            : null;
+
     [JSInvokable]
     public Task OnVirtualScrollNearEnd()
     {

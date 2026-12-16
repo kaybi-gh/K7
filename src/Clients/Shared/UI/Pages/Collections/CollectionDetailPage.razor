@@ -163,6 +163,8 @@ else
                       ListItemHeight="64"
                       @ref="_browseView"
                       JumpIndexLabels="JumpLabels"
+                      GridGlideItemLabel="GetGlideItemLabel"
+                      GridGlideLetters="@(JumpLabels is not null)"
                       OnJumpRequested="OnJumpRequested"
                       OnColumnPickerRequested="OnColumnPickerRequested">
             <ToolbarSecondaryContent>

@@ -309,6 +309,9 @@ public partial class CollectionDetailPage
             await _browseView.RefreshAsync();
     }
 
+    private static GlideTileLabel? GetGlideItemLabel(CollectionBrowseRow row) =>
+        GlideTileLabel.For(row.Title, row.Media?.SortTitle);
+
     private void OnJumpRequested(string label)
     {
         if (_browseView is null || _displayRows.Count == 0)

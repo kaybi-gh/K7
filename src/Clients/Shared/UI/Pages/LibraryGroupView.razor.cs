@@ -624,6 +624,9 @@ public partial class LibraryGroupView : IDisposable
     // Held D-pad key in the grid (glide): titles and sort initials of the range, from the page
     // cache, null where not loaded. The pages of the range are fetched meanwhile, and the
     // ones far behind dropped, so the grid lands on loaded cards when the key is released.
+    private static GlideTileLabel? GetGlideItemLabel(LiteMediaDto item) =>
+        item is UnloadedBrowseItem ? null : GlideTileLabel.For(item.Title, item.SortTitle);
+
     private IReadOnlyList<GlideTileLabel?> GetGlideLabels(int firstIndex, int count)
     {
         var fingerprint = _queryFingerprint;
@@ -641,7 +644,7 @@ public partial class LibraryGroupView : IDisposable
         for (var index = firstIndex; index < end; index++)
         {
             var item = GetCachedSlotOrPlaceholder(index, fingerprint);
-            labels.Add(item is UnloadedBrowseItem ? null : GlideTileLabel.For(item.Title, item.SortTitle));
+            labels.Add(GetGlideItemLabel(item));
         }
 
         return labels;

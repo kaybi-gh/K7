@@ -36,8 +36,9 @@
     transition: color 0.1s, background 0.1s, border-color 0.1s;
 }
 
+/* The last picked letter is not marked here: the lit letter (aria-current below) already
+   follows the focused title, and a second mark stayed on the old letter. */
 .k7-jump-index-item:hover,
-.k7-jump-index-item--active,
 .k7-jump-index-item:focus-visible {
     color: var(--color-accent-text);
     background: color-mix(in srgb, var(--color-accent) 15%, transparent);

@@ -126,6 +126,23 @@ public class K7VirtualGridTests
         cut.Instance.OnGlideRangeAsync(0, 4).Should().BeEmpty();
     }
 
+    [TestCase(true, "B")]
+    [TestCase(false, null)]
+    public async Task Render_ShouldMarkEachCellWithItsInitial_WhenGlideLettersIsOn(bool glideLetters, string? expected)
+    {
+        using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = ctx.Render<K7VirtualGrid<string>>(p => p
+            .Add(c => c.Items, ["beta"])
+            .Add(c => c.GlideItemLabel, item => GlideTileLabel.For(item, null))
+            .Add(c => c.GlideLetters, glideLetters)
+            .Add<string>(c => c.ItemTemplate, item => item));
+        await cut.InvokeAsync(() => cut.Instance.OnContainerWidthChanged(1920, 1080));
+
+        cut.Find(".k7-virtual-grid-row > div").GetAttribute("data-initial").Should().Be(expected);
+    }
+
     [TestCase("Le Seigneur des anneaux", "Seigneur des anneaux, Le", "S")]
     [TestCase("Ete 85", null, "E")]
     [TestCase("\u00c9t\u00e9 85", null, "E")]

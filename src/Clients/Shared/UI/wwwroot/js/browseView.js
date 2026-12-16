@@ -1048,6 +1048,11 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
     }
 
     const onFocusIn = (e) => {
+        // Before the _recovering check: D-pad row moves focus through focusElement, which
+        // sets it, and the letter has to follow those moves too.
+        const cell = e.target && e.target.closest ? e.target.closest('[data-initial]') : null;
+        if (cell && !_glide && scrollRoot.contains(cell))
+            markJumpLetter(cell.getAttribute('data-initial'));
         if (_recovering) return;
         if (e.target && e.target.matches && e.target.matches(focusableSelector)
             && scrollRoot.contains(e.target)) {
@@ -1148,6 +1153,13 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
     scrollRoot.addEventListener('keydown', onKeyDown, true);
     scrollRoot.addEventListener('focusin', onFocusIn);
     scrollRoot.addEventListener('focusout', onFocusOut);
+    // A jump keeps focus on the index, so no cell focusin follows: light the chosen letter.
+    const jumpRoot = scrollRoot.closest('.browse-view');
+    const onJumpClick = (e) => {
+        const item = e.target && e.target.closest ? e.target.closest('.k7-jump-index-item') : null;
+        if (item) markJumpLetter(item.textContent.trim());
+    };
+    if (jumpRoot) jumpRoot.addEventListener('click', onJumpClick);
     const onScroll = () => {
         if (_waitingForRow)
             tryFulfillPendingFocus();
@@ -1159,6 +1171,8 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
         onFocusIn,
         onFocusOut,
         onScroll,
+        jumpRoot,
+        onJumpClick,
         mutationObserver,
         handleVerticalArrow,
         isWaiting: () => _waitingForRow,
@@ -1227,6 +1241,8 @@ export function disposeVirtualKeyNav(scrollRoot) {
         scrollRoot.removeEventListener('focusout', handlers.onFocusOut);
         if (handlers.onScroll)
             scrollRoot.removeEventListener('scroll', handlers.onScroll);
+        if (handlers.jumpRoot)
+            handlers.jumpRoot.removeEventListener('click', handlers.onJumpClick);
         if (handlers.mutationObserver) {
             handlers.mutationObserver.disconnect();
         }

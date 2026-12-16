@@ -25,7 +25,7 @@
                         var item = row[i];
                         @if (ItemTemplate is not null)
                         {
-                            <div @key="GetCellSlotKey(row, i)">
+                            <div @key="GetCellSlotKey(row, i)" data-initial="@GetCellInitial(item)">
                                 @ItemTemplate(item)
                             </div>
                         }
@@ -50,7 +50,7 @@
                         var item = row[i];
                         @if (ItemTemplate is not null)
                         {
-                            <div @key="GetCellSlotKey(row, i)">
+                            <div @key="GetCellSlotKey(row, i)" data-initial="@GetCellInitial(item)">
                                 @ItemTemplate(item)
                             </div>
                         }
