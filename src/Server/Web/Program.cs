@@ -109,6 +109,8 @@ try
 
     app.UseSetupRequired();
 
+    // Before UseCors: a Cast receiver fetches the stream from its own origin with an ephemeral token.
+    app.UseMiddleware<EphemeralStreamTokenHlsMiddleware>();
     app.UseCors();
     app.UseMiddleware<SignalRAccessTokenMiddleware>();
     app.UseAuthentication();

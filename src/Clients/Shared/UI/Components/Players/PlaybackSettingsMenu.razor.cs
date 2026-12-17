@@ -59,8 +59,12 @@ public partial class PlaybackSettingsMenu : IDisposable
                     sections.Add(SettingsSection.Audio);
                 if (Remote.SubtitleTracks.Count > 0)
                     sections.Add(SettingsSection.Subtitles);
-                sections.Add(SettingsSection.Speed);
-                sections.Add(SettingsSection.AspectRatio);
+                // A Cast receiver takes no speed or aspect ratio command from K7.
+                if (!Remote.IsCastSession)
+                {
+                    sections.Add(SettingsSection.Speed);
+                    sections.Add(SettingsSection.AspectRatio);
+                }
                 return sections;
             }
 

@@ -293,25 +293,8 @@ public class RemotePlaybackHandler : IDisposable
                 Volume = _playerService.Volume,
                 SelectedAudioTrackIndex = _playerService.SelectedAudioTrack?.Index,
                 SelectedSubtitleTrackIndex = _playerService.SelectedSubtitleTrack?.Index,
-                AudioTracks = _playerService.AudioTracks.Select(t => new RemoteTrackInfoDto
-                {
-                    Index = t.Index,
-                    Label = AudioTrackDisplayHelper.FormatLabel(t),
-                    Language = t.Language,
-                    Name = t.Name,
-                    Codec = t.Codec,
-                    ChannelLayout = t.ChannelLayout
-                }).ToList(),
-                SubtitleTracks = _playerService.SubtitleTracks.Select(t => new RemoteTrackInfoDto
-                {
-                    Index = t.Index,
-                    Label = t.Name ?? t.Language ?? $"Subtitle {t.Index}",
-                    Language = t.Language,
-                    Name = t.Name,
-                    Codec = t.Codec,
-                    IsForced = t.IsForced,
-                    IsHearingImpaired = t.IsHearingImpaired
-                }).ToList(),
+                AudioTracks = _playerService.AudioTracks.Select(t => t.ToRemoteTrackInfo()).ToList(),
+                SubtitleTracks = _playerService.SubtitleTracks.Select(t => t.ToRemoteTrackInfo()).ToList(),
                 ThumbnailsUrl = _playerService.Source?.ThumbnailsUrl,
                 Chapters = _playerService.Source?.Chapters,
                 PlaybackRate = _playerService.PlaybackRate,

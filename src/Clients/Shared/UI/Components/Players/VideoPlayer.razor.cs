@@ -318,6 +318,10 @@ public partial class VideoPlayer : IAsyncDisposable
         var coverUrl = RemoteControl.CoverUrl;
         var indexedFileId = RemoteControl.IndexedFileId;
 
+        // A Cast receiver keeps playing when K7 only lets go: stop it, the title moves here.
+        if (RemoteControl.IsCastSession && Services.GetService<ICastOrchestrationService>() is { } castOrchestration)
+            await castOrchestration.StopCastingAsync();
+
         await RemotePlayback.NotifyLocalTakeoverAsync(
             title,
             mediaId,

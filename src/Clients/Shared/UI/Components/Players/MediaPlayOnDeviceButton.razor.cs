@@ -1,6 +1,7 @@
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
 using K7.Shared.Dtos;
+using K7.Shared.Dtos.Entities.Metadatas.Files;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 
@@ -15,6 +16,12 @@ public partial class MediaPlayOnDeviceButton
     [Parameter] public Guid? MediaId { get; set; }
     [Parameter] public string? Title { get; set; }
     [Parameter] public string? CoverUrl { get; set; }
+    [Parameter] public string? ThumbnailsUrl { get; set; }
+    [Parameter] public IReadOnlyList<ChapterMarkerDto>? Chapters { get; set; }
+    /// <summary>Tracks the user picked on the page. Null lets the server apply the remembered
+    /// tracks and the language preferences.</summary>
+    [Parameter] public int? AudioTrackIndex { get; set; }
+    [Parameter] public int? SubtitleTrackIndex { get; set; }
     [Parameter] public double? Duration { get; set; }
     [Parameter] public double? StartPosition { get; set; }
     [Parameter] public bool IsAudio { get; set; }
@@ -31,11 +38,16 @@ public partial class MediaPlayOnDeviceButton
         return CastOrchestration.CastMediaAsync(device, new CastMediaItem
         {
             IndexedFileId = IndexedFileId,
+            MediaId = MediaId,
             IsAudio = IsAudio,
             Title = Title,
             Artist = Artist,
             AlbumTitle = AlbumTitle,
             CoverUrl = CoverUrl,
+            ThumbnailsUrl = ThumbnailsUrl,
+            Chapters = Chapters,
+            AudioTrackIndex = AudioTrackIndex,
+            SubtitleTrackIndex = SubtitleTrackIndex,
             Duration = Duration,
             StartPosition = StartPosition is > 0 ? StartPosition : null
         });

@@ -27,6 +27,10 @@ public partial class RemoteControlPanel : ComponentBase, IAsyncDisposable
     private bool _disposed;
     private bool _isMenuOpen;
 
+    /// <summary>A Cast receiver only offers track choices: no menu when there is none to make.</summary>
+    private bool HasSettings => !Remote.IsAudio
+        && (!Remote.IsCastSession || Remote.AudioTracks.Count > 1 || Remote.SubtitleTracks.Count > 0);
+
     protected override void OnInitialized()
     {
         Remote.StateChanged += OnStateChanged;

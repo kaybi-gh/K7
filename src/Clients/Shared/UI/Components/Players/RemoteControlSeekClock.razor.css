@@ -1,6 +1,7 @@
 .remote-control-panel__seek {
     display: flex;
-    align-items: flex-end;
+    /* The bar sits in the middle of its 32px hit area: center the times on it. */
+    align-items: center;
     gap: 0.75rem;
     width: 100%;
     max-width: min(720px, 92vw);

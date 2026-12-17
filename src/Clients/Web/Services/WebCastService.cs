@@ -11,6 +11,7 @@ internal sealed class WebCastService : ICastService, IAsyncDisposable
     private readonly IJSRuntime _jsRuntime;
     private DotNetObjectReference<WebCastService>? _dotNetRef;
     private readonly List<CastDeviceInfo> _devices = [];
+    private bool _initialized;
 
     public bool IsAvailable { get; private set; }
     public bool IsLocalNetworkDenied => false;
@@ -31,17 +32,21 @@ internal sealed class WebCastService : ICastService, IAsyncDisposable
 
     public async Task StartDiscoveryAsync()
     {
-        if (_dotNetRef is not null)
-            await ReleaseDotNetRefAsync();
+        // Every Play on device picker calls this. Initialize once: starting over would drop
+        // the running cast session, and K7 could no longer control it.
+        if (_initialized)
+            return;
 
-        _dotNetRef = DotNetObjectReference.Create(this);
-        IsAvailable = await _jsRuntime.InvokeAsync<bool>("K7Cast.init", _dotNetRef);
+        _dotNetRef ??= DotNetObjectReference.Create(this);
+        _initialized = await _jsRuntime.InvokeAsync<bool>("K7Cast.init", _dotNetRef);
+        IsAvailable = _initialized;
         StateChanged?.Invoke();
     }
 
     public async Task StopDiscoveryAsync()
     {
         await ReleaseDotNetRefAsync();
+        _initialized = false;
         IsAvailable = false;
         IsCasting = false;
         StateChanged?.Invoke();
@@ -49,18 +54,37 @@ internal sealed class WebCastService : ICastService, IAsyncDisposable
 
     public async Task<bool> CastAsync(CastMediaRequest request)
     {
-        var sessionStarted = await _jsRuntime.InvokeAsync<bool>("K7Cast.requestSession");
-        if (!sessionStarted) return false;
+        // A reload in the running session (new audio track) must not open the picker again.
+        var hasSession = await _jsRuntime.InvokeAsync<bool>("K7Cast.isCasting");
+        if (!hasSession && !await _jsRuntime.InvokeAsync<bool>("K7Cast.requestSession"))
+            return false;
 
-        await _jsRuntime.InvokeVoidAsync("K7Cast.castMedia",
+        // The receiver may refuse the stream: only a loaded media counts as a cast.
+        return await _jsRuntime.InvokeAsync<bool>("K7Cast.castMedia",
             request.StreamUrl,
             request.ContentType,
             request.Title,
             request.Subtitle,
             request.ThumbnailUrl,
             request.Duration,
-            request.StartPosition);
-        return true;
+            request.StartPosition,
+            request.TextTracks.Select(t => new { id = t.Id, url = t.Url, language = t.Language, name = t.Name }).ToArray(),
+            request.TextStyle is { } style
+                ? new
+                {
+                    foregroundColor = style.ForegroundColor,
+                    backgroundColor = style.BackgroundColor,
+                    edgeType = style.Edge == CastTextEdge.DropShadow ? "DROP_SHADOW" : "NONE",
+                    edgeColor = style.EdgeColor,
+                    fontScale = style.FontScale,
+                    fontGenericFamily = style.Font switch
+                    {
+                        CastTextFont.Serif => "SERIF",
+                        CastTextFont.Monospace => "MONOSPACED_SANS_SERIF",
+                        _ => "SANS_SERIF"
+                    }
+                }
+                : null);
     }
 
     public async Task StopCastingAsync()
@@ -85,6 +109,15 @@ internal sealed class WebCastService : ICastService, IAsyncDisposable
                 break;
         }
     }
+
+    public async Task SeekAsync(double positionSeconds) =>
+        await _jsRuntime.InvokeVoidAsync("K7Cast.seek", positionSeconds);
+
+    public async Task SetVolumeAsync(double volume) =>
+        await _jsRuntime.InvokeVoidAsync("K7Cast.setVolume", volume);
+
+    public async Task<bool> SetActiveTextTrackAsync(int? trackId) =>
+        await _jsRuntime.InvokeAsync<bool>("K7Cast.setActiveTextTrack", trackId);
 
     [JSInvokable]
     public void OnCastInitialized()

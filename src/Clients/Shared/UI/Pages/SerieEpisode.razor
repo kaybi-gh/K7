@@ -142,6 +142,8 @@ else if (_episode is not null)
                                                          Title="@(_episode.Title ?? $"E{_episode.EpisodeNumber}")"
                                                          CoverUrl="@_stillUrl"
                                                          Duration="@((_indexedFile.FileMetadata as VideoFileMetadataDto)?.Duration.TotalSeconds)"
+                                                         ThumbnailsUrl="@((_indexedFile.FileMetadata as VideoFileMetadataDto)?.Thumbnails?.Uri?.ToString())"
+                                                         Chapters="@((_indexedFile.FileMetadata as VideoFileMetadataDto)?.Chapters)"
                                                          StartPosition="@(CanResumePlayback ? _episode.UserState?.LastPlaybackPosition : null)" />
                                 <DownloadButton IndexedFileId="_indexedFile.Id"
                                                 MediaId="_episode.Id"

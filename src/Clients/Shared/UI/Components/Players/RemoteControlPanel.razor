@@ -16,7 +16,7 @@
             <span class="remote-control-panel__header-title">@string.Format(S["PlayingOn"], string.IsNullOrWhiteSpace(Remote.TargetDeviceName) ? "Device" : Remote.TargetDeviceName)</span>
         </div>
         <div class="remote-control-panel__header-actions">
-            @if (!Remote.IsAudio)
+            @if (HasSettings)
             {
                 <PlaybackSettingsMenu @bind-Open="_isMenuOpen" RemoteSession="true" Class="playback-settings-menu--remote" />
             }

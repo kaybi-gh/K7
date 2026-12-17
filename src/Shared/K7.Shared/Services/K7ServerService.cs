@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using K7.Server.Domain.Enums;
+using K7.Shared.Constants;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.CustomNav;
 using K7.Shared.Dtos.Devices;
@@ -226,6 +227,29 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     {
         var response = await HttpClient.DeleteAsync($"api/stream-sessions/{streamSessionId}/ephemeral-token", cancellationToken);
         response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<SubtitleVttAvailability> GetSubtitleVttAvailabilityAsync(Guid indexedFileId, int subtitleTrackIndex, CancellationToken cancellationToken = default)
+    {
+        // Status the VTT endpoint answers while ffmpeg extracts the track.
+        const int SubtitleVttExtractionStatusCode = 503;
+
+        try
+        {
+            var requestUri = GetIndexedFileSubtitleVttQueryUriBuilder.Build(indexedFileId, subtitleTrackIndex).TrimStart('/');
+            using var response = await HttpClient.GetAsync(requestUri, cancellationToken);
+            if ((int)response.StatusCode == SubtitleVttExtractionStatusCode)
+                return SubtitleVttAvailability.Extracting;
+            if (!response.IsSuccessStatusCode)
+                return SubtitleVttAvailability.Unavailable;
+
+            var vtt = await response.Content.ReadAsStringAsync(cancellationToken);
+            return SubtitleVttFormat.IsPartial(vtt) ? SubtitleVttAvailability.Extracting : SubtitleVttAvailability.Ready;
+        }
+        catch (HttpRequestException)
+        {
+            return SubtitleVttAvailability.Unavailable;
+        }
     }
 
     public async Task<TrackLyricsDto?> FetchTrackLyricsAsync(Guid mediaId, CancellationToken cancellationToken = default)

@@ -160,6 +160,10 @@ else
                                                  Title="@(_movie.Title ?? string.Empty)"
                                                  CoverUrl="@_posterSmallUrl"
                                                  Duration="@((_selectedFile.FileMetadata as VideoFileMetadataDto)?.Duration.TotalSeconds)"
+                                                 ThumbnailsUrl="@((_selectedFile.FileMetadata as VideoFileMetadataDto)?.Thumbnails?.Uri?.ToString())"
+                                                 Chapters="@((_selectedFile.FileMetadata as VideoFileMetadataDto)?.Chapters)"
+                                                 AudioTrackIndex="@(_useExplicitTrackSelection ? _selectedAudioFileTrack?.Index : null)"
+                                                 SubtitleTrackIndex="@(_useExplicitTrackSelection ? _selectedSubtitleFileTrack?.Index : null)"
                                                  StartPosition="@ResolveStartPosition(false)" />
                         <DownloadButton IndexedFileId="_selectedFile.Id"
                                         MediaId="_movie!.Id"

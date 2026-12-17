@@ -35,8 +35,15 @@ public interface IRemoteControlService
     event Action? SessionChanged;
     event Action? StateChanged;
 
+    /// <summary>Cast session only: the user picked an audio track. Returns false when it could not be applied.</summary>
+    event Func<int, Task<bool>>? CastAudioTrackRequested;
+
+    /// <summary>Cast session only: the user picked a subtitle track, or none (null).
+    /// Returns false when it could not be applied.</summary>
+    event Func<int?, Task<bool>>? CastSubtitleTrackRequested;
+
     void StartSession(Guid targetDeviceId, string targetDeviceName, RemotePlaybackRequestDto request);
-    void StartCastSession(string deviceName, bool isAudio, string? title, string? artist, string? albumTitle, string? coverUrl, double duration, double startPosition);
+    void StartCastSession(string deviceName, bool isAudio, string? title, string? artist, string? albumTitle, string? coverUrl, double duration, double startPosition, CastSessionTracks? tracks = null, CastSessionMedia? media = null);
     void EndSession();
 
     Task SendPlayAsync();
@@ -50,3 +57,17 @@ public interface IRemoteControlService
     Task SendPlaybackRateAsync(double rate);
     Task SendAspectRatioAsync(AspectRatioMode mode);
 }
+
+/// <summary>The title on the Cast receiver: what the seek bar and Resume here need.</summary>
+public sealed record CastSessionMedia(
+    Guid? MediaId,
+    Guid? IndexedFileId,
+    string? ThumbnailsUrl,
+    IReadOnlyList<ChapterMarkerDto>? Chapters);
+
+/// <summary>Tracks a Cast receiver can switch between, and the ones playing.</summary>
+public sealed record CastSessionTracks(
+    IReadOnlyList<RemoteTrackInfoDto> AudioTracks,
+    IReadOnlyList<RemoteTrackInfoDto> SubtitleTracks,
+    int? SelectedAudioTrackIndex,
+    int? SelectedSubtitleTrackIndex);

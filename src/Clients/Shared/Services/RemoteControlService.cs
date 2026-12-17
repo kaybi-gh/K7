@@ -15,6 +15,7 @@ public sealed class RemoteControlService : IRemoteControlService, IDisposable
     private bool _holdPositionOnPause;
     private DateTime _lastLocalSeekUtc;
     private double? _pendingSeekPosition;
+    private static readonly TimeSpan CastStartGracePeriod = TimeSpan.FromSeconds(5);
 
     public RemoteControlService(K7HubClient hubClient, ICastService castService)
     {
@@ -22,6 +23,7 @@ public sealed class RemoteControlService : IRemoteControlService, IDisposable
         _castService = castService;
         _hubClient.RemotePlaybackStateReceived += OnRemotePlaybackStateReceived;
         _castService.MediaStatusUpdated += OnCastMediaStatusUpdated;
+        _castService.StateChanged += OnCastStateChanged;
     }
 
     public bool IsControlling { get; private set; }
@@ -52,6 +54,8 @@ public sealed class RemoteControlService : IRemoteControlService, IDisposable
 
     public event Action? SessionChanged;
     public event Action? StateChanged;
+    public event Func<int, Task<bool>>? CastAudioTrackRequested;
+    public event Func<int?, Task<bool>>? CastSubtitleTrackRequested;
 
     public void StartSession(Guid targetDeviceId, string targetDeviceName, RemotePlaybackRequestDto request)
     {
@@ -87,7 +91,7 @@ public sealed class RemoteControlService : IRemoteControlService, IDisposable
         SessionChanged?.Invoke();
     }
 
-    public void StartCastSession(string deviceName, bool isAudio, string? title, string? artist, string? albumTitle, string? coverUrl, double duration, double startPosition)
+    public void StartCastSession(string deviceName, bool isAudio, string? title, string? artist, string? albumTitle, string? coverUrl, double duration, double startPosition, CastSessionTracks? tracks = null, CastSessionMedia? media = null)
     {
         TargetDeviceId = null;
         TargetDeviceName = deviceName;
@@ -101,9 +105,9 @@ public sealed class RemoteControlService : IRemoteControlService, IDisposable
         Artist = artist;
         AlbumTitle = albumTitle;
         CoverUrl = coverUrl;
-        ThumbnailsUrl = null;
-        MediaId = null;
-        IndexedFileId = null;
+        ThumbnailsUrl = media?.ThumbnailsUrl;
+        MediaId = media?.MediaId;
+        IndexedFileId = media?.IndexedFileId;
         Duration = duration;
         Position = startPosition;
         PlaybackState = RemotePlaybackState.Playing;
@@ -111,11 +115,11 @@ public sealed class RemoteControlService : IRemoteControlService, IDisposable
         PlaybackRate = 1;
         AspectRatio = AspectRatioMode.Fit;
 
-        AudioTracks = [];
-        SubtitleTracks = [];
-        Chapters = [];
-        SelectedAudioTrackIndex = null;
-        SelectedSubtitleTrackIndex = null;
+        AudioTracks = tracks?.AudioTracks ?? [];
+        SubtitleTracks = tracks?.SubtitleTracks ?? [];
+        Chapters = media?.Chapters ?? [];
+        SelectedAudioTrackIndex = tracks?.SelectedAudioTrackIndex;
+        SelectedSubtitleTrackIndex = tracks?.SelectedSubtitleTrackIndex;
 
         SessionChanged?.Invoke();
     }
@@ -211,8 +215,12 @@ public sealed class RemoteControlService : IRemoteControlService, IDisposable
         _pendingSeekPosition = position;
         StateChanged?.Invoke();
 
+        // Do not await the receiver either: same reason as the hub below.
         if (IsCastSession)
+        {
+            _ = _castService.SeekAsync(position);
             return Task.CompletedTask;
+        }
 
         if (TargetDeviceId is null)
             return Task.CompletedTask;
@@ -248,7 +256,7 @@ public sealed class RemoteControlService : IRemoteControlService, IDisposable
 
         if (IsCastSession)
         {
-            // Cast volume handled by JS
+            await _castService.SetVolumeAsync(Volume);
             return;
         }
         if (TargetDeviceId is null) return;
@@ -261,7 +269,16 @@ public sealed class RemoteControlService : IRemoteControlService, IDisposable
 
     public async Task SendAudioTrackAsync(int trackIndex)
     {
-        if (IsCastSession || TargetDeviceId is null) return;
+        if (IsCastSession)
+        {
+            await ApplyCastTrackAsync(
+                () => SelectedAudioTrackIndex,
+                index => SelectedAudioTrackIndex = index,
+                trackIndex,
+                CastAudioTrackRequested is { } handler ? () => handler(trackIndex) : null);
+            return;
+        }
+        if (TargetDeviceId is null) return;
         SelectedAudioTrackIndex = trackIndex;
         StateChanged?.Invoke();
         await _hubClient.SendRemoteTransportCommandAsync(TargetDeviceId.Value, new RemoteTransportCommandDto
@@ -273,7 +290,17 @@ public sealed class RemoteControlService : IRemoteControlService, IDisposable
 
     public async Task SendSubtitleTrackAsync(int trackIndex)
     {
-        if (IsCastSession || TargetDeviceId is null) return;
+        if (IsCastSession)
+        {
+            int? castTrack = trackIndex >= 0 ? trackIndex : null;
+            await ApplyCastTrackAsync(
+                () => SelectedSubtitleTrackIndex,
+                index => SelectedSubtitleTrackIndex = index,
+                castTrack,
+                CastSubtitleTrackRequested is { } handler ? () => handler(castTrack) : null);
+            return;
+        }
+        if (TargetDeviceId is null) return;
         SelectedSubtitleTrackIndex = trackIndex;
         StateChanged?.Invoke();
         await _hubClient.SendRemoteTransportCommandAsync(TargetDeviceId.Value, new RemoteTransportCommandDto
@@ -453,6 +480,34 @@ public sealed class RemoteControlService : IRemoteControlService, IDisposable
         return true;
     }
 
+    /// <summary>Shows the pick at once, and puts the previous one back if the receiver refused it.</summary>
+    private async Task ApplyCastTrackAsync(Func<int?> read, Action<int?> write, int? trackIndex, Func<Task<bool>>? apply)
+    {
+        var previous = read();
+        if (apply is null || previous == trackIndex)
+            return;
+
+        write(trackIndex);
+        StateChanged?.Invoke();
+
+        if (await apply())
+            return;
+
+        // A newer pick may have replaced this one meanwhile: keep it.
+        if (read() == trackIndex)
+        {
+            write(previous);
+            StateChanged?.Invoke();
+        }
+    }
+
+    /// <summary>A cast stopped from the TV or the browser Cast menu ends the session here too.</summary>
+    private void OnCastStateChanged()
+    {
+        if (IsCastSession && !_castService.IsCasting)
+            EndSession();
+    }
+
     private void OnCastMediaStatusUpdated(CastMediaStatus status)
     {
         if (!IsCastSession) return;
@@ -464,13 +519,34 @@ public sealed class RemoteControlService : IRemoteControlService, IDisposable
             "buffering" => RemotePlaybackState.Buffering,
             _ => RemotePlaybackState.Stopped
         };
-        Position = status.Position;
+        // The receiver confirms a seek a moment later: keep the thumb on the target meanwhile.
+        var seekAge = (DateTime.UtcNow - _lastLocalSeekUtc).TotalSeconds;
+        if (_pendingSeekPosition is double pending && seekAge < 3 && Math.Abs(status.Position - pending) > 2)
+        {
+            Position = pending;
+        }
+        else
+        {
+            Position = status.Position;
+            _pendingSeekPosition = null;
+        }
+
         if (status.Duration > 0)
             Duration = status.Duration;
-        Volume = status.Volume;
+        // Same for the volume slider while the receiver applies a change made here.
+        if ((DateTime.UtcNow - _lastLocalVolumeUtc).TotalSeconds > 2)
+            Volume = status.Volume;
 
         if (PlaybackState == RemotePlaybackState.Stopped)
         {
+            // A receiver may report a stop while it starts the stream: only end a cast that ran.
+            if (DateTime.UtcNow - _sessionStartedUtc < CastStartGracePeriod)
+            {
+                PlaybackState = RemotePlaybackState.Buffering;
+                StateChanged?.Invoke();
+                return;
+            }
+
             EndSession();
             return;
         }
@@ -482,5 +558,6 @@ public sealed class RemoteControlService : IRemoteControlService, IDisposable
     {
         _hubClient.RemotePlaybackStateReceived -= OnRemotePlaybackStateReceived;
         _castService.MediaStatusUpdated -= OnCastMediaStatusUpdated;
+        _castService.StateChanged -= OnCastStateChanged;
     }
 }

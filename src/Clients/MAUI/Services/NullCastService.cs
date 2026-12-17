@@ -24,4 +24,7 @@ internal sealed class NullCastService : ICastService
     public Task<bool> CastAsync(CastMediaRequest request) => Task.FromResult(false);
     public Task StopCastingAsync() => Task.CompletedTask;
     public Task SendTransportCommandAsync(CastTransportCommand command) => Task.CompletedTask;
+    public Task<bool> SetActiveTextTrackAsync(int? trackId) => Task.FromResult(false);
+    public Task SeekAsync(double positionSeconds) => Task.CompletedTask;
+    public Task SetVolumeAsync(double volume) => Task.CompletedTask;
 }

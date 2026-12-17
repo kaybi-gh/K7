@@ -721,6 +721,8 @@ public sealed class MockStreamingService : IStreamingService
     public Task ReportPlaybackProgressAsync(Guid mediaId, Guid sessionId, Guid referenceId, double position, double duration, int state, Guid? deviceId = null, Guid? playlistId = null, Guid? sharedProfileId = null, Guid? syncPlayGroupId = null, int? audioTrackIndex = null, int? subtitleTrackIndex = null, Guid? indexedFileId = null, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<string?> GenerateEphemeralTokenAsync(Guid streamSessionId, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
     public Task RevokeEphemeralTokenAsync(Guid streamSessionId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<SubtitleVttAvailability> GetSubtitleVttAvailabilityAsync(Guid indexedFileId, int subtitleTrackIndex, CancellationToken cancellationToken = default) =>
+        Task.FromResult(SubtitleVttAvailability.Ready);
 }
 
 public sealed class MockDeviceApiService : IDeviceApiService
@@ -1242,6 +1244,9 @@ public sealed class MockCastService : ICastService
     public Task<bool> CastAsync(CastMediaRequest request) => Task.FromResult(true);
     public Task StopCastingAsync() => Task.CompletedTask;
     public Task SendTransportCommandAsync(CastTransportCommand command) => Task.CompletedTask;
+    public Task<bool> SetActiveTextTrackAsync(int? trackId) => Task.FromResult(true);
+    public Task SeekAsync(double positionSeconds) => Task.CompletedTask;
+    public Task SetVolumeAsync(double volume) => Task.CompletedTask;
 }
 
 public sealed class MockCastOrchestrationService : ICastOrchestrationService
@@ -1280,9 +1285,11 @@ public sealed class MockRemoteControlService : IRemoteControlService
 #pragma warning disable CS0067
     public event Action? SessionChanged;
     public event Action? StateChanged;
+    public event Func<int, Task<bool>>? CastAudioTrackRequested;
+    public event Func<int?, Task<bool>>? CastSubtitleTrackRequested;
 #pragma warning restore CS0067
     public void StartSession(Guid targetDeviceId, string targetDeviceName, RemotePlaybackRequestDto request) { }
-    public void StartCastSession(string deviceName, bool isAudio, string? title, string? artist, string? albumTitle, string? coverUrl, double duration, double startPosition) { }
+    public void StartCastSession(string deviceName, bool isAudio, string? title, string? artist, string? albumTitle, string? coverUrl, double duration, double startPosition, CastSessionTracks? tracks = null, CastSessionMedia? media = null) { }
     public void EndSession() { }
     public Task SendPlayAsync() => Task.CompletedTask;
     public Task SendPauseAsync() => Task.CompletedTask;
