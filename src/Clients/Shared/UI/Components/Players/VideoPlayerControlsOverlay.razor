@@ -129,7 +129,7 @@
     <SkipSegmentOverlay @ref="_skipOverlay" MediaId="@PlayerService.Source?.MediaId" ControlsVisible="@IsOverlayVisible" />
 </div>
 
-@if (_hudText is not null)
+@if (_hudText is not null && !_swipeGestureActive)
 {
     <div class="hud-indicator" style="--hud-scale: @_hudScale.ToString(CultureInfo.InvariantCulture)">
         <K7Icon Name="@_hudIcon"  IconSize="@K7IconSize.Lg" />

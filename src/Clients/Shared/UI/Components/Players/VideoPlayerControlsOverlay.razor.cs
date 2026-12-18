@@ -991,6 +991,7 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
             // A browser cannot set the screen brightness, so a drag on the left half does nothing.
             // It still counts as a gesture: no page scroll, and no tap when the finger lifts.
             _swipeAdjustsVolume = _touchStartX >= _viewportWidth / 2;
+            RequestRender();
         }
 
         if (_swipeGestureActive && _swipeAdjustsVolume)
@@ -1005,6 +1006,7 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
             _swipeBarPercent = newVolume * 100;
 
             _touchStartY = touch.ClientY;
+            RequestRender();
         }
     }
 
@@ -1014,6 +1016,7 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
         {
             _swipeGestureActive = false;
             _hudText = null;
+            RequestRender();
             return;
         }
 
