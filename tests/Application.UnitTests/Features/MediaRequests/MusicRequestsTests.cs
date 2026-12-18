@@ -404,7 +404,7 @@ public class MusicRequestsTests
         var album = _bed.AddMusicAlbum(Discovery, "Discovery", Artist);
         _bed.MusicProvider.SearchAsync("daft", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<ExternalTitle>>([artist, album]));
-        var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States);
+        var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.Identifiers, _bed.States);
 
         var results = await handler.Handle(new SearchExternalTitlesQuery(" daft ", Music: true), CancellationToken.None);
 

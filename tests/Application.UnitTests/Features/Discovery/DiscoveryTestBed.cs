@@ -73,6 +73,8 @@ internal sealed class DiscoveryTestBed : IDisposable
             MusicProvider, SettingsService, Catalog.Cache, Time, NullLogger<ExternalMusicCatalogService>.Instance);
         ExternalCatalog = new ExternalCatalogService(
             Provider, Music, serverSettings, SettingsService, Catalog.Cache, Time, NullLogger<ExternalCatalogService>.Instance);
+        TmdbIds = Substitute.For<ITmdbIdFinder>();
+        Identifiers = new ExternalIdentifierLookup(ExternalCatalog, TmdbIds, NullLogger<ExternalIdentifierLookup>.Instance);
         Names = new AccountNameResolver(Context, Identity);
         UserSettings = new UserSettingsService(Context, new MemoryCache(new MemoryCacheOptions()));
         Policy = new MediaRequestPolicyService(UserSettings);
@@ -128,6 +130,8 @@ internal sealed class DiscoveryTestBed : IDisposable
 
     public ExternalCatalogService ExternalCatalog { get; }
     public ExternalMusicCatalogService Music { get; }
+    public ITmdbIdFinder TmdbIds { get; }
+    public ExternalIdentifierLookup Identifiers { get; }
     public DiscoveryAccessService Access { get; }
     public DiscoveryPreferencesService Preferences { get; }
 

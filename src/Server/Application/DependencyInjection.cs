@@ -205,6 +205,7 @@ public static class DependencyInjection
         services.AddScoped<IDiscoveryAccessService, DiscoveryAccessService>();
         services.AddScoped<ExternalCatalogService>();
         services.AddScoped<ExternalMusicCatalogService>();
+        services.AddScoped<ExternalIdentifierLookup>();
         services.AddScoped<ExternalTitleStateResolver>();
         services.AddScoped<MediaRequestProcessor>();
         services.AddScoped<MediaRequestSubmitter>();

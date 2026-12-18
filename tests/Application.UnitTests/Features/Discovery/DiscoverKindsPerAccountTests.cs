@@ -266,7 +266,7 @@ public class DiscoverKindsPerAccountTests
         var serie = _bed.AddTitle(MediaType.Serie, "12", "Dune: Prophecy");
         _bed.Provider.SearchAsync("dune", Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([dune, serie]);
         await SeeAsync(MediaRequestRights.SerieDiscover);
-        var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States);
+        var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.Identifiers, _bed.States);
 
         var results = await handler.Handle(new SearchExternalTitlesQuery("dune"), CancellationToken.None);
 

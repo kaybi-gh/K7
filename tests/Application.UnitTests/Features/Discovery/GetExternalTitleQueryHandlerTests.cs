@@ -339,7 +339,7 @@ public class GetExternalTitleQueryHandlerTests
         var mediaId = _bed.AddCatalogMovie("Dune", "10");
         _bed.AddWish(MediaType.Movie, "11");
         await _bed.SaveAsync();
-        var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States);
+        var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.Identifiers, _bed.States);
 
         var results = await handler.Handle(new SearchExternalTitlesQuery(" villeneuve "), CancellationToken.None);
 
@@ -351,7 +351,7 @@ public class GetExternalTitleQueryHandlerTests
     [Test]
     public async Task Search_ShouldReturnNothing_WhenTheQueryIsTooShort()
     {
-        var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States);
+        var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.Identifiers, _bed.States);
 
         var results = await handler.Handle(new SearchExternalTitlesQuery("a"), CancellationToken.None);
 
@@ -363,7 +363,7 @@ public class GetExternalTitleQueryHandlerTests
     public async Task Search_ShouldRefuse_WhenDiscoverIsOff_EvenWhenRequestsAreOn()
     {
         _bed.Settings = new DiscoverySettingsDto { DiscoverEnabled = false, RequestsEnabled = true };
-        var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.States);
+        var handler = new SearchExternalTitlesQueryHandler(_bed.CurrentUser, _bed.Access, _bed.ExternalCatalog, _bed.Music, _bed.Identifiers, _bed.States);
 
         var act = () => handler.Handle(new SearchExternalTitlesQuery("dune"), CancellationToken.None);
 
