@@ -130,5 +130,5 @@
   <data name="Preview_Artist" xml:space="preserve"><value>Nom de l'artiste</value></data>
   <data name="Preview_Track" xml:space="preserve"><value>Titre du morceau</value></data>
   <data name="AudioSeek_PlainRing" xml:space="preserve"><value>Anneau</value></data>
-  <data name="VideoControlsHint" xml:space="preserve"><value>Sur deux lignes, la barre de progression passe sous les boutons.</value></data>
+  <data name="VideoControlsHint" xml:space="preserve"><value>Sur deux lignes, la barre de progression passe sous les boutons. Au clavier et à la télécommande, gauche et droite y déplacent alors directement la lecture.</value></data>
 </root>

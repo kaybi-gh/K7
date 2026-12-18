@@ -360,16 +360,14 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
         _showOverlay = true;
         ResetOverlayTimeout(TimeSpan.FromSeconds(5));
         RequestRender();
-        _ = FocusPlayPauseAsync();
+        _ = FocusSeekBarAsync();
     }
 
-    private async Task FocusPlayPauseAsync()
+    private async Task FocusSeekBarAsync()
     {
         try
         {
-            // Prefer play/pause so DPAD can leave the control. Focusing the seekbar first
-            // often left SpatialNav paused / edit-sticky on Android TV.
-            await SpatialNav.FocusFirstAsync(".play-pause-btn");
+            await SpatialNav.FocusFirstAsync(".video-controls-overlay .seekbar-container");
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException or ObjectDisposedException) { }
     }
@@ -484,10 +482,36 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
     public void OnRemoteSkipHud(double deltaSeconds)
     {
         if (_disposed || _isMenuOpen) return;
+        ShowSkipHud(deltaSeconds);
+        _ = ShowSeekBarAfterSkipAsync();
+    }
+
+    private void ShowSkipHud(double deltaSeconds)
+    {
         _hudIcon = deltaSeconds >= 0 ? Phosphor.FastForward : Phosphor.Rewind;
         _hudScale = 1.15;
         ShowHud($"{(deltaSeconds >= 0 ? "+" : "")}{(int)deltaSeconds}s");
         RequestSeekHudRender(force: true);
+    }
+
+    /// <summary>
+    /// A short skip also shows the bar it moved, focused: the next presses go on skipping and a
+    /// hold moves the cursor. Phones keep the picture clear: their chrome never hides by itself.
+    /// </summary>
+    private async Task ShowSeekBarAfterSkipAsync()
+    {
+        if (!UsesSeekBarScrubOnArrow())
+            return;
+
+        _showOverlay = true;
+        ResetOverlayTimeout(TimeSpan.FromSeconds(5));
+        RequestRender();
+
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("K7.focusSeekBarAfterSkip");
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException or ObjectDisposedException) { }
     }
 
     /// <summary>Short-press skip using configured SkipBack/SkipForward preferences (dir -1 or +1).</summary>
@@ -496,7 +520,6 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
     {
         if (_disposed || _isMenuOpen) return;
         InactivityTracker.RegisterUserActivity();
-        if (_showOverlay) return;
 
         var delta = direction < 0 ? -GetSkipBackSeconds() : GetSkipForwardSeconds();
         OnRemoteSkipSeconds(delta);
@@ -507,7 +530,6 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
     public void OnRemoteSkipSeconds(double deltaSeconds)
     {
         if (_disposed || _isMenuOpen) return;
-        if (_showOverlay) return;
 
         var target = Math.Clamp(
             PlayerService.CurrentTime + deltaSeconds,
@@ -531,7 +553,7 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
             0,
             Math.Max(0, PlayerService.Duration));
         PlayerService.Seek(target);
-        OnRemoteSkipHud(delta);
+        ShowSkipHud(delta);
         ResetOverlayTimeout();
     }
 

@@ -9,6 +9,7 @@ public partial class SeekBar : IAsyncDisposable
 {
     [Inject] private IPlayerService PlayerService { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private IDeviceService DeviceService { get; set; } = default!;
 
     private ElementReference SeekBarRef;
     private bool IsHovering;
@@ -43,6 +44,12 @@ public partial class SeekBar : IAsyncDisposable
     [Parameter] public bool KeyboardFocusable { get; set; } = true;
 
     /// <summary>
+    /// When true, Left / Right move the cursor as soon as the bar has the focus, and Enter toggles
+    /// play / pause. For a bar alone on its line: there is no neighbour to reach with the arrows.
+    /// </summary>
+    [Parameter] public bool ArrowsMoveCursor { get; set; }
+
+    /// <summary>
     /// When true, use <see cref="ExternalCurrentTime"/> / Duration / Buffered instead of IPlayerService
     /// (remote-control mode).
     /// </summary>
@@ -57,6 +64,11 @@ public partial class SeekBar : IAsyncDisposable
     private const int ThumbHeight = 180;
     private const int IntervalSeconds = 30;
     private const int ThumbsPerRow = 10;
+
+    private bool IsTelevision => DeviceService.CachedDeviceType == DeviceType.TV;
+    private string SelectKeyLabel => IsTelevision ? "OK" : S["KeyEnter"];
+    private string CancelKeyLabel => IsTelevision ? S["KeyBack"] : S["KeyEscape"];
+    private SeekBarKeyHint KeyHint => SeekBarKeyPolicy.GetHint(_isScrubbing, _isFocused, ArrowsMoveCursor);
 
     private double ClockCurrentTime => UseExternalClock ? ExternalCurrentTime : PlayerService.CurrentTime;
     private double ClockDuration => UseExternalClock ? ExternalDuration : PlayerService.Duration;
@@ -268,7 +280,6 @@ public partial class SeekBar : IAsyncDisposable
         HoverTime = _scrubTime;
         // Drop Blazor current-position preview; JS paints the scrub preview only.
         IsHovering = false;
-        _isFocused = false;
         _ = OnDragChanged.InvokeAsync(true);
         // Must re-render once so showPreview becomes false and the live-position
         // thumb/thumbnail are removed from the DOM (otherwise they stay stuck while

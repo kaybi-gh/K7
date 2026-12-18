@@ -92,7 +92,6 @@
 .seekbar-container.scrubbing ::deep .seekbar-track .buffered,
 .seekbar-container.scrubbing ::deep .seekbar-track .hover,
 .seekbar-container.scrubbing ::deep .thumb,
-.seekbar-container.scrubbing ::deep .thumbnail,
 .seekbar-container.scrubbing ::deep .chapter-progress,
 .seekbar-container.scrubbing ::deep .chapter-buffered,
 .seekbar-container.scrubbing ::deep .chapter-hover {
@@ -119,13 +118,20 @@
 
 ::deep .thumbnail {
     position: absolute;
-    bottom: 30px;
-    transform: translateX(-50%);
+    /* Set by K7.SeekBar.placePreview: higher over the key hint, the poster, the buttons and the time. */
+    bottom: var(--seekbar-preview-bottom, 30px);
+    transform: translateX(calc(-50% + var(--seekbar-preview-shift, 0px)));
     display: flex;
     flex-direction: column;
     align-items: center;
     pointer-events: none;
     z-index: 100006;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    ::deep .thumbnail {
+        transition: bottom 0.15s ease-out;
+    }
 }
 
 ::deep .thumbnail-image {
@@ -216,4 +222,72 @@
     ::deep .chapter-progress {
         transition: width 0.2s linear;
     }
+}
+
+/* What the keys do on the bar. Keyboard and remote only: a click also focuses the bar. */
+.seekbar-hint {
+    position: absolute;
+    bottom: 38px;
+    /* At the end of the bar: the preview rarely gets there. */
+    right: 0;
+    display: none;
+    align-items: center;
+    gap: var(--space-6);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-md);
+    background-color: rgba(0, 0, 0, 0.7);
+    color: white;
+    font-size: var(--text-sm);
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 100006;
+}
+
+/* Bar alone on its line: between the buttons above it. */
+.seekbar-container[data-arrows-seek] .seekbar-hint {
+    bottom: 30px;
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.seekbar-container:focus-visible .seekbar-hint,
+.seekbar-container.scrubbing .seekbar-hint {
+    display: flex;
+}
+
+.seekbar-hint-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.seekbar-hint-arrows {
+    display: inline-flex;
+    gap: var(--space-1);
+}
+
+.seekbar-hint kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 24px;
+    padding: 0 var(--space-2);
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, .2);
+    font-family: inherit;
+    font-weight: 600;
+}
+
+.seekbar-origin {
+    position: absolute;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    box-sizing: border-box;
+    border: 2px solid white;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 4;
+    pointer-events: none;
 }

@@ -802,6 +802,12 @@ var SpatialNav = (function () {
             return false;
         }
         if (tryActivateOpenSearchSelectHint(el)) return true;
+        // Bar alone on its line: the arrows already move the cursor, OK is free for play / pause.
+        if (!isEditing(el) && K7.SeekBar.arrowsMoveCursor(el)) {
+            var playPause = document.querySelector('.video-controls-overlay .play-pause-btn');
+            if (playPause) playPause.click();
+            return true;
+        }
         if (isEditing(el)) {
             stopEditing(el);
             el.dispatchEvent(new CustomEvent('sn:editcommit', { bubbles: false }));
@@ -1043,8 +1049,7 @@ var SpatialNav = (function () {
                 var inst = window.K7 && K7.SeekBar && K7.SeekBar._instances.get(seekbar);
                 try {
                     if (inst && inst.dotNetRef) {
-                        if (inst.dotNetRef.invokeMethod) inst.dotNetRef.invokeMethod('OnEditCancelSoft');
-                        else if (inst.dotNetRef.invokeMethodAsync) inst.dotNetRef.invokeMethodAsync('OnEditCancelSoft');
+                        K7.SeekBar.notify(inst.dotNetRef, 'OnEditCancelSoft');
                     }
                 } catch (exSoft) { }
                 if (window.K7 && K7.hideVideoControlsOverlay) K7.hideVideoControlsOverlay();
@@ -1092,8 +1097,7 @@ var SpatialNav = (function () {
             var instRemote = window.K7 && K7.SeekBar && K7.SeekBar._instances.get(seekbar);
             try {
                 if (instRemote && instRemote.dotNetRef) {
-                    if (instRemote.dotNetRef.invokeMethod) instRemote.dotNetRef.invokeMethod('OnEditCancelSoft');
-                    else if (instRemote.dotNetRef.invokeMethodAsync) instRemote.dotNetRef.invokeMethodAsync('OnEditCancelSoft');
+                    K7.SeekBar.notify(instRemote.dotNetRef, 'OnEditCancelSoft');
                 }
             } catch (exR) { }
             try { seekbar.focus({ preventScroll: true }); } catch (ex2) { }
@@ -1107,8 +1111,7 @@ var SpatialNav = (function () {
             var instHard = window.K7 && K7.SeekBar && K7.SeekBar._instances.get(seekbar);
             try {
                 if (instHard && instHard.dotNetRef) {
-                    if (instHard.dotNetRef.invokeMethod) instHard.dotNetRef.invokeMethod('OnEditCancelSoft');
-                    else if (instHard.dotNetRef.invokeMethodAsync) instHard.dotNetRef.invokeMethodAsync('OnEditCancelSoft');
+                    K7.SeekBar.notify(instHard.dotNetRef, 'OnEditCancelSoft');
                 }
             } catch (exH) { }
             invokeCallbackAsync(_videoPlayerRemoteRef, 'OnRemoteOverlayHidden');
@@ -1116,8 +1119,7 @@ var SpatialNav = (function () {
             var inst = window.K7 && K7.SeekBar && K7.SeekBar._instances.get(seekbar);
             try {
                 if (inst && inst.dotNetRef) {
-                    if (inst.dotNetRef.invokeMethod) inst.dotNetRef.invokeMethod('OnEditCancelSoft');
-                    else if (inst.dotNetRef.invokeMethodAsync) inst.dotNetRef.invokeMethodAsync('OnEditCancelSoft');
+                    K7.SeekBar.notify(inst.dotNetRef, 'OnEditCancelSoft');
                 }
             } catch (ex) { }
             try { seekbar.focus({ preventScroll: true }); } catch (ex2) { }
@@ -1587,6 +1589,34 @@ var SpatialNav = (function () {
         return true;
     }
 
+    // Arrows on the focused seek bar, outside edit mode. Same rules as SeekBarKeyPolicy (C#).
+    function handleFocusedSeekBarArrow(el, overlay, arrowKey, e) {
+        if (!el || !el.classList || !el.classList.contains('seekbar-container') || isEditing(el)) return false;
+
+        if (arrowKey === 'ArrowLeft' || arrowKey === 'ArrowRight') {
+            if (!K7.SeekBar._shownBySkip && !K7.SeekBar.arrowsMoveCursor(el)) return false;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (nativeTvHoldOwnsHiddenArrows()) return true;
+            if (K7.SeekBar._shownBySkip) K7.tvDpadHoldStart(arrowKey, e.keyCode || 0);
+            else K7.beginSeekBarScrub(arrowKey === 'ArrowLeft' ? -1 : 1);
+            return true;
+        }
+
+        K7.SeekBar._shownBySkip = false;
+        // The bar is as wide as the screen: go up to play, not to whatever sits above its center.
+        if (arrowKey === 'ArrowUp' && K7.SeekBar.arrowsMoveCursor(el) && !overlay.querySelector('.skip-overlay')) {
+            var play = overlay.querySelector('.play-pause-btn');
+            if (play) {
+                play.focus();
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Soft-notify Blazor that chrome should be considered visible - async only, never per-step.
     var _videoOverlayShownNotifyAt = 0;
     function notifyVideoRemoteOverlayShown() {
@@ -1602,6 +1632,7 @@ var SpatialNav = (function () {
         swallowNextEnterClick();
         if (window.K7 && K7.tvDpadHoldStop) K7.tvDpadHoldStop(false);
 
+        K7.SeekBar._shownBySkip = false;
         // Show chrome in the DOM immediately even if the Blazor circuit is wedged.
         var overlay = document.querySelector('.video-controls-overlay');
         if (overlay) {
@@ -1619,9 +1650,7 @@ var SpatialNav = (function () {
                 try { SpatialNavigation.makeFocusable(); } catch (exMf) { }
             }
             try {
-                var playBtn = overlay.querySelector('.play-pause-btn');
-                if (playBtn) playBtn.focus({ preventScroll: true });
-                else if (seekbar) seekbar.focus({ preventScroll: true });
+                if (seekbar) seekbar.focus({ preventScroll: true });
                 else overlay.focus({ preventScroll: true });
             } catch (ex) { }
         }
@@ -2271,6 +2300,7 @@ var SpatialNav = (function () {
                     window.K7.beginSeekBarScrub(arrowKey === 'ArrowLeft' ? -1 : 1);
                 return;
             }
+            if (videoOverlay && handleFocusedSeekBarArrow(el, videoOverlay, arrowKey, e)) return;
             if (el && el.closest('[data-carousel]') && handleCarouselNav(el, arrowKey, !!e.repeat)) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -3534,9 +3564,15 @@ var SpatialNav = (function () {
             var isHorizontal = arrow === 'ArrowLeft' || arrow === 'ArrowRight';
             var dir = arrow === 'ArrowLeft' ? -1 : 1;
 
+            var onBar = !!(seekbar && document.activeElement === seekbar);
+            if (hidden || !onBar || !isHorizontal) K7.SeekBar._shownBySkip = false;
+            var skipOnBar = onBar && K7.SeekBar._shownBySkip;
+            var cursorOnBar = onBar && !hidden && !skipOnBar && K7.SeekBar.arrowsMoveCursor(seekbar);
+
             // Chrome visible: navigate controls (all directions). Fake keydown never reaches
             // SpatialNavigation's own listener - move() + geometric fallback.
-            if (overlay && !hidden && !(editing || (seekbar && seekbar.classList.contains('scrubbing')))) {
+            if (overlay && !hidden && !(isHorizontal && (skipOnBar || cursorOnBar))
+                && !(editing || (seekbar && seekbar.classList.contains('scrubbing')))) {
                 window.K7.tvDpadHoldStop(false);
                 if (!window.K7.navigateVideoOverlay(arrow))
                     window.K7.dispatchTvArrowKey(arrow, 'keydown', keyCode || 0, false);
@@ -3550,7 +3586,7 @@ var SpatialNav = (function () {
             }
 
             // Already scrubbing (seekbar edit): accelerate with hold interval.
-            if (editing || (seekbar && seekbar.classList.contains('scrubbing'))) {
+            if (editing || cursorOnBar || (seekbar && seekbar.classList.contains('scrubbing'))) {
                 if (window.K7._tvDpadHold && window.K7._tvDpadHold.dir === dir
                     && window.K7._tvDpadHold.mode === 'scrub')
                     return;
@@ -5333,6 +5369,20 @@ K7.SeekBar = {
     _scrub: null,
     _afterScrubCommitBusy: false,
     _commitLock: false,
+    // The bar came up with a short skip: arrows go on skipping until the focus moves.
+    _shownBySkip: false,
+    // Synchronous interop exists in the browser (WASM) only: Blazor Server and the MAUI WebView
+    // throw, and the bar would keep the hint of the previous state.
+    notify: function (dotNetRef, methodName) {
+        try {
+            dotNetRef.invokeMethod(methodName);
+        } catch (ex) {
+            try { dotNetRef.invokeMethodAsync(methodName); } catch (exAsync) { }
+        }
+    },
+    arrowsMoveCursor: function (el) {
+        return !!(el && el.hasAttribute && el.hasAttribute('data-arrows-seek'));
+    },
     directChild: function (el, className) {
         if (!el || !el.children) return null;
         for (var i = 0; i < el.children.length; i++) {
@@ -5352,6 +5402,8 @@ K7.SeekBar = {
     },
     init: function (el, dotNetRef) {
         if (!el || typeof el.addEventListener !== 'function') return;
+        // Called after each render: the hint or the preview may have changed.
+        K7.SeekBar.placePreview(el);
         var existing = K7.SeekBar._instances.get(el);
         // Same node + same DotNet ref: already wired (progress re-renders call init often).
         if (existing && existing.dotNetRef === dotNetRef) {
@@ -5366,10 +5418,7 @@ K7.SeekBar = {
         }
         var handlers = {
             start: function () {
-                try {
-                    if (dotNetRef.invokeMethod) dotNetRef.invokeMethod('OnEditStart');
-                    else dotNetRef.invokeMethodAsync('OnEditStart');
-                } catch (ex) { }
+                K7.SeekBar.notify(dotNetRef, 'OnEditStart');
             },
             commit: function () {
                 if (K7.SeekBar._commitLock) return;
@@ -5415,6 +5464,7 @@ K7.SeekBar = {
         K7.SeekBar._scrub = {
             el: el,
             time: current,
+            origin: current,
             duration: duration,
             repeatCount: 0,
             decayTimer: null
@@ -5588,6 +5638,40 @@ K7.SeekBar = {
         var pad = function (n) { return n < 10 ? '0' + n : String(n); };
         return h > 0 ? h + ':' + pad(m) + ':' + pad(sec) : m + ':' + pad(sec);
     },
+    // The preview sits on the bar and only goes up where it would cover the key hint, the
+    // poster, the buttons or the time. On a variable: Blazor rewrites the style of the preview it owns at each render.
+    placePreview: function (el) {
+        var preview = null;
+        for (var i = 0; i < el.children.length; i++) {
+            var child = el.children[i];
+            if (child.classList.contains('thumbnail') && child.offsetWidth > 0) preview = child;
+        }
+        if (!preview) return;
+
+        var gap = 8;
+        var bar = el.getBoundingClientRect();
+        var overlay = el.closest('.video-controls-overlay');
+        // Centered on the cursor, but never out of the picture.
+        var width = preview.offsetWidth;
+        var centered = bar.left + preview.offsetLeft - width / 2;
+        var area = overlay ? overlay.getBoundingClientRect() : { left: 0, right: window.innerWidth };
+        var left = Math.max(area.left + gap, Math.min(centered, area.right - gap - width));
+        var right = left + width;
+        var bottom = 30;
+        var others = [el.querySelector('.seekbar-hint')];
+        if (overlay) {
+            overlay.querySelectorAll('.controls-poster, .controls-bar-left, .controls-bar-right')
+                .forEach(function (node) { others.push(node); });
+        }
+        others.forEach(function (node) {
+            if (!node || !node.offsetWidth) return;
+            var other = node.getBoundingClientRect();
+            if (right + gap <= other.left || left - gap >= other.right) return;
+            bottom = Math.max(bottom, bar.bottom - other.top + gap);
+        });
+        el.style.setProperty('--seekbar-preview-bottom', bottom + 'px');
+        el.style.setProperty('--seekbar-preview-shift', (left - centered) + 'px');
+    },
     ensurePreview: function (el) {
         // Never remove Blazor-owned .thumb / .thumbnail - MAUI WebView then throws
         // removeChild on null and freezes the remote UI after the first seek.
@@ -5625,8 +5709,6 @@ K7.SeekBar = {
             thumbnail.insertBefore(img, thumbnail.firstChild);
         }
         thumbnail.style.position = 'absolute';
-        thumbnail.style.bottom = '30px';
-        thumbnail.style.transform = 'translateX(-50%)';
         thumbnail.style.display = 'flex';
         thumbnail.style.flexDirection = 'column';
         thumbnail.style.alignItems = 'center';
@@ -5645,7 +5727,10 @@ K7.SeekBar = {
             thumbnail.style.left = pctStr;
             var timeEl = thumbnail.querySelector('.thumbnail-time');
             if (timeEl) {
-                timeEl.textContent = K7.SeekBar.formatTime(time);
+                var scrub = K7.SeekBar._scrub;
+                var delta = scrub && scrub.el === el ? time - scrub.origin : 0;
+                timeEl.textContent = K7.SeekBar.formatTime(time)
+                    + ' (' + (delta < 0 ? '-' : '+') + K7.SeekBar.formatTime(Math.abs(delta)) + ')';
                 timeEl.style.marginTop = '4px';
                 timeEl.style.backgroundColor = 'rgba(0,0,0,0.7)';
                 timeEl.style.color = '#fff';
@@ -5680,6 +5765,7 @@ K7.SeekBar = {
         }
         var hover = el.querySelector('.seekbar-track .hover');
         if (hover) hover.style.width = pctStr;
+        K7.SeekBar.placePreview(el);
     },
     stepLocal: function (el, direction) {
         if (!el) return;
@@ -5782,6 +5868,17 @@ K7.resolveSeekBarForScrub = function () {
     return overlay ? overlay.querySelector('.seekbar-container') : null;
 };
 
+// After a short skip with the controls hidden: show them with the bar focused.
+K7.focusSeekBarAfterSkip = function () {
+    var overlay = document.querySelector('.video-controls-overlay');
+    var seekbar = overlay && overlay.querySelector('.seekbar-container');
+    if (!seekbar || seekbar.hasAttribute('data-sn-editing')) return;
+    overlay.classList.remove('controls-hidden');
+    overlay.classList.add('controls-visible');
+    try { seekbar.focus({ preventScroll: true, focusVisible: true }); } catch (ex) { }
+    K7.SeekBar._shownBySkip = true;
+};
+
 K7.scrubSeekBar = function (direction) {
     K7.beginSeekBarScrub(direction);
 };
@@ -5795,6 +5892,7 @@ K7.beginSeekBarScrub = function (direction) {
     var seekbar = K7.resolveSeekBarForScrub();
     if (!seekbar) return;
 
+    K7.SeekBar._shownBySkip = false;
     var overlay = seekbar.closest('.video-controls-overlay');
     var starting = !seekbar.hasAttribute('data-sn-editing');
 

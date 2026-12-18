@@ -12,6 +12,12 @@ internal static class NativeStrings
     private static bool IsFrench =>
         CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("fr", StringComparison.OrdinalIgnoreCase);
 
+    public static string SeekHintNavigate => IsFrench ? "Naviguer" : "Navigate";
+    public static string SeekHintPlayHere => IsFrench ? "Lire ici" : "Play here";
+    public static string SeekHintCancel => IsFrench ? "Annuler" : "Cancel";
+    public static string KeyEnter => IsFrench ? "Entrée" : "Enter";
+    public static string KeyEscape => IsFrench ? "Échap" : "Esc";
+    public static string KeyBack => IsFrench ? "Retour" : "Back";
     public static string SkipIntro => IsFrench ? "Passer l'intro" : "Skip intro";
     public static string SkipOutro => IsFrench ? "Passer le générique" : "Skip outro";
     public static string IntroSkipped => IsFrench ? "Intro passée" : "Intro skipped";

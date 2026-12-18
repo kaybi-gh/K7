@@ -86,6 +86,9 @@ public sealed class NativeSeekBar : GraphicsView
 
     public bool IsDragging => _dragging;
 
+    /// <summary>The cursor is moved by the keyboard or the remote, and waits for a confirmation.</summary>
+    public bool IsKeyEditing { get; private set; }
+
     public double DisplayTime
     {
         get
@@ -105,6 +108,7 @@ public sealed class NativeSeekBar : GraphicsView
         if (_dragging)
             return;
         _dragging = true;
+        IsKeyEditing = true;
         _dragTime = Player?.CurrentTime ?? 0;
         DragChanged?.Invoke(this, true);
         Refresh();
@@ -153,6 +157,7 @@ public sealed class NativeSeekBar : GraphicsView
 
         var time = _dragTime ?? Player?.CurrentTime ?? 0;
         _dragging = false;
+        IsKeyEditing = false;
         _dragTime = null;
         Player?.Seek(time);
         SeekCommitted?.Invoke(this, time);
@@ -166,6 +171,7 @@ public sealed class NativeSeekBar : GraphicsView
             return;
 
         _dragging = false;
+        IsKeyEditing = false;
         _dragTime = null;
         DragChanged?.Invoke(this, false);
         Refresh();
@@ -191,6 +197,7 @@ public sealed class NativeSeekBar : GraphicsView
             return;
 
         _dragging = true;
+        IsKeyEditing = false;
         _dragTime = TimeFromX(e.Touches[0].X);
         DragChanged?.Invoke(this, true);
         Refresh();
@@ -249,6 +256,15 @@ public sealed class NativeSeekBar : GraphicsView
             {
                 DrawChapterTubes(
                     canvas, dirtyRect, trackY, trackHeight, duration, currentTime, bufferedTime, chapters);
+            }
+
+            // Where playback still is, and where Back returns.
+            if (owner.IsKeyEditing)
+            {
+                var origin = Math.Clamp((player?.CurrentTime ?? 0) / duration, 0, 1);
+                canvas.StrokeColor = Colors.White;
+                canvas.StrokeSize = 2;
+                canvas.DrawCircle(dirtyRect.Width * (float)origin, trackY, 6);
             }
 
             var current = Math.Clamp(currentTime / duration, 0, 1);

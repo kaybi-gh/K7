@@ -130,5 +130,5 @@
   <data name="Preview_Artist" xml:space="preserve"><value>Artist name</value></data>
   <data name="Preview_Track" xml:space="preserve"><value>Track title</value></data>
   <data name="AudioSeek_PlainRing" xml:space="preserve"><value>Ring</value></data>
-  <data name="VideoControlsHint" xml:space="preserve"><value>On two lines, the progress bar goes under the buttons.</value></data>
+  <data name="VideoControlsHint" xml:space="preserve"><value>On two lines, the progress bar goes under the buttons. With a keyboard or a remote, left and right then move playback directly on it.</value></data>
 </root>

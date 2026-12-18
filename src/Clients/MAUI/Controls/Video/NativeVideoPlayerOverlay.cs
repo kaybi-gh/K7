@@ -84,6 +84,10 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     private readonly Label _timeLabel = new();
     private int _tvChromeFocusIndex;
     private bool _tvFocusOnSeekBar;
+    /// <summary>The bar is alone on its line, so Left / Right on it move the cursor directly.</summary>
+    private bool _seekBarOnOwnLine;
+    /// <summary>The bar came up with a short skip: Left / Right go on skipping until the focus moves.</summary>
+    private bool _seekBarShownBySkip;
     private static readonly Color TvFocusColor = NativeOverlayHover.Highlight;
     private Button? _hoveredChromeButton;
     private bool _skipSegmentHovered;
@@ -793,12 +797,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
                 }
                 else if (isKeyUp)
                 {
-                    var keyName = left ? "dpad_left" : "dpad_right";
-                    var wasArmed = _dpadHoldScrubArmed;
-                    var pending = _dpadHoldKey;
-                    StopDpadHold();
-                    if (!wasArmed && pending == keyName)
-                        SkipByPreference(backward: left);
+                    ReleaseDpadArrow(left);
                 }
                 else
                 {
@@ -835,7 +834,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             return true;
         }
 
-        // Chrome visible: L/R navigate focus (Blazor SpatialNav). Scrub only in seek-edit mode.
+        // Chrome visible: L/R navigate focus, except on the seek bar (see SeekBarKeyPolicy).
         if (_seekScrubbing && !isKeyUp && select)
         {
             StopDpadHold();
@@ -847,18 +846,23 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         {
             if (isKeyUp)
             {
-                StopDpadHold();
+                ReleaseDpadArrow(left);
                 return true;
             }
 
-            if (_seekScrubbing)
+            switch (SeekBarKeyPolicy.OnArrow(_seekScrubbing, _tvFocusOnSeekBar, _seekBarShownBySkip, _seekBarOnOwnLine))
             {
-                TvScrub(left ? -1 : 1);
-                StartDpadHold(left ? "dpad_left" : "dpad_right");
-            }
-            else
-            {
-                MoveTvChromeFocus(left ? -1 : 1);
+                case SeekBarArrowAction.MoveCursor:
+                    TvScrub(left ? -1 : 1);
+                    StartDpadHold(left ? "dpad_left" : "dpad_right");
+                    break;
+                case SeekBarArrowAction.SkipOrHold:
+                    StopHideTimer();
+                    StartChromeHiddenDpadHold(left ? "dpad_left" : "dpad_right", left);
+                    break;
+                default:
+                    MoveTvChromeFocus(left ? -1 : 1);
+                    break;
             }
 
             return true;
@@ -876,7 +880,10 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
                 return true;
             }
 
-            MoveTvChromeFocus(up ? -1 : 1);
+            if (_seekBarOnOwnLine)
+                MoveTvChromeLine(up);
+            else
+                MoveTvChromeFocus(up ? -1 : 1);
             return true;
         }
 
@@ -885,10 +892,19 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             StopDpadHold();
             if (_tvFocusOnSeekBar)
             {
-                if (_seekScrubbing)
-                    CommitTvScrub();
-                else
-                    BeginTvSeekEdit();
+                switch (SeekBarKeyPolicy.OnSelect(_seekScrubbing, _seekBarOnOwnLine))
+                {
+                    case SeekBarSelectAction.CommitEdit:
+                        CommitTvScrub();
+                        break;
+                    case SeekBarSelectAction.TogglePlayPause:
+                        TogglePlayPause();
+                        ResetHideTimer();
+                        break;
+                    default:
+                        BeginTvSeekEdit();
+                        break;
+                }
             }
             else
             {
@@ -902,10 +918,28 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         return true;
     }
 
+    /// <summary>Released before the hold delay: a short skip, which also shows the bar it moved.</summary>
+    private void ReleaseDpadArrow(bool left)
+    {
+        var shortPress = !_dpadHoldScrubArmed && _dpadHoldKey == (left ? "dpad_left" : "dpad_right");
+        StopDpadHold();
+        if (!shortPress)
+            return;
+
+        SkipByPreference(backward: left);
+        ShowChrome();
+        if (!_showChrome)
+            return;
+
+        SetTvChromeFocusSlot(TvFocusSlot.SeekBar);
+        _seekBarShownBySkip = true;
+    }
+
     private void BeginTvSeekEdit()
     {
         _seekBar.BeginEdit();
         _seekScrubbing = true;
+        _seekBarShownBySkip = false;
         _tvFocusOnSeekBar = true;
         StopHideTimer();
         UpdateSeekPreview(true);
@@ -1209,6 +1243,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         BuildDevicePanel();
         BuildSyncPlayPanel();
         BuildSeekPreview();
+        BuildSeekHint();
         BuildNextEpisodeOverlay();
         BuildReactionLayer();
 
@@ -1426,6 +1461,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         Grid.SetColumn(_seekBarFocusRing, stacked ? 0 : 1);
         Grid.SetColumnSpan(_seekBarFocusRing, stacked ? 3 : 1);
         _bottomBar.RowSpacing = stacked ? 4 : 0;
+        _seekBarOnOwnLine = stacked;
+        UpdateSeekHint();
 
         // A TV drives the player with its remote: no buttons in the picture there.
         _centerControlsEnabled = skin?.VideoCenterControls == true && _deviceType != DeviceType.TV;
@@ -1845,6 +1882,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     private void OnSeekDragChanged(object? sender, bool dragging)
     {
         _seekScrubbing = dragging;
+        UpdateSeekHint();
         UpdateSeekPreview(dragging);
         if (dragging)
             StopHideTimer();
@@ -2053,10 +2091,9 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             return;
 
         ShowChrome();
-        // Skip is the primary action while offered; otherwise play/pause
-        // (Blazor SpatialNav.FocusFirstAsync(".play-pause-btn")).
+        // Skip is the primary action while offered; otherwise the seek bar.
         if (!IsSkipSegmentOffered)
-            SetTvChromeFocusSlot(TvFocusSlot.Play);
+            SetTvChromeFocusSlot(TvFocusSlot.SeekBar);
     }
 
     private void HideChrome(bool force = false)
@@ -2075,6 +2112,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             CancelTvScrub();
 
         _showChrome = false;
+        _seekBarShownBySkip = false;
         SetVolumeOpen(false);
         ClearTvChromeFocus();
         _suppressShowUntil = DateTime.UtcNow.AddMilliseconds(500);
@@ -2176,9 +2214,26 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         return slots;
     }
 
+    /// <summary>
+    /// Up / Down with the bar on its own line: back button, then the buttons, then the bar.
+    /// </summary>
+    private void MoveTvChromeLine(bool up)
+    {
+        var slot = IndexToTvFocusSlot(_tvChromeFocusIndex);
+        SetTvChromeFocusSlot(slot switch
+        {
+            TvFocusSlot.SeekBar => up ? TvFocusSlot.Play : TvFocusSlot.SeekBar,
+            TvFocusSlot.Back => up ? TvFocusSlot.Back : TvFocusSlot.Play,
+            _ => up ? TvFocusSlot.Back : TvFocusSlot.SeekBar
+        });
+        ResetHideTimer();
+    }
+
     private void MoveTvChromeFocus(int direction)
     {
         var visible = GetVisibleTvFocusSlots();
+        if (_seekBarOnOwnLine)
+            visible.Remove(TvFocusSlot.SeekBar);
         if (visible.Count == 0)
             return;
 
@@ -2253,6 +2308,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     {
         _tvChromeFocusIndex = TvFocusSlotToIndex(slot);
         _tvFocusOnSeekBar = slot == TvFocusSlot.SeekBar;
+        _seekBarShownBySkip = false;
         ApplyTvChromeFocusHighlight();
     }
 
@@ -2263,6 +2319,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         {
             _seekBarFocusRing.Stroke = Colors.White;
             _seekBarFocusRing.BackgroundColor = TvFocusColor;
+            _seekBarHighlighted = true;
+            UpdateSeekHint();
         }
         else
         {
@@ -2316,6 +2374,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         _syncPlayButton.BackgroundColor = Colors.Transparent;
         _seekBarFocusRing.Stroke = Colors.Transparent;
         _seekBarFocusRing.BackgroundColor = Colors.Transparent;
+        _seekBarHighlighted = false;
+        _seekHint.IsVisible = false;
         _skipSegmentFocusRing.Stroke = Colors.Transparent;
         _skipSegmentFocusRing.BackgroundColor = Colors.Transparent;
     }
@@ -2991,7 +3051,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
 
     private void TryFocusSkipSegmentIfOffered()
     {
-        if (!_showChrome || !IsSkipSegmentOffered || _seekScrubbing)
+        if (!_showChrome || !IsSkipSegmentOffered || _seekScrubbing || _seekBarShownBySkip)
             return;
         if (_settings.IsOpen || _castPanelOpen || _syncPlayPanelOpen)
             return;

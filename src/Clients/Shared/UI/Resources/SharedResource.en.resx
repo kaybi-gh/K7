@@ -202,6 +202,12 @@
   <data name="AutoSaveFailed" xml:space="preserve"><value>Not saved</value></data>
   <data name="SkipBack" xml:space="preserve"><value>Skip back</value></data>
   <data name="SkipForward" xml:space="preserve"><value>Skip forward</value></data>
+  <data name="SeekHintNavigate" xml:space="preserve"><value>Navigate</value></data>
+  <data name="SeekHintPlayHere" xml:space="preserve"><value>Play here</value></data>
+  <data name="SeekHintCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="KeyEnter" xml:space="preserve"><value>Enter</value></data>
+  <data name="KeyEscape" xml:space="preserve"><value>Esc</value></data>
+  <data name="KeyBack" xml:space="preserve"><value>Back</value></data>
   <data name="ShowMore" xml:space="preserve"><value>Show more</value></data>
   <data name="ShowLess" xml:space="preserve"><value>Show less</value></data>
   <data name="DefaultWishesTitle" xml:space="preserve">

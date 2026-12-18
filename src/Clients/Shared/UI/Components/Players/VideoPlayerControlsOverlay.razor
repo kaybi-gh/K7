@@ -103,6 +103,7 @@
 
             <div class="controls-bar-seek">
                 <SeekBar IsVisible=@(_showOverlay || _isMenuOpen)
+                         ArrowsMoveCursor="@(Skin.VideoControls == VideoControlsLayout.Stacked)"
                          OnDragChanged="OnSeekBarDragChanged"
                          ThumbnailsUri="@(string.IsNullOrEmpty(ThumbnailsSource) ? null : new Uri(ThumbnailsSource, UriKind.RelativeOrAbsolute))"
                          Chapters="@GetSeekBarChapters()" />

@@ -1,9 +1,11 @@
 @using System.Globalization
+@inject IStringLocalizer<SharedResource> S
 
 <div class="seekbar-container @(KeyboardFocusable ? "focusable" : null) @(_isScrubbing ? "scrubbing" : "")"
      tabindex="@(KeyboardFocusable ? 0 : -1)"
      role="slider"
      data-sn-activatable="@(KeyboardFocusable ? true : null)"
+     data-arrows-seek="@(ArrowsMoveCursor ? "true" : null)"
      data-thumbnails-uri="@(ThumbnailsUri?.ToString() ?? "")"
      data-thumb-interval="@IntervalSeconds"
      data-thumbs-per-row="@ThumbsPerRow"
@@ -90,6 +92,37 @@
                 }
             }
             <div class="thumbnail-time">@GetHumanReadableTime(previewTime)</div>
+        </div>
+    }
+
+    @if (_isScrubbing)
+    {
+        @* Where playback still is, and where Back returns. *@
+        <div class="seekbar-origin" style="left: @CurrentPercent.ToString(CultureInfo.InvariantCulture)%"></div>
+    }
+
+    @if (KeyHint != SeekBarKeyHint.None)
+    {
+        <div class="seekbar-hint" aria-hidden="true">
+            @if (KeyHint == SeekBarKeyHint.PressSelectToNavigate)
+            {
+                <span class="seekbar-hint-item"><kbd>@SelectKeyLabel</kbd>@S["SeekHintNavigate"]</span>
+            }
+            else
+            {
+                <span class="seekbar-hint-item">
+                    <span class="seekbar-hint-arrows">
+                        <kbd><K7Icon Name="@Phosphor.ArrowLeft" IconSize="K7IconSize.Sm" /></kbd>
+                        <kbd><K7Icon Name="@Phosphor.ArrowRight" IconSize="K7IconSize.Sm" /></kbd>
+                    </span>
+                    @S["SeekHintNavigate"]
+                </span>
+            }
+            @if (KeyHint == SeekBarKeyHint.ConfirmOrCancel)
+            {
+                <span class="seekbar-hint-item"><kbd>@SelectKeyLabel</kbd>@S["SeekHintPlayHere"]</span>
+                <span class="seekbar-hint-item"><kbd>@CancelKeyLabel</kbd>@S["SeekHintCancel"]</span>
+            }
         </div>
     }
 </div>

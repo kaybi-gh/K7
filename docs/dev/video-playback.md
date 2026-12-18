@@ -147,6 +147,14 @@ focus navigation. Audio and subtitle labels are the normalized language plus the
 track name in parentheses when it is not just the ISO code), cast + remote device picker, SyncPlay (members, chat, reactions, floating
 reaction overlay), skip segment (cooldown + auto-dismiss. After settings and segments load, native
 chrome re-evaluates immediately so AutoSkip and the skip button do not wait on the next time tick.
+`SeekBarKeyPolicy` (Clients.Shared) holds what the arrows, Select and the key hint do on the seek
+bar. `navigation.js` mirrors it for the web player (`data-arrows-seek`, `K7.SeekBar._shownBySkip`): change
+both. A bar alone on its line (`VideoControlsLayout.Stacked`) takes Left / Right directly and Select
+toggles play / pause. Inline, the buttons are neighbours, so Select enters the bar first. Opening the
+controls focuses the bar. A short skip with the controls hidden shows the bar, and Left / Right go on
+skipping until the focus moves. Touch double-tap never goes through this path.
+The seek preview sits on the bar and only goes up where it would cover the key hint, the poster, the
+buttons or the time (`K7.SeekBar.placePreview`, `GetSeekPreviewBottom` in the native overlay).
 TV D-pad Up from the transport bar focuses skip when it is offered. Down returns to Settings. Skip
 stays in the Left/Right focus ring after Settings. When chrome is hidden, TV Up/Down reveal chrome
 onto skip when it is offered. Enter still skips while the offer is on screen), next-episode countdown/autoplay, and

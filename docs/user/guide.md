@@ -164,10 +164,24 @@ Brightness and volume drag zones sit toward the vertical center (and slightly in
 
 | Input | Action |
 |---|---|
-| Left / Right | Short skip (Settings -> Video playback; default 10 s). Hold to scrub on the seek bar |
+| Left / Right | Short skip (Settings -> Video playback; default 10 s). The seek bar shows up and the next presses go on skipping. Hold to move the cursor on the seek bar |
 | Rewind / Fast forward | Short skip using the same rewind / fast-forward durations. Hold to scrub |
 | Up / Down | Volume (desktop). On TV, show controls and focus skip intro/outro when it is offered |
-| Enter / Select | Skip intro/outro when the skip button is on screen, otherwise show controls |
+| Enter / Select | Skip intro/outro when the skip button is on screen, otherwise show controls with the seek bar focused |
+
+### Keyboard and TV (on the seek bar)
+
+A hint above the bar says which keys to use (OK and Back on a TV, Enter and Esc on a computer). What Left / Right do depends on
+**Settings -> Interface -> Video player -> Bottom controls**:
+
+| Input | One line (default) | Two lines (bar alone under the buttons) |
+|---|---|---|
+| Left / Right | Go to the buttons next to the bar | Move the cursor |
+| Enter / Select | Start moving the cursor with Left / Right | Play / pause |
+| Up / Down | Previous / next button | Up goes to the buttons |
+
+While the cursor moves, playback goes on and a ring marks where it is. Enter / Select plays from the
+cursor, Back / Escape cancels. Nothing is confirmed on its own. Phone and tablet gestures do not change.
 
 When **Settings -> Video playback** is set to show the skip button, it appears on its own (controls stay
 hidden). Enter / Select skips. After a few seconds the floating button hides, but opening controls

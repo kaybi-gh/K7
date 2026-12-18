@@ -96,7 +96,9 @@ public sealed partial class NativeVideoPlayerOverlay
         }
 
         var time = _seekBar.DisplayTime;
-        _seekPreviewTime.Text = NativeTimeFormatting.Format(time);
+        _seekPreviewTime.Text = _seekBar.IsKeyEditing
+            ? NativeTimeFormatting.Format(time) + " (" + FormatSeekDelta(time - _player.CurrentTime) + ")"
+            : NativeTimeFormatting.Format(time);
 
         var chapterTitle = GetHoveredChapterTitle(time);
         _seekPreviewChapterTitle.IsVisible = !string.IsNullOrEmpty(chapterTitle);
@@ -144,12 +146,35 @@ public sealed partial class NativeVideoPlayerOverlay
             ? _seekPreview.Height
             : (NativeSeekThumbnailHelper.ThumbHeight / 2.0) + 56;
         var left = Math.Clamp(thumbX - previewW / 2, 8, Math.Max(8, Width - previewW - 8));
-        var top = Math.Max(8, barY - previewH - 12);
+        var top = Math.Max(8, GetSeekPreviewBottom(barY, left, previewW) - previewH);
 
         _seekPreview.TranslationX = left;
         _seekPreview.TranslationY = top;
         _seekPreview.Margin = Thickness.Zero;
     }
+
+    /// <summary>On the bar, and higher only where it would cover the hint, the buttons or the time.</summary>
+    private double GetSeekPreviewBottom(double barY, double left, double width)
+    {
+        const double gap = 8;
+        var bottom = barY - 12;
+        foreach (var other in (VisualElement?[])[_seekHint, _bottomLeft, _bottomRight])
+        {
+            if (other is null || !other.IsVisible || other.Width <= 1)
+                continue;
+
+            var x = GetAbsoluteX(other) + other.TranslationX;
+            if (left + width + gap <= x || left - gap >= x + other.Width)
+                continue;
+
+            bottom = Math.Min(bottom, GetAbsoluteY(other) + other.TranslationY - gap);
+        }
+
+        return bottom;
+    }
+
+    private static string FormatSeekDelta(double seconds) =>
+        (seconds < 0 ? "-" : "+") + NativeTimeFormatting.Format(Math.Abs(seconds));
 
     private static double GetAbsoluteX(VisualElement element)
     {
