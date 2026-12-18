@@ -19,6 +19,8 @@ Discord, Telegram, Slack, and iMessage fetch the media URL **without** a session
 
 Media title, overview, and poster are **on by default**. Under **Admin -> Experience -> Advanced -> Link previews**, three switches choose what a preview shows: the image of the media (off: the 1200x630 K7 card), its title (off: only its type, such as Movie or Album) and its description (off: the description of the server). An example on the page follows the switches. The public HTML (and no login redirect) stays either way.
 
+Every other page that needs an account (Discover, a playlist, a person, the administration) answers the same way with the K7 card, the name and the description of the server: nothing about what the page shows.
+
 **Also preview share links** (`ShareLinkPreviewsEnabled`, on by default) applies the same settings to public share links. A share with a password never has a preview.
 
 These settings are not retroactive: a messaging app fetches the preview when the link is pasted and keeps it. A link that was already sent keeps the preview it had, whatever changes afterwards (the page says so).

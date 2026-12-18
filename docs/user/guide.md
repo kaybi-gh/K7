@@ -244,7 +244,7 @@ Your own themes stay on your account. An administrator can add **server themes**
 
 Libraries are on Home (and library browse). What you see depends on admin library / profile access, plus your own library exclusions above.
 
-Paste a movie, series, season, episode, album, or artist URL into Discord, Telegram, Slack, or iMessage. The preview shows that title, overview, and poster (the administrator chooses which of them under Admin -> Experience -> Advanced -> Link previews). Opening the link still requires signing in. A public share link gets the same preview, unless it has a password or the administrator turned previews off for share links.
+Paste a movie, series, season, episode, album, or artist URL into Discord, Telegram, Slack, or iMessage. The preview shows that title, overview, and poster (the administrator chooses which of them under Admin -> Experience -> Advanced -> Link previews). Opening the link still requires signing in. A public share link gets the same preview, unless it has a password or the administrator turned previews off for share links. Any other page that needs an account (Discover, a playlist, a person) previews as the server itself, with the K7 card and nothing about what the page shows.
 
 **Explore** lists your library groups as category cards. Tapping a card opens that group's feed by default, or the library browse page when **Settings -> Libraries -> tap / click action** is set to Browse (admin default: Admin -> Library groups). Long-press or right-click on a card still offers both destinations. After the groups, a **Discover** card (drawn in the accent color of your theme) opens Discover when your account may use it.
 

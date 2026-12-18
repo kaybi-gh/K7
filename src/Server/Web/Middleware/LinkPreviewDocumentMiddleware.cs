@@ -2,6 +2,8 @@ using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Settings;
 using K7.Server.Application.Features.LinkPreview.Queries.GetLinkPreview;
 using K7.Shared.Dtos;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components.Endpoints;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Localization;
 using AppComponent = K7.Server.Web.Components.App;
@@ -67,7 +69,17 @@ public sealed class LinkPreviewDocumentMiddleware(
     internal static bool ShouldHandle(HttpContext context) =>
         HttpMethods.IsGet(context.Request.Method)
         && context.User.Identity?.IsAuthenticated != true
-        && IsPreviewPath(context.Request.Path);
+        && (IsPreviewPath(context.Request.Path) || IsSignedInPage(context.GetEndpoint()));
+
+    /// <summary>
+    /// Any other page of the app that needs an account (Discover, a playlist, a person). A link
+    /// to it previews as the server itself, with nothing about what it shows, instead of
+    /// following the redirection to the sign-in page.
+    /// </summary>
+    internal static bool IsSignedInPage(Endpoint? endpoint) =>
+        endpoint?.Metadata.GetMetadata<ComponentTypeMetadata>() is not null
+        && endpoint.Metadata.GetMetadata<IAuthorizeData>() is not null
+        && endpoint.Metadata.GetMetadata<IAllowAnonymous>() is null;
 
     internal static bool ShouldIncludeMediaPreview(string path, bool mediaLinkPreviewsEnabled) =>
         mediaLinkPreviewsEnabled && LinkPreviewRoute.TryParse(path, out _);

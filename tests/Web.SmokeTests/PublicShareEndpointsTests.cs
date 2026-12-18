@@ -137,6 +137,40 @@ public class PublicShareEndpointsTests
         html.Should().NotContain("/welcome?returnUrl=");
     }
 
+    [TestCase("/discover")]
+    [TestCase("/discover/artists/801b4b13-24d8-4293-94bd-21c5b4bc420e")]
+    [TestCase("/playlists/801b4b13-24d8-4293-94bd-21c5b4bc420e")]
+    public async Task SignedInPage_ShouldPreviewAsTheServer_WhenLinkIsFetchedAnonymously(string path)
+    {
+        var response = await CreateVisitor().GetAsync(path);
+        var html = await response.Content.ReadAsStringAsync();
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        html.Should().Contain("property=\"og:title\" content=\"K7");
+        html.Should().Contain("og-image.png");
+        html.Should().Contain("/welcome?returnUrl=");
+    }
+
+    [Test]
+    public async Task UnknownPage_ShouldBeNotFoundWithoutAPreview_WhenFetchedAnonymously()
+    {
+        var response = await CreateVisitor().GetAsync("/toto");
+        var html = await response.Content.ReadAsStringAsync();
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        html.Should().NotContain("og:title");
+    }
+
+    [TestCase("/welcome")]
+    [TestCase("/select-profile")]
+    [TestCase("/api/discovery/rows")]
+    public async Task OtherAddress_ShouldNotGetThePreviewDocument_WhenFetchedAnonymously(string path)
+    {
+        var response = await CreateVisitor().GetAsync(path);
+
+        (await response.Content.ReadAsStringAsync()).Should().NotContain("location.replace('/welcome?returnUrl=");
+    }
+
     [Test]
     public async Task SharePage_ShouldNameOnlyTheTypeOfTheSharedMedia_WhenTheAdminWithholdsTheTitle()
     {
