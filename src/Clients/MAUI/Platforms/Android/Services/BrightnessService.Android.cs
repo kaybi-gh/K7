@@ -5,6 +5,14 @@ namespace K7.Clients.MAUI.Services;
 
 public partial class BrightnessService
 {
+    // 0 is BRIGHTNESS_OVERRIDE_OFF and can blank the display on some devices, so stay above it.
+    // Since Android 12 brightness is a float that the system raises to the panel minimum.
+    // Older versions use 1-255 steps. 1/255 is too bright as a floor on recent panels:
+    // the scale is linear, so it sits near 11% of the system slider.
+    private static readonly float _minWindowBrightness = OperatingSystem.IsAndroidVersionAtLeast(31)
+        ? 0.0001f
+        : 1f / 255f;
+
     public partial void SetBrightness(double brightness)
     {
         _brightness = Math.Clamp(brightness, 0, 1);
@@ -19,9 +27,7 @@ public partial class BrightnessService
         }
 
         var lp = activity.Window.Attributes;
-        // 0 is BRIGHTNESS_OVERRIDE_OFF and can blank the display. 1/255 is the
-        // darkest window override that still keeps the screen on.
-        lp.ScreenBrightness = Math.Max((float)_brightness, 1f / 255f);
+        lp.ScreenBrightness = Math.Max((float)_brightness, _minWindowBrightness);
         activity.Window.Attributes = lp;
     }
 
