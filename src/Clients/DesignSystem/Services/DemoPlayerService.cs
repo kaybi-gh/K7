@@ -65,7 +65,21 @@ public sealed class DemoPlayerService : IPlayerService
     public PlaybackState PlaybackState { get; set; } = PlaybackState.Idle;
     public bool IsFullScreen { get; set; }
     public double Duration { get; set; }
-    public double CurrentTime { get; set; }
+
+    // Raised on every change like the real players: the seek bar only redraws on this event.
+    public double CurrentTime
+    {
+        get;
+        set
+        {
+            if (field == value)
+                return;
+
+            field = value;
+            CurrentTimeChanged?.Invoke(value);
+        }
+    }
+
     public double BufferedTime { get; set; }
     public double Volume { get; set; } = 1.0;
     public double PlaybackRate { get; set; } = 1.0;
@@ -110,7 +124,6 @@ public sealed class DemoPlayerService : IPlayerService
         CurrentTime = currentTime;
         PlaybackState = state;
         DurationChanged?.Invoke(duration);
-        CurrentTimeChanged?.Invoke(currentTime);
         PlaybackStateChanged?.Invoke(state);
     }
 
