@@ -23,6 +23,12 @@ public static class SkipSegmentPresenter
     public static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(3);
 
     /// <summary>
+    /// How long the "intro skipped" message stays up. The fade in <c>SkipSegmentOverlay.razor.css</c>
+    /// lasts as long.
+    /// </summary>
+    public static readonly TimeSpan SkippedNotificationDuration = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>
     /// How far the playhead must move from the previous item before a skip offer can
     /// belong to the new one. A few seconds of jitter around the old outro must not count.
     /// </summary>

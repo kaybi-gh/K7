@@ -313,7 +313,9 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
 
         StopHideTimer();
         CancelVolumeHoverHide();
+        // The overlay is reused for the next video: without its timer the banner would never go away.
         StopSkipNotificationTimer();
+        _skipNotificationBanner.IsVisible = false;
         _settings.Close();
         _volumeOpen = false;
         _volumePopover.IsVisible = false;
@@ -1193,23 +1195,23 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         Children.Add(_hudBanner);
 
         _skipNotificationIconLabel.TextColor = Colors.White;
-        _skipNotificationIconLabel.FontSize = 14;
+        _skipNotificationIconLabel.FontSize = 12;
         _skipNotificationIconLabel.FontFamily = NativePlayerGlyphs.FontFamily;
         _skipNotificationIconLabel.VerticalOptions = LayoutOptions.Center;
         _skipNotificationTextLabel.TextColor = Colors.White;
-        _skipNotificationTextLabel.FontSize = 14;
+        _skipNotificationTextLabel.FontSize = 12;
         _skipNotificationTextLabel.VerticalOptions = LayoutOptions.Center;
         _skipNotificationBanner.Content = new HorizontalStackLayout
         {
-            Spacing = 8,
+            Spacing = 6,
             Children = { _skipNotificationIconLabel, _skipNotificationTextLabel }
         };
-        _skipNotificationBanner.Padding = new Thickness(14, 8);
+        _skipNotificationBanner.Padding = new Thickness(10, 4);
         _skipNotificationBanner.BackgroundColor = Color.FromArgb("#CC000000");
         _skipNotificationBanner.Stroke = Colors.Transparent;
-        _skipNotificationBanner.HorizontalOptions = LayoutOptions.Center;
-        _skipNotificationBanner.VerticalOptions = LayoutOptions.Start;
-        _skipNotificationBanner.Margin = new Thickness(0, 84, 0, 0);
+        _skipNotificationBanner.HorizontalOptions = LayoutOptions.End;
+        _skipNotificationBanner.VerticalOptions = LayoutOptions.End;
+        PlaceSkipNotification();
         _skipNotificationBanner.IsVisible = false;
         Children.Add(_skipNotificationBanner);
 
@@ -2052,6 +2054,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         if (!visible)
             ClearTvChromeFocus();
 
+        PlaceSkipNotification();
         SyncTvSurfaceComposition();
         NativeVideoDebug.Log(
             "Chrome visible=" + visible
@@ -2956,6 +2959,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     {
         _skipState = default;
         SetSkipSegmentVisible(false);
+        HideSkippedNotification();
     }
 
     /// <summary>
@@ -3095,7 +3099,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
 
         if (SkipSegmentPresenter.CompletesPlayback(segment, _player.Duration))
         {
-            ShowSkippedNotification(segmentType);
+            // The next-episode offer or the closed player already shows that the outro is over.
             NativeVideoDebug.Log("SkipSegment completePlayback type=" + segmentType);
             if (_handlingPlaybackEnded)
                 return;
@@ -3117,13 +3121,35 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             _skipNotificationTextLabel,
             NativePlayerGlyphs.SkipForward,
             type == MediaSegmentType.Intro ? NativeStrings.IntroSkipped : NativeStrings.OutroSkipped);
+        PlaceSkipNotification();
         _skipNotificationBanner.IsVisible = true;
+        SyncTvSurfaceComposition();
         StopSkipNotificationTimer();
-        _skipNotificationTimer = new Timer(3000) { AutoReset = false };
-        _skipNotificationTimer.Elapsed += (_, _) =>
-            MainThread.BeginInvokeOnMainThread(() => _skipNotificationBanner.IsVisible = false);
-        _skipNotificationTimer.Start();
+        var timer = new Timer(SkipSegmentPresenter.SkippedNotificationDuration) { AutoReset = false };
+        timer.Elapsed += (_, _) => MainThread.BeginInvokeOnMainThread(() =>
+        {
+            // A newer message owns the banner.
+            if (ReferenceEquals(_skipNotificationTimer, timer))
+                HideSkippedNotification();
+        });
+        _skipNotificationTimer = timer;
+        timer.Start();
     }
+
+    private void HideSkippedNotification()
+    {
+        StopSkipNotificationTimer();
+        if (!_skipNotificationBanner.IsVisible)
+            return;
+
+        _skipNotificationBanner.IsVisible = false;
+        // Otherwise a TV keeps compositing the empty overlay over the picture.
+        SyncTvSurfaceComposition();
+    }
+
+    /// <summary>Bottom right corner, or above the controls while they are on screen.</summary>
+    private void PlaceSkipNotification() =>
+        _skipNotificationBanner.Margin = new Thickness(0, 0, 20, IsChromeVisible ? 116 : 20);
 
     private void StopSkipNotificationTimer()
     {

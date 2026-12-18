@@ -39,21 +39,25 @@
 
 .skip-notification {
     position: absolute;
-    bottom: 100px;
-    right: 24px;
+    bottom: calc(1rem + var(--k7-safe-bottom));
+    right: calc(1rem + var(--k7-safe-right));
     z-index: 100001;
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.5rem 1rem;
+    padding: 0.25rem 0.625rem;
     background: rgba(0, 0, 0, 0.7);
     color: white;
     border-radius: 0.5rem;
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     font-weight: 500;
     pointer-events: none;
-    animation: notification-in-out 3s ease-in-out forwards;
+    animation: notification-in-out 1.5s ease-in-out forwards;
 }
+
+    .skip-notification.above-controls {
+        bottom: 100px;
+    }
 
 @keyframes notification-in-out {
     0% {

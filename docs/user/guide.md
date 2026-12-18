@@ -187,7 +187,9 @@ When **Settings -> Video playback** is set to show the skip button, it appears o
 hidden). Enter / Select skips. After a few seconds the floating button hides, but opening controls
 keeps skip available and focusable until the intro/outro chapter ends. Hiding the controls starts a
 fresh floating window so skip does not disappear with the transport bar. Auto-skip jumps to the end
-of the chapter with no button. Disabled does nothing.
+of the chapter with no button. Disabled does nothing. After a skip, a small message shows for 1.5 s in
+the bottom right corner (above the controls when they are visible). It does not show when the skip ends
+the episode or movie.
 
 When an episode ends and a next one exists, K7 shows the next-episode offer (replay, play now,
 dismiss). By default the next episode starts after a 15 s countdown. Any key, tap, or pointer

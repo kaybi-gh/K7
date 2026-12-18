@@ -220,8 +220,8 @@ public partial class SkipSegmentOverlay : IDisposable
 
         if (SkipSegmentPresenter.CompletesPlayback(segment, PlayerService.Duration))
         {
+            // The next-episode offer or the closed player already shows that the outro is over.
             SkipSegmentPresenter.EndPlaybackAfterOutroSkip(PlayerService);
-            ShowSkippedNotification(segment.Type);
             return;
         }
 
@@ -255,7 +255,7 @@ public partial class SkipSegmentOverlay : IDisposable
     {
         try
         {
-            await Task.Delay(3000, ct);
+            await Task.Delay(SkipSegmentPresenter.SkippedNotificationDuration, ct);
             _showSkippedNotification = false;
             await InvokeAsync(StateHasChanged);
         }
