@@ -67,9 +67,8 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
     private double _lastTapTime;
     private double _lastTapX;
     private bool _swipeGestureActive;
-    private SwipeSide _swipeSide;
+    private bool _swipeAdjustsVolume;
     private double _swipeBarPercent;
-    private double _brightnessOverlayOpacity;
     private string? _doubleTapSide;
     private System.Timers.Timer? _doubleTapTimer;
     private System.Timers.Timer? _tapDelayTimer;
@@ -86,8 +85,6 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
     private volatile bool _disposed;
     private bool _isSeekBarScrubbing;
     private DateTime _suppressPlayerCloseUntil = DateTime.MinValue;
-
-    private enum SwipeSide { Left, Right }
 
     private bool IsBuffering => PlayerService.PlaybackState is PlaybackState.Buffering;
 
@@ -991,34 +988,21 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
         if (!_swipeGestureActive && (dx < SwipeThreshold && Math.Abs(dy) > SwipeThreshold))
         {
             _swipeGestureActive = true;
-            _swipeSide = _touchStartX < _viewportWidth / 2 ? SwipeSide.Left : SwipeSide.Right;
+            // A browser cannot set the screen brightness, so a drag on the left half does nothing.
+            // It still counts as a gesture: no page scroll, and no tap when the finger lifts.
+            _swipeAdjustsVolume = _touchStartX >= _viewportWidth / 2;
         }
 
-        if (_swipeGestureActive)
+        if (_swipeGestureActive && _swipeAdjustsVolume)
         {
             var delta = -dy / 300.0;
-            if (_swipeSide == SwipeSide.Right)
-            {
-                // Always drive PlayerService so Direct (LibVLC/WASAPI) and HLS (Video.js)
-                // share one volume. Platform handlers sync native session gain when needed.
-                var newVolume = Math.Clamp(PlayerService.Volume + delta, 0, 1);
-                PlayerService.SetVolume(newVolume);
-                _hudIcon = Phosphor.SpeakerHigh;
-                _hudText = $"{(int)Math.Round(newVolume * 100)}%";
-                _swipeBarPercent = newVolume * 100;
-            }
-            else
-            {
-                var newBrightness = Math.Clamp(BrightnessService.Brightness + delta, 0, 1);
-                BrightnessService.SetBrightness(newBrightness);
-                if (!BrightnessService.SupportsNativeBrightness)
-                {
-                    _brightnessOverlayOpacity = 1.0 - newBrightness;
-                }
-                _hudIcon = Phosphor.Sun;
-                _hudText = $"{(int)Math.Round(newBrightness * 100)}%";
-                _swipeBarPercent = newBrightness * 100;
-            }
+            // Always drive PlayerService so Direct (LibVLC/WASAPI) and HLS (Video.js)
+            // share one volume. Platform handlers sync native session gain when needed.
+            var newVolume = Math.Clamp(PlayerService.Volume + delta, 0, 1);
+            PlayerService.SetVolume(newVolume);
+            _hudIcon = Phosphor.SpeakerHigh;
+            _hudText = $"{(int)Math.Round(newVolume * 100)}%";
+            _swipeBarPercent = newVolume * 100;
 
             _touchStartY = touch.ClientY;
         }
@@ -1441,7 +1425,6 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
         _hudTimer?.Dispose();
         _doubleTapTimer?.Dispose();
         _tapDelayTimer?.Dispose();
-        BrightnessService.ResetBrightness();
         try
         {
             await JSRuntime.InvokeVoidAsync("SpatialNav.unregisterVideoPlayerBack");

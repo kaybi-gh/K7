@@ -159,7 +159,7 @@ player loads the skin poster and logo in `NativeVideoPlayerOverlay.Artwork.cs`.
 TV D-pad Up from the transport bar focuses skip when it is offered. Down returns to Settings. Skip
 stays in the Left/Right focus ring after Settings. When chrome is hidden, TV Up/Down reveal chrome
 onto skip when it is offered. Enter still skips while the offer is on screen), next-episode countdown/autoplay, and
-touch gestures (brightness/volume swipe with dim overlay, double-tap skip with ripple). On phone/tablet the
+touch gestures (brightness/volume swipe, double-tap skip with ripple; the web player has no brightness). On phone/tablet the
 pan catchers are inset toward the vertical center (and slightly from the sides) so status shade,
 edge, and nav system gestures are not stolen. Dedicated
 TV remote Rewind / Fast-forward keys are intercepted in `MainActivity.DispatchKeyEvent` (they are

@@ -129,14 +129,6 @@ public sealed class MockVolumeService : IVolumeService
     public void SetVolume(double volume) { }
 }
 
-public sealed class MockBrightnessService : IBrightnessService
-{
-    public bool SupportsNativeBrightness => false;
-    public double Brightness => 1.0;
-    public void SetBrightness(double brightness) { }
-    public void ResetBrightness() { }
-}
-
 public sealed class MockStreamUriService : IStreamUriService
 {
     public Task<StreamingSessionDto> GetOrCreateSessionAsync(

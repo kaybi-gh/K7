@@ -5,8 +5,8 @@ namespace K7.Clients.MAUI.Controls.Video;
 /// right half = volume + swipe bar, double-tap left/right = skip with ripple. Catchers are
 /// inset toward the vertical center (and slightly from the side edges) so system shade /
 /// edge / nav gestures are not stolen. Mirrors the touch handlers in
-/// <c>VideoPlayerControlsOverlay.razor(.cs)</c> (OnTouchStart/Move/End, brightness-overlay,
-/// swipe-indicator).
+/// <c>VideoPlayerControlsOverlay.razor(.cs)</c> (OnTouchStart/Move/End, swipe-indicator),
+/// which has no brightness: a browser cannot set it.
 /// </summary>
 public sealed partial class NativeVideoPlayerOverlay
 {

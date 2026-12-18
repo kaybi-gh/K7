@@ -155,10 +155,10 @@ Theme songs play quietly in the background when you open a series or movie page,
 |---|---|
 | Double-tap left half | Seek backward (configured skip back; default 10 s; repeats accumulate) |
 | Double-tap right half | Seek forward (configured skip forward; default 10 s) |
-| Vertical drag left half | Brightness |
+| Vertical drag left half | Brightness (installed apps only, a browser cannot set it) |
 | Vertical drag right half | Volume |
 
-Brightness and volume drag zones sit toward the vertical center (and slightly inset from the side edges) so status-bar, edge, and navigation swipes still reach the system. Single tap shows or hides controls when you are not mid-gesture.
+In the installed apps, brightness and volume drag zones sit toward the vertical center (and slightly inset from the side edges) so status-bar, edge, and navigation swipes still reach the system. Single tap shows or hides controls when you are not mid-gesture.
 
 ### Keyboard and TV (controls hidden)
 

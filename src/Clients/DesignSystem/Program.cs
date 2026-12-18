@@ -75,7 +75,6 @@ builder.Services.AddSingleton<IAppExitService, MockAppExitService>();
 builder.Services.AddSingleton<IDeviceStorageService, MockDeviceStorageService>();
 builder.Services.AddSingleton<IPageFilterStorage, MockPageFilterStorage>();
 builder.Services.AddSingleton<IVolumeService, MockVolumeService>();
-builder.Services.AddSingleton<IBrightnessService, MockBrightnessService>();
 builder.Services.AddSingleton<IStreamUriService, MockStreamUriService>();
 builder.Services.AddSingleton<ILocalUserService, MockLocalUserService>();
 builder.Services.AddSingleton<ISyncPlayService, MockSyncPlayService>();

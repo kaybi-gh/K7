@@ -13,7 +13,6 @@
 @implements IAsyncDisposable
 @inject IPlayerService PlayerService
 @inject IDeviceService DeviceService
-@inject IBrightnessService BrightnessService
 @inject ICastOrchestrationService CastOrchestration
 @inject K7.Clients.Shared.Interfaces.ISpatialNavService SpatialNav
 @inject IRemoteControlService RemoteControl
@@ -143,14 +142,9 @@
     <div class="double-tap-ripple @(_doubleTapSide)" />
 }
 
-@if (_brightnessOverlayOpacity > 0)
+@if (_swipeGestureActive && _swipeAdjustsVolume)
 {
-    <div class="brightness-overlay" style="opacity: @(_brightnessOverlayOpacity.ToString(CultureInfo.InvariantCulture))" />
-}
-
-@if (_swipeGestureActive)
-{
-    <div class="swipe-indicator @(_swipeSide == SwipeSide.Left ? "left" : "right")">
+    <div class="swipe-indicator">
         <K7Icon Name="@_hudIcon"  IconSize="@K7IconSize.Lg" />
         <div class="swipe-bar-container">
             <div class="swipe-bar-fill" style="height: @(_swipeBarPercent.ToString(CultureInfo.InvariantCulture))%" />

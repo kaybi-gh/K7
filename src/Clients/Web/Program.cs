@@ -106,7 +106,6 @@ builder.Services.AddSingleton<IDeviceService, DeviceService>();
 builder.Services.AddSingleton<ILocalPathPicker, NullLocalPathPicker>();
 builder.Services.AddScoped<IExternalLinkService, JsExternalLinkService>();
 builder.Services.AddSingleton<IAppExitService, AppExitService>();
-builder.Services.AddSingleton<IBrightnessService, BrightnessService>();
 builder.Services.AddSingleton<IVolumeService, VolumeService>();
 builder.Services.AddSingleton<ICustomAuthenticationStateProvider, CustomAuthenticationStateProvider>();
 builder.Services.AddSingleton<StreamUriService>();
