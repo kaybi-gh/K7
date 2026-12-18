@@ -153,12 +153,12 @@ public sealed partial class NativeVideoPlayerOverlay
         _seekPreview.Margin = Thickness.Zero;
     }
 
-    /// <summary>On the bar, and higher only where it would cover the hint, the buttons or the time.</summary>
+    /// <summary>On the bar, and higher only where it would cover the hint, the poster, the buttons or the time.</summary>
     private double GetSeekPreviewBottom(double barY, double left, double width)
     {
         const double gap = 8;
         var bottom = barY - 12;
-        foreach (var other in (VisualElement?[])[_seekHint, _bottomLeft, _bottomRight])
+        foreach (var other in (VisualElement?[])[_seekHint, _posterImage, _bottomLeft, _bottomRight])
         {
             if (other is null || !other.IsVisible || other.Width <= 1)
                 continue;

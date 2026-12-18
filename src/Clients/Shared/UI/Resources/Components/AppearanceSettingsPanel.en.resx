@@ -109,7 +109,7 @@
   <data name="AudioAccent" xml:space="preserve"><value>Color of the controls</value></data>
   <data name="AudioAccent_Auto" xml:space="preserve"><value>Cover</value></data>
   <data name="Accent_Theme" xml:space="preserve"><value>Theme</value></data>
-  <data name="VideoPlayerHint" xml:space="preserve"><value>Player of the browser. Installed apps have their own player, which follows the two lines, the middle controls and the color.</value></data>
+  <data name="VideoPlayerHint" xml:space="preserve"><value>For the player of the browser and the one of installed apps. The middle controls do not show on a TV.</value></data>
   <data name="VideoControls" xml:space="preserve"><value>Bottom controls</value></data>
   <data name="VideoControls_Inline" xml:space="preserve"><value>One line</value></data>
   <data name="VideoControls_Stacked" xml:space="preserve"><value>Two lines</value></data>

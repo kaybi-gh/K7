@@ -109,7 +109,7 @@
   <data name="AudioAccent" xml:space="preserve"><value>Couleur des contrôles</value></data>
   <data name="AudioAccent_Auto" xml:space="preserve"><value>Pochette</value></data>
   <data name="Accent_Theme" xml:space="preserve"><value>Thème</value></data>
-  <data name="VideoPlayerHint" xml:space="preserve"><value>Lecteur du navigateur. Les applications installées ont leur propre lecteur, qui suit les deux lignes, les contrôles au centre et la couleur.</value></data>
+  <data name="VideoPlayerHint" xml:space="preserve"><value>Pour le lecteur du navigateur et celui des applications installées. Sur TV, les contrôles au centre ne s'affichent pas.</value></data>
   <data name="VideoControls" xml:space="preserve"><value>Contrôles du bas</value></data>
   <data name="VideoControls_Inline" xml:space="preserve"><value>Une ligne</value></data>
   <data name="VideoControls_Stacked" xml:space="preserve"><value>Deux lignes</value></data>

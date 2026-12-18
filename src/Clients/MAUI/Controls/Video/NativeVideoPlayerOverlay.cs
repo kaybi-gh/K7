@@ -260,6 +260,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         SizeChanged += (_, _) => SyncTvSurfaceComposition();
 #endif
         SizeChanged += (_, _) => UpdateSettingsAvailableHeight();
+        SizeChanged += (_, _) => LayoutSkinArtwork();
         SizeChanged += (_, _) => UpdateGestureCatcherInsets();
         if (NativePointerInput.SupportsHoverRecognizers)
         {
@@ -283,6 +284,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     {
         _deviceType = _deviceService.CachedDeviceType ?? DeviceType.Desktop;
         ApplyDeviceChrome();
+        // The layout was built before the device type and the source were known.
+        ApplySkin();
         // ShowAsync fires IsVisibleChanged even when already visible (Play Next). Do not
         // stack SourceChanged handlers or each swap Invalidates the previous warm.
         if (!_playerSubscribed)
@@ -1149,7 +1152,11 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         BuildCenterBar();
         Grid.SetRow(_topBar, 0);
         Grid.SetRow(_bottomBar, 2);
+        // The poster can be taller than the controls: keep them at the bottom of the row.
+        _bottomBar.VerticalOptions = LayoutOptions.End;
+        Grid.SetRow(_posterImage, 2);
         _chrome.Children.Add(_topBar);
+        _chrome.Children.Add(_posterImage);
         _chrome.Children.Add(_bottomBar);
         _topBar.InputTransparent = false;
         _bottomBar.InputTransparent = false;
@@ -1269,6 +1276,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         Grid.SetColumn(_titleLabel, 1);
         _topBar.Children.Add(back);
         _topBar.Children.Add(_titleLabel);
+        Grid.SetColumn(_logoImage, 1);
+        _topBar.Children.Add(_logoImage);
     }
 
     private void BuildBottomBar()
@@ -1443,7 +1452,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     /// <summary>
     /// Applies the player skin of the appearance settings: color of the progress, bottom
     /// controls on one or two lines, play and skips in the middle. Runs when the player
-    /// opens and when the settings change. Poster and logo are web player only.
+    /// opens and when the settings change, with the poster and the logo.
     /// </summary>
     private void ApplySkin()
     {
@@ -1462,6 +1471,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         Grid.SetColumnSpan(_seekBarFocusRing, stacked ? 3 : 1);
         _bottomBar.RowSpacing = stacked ? 4 : 0;
         _seekBarOnOwnLine = stacked;
+        RefreshSkinArtwork();
         UpdateSeekHint();
 
         // A TV drives the player with its remote: no buttons in the picture there.
@@ -1871,6 +1881,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             }
 
             _titleLabel.Text = source.Title ?? string.Empty;
+            RefreshSkinArtwork();
             _ = RefreshSegmentsAsync();
             RefreshSeekChapters();
             UpdateTransport();
