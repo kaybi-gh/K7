@@ -62,6 +62,17 @@
                               @bind-Value:after="NotifyChangedAsync" />
             </K7SettingRow>
 
+            @if (Settings.NextEpisodeBehavior != NextEpisodeBehavior.ClosePlayer)
+            {
+                <K7SettingRow Label="@Localizer["NextEpisodeOfferTiming"]" Hint="@OfferTimingHint" Stacked="true">
+                    <K7OptionList TValue="NextEpisodeOfferTiming"
+                                  Options="NextEpisodeOfferTimingOptions"
+                                  AriaLabel="@Localizer["NextEpisodeOfferTiming"]"
+                                  @bind-Value="Settings.NextEpisodeOfferTiming"
+                                  @bind-Value:after="NotifyChangedAsync" />
+                </K7SettingRow>
+            }
+
             @if (Settings.NextEpisodeBehavior == NextEpisodeBehavior.PlayAfterCountdown)
             {
                 <K7SettingRow Label="@Localizer["InactivityPrompt"]" Hint="@Localizer["InactivityPromptHint"]">

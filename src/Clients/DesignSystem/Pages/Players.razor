@@ -4,6 +4,7 @@
 @inject K7.Clients.DesignSystem.Services.DemoPlayerService DemoPlayer
 @inject K7.Clients.DesignSystem.Mocks.MockAudioPlayerService MockAudio
 @inject IJSRuntime JS
+@inject K7.Clients.Shared.Services.PlaybackProgressTracker ProgressTracker
 @inject K7.Clients.Shared.Services.ThemeService ThemeService
 @using K7.Shared.Enums
 @using K7.Shared.Theming
@@ -94,6 +95,9 @@
             <K7SettingRow Label="Video center controls">
                 <K7Switch AriaLabel="Video center controls" Value="Skin.VideoCenterControls" ValueChanged="@(v => ChangeSkin(s => s.VideoCenterControls = v))" />
             </K7SettingRow>
+            <K7SettingRow Label="Video poster">
+                <K7Switch AriaLabel="Video poster" Value="Skin.VideoPoster" ValueChanged="@(v => ChangeSkin(s => s.VideoPoster = v))" />
+            </K7SettingRow>
             <K7SettingRow Label="Video accent">
                 <K7ButtonGroup TValue="PlayerAccent" Options="_accents" Value="Skin.VideoAccent" ValueChanged="@(v => ChangeSkin(s => s.VideoAccent = v))" AriaLabel="Video accent" />
             </K7SettingRow>
@@ -163,6 +167,27 @@
             <NextEpisodeOverlay DemoEpisode="@_demoNextEpisode"
                                 DemoStillUrl="https://picsum.photos/seed/episode/800/450"
                                 DemoStillWatching="true" />
+        </div>
+    </section>
+
+    <section id="next-episode-credits" class="ds-section">
+        <h2>NextEpisodeCreditsCard</h2>
+        <p class="ds-description">Offers the next episode over the credits while the video goes on (<code>NextEpisodeOfferTiming.DuringCredits</code>). The button plays a 10 s sample whose credits start after 1.5 s. Move the pointer: the controls come back and the countdown waits.</p>
+        <div style="margin-bottom:var(--space-4)">
+            <K7Button OnClick="ShowCreditsDemo">Play an episode with credits</K7Button>
+        </div>
+        <div class="ds-preview ds-preview--block" style="position:relative;isolation:isolate;min-height:240px;overflow:hidden">
+            <NextEpisodeCreditsCard Episode="@_demoNextEpisode"
+                                    StillUrl="https://picsum.photos/seed/episode/400/225"
+                                    SecondsLeft="12"
+                                    CountdownDurationSeconds="15" />
+        </div>
+        <p class="ds-description">Without a countdown, then with the inactivity question.</p>
+        <div class="ds-preview ds-preview--block" style="position:relative;isolation:isolate;min-height:240px;overflow:hidden">
+            <NextEpisodeCreditsCard Episode="@_demoNextEpisode" />
+        </div>
+        <div class="ds-preview ds-preview--block" style="position:relative;isolation:isolate;min-height:240px;overflow:hidden">
+            <NextEpisodeCreditsCard Episode="@_demoNextEpisode" AsksStillWatching="true" />
         </div>
     </section>
 
@@ -257,7 +282,13 @@
     private async Task ShowVideoPlayer()
     {
         // Routed through the local proxy (/demo/video) to avoid browser-side CDN 403s
-        await DemoPlayer.PlayFromUrlAsync("/demo/video", "video/mp4");
+        await DemoPlayer.PlayFromUrlAsync("/demo/video", "video/mp4", coverUrl: "https://picsum.photos/seed/movie/200/300");
+    }
+
+    private async Task ShowCreditsDemo()
+    {
+        await DemoPlayer.PlayFromUrlAsync("/demo/video", "video/mp4", Mocks.DemoCredits.EpisodeId, "https://picsum.photos/seed/still/400/225");
+        ProgressTracker.StartTracking(Mocks.DemoCredits.EpisodeId, isAuthenticated: false, Mocks.DemoCredits.SerieId);
     }
 
     private async Task HideVideoPlayer() => await DemoPlayer.HideAsync();

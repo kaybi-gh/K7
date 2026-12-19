@@ -24949,6 +24949,9 @@
           "valueType": {
             "type": "string"
           },
+      "NextEpisodeOfferTiming": {
+        "type": "integer"
+      },
           "group": {
             "type": "string"
           },
@@ -29926,6 +29929,9 @@
           },
           "playsByDayOfWeek": {
             "type": "array",
+          "nextEpisodeOfferTiming": {
+            "$ref": "#/components/schemas/NextEpisodeOfferTiming"
+          },
             "items": {
               "$ref": "#/components/schemas/DayOfWeekPointDto"
             }

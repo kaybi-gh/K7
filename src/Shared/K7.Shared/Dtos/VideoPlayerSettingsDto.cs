@@ -45,6 +45,12 @@ public sealed record VideoPlayerSettingsDto
     public NextEpisodeBehavior NextEpisodeBehavior { get; set; } = NextEpisodeBehavior.PlayAfterCountdown;
 
     /// <summary>
+    /// When the next episode is offered. Ignored with <see cref="NextEpisodeBehavior.ClosePlayer"/>,
+    /// and for an episode without a detected outro.
+    /// </summary>
+    public NextEpisodeOfferTiming NextEpisodeOfferTiming { get; set; } = NextEpisodeOfferTiming.EndOfEpisode;
+
+    /// <summary>
     /// Number of episodes auto-played in a row without any user interaction before the
     /// next-episode offer asks whether the user is still watching instead of counting down.
     /// 0 disables the prompt. Only applies to <see cref="NextEpisodeBehavior.PlayAfterCountdown"/>.

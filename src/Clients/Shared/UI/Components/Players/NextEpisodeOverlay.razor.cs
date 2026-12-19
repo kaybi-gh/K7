@@ -6,7 +6,6 @@ using K7.Server.Domain.Enums;
 using K7.Shared;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Entities.Medias;
-using K7.Shared.Dtos.Entities.Metadatas.Files;
 using K7.Shared.Enums;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
@@ -32,7 +31,6 @@ public partial class NextEpisodeOverlay : IDisposable
     [Inject] private IUserPreferencesService UserPreferencesService { get; set; } = default!;
     [Inject] private InactivityPromptTracker InactivityTracker { get; set; } = default!;
 
-    private const int AutoPlayCountdownSeconds = 15;
     private const int StillWatchingTimeoutSeconds = 120;
 
     private LiteSerieEpisodeDto? _nextEpisode;
@@ -184,7 +182,7 @@ public partial class NextEpisodeOverlay : IDisposable
         }
         else if (autoPlay)
         {
-            StartAutoplayCountdown(AutoPlayCountdownSeconds);
+            StartAutoplayCountdown(NextEpisodeCreditsOffer.CountdownSeconds);
         }
 
         UpdateScreenSleepAllowed();
@@ -325,41 +323,20 @@ public partial class NextEpisodeOverlay : IDisposable
         else
             InactivityTracker.RegisterUserActivity();
         var serieId = PlaybackProgressTracker.CurrentSerieId;
+        var stillUrl = _stillUrl;
 
         Reset();
         await PopLayerAsync();
         await InvokeAsync(StateHasChanged);
 
-        PlaybackProgressTracker.StopTracking();
-
-        var episodeMedia = await MediaService.GetMediaAsync(nextEpisodeId);
-        if (episodeMedia is not SerieEpisodeDto episodeDto) return;
-
-        var indexedFile = episodeDto.IndexedFiles?.FirstOrDefault();
-        if (indexedFile is null) return;
-
-        var videoMetadata = indexedFile.FileMetadata as VideoFileMetadataDto;
-        if (videoMetadata is null) return;
-
-        PlaybackProgressTracker.StartTracking(nextEpisodeId,
-            await FeatureAccess.HasCapabilityAsync(Capability.CanReportPlaybackProgress),
+        await NextEpisodeLauncher.PlayAsync(
+            nextEpisodeId,
             serieId,
-            indexedFile.Id);
-
-        // Same as Play: no track indexes. The server applies serie memory or user preferences.
-        await PlayerService.PlayIndexedFileAsync(
-            indexedFile.Id,
-            videoMetadata.AudioTracks ?? [],
-            videoMetadata.SubtitleTracks,
-            videoResolution: videoMetadata.VideoResolution,
-            thumbnailsUrl: videoMetadata.Thumbnails?.Uri?.ToString(),
-            mediaId: nextEpisodeId,
-            title: VideoPlayerTitleHelper.FormatEpisode(episodeDto),
-            chapters: videoMetadata.Chapters,
-            durationSeconds: videoMetadata.Duration.TotalSeconds,
-            libraryId: indexedFile.LibraryId,
-            filePath: indexedFile.Path,
-            originalLanguage: PlayerService.Source.OriginalLanguage);
+            stillUrl,
+            PlayerService,
+            PlaybackProgressTracker,
+            MediaService,
+            FeatureAccess);
 
         StateHasChanged();
     }

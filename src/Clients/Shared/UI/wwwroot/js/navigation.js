@@ -1605,7 +1605,7 @@ var SpatialNav = (function () {
 
         K7.SeekBar._shownBySkip = false;
         // The bar is as wide as the screen: go up to play, not to whatever sits above its center.
-        if (arrowKey === 'ArrowUp' && K7.SeekBar.arrowsMoveCursor(el) && !overlay.querySelector('.skip-overlay')) {
+        if (arrowKey === 'ArrowUp' && K7.SeekBar.arrowsMoveCursor(el) && !overlay.querySelector('.skip-overlay, .credits-card')) {
             var play = overlay.querySelector('.play-pause-btn');
             if (play) {
                 play.focus();
@@ -1626,9 +1626,24 @@ var SpatialNav = (function () {
         invokeCallbackAsync(_videoPlayerRemoteRef, 'OnRemoteOverlayShown');
     }
 
+    // Left / Right with the controls hidden: choose a button of the next-episode card, do not seek.
+    window.K7 = window.K7 || {};
+    window.K7.selectCreditsCardButton = function (right) {
+        if (!_videoPlayerRemoteRef || !document.querySelector('.video-controls-overlay .credits-card')) return false;
+        invokeCallbackAsync(_videoPlayerRemoteRef, 'OnRemoteCreditsArrow', right);
+        return true;
+    };
+
     function handleHiddenVideoPlayerSelect(e) {
         e.preventDefault();
         e.stopImmediatePropagation();
+        // Skip intro/outro and the next-episode card take the key: the controls stay hidden.
+        var offered = document.querySelector('.video-controls-overlay .credits-card-selected')
+            || document.querySelector('.video-controls-overlay .credits-card .k7-btn, .video-controls-overlay .skip-overlay .k7-btn');
+        if (offered) {
+            offered.click();
+            return;
+        }
         swallowNextEnterClick();
         if (window.K7 && K7.tvDpadHoldStop) K7.tvDpadHoldStop(false);
 
@@ -2296,7 +2311,9 @@ var SpatialNav = (function () {
                 && (el === videoOverlay || (el && el.classList && el.classList.contains('video-controls-overlay')))) {
                 e.preventDefault();
                 e.stopImmediatePropagation();
-                if (window.K7 && window.K7.beginSeekBarScrub)
+                var cardButton = videoOverlay.querySelector('.credits-card .k7-btn');
+                if (cardButton) cardButton.focus({ preventScroll: true });
+                else if (window.K7 && window.K7.beginSeekBarScrub)
                     window.K7.beginSeekBarScrub(arrowKey === 'ArrowLeft' ? -1 : 1);
                 return;
             }
@@ -3582,6 +3599,11 @@ var SpatialNav = (function () {
             if (!isHorizontal) {
                 window.K7.tvDpadHoldStop(false);
                 window.K7.dispatchTvArrowKey(arrow, 'keydown', keyCode || 0, false);
+                return;
+            }
+
+            if (hidden && window.K7.selectCreditsCardButton(dir > 0)) {
+                window.K7.tvDpadHoldStop(false);
                 return;
             }
 
@@ -5666,6 +5688,10 @@ K7.SeekBar = {
         others.forEach(function (node) {
             if (!node || !node.offsetWidth) return;
             var other = node.getBoundingClientRect();
+            // On the same line as the bar: the preview is above it already, whatever the few pixels
+            // the buttons stick out by. Going around them would make it jump at both ends.
+            var middle = (other.top + other.bottom) / 2;
+            if (middle > bar.top && middle < bar.bottom) return;
             if (right + gap <= other.left || left - gap >= other.right) return;
             bottom = Math.max(bottom, bar.bottom - other.top + gap);
         });
@@ -5688,10 +5714,6 @@ K7.SeekBar = {
         thumb.style.top = '50%';
         thumb.style.width = '16px';
         thumb.style.height = '16px';
-            // On the same line as the bar: the preview is above it already, whatever the few pixels
-            // the buttons stick out by. Going around them would make it jump at both ends.
-            var middle = (other.top + other.bottom) / 2;
-            if (middle > bar.top && middle < bar.bottom) return;
         thumb.style.backgroundColor = '#fff';
         thumb.style.borderRadius = '50%';
         thumb.style.transform = 'translate(-50%, -50%)';

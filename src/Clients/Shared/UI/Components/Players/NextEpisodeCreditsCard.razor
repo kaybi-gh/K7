@@ -1,0 +1,43 @@
+@using K7.Shared.Dtos.Entities.Medias
+@inject IStringLocalizer<NextEpisodeCreditsCard> L
+
+<div class="credits-card @(ControlsVisible ? "above-controls" : "")" role="group" aria-label="@L["NextEpisode"]">
+    <div class="credits-card-episode">
+        <div class="credits-card-still">
+            @if (StillUrl is not null)
+            {
+                <img src="@StillUrl" alt="" />
+            }
+            else
+            {
+                <K7Icon Name="@Phosphor.FilmSlate" IconSize="@K7IconSize.Md" />
+            }
+        </div>
+        <div class="credits-card-info">
+            <span class="credits-card-badge">@L["NextEpisode"]</span>
+            <span class="credits-card-title">
+                S@(Episode.SeasonNumber.ToString("D2"))E@(Episode.EpisodeNumber.ToString("D2"))
+                @if (!string.IsNullOrEmpty(Episode.Title))
+                {
+                    <span> - @Episode.Title</span>
+                }
+            </span>
+            @if (AsksStillWatching)
+            {
+                <span class="credits-card-status">@L["StillWatching"]</span>
+            }
+            else if (SecondsLeft is { } seconds)
+            {
+                <span class="credits-card-status">@string.Format(L["PlayingIn"], seconds)</span>
+            }
+        </div>
+    </div>
+    <div class="credits-card-actions">
+        <K7Button Class="@PlayClass" Color="primary" StartIcon="@Phosphor.Play" OnClick="OnPlay">@L["PlayNow"]</K7Button>
+        <K7Button Class="@WatchCreditsClass" Variant="outlined" OnClick="OnWatchCredits">@L["WatchCredits"]</K7Button>
+    </div>
+    @if (SecondsLeft is not null)
+    {
+        <K7ProgressBar Value="@ProgressPercent" Class="credits-card-progress" />
+    }
+</div>

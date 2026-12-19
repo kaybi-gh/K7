@@ -72,6 +72,11 @@
   <data name="NextEpisodePlayAfterCountdown" xml:space="preserve"><value>Play the next one after a countdown</value></data>
   <data name="NextEpisodeWaitForChoice" xml:space="preserve"><value>Offer the next one without a countdown</value></data>
   <data name="NextEpisodeClosePlayer" xml:space="preserve"><value>Close the player</value></data>
+  <data name="NextEpisodeOfferTiming" xml:space="preserve"><value>Offer the next episode</value></data>
+  <data name="NextEpisodeOfferTimingHint" xml:space="preserve"><value>When the credits start, a small card shows in a corner and the video goes on behind it. K7 must have detected the credits, otherwise the offer comes at the end.</value></data>
+  <data name="NextEpisodeOfferTimingCountdownHint" xml:space="preserve"><value>When the credits start, a small card shows in a corner and the video goes on behind it. Letting the countdown run skips any scene after the credits. K7 must have detected the credits, otherwise the offer comes at the end.</value></data>
+  <data name="NextEpisodeOfferAtEnd" xml:space="preserve"><value>At the end of the episode</value></data>
+  <data name="NextEpisodeOfferDuringCredits" xml:space="preserve"><value>When the credits start</value></data>
   <data name="InactivityPrompt" xml:space="preserve"><value>Ask if you are still watching</value></data>
   <data name="InactivityPromptHint" xml:space="preserve"><value>After several episodes played in a row without any interaction, the countdown is replaced by a confirmation.</value></data>
   <data name="InactivityPromptDisabled" xml:space="preserve"><value>Never</value></data>

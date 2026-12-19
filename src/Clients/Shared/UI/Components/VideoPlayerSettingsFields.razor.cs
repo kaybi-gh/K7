@@ -65,6 +65,18 @@ public partial class VideoPlayerSettingsFields
         new(NextEpisodeBehavior.ClosePlayer, Localizer["NextEpisodeClosePlayer"])
     ];
 
+    private IReadOnlyList<ButtonGroupOption<NextEpisodeOfferTiming>> NextEpisodeOfferTimingOptions =>
+    [
+        new(NextEpisodeOfferTiming.EndOfEpisode, Localizer["NextEpisodeOfferAtEnd"]),
+        new(NextEpisodeOfferTiming.DuringCredits, Localizer["NextEpisodeOfferDuringCredits"])
+    ];
+
+    /// <summary>Only a countdown can skip a scene after the credits without anyone asking for it.</summary>
+    private string OfferTimingHint =>
+        Localizer[Settings?.NextEpisodeBehavior == NextEpisodeBehavior.PlayAfterCountdown
+            ? "NextEpisodeOfferTimingCountdownHint"
+            : "NextEpisodeOfferTimingHint"];
+
     private IReadOnlyList<ButtonGroupOption<SubtitleFontSize>> SubtitleSizeOptions =>
     [
         new(SubtitleFontSize.Small, Localizer["Small"]),

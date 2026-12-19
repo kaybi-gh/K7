@@ -127,9 +127,9 @@ public sealed class DemoPlayerService : IPlayerService
         PlaybackStateChanged?.Invoke(state);
     }
 
-    public async Task PlayFromUrlAsync(string url, string mimeType)
+    public async Task PlayFromUrlAsync(string url, string mimeType, Guid? mediaId = null, string? coverUrl = null)
     {
-        Source = new PlayerSource { Url = url, MimeType = mimeType };
+        Source = new PlayerSource { Url = url, MimeType = mimeType, MediaId = mediaId, CoverUrl = coverUrl };
         SourceChanged?.Invoke(Source);
 
         IsVisible = true;

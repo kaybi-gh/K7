@@ -128,13 +128,23 @@ public static class SkipSegmentPresenter
         };
     }
 
+    /// <param name="previous">State returned by the previous call.</param>
+    /// <param name="segments">Segments of the playing media.</param>
+    /// <param name="settings">Effective settings of the account.</param>
+    /// <param name="timeSeconds">Playhead.</param>
+    /// <param name="chromeVisible">The player controls are on screen.</param>
+    /// <param name="utcNow">Current time.</param>
+    /// <param name="outroBehavior">
+    /// Replaces the configured outro behavior, see <see cref="NextEpisodeCreditsOffer.GetOutroBehavior"/>.
+    /// </param>
     public static Result Tick(
         State previous,
         IReadOnlyList<MediaSegmentDto>? segments,
         VideoPlayerSettingsDto? settings,
         double timeSeconds,
         bool chromeVisible,
-        DateTime utcNow)
+        DateTime utcNow,
+        IntroSkipBehavior? outroBehavior = null)
     {
         if (previous.ClockHoldAnchorSeconds > MediaChangeStartSeconds)
         {
@@ -227,7 +237,7 @@ public static class SkipSegmentPresenter
 
         var behavior = active.Type == MediaSegmentType.Intro
             ? settings.IntroSkipBehavior
-            : settings.OutroSkipBehavior;
+            : outroBehavior ?? settings.OutroSkipBehavior;
 
         if (behavior == IntroSkipBehavior.Disabled)
         {

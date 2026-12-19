@@ -34,6 +34,10 @@ internal static class NativeStrings
     public static string AutoPlayIn(int seconds) =>
         IsFrench ? $"Lecture automatique dans {seconds}s" : $"Playing next in {seconds}s";
 
+    public static string WatchCredits => IsFrench ? "Voir le générique" : "Watch credits";
+    public static string PlayingIn(int seconds) =>
+        IsFrench ? $"Lecture dans {seconds} s" : $"Playing in {seconds} s";
+
     public static string StillWatching => IsFrench ? "Toujours là ?" : "Still watching?";
     public static string StillWatchingHint =>
         IsFrench

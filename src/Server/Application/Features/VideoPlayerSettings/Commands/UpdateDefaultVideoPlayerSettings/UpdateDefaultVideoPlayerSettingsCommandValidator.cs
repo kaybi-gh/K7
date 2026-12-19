@@ -8,6 +8,9 @@ public class UpdateDefaultVideoPlayerSettingsCommandValidator : AbstractValidato
         RuleFor(x => x.Settings.NextEpisodeBehavior)
             .IsInEnum()
             .When(x => x.Settings is not null);
+        RuleFor(x => x.Settings.NextEpisodeOfferTiming)
+            .IsInEnum()
+            .When(x => x.Settings is not null);
         RuleFor(x => x.Settings.NetworkQuality)
             .IsInEnum()
             .When(x => x.Settings is not null);

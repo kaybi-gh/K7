@@ -10,6 +10,19 @@
     </div>
 }
 
+@if (_creditsOffer is { IsVisible: true, NextEpisode: { } nextEpisode })
+{
+    <NextEpisodeCreditsCard Episode="nextEpisode"
+                            StillUrl="@_nextStillUrl"
+                            SecondsLeft="_creditsOffer.SecondsLeft"
+                            CountdownDurationSeconds="_creditsOffer.CountdownDurationSeconds"
+                            AsksStillWatching="_creditsOffer.AsksStillWatching"
+                            ControlsVisible="ControlsVisible"
+                            WatchCreditsSelected="ControlsVisible ? null : _watchCreditsSelected"
+                            OnPlay="() => PlayNextEpisodeAsync(automatic: false)"
+                            OnWatchCredits="CloseCreditsOffer" />
+}
+
 @if (_showSkippedNotification)
 {
     <div class="skip-notification @(ControlsVisible ? "above-controls" : "")">

@@ -110,7 +110,9 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         Cast,
         SyncPlay,
         Fullscreen,
-        SkipSegment
+        SkipSegment,
+        CreditsPlay,
+        CreditsWatch
     }
     private readonly Border _hudBanner = new();
     private readonly Label _hudIconLabel = new();
@@ -316,6 +318,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         // The overlay is reused for the next video: without its timer the banner would never go away.
         StopSkipNotificationTimer();
         _skipNotificationBanner.IsVisible = false;
+        ResetCreditsOffer();
         _settings.Close();
         _volumeOpen = false;
         _volumePopover.IsVisible = false;
@@ -627,6 +630,18 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             return true;
         }
 
+        // Back on the next-episode card means "let me watch the credits".
+        if (IsCreditsCardVisible
+            && !_settings.IsOpen
+            && !_volumeOpen
+            && !_seekScrubbing
+            && !_seekBar.IsDragging)
+        {
+            CloseCreditsOffer();
+            _suppressCloseUntil = DateTime.UtcNow.AddMilliseconds(450);
+            return true;
+        }
+
         var (action, cancelSeek, hideChrome, closeVolume) = NativeVideoBackStack.Evaluate(
             new NativeVideoBackContext
             {
@@ -791,6 +806,9 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         // Chrome hidden: short L/R = skip preference seconds + HUD; hold = scrub.
         if (!_showChrome)
         {
+            if (TryHandleCreditsCardKey(left, right, select, isKeyUp))
+                return true;
+
             if (left || right)
             {
                 if (IsPhoneOrTablet())
@@ -822,7 +840,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
                 }
 
                 // TV: reveal chrome and land on skip when it is offered (D-pad Up/Down).
-                if (IsSkipSegmentOffered)
+                if (IsSkipSegmentOffered || IsCreditsCardVisible)
                     ShowChromeWithTvFocus();
                 return true;
             }
@@ -1248,6 +1266,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         _skipSegmentFocusRing.StrokeShape = new RoundRectangle { CornerRadius = 10 };
         _skipSegmentFocusRing.Content = _skipSegmentButton;
         Children.Add(_skipSegmentFocusRing);
+        BuildCreditsCard();
 
         BuildDevicePanel();
         BuildSyncPlayPanel();
@@ -2055,6 +2074,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             ClearTvChromeFocus();
 
         PlaceSkipNotification();
+        PlaceCreditsCard();
         SyncTvSurfaceComposition();
         NativeVideoDebug.Log(
             "Chrome visible=" + visible
@@ -2074,6 +2094,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         // full-screen chrome layer drawn for it: that reintroduces the Amlogic hitch.
         var draw = IsChromeVisible
             || IsSkipSegmentOffered
+            || IsCreditsCardVisible
             || IsNextEpisodeVisible
             || _hudBanner.IsVisible
             || _loadingVeil.IsVisible
@@ -2105,8 +2126,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             return;
 
         ShowChrome();
-        // Skip is the primary action while offered; otherwise the seek bar.
-        if (!IsSkipSegmentOffered)
+        // Skip or the next episode is the primary action while offered; otherwise the seek bar.
+        if (!IsSkipSegmentOffered && !IsCreditsCardVisible)
             SetTvChromeFocusSlot(TvFocusSlot.SeekBar);
     }
 
@@ -2225,6 +2246,11 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             slots.Add(TvFocusSlot.Fullscreen);
         if (IsSkipSegmentOffered)
             slots.Add(TvFocusSlot.SkipSegment);
+        if (IsCreditsCardVisible)
+        {
+            slots.Add(TvFocusSlot.CreditsPlay);
+            slots.Add(TvFocusSlot.CreditsWatch);
+        }
         return slots;
     }
 
@@ -2266,7 +2292,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
 
     private bool TryMoveTvFocusToSkipSegment(bool up)
     {
-        if (!IsSkipSegmentOffered)
+        if (!IsSkipSegmentOffered && !IsCreditsCardVisible)
             return false;
 
         var slot = IndexToTvFocusSlot(_tvChromeFocusIndex);
@@ -2276,14 +2302,14 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
                 or TvFocusSlot.Settings or TvFocusSlot.Cast or TvFocusSlot.SyncPlay
                 or TvFocusSlot.Fullscreen)
             {
-                SetTvChromeFocusSlot(TvFocusSlot.SkipSegment);
+                SetTvChromeFocusSlot(IsCreditsCardVisible ? TvFocusSlot.CreditsPlay : TvFocusSlot.SkipSegment);
                 return true;
             }
 
             return false;
         }
 
-        if (slot != TvFocusSlot.SkipSegment)
+        if (slot is not (TvFocusSlot.SkipSegment or TvFocusSlot.CreditsPlay or TvFocusSlot.CreditsWatch))
             return false;
 
         SetTvChromeFocusSlot(TvFocusSlot.Settings);
@@ -2301,6 +2327,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         6 => TvFocusSlot.SyncPlay,
         7 => TvFocusSlot.Fullscreen,
         8 => TvFocusSlot.SkipSegment,
+        9 => TvFocusSlot.CreditsPlay,
+        10 => TvFocusSlot.CreditsWatch,
         _ => TvFocusSlot.Play
     };
 
@@ -2315,6 +2343,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         TvFocusSlot.SyncPlay => 6,
         TvFocusSlot.Fullscreen => 7,
         TvFocusSlot.SkipSegment => 8,
+        TvFocusSlot.CreditsPlay => 9,
+        TvFocusSlot.CreditsWatch => 10,
         _ => 1
     };
 
@@ -2344,7 +2374,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
                 _skipSegmentFocusRing.Stroke = Colors.White;
                 _skipSegmentFocusRing.BackgroundColor = TvFocusColor;
             }
-            else
+            else if (slot is not (TvFocusSlot.CreditsPlay or TvFocusSlot.CreditsWatch))
             {
                 var button = GetFocusedChromeButton();
                 if (button is not null && button.IsVisible)
@@ -2360,6 +2390,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
 
         if (_hoveredChromeButton is not null && _hoveredChromeButton.IsVisible)
             _hoveredChromeButton.BackgroundColor = TvFocusColor;
+
+        UpdateCreditsCardFocus();
     }
 
     private Button? GetFocusedChromeButton() => IndexToTvFocusSlot(_tvChromeFocusIndex) switch
@@ -2372,6 +2404,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         TvFocusSlot.SyncPlay => _syncPlayButton,
         TvFocusSlot.Fullscreen => _fullscreenButton,
         TvFocusSlot.SkipSegment => _skipSegmentButton,
+        TvFocusSlot.CreditsPlay => _creditsPlayButton,
+        TvFocusSlot.CreditsWatch => _creditsWatchButton,
         _ => null
     };
 
@@ -2392,6 +2426,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         _seekHint.IsVisible = false;
         _skipSegmentFocusRing.Stroke = Colors.Transparent;
         _skipSegmentFocusRing.BackgroundColor = Colors.Transparent;
+        UpdateCreditsCardFocus();
     }
 
     private void ActivateTvChromeFocus()
@@ -2432,6 +2467,10 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             ClosePlayer();
         else if (ReferenceEquals(button, _skipSegmentButton))
             SkipActiveSegment();
+        else if (ReferenceEquals(button, _creditsPlayButton))
+            ActivateCreditsButton(watchCredits: false);
+        else if (ReferenceEquals(button, _creditsWatchButton))
+            ActivateCreditsButton(watchCredits: true);
         else
             TogglePlayPause();
 
@@ -2825,6 +2864,9 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
 
         _pendingPlaybackEndedAfterScrub = false;
         _handlingPlaybackEnded = true;
+        // The full-screen offer takes over.
+        if (_creditsOffer.Close())
+            SyncCreditsCard();
         // Hide transport so TV/remote focus moves to the next-episode offer (Blazor SpatialNav
         // layer parity). Force-hide even if seek-scrub was still armed at Ended.
         StopDpadHold();
@@ -2958,6 +3000,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     private void ResetSkipSession()
     {
         _skipState = default;
+        ResetCreditsOffer();
         SetSkipSegmentVisible(false);
         HideSkippedNotification();
     }
@@ -2971,6 +3014,7 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         if (!_skipState.ClockHeld)
             _skipState = SkipSegmentPresenter.HoldForMediaChange(_acceptedSkipTime);
 
+        ResetCreditsOffer();
         SetSkipSegmentVisible(false);
     }
 
@@ -3022,7 +3066,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             _videoSettings,
             time,
             IsChromeVisible,
-            DateTime.UtcNow);
+            DateTime.UtcNow,
+            _videoSettings is null ? null : _creditsOffer.GetOutroBehavior(_videoSettings));
         _skipState = result.State;
         if (!_skipState.ClockHeld)
             _acceptedSkipTime = time;
@@ -3046,6 +3091,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         {
             SetSkipSegmentVisible(false);
         }
+
+        UpdateCreditsOffer(time);
     }
 
     private void SetSkipSegmentVisible(bool visible)
@@ -3066,12 +3113,15 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
 
     private void TryFocusSkipSegmentIfOffered()
     {
-        if (!_showChrome || !IsSkipSegmentOffered || _seekScrubbing || _seekBarShownBySkip)
+        if (!_showChrome || _seekScrubbing || _seekBarShownBySkip)
             return;
         if (_settings.IsOpen || _castPanelOpen || _syncPlayPanelOpen)
             return;
 
-        SetTvChromeFocusSlot(TvFocusSlot.SkipSegment);
+        if (IsCreditsCardVisible)
+            SetTvChromeFocusSlot(TvFocusSlot.CreditsPlay);
+        else if (IsSkipSegmentOffered)
+            SetTvChromeFocusSlot(TvFocusSlot.SkipSegment);
     }
 
     private void SkipActiveSegment(MediaSegmentDto? segment = null)

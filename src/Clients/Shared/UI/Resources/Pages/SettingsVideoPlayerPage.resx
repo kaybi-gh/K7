@@ -98,6 +98,11 @@
   <data name="NextEpisodePlayAfterCountdown" xml:space="preserve"><value>Lancer le suivant après un décompte</value></data>
   <data name="NextEpisodeWaitForChoice" xml:space="preserve"><value>Proposer le suivant sans décompte</value></data>
   <data name="NextEpisodeClosePlayer" xml:space="preserve"><value>Fermer le lecteur</value></data>
+  <data name="NextEpisodeOfferTiming" xml:space="preserve"><value>Proposer l'épisode suivant</value></data>
+  <data name="NextEpisodeOfferTimingHint" xml:space="preserve"><value>Dès le générique, une petite carte s'affiche dans un coin et la vidéo continue derrière. Il faut que K7 ait détecté le générique, sinon la proposition arrive à la fin.</value></data>
+  <data name="NextEpisodeOfferTimingCountdownHint" xml:space="preserve"><value>Dès le générique, une petite carte s'affiche dans un coin et la vidéo continue derrière. Si vous laissez finir le décompte, une éventuelle scène après le générique est passée. Il faut que K7 ait détecté le générique, sinon la proposition arrive à la fin.</value></data>
+  <data name="NextEpisodeOfferAtEnd" xml:space="preserve"><value>À la fin de l'épisode</value></data>
+  <data name="NextEpisodeOfferDuringCredits" xml:space="preserve"><value>Dès le générique</value></data>
   <data name="InactivityPrompt" xml:space="preserve"><value>Demander si vous regardez toujours</value></data>
   <data name="InactivityPromptHint" xml:space="preserve"><value>Après plusieurs épisodes enchaînés sans aucune interaction, le décompte est remplacé par une confirmation.</value></data>
   <data name="InactivityPromptDisabled" xml:space="preserve"><value>Jamais</value></data>

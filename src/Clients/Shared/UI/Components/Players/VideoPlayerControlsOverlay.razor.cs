@@ -271,15 +271,16 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
         {
             if (IsSelectKey(e))
             {
-                if (_skipOverlay?.CanSkip == true)
-                {
-                    _skipOverlay.SkipSegment();
+                if (_skipOverlay?.TryActivateOffer() == true)
                     return;
-                }
 
                 ShowOverlay();
                 return;
             }
+
+            if (code is "ArrowLeft" or "ArrowRight"
+                && _skipOverlay?.TrySelectCreditsButton(watchCredits: code == "ArrowRight") == true)
+                return;
 
             // Overlay hidden: arrows control playback
             switch (code)
@@ -458,6 +459,15 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
 
         _lastSeekHudRenderUtc = DateTime.UtcNow;
         RequestRender();
+    }
+
+    /// <summary>Left / Right with the controls hidden and the next-episode card on screen.</summary>
+    [JSInvokable]
+    public void OnRemoteCreditsArrow(bool right)
+    {
+        if (_disposed) return;
+        InactivityTracker.RegisterUserActivity();
+        _skipOverlay?.TrySelectCreditsButton(watchCredits: right);
     }
 
     [JSInvokable]
@@ -815,6 +825,13 @@ public partial class VideoPlayerControlsOverlay : IAsyncDisposable
         {
             _isSeekBarScrubbing = false;
             _ = SoftCancelSeekBarEditingAsync();
+            return;
+        }
+
+        // Back on the next-episode card means "let me watch the credits".
+        if (_skipOverlay?.TryCloseCreditsOffer() == true)
+        {
+            _suppressPlayerCloseUntil = DateTime.UtcNow.AddMilliseconds(450);
             return;
         }
 

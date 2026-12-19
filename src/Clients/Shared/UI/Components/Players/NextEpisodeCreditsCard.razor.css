@@ -1,0 +1,115 @@
+.credits-card {
+    position: absolute;
+    bottom: calc(1.5rem + var(--k7-safe-bottom));
+    right: calc(1.5rem + var(--k7-safe-right));
+    z-index: 100001;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    width: min(24rem, calc(100% - 3rem));
+    box-sizing: border-box;
+    padding: var(--space-3);
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: rgba(0, 0, 0, 0.82);
+    color: white;
+    pointer-events: auto;
+    transition: bottom var(--duration-normal) var(--ease-out);
+    animation: credits-card-in 0.3s var(--ease-out);
+}
+
+    .credits-card.above-controls {
+        bottom: 100px;
+    }
+
+.credits-card-episode {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.credits-card-still {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 8rem;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+    .credits-card-still img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+.credits-card-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.credits-card-badge {
+    font-size: var(--text-2xs);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+}
+
+.credits-card-title {
+    overflow: hidden;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.credits-card-status {
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.credits-card-actions {
+    display: flex;
+    gap: var(--space-2);
+}
+
+    .credits-card-actions ::deep .k7-btn {
+        flex: 1 1 auto;
+        white-space: nowrap;
+    }
+
+    .credits-card-actions ::deep .credits-card-selected {
+        outline: 2px solid white;
+        outline-offset: 2px;
+    }
+
+/* Along the bottom edge of the card, so it takes no room of its own. */
+.credits-card ::deep .credits-card-progress.k7-progress {
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    border-radius: 0;
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.credits-card ::deep .credits-card-progress .k7-progress-bar {
+    transition: width 1s linear;
+}
+
+@keyframes credits-card-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

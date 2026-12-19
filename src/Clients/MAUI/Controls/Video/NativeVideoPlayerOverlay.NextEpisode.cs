@@ -17,7 +17,6 @@ namespace K7.Clients.MAUI.Controls.Video;
 /// </summary>
 public sealed partial class NativeVideoPlayerOverlay
 {
-    private const int AutoPlayCountdownSeconds = 15;
     private const int StillWatchingTimeoutSeconds = 120;
 
     private readonly Grid _nextEpisodeOverlay = new();
@@ -416,10 +415,10 @@ public sealed partial class NativeVideoPlayerOverlay
             {
                 _nepProgressBar.IsVisible = true;
                 _nepAutoplayFooter.IsVisible = true;
-                _nepCountdownDuration = AutoPlayCountdownSeconds;
-                _nepCountdownSeconds = AutoPlayCountdownSeconds;
+                _nepCountdownDuration = NextEpisodeCreditsOffer.CountdownSeconds;
+                _nepCountdownSeconds = NextEpisodeCreditsOffer.CountdownSeconds;
                 UpdateNepCountdownUi();
-                _ = RunNepCountdownAsync(AutoPlayCountdownSeconds);
+                _ = RunNepCountdownAsync(NextEpisodeCreditsOffer.CountdownSeconds);
             }
             else
             {
@@ -590,7 +589,7 @@ public sealed partial class NativeVideoPlayerOverlay
         return Task.CompletedTask;
     }
 
-    private async Task PlayNextEpisodeAsync(bool automatic)
+    private async Task PlayNextEpisodeAsync(bool automatic, bool duringCredits = false)
     {
         if (_advancingToNextEpisode
             || _nextEpisode is null
@@ -602,6 +601,7 @@ public sealed partial class NativeVideoPlayerOverlay
         _advancingToNextEpisode = true;
         PauseNextEpisodeCountdown();
         var nextEpisodeId = _nextEpisode.Id;
+        var stillUrl = GetStillUrl(_nextEpisode.Pictures);
         var serieId = _progressTracker.CurrentSerieId;
         if (automatic)
             _inactivityTracker.RegisterAutoAdvance(nextEpisodeId);
@@ -609,7 +609,10 @@ public sealed partial class NativeVideoPlayerOverlay
             _inactivityTracker.RegisterUserActivity();
         ResetNextEpisodeState();
 
-        _progressTracker.StopTracking();
+        if (duringCredits)
+            NextEpisodeLauncher.LeaveDuringCredits(_player, _progressTracker);
+        else
+            _progressTracker.StopTracking();
 
         try
         {
@@ -639,6 +642,7 @@ public sealed partial class NativeVideoPlayerOverlay
                 thumbnailsUrl: videoMetadata.Thumbnails?.Uri?.ToString(),
                 mediaId: nextEpisodeId,
                 title: VideoPlayerTitleHelper.FormatEpisode(episodeDto),
+                coverUrl: stillUrl,
                 chapters: videoMetadata.Chapters,
                 durationSeconds: videoMetadata.Duration.TotalSeconds,
                 libraryId: indexedFile.LibraryId,

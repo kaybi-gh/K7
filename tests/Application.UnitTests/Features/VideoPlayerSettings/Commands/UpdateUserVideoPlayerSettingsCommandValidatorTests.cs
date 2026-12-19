@@ -51,6 +51,17 @@ public class UpdateUserVideoPlayerSettingsCommandValidatorTests
     }
 
     [Test]
+    public void Validate_ShouldFail_WhenNextEpisodeOfferTimingIsUndefined()
+    {
+        var command = new UpdateUserVideoPlayerSettingsCommand
+        {
+            Settings = new VideoPlayerSettingsDto { NextEpisodeOfferTiming = (NextEpisodeOfferTiming)42 }
+        };
+
+        _validator.Validate(command).IsValid.Should().BeFalse();
+    }
+
+    [Test]
     public void Validate_ShouldFail_WhenNextEpisodeBehaviorIsUndefined()
     {
         var command = new UpdateUserVideoPlayerSettingsCommand

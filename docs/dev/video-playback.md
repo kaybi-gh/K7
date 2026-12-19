@@ -175,7 +175,13 @@ on an episode the user started themself. An unanswered prompt closes the player 
 `IPlayerService.ScreenSleepAllowed` while the offer waits for the viewer (no countdown, a
 countdown stopped by a key press or a move, or the "still watching?" prompt): `BlazorPage` then
 drops `DeviceDisplay.KeepScreenOn` so the device can sleep. Only a running countdown keeps the
-screen awake. A movie
+screen awake. `NextEpisodeOfferTiming.DuringCredits` (default `EndOfEpisode`) adds a card over the
+detected outro while the video plays: `NextEpisodeCreditsOffer` (shared by `SkipSegmentOverlay` and
+`NativeVideoPlayerOverlay.CreditsOffer.cs`) looks the next episode up 60 s before the outro, counts
+down on the playhead updates (so not while paused, nor while the controls show), and replaces the
+outro behavior given to `SkipSegmentPresenter.Tick`: none while the card may show, then the skip
+button even for `AutoSkip`. Playing from the card moves the playhead to the end first
+(`NextEpisodeLauncher.LeaveDuringCredits`), so the episode counts as watched. A movie
 or last episode closes the player. Closing native chrome on Android/iOS restores the hero:
 Play when present (movie, serie, episode pages), otherwise the season episode card that
 had focus, and Embla carousels keep the snap from before the WebView was hidden (otherwise
