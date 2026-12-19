@@ -43,8 +43,9 @@ internal static class LinuxOverlayTheme
             outline: 2px solid rgba(255,255,255,0.9);
             outline-offset: -2px;
         }
+        /* The mappers color the button, not its label: white here hid the text of light buttons. */
         .k7-video-overlay button label {
-            color: #ffffff;
+            color: inherit;
         }
         .k7-video-overlay button.k7-glyph,
         .k7-video-overlay button.k7-glyph label {
