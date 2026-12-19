@@ -36,6 +36,7 @@ public sealed partial class NativeVideoPlayerOverlay
         Margin = new Thickness(12, 0, 0, 0)
     };
     private string? _posterUrl;
+    private Size _posterSize;
     private Guid? _logoMediaId;
     private Size _logoSize;
 
@@ -68,9 +69,14 @@ public sealed partial class NativeVideoPlayerOverlay
 
     private void LayoutSkinArtwork()
     {
-        var posterHeight = _seekBarOnOwnLine ? 128 : 96;
-        var posterWidth = posterHeight * 2.0 / 3;
+        // Movie poster or episode still: each keeps its own shape.
         var showPoster = _posterImage.Source is not null && Width >= PosterMinPlayerWidth;
+        var maxPosterHeight = _seekBarOnOwnLine ? 128.0 : 96.0;
+        var posterScale = showPoster
+            ? Math.Min(maxPosterHeight / _posterSize.Height, maxPosterHeight * 1.5 / _posterSize.Width)
+            : 0;
+        var posterWidth = _posterSize.Width * posterScale;
+        var posterHeight = _posterSize.Height * posterScale;
         _posterImage.HeightRequest = posterHeight;
         _posterImage.WidthRequest = posterWidth;
         _posterImage.IsVisible = showPoster;
@@ -95,13 +101,14 @@ public sealed partial class NativeVideoPlayerOverlay
     {
         try
         {
-            var (bytes, _) = await DownloadArtworkAsync(url).ConfigureAwait(false);
+            var (bytes, size) = await DownloadArtworkAsync(url).ConfigureAwait(false);
             MainThread.BeginInvokeOnMainThread(() =>
             {
                 // Another title started while this one was loading.
                 if (_posterUrl != url)
                     return;
 
+                _posterSize = size;
                 _posterImage.Source = ImageSource.FromStream(() => new MemoryStream(bytes));
                 LayoutSkinArtwork();
             });

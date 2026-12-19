@@ -400,23 +400,25 @@
     filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
 }
 
-/* Poster next to the bottom controls. */
+/* Movie poster or episode still next to the bottom controls: each keeps its own shape. */
 .controls-bar.bottom {
     align-items: flex-end;
 }
 
 .controls-poster {
     flex: 0 0 auto;
-    height: 96px;
-    aspect-ratio: 2 / 3;
-    object-fit: cover;
+    width: auto;
+    height: auto;
+    max-width: 144px;
+    max-height: 96px;
     border-radius: var(--radius-sm);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
     margin: 0 0.5rem 0.25rem;
 }
 
 .video-controls--stacked .controls-poster {
-    height: 128px;
+    max-width: 192px;
+    max-height: 128px;
 }
 
 @media (max-width: 599.98px) {
