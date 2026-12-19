@@ -264,12 +264,16 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         SizeChanged += (_, _) => UpdateSettingsAvailableHeight();
         SizeChanged += (_, _) => LayoutSkinArtwork();
         SizeChanged += (_, _) => UpdateGestureCatcherInsets();
+#if !LINUX
+        // Linux reports the pointer from the window (BlazorPage.Linux.cs). A recognizer here would
+        // also get the motion GTK replays when the chrome hides, and show the chrome again at once.
         if (NativePointerInput.SupportsHoverRecognizers)
         {
             var pointerMove = new PointerGestureRecognizer();
             pointerMove.PointerMoved += OnDesktopPointerMoved;
             GestureRecognizers.Add(pointerMove);
         }
+#endif
     }
 
     public bool IsChromeVisible =>
@@ -330,6 +334,8 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         DetachStatsHud();
 #if WINDOWS
         Platforms.Windows.WindowsIdleCursor.Show();
+#elif LINUX
+        Platforms.Linux.LinuxIdleCursor.Show();
 #endif
     }
 
@@ -2114,6 +2120,9 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
             return;
 
         _showChrome = true;
+#if LINUX
+        Platforms.Linux.LinuxIdleCursor.Show();
+#endif
         UpdateChromeVisibility();
         ApplySkipSegmentAtCurrentTime();
         ResetHideTimer();
@@ -2154,6 +2163,13 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         UpdateChromeVisibility();
         ApplySkipSegmentAtCurrentTime();
         StopHideTimer();
+#if LINUX
+        // Forced: the player closes or the next-episode offer takes over, and needs the cursor.
+        if (force)
+            Platforms.Linux.LinuxIdleCursor.Show();
+        else if (!IsChromeVisible)
+            Platforms.Linux.LinuxIdleCursor.Hide();
+#endif
         MaybeRunTvDecodeResync();
     }
 
@@ -2202,6 +2218,9 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     private void SetInputModalActive(bool active)
     {
         _inputModalActive = active;
+#if LINUX
+        Platforms.Linux.LinuxIdleCursor.Show();
+#endif
         StopDpadHold();
         StopHideTimer();
 
@@ -2787,7 +2806,9 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
         _hudTimer.Start();
     }
 
+#if !LINUX
     private void OnDesktopPointerMoved(object? sender, PointerEventArgs e) => NotifyDesktopPointerMoved();
+#endif
 
     /// <summary>
     /// Desktop cursor activity from the host (Linux routes window motion here because GTK
@@ -2795,6 +2816,9 @@ public sealed partial class NativeVideoPlayerOverlay : Grid
     /// </summary>
     internal void NotifyDesktopPointerMoved()
     {
+#if LINUX
+        Platforms.Linux.LinuxIdleCursor.Show();
+#endif
         if (!IsVisible || !IsDesktopLike() || _inputModalActive || IsNextEpisodeVisible)
             return;
 

@@ -331,7 +331,8 @@ public partial class BlazorPage
 
         // GTK synthesizes a motion event (same coordinates) after every widget-tree change,
         // including the layout pass that hides the chrome: that is not user activity.
-        if (args.X == _linuxLastMotionX && args.Y == _linuxLastMotionY)
+        // Less than a pixel from the last accepted position is rounding or sensor noise.
+        if (Math.Abs(args.X - _linuxLastMotionX) < 1 && Math.Abs(args.Y - _linuxLastMotionY) < 1)
             return;
 
         _linuxLastMotionX = args.X;
