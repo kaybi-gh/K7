@@ -5688,6 +5688,10 @@ K7.SeekBar = {
         thumb.style.top = '50%';
         thumb.style.width = '16px';
         thumb.style.height = '16px';
+            // On the same line as the bar: the preview is above it already, whatever the few pixels
+            // the buttons stick out by. Going around them would make it jump at both ends.
+            var middle = (other.top + other.bottom) / 2;
+            if (middle > bar.top && middle < bar.bottom) return;
         thumb.style.backgroundColor = '#fff';
         thumb.style.borderRadius = '50%';
         thumb.style.transform = 'translate(-50%, -50%)';

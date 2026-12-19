@@ -154,7 +154,7 @@ toggles play / pause. Inline, the buttons are neighbours, so Select enters the b
 controls focuses the bar. A short skip with the controls hidden shows the bar, and Left / Right go on
 skipping until the focus moves. Touch double-tap never goes through this path.
 The seek preview sits on the bar and only goes up where it would cover the key hint, the poster, the
-buttons or the time (`K7.SeekBar.placePreview`, `GetSeekPreviewBottom` in the native overlay). The native
+buttons or the time. On a single line the buttons are beside the bar, so it keeps one height (`K7.SeekBar.placePreview`, `GetSeekPreviewBottom` in the native overlay). The native
 player loads the skin poster and logo in `NativeVideoPlayerOverlay.Artwork.cs`.
 TV D-pad Up from the transport bar focuses skip when it is offered. Down returns to Settings. Skip
 stays in the Left/Right focus ring after Settings. When chrome is hidden, TV Up/Down reveal chrome
