@@ -278,6 +278,7 @@ public sealed class SerieFollowService(
                 DecidedAt = now
             };
             await ApplyDestinationAsync(request, follow, cancellationToken);
+            MediaRequestPoster.Attach(request);
             context.MediaRequests.Add(request);
             try
             {
@@ -286,6 +287,7 @@ public sealed class SerieFollowService(
             catch
             {
                 // What could not be saved is let go, or it would fail the next save too.
+                MediaRequestPoster.Detach(context, request);
                 context.MediaRequests.Remove(request);
                 throw;
             }

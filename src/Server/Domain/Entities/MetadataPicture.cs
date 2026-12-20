@@ -1,4 +1,5 @@
 ﻿using K7.Server.Domain.Entities.Collections;
+using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Entities.Metadatas;
 using K7.Server.Domain.Entities.Metadatas.Files;
@@ -34,6 +35,8 @@ public class MetadataPicture : BaseAuditableEntity
     public User? User { get; set; }
     public Guid? SharedProfileId { get; set; }
     public SharedProfile? SharedProfile { get; set; }
+    public Guid? MediaRequestId { get; set; }
+    public MediaRequest? MediaRequest { get; set; }
 
     public IList<MetadataPictureVariant> Variants { get; set; } = [];
 }

@@ -36,7 +36,15 @@ public class MediaRequest : BaseAuditableEntity
 
     public required string Title { get; set; }
     public int? ReleaseYear { get; set; }
+    /// <summary>The address of the poster at the provider, as it was when the request was made.</summary>
     public string? PosterUrl { get; set; }
+
+    /// <summary>
+    /// The copy of <see cref="PosterUrl"/> the server keeps, downloaded after the request is saved:
+    /// the address at the provider may stop answering. Null for a request made before the copy
+    /// was kept, or without a poster.
+    /// </summary>
+    public MetadataPicture? PosterPicture { get; set; }
 
     /// <summary>The artist of an album, as shown under its title.</summary>
     public string? Subtitle { get; set; }

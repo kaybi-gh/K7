@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212094300_AddEpisodeMetadataSourceAndSerieLinkedMovies";
+    public override string LastMigrationId => "20261221182612_KeepMediaRequestPosters";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2001,6 +2001,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("MediaId")
                     .HasColumnType("TEXT");
 
+                b.Property<Guid?>("MediaRequestId")
+                    .HasColumnType("TEXT");
+
                 b.Property<int?>("OriginalHeight")
                     .HasColumnType("INTEGER");
 
@@ -2040,6 +2043,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.HasIndex("MediaId");
+
+                b.HasIndex("MediaRequestId")
+                    .IsUnique();
 
                 b.HasIndex("PersonId")
                     .IsUnique();
@@ -5484,6 +5490,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .WithMany("Pictures")
                     .HasForeignKey("MediaId");
 
+                b.HasOne("K7.Server.Domain.Entities.Discovery.MediaRequest", "MediaRequest")
+                    .WithOne("PosterPicture")
+                    .HasForeignKey("K7.Server.Domain.Entities.MetadataPicture", "MediaRequestId")
+                    .OnDelete(DeleteBehavior.Cascade);
+
                 b.HasOne("K7.Server.Domain.Entities.Metadatas.Person", "Person")
                     .WithOne("PortraitPicture")
                     .HasForeignKey("K7.Server.Domain.Entities.MetadataPicture", "PersonId");
@@ -5518,6 +5529,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("LibraryGroup");
 
                 b.Navigation("Media");
+
+                b.Navigation("MediaRequest");
 
                 b.Navigation("Person");
 
@@ -6280,6 +6293,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("ChildRequests");
 
                 b.Navigation("Participants");
+
+                b.Navigation("PosterPicture");
             });
 
         modelBuilder.Entity("K7.Server.Domain.Entities.Federation.PeerServer", b =>

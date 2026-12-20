@@ -79,6 +79,7 @@ public class JoinMediaRequestCommandHandler(
                 .Include(r => r.User)
                 .Include(r => r.DestinationLibrary)
                 .Include(r => r.Participants).ThenInclude(p => p.User)
+                .Include(r => r.PosterPicture)
                 .FirstAsync(r => r.Id == command.Id, cancellationToken);
 
             if (request.HasRequester(userId))

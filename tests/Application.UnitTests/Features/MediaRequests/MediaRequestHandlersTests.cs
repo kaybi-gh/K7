@@ -9,6 +9,7 @@ using K7.Server.Application.Features.MediaRequests.Commands.DeleteMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Queries.GetAdminMediaRequests;
 using K7.Server.Application.Features.MediaRequests.Queries.GetMyMediaRequests;
 using K7.Server.Application.Features.MediaRequests.Services;
+using K7.Server.Application.Features.MetadataPictures.Services;
 using K7.Server.Application.UnitTests.Features.Discovery;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
@@ -337,11 +338,59 @@ public class MediaRequestHandlersTests
     }
 
     [Test]
+    public async Task Create_ShouldKeepACopyOfThePoster_WhenTheTitleHasOne()
+    {
+        _bed.AddTitle(MediaType.Movie, "10", "Dune");
+
+        var dto = await _create.Handle(new CreateMediaRequestCommand(MediaType.Movie, "10"), CancellationToken.None);
+
+        var request = await _bed.Context.MediaRequests.Include(r => r.PosterPicture).SingleAsync();
+        request.PosterPicture.Should().NotBeNull();
+        request.PosterPicture!.Type.Should().Be(MetadataPictureType.Poster);
+        request.PosterPicture.OriginalRemoteUri.Should().Be(new Uri("https://img/10.jpg"));
+        request.PosterPicture.DomainEvents.OfType<MetadataPictureCreatedEvent>().Should().ContainSingle();
+
+        // Until the copy is downloaded, the request shows the address at the provider.
+        dto.PosterUrl.Should().Be("https://img/10.jpg");
+    }
+
+    [Test]
+    public async Task GetMine_ShouldShowTheCopyOfThePoster_WhenItIsDownloaded()
+    {
+        var request = _bed.AddRequest(MediaType.Movie, "10");
+        request.PosterUrl = "https://coverartarchive.org/release/gone/front-500.jpg";
+        MediaRequestPoster.Attach(request);
+        request.PosterPicture!.LocalPath = "/metadatas/media-requests/poster.jpg";
+        await _bed.SaveAsync();
+        _bed.Context.ChangeTracker.Clear();
+        var handler = new GetMyMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, _bed.Names);
+
+        var requests = await handler.Handle(new GetMyMediaRequestsQuery(), CancellationToken.None);
+
+        requests.Single().PosterUrl.Should().Be($"/api/metadata-pictures/{request.PosterPicture.Id}?size=Medium");
+    }
+
+    [Test]
+    public async Task Delete_ShouldRemoveTheCopyOfThePoster()
+    {
+        var request = _bed.AddRequest(MediaType.Movie, "10");
+        request.PosterUrl = "https://img/10.jpg";
+        MediaRequestPoster.Attach(request);
+        await _bed.SaveAsync();
+        _bed.Context.ChangeTracker.Clear();
+        var handler = new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, new MetadataPictureDeletionService(_bed.Context, NullLogger<MetadataPictureDeletionService>.Instance));
+
+        await handler.Handle(new DeleteMediaRequestCommand(request.Id), CancellationToken.None);
+
+        (await _bed.Context.MetadataPictures.AnyAsync()).Should().BeFalse();
+    }
+
+    [Test]
     public async Task Delete_ShouldLetTheAuthorTakeBackAPendingRequest()
     {
         var request = _bed.AddRequest(MediaType.Movie, "10");
         await _bed.SaveAsync();
-        var handler = new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser);
+        var handler = new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, new MetadataPictureDeletionService(_bed.Context, NullLogger<MetadataPictureDeletionService>.Instance));
 
         await handler.Handle(new DeleteMediaRequestCommand(request.Id), CancellationToken.None);
 
@@ -353,7 +402,7 @@ public class MediaRequestHandlersTests
     {
         var request = _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Approved);
         await _bed.SaveAsync();
-        var handler = new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser);
+        var handler = new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, new MetadataPictureDeletionService(_bed.Context, NullLogger<MetadataPictureDeletionService>.Instance));
 
         var act = () => handler.Handle(new DeleteMediaRequestCommand(request.Id), CancellationToken.None);
 
@@ -365,7 +414,7 @@ public class MediaRequestHandlersTests
     {
         var request = _bed.AddRequest(MediaType.Movie, "10", userId: _bed.Catalog.AddOtherUser());
         await _bed.SaveAsync();
-        var handler = new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser);
+        var handler = new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, new MetadataPictureDeletionService(_bed.Context, NullLogger<MetadataPictureDeletionService>.Instance));
 
         var act = () => handler.Handle(new DeleteMediaRequestCommand(request.Id), CancellationToken.None);
 
@@ -378,7 +427,7 @@ public class MediaRequestHandlersTests
         var request = _bed.AddRequest(MediaType.Movie, "10", MediaRequestStatus.Approved, _bed.Catalog.AddOtherUser());
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
-        var handler = new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser);
+        var handler = new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, new MetadataPictureDeletionService(_bed.Context, NullLogger<MetadataPictureDeletionService>.Instance));
 
         await handler.Handle(new DeleteMediaRequestCommand(request.Id), CancellationToken.None);
 

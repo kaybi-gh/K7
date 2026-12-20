@@ -91,6 +91,7 @@ public class GetAdminMediaRequestsQueryHandler(
             .Include(r => r.User)
             .Include(r => r.DestinationLibrary)
             .Include(r => r.Participants).ThenInclude(p => p.User)
+            .Include(r => r.PosterPicture)
             .AsSplitQuery()
             .Where(r => r.ParentRequestId == null)
             .OrderByDescending(r => r.RequestedAt)

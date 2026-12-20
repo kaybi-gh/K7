@@ -89,6 +89,8 @@ public sealed class ArtistFollowService(
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             // What could not be saved is let go, or it would fail the save of the next artist too.
+            foreach (var album in added)
+                MediaRequestPoster.Detach(context, album);
             context.MediaRequests.RemoveRange(added);
             logger.LogWarning(ex, "The new releases of followed artist {ExternalId} could not be checked", follow.ExternalId);
             return 0;

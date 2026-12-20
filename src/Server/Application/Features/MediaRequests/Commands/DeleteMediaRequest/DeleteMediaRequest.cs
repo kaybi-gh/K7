@@ -2,6 +2,7 @@ using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Security;
 using K7.Server.Application.Features.MediaRequests.Services;
+using K7.Server.Application.Features.MetadataPictures.Services;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Enums;
@@ -18,7 +19,10 @@ namespace K7.Server.Application.Features.MediaRequests.Commands.DeleteMediaReque
 [Authorize(Roles = $"{Roles.User},{Roles.Administrator}")]
 public record DeleteMediaRequestCommand(Guid Id) : IRequest, IChangesAdminRequestQueue;
 
-public class DeleteMediaRequestCommandHandler(IApplicationDbContext context, IUser currentUser)
+public class DeleteMediaRequestCommandHandler(
+    IApplicationDbContext context,
+    IUser currentUser,
+    MetadataPictureDeletionService pictureDeletion)
     : IRequestHandler<DeleteMediaRequestCommand>
 {
     public async Task Handle(DeleteMediaRequestCommand command, CancellationToken cancellationToken)
@@ -28,12 +32,13 @@ public class DeleteMediaRequestCommandHandler(IApplicationDbContext context, IUs
 
         var request = await context.MediaRequests
             .Include(r => r.Participants)
+            .Include(r => r.PosterPicture).ThenInclude(p => p!.Variants)
             .FirstOrDefaultAsync(r => r.Id == command.Id, cancellationToken)
             ?? throw new NotFoundException(command.Id.ToString(), nameof(MediaRequest));
 
         if (currentUser.IsInRole(Roles.Administrator))
         {
-            context.MediaRequests.Remove(request);
+            Remove(request);
             await context.SaveChangesAsync(cancellationToken);
             return;
         }
@@ -48,8 +53,17 @@ public class DeleteMediaRequestCommandHandler(IApplicationDbContext context, IUs
         // The author leaves: the earliest account still waiting leads the request, with the
         // follows it started. The last account takes the request along.
         if (!await MediaRequestLead.HandOverAsync(context, request, userId, cancellationToken))
-            context.MediaRequests.Remove(request);
+            Remove(request);
 
         await context.SaveChangesAsync(cancellationToken);
+    }
+
+    // The copy of its poster goes with it, files included.
+    private void Remove(MediaRequest request)
+    {
+        if (request.PosterPicture is { } poster)
+            pictureDeletion.Remove(poster);
+
+        context.MediaRequests.Remove(request);
     }
 }

@@ -12,6 +12,7 @@ using K7.Server.Application.Features.MediaRequests.Commands.JoinMediaRequest;
 using K7.Server.Application.Features.MediaRequests.Queries.GetAdminMediaRequests;
 using K7.Server.Application.Features.MediaRequests.Queries.GetMyMediaRequests;
 using K7.Server.Application.Features.MediaRequests.Services;
+using K7.Server.Application.Features.MetadataPictures.Services;
 using K7.Server.Application.UnitTests.Features.Discovery;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities.Discovery;
@@ -336,7 +337,7 @@ public class MediaRequestVoicesTests
         await Join().Handle(new JoinMediaRequestCommand(request.Id), CancellationToken.None);
         _bed.Context.ChangeTracker.Clear();
 
-        await new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser).Handle(new DeleteMediaRequestCommand(request.Id), CancellationToken.None);
+        await new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, new MetadataPictureDeletionService(_bed.Context, NullLogger<MetadataPictureDeletionService>.Instance)).Handle(new DeleteMediaRequestCommand(request.Id), CancellationToken.None);
 
         var saved = await _bed.Context.MediaRequests.AsNoTracking().Include(r => r.Participants).SingleAsync();
         saved.UserId.Should().Be(_author);
@@ -352,7 +353,7 @@ public class MediaRequestVoicesTests
         _bed.Context.ChangeTracker.Clear();
         _bed.SignInAs(_author);
 
-        await new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser).Handle(new DeleteMediaRequestCommand(request.Id), CancellationToken.None);
+        await new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, new MetadataPictureDeletionService(_bed.Context, NullLogger<MetadataPictureDeletionService>.Instance)).Handle(new DeleteMediaRequestCommand(request.Id), CancellationToken.None);
 
         var saved = await _bed.Context.MediaRequests.AsNoTracking().Include(r => r.Participants).SingleAsync();
         saved.UserId.Should().Be(_bed.UserId, "the request stays for the account that is left");
@@ -367,7 +368,7 @@ public class MediaRequestVoicesTests
         var request = await AddPendingMovieAsync();
         _bed.SignInAs(_author);
 
-        await new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser).Handle(new DeleteMediaRequestCommand(request.Id), CancellationToken.None);
+        await new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, new MetadataPictureDeletionService(_bed.Context, NullLogger<MetadataPictureDeletionService>.Instance)).Handle(new DeleteMediaRequestCommand(request.Id), CancellationToken.None);
 
         (await _bed.Context.MediaRequests.CountAsync()).Should().Be(0);
         (await _bed.Context.MediaRequestParticipants.CountAsync()).Should().Be(0);
@@ -378,7 +379,7 @@ public class MediaRequestVoicesTests
     {
         var request = await AddPendingMovieAsync();
 
-        var act = () => new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser).Handle(new DeleteMediaRequestCommand(request.Id), CancellationToken.None);
+        var act = () => new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, new MetadataPictureDeletionService(_bed.Context, NullLogger<MetadataPictureDeletionService>.Instance)).Handle(new DeleteMediaRequestCommand(request.Id), CancellationToken.None);
 
         await act.Should().ThrowAsync<NotFoundException>();
     }

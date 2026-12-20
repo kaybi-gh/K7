@@ -1,4 +1,5 @@
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
@@ -37,7 +38,7 @@ public static class DiscoveryMappings
             ExternalId = request.ExternalId,
             Title = request.Title,
             ReleaseYear = request.ReleaseYear,
-            PosterUrl = request.PosterUrl,
+            PosterUrl = MediaRequestPoster.DisplayUrlOf(request),
             Subtitle = request.Subtitle,
             ReleaseKind = request.ReleaseKind,
             ReleaseKinds = request.MediaType == MediaType.MusicArtist ? MusicReleaseKinds.Split(request.ReleaseKinds) : [],

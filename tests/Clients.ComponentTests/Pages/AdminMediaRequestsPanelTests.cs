@@ -65,6 +65,7 @@ public class AdminMediaRequestsPanelTests
 
         ctx.Services.AddSingleton(new K7HubClient(NullLogger<K7HubClient>.Instance));
         ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
+        ctx.Services.AddSingleton(Substitute.For<IK7ServerService>());
         AddLocalizer<AdminMediaRequestsPanel>(ctx);
         AddLocalizer<MediaRequestStatusChip>(ctx);
         AddLocalizer<MediaRequestProgress>(ctx);

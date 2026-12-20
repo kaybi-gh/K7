@@ -90,6 +90,7 @@ public class DownloadMetadataPictureFromProviderCommandHandler : IRequestHandler
                 { LibraryGroupId: not null } => Path.Combine("library-groups", $"{entity.LibraryGroupId}"),
                 { UserId: not null } => Path.Combine("users", $"{entity.UserId}"),
                 { SharedProfileId: not null } => Path.Combine("shared-profiles", $"{entity.SharedProfileId}"),
+                { MediaRequestId: not null } => Path.Combine("media-requests", $"{entity.MediaRequestId}"),
                 _ => null
             };
 

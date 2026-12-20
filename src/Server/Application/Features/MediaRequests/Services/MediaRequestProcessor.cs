@@ -347,6 +347,7 @@ public sealed class MediaRequestProcessor(
 
             // The albums go where the artist was asked for.
             RequestDestinationService.Inherit(child, artistRequest);
+            MediaRequestPoster.Attach(child);
             context.MediaRequests.Add(child);
             added.Add(child);
         }

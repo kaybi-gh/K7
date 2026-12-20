@@ -41,6 +41,7 @@ public class GetMyMediaRequestsQueryHandler(
             .Include(r => r.User)
             .Include(r => r.DestinationLibrary)
             .Include(r => r.Participants)
+            .Include(r => r.PosterPicture)
             .Where(r => (r.UserId == userId || r.Participants.Any(p => p.UserId == userId)) && r.ParentRequestId == null)
             .OrderByDescending(r => r.RequestedAt)
             .Take(MaxItems)

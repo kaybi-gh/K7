@@ -1,10 +1,12 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.MediaRequests.Commands.DeleteMediaRequest;
+using K7.Server.Application.Features.MetadataPictures.Services;
 using K7.Server.Application.Features.Users.Commands.DeleteUser;
 using K7.Server.Application.UnitTests.Features.Discovery;
 using K7.Server.Domain.Entities.Discovery;
 using K7.Server.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace K7.Server.Application.UnitTests.Features.MediaRequests;
 
@@ -133,7 +135,7 @@ public class MediaRequestLeadTests
         await _bed.SaveAsync();
         _bed.Context.ChangeTracker.Clear();
 
-        await new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser)
+        await new DeleteMediaRequestCommandHandler(_bed.Context, _bed.CurrentUser, new MetadataPictureDeletionService(_bed.Context, NullLogger<MetadataPictureDeletionService>.Instance))
             .Handle(new DeleteMediaRequestCommand(serie.Id), CancellationToken.None);
 
         _bed.Context.ChangeTracker.Clear();

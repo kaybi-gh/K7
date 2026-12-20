@@ -42,6 +42,7 @@ public class DeclineMediaRequestCommandHandler(
         var request = await context.MediaRequests
             .Include(r => r.User)
             .Include(r => r.Participants).ThenInclude(p => p.User)
+            .Include(r => r.PosterPicture)
             .FirstOrDefaultAsync(r => r.Id == command.Id, cancellationToken)
             ?? throw new NotFoundException(command.Id.ToString(), nameof(MediaRequest));
 

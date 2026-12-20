@@ -56,6 +56,7 @@ public partial class MySpaceRequestsPage
     private IDisposable? _viewing;
 
     [Inject] private IDiscoveryService Discovery { get; set; } = default!;
+    [Inject] private IK7ServerService ApiClient { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private K7HubClient HubClient { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
@@ -234,7 +235,7 @@ public partial class MySpaceRequestsPage
         catalogMediaId is not null && mediaType != MediaType.MusicArtist ? MediaRequestStatus.Available : status;
 
     /// <summary>One line per request and per reported problem.</summary>
-    private static List<Entry> BuildEntries(IReadOnlyList<MediaRequestDto> requests, IReadOnlyList<MediaIssueDto> issues)
+    private List<Entry> BuildEntries(IReadOnlyList<MediaRequestDto> requests, IReadOnlyList<MediaIssueDto> issues)
     {
         var entries = new List<Entry>(requests.Count + issues.Count);
         entries.AddRange(requests.Select(request => new Entry(
@@ -243,7 +244,7 @@ public partial class MySpaceRequestsPage
             request.MediaType,
             FormatTitle(request.Title, request.ReleaseYear),
             request.Subtitle,
-            request.PosterUrl,
+            MediaPictureUrlHelper.ToDisplayUrl(ApiClient, request.PosterUrl),
             request.Created,
             ShownStatus(request.MediaType, request.CatalogMediaId, request.Status))
         {

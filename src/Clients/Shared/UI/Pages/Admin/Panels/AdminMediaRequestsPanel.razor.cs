@@ -1,4 +1,5 @@
 using System.Globalization;
+using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.Services.Diagnostics;
@@ -81,6 +82,7 @@ public partial class AdminMediaRequestsPanel
     private string? _rememberedFilters;
 
     [Inject] private IDiscoveryService Discovery { get; set; } = default!;
+    [Inject] private IK7ServerService ApiClient { get; set; } = default!;
     [Inject] private IDiagnosticsService Diagnostics { get; set; } = default!;
     [Inject] private IDiagnosticReportSaver ReportSaver { get; set; } = default!;
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
@@ -260,7 +262,7 @@ public partial class AdminMediaRequestsPanel
     /// in their wishes, then the wished titles nobody asked for, then each
     /// reported problem.
     /// </summary>
-    private static List<Entry> BuildEntries(AdminMediaRequestsDto data)
+    private List<Entry> BuildEntries(AdminMediaRequestsDto data)
     {
         var demand = new Dictionary<(MediaType, string), WishDemandDto>();
         foreach (var item in data.Demand)
@@ -279,7 +281,7 @@ public partial class AdminMediaRequestsPanel
                 request.Title,
                 request.ReleaseYear,
                 request.Subtitle,
-                request.PosterUrl ?? demand.GetValueOrDefault(title)?.PosterUrl,
+                MediaPictureUrlHelper.ToDisplayUrl(ApiClient, request.PosterUrl ?? demand.GetValueOrDefault(title)?.PosterUrl),
                 request,
                 demand.GetValueOrDefault(title)?.UserCount ?? 0,
                 request.Status));

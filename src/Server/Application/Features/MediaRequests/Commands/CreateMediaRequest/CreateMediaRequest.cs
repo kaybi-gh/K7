@@ -161,6 +161,8 @@ public class CreateMediaRequestCommandHandler(
                 RequestedAt = timeProvider.GetUtcNow()
             };
 
+            MediaRequestPoster.Attach(request);
+
             if (isArtist)
             {
                 var follow = command.Options?.FollowNewReleases ?? false;
