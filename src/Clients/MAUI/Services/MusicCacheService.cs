@@ -69,6 +69,7 @@ public class MusicCacheService : IMusicCacheService
                     _audioPlayerService.CurrentTimeChanged += OnCurrentTimeChanged;
                     _audioPlayerService.PlaybackStateChanged += OnPlaybackStateChanged;
                     _audioPlayerService.BufferedTimeChanged += OnBufferedTimeChanged;
+                    _connectivity.ConnectivityChanged += OnConnectivityChanged;
                     _subscribed = true;
                     SyncCachePauseFromPlaybackState(_audioPlayerService.PlaybackState);
                 }
@@ -111,6 +112,16 @@ public class MusicCacheService : IMusicCacheService
     {
         _lookaheadStartedForCurrentTrack = false;
         SyncCachePauseFromPlaybackState(AudioPlayerService.PlaybackState);
+    }
+
+    /// <summary>A download cut by the outage failed: look ahead again for the same track.</summary>
+    private void OnConnectivityChanged(bool isOnline)
+    {
+        if (!isOnline)
+            return;
+
+        _lookaheadStartedForCurrentTrack = false;
+        ConsiderLookahead();
     }
 
     private void OnCurrentTimeChanged(double _) => ConsiderLookahead();
@@ -189,12 +200,8 @@ public class MusicCacheService : IMusicCacheService
 
             if (queue.Count == 0 || currentIndex < 0) return;
 
-            var storageInfo = await _offlineStore.GetStorageInfoAsync();
-            if (storageInfo.CacheBytes >= MaxCacheSizeBytes)
-            {
-                _logger.LogDebug("Music cache at capacity ({CacheBytes}/{MaxBytes}), skipping lookahead", storageInfo.CacheBytes, MaxCacheSizeBytes);
+            if (!await TryMakeRoomAsync(queue, currentIndex, effectiveLookahead))
                 return;
-            }
 
             for (var i = 1; i <= effectiveLookahead && currentIndex + i < queue.Count; i++)
             {
@@ -219,6 +226,30 @@ public class MusicCacheService : IMusicCacheService
         {
             _logger.LogError(ex, "Music cache lookahead failed");
         }
+    }
+
+    private async Task<bool> TryMakeRoomAsync(IReadOnlyList<AudioQueueItem> queue, int currentIndex, int lookahead)
+    {
+        if (MaxCacheSizeBytes <= 0)
+            return false;
+
+        var storageInfo = await _offlineStore.GetStorageInfoAsync();
+        if (storageInfo.CacheBytes < MaxCacheSizeBytes)
+            return true;
+
+        // Previous, current and next tracks may be open in the player.
+        var first = Math.Max(0, currentIndex - 1);
+        var keep = queue.Skip(first).Take(currentIndex + lookahead + 1 - first).Select(item => item.IndexedFileId).ToHashSet();
+        var evicted = MusicCachePolicy.SelectEvictions(await _offlineStore.GetAllAsync(), MaxCacheSizeBytes, keep);
+        foreach (var item in evicted)
+            await _offlineStore.RemoveAsync(item.IndexedFileId);
+
+        _logger.LogInformation(
+            "Music cache full ({CacheBytes}/{MaxBytes} bytes), removed {Count} old track(s)",
+            storageInfo.CacheBytes,
+            MaxCacheSizeBytes,
+            evicted.Count);
+        return storageInfo.CacheBytes - evicted.Sum(item => item.FileSize) < MaxCacheSizeBytes;
     }
 
     private int GetEffectiveLookaheadCount()

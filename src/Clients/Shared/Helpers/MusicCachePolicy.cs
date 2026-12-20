@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Interfaces;
 using K7.Server.Domain.Enums;
 
 namespace K7.Clients.Shared.Helpers;
@@ -28,6 +29,37 @@ public static class MusicCachePolicy
     /// </summary>
     public const double PauseBelowBufferedSeconds = 15;
     public const double ResumeFromBufferedSeconds = 30;
+
+    /// <summary>Share of the limit left in use after making room, so it does not run on every track.</summary>
+    public const double TrimToRatio = 0.8;
+
+    /// <summary>
+    /// Oldest cached tracks to delete once the cache has reached its limit. User downloads and
+    /// the tracks around the play head (<paramref name="keep"/>) always stay.
+    /// </summary>
+    public static IReadOnlyList<DownloadedMediaItem> SelectEvictions(
+        IEnumerable<DownloadedMediaItem> items,
+        long maxBytes,
+        IReadOnlySet<Guid> keep)
+    {
+        var cached = items.Where(item => item.IsCacheItem).ToList();
+        var cacheBytes = cached.Sum(item => item.FileSize);
+        if (cacheBytes < maxBytes)
+            return [];
+
+        var target = (long)(maxBytes * TrimToRatio);
+        var evicted = new List<DownloadedMediaItem>();
+        foreach (var item in cached.Where(item => !keep.Contains(item.IndexedFileId)).OrderBy(item => item.DownloadedAt))
+        {
+            if (cacheBytes <= target)
+                break;
+
+            evicted.Add(item);
+            cacheBytes -= item.FileSize;
+        }
+
+        return evicted;
+    }
 
     public static bool ShouldStartLookahead(double currentTime, double duration) =>
         duration > 0

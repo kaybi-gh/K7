@@ -227,7 +227,9 @@ public class K7MediaLibraryService : MediaLibraryService,
         _httpDataSourceFactory = new DefaultHttpDataSource.Factory();
         UpdateAuthHeaders();
 
-        var dataSourceFactory = new DefaultDataSource.Factory(this, _httpDataSourceFactory);
+        var dataSourceFactory = new ResolvingDataSource.Factory(
+            new DefaultDataSource.Factory(this, _httpDataSourceFactory),
+            new CachedTrackResolver(services.GetRequiredService<IOfflineMediaStore>(), _streamUriService, _logger));
         _mediaSourceFactory = new DefaultMediaSourceFactory(this as Context);
         _mediaSourceFactory.SetDataSourceFactory(dataSourceFactory);
         _mediaSourceFactory.SetLoadErrorHandlingPolicy(new AndroidAudioStreaming.LoadErrorPolicy());
@@ -1005,6 +1007,8 @@ public class K7MediaLibraryService : MediaLibraryService,
 
         var uri = source.Url.Contains("://") ? source.Url : $"file://{source.Url}";
         var itemBuilder = new MediaItem.Builder().SetUri(uri)!;
+        if (source.IndexedFileId is { } indexedFileId)
+            itemBuilder.SetCustomCacheKey(indexedFileId.ToString());
 
         // Gapless prebuffer prepares the next URL while CurrentTrack is still the
         // outgoing title. Resolve by source MediaId / IndexedFileId so Android Auto
@@ -2617,6 +2621,7 @@ public class K7MediaLibraryService : MediaLibraryService,
         return new MediaItem.Builder()
             .SetMediaId(track.MediaId.ToString())!
             .SetUri(streamUrl)!
+            .SetCustomCacheKey(track.IndexedFileId.ToString())!
             .SetMediaMetadata(BuildTrackMetadata(track))!
             .Build()!;
     }

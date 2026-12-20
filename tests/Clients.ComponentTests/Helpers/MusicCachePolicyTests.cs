@@ -1,4 +1,5 @@
 using K7.Clients.Shared.Helpers;
+using K7.Clients.Shared.Interfaces;
 using K7.Server.Domain.Enums;
 
 namespace K7.Clients.ComponentTests.Helpers;
@@ -79,4 +80,45 @@ public class MusicCachePolicyTests
         MusicCachePolicy.ShouldStartLookahead(currentTime: 0, duration: 240).Should().BeFalse();
         MusicCachePolicy.ShouldStartLookahead(currentTime: 30, duration: 0).Should().BeFalse();
     }
+
+    [Test]
+    public void SelectEvictions_ShouldRemoveNothing_WhenUnderLimit()
+    {
+        MusicCachePolicy.SelectEvictions([Cached(1, 99)], 100, new HashSet<Guid>()).Should().BeEmpty();
+    }
+
+    [Test]
+    public void SelectEvictions_ShouldRemoveOldestUntilTarget_WhenFull()
+    {
+        var items = new[] { Cached(3, 40), Cached(1, 30), Cached(2, 30) };
+
+        var evicted = MusicCachePolicy.SelectEvictions(items, 100, new HashSet<Guid>());
+
+        evicted.Should().ContainSingle().Which.Should().Be(items[1]);
+    }
+
+    [Test]
+    public void SelectEvictions_ShouldKeepDownloadsAndTracksInUse_WhenFull()
+    {
+        var download = Cached(1, 500) with { IsCacheItem = false };
+        var playing = Cached(2, 60);
+        var old = Cached(3, 60);
+
+        var evicted = MusicCachePolicy.SelectEvictions([download, playing, old], 100, new HashSet<Guid> { playing.IndexedFileId });
+
+        evicted.Should().ContainSingle().Which.Should().Be(old);
+    }
+
+    private static DownloadedMediaItem Cached(int day, long size) => new()
+    {
+        Id = Guid.NewGuid(),
+        IndexedFileId = Guid.NewGuid(),
+        MediaId = Guid.NewGuid(),
+        MediaType = MediaType.MusicTrack,
+        Title = "Track",
+        MediaLocalPath = "/music/track",
+        FileSize = size,
+        DownloadedAt = new DateTimeOffset(2026, 12, day, 0, 0, 0, TimeSpan.Zero),
+        IsCacheItem = true
+    };
 }
