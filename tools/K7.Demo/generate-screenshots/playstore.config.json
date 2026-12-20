@@ -8,10 +8,10 @@
   "profiles": {
     "play-phone": {
       "viewport": {
-        "width": 540,
-        "height": 960
+        "width": 412,
+        "height": 732
       },
-      "deviceScaleFactor": 2,
+      "deviceScaleFactor": 2.625,
       "isMobile": true,
       "locale": "en-US",
       "userAgent": "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
@@ -23,6 +23,26 @@
       },
       "locale": "en-US",
       "platform": "tv"
+    },
+    "play-phone-fr": {
+      "viewport": {
+        "width": 412,
+        "height": 732
+      },
+      "deviceScaleFactor": 2.625,
+      "isMobile": true,
+      "locale": "fr-FR",
+      "userAgent": "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+      "culture": "fr"
+    },
+    "play-tv-fr": {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "locale": "fr-FR",
+      "platform": "tv",
+      "culture": "fr"
     }
   },
   "captures": [
@@ -40,29 +60,99 @@
     },
     {
       "file": "phone-movies.png",
-      "resolve": { "category": "MOVIES" },
+      "resolve": {
+        "category": "MOVIES"
+      },
       "profile": "play-phone",
       "optional": true,
       "waitFor": "a[href*=\"/movies/\"]"
     },
     {
       "file": "phone-movie.png",
-      "resolve": { "search": "Sintel", "kind": "movie" },
+      "resolve": {
+        "search": "Sintel",
+        "kind": "movie"
+      },
       "profile": "play-phone",
       "optional": true,
       "waitFor": "button:has-text(\"Play\"), button:has-text(\"Lecture\"), h1"
     },
     {
       "file": "phone-music.png",
-      "resolve": { "search": "Goldberg", "kind": "album" },
+      "resolve": {
+        "search": "Goldberg",
+        "kind": "album"
+      },
       "profile": "play-phone",
       "optional": true,
-      "waitFor": "h1, table, button:has-text(\"Play\"), button:has-text(\"Lecture\")"
+      "waitFor": "h1, table, button:has-text(\"Play\"), button:has-text(\"Lecture\")",
+      "clicks": [
+        "button:has-text(\"Tout lire\"), button:has-text(\"Play all\")",
+        ".mini-player-track-info"
+      ]
     },
     {
       "file": "phone-series.png",
-      "resolve": { "search": "Superman", "kind": "series" },
+      "resolve": {
+        "search": "Pioneer One",
+        "kind": "series"
+      },
       "profile": "play-phone",
+      "optional": true,
+      "waitFor": "button:has-text(\"Play\"), button:has-text(\"Lecture\"), h1"
+    },
+    {
+      "file": "fr-FR/phone-home.png",
+      "path": "/",
+      "profile": "play-phone-fr",
+      "waitFor": "a[href='/explore']"
+    },
+    {
+      "file": "fr-FR/phone-explore.png",
+      "path": "/explore",
+      "profile": "play-phone-fr",
+      "waitFor": "text=MOVIES"
+    },
+    {
+      "file": "fr-FR/phone-movies.png",
+      "resolve": {
+        "category": "MOVIES"
+      },
+      "profile": "play-phone-fr",
+      "optional": true,
+      "waitFor": "a[href*=\"/movies/\"]"
+    },
+    {
+      "file": "fr-FR/phone-movie.png",
+      "resolve": {
+        "search": "Sintel",
+        "kind": "movie"
+      },
+      "profile": "play-phone-fr",
+      "optional": true,
+      "waitFor": "button:has-text(\"Play\"), button:has-text(\"Lecture\"), h1"
+    },
+    {
+      "file": "fr-FR/phone-music.png",
+      "resolve": {
+        "search": "Goldberg",
+        "kind": "album"
+      },
+      "profile": "play-phone-fr",
+      "optional": true,
+      "waitFor": "h1, table, button:has-text(\"Play\"), button:has-text(\"Lecture\")",
+      "clicks": [
+        "button:has-text(\"Tout lire\"), button:has-text(\"Play all\")",
+        ".mini-player-track-info"
+      ]
+    },
+    {
+      "file": "fr-FR/phone-series.png",
+      "resolve": {
+        "search": "Pioneer One",
+        "kind": "series"
+      },
+      "profile": "play-phone-fr",
       "optional": true,
       "waitFor": "button:has-text(\"Play\"), button:has-text(\"Lecture\"), h1"
     },
@@ -70,7 +160,13 @@
       "file": "tv-home.png",
       "path": "/",
       "profile": "play-tv",
-      "waitFor": ".home-tv-hero, .home-page--tv"
+      "waitFor": ".home-tv-hero, .home-page--tv",
+      "keys": [
+        "ArrowRight",
+        "ArrowRight",
+        "ArrowRight",
+        "ArrowRight"
+      ]
     },
     {
       "file": "tv-explore.png",
@@ -80,31 +176,148 @@
     },
     {
       "file": "tv-movies.png",
-      "resolve": { "category": "MOVIES" },
+      "resolve": {
+        "category": "MOVIES"
+      },
       "profile": "play-tv",
       "optional": true,
       "waitFor": "a[href*=\"/movies/\"]"
     },
     {
       "file": "tv-movie.png",
-      "resolve": { "search": "Sintel", "kind": "movie" },
+      "resolve": {
+        "search": "Sintel",
+        "kind": "movie"
+      },
       "profile": "play-tv",
       "optional": true,
       "waitFor": "button:has-text(\"Play\"), button:has-text(\"Lecture\"), h1"
     },
     {
       "file": "tv-music.png",
-      "resolve": { "search": "Goldberg", "kind": "album" },
+      "resolve": {
+        "search": "Goldberg",
+        "kind": "album"
+      },
       "profile": "play-tv",
       "optional": true,
-      "waitFor": "h1, table, button:has-text(\"Play\"), button:has-text(\"Lecture\")"
+      "waitFor": "h1, table, button:has-text(\"Play\"), button:has-text(\"Lecture\")",
+      "clicks": [
+        "button:has-text(\"Tout lire\"), button:has-text(\"Play all\")",
+        ".mini-player-track-info"
+      ]
     },
     {
       "file": "tv-series.png",
-      "resolve": { "search": "Superman", "kind": "series" },
+      "resolve": {
+        "search": "Pioneer One",
+        "kind": "series"
+      },
       "profile": "play-tv",
       "optional": true,
       "waitFor": "button:has-text(\"Play\"), button:has-text(\"Lecture\"), h1"
+    },
+    {
+      "file": "fr-FR/tv-home.png",
+      "path": "/",
+      "profile": "play-tv-fr",
+      "waitFor": ".home-tv-hero, .home-page--tv",
+      "keys": [
+        "ArrowRight",
+        "ArrowRight",
+        "ArrowRight",
+        "ArrowRight"
+      ]
+    },
+    {
+      "file": "fr-FR/tv-movie.png",
+      "resolve": {
+        "search": "Sintel",
+        "kind": "movie"
+      },
+      "profile": "play-tv-fr",
+      "optional": true,
+      "waitFor": "button:has-text(\"Play\"), button:has-text(\"Lecture\"), h1"
+    },
+    {
+      "file": "fr-FR/tv-music.png",
+      "resolve": {
+        "search": "Goldberg",
+        "kind": "album"
+      },
+      "profile": "play-tv-fr",
+      "optional": true,
+      "waitFor": "h1, table, button:has-text(\"Play\"), button:has-text(\"Lecture\")",
+      "clicks": [
+        "button:has-text(\"Tout lire\"), button:has-text(\"Play all\")",
+        ".mini-player-track-info"
+      ]
     }
-  ]
+  ],
+  "listing": {
+    "width": 1080,
+    "height": 1920,
+    "shots": [
+      "home",
+      "movie",
+      "music"
+    ],
+    "locales": {
+      "en-US": {
+        "sourceDir": ".",
+        "captions": {
+          "home": [
+            "Your library, from your own server",
+            "Movies, series and music in one app"
+          ],
+          "movie": [
+            "Plays all your files",
+            "Direct play or server transcoding, tracks and chapters"
+          ],
+          "music": [
+            "Your music, in the car too",
+            "Synced lyrics, playlists and Android Auto"
+          ]
+        },
+        "tvCaptions": {
+          "music": [
+            "Your music on the big screen",
+            "Synced lyrics, queue and playlists"
+          ]
+        }
+      },
+      "fr-FR": {
+        "sourceDir": "fr-FR",
+        "captions": {
+          "home": [
+            "Votre médiathèque, depuis votre serveur",
+            "Films, séries et musique dans une seule app"
+          ],
+          "movie": [
+            "Lit tous vos fichiers",
+            "Lecture directe ou transcodage, pistes et chapitres"
+          ],
+          "music": [
+            "Votre musique, jusque dans la voiture",
+            "Paroles synchronisées, playlists et Android Auto"
+          ]
+        },
+        "tvCaptions": {
+          "music": [
+            "Votre musique sur grand écran",
+            "Paroles synchronisées, file d'attente et playlists"
+          ]
+        }
+      }
+    },
+    "tv": {
+      "width": 1920,
+      "height": 1080,
+      "shots": [
+        "home",
+        "movie",
+        "music"
+      ]
+    }
+  }
 }

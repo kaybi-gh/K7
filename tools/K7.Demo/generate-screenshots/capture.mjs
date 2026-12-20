@@ -59,6 +59,7 @@ function buildProfiles() {
     profiles.set(name, {
       name,
       platform: profile.platform ?? null,
+      culture: profile.culture ?? null,
       contextOptions,
     });
   }
@@ -325,7 +326,23 @@ async function captureEntry(targetPage, entry, resolveCache) {
   await waitForEntry(targetPage, entry);
   await targetPage.waitForTimeout(settleMs);
 
+  // Optional steps to reach a state with no URL of its own (e.g. the full music player).
+  for (const selector of entry.clicks ?? []) {
+    await targetPage.locator(selector).first().click({ timeout: 60_000 });
+    await targetPage.waitForTimeout(settleMs);
+  }
+
+  // Optional key presses, as a remote would send (e.g. moving the TV home focus to another card).
+  if (entry.keys?.length) {
+    for (const key of entry.keys) {
+      await targetPage.keyboard.press(key);
+      await targetPage.waitForTimeout(400);
+    }
+    await targetPage.waitForTimeout(settleMs);
+  }
+
   const out = path.join(outputDir, entry.file);
+  mkdirSync(path.dirname(out), { recursive: true });
   const tempOut = `${out}.${process.pid}.tmp.png`;
   await targetPage.screenshot({ path: tempOut, fullPage: false });
   try {
@@ -384,6 +401,19 @@ async function runProfile(browser, profile, captures) {
   const initScript = platformInitScript(profile.platform);
   if (initScript) {
     await context.addInitScript({ content: initScript });
+  }
+
+  // The app takes its UI language from this key and the server prerender from the cookie,
+  // both falling back to the server default.
+  if (profile.culture) {
+    await context.addCookies([{
+      name: '.AspNetCore.Culture',
+      value: `c=${profile.culture}|uic=${profile.culture}`,
+      url: baseUrl,
+    }]);
+    await context.addInitScript((culture) => {
+      window.localStorage.setItem('BlazorCulture', culture);
+    }, profile.culture);
   }
 
   const page = await context.newPage();

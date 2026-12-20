@@ -40,13 +40,24 @@ npm run capture
 
 ## Play Store assets
 
-Writes phone screenshots, Android TV screenshots, the 512x512 icon, and the 1024x500 feature graphic to [`screenshots/play/`](../../../screenshots/play/). Phone shots are 1080x1920 (9:16). TV shots are 1920x1080. The README gallery is left unchanged.
+Writes phone screenshots, Android TV screenshots, the 512x512 icon, and the 1024x500 feature graphic to [`screenshots/play/`](../../../screenshots/play/). Phone shots use a Pixel viewport (412x732 at 2.625x, about 1080x1920). TV shots are 1920x1080. The feature graphic sets the logo beside the TV home and the phone music player. The README gallery is left unchanged.
 
 ```bash
 npm run play
 ```
 
-Upload every `phone-*.png` on the phone listing and every `tv-*.png` on the Android TV listing, plus `icon.png`, `feature-graphic.png`, and `tv-banner.png` (1280x720).
+Phone captures are taken in English (`phone-*.png`) and in French (`fr-FR/phone-*.png`). A profile's `culture` sets the UI language through the `BlazorCulture` key and the `.AspNetCore.Culture` cookie. A capture's `clicks` lists selectors clicked in order before the shot, for a state with no URL of its own (the music captures start the album and open the full player). Its `keys` lists key presses sent after that, as a remote would (the TV home moves the focus to Sprite Fright).
+
+The phone listing uses the captioned shots in `listing/<locale>/phone-NN-*.jpg` (1080x1920 JPEG, no alpha), in their numbered order. Captions and order live under `listing` in [`playstore.config.json`](playstore.config.json). The Android TV listing uses `listing/<locale>/tv-NN-*.jpg` (1920x1080), set by `listing.tv`; it reuses the phone captions unless a locale's `tvCaptions` overrides one. Upload also `icon.png`, `feature-graphic.png`, and `tv-banner.png` (1280x720).
+
+Rebuild the captioned shots from existing captures only:
+
+```bash
+node playstore.mjs --listing-only
+node playstore.mjs --feature-only   # the feature graphic only
+```
+
+Store captures avoid trademarked characters (no Superman series): Google Play can reject a listing on intellectual property grounds even for public-domain works.
 
 ## Device showcase composite
 
