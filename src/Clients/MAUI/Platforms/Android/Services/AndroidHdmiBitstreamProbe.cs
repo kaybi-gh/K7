@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 namespace K7.Clients.MAUI.Platforms.Android.Services;
 
 /// <summary>
-/// Asks Android whether TrueHD or DTS-HD can play as HDMI bitstream.
+/// Asks Android whether AC3, EAC3, TrueHD or DTS-HD can play as HDMI bitstream.
 /// MediaCodec often has no decoder for those, so the capability list would otherwise omit them.
 /// </summary>
 internal static class AndroidHdmiBitstreamProbe
@@ -32,7 +32,11 @@ internal static class AndroidHdmiBitstreamProbe
             if (attributes is null)
                 return [];
 
-            var found = new List<string>(2);
+            var found = new List<string>(4);
+            if (Supports(Encoding.Ac3, attributes))
+                found.Add(HdmiBitstreamCodecs.Ac3);
+            if (Supports(Encoding.EAc3, attributes))
+                found.Add(HdmiBitstreamCodecs.Eac3);
             if (Supports(Encoding.DolbyTruehd, attributes))
                 found.Add(HdmiBitstreamCodecs.TrueHd);
             if (Supports(Encoding.DtsHd, attributes) || SupportsDtsHdMa(attributes))

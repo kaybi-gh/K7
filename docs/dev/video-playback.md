@@ -231,12 +231,12 @@ playback on a native device can turn **audio passthrough** off. That stays on th
 (`VideoAudioPassthrough`) and is sent on the stream session (`AudioPassthrough=false`).
 GetStreamUri then treats AC3/EAC3/DTS/TrueHD as not Direct Playable for that play
 (remux/transcode to AAC) without rewriting the device capability list.
-Android also adds `truehd` and `dts` when the platform reports HDMI bitstream for
-TrueHD or DTS-HD (48 kHz, stereo, 5.1, or 7.1). API 33+ uses
+Android also adds `ac3`, `eac3`, `truehd` and `dts` when the platform reports HDMI
+bitstream for AC3, EAC3, TrueHD or DTS-HD (48 kHz, stereo, 5.1, or 7.1). API 33+ uses
 `AudioManager.getDirectPlaybackSupport` and keeps the codec only when the bitstream
 bit is set. API 29-32 uses `AudioTrack.isDirectPlaybackSupported`.
 MediaCodec often omits those encodings, so a Shield used to transcode them.
-The probe only adds those two names. It does not drop a codec MediaCodec already listed.
+The probe only adds those four names. It does not drop a codec MediaCodec already listed.
 
 HLS AAC encode channel count: the Web client stores `achannels:N`
 (`AudioContext.destination.maxChannelCount`) next to its format ids

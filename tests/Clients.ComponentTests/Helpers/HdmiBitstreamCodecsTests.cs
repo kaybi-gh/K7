@@ -17,6 +17,14 @@ public class HdmiBitstreamCodecsTests
     }
 
     [Test]
+    public void Union_ShouldAddAc3AndEac3_WhenProbeReportsThem()
+    {
+        var merged = HdmiBitstreamCodecs.Union(["aac"], ["AC3", "eac3"]);
+
+        merged.Should().BeEquivalentTo(["aac", "ac3", "eac3"]);
+    }
+
+    [Test]
     public void Union_ShouldKeepDecoderCodecs_WhenProbeIsEmpty()
     {
         var merged = HdmiBitstreamCodecs.Union(["aac", "ac3"], []);
@@ -27,7 +35,7 @@ public class HdmiBitstreamCodecsTests
     [Test]
     public void Union_ShouldIgnoreOtherProbeCodecs()
     {
-        var merged = HdmiBitstreamCodecs.Union(["aac"], ["ac3", "eac3", "mlp"]);
+        var merged = HdmiBitstreamCodecs.Union(["aac"], ["mlp", "opus"]);
 
         merged.Should().BeEquivalentTo(["aac"]);
     }
