@@ -1,5 +1,3 @@
-using K7.Clients.Shared.Serialization;
-using System.Text.Json;
 using K7.Clients.Shared.Interfaces;
 using K7.Shared;
 using K7.Shared.Dtos;
@@ -16,18 +14,6 @@ public static class CachedGuestAccess
     {
         ArgumentNullException.ThrowIfNull(storage);
 
-        var json = storage.Get(PreferenceKeys.SERVER_INFO);
-        if (string.IsNullOrEmpty(json))
-            return null;
-
-        try
-        {
-            var info = JsonSerializer.Deserialize(json, ClientJsonContext.Default.ServerInfoDto);
-            return info?.GuestEnabled;
-        }
-        catch
-        {
-            return null;
-        }
+        return ServerInfoJson.TryParse(storage.Get(PreferenceKeys.SERVER_INFO))?.GuestEnabled;
     }
 }

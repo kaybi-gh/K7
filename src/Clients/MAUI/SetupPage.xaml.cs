@@ -1,10 +1,7 @@
-using K7.Clients.Shared.Serialization;
-using System.Text.Json;
 using K7.Clients.MAUI.Constants;
 using K7.Clients.MAUI.Services;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
-using K7.Shared.Dtos;
 
 namespace K7.Clients.MAUI;
 
@@ -146,7 +143,7 @@ public partial class SetupPage : ContentPage
             if (serverInfoResponse.IsSuccessStatusCode)
             {
                 var json = await serverInfoResponse.Content.ReadAsStringAsync(cancellationToken);
-                if (!LooksLikeK7ServerInfo(json))
+                if (ServerInfoJson.TryParse(json) is null)
                 {
                     return ProbeResult.Fail(
                         "The server responded, but /api/server-info does not look like a K7 server.");
@@ -187,20 +184,6 @@ public partial class SetupPage : ContentPage
             // Fail fast on unreachable hosts instead of hanging on connect.
             ConnectTimeout = TimeSpan.FromSeconds(5)
         };
-
-    private static bool LooksLikeK7ServerInfo(string json)
-    {
-        try
-        {
-            var info = JsonSerializer.Deserialize(json, ClientJsonContext.Default.ServerInfoDto);
-            // Any successful deserialize of our DTO shape is enough; GuestEnabled is always present.
-            return info is not null;
-        }
-        catch
-        {
-            return false;
-        }
-    }
 
     /// <summary>
     /// Accepts a host (with optional port/path) or a full URL. Missing scheme defaults to https.
