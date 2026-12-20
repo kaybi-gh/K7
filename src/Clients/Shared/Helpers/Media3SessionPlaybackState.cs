@@ -25,4 +25,10 @@ public static class Media3SessionPlaybackState
 
         return playbackState;
     }
+
+    /// <summary>
+    /// The real player is IDLE with an error while the service waits for the network. READY with
+    /// playWhenReady off is how a session shows a paused track.
+    /// </summary>
+    public static int ForNetworkLoss(bool playWhenReady) => playWhenReady ? Buffering : Ready;
 }

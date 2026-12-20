@@ -20,6 +20,7 @@ using K7.Clients.Shared.Services;
 using K7.Server.Domain.Enums;
 using K7.Shared.Interfaces;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Log = Android.Util.Log;
 using Resource = K7.Clients.MAUI.Resource;
 
@@ -92,6 +93,13 @@ public class K7MediaLibraryService : MediaLibraryService,
     private int _streamAuthRecoveryCount;
     private const int MaxStreamAuthRecoveries = 3;
     private const int ExoErrorCodeIoBadHttpStatus = 2004;
+    private ILogger? _logger;
+    private CancellationTokenSource? _networkRetryCts;
+    private bool _networkRecovering;
+    private bool _pausedDuringNetworkLoss;
+    private int _networkRetryAttempt;
+    private DateTime _networkLostAtUtc;
+    private static readonly TimeSpan NetworkBackDelay = TimeSpan.FromSeconds(1);
 
     private static readonly Type[] WarmUpServiceTypes =
     [
@@ -202,6 +210,7 @@ public class K7MediaLibraryService : MediaLibraryService,
         _ratingService = services.GetRequiredService<IRatingService>();
         _userRatings = services.GetRequiredService<IUserRatingSync>();
         _playbackJournal = services.GetRequiredService<IPlaybackJournal>();
+        _logger = services.GetService<ILoggerFactory>()?.CreateLogger<K7MediaLibraryService>();
         _connectivity = services.GetRequiredService<IConnectivityService>();
         _localUsers = services.GetRequiredService<ILocalUserService>();
         _localizer = services.GetRequiredService<IStringLocalizer<MediaBrowseService>>();
@@ -221,6 +230,7 @@ public class K7MediaLibraryService : MediaLibraryService,
         var dataSourceFactory = new DefaultDataSource.Factory(this, _httpDataSourceFactory);
         _mediaSourceFactory = new DefaultMediaSourceFactory(this as Context);
         _mediaSourceFactory.SetDataSourceFactory(dataSourceFactory);
+        _mediaSourceFactory.SetLoadErrorHandlingPolicy(new AndroidAudioStreaming.LoadErrorPolicy());
 
         _audioAttributes = new AudioAttributes.Builder()!
             .SetUsage((int)global::Android.Media.AudioUsageKind.Media)!
@@ -244,7 +254,9 @@ public class K7MediaLibraryService : MediaLibraryService,
             getShuffle: () => _audioPlayerService.Shuffle,
             setShuffle: enabled => _audioPlayerService.SetShuffle(enabled),
             getRepeat: () => AndroidAutoPlaybackCommands.ToMedia3Repeat(_audioPlayerService.Repeat),
-            setRepeat: mode => _audioPlayerService.SetRepeat(AndroidAutoPlaybackCommands.FromMedia3Repeat(mode)));
+            setRepeat: mode => _audioPlayerService.SetRepeat(AndroidAutoPlaybackCommands.FromMedia3Repeat(mode)),
+            isWaitingForNetwork: () => _networkRecovering || _pausedDuringNetworkLoss,
+            onStop: EndNetworkRecovery);
 
         _videoSessionPlayer = new K7VideoSessionPlayer(MainLooper!, _playerService);
 
@@ -285,6 +297,7 @@ public class K7MediaLibraryService : MediaLibraryService,
 
         SubscribeToAudioPlayerEvents();
         SubscribeToVideoPlayerEvents();
+        _connectivity.ConnectivityChanged += OnConnectivityChanged;
 
         if (_audioPlayerService is not null)
             _audioEqualizer.UpdateSettings(_audioPlayerService.EqEnabled, _audioPlayerService.EqBands);
@@ -296,6 +309,9 @@ public class K7MediaLibraryService : MediaLibraryService,
     {
         IsRunning = false;
         FlushMusicSession();
+        EndNetworkRecovery();
+        if (_connectivity is not null)
+            _connectivity.ConnectivityChanged -= OnConnectivityChanged;
         UnsubscribeFromAuthEvents();
         UnsubscribeFromAudioPlayerEvents();
         UnsubscribeFromVideoPlayerEvents();
@@ -330,6 +346,7 @@ public class K7MediaLibraryService : MediaLibraryService,
             .SetAudioAttributes(_audioAttributes!, handleAudioFocus)!
             .SetHandleAudioBecomingNoisy(true)!
             .SetWakeMode(AndroidX.Media3.Common.C.WakeModeLocal)!
+            .SetLoadControl(AndroidAudioStreaming.CreateLoadControl())!
             .Build()!;
 #pragma warning restore CS0618
         DisableAudioOffload(player);
@@ -410,6 +427,7 @@ public class K7MediaLibraryService : MediaLibraryService,
             {
                 _ignorePlayerEnded = false;
                 _streamAuthRecoveryCount = 0;
+                EndNetworkRecovery();
                 TryCompleteRadioPlaylistHandoff();
             }
 
@@ -491,23 +509,176 @@ public class K7MediaLibraryService : MediaLibraryService,
 
     public void OnPlayerError(PlaybackException? error)
     {
-        Log.Error(Tag, $"ExoPlayer error: {error?.Message} (code={error?.ErrorCode})");
+        if (error is null)
+            return; // Media3 also reports the error being cleared
+
+        LogPlayerError(error);
         _ignorePlayerEnded = false;
         _restoredPrepareInProgress = false;
         if (_crossfadeInProgress)
             return;
 
+        HandlePlayerError(error);
+    }
+
+    public void OnPlayWhenReadyChanged(bool playWhenReady, int reason)
+    {
+        if (_isVideoMode)
+            return;
+
+        if (!playWhenReady && _networkRecovering)
+        {
+            // Paused while waiting for the network: the player is idle, so no other callback
+            // reports it. The session shows a paused track instead of the error.
+            EndNetworkRecovery();
+            _pausedDuringNetworkLoss = true;
+            ForceAudioIdle();
+            _forwardingPlayer?.NotifyQueueChanged();
+        }
+        else if (playWhenReady)
+        {
+            TryPrepareAfterError();
+        }
+    }
+
+    private void HandlePlayerError(PlaybackException error)
+    {
+        if (TryRecoverFromNetworkLoss(error))
+            return;
+
+        EndNetworkRecovery();
         if (TryRecoverUnauthorizedPlayback(error))
             return;
 
+        ForceAudioIdle();
+        TryCompleteRadioPlaylistHandoff(requireItems: false);
+    }
+
+    private void LogPlayerError(PlaybackException error) =>
+        _logger?.LogWarning(
+            "Audio player error {Code} {CodeName} http={HttpStatus} online={Online} positionMs={PositionMs} causes={Causes}",
+            error.ErrorCode,
+            PlaybackException.GetErrorCodeName(error.ErrorCode),
+            AndroidAudioStreaming.GetHttpStatus(error),
+            _connectivity?.IsOnline,
+            _player?.CurrentPosition,
+            AndroidAudioStreaming.DescribeCauses(error));
+
+    /// <summary>The PlaybackState setter ignores Idle while Buffering, which would spin forever.</summary>
+    private void ForceAudioIdle()
+    {
+        _updatingFromPlayer = true;
+        _audioPlayerService?.ForceIdle();
+        _updatingFromPlayer = false;
+    }
+
+    // --- Network loss: keep the track and its position, retry until the stream loads again ---
+
+    private bool TryRecoverFromNetworkLoss(PlaybackException error)
+    {
+        if (_isVideoMode || _player is not { PlayWhenReady: true, MediaItemCount: > 0 })
+            return false;
+        if (!AndroidAudioRecoveryPolicy.IsTransient(error.ErrorCode, AndroidAudioStreaming.GetHttpStatus(error)))
+            return false;
+
+        if (!_networkRecovering)
+        {
+            _networkLostAtUtc = DateTime.UtcNow;
+            _networkRetryAttempt = 0;
+        }
+
+        _networkRetryAttempt++;
+        var delay = AndroidAudioRecoveryPolicy.NextDelay(_networkRetryAttempt, DateTime.UtcNow - _networkLostAtUtc);
+        if (delay is null)
+        {
+            _logger?.LogWarning("Audio stream still unreachable after {Attempts} retries, giving up", _networkRetryAttempt);
+            return false;
+        }
+
+        _networkRecovering = true;
+        _pausedDuringNetworkLoss = false;
         if (_audioPlayerService is not null)
         {
             _updatingFromPlayer = true;
-            _audioPlayerService.PlaybackState = PlaybackState.Idle;
+            _audioPlayerService.PlaybackState = PlaybackState.Buffering;
             _updatingFromPlayer = false;
         }
 
-        TryCompleteRadioPlaylistHandoff(requireItems: false);
+        _forwardingPlayer?.NotifyQueueChanged();
+        ScheduleNetworkRetry(delay.Value);
+        return true;
+    }
+
+    private void OnConnectivityChanged(bool isOnline)
+    {
+        if (!isOnline)
+            return;
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            if (_networkRecovering)
+                ScheduleNetworkRetry(NetworkBackDelay);
+        });
+    }
+
+    private void ScheduleNetworkRetry(TimeSpan delay)
+    {
+        CancelNetworkRetry();
+        var cts = new CancellationTokenSource();
+        _networkRetryCts = cts;
+        _ = RetryAfterNetworkLossAsync(delay, cts.Token);
+    }
+
+    private async Task RetryAfterNetworkLossAsync(TimeSpan delay, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(delay, cancellationToken);
+            await MainThread.InvokeOnMainThreadAsync(() =>
+            {
+                if (cancellationToken.IsCancellationRequested || !_networkRecovering || _isVideoMode)
+                    return;
+
+                TryPrepareAfterError();
+            });
+        }
+        catch (System.OperationCanceledException)
+        {
+            // superseded, paused or playing again
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Audio retry after a network loss failed");
+        }
+    }
+
+    /// <summary>
+    /// A player stopped by an error keeps its items and position, but Play alone does nothing
+    /// until it is prepared again.
+    /// </summary>
+    private void TryPrepareAfterError()
+    {
+        if (_player is not { PlaybackState: Media3SessionPlaybackState.Idle, MediaItemCount: > 0, PlayerError: not null })
+            return;
+
+        UpdateAuthHeaders();
+        _pausedDuringNetworkLoss = false;
+        _player.Prepare();
+    }
+
+    private void CancelNetworkRetry()
+    {
+        _networkRetryCts?.Cancel();
+        _networkRetryCts?.Dispose();
+        _networkRetryCts = null;
+    }
+
+    private void EndNetworkRecovery()
+    {
+        CancelNetworkRetry();
+        _networkRecovering = false;
+        _pausedDuringNetworkLoss = false;
+        _networkRetryAttempt = 0;
     }
 
     public void OnMediaItemTransition(MediaItem? mediaItem, int reason)
@@ -927,6 +1098,7 @@ public class K7MediaLibraryService : MediaLibraryService,
         // SetMediaItem alone can publish new MediaSession metadata while the old
         // decoder keeps pumping until the first song ends.
         _ignorePlayerEnded = true;
+        EndNetworkRecovery();
         _player.Stop();
         _player.ClearMediaItems();
         _restoredPrepareInProgress = false;
@@ -1048,6 +1220,13 @@ public class K7MediaLibraryService : MediaLibraryService,
         _forwardingPlayer.NotifyQueueChanged();
         ApplyNowPlayingMetadata(incoming, _audioPlayerService?.CurrentTrack);
         ReconcileRadioNativePlaylist();
+
+        // This player had no listener while it was prebuffering or blending.
+        if (incoming.PlayerError is { } error)
+        {
+            LogPlayerError(error);
+            HandlePlayerError(error);
+        }
     }
 
     private void TransferPlaybackFocusToIncoming()
@@ -1067,6 +1246,7 @@ public class K7MediaLibraryService : MediaLibraryService,
             if (TryReloadCurrentTrackOnEmptyPlayer())
                 return;
 
+            TryPrepareAfterError();
             _player?.Play();
             if (_crossfadeInProgress)
                 _crossfadePlayer?.Play();
@@ -1108,6 +1288,7 @@ public class K7MediaLibraryService : MediaLibraryService,
         if (_updatingFromPlayer) return Task.CompletedTask;
         MainThread.BeginInvokeOnMainThread(() =>
         {
+            EndNetworkRecovery();
             _player?.Stop();
             _crossfadePlayer?.Stop();
         });
@@ -2623,6 +2804,7 @@ public class K7MediaLibraryService : MediaLibraryService,
     private void EnterVideoMode()
     {
         _isVideoMode = true;
+        EndNetworkRecovery();
         _audioEqualizer.Detach();
         Log.Info(Tag, "Entering video mode - activating video session");
 

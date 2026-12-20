@@ -32,6 +32,8 @@ public class K7ForwardingPlayer : ForwardingSimpleBasePlayer
     private readonly Action<bool> _setShuffle;
     private readonly Func<int> _getRepeat;
     private readonly Action<int> _setRepeat;
+    private readonly Func<bool> _isWaitingForNetwork;
+    private readonly Action _onStop;
 
     public K7ForwardingPlayer(
         IPlayer player,
@@ -42,7 +44,9 @@ public class K7ForwardingPlayer : ForwardingSimpleBasePlayer
         Func<bool> getShuffle,
         Action<bool> setShuffle,
         Func<int> getRepeat,
-        Action<int> setRepeat) : base(player)
+        Action<int> setRepeat,
+        Func<bool> isWaitingForNetwork,
+        Action onStop) : base(player)
     {
         _hasNext = hasNext;
         _hasPrevious = hasPrevious;
@@ -52,6 +56,8 @@ public class K7ForwardingPlayer : ForwardingSimpleBasePlayer
         _setShuffle = setShuffle;
         _getRepeat = getRepeat;
         _setRepeat = setRepeat;
+        _isWaitingForNetwork = isWaitingForNetwork;
+        _onStop = onStop;
     }
 
     public void SetActivePlayer(IPlayer player) => Player = player;
@@ -62,8 +68,16 @@ public class K7ForwardingPlayer : ForwardingSimpleBasePlayer
     {
         var state = base.GetState()!;
         var itemCount = Player?.MediaItemCount ?? 0;
+        // An error on the session makes Android Auto show "Source error" and drop the player.
+        // While the service retries, report buffering (or paused) instead.
+        var waitingForNetwork = state.PlaybackState == Media3SessionPlaybackState.Idle
+            && itemCount > 0
+            && _isWaitingForNetwork is not null
+            && _isWaitingForNetwork();
         var playbackState = Media3SessionPlaybackState.ForSession(
-            state.PlaybackState,
+            waitingForNetwork
+                ? Media3SessionPlaybackState.ForNetworkLoss(state.PlayWhenReady)
+                : state.PlaybackState,
             itemCount,
             _hasNext is not null && _hasNext());
 
@@ -98,6 +112,8 @@ public class K7ForwardingPlayer : ForwardingSimpleBasePlayer
             .SetRepeatMode(_getRepeat())!;
         if (playbackState != state.PlaybackState)
             builder.SetPlaybackState(playbackState);
+        if (waitingForNetwork)
+            builder.SetPlayerError(null);
 
         return builder.Build()!;
     }
@@ -144,6 +160,12 @@ public class K7ForwardingPlayer : ForwardingSimpleBasePlayer
     {
         _setRepeat(repeatMode);
         return ImmediateVoid();
+    }
+
+    protected override IListenableFuture HandleStop()
+    {
+        _onStop();
+        return base.HandleStop()!;
     }
 
     private bool HasNativePlaylist() => Player?.MediaItemCount > 1;

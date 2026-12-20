@@ -44,4 +44,11 @@ public class Media3SessionPlaybackStateTests
                 hasNext: false)
             .Should().Be(Media3SessionPlaybackState.Ended);
     }
+
+    [TestCase(true, Media3SessionPlaybackState.Buffering)]
+    [TestCase(false, Media3SessionPlaybackState.Ready)]
+    public void ForNetworkLoss_ShouldShowBufferingOrPaused(bool playWhenReady, int expected)
+    {
+        Media3SessionPlaybackState.ForNetworkLoss(playWhenReady).Should().Be(expected);
+    }
 }
