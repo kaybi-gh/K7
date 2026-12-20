@@ -341,7 +341,8 @@ public class DownloadManager : IDownloadManager
 
     private static string SanitizeFileName(string name)
     {
-        var invalid = Path.GetInvalidFileNameChars();
+        // Android only forbids '/', but these end or alter the path once it becomes a URL.
+        char[] invalid = [.. Path.GetInvalidFileNameChars(), '?', '#', '%'];
         var sanitized = new string(name.Where(c => !invalid.Contains(c)).Take(50).ToArray());
         return string.IsNullOrWhiteSpace(sanitized) ? "download" : sanitized;
     }

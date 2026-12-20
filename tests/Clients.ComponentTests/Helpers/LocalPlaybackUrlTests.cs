@@ -90,6 +90,33 @@ public class LocalPlaybackUrlTests
         uri.Scheme.Should().Be(Uri.UriSchemeFile);
     }
 
+    [TestCase("/data/k7/music/1_What is real life ?.m4a")]
+    [TestCase("/data/k7/music/1_Track #1.m4a")]
+    [TestCase("/data/k7/music/1_100%25 pure.m4a")]
+    public void CreateFileUri_ShouldKeepWholeFileName_WhenTitleHasReservedCharacters(string path)
+    {
+        var uri = LocalPlaybackUrl.CreateFileUri(path);
+
+        uri.Query.Should().BeEmpty();
+        uri.Fragment.Should().BeEmpty();
+        Path.GetFileName(LocalPlaybackUrl.ToFilesystemPath(uri.AbsoluteUri)).Should().Be(Path.GetFileName(path));
+        Path.GetFileName(LocalPlaybackUrl.ToFilesystemPath(uri.ToString())).Should().Be(Path.GetFileName(path));
+    }
+
+    [Test]
+    public void ToFilesystemPath_ShouldKeepQuestionMark_WhenItBelongsToTheFileName()
+    {
+        LocalPlaybackUrl.ToFilesystemPath("/data/k7/music/1_Why ?.m4a?startSeconds=90")
+            .Should().Be("/data/k7/music/1_Why ?.m4a");
+    }
+
+    [Test]
+    public void ToPlayerUrl_ShouldEscapePathAndKeepUrl()
+    {
+        LocalPlaybackUrl.ToPlayerUrl("/data/k7/Why ?.m4a").Should().StartWith("file://").And.EndWith("/Why%20%3F.m4a");
+        LocalPlaybackUrl.ToPlayerUrl("https://host/a?b=1").Should().Be("https://host/a?b=1");
+    }
+
     [Test]
     public void TryGetLocalFilesystemPath_ShouldReturnFalse_ForHttp()
     {

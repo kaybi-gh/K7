@@ -1005,7 +1005,7 @@ public class K7MediaLibraryService : MediaLibraryService,
     {
         if (string.IsNullOrEmpty(source.Url)) return;
 
-        var uri = source.Url.Contains("://") ? source.Url : $"file://{source.Url}";
+        var uri = LocalPlaybackUrl.ToPlayerUrl(source.Url);
         var itemBuilder = new MediaItem.Builder().SetUri(uri)!;
         if (source.IndexedFileId is { } indexedFileId)
             itemBuilder.SetCustomCacheKey(indexedFileId.ToString());
@@ -2631,7 +2631,7 @@ public class K7MediaLibraryService : MediaLibraryService,
         try
         {
             if (!string.IsNullOrEmpty(track.LocalPath))
-                return track.LocalPath.Contains("://") ? track.LocalPath : $"file://{track.LocalPath}";
+                return LocalPlaybackUrl.ToPlayerUrl(track.LocalPath);
 
             if (_streamUriService is null) return null;
 

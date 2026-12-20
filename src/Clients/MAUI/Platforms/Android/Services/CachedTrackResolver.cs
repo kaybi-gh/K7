@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using AndroidX.Media3.DataSource;
+using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using Microsoft.Extensions.Logging;
 using Uri = Android.Net.Uri;
@@ -47,7 +48,7 @@ internal sealed class CachedTrackResolver(
 
             _choices[original] = choice;
             if (choice is not null)
-                logger?.LogInformation("Track {IndexedFileId} plays from the {Source}", indexedFileId, isFile ? "server" : "cache");
+                logger?.LogInformation("Track {IndexedFileId} plays from the {Source}", indexedFileId, LocalPlaybackUrl.IsLocalFile(choice) ? "device" : "server");
         }
 
         if (choice is null)

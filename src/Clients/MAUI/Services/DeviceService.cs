@@ -262,7 +262,7 @@ public class DeviceService(ICodecService codecHelper, IDeviceIdService deviceIdS
 
         var relativePath = localPath[downloadsBase.Length..].TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         var normalizedPath = relativePath.Replace('\\', '/');
-        return $"https://k7-local-files/{normalizedPath}";
+        return $"https://k7-local-files/{LocalPlaybackUrl.EscapePath(normalizedPath)}";
     }
 
     private static DeviceType ResolveDeviceType()
