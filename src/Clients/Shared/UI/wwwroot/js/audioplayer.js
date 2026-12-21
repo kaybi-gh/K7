@@ -100,6 +100,88 @@ async function resolvePlayableSrc(src, mimeType) {
     return src;
 }
 
+function isHlsSource(src, mimeType) {
+    if (!src || src.indexOf('blob:') === 0)
+        return false;
+    return /mpegurl/i.test(mimeType || '') || /\.m3u8(?:[?#]|$)/i.test(src);
+}
+
+// Video.js HLS adapter per audio element (current, prebuffered, crossfading).
+const hlsByElement = new WeakMap();
+
+let _hlsAdapterClass = null;
+
+// Video.js ships hls.js inside its hlsjs-video element, which playbackAssets.js loads before
+// this file. Take the adapter class only: an element's own adapter goes back to its inner
+// <video> on slotchange (seen in Firefox).
+function createHlsAdapter() {
+    if (!_hlsAdapterClass && window.customElements && customElements.get('hlsjs-video')) {
+        const adapter = document.createElement('hlsjs-video').adapter;
+        _hlsAdapterClass = adapter ? adapter.constructor : null;
+    }
+    return _hlsAdapterClass ? new _hlsAdapterClass() : null;
+}
+
+function detachHls(el) {
+    const adapter = hlsByElement.get(el);
+    if (!adapter)
+        return;
+    hlsByElement.delete(el);
+    adapter.destroy();
+}
+
+function clearElementSource(el) {
+    detachHls(el);
+    el.src = '';
+}
+
+// Browsers other than Safari (and recent Chromium) cannot read an HLS manifest in <audio>.
+function setElementSource(el, src, mimeType) {
+    detachHls(el);
+
+    const adapter = isHlsSource(src, mimeType) ? createHlsAdapter() : null;
+    if (!adapter) {
+        el.src = src;
+        el.load();
+        return;
+    }
+
+    // The adapter applies its source on a microtask. Drop the previous one now, or its
+    // readyState would pass for the new track being ready.
+    el.removeAttribute('src');
+    el.load();
+
+    let mediaRecovered = false;
+    hlsByElement.set(el, adapter);
+    adapter.addEventListener('error', () => {
+        // Only fatal hls.js errors carry data. Native errors have their own listeners.
+        const data = adapter.error && adapter.error.data;
+        if (!data || hlsByElement.get(el) !== adapter)
+            return;
+        if (data.type === 'mediaError' && !mediaRecovered && adapter.engine) {
+            mediaRecovered = true;
+            adapter.engine.recoverMediaError();
+            return;
+        }
+
+        console.error('Audio HLS error', data.type, data.details);
+        detachHls(el);
+        // A prebuffered or crossfading element must not stop the current track.
+        // Its waiters listen to the element, which hls.js does not notify.
+        if (el !== audioState.element) {
+            el.dispatchEvent(new Event('error'));
+            return;
+        }
+        if (audioState.dotNetRef) {
+            audioState.dotNetRef.invokeMethodAsync('OnPlaybackFailed')
+                .catch(e => console.error('OnPlaybackFailed failed', e));
+        }
+    });
+    adapter.preload = 'auto';
+    adapter.attach(el);
+    adapter.source = { src: src, type: 'application/vnd.apple.mpegurl', preferPlayback: 'mse' };
+}
+
 function notifyPlaybackState(dotNetRef, state) {
     if (audioState.stateDebounceTimer) {
         clearTimeout(audioState.stateDebounceTimer);
@@ -575,7 +657,7 @@ window.disposeAudioPlayer = function () {
     }
     if (audioState.crossfadeElement) {
         audioState.crossfadeElement.pause();
-        audioState.crossfadeElement.src = '';
+        clearElementSource(audioState.crossfadeElement);
         audioState.crossfadeElement = null;
     }
     if (audioState.sourceNode) {
@@ -584,7 +666,7 @@ window.disposeAudioPlayer = function () {
     }
     if (audioState.element) {
         audioState.element.pause();
-        audioState.element.src = '';
+        clearElementSource(audioState.element);
         audioState.element = null;
     }
     if (audioState.audioContext) {
@@ -644,7 +726,7 @@ window.audioStop = function () {
     if (audioState.crossfadeElement) {
         try {
             audioState.crossfadeElement.pause();
-            audioState.crossfadeElement.src = '';
+            clearElementSource(audioState.crossfadeElement);
         } catch { /* ignore */ }
         audioState.crossfadeElement = null;
     }
@@ -730,7 +812,7 @@ window.audioChangeSource = async function (src, mimeType, pendingSeek) {
     const el = audioState.element;
     if (!el) return;
 
-    bumpHandoff();
+    const epoch = bumpHandoff();
     audioState.pendingSeek = typeof pendingSeek === 'number' && pendingSeek > 1 ? pendingSeek : null;
 
     resumeAudioContext();
@@ -743,7 +825,7 @@ window.audioChangeSource = async function (src, mimeType, pendingSeek) {
     if (audioState.crossfadeElement) {
         try {
             audioState.crossfadeElement.pause();
-            audioState.crossfadeElement.src = '';
+            clearElementSource(audioState.crossfadeElement);
         } catch { /* ignore */ }
         audioState.crossfadeElement = null;
     }
@@ -758,7 +840,7 @@ window.audioChangeSource = async function (src, mimeType, pendingSeek) {
 
     // Discard stale prebuffer
     if (audioState.gaplessNextElement) {
-        audioState.gaplessNextElement.src = '';
+        clearElementSource(audioState.gaplessNextElement);
         audioState.gaplessNextElement = null;
         audioState.gaplessNextSource = null;
         audioState.gaplessPrebuffered = false;
@@ -773,6 +855,7 @@ window.audioChangeSource = async function (src, mimeType, pendingSeek) {
     try {
         playableSrc = await resolvePlayableSrc(src, mimeType);
     } catch (e) {
+        if (audioState.handoffEpoch !== epoch) return;
         console.error('Audio source resolve failed', e);
         if (audioState.dotNetRef) {
             audioState.dotNetRef.invokeMethodAsync('OnPlaybackFailed')
@@ -780,6 +863,9 @@ window.audioChangeSource = async function (src, mimeType, pendingSeek) {
         }
         return;
     }
+
+    // A newer track was picked while this one was resolving.
+    if (audioState.handoffEpoch !== epoch) return;
 
     const previousSrc = el.currentSrc || el.src;
     let started = false;
@@ -802,8 +888,7 @@ window.audioChangeSource = async function (src, mimeType, pendingSeek) {
     // Listen before load(). A cached file can fire canplay during load(), and a
     // listener attached afterwards never runs, so the next track stays silent.
     el.addEventListener('canplay', startPlayback, { once: true });
-    el.src = playableSrc;
-    el.load();
+    setElementSource(el, playableSrc, mimeType);
     if (previousSrc && previousSrc !== playableSrc)
         revokeObjectUrls(playableSrc);
     if (el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA)
@@ -818,12 +903,13 @@ window.audioGaplessPrebuffer = async function (src, mimeType) {
     // Discard any previous prebuffer
     if (audioState.gaplessNextElement) {
         audioState.gaplessNextElement.pause();
-        audioState.gaplessNextElement.src = '';
+        clearElementSource(audioState.gaplessNextElement);
         audioState.gaplessNextElement = null;
         audioState.gaplessNextSource = null;
     }
     audioState.gaplessPrebuffered = false;
 
+    const epoch = audioState.handoffEpoch;
     let playableSrc;
     try {
         playableSrc = await resolvePlayableSrc(src, mimeType);
@@ -832,11 +918,12 @@ window.audioGaplessPrebuffer = async function (src, mimeType) {
         return;
     }
 
+    if (audioState.handoffEpoch !== epoch) return;
+
     const nextEl = new Audio();
     nextEl.preload = 'auto';
     nextEl.crossOrigin = 'anonymous';
-    nextEl.src = playableSrc;
-    nextEl.load();
+    setElementSource(nextEl, playableSrc, mimeType);
     audioState.gaplessNextElement = nextEl;
     // Keep the logical src for matching SourceChanged against the original stream URL.
     audioState.gaplessNextSource = { src, mimeType, playableSrc };
@@ -1124,7 +1211,7 @@ window.audioGaplessSwitch = function () {
     // Stop current
     if (currentEl) {
         currentEl.pause();
-        currentEl.src = '';
+        clearElementSource(currentEl);
     }
     if (audioState.sourceNode) {
         audioState.sourceNode.disconnect();
@@ -1202,11 +1289,12 @@ window.audioStartCrossfade = async function (nextSrc, nextMimeType, fadeDuration
             }
             return;
         }
+        if (abandoned()) return;
 
         nextEl = new Audio();
         nextEl.preload = 'auto';
         nextEl.crossOrigin = 'anonymous';
-        nextEl.src = playableSrc;
+        setElementSource(nextEl, playableSrc, nextMimeType);
     }
 
     resumeAudioContext();
@@ -1233,7 +1321,7 @@ window.audioStartCrossfade = async function (nextSrc, nextMimeType, fadeDuration
         cancelCrossfadeFade();
         try {
             nextEl.pause();
-            nextEl.src = '';
+            clearElementSource(nextEl);
         } catch { /* ignore */ }
         audioState.crossfadeElement = null;
         audioState.crossfadeSourceNode = null;
@@ -1334,7 +1422,7 @@ window.audioStartCrossfade = async function (nextSrc, nextMimeType, fadeDuration
         audioState.fadeGainNode.disconnect();
     }
     currentEl.pause();
-    currentEl.src = '';
+    clearElementSource(currentEl);
 
     // Promote incoming into the shared Web Audio graph (EQ / loudness / master).
     let nextSource = null;

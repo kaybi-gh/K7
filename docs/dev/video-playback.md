@@ -213,6 +213,8 @@ density). When an encode is already required (unsupported codec, burn-in, missin
 segments), GetStreamUri caps output to the largest ladder rung that fits
 `DisplayResolutionHeight` so a 4K file on a 1080p client is not re-encoded at 4K.
 
+Music does not use the Video.js player. A track the browser cannot decode (WMA for example) is transcoded to HLS, and `audioplayer.js` attaches the adapter of the Video.js `hlsjs-video` element (hls.js inside) to its own `<audio>` element. Windows and Linux MAUI hand it a `blob:` URL instead, so the adapter stays out of the way there.
+
 Direct Play (muxed file, no ffmpeg) is used on native Android/iOS/Mac/Windows when the device
 reports the source container plus both codecs. Android also sends extra `vprofile:` tokens
 (HEVC/AV1 Main vs Main 10, converted MediaCodec level, decoder max width x height) on
