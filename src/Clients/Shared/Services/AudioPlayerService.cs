@@ -943,6 +943,7 @@ public class AudioPlayerService(
         // Flipping UI at arm-time feels like an early cut even when audio overlaps.
         _displayedTrack = outgoingTrack;
         _crossfadeUiDeferred = true;
+        _lastSource = source;
         CrossfadeRequested?.Invoke(source, duration);
     }
 
@@ -1116,6 +1117,131 @@ public class AudioPlayerService(
 
         // Fresh stream session + SourceChanged so native players leave a broken Source behind.
         await LoadAndPlayCurrentAsync(cancellationToken);
+    }
+
+    // Playing this much past a failure counts as a recovery and earns a new retry.
+    private const double RecoveredAfterSeconds = 5;
+    // Several tracks in a row that fail point at the server or the network, not at the files.
+    private const int MaxConsecutiveFailedTracks = 3;
+
+    private PlayerSource? _lastSource;
+    private Guid? _retriedFileId;
+    private double _retriedPosition;
+    private Guid? _skippedToFileId;
+    private int _consecutiveFailedTracks;
+
+    public TimeSpan PlaybackRetryDelay { get; set; } = TimeSpan.FromSeconds(1);
+
+    public event Action<AudioQueueItem, string>? TrackPlaybackFailed;
+
+    public async Task OnPlaybackFailedAsync(string? detail, CancellationToken cancellationToken = default)
+    {
+        var track = CurrentTrack;
+        if (track is null)
+        {
+            ForceIdle();
+            return;
+        }
+
+        // Late error of a player that was stopped, or that already gave up.
+        if (_playbackState is PlaybackState.Idle or PlaybackState.Ended)
+            return;
+
+        var reason = string.IsNullOrWhiteSpace(detail) ? "unknown" : detail;
+        // While the UI is deferred the clock is still the one of the outgoing track.
+        var position = _crossfadeUiDeferred ? 0 : CurrentTime;
+
+        if (_playbackState == PlaybackState.Paused)
+        {
+            // Do not start sound on a paused player. The next Play loads the track again.
+            NoteFailure("error-paused", track, reason);
+            ArmReload(track, position);
+            return;
+        }
+
+        var alreadyRetried = _retriedFileId == track.IndexedFileId
+            && position < _retriedPosition + RecoveredAfterSeconds;
+        if (!alreadyRetried)
+        {
+            NoteFailure("retry", track, reason);
+            _retriedFileId = track.IndexedFileId;
+            _retriedPosition = position;
+            await RetryCurrentAsync(track, position, cancellationToken);
+            return;
+        }
+
+        NoteFailure("error", track, reason);
+        TrackPlaybackFailed?.Invoke(track, reason);
+        await SkipFailedTrackAsync(track, cancellationToken);
+    }
+
+    private async Task RetryCurrentAsync(AudioQueueItem track, double position, CancellationToken cancellationToken)
+    {
+        var epoch = _loadEpoch;
+        PlaybackState = PlaybackState.Buffering;
+        await Task.Delay(PlaybackRetryDelay, cancellationToken);
+
+        // Another track was picked, or the player was stopped, during the delay.
+        if (epoch != _loadEpoch || CurrentTrack != track || _playbackState == PlaybackState.Idle)
+            return;
+
+        ClearPreparedNextSource();
+        ArmReload(track, position);
+        await LoadAndPlayCurrentAsync(cancellationToken);
+
+        // The server did not answer: keep the position for the next Play.
+        if (CurrentTrack == track && _playbackState == PlaybackState.Idle)
+            ArmReload(track, position);
+    }
+
+    private async Task SkipFailedTrackAsync(AudioQueueItem track, CancellationToken cancellationToken)
+    {
+        _retriedFileId = null;
+        _consecutiveFailedTracks = _skippedToFileId == track.IndexedFileId ? _consecutiveFailedTracks + 1 : 1;
+        _skippedToFileId = null;
+
+        if (StopAfterCurrentTrack)
+        {
+            await FinishStopAfterCurrentTrackAsync();
+            ArmReload(track, 0);
+            return;
+        }
+
+        if (_consecutiveFailedTracks >= MaxConsecutiveFailedTracks)
+        {
+            _consecutiveFailedTracks = 0;
+            ForceIdle();
+            ArmReload(track, 0);
+            return;
+        }
+
+        var nextIndex = PeekNextIndex();
+        if (nextIndex is not null)
+            _skippedToFileId = _queue[nextIndex.Value].IndexedFileId;
+
+        await NextAsync(cancellationToken);
+
+        if (nextIndex is null)
+            ArmReload(track, 0);
+    }
+
+    /// <summary>
+    /// The player element holds a dead source: the next load or Play must open a new one.
+    /// </summary>
+    private void ArmReload(AudioQueueItem track, double position)
+    {
+        _restoredMediaId = track.MediaId;
+        _restoredPosition = position;
+        _awaitingRestoredPlay = true;
+    }
+
+    private void NoteFailure(string kind, AudioQueueItem track, string reason)
+    {
+        if (diagnosticLog is null)
+            return;
+
+        var source = _lastSource?.IndexedFileId == track.IndexedFileId ? _lastSource : null;
+        PlaybackDiagnostic.Note(diagnosticLog, kind, source, "audio " + reason);
     }
 
     private bool _sleepFadeStarted;
@@ -1308,6 +1434,7 @@ public class AudioPlayerService(
         if (resumeAt is not null)
             source.PendingSeekTime = resumeAt;
 
+        _lastSource = source;
         SourceChanged?.Invoke(source);
         if (restored)
             NotifyRestoredPlaybackStarted();

@@ -78,6 +78,7 @@ public partial class AudioPlayer : IAsyncDisposable
         AudioPlayerService.PlayerUxSettingsChanged += OnPlayerUxSettingsChanged;
         AudioPlayerService.FadeOutRequested += OnFadeOutRequested;
         AudioPlayerService.FadeResetRequested += OnFadeResetRequested;
+        AudioPlayerService.TrackPlaybackFailed += OnTrackPlaybackFailed;
     }
 
     public async ValueTask DisposeAsync()
@@ -106,6 +107,7 @@ public partial class AudioPlayer : IAsyncDisposable
         AudioPlayerService.PlayerUxSettingsChanged -= OnPlayerUxSettingsChanged;
         AudioPlayerService.FadeOutRequested -= OnFadeOutRequested;
         AudioPlayerService.FadeResetRequested -= OnFadeResetRequested;
+        AudioPlayerService.TrackPlaybackFailed -= OnTrackPlaybackFailed;
 
         if (_isInitialized)
         {
@@ -161,9 +163,19 @@ public partial class AudioPlayer : IAsyncDisposable
     }
 
     [JSInvokable]
-    public void OnPlaybackFailed()
+    public async Task OnPlaybackFailed(string? detail)
     {
-        AudioPlayerService.ForceIdle();
+        await AudioPlayerService.OnPlaybackFailedAsync(detail);
+    }
+
+    private void OnTrackPlaybackFailed(AudioQueueItem track, string reason)
+    {
+        Snackbar.Add(S["TrackPlaybackFailed", track.Title], K7Severity.Error);
+        ErrorReporter.ReportError(
+            new InvalidOperationException(
+                $"Track playback failed: {reason} MediaId={track.MediaId} IndexedFileId={track.IndexedFileId} RemoteIndexedFileId={track.RemoteIndexedFileId}"),
+            "AudioPlayer.OnPlaybackFailed",
+            notifyUser: false);
     }
 
     [JSInvokable]

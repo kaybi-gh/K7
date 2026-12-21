@@ -213,6 +213,15 @@ public interface IAudioPlayerService
     /// </summary>
     Task RecoverAfterNativePlaybackFailureAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Called by the web player when the current track cannot play. Loads it once more at the
+    /// same position, then skips to the next track. Stops after several failed tracks in a row.
+    /// </summary>
+    Task OnPlaybackFailedAsync(string? detail, CancellationToken cancellationToken = default);
+
+    /// <summary>Raised with the technical reason when a track is given up, before the skip.</summary>
+    event Action<AudioQueueItem, string>? TrackPlaybackFailed;
+
     // Sleep timer: finish the current track (with fade), then pause
     bool StopAfterCurrentTrack { get; }
     void RequestStopAfterCurrentTrack();

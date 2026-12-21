@@ -42,7 +42,9 @@ let audioState = {
     crossfadeFade: null,
     _resumeWaiters: [],
     // Bumped when a source change or a new crossfade supersedes an in-flight blend.
-    handoffEpoch: 0
+    handoffEpoch: 0,
+    // Handoff whose failure was already reported: hls.js and the element can both raise one.
+    failedEpoch: -1
 };
 
 function bumpHandoff() {
@@ -106,8 +108,49 @@ function isHlsSource(src, mimeType) {
     return /mpegurl/i.test(mimeType || '') || /\.m3u8(?:[?#]|$)/i.test(src);
 }
 
-// Video.js HLS adapter per audio element (current, prebuffered, crossfading).
+// Video.js HLS adapter per audio element (current, prebuffered, crossfading):
+// { adapter, recovered }.
 const hlsByElement = new WeakMap();
+
+// Prebuffered elements that failed before being promoted. They must not be promoted.
+const failedElements = new WeakSet();
+
+// Tells .NET that the current track cannot play. It decides to retry or to skip.
+function reportPlaybackFailed(el, detail) {
+    if (el !== audioState.element || !audioState.dotNetRef)
+        return;
+    // The incoming track already plays and takes over at the end of the blend.
+    if (incomingCrossfadeIsAudible())
+        return;
+    if (audioState.failedEpoch === audioState.handoffEpoch)
+        return;
+    audioState.failedEpoch = audioState.handoffEpoch;
+    audioState.dotNetRef.invokeMethodAsync('OnPlaybackFailed', detail)
+        .catch(e => console.error('OnPlaybackFailed failed', e));
+}
+
+function onElementError(el) {
+    // unlockAudio primes the element with a silent data URI, and dispose clears src: ignore both.
+    const src = el.currentSrc || el.src;
+    if (!src || src.indexOf('data:') === 0)
+        return;
+    const code = el.error ? el.error.code : -1;
+    const msg = el.error ? el.error.message : 'unknown';
+    console.error('Audio error', code, msg);
+    if (recoverHlsMedia(el))
+        return;
+    reportPlaybackFailed(el, 'media error ' + code + ': ' + msg);
+}
+
+// One hls.js media recovery per source.
+function recoverHlsMedia(el) {
+    const entry = hlsByElement.get(el);
+    if (!entry || entry.recovered || !entry.adapter.engine)
+        return false;
+    entry.recovered = true;
+    entry.adapter.engine.recoverMediaError();
+    return true;
+}
 
 let _hlsAdapterClass = null;
 
@@ -123,11 +166,11 @@ function createHlsAdapter() {
 }
 
 function detachHls(el) {
-    const adapter = hlsByElement.get(el);
-    if (!adapter)
+    const entry = hlsByElement.get(el);
+    if (!entry)
         return;
     hlsByElement.delete(el);
-    adapter.destroy();
+    entry.adapter.destroy();
 }
 
 function clearElementSource(el) {
@@ -151,31 +194,26 @@ function setElementSource(el, src, mimeType) {
     el.removeAttribute('src');
     el.load();
 
-    let mediaRecovered = false;
-    hlsByElement.set(el, adapter);
+    const entry = { adapter, recovered: false };
+    hlsByElement.set(el, entry);
     adapter.addEventListener('error', () => {
         // Only fatal hls.js errors carry data. Native errors have their own listeners.
         const data = adapter.error && adapter.error.data;
-        if (!data || hlsByElement.get(el) !== adapter)
+        if (!data || hlsByElement.get(el) !== entry)
             return;
-        if (data.type === 'mediaError' && !mediaRecovered && adapter.engine) {
-            mediaRecovered = true;
-            adapter.engine.recoverMediaError();
+        if (data.type === 'mediaError' && recoverHlsMedia(el))
             return;
-        }
 
         console.error('Audio HLS error', data.type, data.details);
         detachHls(el);
         // A prebuffered or crossfading element must not stop the current track.
         // Its waiters listen to the element, which hls.js does not notify.
         if (el !== audioState.element) {
+            failedElements.add(el);
             el.dispatchEvent(new Event('error'));
             return;
         }
-        if (audioState.dotNetRef) {
-            audioState.dotNetRef.invokeMethodAsync('OnPlaybackFailed')
-                .catch(e => console.error('OnPlaybackFailed failed', e));
-        }
+        reportPlaybackFailed(el, 'hls ' + data.type + ': ' + data.details);
     });
     adapter.preload = 'auto';
     adapter.attach(el);
@@ -625,12 +663,7 @@ window.initAudioPlayer = function (dotNetRef) {
 
     el.addEventListener('error', () => {
         if (initGen !== audioState.generation) return;
-        // unlockAudio / dispose may clear or leave an empty src; ignore those.
-        if (!el.currentSrc && !el.src)
-            return;
-        const code = el.error ? el.error.code : -1;
-        const msg = el.error ? el.error.message : 'unknown';
-        console.error('Audio error', code, msg);
+        onElementError(el);
     });
 };
 
@@ -833,7 +866,8 @@ window.audioChangeSource = async function (src, mimeType, pendingSeek) {
     // Check if we have a prebuffered gapless element for this source
     if (audioState.gaplessPrebuffered
         && audioState.gaplessNextSource
-        && audioState.gaplessNextSource.src === src) {
+        && audioState.gaplessNextSource.src === src
+        && !hasFailed(audioState.gaplessNextElement)) {
         audioGaplessSwitch();
         return;
     }
@@ -857,10 +891,7 @@ window.audioChangeSource = async function (src, mimeType, pendingSeek) {
     } catch (e) {
         if (audioState.handoffEpoch !== epoch) return;
         console.error('Audio source resolve failed', e);
-        if (audioState.dotNetRef) {
-            audioState.dotNetRef.invokeMethodAsync('OnPlaybackFailed')
-                .catch(err => console.error('OnPlaybackFailed failed', err));
-        }
+        reportPlaybackFailed(el, 'source resolve: ' + (e && e.message ? e.message : e));
         return;
     }
 
@@ -1172,6 +1203,10 @@ function waitForMediaPlaying(el, timeoutMs) {
     });
 }
 
+function hasFailed(el) {
+    return !!el && (!!el.error || failedElements.has(el));
+}
+
 function takePrebufferedElement(nextSrc) {
     const prep = audioState.gaplessNextSource;
     const el = audioState.gaplessNextElement;
@@ -1181,6 +1216,11 @@ function takePrebufferedElement(nextSrc) {
     audioState.gaplessNextElement = null;
     audioState.gaplessNextSource = null;
     audioState.gaplessPrebuffered = false;
+    // Its error event is gone already: waiting for canplay would only time out.
+    if (hasFailed(el)) {
+        clearElementSource(el);
+        return null;
+    }
     return { el, playableSrc: prep.playableSrc };
 }
 
@@ -1555,9 +1595,7 @@ function attachEventsToElement(el, dotNetRef) {
 
     el.addEventListener('error', () => {
         if (gen !== audioState.generation) return;
-        const code = el.error ? el.error.code : -1;
-        const msg = el.error ? el.error.message : 'unknown';
-        console.error('Audio error', code, msg);
+        onElementError(el);
     });
 }
 

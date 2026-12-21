@@ -510,6 +510,9 @@ public sealed class MockAudioPlayerService : IAudioPlayerService, IDisposable
 
     public Task RecoverAfterNativePlaybackFailureAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
+    public event Action<AudioQueueItem, string>? TrackPlaybackFailed { add { } remove { } }
+    public Task OnPlaybackFailedAsync(string? detail, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
     private void SetCurrentTrack(AudioQueueItem track)
     {
         StopProgressTimer();

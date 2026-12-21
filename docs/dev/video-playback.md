@@ -215,6 +215,8 @@ segments), GetStreamUri caps output to the largest ladder rung that fits
 
 Music does not use the Video.js player. A track the browser cannot decode (WMA for example) is transcoded to HLS, and `audioplayer.js` attaches the adapter of the Video.js `hlsjs-video` element (hls.js inside) to its own `<audio>` element. Windows and Linux MAUI hand it a `blob:` URL instead, so the adapter stays out of the way there.
 
+When a track fails (element error, fatal hls.js error, source that cannot be resolved), `audioplayer.js` calls `OnPlaybackFailed` with the reason. `AudioPlayerService.OnPlaybackFailedAsync` loads the track once more at the same position, then skips to the next one, and stops after three failed tracks in a row. Each step is written to the client diagnostic log, and a track that is given up is also sent to the server (`/api/diagnostics/client-errors`). A failure while paused starts nothing: the next Play loads the track again. Native players (Android, iOS) keep their own recovery.
+
 Direct Play (muxed file, no ffmpeg) is used on native Android/iOS/Mac/Windows when the device
 reports the source container plus both codecs. Android also sends extra `vprofile:` tokens
 (HEVC/AV1 Main vs Main 10, converted MediaCodec level, decoder max width x height) on
