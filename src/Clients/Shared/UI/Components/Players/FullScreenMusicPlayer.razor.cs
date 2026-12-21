@@ -19,6 +19,7 @@ using K7.Shared.Enums;
 using K7.Shared.Interfaces;
 using K7.Shared.Theming;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Localization;
 using Microsoft.JSInterop;
@@ -44,6 +45,7 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     [Inject] private ISyncPlayMediaLoader MediaLoader { get; set; } = default!;
     private ElementReference _playerRef;
     private ElementReference _seekBarRef;
+    private bool _watchingHistory;
     private bool _isDragging;
     private bool _showVolumeControls = true;
     private bool _isTv;
@@ -100,6 +102,8 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     private bool IsSyncPlayMode => SyncPlay.IsInGroup;
 
     private AudioQueueItem? DisplayedTrack => Audio.CurrentDisplayedTrack ?? Audio.CurrentPlayingTrack;
+
+    private bool IsOpen => Audio.IsFullScreenVisible && DisplayedTrack is not null;
 
     private string? DisplayTitle
     {
@@ -292,6 +296,8 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        await WatchHistoryWhileOpenAsync();
+
         var currentState = _waveformMaskStyle is not null ? "waveform" : "bar";
         if (firstRender || currentState != _prevWaveformState)
         {
@@ -418,6 +424,52 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         if (IsRemoteMode)
             _ = RemoteControl.ReleaseControlAsync();
         Audio.ToggleFullScreen();
+    }
+
+    private async Task WatchHistoryWhileOpenAsync()
+    {
+        if (_watchingHistory == IsOpen)
+            return;
+
+        _watchingHistory = IsOpen;
+        if (!_watchingHistory)
+            return;
+
+        try
+        {
+            await JS.InvokeVoidAsync("K7.HistoryBack.reset");
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+        {
+            // Without it, back only navigates as on any page.
+        }
+    }
+
+    /// <summary>
+    /// Browser back (button, gesture, mouse) closes what is on top: a menu or dialog of the
+    /// player, then the player. The page behind stays. Links and code navigations go through.
+    /// </summary>
+    private async Task OnBeforeNavigationAsync(LocationChangingContext context)
+    {
+        if (!IsOpen || context.IsNavigationIntercepted)
+            return;
+
+        try
+        {
+            if (!await JS.InvokeAsync<bool>("K7.HistoryBack.consume"))
+                return;
+
+            context.PreventNavigation();
+            if (await JS.InvokeAsync<bool>("K7.HistoryBack.closeMenuOrDialog"))
+                return;
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+        {
+            return;
+        }
+
+        if (IsOpen)
+            Close();
     }
 
     private async Task StopAndHide()

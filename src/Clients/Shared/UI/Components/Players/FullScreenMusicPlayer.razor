@@ -12,8 +12,9 @@
 @inject IMusicIntelligenceClientService MusicIntelligence
 @inject IK7ServerService ApiClient
 
-@if (Audio.IsFullScreenVisible && DisplayedTrack is not null)
+@if (IsOpen)
 {
+    <NavigationLock OnBeforeInternalNavigation="OnBeforeNavigationAsync" />
     <div class="fullscreen-player @SkinClasses.AudioPlayer(ThemeService.Settings)" @ref="_playerRef"
          id="fullscreen-music-player"
          style="@DominantColorStyle"

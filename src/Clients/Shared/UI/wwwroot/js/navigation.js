@@ -4166,6 +4166,26 @@ K7.isNarrowViewport = function () {
     return window.matchMedia('(max-width: 599.98px)').matches;
 };
 
+// Tells a browser back / forward from a link or a NavigateTo: Blazor reports them the same way.
+K7.HistoryBack = {
+    _popped: false,
+    reset: function () {
+        K7.HistoryBack._popped = false;
+    },
+    consume: function () {
+        var popped = K7.HistoryBack._popped;
+        K7.HistoryBack._popped = false;
+        return popped;
+    },
+    // Closes the menu or dialog on top as Escape does. False when there is none.
+    closeMenuOrDialog: function () {
+        if (!document.querySelector('.k7-menu-dropdown--open, .k7-dialog-backdrop, .k7-dialog-paper')) return false;
+        SpatialNav.handleBack();
+        return true;
+    }
+};
+window.addEventListener('popstate', function () { K7.HistoryBack._popped = true; }, true);
+
 // Mini music player slots: the navbar copy shows from 600px, the bottom dock below. Both stay
 // mounted (layout CSS keys off them), but only the displayed one keeps rendering its progress.
 K7.MiniPlayerSlot = {
