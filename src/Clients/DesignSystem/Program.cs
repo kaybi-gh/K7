@@ -105,6 +105,8 @@ builder.Services.AddSingleton<IServerInfoService, MockServerInfoService>();
 builder.Services.AddSingleton<IUserPreferencesService, MockUserPreferencesService>();
 builder.Services.AddSingleton<IMusicSessionApi, MockMusicSessionApi>();
 builder.Services.AddScoped<IMusicSessionStore, MemoryMusicSessionStore>();
+builder.Services.AddScoped<AutoplayService>();
+builder.Services.AddScoped<AudioPlayerSettingsApplier>();
 builder.Services.AddScoped<MusicSessionPersistenceService>();
 builder.Services.AddScoped<IMusicSessionPersistence>(sp => sp.GetRequiredService<MusicSessionPersistenceService>());
 builder.Services.AddSingleton<IServerPreferencesService, MockServerPreferencesService>();

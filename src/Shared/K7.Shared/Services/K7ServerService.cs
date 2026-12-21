@@ -2161,6 +2161,19 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task<bool> PatchUserSettingsAsync(string section, SettingsPatchDto patch, Guid? libraryId = null, CancellationToken cancellationToken = default)
+    {
+        var url = libraryId.HasValue
+            ? $"api/users/me/preferences/{section}?libraryId={libraryId.Value}"
+            : $"api/users/me/preferences/{section}";
+        var response = await HttpClient.PatchAsync(url, patch.ToK7JsonContent(_serializerOptions), cancellationToken);
+        if (response.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.MethodNotAllowed)
+            return false;
+
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
     public async Task<bool> UserSettingExistsAsync(string key, CancellationToken cancellationToken = default)
     {
         var url = $"api/users/me/settings/exists?key={Uri.EscapeDataString(key)}";

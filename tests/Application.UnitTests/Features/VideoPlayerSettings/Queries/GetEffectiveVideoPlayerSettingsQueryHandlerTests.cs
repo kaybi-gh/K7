@@ -1,6 +1,7 @@
 using System.Text.Json;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.VideoPlayerSettings.Queries.GetEffectiveVideoPlayerSettings;
+using K7.Server.Application.UnitTests.Common.Settings;
 using K7.Server.Domain.Entities.Users;
 using K7.Server.Domain.Settings;
 using K7.Server.Infrastructure.Database.Context.Data;
@@ -15,8 +16,7 @@ public class GetEffectiveVideoPlayerSettingsQueryHandlerTests
 {
     private SqliteConnection _connection = null!;
     private ApplicationDbContext _context = null!;
-    private IUserSettingsService _userSettings = null!;
-    private IServerSettingsService _serverSettings = null!;
+    private InMemorySettings _settings = null!;
     private IUser _currentUser = null!;
     private GetEffectiveVideoPlayerSettingsQueryHandler _handler = null!;
     private Guid _userId;
@@ -57,14 +57,13 @@ public class GetEffectiveVideoPlayerSettingsQueryHandlerTests
         });
         _context.SaveChanges();
 
-        _userSettings = Substitute.For<IUserSettingsService>();
-        _serverSettings = Substitute.For<IServerSettingsService>();
+        _settings = new InMemorySettings();
         _currentUser = Substitute.For<IUser>();
         _currentUser.Id.Returns(_userId);
         _currentUser.GetSharedProfileIdAsync(Arg.Any<CancellationToken>()).Returns((Guid?)null);
 
         _handler = new GetEffectiveVideoPlayerSettingsQueryHandler(
-            _context, _userSettings, _serverSettings, _currentUser);
+            _context, _settings.Inherited, _currentUser);
     }
 
     [TearDown]
@@ -77,8 +76,7 @@ public class GetEffectiveVideoPlayerSettingsQueryHandlerTests
     [Test]
     public async Task Handle_ShouldDefaultRememberTrackSelectionToTrue_WhenNull()
     {
-        _userSettings.GetAsync(_userId, UserSettingKeys.VideoPlayerSettings, Arg.Any<CancellationToken>())
-            .Returns(JsonSerializer.Serialize(new VideoPlayerSettingsDto { RememberTrackSelection = null }));
+        _settings.SetOwn(_userId, UserSettingKeys.VideoPlayerSettings, JsonSerializer.Serialize(new VideoPlayerSettingsDto { RememberTrackSelection = null }));
 
         var result = await _handler.Handle(new GetEffectiveVideoPlayerSettingsQuery(), CancellationToken.None);
 
@@ -88,8 +86,7 @@ public class GetEffectiveVideoPlayerSettingsQueryHandlerTests
     [Test]
     public async Task Handle_ShouldPreserveRememberTrackSelectionFalse()
     {
-        _userSettings.GetAsync(_userId, UserSettingKeys.VideoPlayerSettings, Arg.Any<CancellationToken>())
-            .Returns(JsonSerializer.Serialize(new VideoPlayerSettingsDto { RememberTrackSelection = false }));
+        _settings.SetOwn(_userId, UserSettingKeys.VideoPlayerSettings, JsonSerializer.Serialize(new VideoPlayerSettingsDto { RememberTrackSelection = false }));
 
         var result = await _handler.Handle(new GetEffectiveVideoPlayerSettingsQuery(), CancellationToken.None);
 
@@ -100,10 +97,8 @@ public class GetEffectiveVideoPlayerSettingsQueryHandlerTests
     public async Task Handle_ShouldUseHostRememberTrackSelection_WhenSharedProfileActive()
     {
         _currentUser.GetSharedProfileIdAsync(Arg.Any<CancellationToken>()).Returns(_sharedProfileId);
-        _userSettings.GetAsync(_userId, UserSettingKeys.VideoPlayerSettings, Arg.Any<CancellationToken>())
-            .Returns(JsonSerializer.Serialize(new VideoPlayerSettingsDto { RememberTrackSelection = true }));
-        _userSettings.GetAsync(_hostId, UserSettingKeys.VideoPlayerSettings, Arg.Any<CancellationToken>())
-            .Returns(JsonSerializer.Serialize(new VideoPlayerSettingsDto { RememberTrackSelection = false }));
+        _settings.SetOwn(_userId, UserSettingKeys.VideoPlayerSettings, JsonSerializer.Serialize(new VideoPlayerSettingsDto { RememberTrackSelection = true }));
+        _settings.SetOwn(_hostId, UserSettingKeys.VideoPlayerSettings, JsonSerializer.Serialize(new VideoPlayerSettingsDto { RememberTrackSelection = false }));
 
         var result = await _handler.Handle(new GetEffectiveVideoPlayerSettingsQuery(), CancellationToken.None);
 

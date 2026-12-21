@@ -116,6 +116,23 @@ public class MusicSessionPersistenceTests
     }
 
     [Test]
+    public async Task BindAndRestore_ShouldApplyAccountSettingsToThePlayer_WhenTheSettingsPageWasNeverOpened()
+    {
+        var audio = CreateAudio();
+        var sut = CreateSut(
+            audio,
+            Substitute.For<IMusicSessionStore>(),
+            remember: true,
+            settings: new AudioPlayerSettingsDto { CrossfadeDuration = 2, SkipBackSeconds = 25, AdaptiveCrossfade = false });
+
+        await sut.BindAndRestoreAsync("user-1");
+
+        audio.CrossfadeDuration.Should().Be(2);
+        audio.SkipBackSeconds.Should().Be(25);
+        audio.AdaptiveCrossfade.Should().BeFalse();
+    }
+
+    [Test]
     public async Task BindAndRestore_ShouldUseServer_WhenOnline()
     {
         var audio = CreateAudio();
@@ -433,11 +450,12 @@ public class MusicSessionPersistenceTests
         bool online = false,
         Guid? deviceId = null,
         ISharedProfileSessionService? profiles = null,
-        IMediaService? media = null)
+        IMediaService? media = null,
+        AudioPlayerSettingsDto? settings = null)
     {
         var preferences = Substitute.For<IUserPreferencesService>();
         preferences.GetEffectiveAudioPlayerSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new AudioPlayerSettingsDto { RememberMusicSession = remember });
+            .Returns((settings ?? new AudioPlayerSettingsDto()) with { RememberMusicSession = remember });
 
         var syncPlay = Substitute.For<ISyncPlayService>();
         syncPlay.IsInGroup.Returns(false);
@@ -466,6 +484,14 @@ public class MusicSessionPersistenceTests
             profiles,
             connectivity,
             Substitute.For<IUserRatingSync>(),
+            new AudioPlayerSettingsApplier(
+                audio,
+                new AutoplayService(
+                    audio,
+                    Substitute.For<IMusicRadioPlaybackService>(),
+                    storage,
+                    Substitute.For<IServerPreferencesService>()),
+                storage),
             NullLogger<MusicSessionPersistenceService>.Instance);
     }
 

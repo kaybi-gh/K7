@@ -1,5 +1,6 @@
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Common.Settings;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Settings;
 using K7.Server.Infrastructure.Database.Context.Identity;
@@ -31,7 +32,8 @@ public class ApplicationDbContextInitializer(
     IPasswordPolicyService passwordPolicyService,
     ISetupService setupService,
     ISetupTokenProvider setupTokenProvider,
-    IMediaLibraryAvailabilityService mediaLibraryAvailabilityService)
+    IMediaLibraryAvailabilityService mediaLibraryAvailabilityService,
+    IInheritedSettingsMigrator inheritedSettingsMigrator)
 {
     public async Task InitializeAsync()
     {
@@ -39,6 +41,7 @@ public class ApplicationDbContextInitializer(
         {
             await context.Database.MigrateAsync();
             await mediaLibraryAvailabilityService.EnsurePopulatedAsync();
+            await inheritedSettingsMigrator.MigrateAsync();
         }
         catch (Exception ex)
         {

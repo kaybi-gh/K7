@@ -1,5 +1,5 @@
-using System.Text.Json;
 using K7.Server.Application.Common.Interfaces;
+using K7.Server.Application.Common.Settings;
 using K7.Server.Domain.Entities.Medias;
 using K7.Server.Domain.Settings;
 using K7.Shared.Constants;
@@ -62,8 +62,7 @@ public static class LastVideoTrackSelectionScope
     /// </summary>
     public static async Task<bool> IsRememberEnabledAsync(
         IApplicationDbContext context,
-        IUserSettingsService userSettingsService,
-        IServerSettingsService serverSettingsService,
+        IInheritedSettingsService inheritedSettings,
         IUser currentUser,
         CancellationToken cancellationToken = default)
     {
@@ -78,25 +77,8 @@ public static class LastVideoTrackSelectionScope
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
-        if (settingsUserId is { } userId)
-        {
-            var userJson = await userSettingsService.GetAsync(
-                userId, UserSettingKeys.VideoPlayerSettings, cancellationToken);
-            if (userJson is not null)
-            {
-                var userSettings = JsonSerializer.Deserialize<VideoPlayerSettingsDto>(userJson);
-                return userSettings?.RememberTrackSelection != false;
-            }
-        }
-
-        var serverJson = await serverSettingsService.GetAsync(
-            ServerSettingKeys.VideoPlayerSettings, cancellationToken);
-        if (serverJson is not null)
-        {
-            var serverSettings = JsonSerializer.Deserialize<VideoPlayerSettingsDto>(serverJson);
-            return serverSettings?.RememberTrackSelection != false;
-        }
-
-        return true;
+        var settings = await inheritedSettings.GetEffectiveAsync(
+            InheritedSettingsSections.VideoPlayer, new SettingsScope(settingsUserId), cancellationToken);
+        return settings.RememberTrackSelection != false;
     }
 }

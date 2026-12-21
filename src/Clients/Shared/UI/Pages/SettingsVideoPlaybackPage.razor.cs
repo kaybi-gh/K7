@@ -1,6 +1,7 @@
 using K7.Shared;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Entities;
+using K7.Shared.Extensions;
 using K7.Shared.Helpers;
 using K7.Shared.Interfaces;
 using K7.Clients.Shared.Helpers;
@@ -421,10 +422,11 @@ public partial class SettingsVideoPlaybackPage : IDisposable
         if (_settings is null || _preferences is null || _videoPolicy is null)
             return;
 
+        var saved = _formTracker.Restore();
         await Task.WhenAll(
-            UserPreferencesService.UpdateUserVideoPlayerSettingsAsync(_settings),
-            UserPreferencesService.UpdateUserVideoPlaybackPolicySettingsAsync(_videoPolicy),
-            UserPreferencesService.UpdateUserTrackSelectionPreferencesAsync(_preferences, _selectedLibraryId));
+            UserPreferencesService.SaveVideoPlayerSettingsAsync(saved.Settings, _settings),
+            UserPreferencesService.SaveVideoPlaybackPolicyAsync(saved.Policy, _videoPolicy),
+            UserPreferencesService.SaveTrackSelectionPreferencesAsync(saved.Preferences, _preferences, _selectedLibraryId));
         PersistDeviceVideoExperience();
     }
 

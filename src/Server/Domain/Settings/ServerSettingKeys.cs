@@ -64,4 +64,10 @@ public static class ServerSettingKeys
     /// Never copied into an archive.
     /// </summary>
     public static readonly SettingKey<string> DiagnosticRedactionKey = new("DiagnosticRedactionKey");
+
+    /// <summary>
+    /// True once the copies of the server defaults that accounts used to store are cut down to
+    /// their own choices.
+    /// </summary>
+    public static readonly SettingKey<bool> UserSettingsStoreChoicesOnly = new("UserSettingsStoreChoicesOnly");
 }

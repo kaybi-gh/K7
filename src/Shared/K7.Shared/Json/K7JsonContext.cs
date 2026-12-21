@@ -63,6 +63,7 @@ namespace K7.Shared.Json;
     ReferenceHandler = JsonKnownReferenceHandler.IgnoreCycles,
     GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(AboutInfoDto))]
+[JsonSerializable(typeof(SettingsPatchDto))]
 [JsonSerializable(typeof(AcceptPeerBody))]
 [JsonSerializable(typeof(AuthTraceBody))]
 [JsonSerializable(typeof(ClientErrorReportBody))]

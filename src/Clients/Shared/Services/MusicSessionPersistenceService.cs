@@ -33,6 +33,7 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
     private readonly ISharedProfileSessionService _sharedProfiles;
     private readonly IConnectivityService _connectivity;
     private readonly IUserRatingSync _ratings;
+    private readonly AudioPlayerSettingsApplier _settingsApplier;
     private readonly ILogger<MusicSessionPersistenceService> _logger;
 
     private string? _scopeKey;
@@ -59,6 +60,7 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
         ISharedProfileSessionService sharedProfiles,
         IConnectivityService connectivity,
         IUserRatingSync ratings,
+        AudioPlayerSettingsApplier settingsApplier,
         ILogger<MusicSessionPersistenceService> logger)
     {
         _audio = audio;
@@ -74,6 +76,7 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
         _sharedProfiles = sharedProfiles;
         _connectivity = connectivity;
         _ratings = ratings;
+        _settingsApplier = settingsApplier;
         _logger = logger;
         _sharedProfiles.ActiveGroupChanged += OnActiveGroupChanged;
         _audio.QueueChanged += OnQueueChanged;
@@ -105,9 +108,16 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
         }
 
         _scopeKey = scopeKey;
-        _remember = await ReadRememberAsync(cancellationToken);
+        var settings = await ReadSettingsAsync(cancellationToken);
         if (version != _bindVersion)
             return;
+
+        // The device plays with the last settings it got until the ones of this account arrive:
+        // a change made on another device, or a new default of the server.
+        if (settings is not null)
+            _settingsApplier.Apply(settings);
+
+        _remember = settings?.RememberMusicSession != false;
 
         if (!switching && _boundUser == identityUserId && _ready)
             return;
@@ -731,16 +741,15 @@ public sealed class MusicSessionPersistenceService : IMusicSessionPersistence, I
             ? $"{identityUserId}.{profile:D}"
             : $"{identityUserId}.none";
 
-    private async Task<bool> ReadRememberAsync(CancellationToken cancellationToken)
+    private async Task<AudioPlayerSettingsDto?> ReadSettingsAsync(CancellationToken cancellationToken)
     {
         try
         {
-            var settings = await _preferences.GetEffectiveAudioPlayerSettingsAsync(cancellationToken);
-            return settings.RememberMusicSession != false;
+            return await _preferences.GetEffectiveAudioPlayerSettingsAsync(cancellationToken);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            return true;
+            return null;
         }
     }
 

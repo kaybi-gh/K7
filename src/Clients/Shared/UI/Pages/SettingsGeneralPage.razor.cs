@@ -2,7 +2,9 @@ using System.Globalization;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.UI.Components;
 using K7.Shared;
+using K7.Shared.Constants;
 using K7.Shared.Dtos;
+using K7.Shared.Extensions;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
@@ -12,6 +14,8 @@ namespace K7.Clients.Shared.UI.Pages;
 
 public partial class SettingsGeneralPage : IDisposable
 {
+    private const string PlayThemeSongsName = "playThemeSongs";
+
     private readonly string _currentCulture = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
     private string _serverDefaultLanguage = "en";
     private bool _serverDefaultPlayThemeSongs = true;
@@ -143,8 +147,9 @@ public partial class SettingsGeneralPage : IDisposable
         _playThemeSongs = enabled;
         try
         {
+            var saved = _videoPlayerSettings with { PlayThemeSongs = previous };
             _videoPlayerSettings.PlayThemeSongs = enabled;
-            await UserPreferencesService.UpdateUserVideoPlayerSettingsAsync(_videoPlayerSettings);
+            await UserPreferencesService.SaveVideoPlayerSettingsAsync(saved, _videoPlayerSettings);
             ActiveSaveState = SettingsSaveState.Saved;
         }
         catch (Exception ex)
@@ -234,7 +239,10 @@ public partial class SettingsGeneralPage : IDisposable
         {
             _playThemeSongs = _serverDefaultPlayThemeSongs;
             _videoPlayerSettings.PlayThemeSongs = _serverDefaultPlayThemeSongs;
-            await UserPreferencesService.UpdateUserVideoPlayerSettingsAsync(_videoPlayerSettings);
+
+            var followServer = new SettingsPatchDto { FollowServer = [PlayThemeSongsName] };
+            if (!await UserPreferencesService.PatchUserSettingsAsync(InheritedSettingsSectionNames.VideoPlayer, followServer))
+                await UserPreferencesService.UpdateUserVideoPlayerSettingsAsync(_videoPlayerSettings);
         }
     }
 }

@@ -49,5 +49,11 @@ public interface IUserPreferencesService
     Task UpdateSyncPlayPreferencesAsync(SyncPlayPreferencesDto preferences, CancellationToken cancellationToken = default);
     Task<SharedProfilePreferencesDto> GetSharedProfilePreferencesAsync(CancellationToken cancellationToken = default);
     Task UpdateSharedProfilePreferencesAsync(SharedProfilePreferencesDto preferences, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Saves the settings the account just changed and leaves the others as they are.
+    /// <paramref name="section"/> is one of <see cref="K7.Shared.Constants.InheritedSettingsSectionNames"/>.
+    /// Returns false when the server does not know partial saves: nothing is saved then.
+    /// </summary>
+    Task<bool> PatchUserSettingsAsync(string section, SettingsPatchDto patch, Guid? libraryId = null, CancellationToken cancellationToken = default);
     Task<bool> UserSettingExistsAsync(string key, CancellationToken cancellationToken = default);
 }

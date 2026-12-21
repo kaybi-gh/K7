@@ -253,6 +253,8 @@ Almost everything personal can be tuned under **Settings**. The administrator ma
 | Report | Settings -> My device -> Troubleshooting | From Settings -> My device -> Troubleshooting, download a client-only copy without storing it, or send the report. A send stays on this K7 server and is not sent anywhere else. A copy is downloaded only when that switch is on. Leave the recent-playbacks switch on when the problem is a video or a track. The zip then adds the last 5 plays on this device (codecs, resolution, transcode reason, and the file tracks: profile, channels, subtitles, no title and no file name or path) and the live player if one is still open. The zip holds versions, device settings, logs, and those playback details. Secrets, addresses, and personal paths are removed. Send that file to whoever is helping you. An administrator downloads the matching server excerpt from Admin -> Reports |
 | About | Settings -> About | Server and client versions link to the matching GitHub release notes. GitHub opens the repository. Documentation opens the user guide, or the docs index for administrators |
 
+Playback settings you did not change follow the defaults of the administrator, one setting at a time. What you chose stays yours, whatever the administrator sets later, until you reset it.
+
 Session **quality** stays in the player menu only (not a saved preference).
 
 ### Themes

@@ -3,8 +3,8 @@ using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
-using K7.Shared;
 using K7.Shared.Dtos;
+using K7.Shared.Extensions;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 
@@ -32,6 +32,7 @@ public partial class SettingsAudioPlayerPage : IDisposable
     [Parameter] public string? Section { get; set; }
 
     [Inject] private IUserPreferencesService UserPreferencesService { get; set; } = default!;
+    [Inject] private AudioPlayerSettingsApplier SettingsApplier { get; set; } = default!;
     [Inject] private MusicSessionPersistenceService MusicSessions { get; set; } = default!;
 
     private IReadOnlyList<SettingsSection> Sections => AudioSettingsSections.Build(L);
@@ -75,7 +76,7 @@ public partial class SettingsAudioPlayerPage : IDisposable
         {
             _settings = await UserPreferencesService.GetEffectiveAudioPlayerSettingsAsync();
             _audioPolicy = await UserPreferencesService.GetEffectiveAudioPlaybackPolicySettingsAsync();
-            ApplySettingsToRuntime(_settings);
+            SettingsApplier.Apply(_settings);
             CaptureFormState();
             await RefreshOverrideStateAsync();
         }
@@ -105,7 +106,7 @@ public partial class SettingsAudioPlayerPage : IDisposable
     private void OnSettingsChanged(AudioPlayerSettingsDto value)
     {
         _settings = value;
-        ApplySettingsToRuntime(_settings);
+        SettingsApplier.Apply(_settings);
     }
 
     private void OnAudioPolicyChanged(AudioPlaybackPolicySettingsDto value)
@@ -161,9 +162,10 @@ public partial class SettingsAudioPlayerPage : IDisposable
         if (_settings is null || _audioPolicy is null)
             return;
 
+        var saved = _formTracker.Restore();
         await Task.WhenAll(
-            UserPreferencesService.UpdateUserAudioPlayerSettingsAsync(_settings),
-            UserPreferencesService.UpdateUserAudioPlaybackPolicySettingsAsync(_audioPolicy));
+            UserPreferencesService.SaveAudioPlayerSettingsAsync(saved.Settings, _settings),
+            UserPreferencesService.SaveAudioPlaybackPolicyAsync(saved.Policy, _audioPolicy));
     }
 
     private async Task ConfirmResetAsync()
@@ -196,7 +198,7 @@ public partial class SettingsAudioPlayerPage : IDisposable
                 UserPreferencesService.ResetUserAudioPlaybackPolicySettingsAsync());
             _settings = await UserPreferencesService.GetEffectiveAudioPlayerSettingsAsync();
             _audioPolicy = await UserPreferencesService.GetEffectiveAudioPlaybackPolicySettingsAsync();
-            ApplySettingsToRuntime(_settings);
+            SettingsApplier.Apply(_settings);
             await MusicSessions.ApplyRememberSettingAsync(_settings.RememberMusicSession != false);
             CaptureFormState();
             await RefreshOverrideStateAsync();
@@ -213,29 +215,4 @@ public partial class SettingsAudioPlayerPage : IDisposable
 
     private async Task RefreshOverrideStateAsync() =>
         _hasUserOverride = await UserPreferenceOverrideHelper.HasAudioOverridesAsync(UserPreferencesService);
-
-    private void ApplySettingsToRuntime(AudioPlayerSettingsDto settings)
-    {
-        AudioPlayerService.SetLoudnessEnabled(settings.LoudnessEnabled);
-        AudioPlayerService.SetLoudnessTargetLufs(settings.LoudnessTargetLufs);
-        AudioPlayerService.SetLoudnessPreampDb(settings.LoudnessPreampDb);
-        AudioPlayerService.SetLimiterEnabled(settings.LimiterEnabled);
-        AudioPlayerService.SetEqEnabled(settings.EqEnabled);
-        AudioPlayerService.SetEqBands(settings.EqBands);
-        AudioPlayerService.SetEqPresetName(settings.EqPresetName);
-        AudioPlayerService.SetCrossfadeDuration(settings.CrossfadeDuration);
-
-        if (settings.AdaptiveCrossfade != AudioPlayerService.AdaptiveCrossfade)
-            AudioPlayerService.ToggleAdaptiveCrossfade();
-
-        AutoplayService.SetEnabled(settings.AutoplayEnabled);
-
-        DeviceStorage.Set(PreferenceKeys.STREAMING_QUALITY_WIFI, settings.StreamingQualityWifi);
-        DeviceStorage.Set(PreferenceKeys.STREAMING_QUALITY_MOBILE, settings.StreamingQualityMobile);
-
-        AudioPlayerService.SetShowFullscreenOnPlay(settings.ShowFullscreenOnPlay);
-        AudioPlayerService.SetKeepScreenOn(settings.KeepScreenOn);
-        AudioPlayerService.SetSkipBackSeconds(settings.SkipBackSeconds);
-        AudioPlayerService.SetSkipForwardSeconds(settings.SkipForwardSeconds);
-    }
 }

@@ -168,6 +168,7 @@ builder.Services.AddSingleton<IRemoteControlService>(sp => sp.GetRequiredService
 builder.Services.AddSingleton<RemotePlaybackLauncher>();
 builder.Services.AddSingleton<NowPlayingService>();
 builder.Services.AddSingleton<MyRequestsNewsService>();
+builder.Services.AddSingleton<AudioPlayerSettingsApplier>();
 builder.Services.AddSingleton<MusicSessionPersistenceService>();
 builder.Services.AddSingleton<IMusicSessionPersistence>(sp => sp.GetRequiredService<MusicSessionPersistenceService>());
 builder.Services.AddSingleton<SyncPlayService>();

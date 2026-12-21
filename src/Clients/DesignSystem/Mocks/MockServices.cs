@@ -989,6 +989,7 @@ public sealed class MockUserPreferencesService : IUserPreferencesService
     public Task UpdateUserGeneralPreferencesAsync(K7.Shared.Dtos.GeneralPreferencesDto settings, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task ResetUserGeneralPreferencesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<K7.Shared.Dtos.VideoPlayerSettingsDto> GetEffectiveVideoPlayerSettingsAsync(CancellationToken cancellationToken = default) => Task.FromResult(DemoCredits.Settings);
+    public Task<bool> PatchUserSettingsAsync(string section, K7.Shared.Dtos.SettingsPatchDto patch, Guid? libraryId = null, CancellationToken cancellationToken = default) => Task.FromResult(true);
     public Task UpdateUserVideoPlayerSettingsAsync(K7.Shared.Dtos.VideoPlayerSettingsDto settings, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task ResetUserVideoPlayerSettingsAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<AudioPlayerSettingsDto> GetEffectiveAudioPlayerSettingsAsync(CancellationToken cancellationToken = default) => Task.FromResult(new AudioPlayerSettingsDto());

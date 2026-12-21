@@ -1,9 +1,8 @@
-using System.Text.Json;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Security;
+using K7.Server.Application.Common.Settings;
 using K7.Server.Application.Features.SharedProfiles;
 using K7.Server.Domain.Constants;
-using K7.Server.Domain.Settings;
 using K7.Shared.Dtos;
 
 namespace K7.Server.Application.Features.SharedProfiles.Queries.GetSharedProfileAudioPlaybackPolicy;
@@ -14,8 +13,7 @@ public record GetSharedProfileAudioPlaybackPolicyQuery(Guid SharedProfileId) : I
 public class GetSharedProfileAudioPlaybackPolicyQueryHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    ISharedProfileSettingsService sharedProfileSettingsService,
-    IServerSettingsService serverSettingsService)
+    IInheritedSettingsService inheritedSettings)
     : IRequestHandler<GetSharedProfileAudioPlaybackPolicyQuery, AudioPlaybackPolicySettingsDto>
 {
     public async Task<AudioPlaybackPolicySettingsDto> Handle(
@@ -26,15 +24,9 @@ public class GetSharedProfileAudioPlaybackPolicyQueryHandler(
         await SharedProfileMemberValidator.GetGroupForMemberAsync(
             context, request.SharedProfileId, userId, cancellationToken);
 
-        var json = await sharedProfileSettingsService.GetAsync(
-            request.SharedProfileId, UserSettingKeys.AudioPlaybackPolicy, cancellationToken);
-        if (json is not null)
-            return JsonSerializer.Deserialize<AudioPlaybackPolicySettingsDto>(json) ?? new AudioPlaybackPolicySettingsDto();
-
-        var serverJson = await serverSettingsService.GetAsync(ServerSettingKeys.AudioPlaybackPolicy, cancellationToken);
-        if (serverJson is not null)
-            return JsonSerializer.Deserialize<AudioPlaybackPolicySettingsDto>(serverJson) ?? new AudioPlaybackPolicySettingsDto();
-
-        return new AudioPlaybackPolicySettingsDto();
+        return await inheritedSettings.GetEffectiveAsync(
+            InheritedSettingsSections.AudioPlaybackPolicy,
+            new SettingsScope(userId, request.SharedProfileId),
+            cancellationToken);
     }
 }

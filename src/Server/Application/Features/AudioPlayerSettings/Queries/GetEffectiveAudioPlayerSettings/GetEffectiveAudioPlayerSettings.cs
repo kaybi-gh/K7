@@ -1,39 +1,15 @@
-using System.Text.Json;
 using K7.Server.Application.Common.Interfaces;
-using K7.Server.Application.Common.Security;
-using K7.Server.Domain.Settings;
+using K7.Server.Application.Common.Settings;
 using K7.Shared.Dtos;
 
 namespace K7.Server.Application.Features.AudioPlayerSettings.Queries.GetEffectiveAudioPlayerSettings;
 
 public record GetEffectiveAudioPlayerSettingsQuery : IRequest<AudioPlayerSettingsDto>;
 
-public class GetEffectiveAudioPlayerSettingsQueryHandler(
-    IUserSettingsService userSettingsService,
-    IServerSettingsService serverSettingsService,
-    IUser currentUser)
+public class GetEffectiveAudioPlayerSettingsQueryHandler(IInheritedSettingsService inheritedSettings, IUser currentUser)
     : IRequestHandler<GetEffectiveAudioPlayerSettingsQuery, AudioPlayerSettingsDto>
 {
-    public async Task<AudioPlayerSettingsDto> Handle(GetEffectiveAudioPlayerSettingsQuery request, CancellationToken cancellationToken)
-    {
-        if (currentUser.Id is { } userId)
-        {
-            var userJson = await userSettingsService.GetAsync(userId, UserSettingKeys.AudioPlayerSettings, cancellationToken);
-            if (userJson is not null)
-                return Normalize(JsonSerializer.Deserialize<AudioPlayerSettingsDto>(userJson));
-        }
-
-        var serverJson = await serverSettingsService.GetAsync(ServerSettingKeys.AudioPlayerSettings, cancellationToken);
-        if (serverJson is not null)
-            return Normalize(JsonSerializer.Deserialize<AudioPlayerSettingsDto>(serverJson));
-
-        return Normalize(null);
-    }
-
-    private static AudioPlayerSettingsDto Normalize(AudioPlayerSettingsDto? settings)
-    {
-        settings ??= new AudioPlayerSettingsDto();
-        settings.RememberMusicSession ??= true;
-        return settings;
-    }
+    public Task<AudioPlayerSettingsDto> Handle(GetEffectiveAudioPlayerSettingsQuery request, CancellationToken cancellationToken) =>
+        inheritedSettings.GetEffectiveAsync(
+            InheritedSettingsSections.AudioPlayer, new SettingsScope(currentUser.Id), cancellationToken);
 }

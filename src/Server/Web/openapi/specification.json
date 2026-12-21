@@ -1343,6 +1343,47 @@
         }
       }
     },
+    "/api/users/me/preferences/{section}": {
+      "patch": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "PatchUserSettings",
+        "parameters": [
+          {
+            "name": "section",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "libraryId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsPatchDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/users/me/avatar": {
       "delete": {
         "tags": [
@@ -19313,6 +19354,9 @@
         "type": "integer"
       },
       "JsonElement": { },
+      "JsonObject": {
+        "type": "object"
+      },
       "LabelCountDto": {
         "required": [
           "label"
@@ -24892,6 +24936,9 @@
       "NextEpisodeBehavior": {
         "type": "integer"
       },
+      "NextEpisodeOfferTiming": {
+        "type": "integer"
+      },
       "NotificationEventDescriptorDto": {
         "required": [
           "eventTypeName",
@@ -24949,9 +24996,6 @@
           "valueType": {
             "type": "string"
           },
-      "NextEpisodeOfferTiming": {
-        "type": "integer"
-      },
           "group": {
             "type": "string"
           },
@@ -27178,6 +27222,23 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "SettingsPatchDto": {
+        "type": "object",
+        "properties": {
+          "values": {
+            "$ref": "#/components/schemas/JsonObject"
+          },
+          "followServer": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isEmpty": {
+            "type": "boolean"
           }
         }
       },
@@ -29799,6 +29860,9 @@
           "nextEpisodeBehavior": {
             "$ref": "#/components/schemas/NextEpisodeBehavior"
           },
+          "nextEpisodeOfferTiming": {
+            "$ref": "#/components/schemas/NextEpisodeOfferTiming"
+          },
           "inactivityPromptAfterEpisodes": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -29929,9 +29993,6 @@
           },
           "playsByDayOfWeek": {
             "type": "array",
-          "nextEpisodeOfferTiming": {
-            "$ref": "#/components/schemas/NextEpisodeOfferTiming"
-          },
             "items": {
               "$ref": "#/components/schemas/DayOfWeekPointDto"
             }

@@ -2,6 +2,7 @@ using System.Reflection;
 using K7.Server.Application.Common.Behaviours;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Services;
+using K7.Server.Application.Common.Settings;
 using K7.Server.Application.Features.Collections.Services;
 using K7.Server.Application.Features.DiagnosticReports;
 using K7.Server.Application.Features.Diagnostics.Services;
@@ -159,6 +160,8 @@ public static class DependencyInjection
         services.AddScoped<IMediaAccessGuard, MediaAccessGuard>();
         services.AddScoped<IUserMediaStateUpdater, UserMediaStateUpdater>();
         services.AddScoped<ISharedProfileMediaStateUpdater, SharedProfileMediaStateUpdater>();
+        services.AddScoped<IInheritedSettingsService, InheritedSettingsService>();
+        services.AddScoped<IInheritedSettingsMigrator, InheritedSettingsMigrator>();
         services.AddScoped<IPlaybackPolicySettingsProvider, PlaybackPolicySettingsProvider>();
         services.AddScoped<IPlaybackBookmarkService, PlaybackBookmarkService>();
         services.AddScoped<ISharedProfilePlaybackResolver, SharedProfilePlaybackResolver>();
