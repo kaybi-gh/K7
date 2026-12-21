@@ -77,6 +77,22 @@ public static class UserPreferencesServiceExtensions
             () => service.UpdateUserTrackSelectionPreferencesAsync(current, libraryId, cancellationToken),
             cancellationToken);
 
+    /// <summary>Gives settings back to the server, or a library back to the choices made for all of them.</summary>
+    public static async Task FollowServerAsync(
+        this IUserPreferencesService service,
+        IReadOnlyCollection<SettingOverrideDto> choices,
+        CancellationToken cancellationToken = default)
+    {
+        foreach (var group in choices.GroupBy(choice => (choice.Section, choice.LibraryId)))
+        {
+            await service.PatchUserSettingsAsync(
+                group.Key.Section,
+                new SettingsPatchDto { FollowServer = [.. group.Select(choice => choice.Name)] },
+                group.Key.LibraryId,
+                cancellationToken);
+        }
+    }
+
     private static async Task SaveAsync(
         IUserPreferencesService service,
         string section,

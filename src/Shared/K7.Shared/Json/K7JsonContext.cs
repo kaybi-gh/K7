@@ -64,6 +64,8 @@ namespace K7.Shared.Json;
     GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(AboutInfoDto))]
 [JsonSerializable(typeof(SettingsPatchDto))]
+[JsonSerializable(typeof(List<SettingOverrideDto>))]
+[JsonSerializable(typeof(IReadOnlyList<SettingOverrideDto>))]
 [JsonSerializable(typeof(AcceptPeerBody))]
 [JsonSerializable(typeof(AuthTraceBody))]
 [JsonSerializable(typeof(ClientErrorReportBody))]

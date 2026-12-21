@@ -3,6 +3,7 @@ using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
+using K7.Shared.Constants;
 using K7.Shared.Dtos;
 using K7.Shared.Extensions;
 using K7.Shared.Interfaces;
@@ -23,6 +24,7 @@ public partial class SettingsAudioPlayerPage : IDisposable
     private bool _loading = true;
     private bool _saving;
     private bool _hasUserOverride;
+    private SettingOverrides? _overrides;
     private readonly SettingsFormTracker<AudioFormState> _formTracker = new();
     private readonly SettingsAutoSave _autoSave = new();
     private SettingsSaveState _saveStatus;
@@ -196,12 +198,7 @@ public partial class SettingsAudioPlayerPage : IDisposable
             await Task.WhenAll(
                 UserPreferencesService.ResetUserAudioPlayerSettingsAsync(),
                 UserPreferencesService.ResetUserAudioPlaybackPolicySettingsAsync());
-            _settings = await UserPreferencesService.GetEffectiveAudioPlayerSettingsAsync();
-            _audioPolicy = await UserPreferencesService.GetEffectiveAudioPlaybackPolicySettingsAsync();
-            SettingsApplier.Apply(_settings);
-            await MusicSessions.ApplyRememberSettingAsync(_settings.RememberMusicSession != false);
-            CaptureFormState();
-            await RefreshOverrideStateAsync();
+            await ReloadInheritedSettingsAsync();
         }
         catch (Exception ex)
         {
@@ -213,6 +210,52 @@ public partial class SettingsAudioPlayerPage : IDisposable
         }
     }
 
-    private async Task RefreshOverrideStateAsync() =>
-        _hasUserOverride = await UserPreferenceOverrideHelper.HasAudioOverridesAsync(UserPreferencesService);
+    private async Task RefreshOverrideStateAsync()
+    {
+        _overrides = await SettingOverrides.LoadAsync(UserPreferencesService, FollowServerAsync);
+        _hasUserOverride = _overrides?.HasAny(
+                InheritedSettingsSectionNames.AudioPlayer,
+                InheritedSettingsSectionNames.AudioPlaybackPolicy)
+            ?? await UserPreferenceOverrideHelper.HasAudioOverridesAsync(UserPreferencesService);
+    }
+
+    private async Task ReloadInheritedSettingsAsync()
+    {
+        _settings = await UserPreferencesService.GetEffectiveAudioPlayerSettingsAsync();
+        _audioPolicy = await UserPreferencesService.GetEffectiveAudioPlaybackPolicySettingsAsync();
+        SettingsApplier.Apply(_settings);
+        await MusicSessions.ApplyRememberSettingAsync(_settings.RememberMusicSession != false);
+        CaptureFormState();
+        await RefreshOverrideStateAsync();
+    }
+
+    private async Task FollowServerAsync(SettingOverrideDto choice)
+    {
+        // The form is read again below: what was just edited goes first.
+        if (IsDirty)
+            await SaveAsync();
+
+        if (_saving || IsDirty)
+            return;
+
+        _saving = true;
+        _saveStatus = SettingsSaveState.Saving;
+        try
+        {
+            await UserPreferencesService.FollowServerAsync([choice]);
+            await ReloadInheritedSettingsAsync();
+            _saveStatus = SettingsSaveState.Saved;
+        }
+        catch (Exception ex)
+        {
+            _saveStatus = SettingsSaveState.Failed;
+            Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+            if (!_disposed)
+                StateHasChanged();
+        }
+    }
 }

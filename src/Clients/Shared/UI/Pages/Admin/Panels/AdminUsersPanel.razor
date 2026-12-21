@@ -201,6 +201,10 @@
                         {
                             <K7SheetAction Icon="@Phosphor.UserSwitch" Label="@L["ActionGuardians"]" Badges="GetGuardianBadges(user)" OnClick="@(() => OpenGuardiansDialog(user))" />
                         }
+                        @if (!user.IsGuest)
+                        {
+                            <K7SheetAction Icon="@Phosphor.GitDiff" Label="@L["ActionSettings"]" OnClick="@(() => OpenSettingsDialog(user))" />
+                        }
                         <K7SheetAction Icon="@Phosphor.ClockCounterClockwise" Label="@L["ActionPlaybackHistory"]" OnClick="@(() => NavigateToPlaybackHistory(user))" />
                         @if (user.IsLockedOut)
                         {

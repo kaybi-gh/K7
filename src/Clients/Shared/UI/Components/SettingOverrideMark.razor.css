@@ -1,0 +1,27 @@
+.setting-override {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+}
+
+.setting-override__follow {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    text-align: start;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.setting-override__follow:hover {
+    color: var(--color-text);
+}
+
+.setting-override__follow:disabled {
+    opacity: 0.5;
+    cursor: default;
+}

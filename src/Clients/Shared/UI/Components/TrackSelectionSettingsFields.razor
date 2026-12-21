@@ -1,4 +1,6 @@
 @namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.UI.Helpers
+@using K7.Shared.Dtos
 @using K7.Shared.Enums
 
 @if (Preferences is not null)
@@ -20,21 +22,24 @@
         </K7Select>
     </K7SettingRow>
 
-    <K7SettingRow Label="@Localizer["PreferredAudioLanguage"]">
+    <K7SettingRow SettingId="@SettingIds.Tracks(nameof(TrackSelectionPreferencesDto.PreferredAudioLanguage))"
+                  Label="@Localizer["PreferredAudioLanguage"]">
         <K7LanguageSelect IncludeOriginalLanguage="true"
                           OriginalLanguageLabel="@Localizer["OriginalLanguage"]"
                           @bind-Value="Preferences.PreferredAudioLanguage"
                           @bind-Value:after="NotifyChangedAsync" />
     </K7SettingRow>
 
-    <K7SettingRow Label="@Localizer["FallbackAudioLanguage"]">
+    <K7SettingRow SettingId="@SettingIds.Tracks(nameof(TrackSelectionPreferencesDto.FallbackAudioLanguage))"
+                  Label="@Localizer["FallbackAudioLanguage"]">
         <K7LanguageSelect IncludeOriginalLanguage="true"
                           OriginalLanguageLabel="@Localizer["OriginalLanguage"]"
                           @bind-Value="Preferences.FallbackAudioLanguage"
                           @bind-Value:after="NotifyChangedAsync" />
     </K7SettingRow>
 
-    <K7SettingRow Label="@Localizer["SubtitleWhenPreferredAudio"]">
+    <K7SettingRow SettingId="@SettingIds.Tracks(nameof(TrackSelectionPreferencesDto.SubtitleWhenPreferredAudio))"
+                  Label="@Localizer["SubtitleWhenPreferredAudio"]">
         <K7Select TValue="SubtitlePreference"
                   @bind-Value="Preferences.SubtitleWhenPreferredAudio"
                   @bind-Value:after="NotifyChangedAsync">
@@ -47,13 +52,15 @@
 
     @if (Preferences.SubtitleWhenPreferredAudio != SubtitlePreference.Off)
     {
-        <K7SettingRow Label="@Localizer["SubtitleLanguageWhenPreferredAudio"]">
+        <K7SettingRow SettingId="@SettingIds.Tracks(nameof(TrackSelectionPreferencesDto.SubtitleLanguageWhenPreferredAudio))"
+                      Label="@Localizer["SubtitleLanguageWhenPreferredAudio"]">
             <K7LanguageSelect @bind-Value="Preferences.SubtitleLanguageWhenPreferredAudio"
                               @bind-Value:after="NotifyChangedAsync" />
         </K7SettingRow>
     }
 
-    <K7SettingRow Label="@Localizer["SubtitleWhenOtherAudio"]">
+    <K7SettingRow SettingId="@SettingIds.Tracks(nameof(TrackSelectionPreferencesDto.SubtitleWhenOtherAudio))"
+                  Label="@Localizer["SubtitleWhenOtherAudio"]">
         <K7Select TValue="SubtitlePreference"
                   @bind-Value="Preferences.SubtitleWhenOtherAudio"
                   @bind-Value:after="NotifyChangedAsync">
@@ -66,7 +73,8 @@
 
     @if (Preferences.SubtitleWhenOtherAudio != SubtitlePreference.Off)
     {
-        <K7SettingRow Label="@Localizer["SubtitleLanguageWhenOtherAudio"]">
+        <K7SettingRow SettingId="@SettingIds.Tracks(nameof(TrackSelectionPreferencesDto.SubtitleLanguageWhenOtherAudio))"
+                      Label="@Localizer["SubtitleLanguageWhenOtherAudio"]">
             <K7LanguageSelect @bind-Value="Preferences.SubtitleLanguageWhenOtherAudio"
                               @bind-Value:after="NotifyChangedAsync" />
         </K7SettingRow>
@@ -74,7 +82,8 @@
 
     @if (Settings is not null)
     {
-        <K7SettingRow Label="@Localizer["RememberTrackSelection"]" Hint="@Localizer["RememberTrackSelectionHint"]">
+        <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.RememberTrackSelection))"
+                      Label="@Localizer["RememberTrackSelection"]" Hint="@Localizer["RememberTrackSelectionHint"]">
             <K7Switch AriaLabel="@Localizer["RememberTrackSelection"]"
                       Value="Settings.RememberTrackSelection != false"
                       ValueChanged="OnRememberTrackSelectionChangedAsync" />

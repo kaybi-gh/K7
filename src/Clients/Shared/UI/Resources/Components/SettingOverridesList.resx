@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Video" xml:space="preserve"><value>Lecture vidéo</value></data>
+  <data name="Tracks" xml:space="preserve"><value>Pistes par défaut</value></data>
+  <data name="Audio" xml:space="preserve"><value>Lecture audio</value></data>
+  <data name="Open" xml:space="preserve"><value>Ouvrir</value></data>
+  <data name="FollowServer" xml:space="preserve"><value>Suivre le serveur</value></data>
+  <data name="FollowGlobal" xml:space="preserve"><value>Suivre le réglage global</value></data>
+  <data name="Values" xml:space="preserve"><value>Choisi : {0}. Serveur : {1}.</value></data>
+  <data name="ValuesGlobal" xml:space="preserve"><value>Choisi : {0}. Réglage global : {1}.</value></data>
+  <data name="SameAsServer" xml:space="preserve"><value>Choisi : {0}, comme le serveur en ce moment.</value></data>
+  <data name="SameAsGlobal" xml:space="preserve"><value>Choisi : {0}, comme le réglage global en ce moment.</value></data>
+</root>

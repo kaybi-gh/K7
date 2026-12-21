@@ -14,7 +14,8 @@ public partial class SettingsLayout
         "/settings/home-layout",
         "/settings/navigation",
         "/settings/audio-player",
-        "/settings/video-playback"
+        "/settings/video-playback",
+        "/settings/differences"
     ];
     private static readonly string[] WatchTogetherRoutes =
     [

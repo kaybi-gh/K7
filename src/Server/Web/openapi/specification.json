@@ -1087,6 +1087,29 @@
         }
       }
     },
+    "/api/users/me/preferences/overrides": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "GetSettingOverrides",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SettingOverrideDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/users/me/preferences/shared-profiles": {
       "get": {
         "tags": [
@@ -1174,6 +1197,40 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/users/{id}/preferences/overrides": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "GetUserSettingOverrides",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SettingOverrideDto"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -19354,6 +19411,7 @@
         "type": "integer"
       },
       "JsonElement": { },
+      "JsonNode": { },
       "JsonObject": {
         "type": "object"
       },
@@ -27222,6 +27280,57 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "SettingOverrideDto": {
+        "required": [
+          "section",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "section": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "libraryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "libraryTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            ]
+          },
+          "inherited": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            ]
+          },
+          "sameAsInherited": {
+            "type": "boolean"
           }
         }
       },

@@ -1,0 +1,26 @@
+@inject IStringLocalizer<AdminUserSettingsDialog> L
+@inject IStringLocalizer<SharedResource> S
+
+@* Read only on purpose: accounts stay in charge of their settings. *@
+<div class="k7-dialog-content" data-testid="user-settings-dialog">
+    <p class="settings-field-hint">@L["Hint"]</p>
+    @if (_loading)
+    {
+        <K7Spinner />
+    }
+    else if (_failed)
+    {
+        <K7Alert Severity="K7Severity.Error">@S["LoadError"]</K7Alert>
+    }
+    else if (_choices.Count == 0)
+    {
+        <K7EmptyState Icon="@Phosphor.CheckCircle" Title="@L["EmptyTitle"]" Subtitle="@L["EmptySubtitle"]" />
+    }
+    else
+    {
+        <SettingOverridesList Choices="_choices" />
+    }
+</div>
+<div class="k7-dialog-actions">
+    <K7Button OnClick="@(() => Dialog.Close())">@S["Close"]</K7Button>
+</div>

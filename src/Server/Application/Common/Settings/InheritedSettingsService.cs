@@ -39,12 +39,26 @@ public interface IInheritedSettingsService
         SettingsPatchDto patch,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// The settings <paramref name="scope"/> decides itself, with what it would inherit. Choices
+    /// made for all libraries are not part of the scope of one library.
+    /// </summary>
+    Task<IReadOnlyList<SettingOverride>> GetOverridesAsync(
+        InheritedSettingsSection section,
+        SettingsScope scope,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Every setting of the section follows the server again.</summary>
     Task ResetAsync(
         InheritedSettingsSection section,
         SettingsScope scope,
         CancellationToken cancellationToken = default);
 }
+
+/// <param name="Name">Name of the setting in the API.</param>
+/// <param name="Value">What was chosen, as the API writes it.</param>
+/// <param name="Inherited">What applies without the choice, as the API writes it.</param>
+public sealed record SettingOverride(string Name, JsonNode? Value, JsonNode? Inherited);
 
 public class InheritedSettingsService(
     IUserSettingsService userSettingsService,
@@ -125,6 +139,29 @@ public class InheritedSettingsService(
         }
 
         await WriteOwnLayerAsync(section, scope, layer, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<SettingOverride>> GetOverridesAsync(
+        InheritedSettingsSection section,
+        SettingsScope scope,
+        CancellationToken cancellationToken = default)
+    {
+        var own = await ReadOwnLayerAsync(section, scope, cancellationToken);
+        var decided = SettingsOverlay.Decided(section, own).ToHashSet();
+        if (decided.Count == 0)
+            return [];
+
+        var below = await ReadInheritedLayersAsync(section, scope, cancellationToken);
+        var inherited = section.ToApiJson(SettingsOverlay.Merge(section, below));
+        var effective = section.ToApiJson(SettingsOverlay.Merge(section, [.. below, own]));
+
+        return section.Properties
+            .Where(p => decided.Contains(p.Name))
+            .Select(p => new SettingOverride(
+                p.ApiName,
+                effective[p.ApiName]?.DeepClone(),
+                inherited[p.ApiName]?.DeepClone()))
+            .ToList();
     }
 
     public Task ResetAsync(

@@ -1,4 +1,5 @@
 using K7.Shared;
+using K7.Shared.Constants;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Entities;
 using K7.Shared.Extensions;
@@ -77,6 +78,7 @@ public partial class SettingsVideoPlaybackPage : IDisposable
     private bool _canTranscode = true;
     private bool _saving;
     private bool _hasUserOverride;
+    private SettingOverrides? _overrides;
     private readonly SettingsFormTracker<VideoFormState> _formTracker = new();
     private readonly SettingsAutoSave _autoSave = new();
     private SettingsSaveState _saveStatus;
@@ -459,16 +461,14 @@ public partial class SettingsVideoPlaybackPage : IDisposable
                 UserPreferencesService.ResetUserVideoPlayerSettingsAsync(),
                 UserPreferencesService.ResetUserVideoPlaybackPolicySettingsAsync(),
                 UserPreferencesService.ResetUserTrackSelectionPreferencesAsync(_selectedLibraryId));
-            _settings = await UserPreferencesService.GetEffectiveVideoPlayerSettingsAsync();
-            _videoPolicy = await UserPreferencesService.GetEffectiveVideoPlaybackPolicySettingsAsync();
-            _preferences = await UserPreferencesService.GetEffectiveTrackSelectionPreferencesAsync(_selectedLibraryId);
+            await ReloadInheritedSettingsAsync();
             _audioPassthrough = true;
             _exoBuffer = ExoVideoBufferSize.Auto;
             _hdmiAfr = _hdmiAfrDefault;
             _dvDecode = _dvDecodeDefault;
             ApplyMpcOptions(WindowsMpcPlaybackSettings.Empty());
             PersistDeviceVideoExperience();
-            await ApplyLocalVideoPlayerSettingsAsync(_settings);
+            await ApplyLocalVideoPlayerSettingsAsync(_settings!);
             CaptureFormState();
             await RefreshOverrideStateAsync();
             Snackbar.Add(L["ResetSuccess"], K7Severity.Success);
@@ -483,10 +483,55 @@ public partial class SettingsVideoPlaybackPage : IDisposable
         }
     }
 
-    private async Task RefreshOverrideStateAsync() =>
-        _hasUserOverride = await UserPreferenceOverrideHelper.HasVideoOverridesAsync(
-            UserPreferencesService,
-            _selectedLibraryId);
+    private async Task RefreshOverrideStateAsync()
+    {
+        _overrides = await SettingOverrides.LoadAsync(UserPreferencesService, FollowServerAsync, _selectedLibraryId);
+        _hasUserOverride = _overrides?.HasAny(
+                InheritedSettingsSectionNames.VideoPlayer,
+                InheritedSettingsSectionNames.VideoPlaybackPolicy,
+                InheritedSettingsSectionNames.TrackSelection)
+            ?? await UserPreferenceOverrideHelper.HasVideoOverridesAsync(UserPreferencesService, _selectedLibraryId);
+    }
+
+    private async Task ReloadInheritedSettingsAsync()
+    {
+        _settings = await UserPreferencesService.GetEffectiveVideoPlayerSettingsAsync();
+        _videoPolicy = await UserPreferencesService.GetEffectiveVideoPlaybackPolicySettingsAsync();
+        _preferences = await UserPreferencesService.GetEffectiveTrackSelectionPreferencesAsync(_selectedLibraryId);
+    }
+
+    private async Task FollowServerAsync(SettingOverrideDto choice)
+    {
+        // The form is read again below: what was just edited goes first.
+        if (IsDirty)
+            await SaveAsync();
+
+        if (_saving || IsDirty)
+            return;
+
+        _saving = true;
+        _saveStatus = SettingsSaveState.Saving;
+        try
+        {
+            await UserPreferencesService.FollowServerAsync([choice]);
+            await ReloadInheritedSettingsAsync();
+            await ApplyLocalVideoPlayerSettingsAsync(_settings!);
+            CaptureFormState();
+            await RefreshOverrideStateAsync();
+            _saveStatus = SettingsSaveState.Saved;
+        }
+        catch (Exception ex)
+        {
+            _saveStatus = SettingsSaveState.Failed;
+            Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+            if (!_disposed)
+                StateHasChanged();
+        }
+    }
 
     private WindowsMpcPlaybackOptions CurrentMpcOptions()
     {

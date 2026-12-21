@@ -1,3 +1,5 @@
+@using K7.Clients.Shared.UI.Helpers
+@using K7.Shared.Dtos
 @using K7.Clients.Shared.UI.Pages
 @inject IStringLocalizer<SettingsAudioPlayerPage> L
 
@@ -6,40 +8,48 @@
     @switch (Section)
     {
         case AudioSettingsSections.Loudness:
-            <K7SettingRow Label="@L["EnableLoudness"]">
+            <K7SettingRow SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.LoudnessEnabled))"
+                          Label="@L["EnableLoudness"]">
                 <K7Switch AriaLabel="@L["EnableLoudness"]" Value="Settings.LoudnessEnabled" ValueChanged="v => OnChanged(s => s.LoudnessEnabled = v)" />
             </K7SettingRow>
 
             @if (Settings.LoudnessEnabled)
             {
                 <div class="settings-field-group">
-                    <K7Slider TValue="double" Min="-26" Max="-6" Step="1" Immediate="true"
-                              Label="@L["TargetLoudness"]"
-                              FormatValue="FormatLufs"
-                              Value="Settings.LoudnessTargetLufs"
-                              ValueChanged="v => OnChanged(s => s.LoudnessTargetLufs = v)" />
+                    <K7SettingBlock SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.LoudnessTargetLufs))" Label="@L["TargetLoudness"]">
+                        <K7Slider TValue="double" Min="-26" Max="-6" Step="1" Immediate="true"
+                                  Label="@L["TargetLoudness"]"
+                                  FormatValue="FormatLufs"
+                                  Value="Settings.LoudnessTargetLufs"
+                                  ValueChanged="v => OnChanged(s => s.LoudnessTargetLufs = v)" />
+                    </K7SettingBlock>
 
-                    <K7Slider TValue="double" Min="-6" Max="6" Step="0.5" Immediate="true"
-                              Label="@L["PreAmp"]"
-                              FormatValue="FormatPreampDb"
-                              Value="Settings.LoudnessPreampDb"
-                              ValueChanged="v => OnChanged(s => s.LoudnessPreampDb = v)" />
+                    <K7SettingBlock SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.LoudnessPreampDb))" Label="@L["PreAmp"]">
+                        <K7Slider TValue="double" Min="-6" Max="6" Step="0.5" Immediate="true"
+                                  Label="@L["PreAmp"]"
+                                  FormatValue="FormatPreampDb"
+                                  Value="Settings.LoudnessPreampDb"
+                                  ValueChanged="v => OnChanged(s => s.LoudnessPreampDb = v)" />
+                    </K7SettingBlock>
                 </div>
 
-                <K7SettingRow Label="@L["EnableLimiter"]">
+                <K7SettingRow SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.LimiterEnabled))"
+                              Label="@L["EnableLimiter"]">
                     <K7Switch AriaLabel="@L["EnableLimiter"]" Value="Settings.LimiterEnabled" ValueChanged="v => OnChanged(s => s.LimiterEnabled = v)" />
                 </K7SettingRow>
             }
             break;
 
         case AudioSettingsSections.Equalizer:
-            <K7SettingRow Label="@L["EnableEqualizer"]">
+            <K7SettingRow SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.EqEnabled))"
+                          Label="@L["EnableEqualizer"]">
                 <K7Switch AriaLabel="@L["EnableEqualizer"]" Value="Settings.EqEnabled" ValueChanged="v => OnChanged(s => s.EqEnabled = v)" />
             </K7SettingRow>
 
             @if (Settings.EqEnabled)
             {
-                <K7SettingRow Label="@L["Preset"]">
+                <K7SettingRow SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.EqPresetName))"
+                              Label="@L["Preset"]">
                     <K7Select Value="Settings.EqPresetName" ValueChanged="OnPresetChanged" TValue="string">
                         <K7SelectItem Value="@("flat")" Text="@L["PresetFlat"]">@L["PresetFlat"]</K7SelectItem>
                         <K7SelectItem Value="@("bass-boost")" Text="@L["PresetBassBoost"]">@L["PresetBassBoost"]</K7SelectItem>
@@ -74,30 +84,35 @@
 
         case AudioSettingsSections.Crossfade:
             <div class="settings-field-group">
-                <K7Slider TValue="double" Min="0" Max="12" Step="1" Immediate="true"
-                          Label="@L["CrossfadeDuration"]"
-                          Hint="@(Settings.CrossfadeDuration <= 0 ? L["CrossfadeGaplessHint"].Value : null)"
-                          FormatValue="FormatCrossfadeDuration"
-                          Value="Settings.CrossfadeDuration"
-                          ValueChanged="v => OnChanged(s => s.CrossfadeDuration = v)" />
+                <K7SettingBlock SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.CrossfadeDuration))" Label="@L["CrossfadeDuration"]">
+                    <K7Slider TValue="double" Min="0" Max="12" Step="1" Immediate="true"
+                              Label="@L["CrossfadeDuration"]"
+                              Hint="@(Settings.CrossfadeDuration <= 0 ? L["CrossfadeGaplessHint"].Value : null)"
+                              FormatValue="FormatCrossfadeDuration"
+                              Value="Settings.CrossfadeDuration"
+                              ValueChanged="v => OnChanged(s => s.CrossfadeDuration = v)" />
+                </K7SettingBlock>
             </div>
 
             @if (Settings.CrossfadeDuration > 0)
             {
-                <K7SettingRow Label="@L["AdaptiveCrossfade"]" Hint="@L["AdaptiveCrossfadeHint"]">
+                <K7SettingRow SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.AdaptiveCrossfade))"
+                              Label="@L["AdaptiveCrossfade"]" Hint="@L["AdaptiveCrossfadeHint"]">
                     <K7Switch AriaLabel="@L["AdaptiveCrossfade"]" Value="Settings.AdaptiveCrossfade" ValueChanged="v => OnChanged(s => s.AdaptiveCrossfade = v)" />
                 </K7SettingRow>
             }
             break;
 
         case AudioSettingsSections.Autoplay:
-            <K7SettingRow Label="@L["AutoplayDescription"]">
+            <K7SettingRow SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.AutoplayEnabled))"
+                          Label="@L["AutoplayDescription"]">
                 <K7Switch AriaLabel="@L["AutoplayDescription"]" Value="Settings.AutoplayEnabled" ValueChanged="v => OnChanged(s => s.AutoplayEnabled = v)" />
             </K7SettingRow>
             break;
 
         case AudioSettingsSections.Quality:
-            <K7SettingRow Label="@L["QualityWifi"]">
+            <K7SettingRow SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.StreamingQualityWifi))"
+                          Label="@L["QualityWifi"]">
                 <K7Select Value="Settings.StreamingQualityWifi" ValueChanged="v => OnChanged(s => s.StreamingQualityWifi = v)" TValue="int">
                     <K7SelectItem Value="0" Text="@L["Original"]">@L["Original"]</K7SelectItem>
                     <K7SelectItem Value="320" Text="320 kbps">320 kbps</K7SelectItem>
@@ -107,7 +122,8 @@
                 </K7Select>
             </K7SettingRow>
 
-            <K7SettingRow Label="@L["QualityMobile"]">
+            <K7SettingRow SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.StreamingQualityMobile))"
+                          Label="@L["QualityMobile"]">
                 <K7Select Value="Settings.StreamingQualityMobile" ValueChanged="v => OnChanged(s => s.StreamingQualityMobile = v)" TValue="int">
                     <K7SelectItem Value="0" Text="@L["Original"]">@L["Original"]</K7SelectItem>
                     <K7SelectItem Value="320" Text="320 kbps">320 kbps</K7SelectItem>
@@ -119,29 +135,36 @@
             break;
 
         case AudioSettingsSections.Behavior:
-            <K7SettingRow Label="@L["RememberMusicSession"]">
+            <K7SettingRow SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.RememberMusicSession))"
+                          Label="@L["RememberMusicSession"]">
                 <K7Switch AriaLabel="@L["RememberMusicSession"]" Value="Settings.RememberMusicSession != false" ValueChanged="v => OnChanged(s => s.RememberMusicSession = v)" />
             </K7SettingRow>
 
-            <K7SettingRow Label="@L["ShowFullscreenOnPlay"]">
+            <K7SettingRow SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.ShowFullscreenOnPlay))"
+                          Label="@L["ShowFullscreenOnPlay"]">
                 <K7Switch AriaLabel="@L["ShowFullscreenOnPlay"]" Value="Settings.ShowFullscreenOnPlay" ValueChanged="v => OnChanged(s => s.ShowFullscreenOnPlay = v)" />
             </K7SettingRow>
 
-            <K7SettingRow Label="@L["KeepScreenOn"]">
+            <K7SettingRow SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.KeepScreenOn))"
+                          Label="@L["KeepScreenOn"]">
                 <K7Switch AriaLabel="@L["KeepScreenOn"]" Value="Settings.KeepScreenOn" ValueChanged="v => OnChanged(s => s.KeepScreenOn = v)" />
             </K7SettingRow>
 
             <div class="settings-field-group">
-                <K7Slider TValue="int" Min="5" Max="30" Step="5" Immediate="true"
-                          Label="@L["SkipBackDuration"]"
-                          FormatValue="FormatSkipSeconds"
-                          Value="Settings.SkipBackSeconds"
-                          ValueChanged="v => OnChanged(s => s.SkipBackSeconds = v)" />
-                <K7Slider TValue="int" Min="5" Max="30" Step="5" Immediate="true"
-                          Label="@L["SkipForwardDuration"]"
-                          FormatValue="FormatSkipSeconds"
-                          Value="Settings.SkipForwardSeconds"
-                          ValueChanged="v => OnChanged(s => s.SkipForwardSeconds = v)" />
+                <K7SettingBlock SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.SkipBackSeconds))" Label="@L["SkipBackDuration"]">
+                    <K7Slider TValue="int" Min="5" Max="30" Step="5" Immediate="true"
+                              Label="@L["SkipBackDuration"]"
+                              FormatValue="FormatSkipSeconds"
+                              Value="Settings.SkipBackSeconds"
+                              ValueChanged="v => OnChanged(s => s.SkipBackSeconds = v)" />
+                </K7SettingBlock>
+                <K7SettingBlock SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.SkipForwardSeconds))" Label="@L["SkipForwardDuration"]">
+                    <K7Slider TValue="int" Min="5" Max="30" Step="5" Immediate="true"
+                              Label="@L["SkipForwardDuration"]"
+                              FormatValue="FormatSkipSeconds"
+                              Value="Settings.SkipForwardSeconds"
+                              ValueChanged="v => OnChanged(s => s.SkipForwardSeconds = v)" />
+                </K7SettingBlock>
             </div>
             break;
     }

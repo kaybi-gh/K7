@@ -1,0 +1,31 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.UI.Helpers
+@inject IStringLocalizer<SettingOverridesList> L
+
+@{ var texts = new InheritedSettingTexts(Localizers); }
+<div class="setting-overrides" data-testid="setting-overrides">
+    @foreach (var group in Groups)
+    {
+        <section>
+            <h6 class="setting-overrides__heading">@L[group.TitleKey]</h6>
+            @foreach (var choice in group.Choices)
+            {
+                var label = texts.Label(choice);
+                <K7SettingRow @key="(choice.Section, choice.Name, choice.LibraryId)"
+                              Label="@(choice.LibraryTitle is null ? label : $"{label} ({choice.LibraryTitle})")"
+                              Hint="@ValuesText(texts, choice)">
+                    @if (FollowServer.HasDelegate)
+                    {
+                        <span class="setting-overrides__actions">
+                            <K7Button Variant="text" Href="@InheritedSettingTexts.Href(choice)" AriaLabel="@($"{L["Open"]} - {label}")">@L["Open"]</K7Button>
+                            <K7Button Variant="outlined"
+                                      Disabled="Disabled"
+                                      AriaLabel="@($"{FollowLabel(choice)} - {label}")"
+                                      OnClick="@(() => FollowServer.InvokeAsync(choice))">@FollowLabel(choice)</K7Button>
+                        </span>
+                    }
+                </K7SettingRow>
+            }
+        </section>
+    }
+</div>

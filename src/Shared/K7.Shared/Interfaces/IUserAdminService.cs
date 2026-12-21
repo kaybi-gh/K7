@@ -1,3 +1,4 @@
+using K7.Shared.Dtos;
 using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Dtos.Requests;
 using K7.Shared.Dtos.Restrictions;
@@ -16,6 +17,8 @@ public interface IUserAdminService
     Task<List<UserDto>> GetUsersAsync(bool includeSystemUsers, CancellationToken cancellationToken = default);
     Task<UserDto?> GetCurrentUserAsync(CancellationToken cancellationToken = default);
     Task UpdateUserRoleAsync(Guid userId, UpdateUserRoleRequest request, CancellationToken cancellationToken = default);
+    /// <summary>The playback settings an account chose for itself. Accounts change them, not administrators.</summary>
+    Task<List<SettingOverrideDto>> GetUserSettingOverridesAsync(Guid userId, CancellationToken cancellationToken = default);
     Task UpdateUserCapabilitiesAsync(Guid userId, UpdateUserCapabilitiesRequest request, CancellationToken cancellationToken = default);
     Task ToggleUserActiveAsync(Guid userId, bool isActive, CancellationToken cancellationToken = default);
     Task DeleteUserAsync(Guid userId, CancellationToken cancellationToken = default);

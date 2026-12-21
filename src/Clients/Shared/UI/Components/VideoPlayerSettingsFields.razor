@@ -1,4 +1,6 @@
 @namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.UI.Helpers
+@using K7.Shared.Dtos
 @using K7.Shared.Enums
 
 @if (Settings is not null)
@@ -6,14 +8,16 @@
     @switch (Section)
     {
         case VideoSettingsSections.Seekbar:
-            <K7SettingRow Label="@Localizer["ShowSeekbarThumbnails"]"
+            <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.ShowSeekbarThumbnails))"
+                          Label="@Localizer["ShowSeekbarThumbnails"]"
                           Hint="@ThumbnailsHint">
                 <K7Switch AriaLabel="@Localizer["ShowSeekbarThumbnails"]"
                           @bind-Value="Settings.ShowSeekbarThumbnails"
                           @bind-Value:after="NotifyChangedAsync" />
             </K7SettingRow>
 
-            <K7SettingRow Label="@Localizer["ShowChapterTicks"]"
+            <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.ShowChapterTicks))"
+                          Label="@Localizer["ShowChapterTicks"]"
                           Hint="@ChapterTicksHint">
                 <K7Switch AriaLabel="@Localizer["ShowChapterTicks"]"
                           @bind-Value="Settings.ShowChapterTicks"
@@ -21,22 +25,27 @@
             </K7SettingRow>
 
             <div class="settings-field-group">
-                <K7Slider TValue="int" Min="5" Max="60" Step="5" Immediate="true"
-                          Label="@Localizer["SkipBackDuration"]"
-                          FormatValue="FormatSkipSeconds"
-                          @bind-Value="Settings.SkipBackSeconds"
-                          @bind-Value:after="NotifyChangedAsync" />
-                <K7Slider TValue="int" Min="5" Max="60" Step="5" Immediate="true"
-                          Label="@Localizer["SkipForwardDuration"]"
-                          Hint="@Localizer["SkipDurationHint"]"
-                          FormatValue="FormatSkipSeconds"
-                          @bind-Value="Settings.SkipForwardSeconds"
-                          @bind-Value:after="NotifyChangedAsync" />
+                <K7SettingBlock SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.SkipBackSeconds))" Label="@Localizer["SkipBackDuration"]">
+                    <K7Slider TValue="int" Min="5" Max="60" Step="5" Immediate="true"
+                              Label="@Localizer["SkipBackDuration"]"
+                              FormatValue="FormatSkipSeconds"
+                              @bind-Value="Settings.SkipBackSeconds"
+                              @bind-Value:after="NotifyChangedAsync" />
+                </K7SettingBlock>
+                <K7SettingBlock SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.SkipForwardSeconds))" Label="@Localizer["SkipForwardDuration"]">
+                    <K7Slider TValue="int" Min="5" Max="60" Step="5" Immediate="true"
+                              Label="@Localizer["SkipForwardDuration"]"
+                              Hint="@Localizer["SkipDurationHint"]"
+                              FormatValue="FormatSkipSeconds"
+                              @bind-Value="Settings.SkipForwardSeconds"
+                              @bind-Value:after="NotifyChangedAsync" />
+                </K7SettingBlock>
             </div>
             break;
 
         case VideoSettingsSections.Skip:
-            <K7SettingRow Label="@Localizer["IntroSkipBehavior"]" Stacked="true">
+            <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.IntroSkipBehavior))"
+                          Label="@Localizer["IntroSkipBehavior"]" Stacked="true">
                 <K7OptionList TValue="IntroSkipBehavior"
                               Options="SkipBehaviorOptions"
                               AriaLabel="@Localizer["IntroSkipBehavior"]"
@@ -44,7 +53,8 @@
                               @bind-Value:after="NotifyChangedAsync" />
             </K7SettingRow>
 
-            <K7SettingRow Label="@Localizer["OutroSkipBehavior"]" Stacked="true">
+            <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.OutroSkipBehavior))"
+                          Label="@Localizer["OutroSkipBehavior"]" Stacked="true">
                 <K7OptionList TValue="IntroSkipBehavior"
                               Options="SkipBehaviorOptions"
                               AriaLabel="@Localizer["OutroSkipBehavior"]"
@@ -54,7 +64,8 @@
             break;
 
         case VideoSettingsSections.NextEpisode:
-            <K7SettingRow Label="@Localizer["NextEpisodeBehavior"]" Hint="@Localizer["NextEpisodeBehaviorHint"]" Stacked="true">
+            <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.NextEpisodeBehavior))"
+                          Label="@Localizer["NextEpisodeBehavior"]" Hint="@Localizer["NextEpisodeBehaviorHint"]" Stacked="true">
                 <K7OptionList TValue="NextEpisodeBehavior"
                               Options="NextEpisodeBehaviorOptions"
                               AriaLabel="@Localizer["NextEpisodeBehavior"]"
@@ -64,7 +75,8 @@
 
             @if (Settings.NextEpisodeBehavior != NextEpisodeBehavior.ClosePlayer)
             {
-                <K7SettingRow Label="@Localizer["NextEpisodeOfferTiming"]" Hint="@OfferTimingHint" Stacked="true">
+                <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.NextEpisodeOfferTiming))"
+                              Label="@Localizer["NextEpisodeOfferTiming"]" Hint="@OfferTimingHint" Stacked="true">
                     <K7OptionList TValue="NextEpisodeOfferTiming"
                                   Options="NextEpisodeOfferTimingOptions"
                                   AriaLabel="@Localizer["NextEpisodeOfferTiming"]"
@@ -75,7 +87,8 @@
 
             @if (Settings.NextEpisodeBehavior == NextEpisodeBehavior.PlayAfterCountdown)
             {
-                <K7SettingRow Label="@Localizer["InactivityPrompt"]" Hint="@Localizer["InactivityPromptHint"]">
+                <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.InactivityPromptAfterEpisodes))"
+                              Label="@Localizer["InactivityPrompt"]" Hint="@Localizer["InactivityPromptHint"]">
                     <K7Select TValue="int"
                               @bind-Value="Settings.InactivityPromptAfterEpisodes"
                               @bind-Value:after="NotifyChangedAsync">
@@ -91,7 +104,8 @@
             break;
 
         case VideoSettingsSections.Trailers:
-            <K7SettingRow Label="@Localizer["OpenTrailersExternally"]" Hint="@Localizer["OpenTrailersExternallyHint"]">
+            <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.OpenTrailersExternally))"
+                          Label="@Localizer["OpenTrailersExternally"]" Hint="@Localizer["OpenTrailersExternallyHint"]">
                 <K7Switch AriaLabel="@Localizer["OpenTrailersExternally"]"
                           @bind-Value="Settings.OpenTrailersExternally"
                           @bind-Value:after="NotifyChangedAsync" />
@@ -104,7 +118,8 @@
                 <span class="settings-field-hint">@Localizer["QualityNoTranscodeHint"]</span>
             }
 
-            <K7SettingRow Label="@Localizer["NetworkQuality"]" Hint="@Localizer["NetworkQualityHint"]">
+            <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.NetworkQuality))"
+                          Label="@Localizer["NetworkQuality"]" Hint="@Localizer["NetworkQualityHint"]">
                 <K7Select TValue="PlaybackQualityPreference"
                           Value="Settings.NetworkQuality"
                           ValueChanged="OnNetworkQualityChanged">
@@ -116,7 +131,8 @@
                 </K7Select>
             </K7SettingRow>
 
-            <K7SettingRow Label="@Localizer["CellularQuality"]" Hint="@Localizer["CellularQualityHint"]">
+            <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.CellularQuality))"
+                          Label="@Localizer["CellularQuality"]" Hint="@Localizer["CellularQualityHint"]">
                 <K7Select TValue="PlaybackQualityPreference"
                           Value="Settings.CellularQuality"
                           ValueChanged="OnCellularQualityChanged">
@@ -138,7 +154,8 @@
                              ShadowColor="@Settings.SubtitleShadowColor"
                              ShadowBlur="Settings.SubtitleShadowBlur" />
 
-            <K7SettingRow Label="@Localizer["SubtitleFontFamily"]">
+            <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.SubtitleFontFamily))"
+                          Label="@Localizer["SubtitleFontFamily"]">
                 <K7Select TValue="SubtitleFontFamily"
                           @bind-Value="Settings.SubtitleFontFamily"
                           @bind-Value:after="NotifyChangedAsync">
@@ -151,7 +168,8 @@
                 </K7Select>
             </K7SettingRow>
 
-            <K7SettingRow Label="@Localizer["SubtitleFontSize"]">
+            <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.SubtitleFontSize))"
+                          Label="@Localizer["SubtitleFontSize"]">
                 <K7ButtonGroup TValue="SubtitleFontSize"
                                Options="SubtitleSizeOptions"
                                AriaLabel="@Localizer["SubtitleFontSize"]"
@@ -159,21 +177,25 @@
                                @bind-Value:after="NotifyChangedAsync" />
             </K7SettingRow>
 
-            <K7SettingRow Label="@Localizer["SubtitleFontColor"]">
+            <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.SubtitleFontColor))"
+                          Label="@Localizer["SubtitleFontColor"]">
                 <K7ColorPicker @bind-Value="Settings.SubtitleFontColor"
                                @bind-Value:after="NotifyChangedAsync" />
             </K7SettingRow>
 
             <div class="settings-field-group">
-                <K7Slider TValue="double" Min="0" Max="1" Step="0.1" Immediate="true"
-                          Label="@Localizer["SubtitleBackgroundOpacity"]"
-                          Hint="@Localizer["SubtitleBackgroundOpacityHint"]"
-                          FormatValue="FormatOpacity"
-                          @bind-Value="Settings.SubtitleBackgroundOpacity"
-                          @bind-Value:after="NotifyChangedAsync" />
+                <K7SettingBlock SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.SubtitleBackgroundOpacity))" Label="@Localizer["SubtitleBackgroundOpacity"]">
+                    <K7Slider TValue="double" Min="0" Max="1" Step="0.1" Immediate="true"
+                              Label="@Localizer["SubtitleBackgroundOpacity"]"
+                              Hint="@Localizer["SubtitleBackgroundOpacityHint"]"
+                              FormatValue="FormatOpacity"
+                              @bind-Value="Settings.SubtitleBackgroundOpacity"
+                              @bind-Value:after="NotifyChangedAsync" />
+                </K7SettingBlock>
             </div>
 
-            <K7SettingRow Label="@Localizer["SubtitleShadow"]">
+            <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.SubtitleShadowEnabled))"
+                          Label="@Localizer["SubtitleShadow"]">
                 <K7Switch AriaLabel="@Localizer["SubtitleShadow"]"
                           @bind-Value="Settings.SubtitleShadowEnabled"
                           @bind-Value:after="NotifyChangedAsync" />
@@ -181,18 +203,21 @@
 
             @if (Settings.SubtitleShadowEnabled)
             {
-                <K7SettingRow Label="@Localizer["SubtitleShadowColor"]">
+                <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.SubtitleShadowColor))"
+                              Label="@Localizer["SubtitleShadowColor"]">
                     <K7ColorPicker @bind-Value="Settings.SubtitleShadowColor"
                                    @bind-Value:after="NotifyChangedAsync" />
                 </K7SettingRow>
 
                 <div class="settings-field-group">
-                    <K7Slider TValue="double" Min="0" Max="10" Step="0.5" Immediate="true"
-                              Label="@Localizer["SubtitleShadowBlur"]"
-                              Hint="@Localizer["SubtitleShadowBlurHint"]"
-                              FormatValue="FormatBlur"
-                              @bind-Value="Settings.SubtitleShadowBlur"
-                              @bind-Value:after="NotifyChangedAsync" />
+                    <K7SettingBlock SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.SubtitleShadowBlur))" Label="@Localizer["SubtitleShadowBlur"]">
+                        <K7Slider TValue="double" Min="0" Max="10" Step="0.5" Immediate="true"
+                                  Label="@Localizer["SubtitleShadowBlur"]"
+                                  Hint="@Localizer["SubtitleShadowBlurHint"]"
+                                  FormatValue="FormatBlur"
+                                  @bind-Value="Settings.SubtitleShadowBlur"
+                                  @bind-Value:after="NotifyChangedAsync" />
+                    </K7SettingBlock>
                 </div>
             }
             break;

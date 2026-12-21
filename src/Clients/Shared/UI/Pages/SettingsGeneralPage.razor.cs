@@ -1,6 +1,7 @@
 using System.Globalization;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.UI.Components;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Shared;
 using K7.Shared.Constants;
 using K7.Shared.Dtos;
@@ -16,6 +17,8 @@ public partial class SettingsGeneralPage : IDisposable
 {
     private const string PlayThemeSongsName = "playThemeSongs";
 
+    private static readonly string PlayThemeSongsId = SettingIds.VideoPlayer(PlayThemeSongsName);
+
     private readonly string _currentCulture = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
     private string _serverDefaultLanguage = "en";
     private bool _serverDefaultPlayThemeSongs = true;
@@ -25,6 +28,7 @@ public partial class SettingsGeneralPage : IDisposable
     private bool _playThemeSongs = true;
     private bool _disableThemeSongsOnDevice;
     private bool _themeSongsSaving;
+    private SettingOverrides? _overrides;
     private AppearanceSettingsPanel? _appearancePanel;
 
     /// <summary>Media pages, with the theme songs that play on them. The former theme songs address lands here.</summary>
@@ -61,7 +65,9 @@ public partial class SettingsGeneralPage : IDisposable
     }
 
     private bool ThemeSongsOnDefaults =>
-        _playThemeSongs == _serverDefaultPlayThemeSongs
+        (_overrides is { } overrides
+            ? overrides.Find(PlayThemeSongsId) is null
+            : _playThemeSongs == _serverDefaultPlayThemeSongs)
         && !_disableThemeSongsOnDevice;
 
     /// <summary>Reset only covers the sub-page on screen.</summary>
@@ -98,6 +104,7 @@ public partial class SettingsGeneralPage : IDisposable
 
             _videoPlayerSettings = await UserPreferencesService.GetEffectiveVideoPlayerSettingsAsync();
             _playThemeSongs = _videoPlayerSettings.PlayThemeSongs;
+            await RefreshOverridesAsync();
         }
         catch
         {
@@ -150,6 +157,7 @@ public partial class SettingsGeneralPage : IDisposable
             var saved = _videoPlayerSettings with { PlayThemeSongs = previous };
             _videoPlayerSettings.PlayThemeSongs = enabled;
             await UserPreferencesService.SaveVideoPlayerSettingsAsync(saved, _videoPlayerSettings);
+            await RefreshOverridesAsync();
             ActiveSaveState = SettingsSaveState.Saved;
         }
         catch (Exception ex)
@@ -162,6 +170,35 @@ public partial class SettingsGeneralPage : IDisposable
         finally
         {
             _themeSongsSaving = false;
+        }
+    }
+
+    private async Task RefreshOverridesAsync() =>
+        _overrides = await SettingOverrides.LoadAsync(UserPreferencesService, FollowServerAsync);
+
+    private async Task FollowServerAsync(SettingOverrideDto choice)
+    {
+        if (_themeSongsSaving)
+            return;
+
+        _themeSongsSaving = true;
+        try
+        {
+            await UserPreferencesService.FollowServerAsync([choice]);
+            _videoPlayerSettings = await UserPreferencesService.GetEffectiveVideoPlayerSettingsAsync();
+            _playThemeSongs = _videoPlayerSettings.PlayThemeSongs;
+            await RefreshOverridesAsync();
+            ActiveSaveState = SettingsSaveState.Saved;
+        }
+        catch (Exception ex)
+        {
+            ActiveSaveState = SettingsSaveState.Failed;
+            Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Error);
+        }
+        finally
+        {
+            _themeSongsSaving = false;
+            StateHasChanged();
         }
     }
 
@@ -235,7 +272,7 @@ public partial class SettingsGeneralPage : IDisposable
             DeviceStorageService.Remove(PreferenceKeys.THEME_SONGS_DISABLED_ON_DEVICE);
         }
 
-        if (_playThemeSongs != _serverDefaultPlayThemeSongs)
+        if (_playThemeSongs != _serverDefaultPlayThemeSongs || _overrides?.Find(PlayThemeSongsId) is not null)
         {
             _playThemeSongs = _serverDefaultPlayThemeSongs;
             _videoPlayerSettings.PlayThemeSongs = _serverDefaultPlayThemeSongs;
@@ -243,6 +280,8 @@ public partial class SettingsGeneralPage : IDisposable
             var followServer = new SettingsPatchDto { FollowServer = [PlayThemeSongsName] };
             if (!await UserPreferencesService.PatchUserSettingsAsync(InheritedSettingsSectionNames.VideoPlayer, followServer))
                 await UserPreferencesService.UpdateUserVideoPlayerSettingsAsync(_videoPlayerSettings);
+
+            await RefreshOverridesAsync();
         }
     }
 }

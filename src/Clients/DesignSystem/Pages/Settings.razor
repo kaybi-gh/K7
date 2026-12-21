@@ -1,4 +1,6 @@
 @page "/settings"
+@using K7.Clients.Shared.UI.Helpers
+@using K7.Shared.Dtos
 
 <PageTitle>Settings - K7 Design System</PageTitle>
 
@@ -79,6 +81,21 @@
             <K7SettingRow Label="When an episode ends" Hint="Applies when a next episode exists." Stacked="true">
                 <K7OptionList TValue="string" Options="_optionListOptions" AriaLabel="When an episode ends" @bind-Value="_optionListValue" />
             </K7SettingRow>
+        </div>
+        <p class="ds-description">With a <code>SettingId</code> and the choices of the account cascaded by the page, a row says that it no longer follows the server. <code>K7SettingBlock</code> does the same around a slider.</p>
+        <div class="ds-preview ds-preview--column">
+            <CascadingValue Value="_settingOverrides">
+                <K7SettingRow SettingId="video-player.showSeekbarThumbnails" Label="Seek bar thumbnails">
+                    <K7Switch AriaLabel="Seek bar thumbnails" @bind-Value="_settingRowSwitch" />
+                </K7SettingRow>
+                <K7SettingBlock SettingId="video-player.skipBackSeconds" Label="Rewind">
+                    <K7Slider TValue="int" Min="5" Max="60" Step="5" Label="Rewind" FormatValue="@(v => $"{v}s")" @bind-Value="_settingBlockValue" />
+                </K7SettingBlock>
+            </CascadingValue>
+        </div>
+        <p class="ds-description"><code>SettingOverridesList</code>: every choice of an account next to the server. Without <code>FollowServer</code> it is read only.</p>
+        <div class="ds-preview ds-preview--column">
+            <SettingOverridesList Choices="_settingChoices" FollowServer="@((SettingOverrideDto _) => { })" />
         </div>
     </section>
 
@@ -161,6 +178,15 @@
 </div>
 
 @code {
+    private static readonly IReadOnlyList<SettingOverrideDto> _settingChoices =
+    [
+        new() { Section = "video-player", Name = "showSeekbarThumbnails", Value = true, Inherited = false },
+        new() { Section = "video-player", Name = "skipBackSeconds", Value = 15, Inherited = 10 },
+        new() { Section = "audio-player", Name = "loudnessTargetLufs", Value = -14, Inherited = -14 }
+    ];
+
+    private readonly SettingOverrides _settingOverrides = new(_settingChoices, _ => Task.CompletedTask);
+    private int _settingBlockValue = 15;
     private bool _settingRowSwitch = true;
     private string? _settingRowFont = "Default";
     private bool _splitExtraSwitch = true;

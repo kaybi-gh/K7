@@ -1,0 +1,16 @@
+.setting-overrides {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+.setting-overrides__heading {
+    margin: 0 0 var(--space-1);
+}
+
+.setting-overrides__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+}

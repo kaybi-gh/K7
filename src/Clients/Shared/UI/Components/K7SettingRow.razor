@@ -1,6 +1,7 @@
 @namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.UI.Helpers
 
-<div class="k7-setting-row @(Stacked ? "k7-setting-row--stacked" : "") @Class">
+<div class="k7-setting-row @(Stacked ? "k7-setting-row--stacked" : "") @Class" id="@(SettingId is null ? null : SettingIds.Anchor(SettingId))">
     <div class="k7-setting-row__text">
         <span class="k7-setting-row__label @(Required ? "k7-setting-row__label--required" : "")">@Label</span>
         @if (!string.IsNullOrEmpty(Hint))
@@ -10,6 +11,10 @@
         @if (HintContent is not null)
         {
             <span class="k7-setting-row__hint">@HintContent</span>
+        }
+        @if (SettingId is not null && Overrides?.Find(SettingId) is { } choice)
+        {
+            <SettingOverrideMark Overrides="Overrides" Choice="choice" Label="@Label" />
         }
     </div>
     <div class="k7-setting-row__control">

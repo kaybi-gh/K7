@@ -732,6 +732,7 @@ public sealed class MockUserAdminService : IUserAdminService
     public Task<List<UserDto>> GetUsersAsync(bool includeSystemUsers, CancellationToken cancellationToken = default) => Task.FromResult(new List<UserDto>());
     public Task<UserDto?> GetCurrentUserAsync(CancellationToken cancellationToken = default) => Task.FromResult<UserDto?>(null);
     public Task UpdateUserRoleAsync(Guid userId, UpdateUserRoleRequest request, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<List<K7.Shared.Dtos.SettingOverrideDto>> GetUserSettingOverridesAsync(Guid userId, CancellationToken cancellationToken = default) => Task.FromResult(new List<K7.Shared.Dtos.SettingOverrideDto>());
     public Task UpdateUserCapabilitiesAsync(Guid userId, UpdateUserCapabilitiesRequest request, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task ToggleUserActiveAsync(Guid userId, bool isActive, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task DeleteUserAsync(Guid userId, CancellationToken cancellationToken = default) => Task.CompletedTask;
@@ -988,6 +989,7 @@ public sealed class MockUserPreferencesService : IUserPreferencesService
     public Task<K7.Shared.Dtos.GeneralPreferencesDto> GetEffectiveGeneralPreferencesAsync(CancellationToken cancellationToken = default) => Task.FromResult(new K7.Shared.Dtos.GeneralPreferencesDto());
     public Task UpdateUserGeneralPreferencesAsync(K7.Shared.Dtos.GeneralPreferencesDto settings, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task ResetUserGeneralPreferencesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<List<K7.Shared.Dtos.SettingOverrideDto>?> GetSettingOverridesAsync(CancellationToken cancellationToken = default) => Task.FromResult<List<K7.Shared.Dtos.SettingOverrideDto>?>([]);
     public Task<K7.Shared.Dtos.VideoPlayerSettingsDto> GetEffectiveVideoPlayerSettingsAsync(CancellationToken cancellationToken = default) => Task.FromResult(DemoCredits.Settings);
     public Task<bool> PatchUserSettingsAsync(string section, K7.Shared.Dtos.SettingsPatchDto patch, Guid? libraryId = null, CancellationToken cancellationToken = default) => Task.FromResult(true);
     public Task UpdateUserVideoPlayerSettingsAsync(K7.Shared.Dtos.VideoPlayerSettingsDto settings, CancellationToken cancellationToken = default) => Task.CompletedTask;

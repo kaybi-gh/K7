@@ -55,18 +55,20 @@ else if (_settings is not null && _audioPolicy is not null)
             </K7Button>
         </Footer>
         <Detail>
-            @if (ActiveSection == AudioSettingsSections.Tracking)
-            {
-                <PlaybackPolicySettingsFields AudioPolicy="_audioPolicy"
-                                              AudioPolicyChanged="OnAudioPolicyChanged"
-                                              ShowHeading="false" />
-            }
-            else
-            {
-                <AudioPlayerExperienceSettingsFields Settings="_settings"
-                                                     SettingsChanged="OnSettingsChanged"
-                                                     Section="@ActiveSection" />
-            }
+            <CascadingValue Value="_overrides">
+                @if (ActiveSection == AudioSettingsSections.Tracking)
+                {
+                    <PlaybackPolicySettingsFields AudioPolicy="_audioPolicy"
+                                                  AudioPolicyChanged="OnAudioPolicyChanged"
+                                                  ShowHeading="false" />
+                }
+                else
+                {
+                    <AudioPlayerExperienceSettingsFields Settings="_settings"
+                                                         SettingsChanged="OnSettingsChanged"
+                                                         Section="@ActiveSection" />
+                }
+            </CascadingValue>
         </Detail>
     </K7SettingsSplit>
 }

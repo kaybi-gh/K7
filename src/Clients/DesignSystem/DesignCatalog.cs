@@ -76,7 +76,7 @@ public static class DesignCatalog
             new DesignSection("k7-save-indicator", "K7SaveIndicator", "K7SaveIndicator", "K7SettingsActionBar"),
             new DesignSection("k7-entity-row", "K7EntityRow", "K7EntityRow", "K7SheetAction"),
             new DesignSection("k7-hint-link", "K7HintLink", "K7HintLink"),
-            new DesignSection("k7-setting-row", "K7SettingRow", "K7SettingRow"),
+            new DesignSection("k7-setting-row", "K7SettingRow", "K7SettingRow", "K7SettingBlock"),
             new DesignSection("k7-option-list", "K7OptionList", "K7OptionList`1"),
             new DesignSection("k7-theme-picker", "K7ThemePicker", "K7ThemePicker"),
             new DesignSection("k7-settings-split", "K7SettingsSplit", "K7SettingsSplit", "K7SettingsNavItem"),

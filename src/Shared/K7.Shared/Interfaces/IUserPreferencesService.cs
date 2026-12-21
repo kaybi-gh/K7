@@ -55,5 +55,7 @@ public interface IUserPreferencesService
     /// Returns false when the server does not know partial saves: nothing is saved then.
     /// </summary>
     Task<bool> PatchUserSettingsAsync(string section, SettingsPatchDto patch, Guid? libraryId = null, CancellationToken cancellationToken = default);
+    /// <summary>The playback settings the account chose for itself, or null when the server cannot tell.</summary>
+    Task<List<SettingOverrideDto>?> GetSettingOverridesAsync(CancellationToken cancellationToken = default);
     Task<bool> UserSettingExistsAsync(string key, CancellationToken cancellationToken = default);
 }

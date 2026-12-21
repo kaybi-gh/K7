@@ -1,0 +1,10 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.UI.Helpers
+
+<div class="k7-setting-block" id="@SettingIds.Anchor(SettingId)">
+    @ChildContent
+    @if (Overrides?.Find(SettingId) is { } choice)
+    {
+        <SettingOverrideMark Overrides="Overrides" Choice="choice" Label="@Label" />
+    }
+</div>

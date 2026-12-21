@@ -2174,6 +2174,23 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         return true;
     }
 
+    public async Task<List<SettingOverrideDto>?> GetSettingOverridesAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await HttpClient.GetFromK7JsonAsync<List<SettingOverrideDto>>(
+                "api/users/me/preferences/overrides", _serializerOptions, cancellationToken) ?? [];
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.MethodNotAllowed)
+        {
+            return null;
+        }
+    }
+
+    public async Task<List<SettingOverrideDto>> GetUserSettingOverridesAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromK7JsonAsync<List<SettingOverrideDto>>(
+            $"api/users/{userId}/preferences/overrides", _serializerOptions, cancellationToken) ?? [];
+
     public async Task<bool> UserSettingExistsAsync(string key, CancellationToken cancellationToken = default)
     {
         var url = $"api/users/me/settings/exists?key={Uri.EscapeDataString(key)}";

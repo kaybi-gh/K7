@@ -1,0 +1,13 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<SettingOverrideMark> L
+
+<span class="setting-override" data-testid="setting-override">
+    <K7Chip Size="xs" Color="primary">@L["Modified"]</K7Chip>
+    <button type="button"
+            class="setting-override__follow focusable"
+            disabled="@_following"
+            aria-label="@($"{Label} - {FollowLabel}")"
+            @onclick="FollowAsync">
+        @FollowLabel
+    </button>
+</span>

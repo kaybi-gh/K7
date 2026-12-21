@@ -90,5 +90,6 @@
   <data name="SignOutSessionsTitle" xml:space="preserve"><value>Sign out sessions</value></data>
   <data name="SignOutSessionsConfirm" xml:space="preserve"><value>Every device signed in as {0} will have to sign in again. App passwords stay valid.</value></data>
   <data name="SignOutSessionsDone" xml:space="preserve"><value>Sessions for {0} were signed out.</value></data>
+  <data name="ActionSettings" xml:space="preserve"><value>Personal playback settings</value></data>
 </root>
 

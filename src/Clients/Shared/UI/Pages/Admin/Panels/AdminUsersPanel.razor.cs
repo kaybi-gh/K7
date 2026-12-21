@@ -575,6 +575,13 @@ public partial class AdminUsersPanel : IAsyncDisposable
         }
     }
 
+    private async Task OpenSettingsDialog(UserDto user)
+    {
+        var parameters = new K7DialogParameters<AdminUserSettingsDialog> { { x => x.UserId, user.Id } };
+        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+        await DialogService.ShowAsync<AdminUserSettingsDialog>(L["ActionSettings"], parameters, options);
+    }
+
     private async Task OpenGuardiansDialog(UserDto user)
     {
         var parameters = new K7DialogParameters<AdminUserGuardiansDialog>
