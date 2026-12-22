@@ -391,6 +391,8 @@ var SpatialNav = (function () {
         return true;
     }
 
+    var _groupOpenedByKey = null;
+
     function handleNavGroupToggle(e) {
         var details = e.target;
         if (!details || !details.matches || !details.matches('details')) return;
@@ -400,7 +402,12 @@ var SpatialNav = (function () {
         }
         if (!details.open) {
             relocateFocusFromCollapsedDetails(details);
+        } else if (details === _groupOpenedByKey) {
+            // Going down the menu: the pages of the group are what comes next.
+            var first = details.querySelector('.nav-group-items a[href]');
+            if (first && details.contains(document.activeElement)) focusInZone(details.closest('.page-sidebar'), first);
         }
+        _groupOpenedByKey = null;
         scheduleRefresh();
     }
 
@@ -2041,7 +2048,308 @@ var SpatialNav = (function () {
 
         e.preventDefault();
         e.stopImmediatePropagation();
+        if (leaveZone()) return;
         handleBackNav();
+    }
+
+    // Zones of the pages with a sidebar (settings, administration): the sidebar, the index of a
+    // page and the content. Arrows stay in the zone of the focus. OK on an entry goes into what it
+    // opens, Escape comes back to the entry.
+
+    var _zoneContext = null;
+    var _zoneEntryGen = 0;
+    var ZONE_ENTRY_POLL_MS = 100;
+    var ZONE_ENTRY_ATTEMPTS = 40;
+    // How long to wait for the content before the links of the page header will do.
+    var ZONE_HEADER_ATTEMPTS = 28;
+    var ZONE_SETTLE_ATTEMPTS = 10;
+    var _zoneSideways = false;
+    var _zoneUp = false;
+    var _zoneKeyPressed = false;
+    var _zoneTouched = false;
+
+    function visibleZone(root, selector) {
+        var el = root && root.querySelector(selector);
+        return el && isElementVisible(el) ? el : null;
+    }
+
+    // Read once per key press: the filter below runs for every candidate.
+    function getZoneContext() {
+        var active = document.activeElement;
+        if (_zoneContext && _zoneContext.active === active) return _zoneContext;
+
+        var root = document.querySelector('.page-with-sidebar');
+        var sidebar = visibleZone(root, '.page-sidebar');
+        var body = visibleZone(root, '.page-sidebar-body');
+        var index = visibleZone(body, '.k7-settings-split__index');
+        var detail = visibleZone(body, '.k7-settings-split__detail');
+        _zoneContext = {
+            active: active,
+            sidebar: body ? sidebar : null,
+            body: sidebar ? body : null,
+            index: detail ? index : null,
+            detail: index ? detail : null
+        };
+        return _zoneContext;
+    }
+
+    // The bar that saves or resets a sub-page sits outside of it on screen, and belongs to it.
+    var ZONE_DETAIL_BAR = '.k7-settings-action-bar, .k7-settings-split__footer';
+
+    function inDetail(zones, el) {
+        if (!zones.detail || !el) return false;
+        return zones.detail.contains(el)
+            || !!(zones.body && zones.body.contains(el) && el.closest && el.closest(ZONE_DETAIL_BAR))
+            || (_headerOfDetail && inHeader(zones, el));
+    }
+
+    // The header of the page is above the index and the detail: it goes with the one the focus
+    // came from, so that the way down returns there.
+    var _headerOfDetail = false;
+    var _lastFocused = null;
+    document.addEventListener('focusin', function (e) {
+        _zoneContext = null;
+        var zones = getZoneContext();
+        if (!inHeader(zones, e.target)) _headerOfDetail = false;
+        else if (!inHeader(zones, _lastFocused)) _headerOfDetail = inDetail(zones, _lastFocused);
+        _lastFocused = e.target;
+    }, true);
+
+    function inHeader(zones, el) {
+        return !!(zones.detail && el && el.closest && zones.body && zones.body.contains(el)
+            && el.closest('.k7-settings-split__intro'));
+    }
+
+    // Read once per key press, as the zones.
+    function isTopOfDetail(zones) {
+        if (zones.top === undefined) {
+            var line = zones.active.getBoundingClientRect().top;
+            zones.top = !getFocusables(zones.detail).some(function (el) {
+                return el !== zones.active && el.getBoundingClientRect().bottom <= line + 1;
+            });
+        }
+        return zones.top;
+    }
+
+    function isZoneCrossing(el) {
+        var zones = getZoneContext();
+        var active = zones.active;
+        if (!active || active === document.body) return false;
+        if (zones.sidebar) {
+            // The top menu is above the page: left and right do not lead there. Up does, but only
+            // from the sidebar: inside the page, Escape comes first.
+            var zone = zones.sidebar.contains(active) ? zones.sidebar : zones.body.contains(active) ? zones.body : null;
+            if (_zoneSideways && zone && !zone.contains(el)) return true;
+
+            var inBody = zones.body.contains(active);
+            if (_zoneUp && inBody && !zones.body.contains(el)) return true;
+            if (!inBody && zones.body.contains(el)) return true;
+            if (inBody && zones.sidebar.contains(el)) return true;
+        }
+
+        if (!zones.index) return false;
+        // Left and right would lead to the links of the page header: only up goes there.
+        if (_zoneSideways && zones.index.contains(active)) return !zones.index.contains(el);
+        var toDetail = inDetail(zones, el);
+        var toHeader = inHeader(zones, el);
+        if (inHeader(zones, active)) {
+            if (_zoneSideways) return !toHeader;
+            return _headerOfDetail ? zones.index.contains(el) : toDetail;
+        }
+        // Up leads to the header once nothing is left above in the detail.
+        if (inDetail(zones, active)) {
+            if (toHeader) return !_zoneUp || !isTopOfDetail(zones);
+            return !toDetail && (_zoneSideways || !zones.body || zones.body.contains(el));
+        }
+        return zones.index.contains(active) && toDetail;
+    }
+
+    function focusInZone(zone, target) {
+        if (!target) return false;
+        var section = zone.closest('[data-sn-section]');
+        if (section) {
+            // The section would otherwise send the focus back to where it was last.
+            _currentSectionId = section.getAttribute('data-sn-section');
+            _sectionLastFocused[_currentSectionId] = target;
+        }
+        applyDomFocus(target);
+        return document.activeElement === target;
+    }
+
+    // Links to another page of the menu, whose sidebar may be another one.
+    var ZONE_LINK = '.settings-mirror-link, [data-zone-link]';
+
+    // Not what gives a choice up (.setting-override): one OK too many would undo it.
+    function firstInZone(zone, contentOnly) {
+        var items = getFocusables(zone);
+        for (var i = 0; i < items.length; i++) {
+            if (!items[i].closest('.k7-settings-split__back, .admin-page-header, .setting-override, ' + ZONE_LINK)) return items[i];
+        }
+        return contentOnly ? null : items[0] || null;
+    }
+
+    function currentInZone(zone, selector) {
+        var items = Array.from(zone.querySelectorAll(selector)).filter(isElementVisible);
+        return items[0] || null;
+    }
+
+    function indexEntry(index) {
+        return currentInZone(index, '[aria-current="page"]') || firstInZone(index);
+    }
+
+    // The page an entry opens loads on its own time: wait for something to focus in it, and
+    // give up as soon as the user went elsewhere.
+    function enterZoneOf(link) {
+        var gen = ++_zoneEntryGen;
+        // From the detail of a page, its counterpart opens on the detail too.
+        var fromIndex = !!link.closest('.k7-settings-split__index')
+            || (_headerOfDetail && !!link.closest('.k7-settings-split__intro'));
+        var path = new URL(link.href, window.location.href).pathname;
+        var attempts = ZONE_ENTRY_ATTEMPTS;
+        var entered = null;
+        var settle = ZONE_SETTLE_ATTEMPTS;
+
+        function attempt() {
+            if (gen !== _zoneEntryGen) return;
+            var active = document.activeElement;
+            var moved = active && active !== document.body && active !== link && active !== entered
+                && !(active.closest && active.closest('.page-sidebar, .k7-settings-split__index'));
+            if (moved) return;
+
+            // The page may replace what just got the focus while it loads.
+            if (entered && active !== document.body) {
+                if (--settle > 0) setTimeout(attempt, ZONE_ENTRY_POLL_MS);
+                return;
+            }
+
+            var arrived = window.location.pathname === path
+                || window.location.pathname.indexOf(path + '/') === 0;
+            if (arrived && !peekLayer()) {
+                _zoneContext = null;
+                var body = visibleZone(document, '.page-sidebar-body');
+                var index = visibleZone(body, '.k7-settings-split__index');
+                var detail = visibleZone(body, '.k7-settings-split__detail');
+                var zone = fromIndex ? detail : index || body;
+                var target = zone && (zone === index ? indexEntry(index) : firstInZone(zone, attempts > ZONE_HEADER_ATTEMPTS));
+                // A sub-page with nothing but its bar.
+                if (!target && fromIndex && attempts <= ZONE_HEADER_ATTEMPTS) {
+                    var bar = visibleZone(body, ZONE_DETAIL_BAR);
+                    target = bar && firstInZone(bar);
+                }
+                if (target && focusInZone(zone, target)) {
+                    entered = target;
+                } else if (attempts === 1 && body) {
+                    // Nothing to focus (an empty page): in the page all the same, Escape leaves it.
+                    body.setAttribute('tabindex', '-1');
+                    body.focus({ preventScroll: true });
+                }
+            }
+
+            if (--attempts > 0) setTimeout(attempt, ZONE_ENTRY_POLL_MS);
+        }
+
+        setTimeout(attempt, ZONE_ENTRY_POLL_MS);
+    }
+
+    // A click without a pointer: Enter, or OK on a remote. Browsers do not agree on the click count
+    // of a key (0 or 1), so the last input decides. Listens first, on the window: the router
+    // handles the same click, before or after depending on which script loaded first.
+    window.addEventListener('keydown', function (e) {
+        _zoneKeyPressed = true;
+        // The back gesture of a phone comes as a key too.
+        if (e.key !== 'GoBack' && e.key !== 'XF86Back') _zoneTouched = false;
+    }, true);
+    window.addEventListener('pointerdown', function (e) {
+        _zoneKeyPressed = false;
+        _zoneTouched = e.pointerType === 'touch';
+    }, true);
+    window.addEventListener('click', function (e) {
+        if ((e.detail !== 0 && !_zoneKeyPressed) || !e.target.closest) return;
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        var link = e.target.closest('.page-sidebar a[href], .k7-settings-split__index a[href]')
+            || e.target.closest(ZONE_LINK);
+        if (link && link.href) enterZoneOf(link);
+        var toggle = e.target.closest('.page-sidebar details.nav-group > summary');
+        _groupOpenedByKey = toggle && !toggle.parentElement.open ? toggle.parentElement : null;
+    }, true);
+
+    // The place in the history (Blazor numbers its entries) of a sub-page opened from its index.
+    var _openedFromIndex = null;
+    window.addEventListener('click', function (e) {
+        var link = e.target.closest && e.target.closest('.k7-settings-split__index a[href]');
+        if (!link) return;
+        _openedFromIndex = {
+            path: new URL(link.href, window.location.href).pathname,
+            position: historyPosition() + 1
+        };
+    }, true);
+
+    function historyPosition() {
+        return window.history.state ? window.history.state._index : NaN;
+    }
+
+    // The index is the page before when the sub-page was opened from it. Otherwise (a search, a
+    // link to another menu) it takes the place of the sub-page, so that going back once more does
+    // not return to it.
+    function replaceWithIndex() {
+        var back = visibleZone(document, '.page-sidebar-body .k7-settings-split__back');
+        if (!back || !back.href || !window.Blazor) return false;
+        if (_openedFromIndex && _openedFromIndex.path === window.location.pathname
+            && _openedFromIndex.position === historyPosition()) return false;
+        window.Blazor.navigateTo(back.href, { replaceHistoryEntry: true });
+        return true;
+    }
+
+    // The index comes back on screen with the focus on the entry that was left.
+    function focusIndexAfterBack(path) {
+        var gen = _zoneEntryGen;
+        var attempts = ZONE_ENTRY_ATTEMPTS;
+        var timer = setInterval(function () {
+            if (gen !== _zoneEntryGen || --attempts <= 0) {
+                clearInterval(timer);
+                return;
+            }
+            if (window.location.pathname === path) return;
+            var index = visibleZone(document, '.k7-settings-split__index');
+            if (!index) return;
+            clearInterval(timer);
+            var entry = Array.from(index.querySelectorAll('a[href]')).filter(function (a) {
+                return new URL(a.href, window.location.href).pathname === path;
+            })[0];
+            focusInZone(index, entry || indexEntry(index));
+        }, ZONE_ENTRY_POLL_MS);
+    }
+
+    // Back from the detail to its entry, then from the page to the sidebar.
+    function leaveZone() {
+        _zoneContext = null;
+        _zoneEntryGen++;
+        // Back on a touch screen goes to the previous page, as everywhere.
+        if (_zoneTouched) return false;
+
+        var zones = getZoneContext();
+        // Nothing has the focus, or something that cannot be moved from: in the page all the same.
+        var active = zones.active && zones.active.matches(FOCUSABLE + ', input, textarea, select, button, a[href], summary, [tabindex="0"]')
+            ? zones.active
+            : zones.body;
+        if (inDetail(zones, active))
+            return focusInZone(zones.index, indexEntry(zones.index));
+
+        // A sub-page that hides its index (TV, narrow windows) goes back to it first. The sidebar
+        // may be hidden too.
+        if (!zones.index && (!zones.sidebar || zones.body.contains(active))
+            && visibleZone(document, '.page-sidebar-body .k7-settings-split--detail-open')) {
+            focusIndexAfterBack(window.location.pathname);
+            return replaceWithIndex();
+        }
+
+        if (!active) return false;
+        if (!zones.sidebar || !zones.body.contains(active)) return false;
+
+        var entry = currentInZone(zones.sidebar, '.nav-link.active')
+            || currentInZone(zones.sidebar, '.nav-group--active .nav-group-toggle')
+            || firstInZone(zones.sidebar);
+        return focusInZone(zones.sidebar, entry);
     }
 
     function handleBackKey(e) {
@@ -2161,6 +2469,10 @@ var SpatialNav = (function () {
     function handleKeyDown(e) {
         var key = e.key;
         var layer = peekLayer();
+        _zoneContext = null;
+        // The remote of a TV often sends the key code alone.
+        _zoneSideways = key === 'ArrowLeft' || key === 'ArrowRight' || [21, 22, 37, 39].indexOf(e.keyCode) !== -1;
+        _zoneUp = key === 'ArrowUp' || [19, 38].indexOf(e.keyCode) !== -1;
 
         if (!window.__snBlurAdded) {
             window.__snBlurAdded = true;
@@ -3072,6 +3384,7 @@ var SpatialNav = (function () {
                     }
                     if (isInsideInactiveFeedHub(el)) return false;
                     if (isInClosedDetailsContent(el)) return false;
+                    if (!layer && isZoneCrossing(el)) return false;
                     return window.getComputedStyle(el).visibility !== 'hidden';
                 }
             });

@@ -164,6 +164,13 @@ controls across a wide screen:
   (what is set once). No "Advanced" entry: a technical setting goes on the page of its subject, in
   a `K7AdvancedSettings`, which folds it until the device asks for advanced options. List its ids
   in `AdvancedSettings`: a link or a search result that points at one unfolds them.
+- Keyboard and remote: the page sidebar, the index of a `K7SettingsSplit` and its detail are
+  zones (`navigation.js`). The action bar belongs to the detail, and the page header to the zone the focus came up from. Arrows do not leave the zone of the focus. OK on an entry goes into what
+  it opens, Escape comes back to the entry (also when the index is hidden and the sub-page was
+  opened from elsewhere), and only the sidebar goes back in the history or up
+  to the top menu. Zones come from the markup: a page has nothing to declare. OK never
+  lands on **Follow the server** first. A link to another page of the menu that sits in the content
+  takes `data-zone-link`, so the focus goes into the page it opens.
 - `SettingsSearchDialog` (Ctrl+K in both menus) searches `SettingsCatalog`: every page, and the
   settings worth finding by name. A new page goes in `Pages`. A new setting gets a `SettingId` made
   of its resource type and label key (`AdminTranscodingPanel.EncoderMode`) on its `K7SettingRow`,

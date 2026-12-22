@@ -257,6 +257,8 @@ Almost everything personal can be tuned under **Settings**. The administrator ma
 
 Playback settings you did not change follow the defaults of the administrator, one setting at a time. What you chose stays yours, whatever the administrator sets later, until you reset it. A setting you chose shows **Changed**, with **Follow the server** next to it and the value it would take. **Settings -> Experience -> My differences** lists them all, each with your value and the one of the server, and gives one or all of them back. After an update from an older version, some values you never chose may be listed there: older versions copied every setting on the first change.
 
+With a keyboard or a remote, the arrows stay in the menu until you press **Enter** (OK) on an entry, which goes into the page. **Escape** (Back) returns to the menu. From the menu, Up leads to the top bar. In a page with its own list on the left, Enter and Escape work the same way between the list and the settings. Up from the first setting leads to the buttons at the top of the page. In the search, the arrows choose a result, Enter opens it, and Escape clears the text before it closes the search.
+
 Session **quality** stays in the player menu only (not a saved preference).
 
 ### Themes
