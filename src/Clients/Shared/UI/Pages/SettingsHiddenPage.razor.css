@@ -1,5 +1,4 @@
 .hidden-page-empty {
-    padding: var(--space-4);
     font-size: var(--text-sm);
     color: var(--color-text-secondary);
     margin: 0;
@@ -10,11 +9,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    padding: var(--space-3);
-}
-
-.hidden-item--even {
-    background: var(--color-surface-hover, rgba(255, 255, 255, 0.04));
+    padding-block: var(--space-3);
 }
 
 .hidden-item__media {

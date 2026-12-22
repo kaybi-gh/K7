@@ -18,10 +18,10 @@
 <div class="settings-form-page settings-form-page--section-actions">
     <div class="settings-form-page__body">
         <InterfaceSettingsSplit Section="@InterfaceSettingsSections.Discover"
-                                Admin="true"
-                                Extra="@(_settings is null ? null : DiscoveryPanel)"
-                                ExtraTitle="@La["DiscoveryTitle"]"
-                                ExtraFirst="true">
+                               Admin="true"
+                               Extra="@(_settings is null ? null : DiscoveryPanel)"
+                               ExtraTitle="@La["DiscoveryTitle"]"
+                               ExtraFirst="true">
             @if (_isLoading)
             {
                 <K7ProgressBar Indeterminate="true" />

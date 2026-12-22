@@ -31,8 +31,8 @@
   <data name="SyncPlayInvitationsDescription" xml:space="preserve"><value>Lets other users invite you to a SyncPlay session.</value></data>
   <data name="SharedProfilesTitle" xml:space="preserve"><value>Shared profiles</value></data>
   <data name="PrivacyTitle" xml:space="preserve"><value>Privacy</value></data>
-  <data name="PrivacyDescription" xml:space="preserve"><value>By default, other users cannot add you to a new shared profile. Turn this off to allow invitations.</value></data>
-  <data name="BlockNewMembership" xml:space="preserve"><value>Block new shared profile invitations</value></data>
+  <data name="PrivacyDescription" xml:space="preserve"><value>When off, other users cannot add you to a new shared profile.</value></data>
+  <data name="AllowNewMembership" xml:space="preserve"><value>Allow being added to new shared profiles</value></data>
   <data name="GroupsTitle" xml:space="preserve"><value>Your profiles</value></data>
   <data name="GroupsDescription" xml:space="preserve"><value>Turn on "Show here" to use the profile on this device. Members and PIN sets the name, members, and code. Preferences sets the avatar, restrictions, and playlists.</value></data>
   <data name="GroupsDescriptionWeb" xml:space="preserve"><value>To use a profile, open this page in a native app and turn on "Show here". Members and PIN sets the name, members, and code. Preferences sets the avatar, restrictions, and playlists.</value></data>

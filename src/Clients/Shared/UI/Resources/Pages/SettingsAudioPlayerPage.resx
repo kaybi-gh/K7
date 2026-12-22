@@ -20,7 +20,7 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Title" xml:space="preserve"><value>Lecture audio</value></data>
-  <data name="Subtitle" xml:space="preserve"><value>Égaliseur, lecture automatique et comportement du lecteur.</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Son, lecture et qualité de votre musique.</value></data>
   <data name="LoudnessNormalization" xml:space="preserve"><value>Normalisation du volume</value></data>
   <data name="EnableLoudness" xml:space="preserve"><value>Activer la normalisation du volume</value></data>
   <data name="TargetLoudness" xml:space="preserve"><value>Volume cible (LUFS)</value></data>
@@ -41,10 +41,9 @@
   <data name="CrossfadeDisabled" xml:space="preserve"><value>Désactivé</value></data>
   <data name="CrossfadeGapless" xml:space="preserve"><value>Gapless</value></data>
   <data name="CrossfadeGaplessHint" xml:space="preserve"><value>Enchaînement sans fondu : la piste suivante est préchargée puis démarrée à la fin.</value></data>
-  <data name="AdaptiveCrossfade" xml:space="preserve"><value>Fondu adaptatif (utilise le waveform)</value></data>
+  <data name="AdaptiveCrossfade" xml:space="preserve"><value>Fondu adapté à chaque morceau</value></data>
   <data name="AdaptiveCrossfadeHint" xml:space="preserve"><value>La durée du fondu est ajustée selon le silence de fin/début détecté sur le waveform (ou MixRamp si disponible).</value></data>
   <data name="CrossfadeAdaptiveAuto" xml:space="preserve"><value>Automatique (adaptatif)</value></data>
-  <data name="Autoplay" xml:space="preserve"><value>Lecture automatique</value></data>
   <data name="AutoplayDescription" xml:space="preserve"><value>Lire des morceaux similaires à la fin de la file d'attente</value></data>
   <data name="SleepTimer" xml:space="preserve"><value>Minuterie de sommeil</value></data>
   <data name="TimerActive" xml:space="preserve"><value>Minuterie active : {0}</value></data>
@@ -65,12 +64,10 @@
   <data name="RememberMusicSession" xml:space="preserve"><value>Reprendre la session musicale</value></data>
   <data name="SkipBackDuration" xml:space="preserve"><value>Retour rapide</value></data>
   <data name="SkipForwardDuration" xml:space="preserve"><value>Avance rapide</value></data>
-  <data name="LoudnessSectionDescription" xml:space="preserve"><value>Même volume perçu d'un morceau à l'autre</value></data>
-  <data name="EqualizerSectionDescription" xml:space="preserve"><value>Préréglages et bandes de fréquences</value></data>
-  <data name="CrossfadeSectionDescription" xml:space="preserve"><value>Transition entre deux morceaux</value></data>
-  <data name="AutoplaySectionDescription" xml:space="preserve"><value>Suite de la lecture à la fin de la file d'attente</value></data>
   <data name="StreamingQualitySectionDescription" xml:space="preserve"><value>Débit en Wi-Fi et en données mobiles</value></data>
-  <data name="PlayerBehaviorSectionDescription" xml:space="preserve"><value>Session, plein écran, veille et durée des sauts</value></data>
   <data name="TrackingSectionTitle" xml:space="preserve"><value>Suivi musical</value></data>
-  <data name="TrackingSectionDescription" xml:space="preserve"><value>Quand un morceau compte comme écouté</value></data>
+  <data name="SoundSection" xml:space="preserve"><value>Son</value></data>
+  <data name="SoundSectionDescription" xml:space="preserve"><value>Volume, égaliseur et fondu enchaîné</value></data>
+  <data name="PlaybackSection" xml:space="preserve"><value>Lecture</value></data>
+  <data name="PlaybackSectionDescription" xml:space="preserve"><value>File d'attente, session, durée des sauts et suivi</value></data>
 </root>

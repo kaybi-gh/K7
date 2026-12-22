@@ -105,13 +105,6 @@
             }
             break;
 
-        case AudioSettingsSections.Autoplay:
-            <K7SettingRow SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.AutoplayEnabled))"
-                          Label="@L["AutoplayDescription"]">
-                <K7Switch AriaLabel="@L["AutoplayDescription"]" Value="Settings.AutoplayEnabled" ValueChanged="v => OnChanged(s => s.AutoplayEnabled = v)" />
-            </K7SettingRow>
-            break;
-
         case AudioSettingsSections.Quality:
             <K7SettingRow SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.StreamingQualityWifi))"
                           Label="@L["QualityWifi"]">
@@ -137,6 +130,11 @@
             break;
 
         case AudioSettingsSections.Behavior:
+            <K7SettingRow SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.AutoplayEnabled))"
+                          Label="@L["AutoplayDescription"]">
+                <K7Switch AriaLabel="@L["AutoplayDescription"]" Value="Settings.AutoplayEnabled" ValueChanged="v => OnChanged(s => s.AutoplayEnabled = v)" />
+            </K7SettingRow>
+
             <K7SettingRow SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.RememberMusicSession))"
                           Label="@L["RememberMusicSession"]">
                 <K7Switch AriaLabel="@L["RememberMusicSession"]" Value="Settings.RememberMusicSession != false" ValueChanged="v => OnChanged(s => s.RememberMusicSession = v)" />

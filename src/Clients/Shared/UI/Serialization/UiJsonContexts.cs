@@ -82,6 +82,7 @@ internal sealed partial class UiPageFilterJsonContext : JsonSerializerContext
 [JsonSerializable(typeof(SettingsAudioPlayerPage.AudioFormState), TypeInfoPropertyName = "UserAudioFormState")]
 [JsonSerializable(typeof(SettingsHomePage.HomeFormState), TypeInfoPropertyName = "UserHomeFormState")]
 [JsonSerializable(typeof(SettingsLibrariesPage.LibrariesFormState))]
+[JsonSerializable(typeof(ExploreTapActionFields.TapActionsFormState))]
 [JsonSerializable(typeof(SettingsSocialPage.SocialFormState))]
 [JsonSerializable(typeof(SettingsVideoPlaybackPage.VideoFormState), TypeInfoPropertyName = "UserVideoFormState")]
 internal sealed partial class SettingsFormJsonContext : JsonSerializerContext

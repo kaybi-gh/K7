@@ -20,7 +20,7 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Title" xml:space="preserve"><value>Audio playback</value></data>
-  <data name="Subtitle" xml:space="preserve"><value>Equalizer, autoplay, and player behavior.</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Sound, playback and quality of your music.</value></data>
   <data name="LoudnessNormalization" xml:space="preserve"><value>Loudness normalization</value></data>
   <data name="EnableLoudness" xml:space="preserve"><value>Enable loudness normalization</value></data>
   <data name="TargetLoudness" xml:space="preserve"><value>Target loudness (LUFS)</value></data>
@@ -44,7 +44,6 @@
   <data name="AdaptiveCrossfade" xml:space="preserve"><value>Adaptive crossfade (uses waveform)</value></data>
   <data name="AdaptiveCrossfadeHint" xml:space="preserve"><value>Crossfade duration is adjusted from leading/trailing silence on the waveform (or MixRamp when available).</value></data>
   <data name="CrossfadeAdaptiveAuto" xml:space="preserve"><value>Automatic (adaptive)</value></data>
-  <data name="Autoplay" xml:space="preserve"><value>Autoplay</value></data>
   <data name="AutoplayDescription" xml:space="preserve"><value>Play similar tracks when queue ends</value></data>
   <data name="SleepTimer" xml:space="preserve"><value>Sleep timer</value></data>
   <data name="TimerActive" xml:space="preserve"><value>Timer active: {0}</value></data>
@@ -65,12 +64,10 @@
   <data name="RememberMusicSession" xml:space="preserve"><value>Remember music session</value></data>
   <data name="SkipBackDuration" xml:space="preserve"><value>Skip back duration</value></data>
   <data name="SkipForwardDuration" xml:space="preserve"><value>Skip forward duration</value></data>
-  <data name="LoudnessSectionDescription" xml:space="preserve"><value>Same perceived volume from one track to the next</value></data>
-  <data name="EqualizerSectionDescription" xml:space="preserve"><value>Presets and frequency bands</value></data>
-  <data name="CrossfadeSectionDescription" xml:space="preserve"><value>Transition between two tracks</value></data>
-  <data name="AutoplaySectionDescription" xml:space="preserve"><value>What plays when the queue ends</value></data>
   <data name="StreamingQualitySectionDescription" xml:space="preserve"><value>Bitrate on Wi-Fi and mobile data</value></data>
-  <data name="PlayerBehaviorSectionDescription" xml:space="preserve"><value>Session, full screen, screen lock and skip duration</value></data>
   <data name="TrackingSectionTitle" xml:space="preserve"><value>Music tracking</value></data>
-  <data name="TrackingSectionDescription" xml:space="preserve"><value>When a track counts as listened</value></data>
+  <data name="SoundSection" xml:space="preserve"><value>Sound</value></data>
+  <data name="SoundSectionDescription" xml:space="preserve"><value>Volume, equalizer and crossfade</value></data>
+  <data name="PlaybackSection" xml:space="preserve"><value>Playback</value></data>
+  <data name="PlaybackSectionDescription" xml:space="preserve"><value>Queue, session, skip lengths and tracking</value></data>
 </root>

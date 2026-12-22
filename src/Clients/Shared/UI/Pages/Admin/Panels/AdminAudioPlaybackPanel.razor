@@ -4,6 +4,8 @@
 @inject IStringLocalizer<AdminAudioPlaybackPanel> L
 @inject IStringLocalizer<SettingsAudioPlayerPage> La
 
+<PageTitle>@(IsSectionOpen ? ActiveSectionTitle : L["PageTitle"])</PageTitle>
+
 @if (_loading)
 {
     <div class="admin-page-intro">
@@ -22,7 +24,8 @@ else if (_settings is not null && _audioPolicy is not null)
     <div class="settings-form-page">
         <div class="settings-form-page__body">
             <K7SettingsSplit IndexLabel="@L["PageTitle"]"
-                             DetailTitle="@ActiveSectionTitle"
+                             DetailTitle="@Groups[0].Title"
+                             Panels="Panels"
                              BackHref="@BasePath"
                              DetailOpen="IsSectionOpen">
                 <Header>
@@ -43,20 +46,10 @@ else if (_settings is not null && _audioPolicy is not null)
                                            Description="@section.Description"
                                            Active="@(section.Key == ActiveSection)" />
                     }
+                    <PlayerLookNavItem Href="@($"{InterfaceSettingsSections.AdminBasePath}/{InterfaceSettingsSections.AudioPlayer}")" />
                 </Index>
                 <Detail>
-                    @if (ActiveSection == AudioSettingsSections.Tracking)
-                    {
-                        <PlaybackPolicySettingsFields AudioPolicy="_audioPolicy"
-                                                      AudioPolicyChanged="OnAudioPolicyChanged"
-                                                      ShowHeading="false" />
-                    }
-                    else
-                    {
-                        <AudioPlayerExperienceSettingsFields Settings="_settings"
-                                                             SettingsChanged="OnSettingsChanged"
-                                                             Section="@ActiveSection" />
-                    }
+                    @Group(Groups[0].Key)
                 </Detail>
             </K7SettingsSplit>
         </div>
@@ -68,4 +61,25 @@ else if (_settings is not null && _audioPolicy is not null)
                              OnCancel="CancelChanges"
                              OnResetToDefaults="ResetAsync" />
     </div>
+}
+
+@code {
+    private RenderFragment Group(string key) => __builder =>
+    {
+        if (key == AudioSettingsSections.Tracking)
+        {
+            <PlaybackPolicySettingsFields AudioPolicy="_audioPolicy"
+                                          AudioPolicyChanged="OnAudioPolicyChanged"
+                                          ShowHeading="false" />
+        }
+        else
+        {
+            <AudioPlayerExperienceSettingsFields Settings="_settings"
+                                                 SettingsChanged="OnSettingsChanged"
+                                                 Section="@key" />
+        }
+    };
+
+    private IReadOnlyList<SettingsPanel> Panels =>
+        [.. Groups.Skip(1).Select(group => new SettingsPanel(group.Title, Group(group.Key)))];
 }

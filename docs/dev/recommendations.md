@@ -73,7 +73,7 @@ The "Because you like" row uses the genre with the highest `affinity x rarity`, 
 `ServerActivityRecommendationSource` reads what the other users played, and only lets counts out:
 
 - A title is proposed, or listed in "Popular on this server", only when at least two users played it (`ServerActivityPrivacy.MinSupportingUsers`). With one, a row could reveal what a single other person watched.
-- A user can opt out in Settings -> Social (`FederationPrivacySettingsDto.ContributeToServerActivity`, on by default). Their plays are then ignored for everyone else; their own recommendations keep working.
+- A user can opt out in Settings -> Social -> Sharing and privacy (`FederationPrivacySettingsDto.ContributeToServerActivity`, on by default). Their plays are then ignored for everyone else; their own recommendations keep working.
 - Similar users are the ones who finished the seeds of the current user, weighted by how many seeds they share. At most 50 are used.
 
 "Popular on this server" ranks movies, series and albums by the number of users who played one to the end in the last 30 days. Several episodes or tracks played by one user count once. It keeps the titles the user already played (`RecommendationQuery.IncludePlayed`).

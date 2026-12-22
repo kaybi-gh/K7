@@ -40,7 +40,7 @@
   <data name="NoMetricsYet" xml:space="preserve"><value>En attente de métriques...</value></data>
   <data name="QuickLinksTitle" xml:space="preserve"><value>Liens rapides</value></data>
   <data name="QuickLinkDiagnostics" xml:space="preserve"><value>Diagnostic</value></data>
-  <data name="QuickLinkTasks" xml:space="preserve"><value>Tâches de fond</value></data>
+  <data name="QuickLinkTasks" xml:space="preserve"><value>Tâches d'arrière-plan</value></data>
   <data name="QuickLinkStats" xml:space="preserve"><value>Statistiques</value></data>
   <data name="GcHeap" xml:space="preserve"><value>Heap GC : {0} Mo</value></data>
   <data name="ThreadCount" xml:space="preserve"><value>Threads : {0}</value></data>

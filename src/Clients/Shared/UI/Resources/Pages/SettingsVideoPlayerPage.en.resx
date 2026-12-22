@@ -118,11 +118,11 @@
   <data name="QualityAuto" xml:space="preserve"><value>Auto</value></data>
   <data name="QualityOriginal" xml:space="preserve"><value>Original</value></data>
   <data name="QualityNoTranscodeHint" xml:space="preserve"><value>Without the transcode right, a fixed rung is ignored and Auto stays on the copy.</value></data>
-  <data name="SeekbarSectionDescription" xml:space="preserve"><value>Thumbnails, chapters and skip duration</value></data>
-  <data name="IntroSkipSectionDescription" xml:space="preserve"><value>Skip opening and closing credits</value></data>
-  <data name="NextEpisodeSectionDescription" xml:space="preserve"><value>Episode auto-play and the still watching prompt</value></data>
-  <data name="TrailersSectionDescription" xml:space="preserve"><value>Where trailers open</value></data>
   <data name="SubtitleSectionDescription" xml:space="preserve"><value>Font, size, colors and shadow</value></data>
   <data name="ResumeSectionDescription" xml:space="preserve"><value>Resume, watched threshold and Continue watching</value></data>
   <data name="AdvancedSectionDescription" xml:space="preserve"><value>Settings specific to this device</value></data>
+  <data name="ControlsSection" xml:space="preserve"><value>Playback controls</value></data>
+  <data name="ControlsSectionDescription" xml:space="preserve"><value>Progress bar, skip lengths and trailers</value></data>
+  <data name="EpisodesSection" xml:space="preserve"><value>Intro, outro and next episode</value></data>
+  <data name="EpisodesSectionDescription" xml:space="preserve"><value>Credits to skip and what plays next</value></data>
 </root>

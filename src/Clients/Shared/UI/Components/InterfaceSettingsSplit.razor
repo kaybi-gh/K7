@@ -21,52 +21,15 @@
         </div>
     </Header>
     <Index>
-        <K7SettingsNavItem Href="@($"{BasePath}/{InterfaceSettingsSections.Appearance}")"
-                           Icon="@Phosphor.Palette"
-                           Title="@L["Appearance"]"
-                           Description="@L["AppearanceDescription"]"
-                           Active="@(Section == InterfaceSettingsSections.Appearance)" />
-        @if (!_isGuest)
+        @foreach (var (section, icon) in Entries)
         {
-            <K7SettingsNavItem Href="@($"{BasePath}/{InterfaceSettingsSections.Navigation}")"
-                               Icon="@Phosphor.NavigationArrow"
-                               Title="@L["Navigation"]"
-                               Description="@L["NavigationDescription"]"
-                               Active="@(Section == InterfaceSettingsSections.Navigation)" />
-            <K7SettingsNavItem Href="@($"{BasePath}/{InterfaceSettingsSections.Home}")"
-                               Icon="@Phosphor.House"
-                               Title="@L["Home"]"
-                               Description="@L["HomeDescription"]"
-                               Active="@(Section == InterfaceSettingsSections.Home)" />
+            <K7SettingsNavItem @key="section"
+                               Href="@($"{BasePath}/{section}")"
+                               Icon="@icon"
+                               Title="@L[TitleKey(section)]"
+                               Description="@L[$"{TitleKey(section)}Description"]"
+                               Active="@(Section == section)" />
         }
-        @if (_discoverShown)
-        {
-            <K7SettingsNavItem Href="@($"{BasePath}/{InterfaceSettingsSections.Discover}")"
-                               Icon="@Phosphor.Compass"
-                               Title="@L["Discover"]"
-                               Description="@L["DiscoverDescription"]"
-                               Active="@(Section == InterfaceSettingsSections.Discover)" />
-        }
-        <K7SettingsNavItem Href="@($"{BasePath}/{InterfaceSettingsSections.MediaPages}")"
-                           Icon="@Phosphor.Layout"
-                           Title="@L["MediaPages"]"
-                           Description="@L["MediaPagesDescription"]"
-                           Active="@(Section == InterfaceSettingsSections.MediaPages)" />
-        <K7SettingsNavItem Href="@($"{BasePath}/{InterfaceSettingsSections.Cards}")"
-                           Icon="@Phosphor.Cards"
-                           Title="@L["Cards"]"
-                           Description="@L["CardsDescription"]"
-                           Active="@(Section == InterfaceSettingsSections.Cards)" />
-        <K7SettingsNavItem Href="@($"{BasePath}/{InterfaceSettingsSections.AudioPlayer}")"
-                           Icon="@Phosphor.MusicNotes"
-                           Title="@L["AudioPlayer"]"
-                           Description="@L["AudioPlayerDescription"]"
-                           Active="@(Section == InterfaceSettingsSections.AudioPlayer)" />
-        <K7SettingsNavItem Href="@($"{BasePath}/{InterfaceSettingsSections.VideoPlayer}")"
-                           Icon="@Phosphor.PlayCircle"
-                           Title="@L["VideoPlayer"]"
-                           Description="@L["VideoPlayerDescription"]"
-                           Active="@(Section == InterfaceSettingsSections.VideoPlayer)" />
     </Index>
     <Detail>
         @ChildContent

@@ -90,22 +90,7 @@ public partial class SettingsVideoPlaybackPage : IDisposable
     {
         get
         {
-            var sections = new List<SettingsSection>
-            {
-                new(VideoSettingsSections.Tracks, Phosphor.Translate, Lt["SectionTitle"], L["TracksSectionDescription"]),
-                new(VideoSettingsSections.Quality, Phosphor.Sliders, L["QualitySection"], L["QualitySectionDescription"]),
-                new(VideoSettingsSections.Seekbar, Phosphor.FastForward, L["SeekbarSection"], L["SeekbarSectionDescription"]),
-                new(VideoSettingsSections.Skip, Phosphor.SkipForward, L["IntroSkipSection"], L["IntroSkipSectionDescription"]),
-                new(VideoSettingsSections.NextEpisode, Phosphor.Queue, L["NextEpisodeSection"], L["NextEpisodeSectionDescription"]),
-                new(VideoSettingsSections.Subtitles, Phosphor.ClosedCaptioning, L["SubtitleSection"], L["SubtitleSectionDescription"]),
-                new(VideoSettingsSections.Resume, Phosphor.ClockCounterClockwise, L["ResumeSectionTitle"], L["ResumeSectionDescription"])
-            };
-
-            if (!_hideTrailers)
-            {
-                sections.Insert(5, new SettingsSection(
-                    VideoSettingsSections.Trailers, Phosphor.FilmStrip, L["TrailersSection"], L["TrailersSectionDescription"]));
-            }
+            var sections = VideoSettingsSections.Build(L, Lt).ToList();
 
             if (_showDeviceAdvanced)
             {
@@ -120,9 +105,15 @@ public partial class SettingsVideoPlaybackPage : IDisposable
         }
     }
 
-    private bool IsSectionOpen => Sections.Any(s => s.Key == Section);
+    private bool IsSectionOpen => Sections.Any(s => s.Key == VideoSettingsSections.Resolve(Section));
 
-    private string ActiveSection => IsSectionOpen ? Section! : VideoSettingsSections.Tracks;
+    private string ActiveSection => IsSectionOpen ? VideoSettingsSections.Resolve(Section)! : VideoSettingsSections.Tracks;
+
+    private IReadOnlyList<SettingsGroup> Groups =>
+    [
+        .. VideoSettingsSections.Groups(Sections.First(s => s.Key == ActiveSection), L)
+            .Where(group => !_hideTrailers || group.Key != VideoSettingsSections.Trailers)
+    ];
 
     private string ActiveSectionTitle => Sections.First(s => s.Key == ActiveSection).Title;
 

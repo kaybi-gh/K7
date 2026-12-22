@@ -1,0 +1,35 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.UI.Pages.Admin.Components
+@inject IStringLocalizer<VisibleContentSplit> L
+
+<PageTitle>@ActiveTitle</PageTitle>
+
+<K7SettingsSplit IndexLabel="@L["Title"]"
+                 DetailTitle="@ActiveTitle"
+                 BackHref="@BasePath"
+                 DetailOpen="DetailOpen">
+    <Header>
+        <div class="admin-page-intro">
+            <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
+                <Actions>
+                    <SettingsMirrorLink />
+                </Actions>
+            </AdminPageHeader>
+        </div>
+    </Header>
+    <Index>
+        <K7SettingsNavItem Href="@LibrariesPath"
+                           Icon="@Phosphor.Books"
+                           Title="@L["Libraries"]"
+                           Description="@L["LibrariesDescription"]"
+                           Active="@(Section == LibrariesPath)" />
+        <K7SettingsNavItem Href="@HiddenPath"
+                           Icon="@Phosphor.EyeSlash"
+                           Title="@L["Hidden"]"
+                           Description="@L["HiddenDescription"]"
+                           Active="@(Section == HiddenPath)" />
+    </Index>
+    <Detail>
+        @ChildContent
+    </Detail>
+</K7SettingsSplit>

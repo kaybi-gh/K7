@@ -53,7 +53,7 @@
   <data name="ActionDetectIntroOutro" xml:space="preserve"><value>Détecter intros/outros</value></data>
   <data name="MissingAudioAnalysis" xml:space="preserve"><value>Analyse audio manquante</value></data>
   <data name="MissingMembers" xml:space="preserve"><value>Membres manquants</value></data>
-  <data name="BackgroundTasksSection" xml:space="preserve"><value>Tâches de fond</value></data>
+  <data name="BackgroundTasksSection" xml:space="preserve"><value>Tâches d'arrière-plan</value></data>
   <data name="PendingTasks" xml:space="preserve"><value>En attente</value></data>
   <data name="FailedTasks" xml:space="preserve"><value>Échouées</value></data>
   <data name="ItemsTitle" xml:space="preserve"><value>Détails</value></data>

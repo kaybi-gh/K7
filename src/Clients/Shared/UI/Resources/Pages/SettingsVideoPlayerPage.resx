@@ -118,11 +118,11 @@
   <data name="QualityAuto" xml:space="preserve"><value>Automatique</value></data>
   <data name="QualityOriginal" xml:space="preserve"><value>Original</value></data>
   <data name="QualityNoTranscodeHint" xml:space="preserve"><value>Sans le droit de transcoder, un palier fixe est ignoré et Automatique reste sur la copie.</value></data>
-  <data name="SeekbarSectionDescription" xml:space="preserve"><value>Miniatures, chapitres et durée des sauts</value></data>
-  <data name="IntroSkipSectionDescription" xml:space="preserve"><value>Passer les génériques de début et de fin</value></data>
-  <data name="NextEpisodeSectionDescription" xml:space="preserve"><value>Enchaînement des épisodes et invite d'inactivité</value></data>
-  <data name="TrailersSectionDescription" xml:space="preserve"><value>Où s'ouvrent les bandes-annonces</value></data>
   <data name="SubtitleSectionDescription" xml:space="preserve"><value>Police, taille, couleurs et ombre</value></data>
   <data name="ResumeSectionDescription" xml:space="preserve"><value>Reprise, seuil de fin et Continuer à regarder</value></data>
   <data name="AdvancedSectionDescription" xml:space="preserve"><value>Réglages propres à cet appareil</value></data>
+  <data name="ControlsSection" xml:space="preserve"><value>Commandes de lecture</value></data>
+  <data name="ControlsSectionDescription" xml:space="preserve"><value>Barre de progression, durée des sauts et bandes-annonces</value></data>
+  <data name="EpisodesSection" xml:space="preserve"><value>Intro, outro et épisode suivant</value></data>
+  <data name="EpisodesSectionDescription" xml:space="preserve"><value>Génériques à passer et enchaînement des épisodes</value></data>
 </root>

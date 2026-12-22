@@ -39,7 +39,8 @@
   <data name="Reports" xml:space="preserve"><value>Reports</value></data>
   <data name="Diagnostics" xml:space="preserve"><value>Diagnostics</value></data>
   <data name="ActiveStreams" xml:space="preserve"><value>Active streams</value></data>
-  <data name="Interface" xml:space="preserve"><value>Interface</value></data>
+  <data name="Interface" xml:space="preserve"><value>Display</value></data>
+  <data name="Navigation" xml:space="preserve"><value>Navigation</value></data>
   <data name="FeatureFlags" xml:space="preserve"><value>Feature flags</value></data>
   <data name="VideoPlayer" xml:space="preserve"><value>Video player</value></data>
   <data name="VideoPlayback" xml:space="preserve"><value>Video playback</value></data>
@@ -58,4 +59,5 @@
   <data name="MediaServices" xml:space="preserve"><value>Media services</value></data>
   <data name="SectionMonitoring" xml:space="preserve"><value>Monitoring</value></data>
   <data name="SectionConfiguration" xml:space="preserve"><value>Configuration</value></data>
+  <data name="Transcoding" xml:space="preserve"><value>Transcoding</value></data>
 </root>

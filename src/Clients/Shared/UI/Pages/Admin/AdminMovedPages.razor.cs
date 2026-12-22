@@ -10,16 +10,15 @@ public partial class AdminMovedPages
 {
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
-    protected override void OnInitialized()
-    {
-        var path = CustomNavPath.From(Navigation);
-        var isLinkPreviews = path.EndsWith("/link-previews", StringComparison.OrdinalIgnoreCase)
-            || path.EndsWith("/general", StringComparison.OrdinalIgnoreCase);
-
+    protected override void OnInitialized() =>
         Navigation.NavigateTo(
-            isLinkPreviews
-                ? AdminLinkPreviewsPanel.BasePath
-                : $"{AdminVideoPlaybackSplit.BasePath}/{VideoSettingsSections.Transcoding}",
+            CustomNavPath.From(Navigation).Split('/')[^1].ToLowerInvariant() switch
+            {
+                "link-previews" or "general" => AdminLinkPreviewsPanel.BasePath,
+                "home" => $"{InterfaceSettingsSections.AdminBasePath}/{InterfaceSettingsSections.Home}",
+                "discover" => AdminDiscoverRowsPanel.BasePath,
+                "navigation" => $"{NavigationSettingsSections.AdminBasePath}/{NavigationSettingsSections.Shortcuts}",
+                _ => "/admin/transcoding"
+            },
             replace: true);
-    }
 }

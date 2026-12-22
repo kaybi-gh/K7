@@ -101,7 +101,11 @@ public class SettingsCatalogTests
     [TestCase("SOUS-TITRES", "/settings/video-playback/subtitles")]
     [TestCase("mot passe", "/settings/account/authentication#setting-SettingsAccountPage.Password")]
     [TestCase("trakt", "/settings/scrobbling")]
-    [TestCase("replaygain", "/settings/audio-player/loudness")]
+    [TestCase("syncplay", "/settings/syncplay")]
+    [TestCase("interface", "/settings/interface/appearance")]
+    [TestCase("masquer", "/settings/content/libraries")]
+    [TestCase("replaygain", "/settings/audio-player/sound#setting-audio-player.loudnessEnabled")]
+    [TestCase("bande annonce", "/settings/video-playback/controls#setting-video-player.openTrailersExternally")]
     public void Find_ShouldReachTheSetting_WhateverTheWording(string query, string expected)
     {
         Search(new SettingsSearchAudience()).Find(query).Select(result => result.Href).Should().Contain(expected);
@@ -110,14 +114,14 @@ public class SettingsCatalogTests
     [Test]
     public void Find_ShouldPutTheNameBeforeTheKeywords()
     {
-        Search(new SettingsSearchAudience()).Find("egaliseur")[0].Href.Should().Be("/settings/audio-player/equalizer");
+        Search(new SettingsSearchAudience()).Find("egaliseur")[0].Href.Should().StartWith("/settings/audio-player/sound#");
     }
 
     [Test]
     public void Find_ShouldNotShowTheServer_WhenTheAccountIsNotAnAdministrator()
     {
         Search(new SettingsSearchAudience()).Find("transcodage").Should().BeEmpty();
-        Search(new SettingsSearchAudience(IsAdmin: true)).Find("transcodage")[0].Href.Should().Be("/admin/video-playback/transcoding");
+        Search(new SettingsSearchAudience(IsAdmin: true)).Find("transcodage")[0].Href.Should().Be("/admin/transcoding");
     }
 
     [Test]

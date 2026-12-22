@@ -31,8 +31,8 @@
   <data name="SyncPlayInvitationsDescription" xml:space="preserve"><value>Permet aux autres utilisateurs de vous inviter dans une session SyncPlay.</value></data>
   <data name="SharedProfilesTitle" xml:space="preserve"><value>Profils partagés</value></data>
   <data name="PrivacyTitle" xml:space="preserve"><value>Confidentialité</value></data>
-  <data name="PrivacyDescription" xml:space="preserve"><value>Par défaut, les autres utilisateurs ne peuvent pas vous ajouter à un nouveau profil partagé. Désactivez cette option pour autoriser les ajouts.</value></data>
-  <data name="BlockNewMembership" xml:space="preserve"><value>Bloquer les ajouts à de nouveaux profils partagés</value></data>
+  <data name="PrivacyDescription" xml:space="preserve"><value>Désactivé, les autres utilisateurs ne peuvent pas vous ajouter à un nouveau profil partagé.</value></data>
+  <data name="AllowNewMembership" xml:space="preserve"><value>Autoriser les ajouts à de nouveaux profils partagés</value></data>
   <data name="GroupsTitle" xml:space="preserve"><value>Vos profils</value></data>
   <data name="GroupsDescription" xml:space="preserve"><value>Cochez « Afficher ici » pour utiliser le profil sur cet appareil. Membres et PIN règle le nom, les membres et le code. Préférences règle l'avatar, les restrictions et les playlists.</value></data>
   <data name="GroupsDescriptionWeb" xml:space="preserve"><value>Pour activer un profil, ouvrez cette page dans une application native et cochez « Afficher ici ». Membres et PIN règle le nom, les membres et le code. Préférences règle l'avatar, les restrictions et les playlists.</value></data>

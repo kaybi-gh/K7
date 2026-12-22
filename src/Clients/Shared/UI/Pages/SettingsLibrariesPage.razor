@@ -1,68 +1,45 @@
-@page "/settings/libraries"
+@page "/settings/content"
+@page "/settings/content/libraries"
 @layout SettingsLayout
-@using K7.Server.Domain.Enums
 @using K7.Shared.Dtos.Entities
 @inject IStringLocalizer<Settings> L
 @inject IStringLocalizer<SharedResource> S
 
-<PageTitle>@L["LibrariesPageTitle"]</PageTitle>
-
-<div class="admin-page-intro">
-    <AdminPageHeader Title="@L["LibrariesPageTitle"]" Subtitle="@L["LibrariesPageDescription"]">
-        <Actions>
-            <SettingsMirrorLink />
-        </Actions>
-    </AdminPageHeader>
-</div>
-
-<div class="settings-form-page">
-    <div class="settings-form-page__body settings-libraries">
-        @if (_loading)
-        {
-            <K7ProgressBar Indeterminate="true" />
-        }
-        else if (_libraries.Count == 0)
-        {
-            <K7EmptyState Icon="@Phosphor.FilmSlate" Title="@L["EmptyStateTitle"]" Subtitle="@L["EmptyStateSubtitle"]" />
-        }
-        else
-        {
-            <K7Alert Severity="K7Severity.Info" Variant="outlined" NoIcon="true">
-                @L["ExploreTapActionHint"]
-            </K7Alert>
-            <div class="settings-libraries__groups">
-                @foreach (var group in _groups)
-                {
-                    var libs = GetLibrariesForGroup(group).ToList();
-                    @if (libs.Count > 0)
-                    {
-                        <K7Paper Outlined="true" Elevation="0" Class="admin-surface-card settings-libraries__group">
-                            <span class="settings-libraries__group-title">@group.Title</span>
-
-                            <div class="settings-libraries__section">
-                                <span class="settings-libraries__section-title">@L["LibrariesSection"]</span>
-                                <K7CheckboxList TItem="LibraryDto"
-                                                Items="libs"
-                                                IsChecked="@(lib => !_selfExcludedIds.Contains(lib.Id))"
-                                                CheckedChanged="@(e => ToggleLibrary(e.Item.Id, !e.Checked))"
-                                                ItemLabel="@(lib => lib.Title)" />
-                            </div>
-
-                            <hr class="k7-divider" />
-
-                            <div class="settings-libraries__section">
-                                <span class="settings-libraries__section-title">@L["ExploreTapActionSection"]</span>
-                                <K7ButtonGroup TValue="ExploreTapAction"
-                                               Options="TapActionOptions"
-                                               Value="GetTapAction(group.Id)"
-                                               ValueChanged="@(action => SetTapAction(group.Id, action))"
-                                               AriaLabel="@L["ExploreTapActionSection"]" />
-                            </div>
-                        </K7Paper>
-                    }
-                }
-            </div>
-        }
+<div class="settings-form-page settings-form-page--section-actions">
+    <div class="settings-form-page__body">
+        <VisibleContentSplit Section="@VisibleContentSplit.LibrariesPath">
+            @if (_loading)
+            {
+                <K7ProgressBar Indeterminate="true" />
+            }
+            else if (_libraries.Count == 0)
+            {
+                <K7EmptyState Icon="@Phosphor.FilmSlate" Title="@L["EmptyStateTitle"]" Subtitle="@L["EmptyStateSubtitle"]" />
+            }
+            else
+            {
+                <div class="settings-libraries">
+                    <p class="settings-field-hint">@L["LibrariesPageDescription"]</p>
+                    <div class="settings-libraries__groups">
+                        @foreach (var group in _groups)
+                        {
+                            var libs = GetLibrariesForGroup(group).ToList();
+                            @if (libs.Count > 0)
+                            {
+                                <section class="settings-libraries__group">
+                                    <h6 class="settings-libraries__group-title">@group.Title</h6>
+                                    <K7CheckboxList TItem="LibraryDto"
+                                                    Items="libs"
+                                                    IsChecked="@(lib => !_selfExcludedIds.Contains(lib.Id))"
+                                                    CheckedChanged="@(e => ToggleLibrary(e.Item.Id, !e.Checked))"
+                                                    ItemLabel="@(lib => lib.Title)" />
+                                </section>
+                            }
+                        }
+                    </div>
+                </div>
+            }
+        </VisibleContentSplit>
     </div>
 
     @if (!_loading && _libraries.Count > 0)

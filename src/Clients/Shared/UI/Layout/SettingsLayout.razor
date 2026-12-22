@@ -7,16 +7,56 @@
     <SidebarContent>
         <nav class="page-sidebar-nav">
             <SettingsSearchButton />
+            <div class="page-sidebar-heading">@L["SectionGeneral"]</div>
             @if (!_isGuest)
             {
                 <SidebarNavLink Href="/settings/account" Title="@L["Account"]" Icon="@Phosphor.UserCircle" />
             }
-
             <SidebarNavLink Href="/settings/device" Title="@L["Device"]" Icon="@Phosphor.Devices" />
 
-            @if (!_isGuest)
+            <div class="page-sidebar-heading">@L["SectionConfiguration"]</div>
+            @if (_isGuest)
             {
-                <SidebarNavGroup Title="@L["SharedProfiles"]" Icon="@Phosphor.UsersThree" Routes="@WatchTogetherRoutes">
+                <SidebarNavLink Href="/settings/interface" Title="@L["Interface"]" Icon="@Phosphor.Layout" />
+            }
+            else
+            {
+                @* The pages the administration has too come first, with its names, icons and order. *@
+                <SidebarNavGroup Title="@L["GroupExperience"]" Icon="@Phosphor.SlidersHorizontal" Routes="@ExperienceRoutes">
+                    <NavLink class="nav-link focusable" href="/settings/interface">
+                        <span class="nav-icon"><K7Icon Icon="@Phosphor.Layout" /></span>
+                        <span class="nav-label">@L["Interface"]</span>
+                    </NavLink>
+                    <NavLink class="nav-link focusable" href="/settings/navigation">
+                        <span class="nav-icon"><K7Icon Icon="@Phosphor.NavigationArrow" /></span>
+                        <span class="nav-label">@L["Navigation"]</span>
+                    </NavLink>
+                    <NavLink class="nav-link focusable" href="/settings/audio-player">
+                        <span class="nav-icon"><K7Icon Icon="@Phosphor.MusicNotes" /></span>
+                        <span class="nav-label">@L["AudioPlayback"]</span>
+                    </NavLink>
+                    <NavLink class="nav-link focusable" href="/settings/video-playback">
+                        <span class="nav-icon"><K7Icon Icon="@Phosphor.Play" /></span>
+                        <span class="nav-label">@L["VideoPlayback"]</span>
+                    </NavLink>
+                    <NavLink class="nav-link focusable" href="/settings/content">
+                        <span class="nav-icon"><K7Icon Icon="@Phosphor.Eye" /></span>
+                        <span class="nav-label">@L["VisibleContent"]</span>
+                    </NavLink>
+                    @if (DeviceService.GetClientType() == ClientType.Native)
+                    {
+                        <NavLink class="nav-link focusable" href="/settings/offline">
+                            <span class="nav-icon"><K7Icon Icon="@Phosphor.CloudArrowDown" /></span>
+                            <span class="nav-label">@L["Offline"]</span>
+                        </NavLink>
+                    }
+                </SidebarNavGroup>
+
+                <SidebarNavGroup Title="@L["GroupSocial"]" Icon="@Phosphor.UsersThree" Routes="@SocialRoutes">
+                    <NavLink class="nav-link focusable" href="/settings/social">
+                        <span class="nav-icon"><K7Icon Icon="@Phosphor.GlobeHemisphereWest" /></span>
+                        <span class="nav-label">@L["Federation"]</span>
+                    </NavLink>
                     <NavLink class="nav-link focusable" href="/settings/syncplay">
                         <span class="nav-icon"><K7Icon Icon="@Phosphor.Broadcast" /></span>
                         <span class="nav-label">@L["WatchTogetherSyncPlay"]</span>
@@ -26,50 +66,17 @@
                         <span class="nav-label">@L["WatchTogetherSharedProfiles"]</span>
                     </NavLink>
                 </SidebarNavGroup>
-            }
 
-            <SidebarNavGroup Title="@L["GroupExperience"]" Icon="@Phosphor.SlidersHorizontal" Routes="@ExperienceRoutes">
-                <NavLink class="nav-link focusable" href="/settings/interface">
-                    <span class="nav-icon"><K7Icon Icon="@Phosphor.Layout" /></span>
-                    <span class="nav-label">@L["Interface"]</span>
-                </NavLink>
-                @if (!_isGuest)
-                {
-                    <NavLink class="nav-link focusable" href="/settings/audio-player">
-                        <span class="nav-icon"><K7Icon Icon="@Phosphor.MusicNotes" /></span>
-                        <span class="nav-label">@L["AudioPlayback"]</span>
+                <SidebarNavGroup Title="@L["GroupIntegrations"]" Icon="@Phosphor.PlugsConnected" Routes="@IntegrationRoutes">
+                    <NavLink class="nav-link focusable" href="/settings/external-clients">
+                        <span class="nav-icon"><K7Icon Icon="@Phosphor.PlugsConnected" /></span>
+                        <span class="nav-label">@L["ExternalClients"]</span>
                     </NavLink>
-                    <NavLink class="nav-link focusable" href="/settings/video-playback">
-                        <span class="nav-icon"><K7Icon Icon="@Phosphor.Play" /></span>
-                        <span class="nav-label">@L["VideoPlayback"]</span>
-                    </NavLink>
-                }
-            </SidebarNavGroup>
-
-            @if (!_isGuest)
-            {
-                <SidebarNavGroup Title="@L["GroupMyContent"]" Icon="@Phosphor.Stack" Routes="@MyContentRoutes">
-                    <NavLink class="nav-link focusable" href="/settings/libraries">
-                        <span class="nav-icon"><K7Icon Icon="@Phosphor.Books" /></span>
-                        <span class="nav-label">@L["Libraries"]</span>
-                    </NavLink>
-                    <NavLink class="nav-link focusable" href="/settings/social">
-                        <span class="nav-icon"><K7Icon Icon="@Phosphor.GlobeHemisphereWest" /></span>
-                        <span class="nav-label">@L["Federation"]</span>
-                    </NavLink>
-                    <NavLink class="nav-link focusable" href="/settings/hidden">
-                        <span class="nav-icon"><K7Icon Icon="@Phosphor.EyeSlash" /></span>
-                        <span class="nav-label">@L["Hidden"]</span>
+                    <NavLink class="nav-link focusable" href="/settings/scrobbling">
+                        <span class="nav-icon"><K7Icon Icon="@Phosphor.Broadcast" /></span>
+                        <span class="nav-label">@L["Scrobbling"]</span>
                     </NavLink>
                 </SidebarNavGroup>
-
-                <SidebarNavLink Href="/settings/external-clients" Title="@L["ExternalClients"]" Icon="@Phosphor.PlugsConnected" />
-                <SidebarNavLink Href="/settings/scrobbling" Title="@L["Scrobbling"]" Icon="@Phosphor.Broadcast" />
-
-                @if (DeviceService.GetClientType() == ClientType.Native)
-                {
-                    <SidebarNavLink Href="/settings/offline" Title="@L["Offline"]" Icon="@Phosphor.CloudArrowDown" />
-                }
             }
 
             <SidebarNavLink Href="/settings/about" Title="@L["About"]" Icon="@Phosphor.Info" />

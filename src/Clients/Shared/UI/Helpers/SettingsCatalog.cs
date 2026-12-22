@@ -39,11 +39,14 @@ public sealed record SettingsCatalogSetting(string Id, SettingsCatalogText Label
 public static class SettingsCatalog
 {
     private static readonly SettingsCatalogText _interface = new(typeof(InterfaceSettingsSplit), "Title");
+    private static readonly SettingsCatalogText _navigation = new(typeof(NavigationSettingsSplit), "Title");
     private static readonly SettingsCatalogText _audio = new(typeof(SettingsAudioPlayerPage), "Title");
     private static readonly SettingsCatalogText _video = new(typeof(SettingsVideoPlayerPage), "PageTitle");
     private static readonly SettingsCatalogText _account = new(typeof(SettingsLayout), "Account");
     private static readonly SettingsCatalogText _device = new(typeof(SettingsLayout), "Device");
-    private static readonly SettingsCatalogText _together = new(typeof(SettingsLayout), "SharedProfiles");
+    private static readonly SettingsCatalogText _experience = new(typeof(SettingsLayout), "GroupExperience");
+    private static readonly SettingsCatalogText _social = new(typeof(SettingsLayout), "GroupSocial");
+    private static readonly SettingsCatalogText _visibleContent = new(typeof(VisibleContentSplit), "Title");
     private static readonly SettingsCatalogText _content = new(typeof(AdminLayout), "GroupContent");
     private static readonly SettingsCatalogText _members = new(typeof(AdminLayout), "GroupMembers");
     private static readonly SettingsCatalogText _activity = new(typeof(AdminLayout), "GroupActivity");
@@ -63,16 +66,16 @@ public static class SettingsCatalog
         new("/settings/device/info", new(typeof(SettingsDevicePage), "IdentitySection"), _device) { Guest = true },
         new("/settings/device/local", new(typeof(SettingsDevicePage), "LocalDataSection"), _device) { Guest = true },
         new("/settings/device/troubleshooting", new(typeof(SettingsDevicePage), "TroubleshootingSection"), _device) { Guest = true },
-        new("/settings/syncplay", new(typeof(SettingsLayout), "WatchTogetherSyncPlay"), _together),
-        new("/settings/shared-profiles", new(typeof(SettingsLayout), "WatchTogetherSharedProfiles"), _together),
-        .. PlaybackPages("/settings/interface", "/settings/audio-player", "/settings/video-playback"),
+        .. ExperiencePages("/settings/interface", "/settings/navigation", "/settings/audio-player", "/settings/video-playback"),
         new("/settings/video-playback/advanced", new(typeof(SettingsVideoPlayerPage), "AdvancedSection"), _video),
-        new("/settings/libraries", new(typeof(SettingsLayout), "Libraries")),
-        new("/settings/social", new(typeof(SettingsLayout), "Federation")),
-        new("/settings/hidden", new(typeof(SettingsLayout), "Hidden")),
-        new("/settings/external-clients", new(typeof(SettingsLayout), "ExternalClients")),
-        new("/settings/scrobbling", new(typeof(SettingsLayout), "Scrobbling")),
-        new("/settings/offline", new(typeof(SettingsLayout), "Offline")) { NativeOnly = true },
+        new(VisibleContentSplit.LibrariesPath, new(typeof(VisibleContentSplit), "Libraries"), _visibleContent),
+        new(VisibleContentSplit.HiddenPath, new(typeof(VisibleContentSplit), "Hidden"), _visibleContent),
+        new("/settings/offline", new(typeof(SettingsLayout), "Offline"), _experience) { NativeOnly = true },
+        new("/settings/social", new(typeof(SettingsLayout), "Federation"), _social),
+        new("/settings/syncplay", new(typeof(SettingsLayout), "WatchTogetherSyncPlay"), _social),
+        new("/settings/shared-profiles", new(typeof(SettingsLayout), "WatchTogetherSharedProfiles"), _social),
+        new("/settings/external-clients", new(typeof(SettingsLayout), "ExternalClients"), _integrations),
+        new("/settings/scrobbling", new(typeof(SettingsLayout), "Scrobbling"), _integrations),
         new("/settings/about", new(typeof(SettingsLayout), "About")) { Guest = true },
 
         new("/admin/dashboard", new(typeof(AdminLayout), "Dashboard")),
@@ -98,8 +101,8 @@ public static class SettingsCatalog
         new("/admin/devices", new(typeof(AdminLayout), "Devices"), _members),
         new("/admin/restrictions", new(typeof(AdminLayout), "Restrictions"), _members),
         new("/admin/authentication", new(typeof(AdminLayout), "Authentication"), _members),
-        .. PlaybackPages("/admin/interface", "/admin/audio-playback", "/admin/video-playback"),
-        new("/admin/video-playback/transcoding", new(typeof(AdminTranscodingPanel), "Title"), _video),
+        .. ExperiencePages("/admin/interface", "/admin/navigation", "/admin/audio-playback", "/admin/video-playback"),
+        new("/admin/transcoding", new(typeof(AdminLayout), "Transcoding")),
         new("/admin/federation", new(typeof(AdminLayout), "Federation"), _integrations),
         new("/admin/notifications", new(typeof(AdminLayout), "Notifications"), _integrations),
         new("/admin/scrobbling", new(typeof(AdminLayout), "Scrobbling"), _integrations),
@@ -135,7 +138,7 @@ public static class SettingsCatalog
         .. Rows("/admin/interface/appearance", typeof(AppearanceSettingsPanel), "Theme", "Corners"),
         .. Rows("/admin/interface/discover", typeof(AdminDiscoverRowsPanel), "DiscoverEnabled", "DiscoverKinds", "CatalogCache", "MusicPreviewsEnabled"),
         .. AppearanceRows("/admin/interface"),
-        .. Rows("/admin/video-playback/transcoding", typeof(AdminTranscodingPanel), "EncoderMode", "EnableHdrTonemap", "MaxConcurrentTranscodes", "TranscodeTempQuotaMb", "EncoderThrottleBufferSegments", "HardwareEncoders"),
+        .. Rows("/admin/transcoding", typeof(AdminTranscodingPanel), "EncoderMode", "EnableHdrTonemap", "MaxConcurrentTranscodes", "TranscodeTempQuotaMb", "EncoderThrottleBufferSegments", "HardwareEncoders"),
         .. Rows("/admin/federation", typeof(AdminFederationPanel), "FederationToggle", "InvitationsToggle", "SocialPolicyEnabled"),
         .. Rows("/admin/scrobbling", typeof(AdminScrobblingPanel), "Enabled"),
         .. Rows("/admin/music-intelligence", typeof(AdminMusicIntelligencePanel), "Enabled", "InstantPlaylistEnabled", "AutoAnalysisEnabled", "AutoAnalysisDelay", "FullAnalysisInterval"),
@@ -145,10 +148,9 @@ public static class SettingsCatalog
     ];
 
     /// <summary>The sub-pages the account and the server both have, under their own addresses.</summary>
-    private static IEnumerable<SettingsCatalogPage> PlaybackPages(string interfacePath, string audioPath, string videoPath)
+    private static IEnumerable<SettingsCatalogPage> ExperiencePages(string interfacePath, string navigationPath, string audioPath, string videoPath)
     {
         yield return Interface(InterfaceSettingsSections.Appearance, "Appearance", guest: true);
-        yield return Interface(InterfaceSettingsSections.Navigation, "Navigation");
         yield return Interface(InterfaceSettingsSections.Home, "Home");
         yield return Interface(InterfaceSettingsSections.Discover, "Discover");
         yield return Interface(InterfaceSettingsSections.MediaPages, "MediaPages", guest: true);
@@ -156,25 +158,24 @@ public static class SettingsCatalog
         yield return Interface(InterfaceSettingsSections.AudioPlayer, "AudioPlayer", guest: true);
         yield return Interface(InterfaceSettingsSections.VideoPlayer, "VideoPlayer", guest: true);
 
-        yield return Audio(AudioSettingsSections.Loudness, "LoudnessNormalization");
-        yield return Audio(AudioSettingsSections.Equalizer, "Equalizer");
-        yield return Audio(AudioSettingsSections.Crossfade, "Crossfade");
-        yield return Audio(AudioSettingsSections.Autoplay, "Autoplay");
+        yield return Navigation(NavigationSettingsSections.Shortcuts, "Shortcuts");
+
+        yield return Audio(AudioSettingsSections.Sound, "SoundSection");
+        yield return Audio(AudioSettingsSections.Playback, "PlaybackSection");
         yield return Audio(AudioSettingsSections.Quality, "StreamingQuality");
-        yield return Audio(AudioSettingsSections.Behavior, "PlayerBehavior");
-        yield return Audio(AudioSettingsSections.Tracking, "TrackingSectionTitle");
 
         yield return new($"{videoPath}/{VideoSettingsSections.Tracks}", new(typeof(SettingsTrackSelectionPage), "SectionTitle"), _video);
-        yield return Video(VideoSettingsSections.Quality, "QualitySection");
-        yield return Video(VideoSettingsSections.Seekbar, "SeekbarSection");
-        yield return Video(VideoSettingsSections.Skip, "IntroSkipSection");
-        yield return Video(VideoSettingsSections.NextEpisode, "NextEpisodeSection");
-        yield return Video(VideoSettingsSections.Trailers, "TrailersSection");
         yield return Video(VideoSettingsSections.Subtitles, "SubtitleSection");
+        yield return Video(VideoSettingsSections.Quality, "QualitySection");
+        yield return Video(VideoSettingsSections.Controls, "ControlsSection");
+        yield return Video(VideoSettingsSections.Episodes, "EpisodesSection");
         yield return Video(VideoSettingsSections.Resume, "ResumeSectionTitle");
 
         SettingsCatalogPage Interface(string section, string key, bool guest = false) =>
             new($"{interfacePath}/{section}", new(typeof(InterfaceSettingsSplit), key), _interface) { Guest = guest };
+
+        SettingsCatalogPage Navigation(string section, string key) =>
+            new($"{navigationPath}/{section}", new(typeof(NavigationSettingsSplit), key), _navigation);
 
         SettingsCatalogPage Audio(string section, string key) =>
             new($"{audioPath}/{section}", new(typeof(SettingsAudioPlayerPage), key), _audio);

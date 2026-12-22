@@ -56,9 +56,9 @@ public partial class SettingsWatchTogetherSharedProfilesPage
     private void OnShowOnDeviceChanged(SharedProfileDto group, bool value) =>
         SharedProfileDevicePin.SetPinned(group.Id, value);
 
-    private async Task OnBlockNewMembershipChanged(bool value)
+    private async Task OnAllowNewMembershipChanged(bool value)
     {
-        _preferences.BlockNewMembership = value;
+        _preferences.BlockNewMembership = !value;
         _savingPreference = true;
         try
         {
@@ -67,7 +67,7 @@ public partial class SettingsWatchTogetherSharedProfilesPage
         }
         catch (Exception ex)
         {
-            _preferences.BlockNewMembership = !value;
+            _preferences.BlockNewMembership = value;
             Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Error);
         }
         finally

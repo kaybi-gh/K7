@@ -6,7 +6,7 @@ using Microsoft.Extensions.Localization;
 namespace K7.Clients.Shared.UI.Components;
 
 /// <summary>
-/// Rows of one video player sub-page (<see cref="VideoSettingsSections"/>), shared by the
+/// Rows of one group of the video player settings (<see cref="VideoSettingsSections"/>), shared by the
 /// personal settings page and the admin defaults. Edits <see cref="Settings"/> in place and
 /// raises <see cref="Changed"/> after each change.
 /// </summary>
@@ -30,7 +30,7 @@ public partial class VideoPlayerSettingsFields
     [Parameter, EditorRequired] public VideoPlayerSettingsDto? Settings { get; set; }
     [Parameter] public EventCallback Changed { get; set; }
 
-    /// <summary>Sub-page to render: seekbar, skip, next-episode, trailers or subtitles.</summary>
+    /// <summary>Group to render: seekbar, skip, next-episode, trailers, quality or subtitles.</summary>
     [Parameter, EditorRequired] public string Section { get; set; } = "";
 
     /// <summary>Localizer of the hosting page (personal and admin pages keep their own wording).</summary>

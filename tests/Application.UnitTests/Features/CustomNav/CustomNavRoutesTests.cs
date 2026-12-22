@@ -70,7 +70,7 @@ public class CustomNavRoutesTests
     [Test]
     public void TryNormalize_ShouldKeepTheDiscoverSettings_AndRejectAddressesThatNeverShipped()
     {
-        CustomNavRoutes.TryNormalize("/admin/interface/discover", out var normalized).Should().BeTrue();
+        CustomNavRoutes.TryNormalize("/admin/navigation/discover", out var normalized).Should().BeTrue();
         normalized.Should().Be("/admin/interface/discover");
         CustomNavRoutes.Find("/admin/interface/discover")!.AdminOnly.Should().BeTrue();
         CustomNavRoutes.TryNormalize("/admin/discovery", out _).Should().BeFalse();

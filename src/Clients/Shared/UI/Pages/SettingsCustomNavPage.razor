@@ -1,16 +1,21 @@
-@page "/settings/interface/navigation"
 @page "/settings/navigation"
+@page "/settings/navigation/shortcuts"
 @layout SettingsLayout
 @using K7.Clients.Shared.UI.Helpers
 @using K7.Shared.Constants
 @inject IStringLocalizer<SettingsCustomNavPage> L
 @inject IStringLocalizer<SharedResource> S
+@inject IStringLocalizer<Settings> Ls
 
 <PageTitle>@L["PageTitle"]</PageTitle>
 
 <div class="settings-form-page settings-form-page--section-actions">
     <div class="settings-form-page__body">
-        <InterfaceSettingsSplit Section="@InterfaceSettingsSections.Navigation">
+        <NavigationSettingsSplit Section="@NavigationSettingsSections.Shortcuts" ExtraTitle="@Ls["ExploreTapActionSection"]">
+            <Extra>
+                <ExploreTapActionFields />
+            </Extra>
+            <ChildContent>
             @if (_isLoading)
             {
                 <K7ProgressBar Indeterminate="true" />
@@ -30,7 +35,8 @@
                                        ItemsEmpty="@L["ItemsEmpty"]"
                                        Changed="StateHasChanged" />
             }
-        </InterfaceSettingsSplit>
+            </ChildContent>
+        </NavigationSettingsSplit>
     </div>
 
     @if (!_isLoading)
@@ -39,6 +45,7 @@
                              SaveState="_autoSave.State"
                              IsSaving="_autoSave.IsBusy"
                              ResetDisabled="ResetDisabled"
+                             ResetLabel="@L["ResetShortcuts"]"
                              OnResetToDefaults="ResetAsync" />
     }
 </div>

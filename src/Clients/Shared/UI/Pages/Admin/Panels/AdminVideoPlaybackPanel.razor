@@ -5,6 +5,9 @@
 @using K7.Shared.Enums
 @inject IStringLocalizer<AdminVideoPlayerSettingsPanel> L
 @inject IStringLocalizer<AdminTrackSelectionPanel> Lt
+@inject IStringLocalizer<SettingsVideoPlayerPage> Ls
+
+<PageTitle>@(IsSectionOpen ? ActiveSectionTitle : L["PageTitle"])</PageTitle>
 
 @if (_loading)
 {
@@ -23,34 +26,56 @@ else if (_settings is not null && _preferences is not null && _videoPolicy is no
 {
     <div class="settings-form-page">
         <div class="settings-form-page__body">
-            <AdminVideoPlaybackSplit Section="@ActiveSection" DetailOpen="IsSectionOpen">
-                @switch (ActiveSection)
-                {
-                    case VideoSettingsSections.Tracks:
-                        <TrackSelectionSettingsFields Preferences="_preferences"
-                                                      Settings="_settings"
-                                                      Libraries="_libraries"
-                                                      SelectedLibraryId="_selectedLibraryId"
-                                                      LibraryScopeChanged="OnLibraryScopeChanged"
-                                                      Changed="StateHasChanged"
-                                                      Localizer="Lt" />
-                        break;
+            <K7SettingsSplit IndexLabel="@L["PageTitle"]"
+                             DetailTitle="@Groups[0].Title"
+                             Panels="Panels"
+                             BackHref="@BasePath"
+                             DetailOpen="IsSectionOpen">
+                <Header>
+                    <div class="admin-page-intro">
+                        <AdminPageHeader Title="@L["PageTitle"]" Subtitle="@L["DefaultsInfo"]">
+                            <Actions>
+                                <SettingsMirrorLink />
+                            </Actions>
+                        </AdminPageHeader>
+                    </div>
+                </Header>
+                <Index>
+                    @foreach (var section in Sections)
+                    {
+                        <K7SettingsNavItem Href="@($"{BasePath}/{section.Key}")"
+                                           Icon="@section.Icon"
+                                           Title="@section.Title"
+                                           Description="@section.Description"
+                                           Active="@(section.Key == ActiveSection)" />
+                    }
+                    <PlayerLookNavItem Href="@($"{InterfaceSettingsSections.AdminBasePath}/{InterfaceSettingsSections.VideoPlayer}")" />
+                </Index>
+                <Detail>
+                    @switch (ActiveSection)
+                    {
+                        case VideoSettingsSections.Tracks:
+                            <TrackSelectionSettingsFields Preferences="_preferences"
+                                                          Settings="_settings"
+                                                          Libraries="_libraries"
+                                                          SelectedLibraryId="_selectedLibraryId"
+                                                          LibraryScopeChanged="OnLibraryScopeChanged"
+                                                          Changed="StateHasChanged"
+                                                          Localizer="Lt" />
+                            break;
 
-                    case VideoSettingsSections.Resume:
-                        <PlaybackPolicySettingsFields VideoPolicy="_videoPolicy"
-                                                      VideoPolicyChanged="OnVideoPolicyChanged"
-                                                      ShowHeading="false" />
-                        break;
+                        case VideoSettingsSections.Resume:
+                            <PlaybackPolicySettingsFields VideoPolicy="_videoPolicy"
+                                                          VideoPolicyChanged="OnVideoPolicyChanged"
+                                                          ShowHeading="false" />
+                            break;
 
-                    default:
-                        <VideoPlayerSettingsFields Settings="_settings"
-                                                   Section="@ActiveSection"
-                                                   Changed="StateHasChanged"
-                                                   Localizer="L"
-                                                   ServerDefaults="true" />
-                        break;
-                }
-            </AdminVideoPlaybackSplit>
+                        default:
+                            @Group(Groups[0].Key)
+                            break;
+                    }
+                </Detail>
+            </K7SettingsSplit>
         </div>
 
         <K7SettingsActionBar IsDirty="IsDirty"
@@ -60,4 +85,16 @@ else if (_settings is not null && _preferences is not null && _videoPolicy is no
                              OnCancel="CancelChanges"
                              OnResetToDefaults="ResetAsync" />
     </div>
+}
+
+@code {
+    private RenderFragment Group(string key) =>
+        @<VideoPlayerSettingsFields Settings="_settings"
+                                    Section="@key"
+                                    Changed="StateHasChanged"
+                                    Localizer="L"
+                                    ServerDefaults="true" />;
+
+    private IReadOnlyList<SettingsPanel> Panels =>
+        [.. Groups.Skip(1).Select(group => new SettingsPanel(group.Title, Group(group.Key)))];
 }

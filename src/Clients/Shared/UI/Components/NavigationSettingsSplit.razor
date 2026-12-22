@@ -1,0 +1,37 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.UI.Pages.Admin.Components
+@inject IStringLocalizer<NavigationSettingsSplit> L
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<K7SettingsSplit IndexLabel="@L["Title"]"
+                 DetailTitle="@L[TitleKey(Section)]"
+                 BackHref="@BasePath"
+                 DetailOpen="DetailOpen"
+                 Extra="Extra"
+                 ExtraTitle="@ExtraTitle"
+                 ExtraFirst="ExtraFirst">
+    <Header>
+        <div class="admin-page-intro">
+            <AdminPageHeader Title="@L["Title"]" Subtitle="@(Admin ? L["AdminSubtitle"] : L["Subtitle"])">
+                <Actions>
+                    <SettingsMirrorLink />
+                </Actions>
+            </AdminPageHeader>
+        </div>
+    </Header>
+    <Index>
+        @foreach (var (section, icon) in Entries)
+        {
+            <K7SettingsNavItem @key="section"
+                               Href="@($"{BasePath}/{section}")"
+                               Icon="@icon"
+                               Title="@L[TitleKey(section)]"
+                               Description="@L[$"{TitleKey(section)}Description"]"
+                               Active="@(Section == section)" />
+        }
+    </Index>
+    <Detail>
+        @ChildContent
+    </Detail>
+</K7SettingsSplit>

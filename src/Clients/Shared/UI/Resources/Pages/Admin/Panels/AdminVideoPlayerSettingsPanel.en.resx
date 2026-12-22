@@ -81,6 +81,4 @@
   <data name="InactivityPromptHint" xml:space="preserve"><value>After several episodes played in a row without any interaction, the countdown is replaced by a confirmation.</value></data>
   <data name="InactivityPromptDisabled" xml:space="preserve"><value>Never</value></data>
   <data name="InactivityPromptAfterEpisodes" xml:space="preserve"><value>After {0} episodes</value></data>
-  <data name="TranscodingSection" xml:space="preserve"><value>Transcoding</value></data>
-  <data name="TranscodingSectionDescription" xml:space="preserve"><value>On-the-fly encoding when the device cannot play the file</value></data>
 </root>

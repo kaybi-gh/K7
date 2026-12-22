@@ -107,6 +107,8 @@ public static class CustomNavRoutes
             path = "/settings/device";
         if (string.Equals(path, "/admin", StringComparison.OrdinalIgnoreCase))
             path = "/admin/dashboard";
+        if (string.Equals(path, "/admin/navigation/discover", StringComparison.OrdinalIgnoreCase))
+            path = "/admin/interface/discover";
         if (string.Equals(path, "/my-space/requests", StringComparison.OrdinalIgnoreCase))
             path = "/requests";
 

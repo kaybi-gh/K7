@@ -20,10 +20,7 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Title" xml:space="preserve"><value>Paramètres</value></data>
-  <data name="GroupMyContent" xml:space="preserve"><value>Mon contenu</value></data>
   <data name="GroupExperience" xml:space="preserve"><value>Expérience</value></data>
-  <data name="Account" xml:space="preserve"><value>Mon compte</value></data>
-  <data name="Device" xml:space="preserve"><value>Mon périphérique</value></data>
   <data name="ExternalClients" xml:space="preserve"><value>Clients externes</value></data>
   <data name="Scrobbling" xml:space="preserve"><value>Scrobbling</value></data>
   <data name="SharedProfiles" xml:space="preserve"><value>Regarder ensemble</value></data>
@@ -31,14 +28,20 @@
   <data name="WatchTogetherSharedProfiles" xml:space="preserve"><value>Profils partagés</value></data>
   <data name="Stats" xml:space="preserve"><value>Statistiques</value></data>
   <data name="History" xml:space="preserve"><value>Historique</value></data>
-  <data name="Libraries" xml:space="preserve"><value>Bibliothèques</value></data>
-  <data name="Interface" xml:space="preserve"><value>Interface</value></data>
-  <data name="Federation" xml:space="preserve"><value>Social</value></data>
-  <data name="Hidden" xml:space="preserve"><value>Masqués</value></data>
+  <data name="Interface" xml:space="preserve"><value>Affichage</value></data>
+  <data name="Navigation" xml:space="preserve"><value>Navigation</value></data>
+  <data name="Federation" xml:space="preserve"><value>Partage et confidentialité</value></data>
   <data name="VideoPlayer" xml:space="preserve"><value>Lecteur vidéo</value></data>
   <data name="VideoPlayback" xml:space="preserve"><value>Lecture vidéo</value></data>
   <data name="AudioPlayback" xml:space="preserve"><value>Lecture audio</value></data>
   <data name="TrackSelection" xml:space="preserve"><value>Audio et sous-titres</value></data>
-  <data name="Offline" xml:space="preserve"><value>Hors-ligne</value></data>
+  <data name="Offline" xml:space="preserve"><value>Téléchargements et cache</value></data>
   <data name="About" xml:space="preserve"><value>À propos</value></data>
+  <data name="SectionConfiguration" xml:space="preserve"><value>Configuration</value></data>
+  <data name="GroupIntegrations" xml:space="preserve"><value>Intégrations</value></data>
+  <data name="Account" xml:space="preserve"><value>Mon compte</value></data>
+  <data name="Device" xml:space="preserve"><value>Mon périphérique</value></data>
+  <data name="SectionGeneral" xml:space="preserve"><value>Général</value></data>
+  <data name="GroupSocial" xml:space="preserve"><value>Social</value></data>
+  <data name="VisibleContent" xml:space="preserve"><value>Médias visibles</value></data>
 </root>

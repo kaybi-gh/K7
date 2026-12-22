@@ -39,9 +39,12 @@ public partial class SettingsAudioPlayerPage : IDisposable
 
     private IReadOnlyList<SettingsSection> Sections => AudioSettingsSections.Build(L);
 
-    private bool IsSectionOpen => Sections.Any(s => s.Key == Section);
+    private bool IsSectionOpen => Sections.Any(s => s.Key == AudioSettingsSections.Resolve(Section));
 
-    private string ActiveSection => IsSectionOpen ? Section! : AudioSettingsSections.Loudness;
+    private string ActiveSection => IsSectionOpen ? AudioSettingsSections.Resolve(Section)! : AudioSettingsSections.Sound;
+
+    private IReadOnlyList<SettingsGroup> Groups =>
+        AudioSettingsSections.Groups(Sections.First(s => s.Key == ActiveSection), L);
 
     private string ActiveSectionTitle => Sections.First(s => s.Key == ActiveSection).Title;
 

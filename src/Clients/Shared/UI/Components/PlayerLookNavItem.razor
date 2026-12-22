@@ -1,0 +1,13 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<InterfaceSettingsSplit> L
+
+@* The look of a player is set with the rest of the display: people look for it here too. *@
+<K7SettingsNavItem Href="@Href"
+                   Icon="@Phosphor.Layout"
+                   Title="@L["PlayerLook"]"
+                   Description="@L["PlayerLookDescription"]" />
+
+@code {
+    /// <summary>The sub-page of the display settings, personal or admin.</summary>
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+}

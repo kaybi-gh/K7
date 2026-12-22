@@ -23,16 +23,15 @@
   <data name="SettingsTrackSelectionPage.SectionTitle" xml:space="preserve"><value>language audio subtitles dub</value></data>
   <data name="SettingsVideoPlayerPage.QualitySection" xml:space="preserve"><value>bitrate bandwidth resolution 4k 1080p data</value></data>
   <data name="SettingsAudioPlayerPage.StreamingQuality" xml:space="preserve"><value>bitrate bandwidth kbps flac data</value></data>
-  <data name="SettingsVideoPlayerPage.IntroSkipSection" xml:space="preserve"><value>skip credits opening ending</value></data>
-  <data name="SettingsVideoPlayerPage.NextEpisodeSection" xml:space="preserve"><value>autoplay binge following</value></data>
+  <data name="SettingsVideoPlayerPage.EpisodesSection" xml:space="preserve"><value>skip credits opening ending autoplay binge following</value></data>
   <data name="SettingsVideoPlayerPage.ResumeSectionTitle" xml:space="preserve"><value>continue watching watched finished progress</value></data>
-  <data name="SettingsVideoPlayerPage.SeekbarSection" xml:space="preserve"><value>thumbnails forward rewind chapters scrub</value></data>
-  <data name="SettingsVideoPlayerPage.TrailersSection" xml:space="preserve"><value>youtube preview</value></data>
-  <data name="SettingsAudioPlayerPage.LoudnessNormalization" xml:space="preserve"><value>volume replaygain level</value></data>
-  <data name="SettingsAudioPlayerPage.Equalizer" xml:space="preserve"><value>eq bass treble sound</value></data>
+  <data name="SettingsVideoPlayerPage.ControlsSection" xml:space="preserve"><value>thumbnails forward rewind chapters scrub</value></data>
+  <data name="SettingsVideoPlayerPage.OpenTrailersExternally" xml:space="preserve"><value>youtube preview</value></data>
+  <data name="SettingsAudioPlayerPage.EnableLoudness" xml:space="preserve"><value>volume replaygain level</value></data>
+  <data name="SettingsAudioPlayerPage.EnableEqualizer" xml:space="preserve"><value>eq bass treble sound</value></data>
   <data name="SettingsAudioPlayerPage.Crossfade" xml:space="preserve"><value>gapless transition silence</value></data>
-  <data name="InterfaceSettingsSplit.Appearance" xml:space="preserve"><value>theme dark light mode color language</value></data>
-  <data name="InterfaceSettingsSplit.Navigation" xml:space="preserve"><value>menu shortcuts bar</value></data>
+  <data name="InterfaceSettingsSplit.Appearance" xml:space="preserve"><value>appearance interface dark light color language mode</value></data>
+  <data name="NavigationSettingsSplit.Shortcuts" xml:space="preserve"><value>menu shortcuts bar explore click tap category suggestions browse</value></data>
   <data name="InterfaceSettingsSplit.Home" xml:space="preserve"><value>rows order page</value></data>
   <data name="InterfaceSettingsSplit.Cards" xml:space="preserve"><value>posters thumbnails covers</value></data>
   <data name="InterfaceSettingsSplit.MediaPages" xml:space="preserve"><value>movie series sheet theme songs</value></data>
@@ -40,10 +39,10 @@
   <data name="SettingsAccountPage.TwoFactor" xml:space="preserve"><value>2fa mfa totp code</value></data>
   <data name="SettingsAccountPage.SectionProfile" xml:space="preserve"><value>avatar picture name email</value></data>
   <data name="SettingsAccountPage.SectionSessions" xml:space="preserve"><value>sign out log out devices</value></data>
-  <data name="SettingsLayout.Offline" xml:space="preserve"><value>downloads cache storage wifi</value></data>
+  <data name="SettingsLayout.Offline" xml:space="preserve"><value>offline airplane download storage wifi mobile data</value></data>
   <data name="SettingsLayout.ExternalClients" xml:space="preserve"><value>subsonic app password symfonium</value></data>
   <data name="SettingsLayout.Scrobbling" xml:space="preserve"><value>last.fm trakt listenbrainz</value></data>
-  <data name="SettingsLayout.Hidden" xml:space="preserve"><value>hide ignored media</value></data>
+  <data name="VisibleContentSplit.Hidden" xml:space="preserve"><value>hide visible content ignored excluded media</value></data>
   <data name="SettingsLayout.About" xml:space="preserve"><value>version license credits</value></data>
   <data name="AdminLayout.Scrobbling" xml:space="preserve"><value>last.fm trakt listenbrainz</value></data>
   <data name="AdminLayout.MediaServices" xml:space="preserve"><value>radarr sonarr lidarr arr</value></data>
@@ -59,9 +58,16 @@
   <data name="AdminLayout.Diagnostics" xml:space="preserve"><value>errors issues health files</value></data>
   <data name="AdminLayout.Reports" xml:space="preserve"><value>logs bug support</value></data>
   <data name="AdminLayout.MediaRequests" xml:space="preserve"><value>ask approve overseerr jellyseerr</value></data>
-  <data name="AdminTranscodingPanel.Title" xml:space="preserve"><value>ffmpeg gpu nvenc vaapi qsv hardware encoding hls</value></data>
+  <data name="AdminLayout.Transcoding" xml:space="preserve"><value>ffmpeg gpu nvenc vaapi qsv hardware encoding hls</value></data>
   <data name="AdminLinkPreviewsPanel.Title" xml:space="preserve"><value>discord telegram opengraph thumbnail message</value></data>
   <data name="SettingsAccountPage.Differences" xml:space="preserve"><value>changed modified reset default server differences follow</value></data>
   <data name="SettingsDevicePage.TroubleshootingSection" xml:space="preserve"><value>report logs bug issue support</value></data>
   <data name="SettingsDevicePage.LocalDataSection" xml:space="preserve"><value>server address reset clear</value></data>
+  <data name="InterfaceSettingsSplit.AudioPlayer" xml:space="preserve"><value>interface full screen</value></data>
+  <data name="InterfaceSettingsSplit.VideoPlayer" xml:space="preserve"><value>interface full screen osd buttons</value></data>
+  <data name="SettingsLayout.Federation" xml:space="preserve"><value>social reviews federation friends visibility private</value></data>
+  <data name="SettingsLayout.WatchTogetherSyncPlay" xml:space="preserve"><value>syncplay watch together sync invitation group remote</value></data>
+  <data name="VisibleContentSplit.Libraries" xml:space="preserve"><value>hide visible content library</value></data>
+  <data name="SettingsAudioPlayerPage.SoundSection" xml:space="preserve"><value>volume equalizer normalization</value></data>
+  <data name="SettingsAudioPlayerPage.PlaybackSection" xml:space="preserve"><value>behavior tracking queue</value></data>
 </root>

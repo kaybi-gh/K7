@@ -8,6 +8,8 @@
 @inject IStringLocalizer<SettingsVideoPlayerPage> L
 @inject IStringLocalizer<SettingsTrackSelectionPage> Lt
 
+<PageTitle>@(IsSectionOpen ? ActiveSectionTitle : L["PageTitle"])</PageTitle>
+
 @if (_loading)
 {
     <div class="admin-page-intro">
@@ -24,7 +26,8 @@
 else if (_settings is not null && _preferences is not null && _videoPolicy is not null)
 {
     <K7SettingsSplit IndexLabel="@L["PageTitle"]"
-                     DetailTitle="@ActiveSectionTitle"
+                     DetailTitle="@Groups[0].Title"
+                     Panels="Panels"
                      BackHref="@BasePath"
                      DetailOpen="IsSectionOpen"
                      SaveState="CurrentSaveState">
@@ -46,6 +49,7 @@ else if (_settings is not null && _preferences is not null && _videoPolicy is no
                                    Description="@section.Description"
                                    Active="@(section.Key == ActiveSection)" />
             }
+            <PlayerLookNavItem Href="@($"{InterfaceSettingsSections.SettingsBasePath}/{InterfaceSettingsSections.VideoPlayer}")" />
         </Index>
         <Footer>
             <K7Button Variant="outlined"
@@ -178,14 +182,22 @@ else if (_settings is not null && _preferences is not null && _videoPolicy is no
                         break;
 
                     default:
-                        <VideoPlayerSettingsFields Settings="_settings"
-                                                   Section="@ActiveSection"
-                                                   Changed="StateHasChanged"
-                                                   Localizer="L"
-                                                   AllowTranscodedQualities="_canTranscode" />
+                        @Group(Groups[0].Key)
                         break;
                 }
             </CascadingValue>
         </Detail>
     </K7SettingsSplit>
+}
+
+@code {
+    private RenderFragment Group(string key) =>
+        @<VideoPlayerSettingsFields Settings="_settings"
+                                    Section="@key"
+                                    Changed="StateHasChanged"
+                                    Localizer="L"
+                                    AllowTranscodedQualities="_canTranscode" />;
+
+    private IReadOnlyList<SettingsPanel> Panels =>
+        [.. Groups.Skip(1).Select(group => new SettingsPanel(group.Title, @<CascadingValue Value="_overrides">@Group(group.Key)</CascadingValue>))];
 }

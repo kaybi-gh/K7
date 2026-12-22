@@ -70,7 +70,7 @@
   <data name="InvitationsToggle" xml:space="preserve"><value>Invitations</value></data>
   <data name="InvitationsToggleDescription" xml:space="preserve"><value>Autorise les nouvelles demandes de partage entrantes et sortantes.</value></data>
   <data name="FederationDisabledWarning" xml:space="preserve"><value>La fédération est désactivée. Toutes les routes de fédération sont bloquées, y compris les partages existants.</value></data>
-  <data name="FederationDisabledHint" xml:space="preserve"><value>La fédération est désactivée. Activez-la dans les fonctionnalites pour gérer les pairs.</value></data>
+  <data name="FederationDisabledHint" xml:space="preserve"><value>La fédération est désactivée. Activez-la ci-dessus pour gérer les pairs.</value></data>
   <data name="OutboundPeers" xml:space="preserve"><value>Demandes sortantes</value></data>
   <data name="InboundPeers" xml:space="preserve"><value>Partages fournis</value></data>
   <data name="StatusRejected" xml:space="preserve"><value>Refuse</value></data>

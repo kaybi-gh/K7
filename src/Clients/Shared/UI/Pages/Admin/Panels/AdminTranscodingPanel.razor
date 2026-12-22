@@ -1,4 +1,4 @@
-@page "/admin/video-playback/transcoding"
+@page "/admin/transcoding"
 @layout AdminLayout
 @inject IStringLocalizer<AdminTranscodingPanel> L
 @inject ITranscodeAdminService TranscodeAdmin
@@ -6,9 +6,8 @@
 
 <PageTitle>@L["Title"]</PageTitle>
 
-<AdminVideoPlaybackSplit Section="@VideoSettingsSections.Transcoding">
-<div class="transcoding-panel">
-    <p class="settings-field-hint">@L["Subtitle"]</p>
+<div class="transcoding-panel admin-page-intro">
+    <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
 
     @if (_loading)
     {
@@ -84,4 +83,3 @@
         }
     }
 </div>
-</AdminVideoPlaybackSplit>

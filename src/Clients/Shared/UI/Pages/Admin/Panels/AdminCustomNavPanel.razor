@@ -1,5 +1,5 @@
-@page "/admin/interface/navigation"
 @page "/admin/navigation"
+@page "/admin/navigation/shortcuts"
 @layout AdminLayout
 @inject IStringLocalizer<AdminCustomNavPanel> L
 @inject IStringLocalizer<SharedResource> S
@@ -8,7 +8,7 @@
 
 <div class="settings-form-page settings-form-page--section-actions">
     <div class="settings-form-page__body">
-        <InterfaceSettingsSplit Section="@InterfaceSettingsSections.Navigation" Admin="true">
+        <NavigationSettingsSplit Section="@NavigationSettingsSections.Shortcuts" Admin="true">
             @if (_isLoading)
             {
                 <K7ProgressBar Indeterminate="true" />
@@ -25,7 +25,7 @@
                                        Disabled="_saving"
                                        Changed="StateHasChanged" />
             }
-        </InterfaceSettingsSplit>
+        </NavigationSettingsSplit>
     </div>
 
     @if (!_isLoading)

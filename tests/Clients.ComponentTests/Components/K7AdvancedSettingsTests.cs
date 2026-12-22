@@ -57,7 +57,7 @@ public class K7AdvancedSettingsTests
     {
         var cut = Render();
 
-        _ctx.Services.GetRequiredService<NavigationManager>().NavigateTo($"/settings/video-playback/seekbar#{SettingIds.Anchor(SettingId)}");
+        _ctx.Services.GetRequiredService<NavigationManager>().NavigateTo($"/settings/video-playback/controls#{SettingIds.Anchor(SettingId)}");
 
         cut.WaitForAssertion(() => cut.FindAll("#option").Should().ContainSingle());
         _storage.DidNotReceive().Set(PreferenceKeys.SHOW_ADVANCED_SETTINGS, Arg.Any<bool>());
@@ -72,10 +72,13 @@ public class K7AdvancedSettingsTests
         Render(new SettingOverrides([choice], _ => Task.CompletedTask)).Find("button").TextContent.Should().Contain("1");
     }
 
-    [TestCase("/admin/advanced", "/admin/video-playback/transcoding")]
-    [TestCase("/admin/transcoding", "/admin/video-playback/transcoding")]
+    [TestCase("/admin/advanced", "/admin/transcoding")]
+    [TestCase("/admin/video-playback/transcoding", "/admin/transcoding")]
     [TestCase("/admin/general", "/admin/shares/link-previews")]
     [TestCase("/admin/advanced/link-previews", "/admin/shares/link-previews")]
+    [TestCase("/admin/navigation/home", "/admin/interface/home")]
+    [TestCase("/admin/navigation/discover", "/admin/interface/discover")]
+    [TestCase("/admin/interface/navigation", "/admin/navigation/shortcuts")]
     public void FormerAddress_ShouldLeadToTheNewPage(string former, string expected)
     {
         var navigation = _ctx.Services.GetRequiredService<NavigationManager>();

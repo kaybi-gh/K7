@@ -10,6 +10,8 @@ namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
 public partial class AdminVideoPlaybackPanel
 {
+    private const string BasePath = "/admin/video-playback";
+
     internal sealed record VideoFormState(
         VideoPlayerSettingsDto Settings,
         VideoPlaybackPolicySettingsDto Policy,
@@ -35,9 +37,16 @@ public partial class AdminVideoPlaybackPanel
     private bool _hasServerOverride;
     private readonly SettingsFormTracker<VideoFormState> _formTracker = new();
 
-    private bool IsSectionOpen => AdminVideoPlaybackSplit.IsDefaultsSection(Section);
+    private IReadOnlyList<SettingsSection> Sections => VideoSettingsSections.Build(Ls, Lt);
 
-    private string ActiveSection => IsSectionOpen ? Section! : VideoSettingsSections.Tracks;
+    private bool IsSectionOpen => Sections.Any(s => s.Key == VideoSettingsSections.Resolve(Section));
+
+    private string ActiveSection => IsSectionOpen ? VideoSettingsSections.Resolve(Section)! : VideoSettingsSections.Tracks;
+
+    private IReadOnlyList<SettingsGroup> Groups =>
+        VideoSettingsSections.Groups(Sections.First(s => s.Key == ActiveSection), Ls);
+
+    private string ActiveSectionTitle => Sections.First(s => s.Key == ActiveSection).Title;
 
     private bool IsDirty =>
         _settings is not null

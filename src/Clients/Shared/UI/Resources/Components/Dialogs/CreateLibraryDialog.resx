@@ -22,11 +22,11 @@
   <data name="Step1" xml:space="preserve"><value>1. Type</value></data>
   <data name="Step2" xml:space="preserve"><value>2. Configuration</value></data>
   <data name="Step3" xml:space="preserve"><value>3. Confirmation</value></data>
-  <data name="SelectContentType" xml:space="preserve"><value>Quel type de contenu contiendra cette librairie ?</value></data>
+  <data name="SelectContentType" xml:space="preserve"><value>Quel type de contenu contiendra cette bibliothèque ?</value></data>
   <data name="MovieDescription" xml:space="preserve"><value>Films et documentaires</value></data>
   <data name="SeriesDescription" xml:space="preserve"><value>Séries TV et animes</value></data>
   <data name="MusicDescription" xml:space="preserve"><value>Albums et morceaux</value></data>
-  <data name="NameLabel" xml:space="preserve"><value>Nom de la librairie</value></data>
+  <data name="NameLabel" xml:space="preserve"><value>Nom de la bibliothèque</value></data>
   <data name="NameRequired" xml:space="preserve"><value>Le nom est requis</value></data>
   <data name="NamePlaceholder" xml:space="preserve"><value>Ex: Mes Films, Séries TV...</value></data>
   <data name="PathLabel" xml:space="preserve"><value>Chemin du dossier</value></data>
@@ -49,12 +49,12 @@
   <data name="AutoScanIntervalHelper" xml:space="preserve"><value>0 = désactivé. Recommandé sur NAS ou partages réseau où la surveillance temps réel est peu fiable.</value></data>
   <data name="SectionCapabilitiesTitle" xml:space="preserve"><value>Capacités</value></data>
   <data name="SectionCapabilitiesDescription" xml:space="preserve"><value>Traitements appliqués aux médias de cette bibliothèque (transcodage, miniatures, etc.).</value></data>
-  <data name="SummaryTitle" xml:space="preserve"><value>Résumé de la librairie</value></data>
+  <data name="SummaryTitle" xml:space="preserve"><value>Résumé de la bibliothèque</value></data>
   <data name="AutoIndexSummary" xml:space="preserve"><value>Indexation automatique</value></data>
   <data name="AutoScanDisabledSummary" xml:space="preserve"><value>Désactivé</value></data>
   <data name="Creating" xml:space="preserve"><value>Création...</value></data>
-  <data name="Submit" xml:space="preserve"><value>Créer la librairie</value></data>
-  <data name="Success" xml:space="preserve"><value>Librairie « {0} » créée avec succès !</value></data>
+  <data name="Submit" xml:space="preserve"><value>Créer la bibliothèque</value></data>
+  <data name="Success" xml:space="preserve"><value>Bibliothèque « {0} » créée avec succès !</value></data>
   <data name="Error" xml:space="preserve"><value>Erreur lors de la création : {0}</value></data>
   <data name="SelectFolderTitle" xml:space="preserve"><value>Sélectionner un dossier</value></data>
   <data name="ProviderLabel" xml:space="preserve"><value>Fournisseur de métadonnées</value></data>
@@ -63,7 +63,7 @@
   <data name="MetadataLanguageLabel" xml:space="preserve"><value>Langue des métadonnées</value></data>
   <data name="MetadataFallbackLanguageLabel" xml:space="preserve"><value>Langue de secours</value></data>
   <data name="DescriptionLabel" xml:space="preserve"><value>Description courte</value></data>
-  <data name="DescriptionHelper" xml:space="preserve"><value>Facultatif - affiché sur la card de la librairie</value></data>
+  <data name="DescriptionHelper" xml:space="preserve"><value>Facultatif - affiché sur la carte de la bibliothèque</value></data>
   <data name="IconLabel" xml:space="preserve"><value>Icone</value></data>
   <data name="IconSearch" xml:space="preserve"><value>Rechercher une icone...</value></data>
   <data name="IconChange" xml:space="preserve"><value>Changer</value></data>

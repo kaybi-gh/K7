@@ -11,9 +11,10 @@ public static class SettingsMirror
     private static readonly Pair[] Pairs =
     [
         new("/settings/interface", "/admin/interface", null, null),
+        new("/settings/navigation", "/admin/navigation", null, null),
         new("/settings/audio-player", "/admin/audio-playback", null, null),
         new("/settings/video-playback", "/admin/video-playback", null, null),
-        new("/settings/libraries", "/admin/libraries", null, null),
+        new("/settings/content/libraries", "/admin/libraries", null, null),
         new("/settings/scrobbling", "/admin/scrobbling", null, null),
         new("/settings/device/troubleshooting", "/admin/reports", "ToReceivedReports", "ToSendReport")
     ];

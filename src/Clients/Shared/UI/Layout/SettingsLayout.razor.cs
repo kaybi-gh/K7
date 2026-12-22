@@ -6,7 +6,6 @@ namespace K7.Clients.Shared.UI.Layout;
 
 public partial class SettingsLayout
 {
-    private static readonly string[] MyContentRoutes = ["/settings/libraries", "/settings/social", "/settings/hidden"];
     private static readonly string[] ExperienceRoutes =
     [
         "/settings/general",
@@ -14,10 +13,14 @@ public partial class SettingsLayout
         "/settings/home-layout",
         "/settings/navigation",
         "/settings/audio-player",
-        "/settings/video-playback"
+        "/settings/video-playback",
+        "/settings/content",
+        "/settings/offline"
     ];
-    private static readonly string[] WatchTogetherRoutes =
+    private static readonly string[] IntegrationRoutes = ["/settings/external-clients", "/settings/scrobbling"];
+    private static readonly string[] SocialRoutes =
     [
+        "/settings/social",
         "/settings/syncplay",
         "/settings/shared-profiles",
         "/settings/viewing-groups"

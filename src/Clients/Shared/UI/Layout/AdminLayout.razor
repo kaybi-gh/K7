@@ -80,6 +80,10 @@
                     <span class="nav-icon"><K7Icon Icon="@Phosphor.Layout" /></span>
                     <span class="nav-label">@L["Interface"]</span>
                 </NavLink>
+                <NavLink class="nav-link focusable" href="/admin/navigation">
+                    <span class="nav-icon"><K7Icon Icon="@Phosphor.NavigationArrow" /></span>
+                    <span class="nav-label">@L["Navigation"]</span>
+                </NavLink>
                 <NavLink class="nav-link focusable" href="/admin/audio-playback">
                     <span class="nav-icon"><K7Icon Icon="@Phosphor.MusicNotes" /></span>
                     <span class="nav-label">@L["AudioPlayback"]</span>
@@ -89,6 +93,8 @@
                     <span class="nav-label">@L["VideoPlayback"]</span>
                 </NavLink>
             </SidebarNavGroup>
+
+            <SidebarNavLink Href="/admin/transcoding" Title="@L["Transcoding"]" Icon="@Phosphor.Cpu" />
 
             <SidebarNavGroup Title="@L["GroupIntegrations"]" Icon="@Phosphor.PlugsConnected" Routes="@IntegrationRoutes">
                 <NavLink class="nav-link focusable" href="/admin/federation">

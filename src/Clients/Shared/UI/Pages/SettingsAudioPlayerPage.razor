@@ -7,6 +7,8 @@
 @inject IK7Snackbar Snackbar
 @inject IK7DialogService DialogService
 
+<PageTitle>@(IsSectionOpen ? ActiveSectionTitle : L["Title"])</PageTitle>
+
 @if (_loading)
 {
     <div class="admin-page-intro">
@@ -23,7 +25,8 @@
 else if (_settings is not null && _audioPolicy is not null)
 {
     <K7SettingsSplit IndexLabel="@L["Title"]"
-                     DetailTitle="@ActiveSectionTitle"
+                     DetailTitle="@Groups[0].Title"
+                     Panels="Panels"
                      BackHref="@BasePath"
                      DetailOpen="IsSectionOpen"
                      SaveState="CurrentSaveState">
@@ -45,6 +48,7 @@ else if (_settings is not null && _audioPolicy is not null)
                                    Description="@section.Description"
                                    Active="@(section.Key == ActiveSection)" />
             }
+            <PlayerLookNavItem Href="@($"{InterfaceSettingsSections.SettingsBasePath}/{InterfaceSettingsSections.AudioPlayer}")" />
         </Index>
         <Footer>
             <K7Button Variant="outlined"
@@ -56,19 +60,29 @@ else if (_settings is not null && _audioPolicy is not null)
         </Footer>
         <Detail>
             <CascadingValue Value="_overrides">
-                @if (ActiveSection == AudioSettingsSections.Tracking)
-                {
-                    <PlaybackPolicySettingsFields AudioPolicy="_audioPolicy"
-                                                  AudioPolicyChanged="OnAudioPolicyChanged"
-                                                  ShowHeading="false" />
-                }
-                else
-                {
-                    <AudioPlayerExperienceSettingsFields Settings="_settings"
-                                                         SettingsChanged="OnSettingsChanged"
-                                                         Section="@ActiveSection" />
-                }
+                @Group(Groups[0].Key)
             </CascadingValue>
         </Detail>
     </K7SettingsSplit>
+}
+
+@code {
+    private RenderFragment Group(string key) => __builder =>
+    {
+        if (key == AudioSettingsSections.Tracking)
+        {
+            <PlaybackPolicySettingsFields AudioPolicy="_audioPolicy"
+                                          AudioPolicyChanged="OnAudioPolicyChanged"
+                                          ShowHeading="false" />
+        }
+        else
+        {
+            <AudioPlayerExperienceSettingsFields Settings="_settings"
+                                                 SettingsChanged="OnSettingsChanged"
+                                                 Section="@key" />
+        }
+    };
+
+    private IReadOnlyList<SettingsPanel> Panels =>
+        [.. Groups.Skip(1).Select(group => new SettingsPanel(group.Title, @<CascadingValue Value="_overrides">@Group(group.Key)</CascadingValue>))];
 }

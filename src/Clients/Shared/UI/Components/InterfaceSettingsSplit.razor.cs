@@ -1,4 +1,6 @@
+using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Helpers;
+using K7.Server.Domain.Constants;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
@@ -6,14 +8,14 @@ using Microsoft.AspNetCore.Components.Routing;
 namespace K7.Clients.Shared.UI.Components;
 
 /// <summary>
-/// Shell of the Interface settings: one index (appearance, navigation, home layout, Discover rows, media pages,
+/// Shell of the Interface settings: one index (appearance, the pages of the app,
 /// media cards, music player, video player) shared by the pages that edit them, the same for
 /// the personal settings and for the server defaults. Theme songs have no entry: they are a
 /// second panel of the media pages. Each page renders its own form as <see cref="ChildContent"/>.
 /// </summary>
 public partial class InterfaceSettingsSplit
 {
-    private bool _isGuest;
+    private bool _homeShown;
     private bool _discoverShown;
 
     /// <summary>Sub-page being rendered, one of <see cref="InterfaceSettingsSections"/>.</summary>
@@ -32,23 +34,30 @@ public partial class InterfaceSettingsSplit
     /// <summary>Shows the second panel above the form instead of under it.</summary>
     [Parameter] public bool ExtraFirst { get; set; }
 
-    [Inject] private IUserAdminService UserService { get; set; } = default!;
-
-    [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
-
     private string BasePath => Admin ? InterfaceSettingsSections.AdminBasePath : InterfaceSettingsSections.SettingsBasePath;
 
-    private string ActiveTitle => Section switch
+    private IEnumerable<(string Section, string Icon)> Entries
     {
-        InterfaceSettingsSections.Home => L["Home"],
-        InterfaceSettingsSections.Discover => L["Discover"],
-        InterfaceSettingsSections.Cards => L["Cards"],
-        InterfaceSettingsSections.MediaPages => L["MediaPages"],
-        InterfaceSettingsSections.AudioPlayer => L["AudioPlayer"],
-        InterfaceSettingsSections.VideoPlayer => L["VideoPlayer"],
-        InterfaceSettingsSections.Navigation => L["Navigation"],
-        _ => L["Appearance"]
-    };
+        get
+        {
+            yield return (InterfaceSettingsSections.Appearance, Phosphor.Palette);
+            if (_homeShown)
+                yield return (InterfaceSettingsSections.Home, Phosphor.House);
+            if (_discoverShown)
+                yield return (InterfaceSettingsSections.Discover, Phosphor.Compass);
+            yield return (InterfaceSettingsSections.MediaPages, Phosphor.Layout);
+            yield return (InterfaceSettingsSections.Cards, Phosphor.Cards);
+            yield return (InterfaceSettingsSections.AudioPlayer, Phosphor.MusicNotes);
+            yield return (InterfaceSettingsSections.VideoPlayer, Phosphor.PlayCircle);
+        }
+    }
+
+    private string ActiveTitle => Section == InterfaceSettingsSections.Appearance && Extra is not null
+        ? L["Theme"] // The language has its own panel.
+        : L[TitleKey(Section)];
+
+    [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
+    [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
 
     /// <summary>False on the bare index address, which shows the index alone on narrow screens and TV.</summary>
     private bool DetailOpen =>
@@ -63,9 +72,16 @@ public partial class InterfaceSettingsSplit
         // The default of the server can be prepared before the page is turned on.
         if (Admin)
         {
+            _homeShown = true;
             _discoverShown = true;
             return;
         }
+
+        // A guest sets up how the app looks, not what its pages show.
+        if (await FeatureAccess.GetRoleAsync() == Roles.Guest)
+            return;
+
+        _homeShown = true;
 
         // A page the account may not see is not offered; one it hid is, to show it again.
         try
@@ -76,17 +92,18 @@ public partial class InterfaceSettingsSplit
         {
             _discoverShown = false;
         }
-
-        // Guests have no home layout or navigation of their own.
-        try
-        {
-            _isGuest = (await UserService.GetCurrentUserAsync())?.IsGuest == true;
-        }
-        catch
-        {
-            // Best effort: keep every entry.
-        }
     }
+
+    private static string TitleKey(string section) => section switch
+    {
+        InterfaceSettingsSections.Home => "Home",
+        InterfaceSettingsSections.Discover => "Discover",
+        InterfaceSettingsSections.Cards => "Cards",
+        InterfaceSettingsSections.MediaPages => "MediaPages",
+        InterfaceSettingsSections.AudioPlayer => "AudioPlayer",
+        InterfaceSettingsSections.VideoPlayer => "VideoPlayer",
+        _ => "Appearance"
+    };
 
     // A page that serves several addresses is not rendered again when only the address
     // changes, so the shell follows the address itself to open and close the sub-page.

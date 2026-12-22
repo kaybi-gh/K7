@@ -52,6 +52,7 @@ public partial class SettingOverridesList
     private static string IconOf(SettingsCatalogText category) => category.Source.Name switch
     {
         nameof(InterfaceSettingsSplit) => Phosphor.Layout,
+        nameof(NavigationSettingsSplit) => Phosphor.NavigationArrow,
         nameof(Pages.SettingsAudioPlayerPage) => Phosphor.MusicNotes,
         _ => Phosphor.Play
     };
