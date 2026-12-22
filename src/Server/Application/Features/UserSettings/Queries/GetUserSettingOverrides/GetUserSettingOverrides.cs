@@ -8,7 +8,7 @@ using K7.Shared.Dtos;
 namespace K7.Server.Application.Features.UserSettings.Queries.GetUserSettingOverrides;
 
 /// <summary>
-/// The playback settings another account chose for itself, for an administrator who helps it.
+/// The settings another account chose for itself, for an administrator who helps it.
 /// Read only: accounts stay in charge of their settings.
 /// </summary>
 [Authorize(Roles = Roles.Administrator)]
@@ -16,6 +16,8 @@ public record GetUserSettingOverridesQuery(Guid UserId) : IRequest<IReadOnlyList
 
 public class GetUserSettingOverridesQueryHandler(
     IInheritedSettingsService inheritedSettings,
+    IUserSettingsService userSettings,
+    IServerSettingsService serverSettings,
     IApplicationDbContext context)
     : IRequestHandler<GetUserSettingOverridesQuery, IReadOnlyList<SettingOverrideDto>>
 {
@@ -30,6 +32,6 @@ public class GetUserSettingOverridesQueryHandler(
             throw new NotFoundException(request.UserId.ToString(), "User");
 
         return await SettingOverridesReader.ReadAsync(
-            inheritedSettings, context, new SettingsScope(request.UserId), cancellationToken);
+            inheritedSettings, userSettings, serverSettings, context, new SettingsScope(request.UserId), false, cancellationToken);
     }
 }

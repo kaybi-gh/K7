@@ -20,6 +20,9 @@ public static class SettingIds
 
     public static string Tracks(string property) => Of(InheritedSettingsSectionNames.TrackSelection, property);
 
+    /// <param name="name">One of <see cref="InterfaceSettingNames"/>.</param>
+    public static string Interface(string name) => $"{InheritedSettingsSectionNames.Interface}.{name}";
+
     /// <param name="section">One of <see cref="InheritedSettingsSectionNames"/>.</param>
     /// <param name="property">Name of the setting, as the DTO or the JSON writes it.</param>
     public static string Of(string section, string property) =>

@@ -103,8 +103,11 @@
                 </K7AdvancedSettings>
             </CascadingValue>
         </div>
-        <p class="ds-description"><code>SettingOverridesList</code>: every choice of an account next to the server. Without <code>FollowServer</code> it is read only.</p>
+        <p class="ds-description"><code>SettingOverridesList</code>: every choice of an account next to the server, a table per page. Without <code>FollowServer</code> it is read only. <code>SettingPageOverride</code> marks a page that belongs to the account as a whole.</p>
         <div class="ds-preview ds-preview--column">
+            <CascadingValue Value="_settingOverrides">
+                <SettingPageOverride SettingId="interface.navigation" Label="Navigation" />
+            </CascadingValue>
             <SettingOverridesList Choices="_settingChoices" FollowServer="@((SettingOverrideDto _) => { })" />
         </div>
     </section>
@@ -192,7 +195,18 @@
     [
         new() { Section = "video-player", Name = "showSeekbarThumbnails", Value = true, Inherited = false },
         new() { Section = "video-player", Name = "skipBackSeconds", Value = 15, Inherited = 10 },
-        new() { Section = "audio-player", Name = "loudnessTargetLufs", Value = -14, Inherited = -14 }
+        new() { Section = "audio-player", Name = "loudnessTargetLufs", Value = -14, Inherited = -14 },
+        new() { Section = "interface", Name = "theme", Value = "midnight", Inherited = "default-dark" },
+        new()
+        {
+            Section = "interface",
+            Name = "navigation",
+            Details =
+            [
+                new() { Name = "Enabled", Value = true, Inherited = false },
+                new() { Name = "Items", Value = new System.Text.Json.Nodes.JsonArray("/search", "Movies"), Inherited = new System.Text.Json.Nodes.JsonArray() }
+            ]
+        }
     ];
 
     private readonly SettingOverrides _settingOverrides = new(_settingChoices, _ => Task.CompletedTask);

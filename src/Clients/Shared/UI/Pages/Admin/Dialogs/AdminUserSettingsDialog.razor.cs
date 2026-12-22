@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Components;
 namespace K7.Clients.Shared.UI.Pages.Admin.Dialogs;
 
 /// <summary>
-/// The playback settings an account chose for itself, next to the defaults of the server, so an
+/// The settings an account chose for itself, next to the defaults of the server, so an
 /// administrator can tell its owner what to reset.
 /// </summary>
 public partial class AdminUserSettingsDialog

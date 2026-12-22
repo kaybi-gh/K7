@@ -6,6 +6,8 @@
 @page "/settings/interface/video-player"
 @page "/settings/general"
 @layout SettingsLayout
+@using K7.Clients.Shared.UI.Helpers
+@using K7.Shared.Constants
 @inject IDeviceStorageService DeviceStorageService
 @inject IUserPreferencesService UserPreferencesService
 @inject IServerPreferencesService ServerPreferencesService
@@ -48,11 +50,13 @@
 
     private RenderFragment LanguageSettings => __builder =>
     {
-        <K7SettingRow SettingId="Settings.Language" Label="@L["Language"]">
+        <CascadingValue Value="LanguageOverrides">
+        <K7SettingRow SettingId="Settings.Language" OverrideId="@SettingIds.Interface(InterfaceSettingNames.Language)" Label="@L["Language"]">
             <K7LanguageSelect Value="@_currentCulture"
                               ValueChanged="OnCultureChanged"
                               Languages="SupportedLanguages.Interface" />
         </K7SettingRow>
+        </CascadingValue>
     };
 
     private RenderFragment ThemeSongsSettings => __builder =>

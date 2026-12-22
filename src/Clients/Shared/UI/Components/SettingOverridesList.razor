@@ -2,30 +2,125 @@
 @using K7.Clients.Shared.UI.Helpers
 @inject IStringLocalizer<SettingOverridesList> L
 
-@{ var texts = new InheritedSettingTexts(Localizers); }
-<div class="setting-overrides" data-testid="setting-overrides">
-    @foreach (var group in Groups)
+@{
+    var texts = new InheritedSettingTexts(Localizers);
+    var categories = Categories;
+}
+<div class="setting-overrides @(ReadOnly ? "setting-overrides--read-only" : "")" data-testid="setting-overrides">
+    @if (categories.Count > 1)
     {
-        <section>
-            <h6 class="setting-overrides__heading">@L[group.TitleKey]</h6>
-            @foreach (var choice in group.Choices)
-            {
-                var label = texts.Label(choice);
-                <K7SettingRow @key="(choice.Section, choice.Name, choice.LibraryId)"
-                              Label="@(choice.LibraryTitle is null ? label : $"{label} ({choice.LibraryTitle})")"
-                              Hint="@ValuesText(texts, choice)">
-                    @if (FollowServer.HasDelegate)
-                    {
-                        <span class="setting-overrides__actions">
-                            <K7Button Variant="text" Href="@InheritedSettingTexts.Href(choice)" AriaLabel="@($"{L["Open"]} - {label}")">@L["Open"]</K7Button>
-                            <K7Button Variant="outlined"
-                                      Disabled="Disabled"
-                                      AriaLabel="@($"{FollowLabel(choice)} - {label}")"
-                                      OnClick="@(() => FollowServer.InvokeAsync(choice))">@FollowLabel(choice)</K7Button>
-                        </span>
-                    }
-                </K7SettingRow>
-            }
+        <K7ButtonGroup TValue="string"
+                       Options="FilterOptions(categories)"
+                       Value="_filter"
+                       ValueChanged="@(value => _filter = value ?? "")"
+                       AriaLabel="@L["Filter"]" />
+    }
+    @foreach (var category in categories.Where(category => _filter == "" || categories.All(c => c.Id != _filter) || category.Id == _filter))
+    {
+        <section class="setting-overrides__category" @key="category.Id">
+            <h6 class="setting-overrides__heading">
+                <K7Icon Icon="@category.Icon" IconSize="@K7IconSize.Sm" />
+                @category.Title
+                <K7Chip Size="xs">@category.Count</K7Chip>
+            </h6>
+            <div class="setting-overrides__cards">
+                @foreach (var group in category.Groups)
+                {
+                    <div class="setting-overrides__card" role="table" aria-label="@group.Title" @key="group.Title">
+                        <div class="setting-overrides__row setting-overrides__row--head" role="row">
+                            <span class="setting-overrides__title" role="columnheader">
+                                @if (!ReadOnly && group.Whole is { } titled)
+                                {
+                                    <a class="focusable"
+                                       href="@InheritedSettingTexts.Href(titled)"
+                                       @onclick="@(() => OnOpen.InvokeAsync(InheritedSettingTexts.Href(titled)))"
+                                       @onclick:preventDefault="OnOpen.HasDelegate">@group.Title</a>
+                                }
+                                else
+                                {
+                                    @group.Title
+                                }
+                            </span>
+                            <span role="columnheader">@L[ReadOnly ? "Account" : "Mine"]</span>
+                            <span role="columnheader">@L["Server"]</span>
+                            @if (!ReadOnly && group.Whole is { } whole)
+                            {
+                                <span class="setting-overrides__action" role="columnheader">
+                                    <K7IconButton Icon="@Phosphor.ArrowUUpLeft"
+                                                  Disabled="Disabled"
+                                                  title="@L["FollowServerPage"]"
+                                                  AriaLabel="@($"{L["FollowServerPage"]} - {group.Title}")"
+                                                  OnClick="@(() => FollowServer.InvokeAsync(whole))" />
+                                </span>
+                            }
+                        </div>
+                        @if (group.Whole is { } page)
+                        {
+                            @foreach (var detail in page.Details)
+                            {
+                                <div class="setting-overrides__row" role="row" @key="detail">
+                                    <span class="setting-overrides__name" role="rowheader">@texts.DetailLabel(page, detail)</span>
+                                    <span class="setting-overrides__value setting-overrides__value--own" role="cell" data-label="@L[ReadOnly ? "Account" : "Mine"]">@texts.DetailValue(page, detail)</span>
+                                    <span class="setting-overrides__value" role="cell" data-label="@L["Server"]">@texts.DetailInherited(page, detail)</span>
+                                </div>
+                            }
+                            @if (page.Details.Count == 0)
+                            {
+                                <div class="setting-overrides__row setting-overrides__row--same" role="row">
+                                    <small role="cell">@L["Same"]</small>
+                                </div>
+                            }
+                        }
+                        @foreach (var choice in group.Choices.Where(choice => !choice.IsWhole))
+                        {
+                            var label = texts.Label(choice);
+                            <div class="setting-overrides__row" role="row" @key="(choice.Section, choice.Name, choice.LibraryId)">
+                                <span class="setting-overrides__name" role="rowheader">
+                                    @if (ReadOnly)
+                                    {
+                                        @label
+                                    }
+                                    else
+                                    {
+                                        <a class="focusable"
+                                           href="@InheritedSettingTexts.Href(choice)"
+                                           @onclick="@(() => OnOpen.InvokeAsync(InheritedSettingTexts.Href(choice)))"
+                                           @onclick:preventDefault="OnOpen.HasDelegate">@label</a>
+                                    }
+                                    @if (choice.LibraryTitle is not null)
+                                    {
+                                        <small>@string.Format(L["Library"], choice.LibraryTitle)</small>
+                                    }
+                                </span>
+                                <span class="setting-overrides__value setting-overrides__value--own" role="cell" data-label="@L[ReadOnly ? "Account" : "Mine"]">
+                                    @texts.Value(choice)
+                                </span>
+                                <span class="setting-overrides__value" role="cell" data-label="@L[choice.LibraryId is null ? "Server" : "Global"]">
+                                    @texts.Inherited(choice)
+                                    @if (choice.SameAsInherited)
+                                    {
+                                        <small>@L["Same"]</small>
+                                    }
+                                    else if (choice.LibraryId is not null)
+                                    {
+                                        <small>@L["Global"]</small>
+                                    }
+                                </span>
+                                @if (!ReadOnly)
+                                {
+                                    <span class="setting-overrides__action" role="cell">
+                                        <K7IconButton Icon="@Phosphor.ArrowUUpLeft"
+                                                      Disabled="Disabled"
+                                                      title="@FollowLabel(choice)"
+                                                      AriaLabel="@($"{FollowLabel(choice)} - {label}")"
+                                                      OnClick="@(() => FollowServer.InvokeAsync(choice))" />
+                                    </span>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
         </section>
     }
 </div>

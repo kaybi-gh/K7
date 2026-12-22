@@ -27,6 +27,15 @@ public sealed record SettingOverrideDto
     /// </summary>
     public JsonNode? Inherited { get; init; }
 
+    /// <summary>For a whole page (<see cref="IsWhole"/>), each of its settings that differs from the server.</summary>
+    public IReadOnlyList<SettingOverrideDetailDto> Details { get; init; } = [];
+
     /// <summary>The choice says the same as what it replaces. It is still a choice.</summary>
-    public bool SameAsInherited => JsonNode.DeepEquals(Value, Inherited);
+    public bool SameAsInherited => IsWhole ? Details.Count == 0 : JsonNode.DeepEquals(Value, Inherited);
+
+    /// <summary>
+    /// The choice covers a whole page of the interface (<see cref="Constants.InterfaceSettingNames"/>):
+    /// it is given back at once, and <see cref="Details"/> says what differs.
+    /// </summary>
+    public bool IsWhole => Section == Constants.InheritedSettingsSectionNames.Interface && Value is null && Inherited is null;
 }

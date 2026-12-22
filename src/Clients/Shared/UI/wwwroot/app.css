@@ -31,6 +31,7 @@
 
 /* 7. Components */
 @import url('./css/components.css');
+@import url('./css/setting-overrides.css');
 @import url('./css/playlist-detail.css');
 @import url('./css/album-detail.css');
 @import url('./css/media-hero.css');

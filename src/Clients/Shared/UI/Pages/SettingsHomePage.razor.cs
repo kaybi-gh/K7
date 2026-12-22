@@ -3,7 +3,9 @@ using K7.Clients.Shared.Models;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Pages;
+using K7.Shared.Constants;
 using K7.Shared.Dtos.Home;
+using K7.Shared.Theming;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 
@@ -20,6 +22,7 @@ public partial class SettingsHomePage : IDisposable
 
     private List<HomeRowEditModel> _rows = [];
     private bool _isLoading = true;
+    private bool _hasOwnLayout;
     private readonly SettingsFormTracker<HomeFormState> _formTracker = new();
     private readonly SettingsAutoSaveSession<HomeFormState> _autoSave;
 
@@ -34,7 +37,10 @@ public partial class SettingsHomePage : IDisposable
             ReportError);
     }
 
-    private bool ResetDisabled { get => !_autoSave.IsDirty && !field; set; }
+    private bool ResetDisabled => !_autoSave.IsDirty && !_hasOwnLayout;
+
+    private SettingOverrides? Overrides => SettingOverrides.For(
+        _hasOwnLayout, AppearanceChoices.Whole(InterfaceSettingNames.Home), ResetLayoutAsync);
 
     public void Dispose() => _autoSave.Dispose();
 
@@ -88,5 +94,5 @@ public partial class SettingsHomePage : IDisposable
     private string GetRowTitle(string rowTitle) => HomeLayoutRowTitleHelper.Localize(HomeL, rowTitle);
 
     private async Task RefreshOverrideStateAsync() =>
-        ResetDisabled = await UserPreferenceOverrideHelper.HasHomeLayoutOverrideAsync(PreferencesService);
+        _hasOwnLayout = await UserPreferenceOverrideHelper.HasHomeLayoutOverrideAsync(PreferencesService);
 }

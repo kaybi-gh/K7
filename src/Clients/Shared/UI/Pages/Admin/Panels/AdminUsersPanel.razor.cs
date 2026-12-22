@@ -1,7 +1,8 @@
-using K7.Clients.Shared.Services;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
+using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos;
@@ -11,8 +12,6 @@ using K7.Shared.Dtos.Users;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.JSInterop;
-
-using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
 
 namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
@@ -578,7 +577,7 @@ public partial class AdminUsersPanel : IAsyncDisposable
     private async Task OpenSettingsDialog(UserDto user)
     {
         var parameters = new K7DialogParameters<AdminUserSettingsDialog> { { x => x.UserId, user.Id } };
-        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.ExtraLarge, FullWidth = true, CloseOnEscapeKey = true };
         await DialogService.ShowAsync<AdminUserSettingsDialog>(L["ActionSettings"], parameters, options);
     }
 

@@ -19,7 +19,11 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="Modified" xml:space="preserve"><value>Modifié</value></data>
-  <data name="FollowServer" xml:space="preserve"><value>Suivre le serveur ({0})</value></data>
-  <data name="FollowGlobal" xml:space="preserve"><value>Suivre le réglage global ({0})</value></data>
+  <data name="ServerValue" xml:space="preserve"><value>Valeur du serveur : {0}</value></data>
+  <data name="GlobalValue" xml:space="preserve"><value>Réglage global : {0}</value></data>
+  <data name="SameAsServer" xml:space="preserve"><value>Votre choix, identique au serveur</value></data>
+  <data name="SameAsGlobal" xml:space="preserve"><value>Votre choix, identique au réglage global</value></data>
+  <data name="Whole" xml:space="preserve"><value>Votre version, pas celle du serveur</value></data>
+  <data name="FollowServer" xml:space="preserve"><value>Suivre le serveur</value></data>
+  <data name="FollowGlobal" xml:space="preserve"><value>Suivre le réglage global</value></data>
 </root>

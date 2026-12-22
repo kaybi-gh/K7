@@ -19,7 +19,7 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="Hint" xml:space="preserve"><value>The playback settings this account chose. Only its owner can change them, or give them back to the server in Settings, My differences.</value></data>
-  <data name="EmptyTitle" xml:space="preserve"><value>No difference</value></data>
-  <data name="EmptySubtitle" xml:space="preserve"><value>This account follows every playback setting of the server.</value></data>
+  <data name="Hint" xml:space="preserve"><value>What this account chose, next to the values of the server. Only its owner can change these settings or reset them, in Settings, Account.</value></data>
+  <data name="EmptyTitle" xml:space="preserve"><value>No customized setting</value></data>
+  <data name="EmptySubtitle" xml:space="preserve"><value>Every setting of this account follows the server.</value></data>
 </root>

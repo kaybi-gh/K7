@@ -5,6 +5,7 @@ using K7.Shared.Constants;
 using K7.Shared.Dtos.CustomNav;
 using K7.Shared.Dtos.Entities;
 using K7.Shared.Interfaces;
+using K7.Shared.Theming;
 using Microsoft.AspNetCore.Components;
 
 namespace K7.Clients.Shared.UI.Pages;
@@ -19,6 +20,7 @@ public partial class SettingsCustomNavPage : IDisposable
     private CustomNavLayoutEditModel _model = new();
     private List<LibraryGroupDto> _groups = [];
     private bool _isLoading = true;
+    private bool _hasOwnLayout;
     private readonly SettingsFormTracker<CustomNavLayoutEditModel> _formTracker = new();
     private readonly SettingsAutoSaveSession<CustomNavLayoutEditModel> _autoSave;
 
@@ -33,8 +35,10 @@ public partial class SettingsCustomNavPage : IDisposable
             ReportError);
     }
 
-    /// <summary>Set to whether the user has a layout of their own, read as whether reset has nothing to do.</summary>
-    private bool ResetDisabled { get => !_autoSave.IsDirty && !field; set; }
+    private bool ResetDisabled => !_autoSave.IsDirty && !_hasOwnLayout;
+
+    private SettingOverrides? Overrides => SettingOverrides.For(
+        _hasOwnLayout, AppearanceChoices.Whole(InterfaceSettingNames.Navigation), ResetAsync);
 
     public void Dispose() => _autoSave.Dispose();
 
@@ -48,7 +52,7 @@ public partial class SettingsCustomNavPage : IDisposable
             await CustomNavStore.EnsureLoadedAsync();
             _model = CustomNavLayoutEditModel.FromDto(await PreferencesService.GetCustomNavLayoutAsync());
             _formTracker.Capture(_model);
-            ResetDisabled = await PreferencesService.UserSettingExistsAsync(UserPreferenceKeys.CustomNavLayout);
+            _hasOwnLayout = await PreferencesService.UserSettingExistsAsync(UserPreferenceKeys.CustomNavLayout);
         }
         catch
         {
@@ -64,7 +68,7 @@ public partial class SettingsCustomNavPage : IDisposable
     private async Task PersistAsync()
     {
         await PreferencesService.UpdateCustomNavLayoutAsync(_model.ToDto());
-        ResetDisabled = true;
+        _hasOwnLayout = true;
         await CustomNavStore.ReloadAsync();
     }
 
@@ -73,7 +77,7 @@ public partial class SettingsCustomNavPage : IDisposable
         await PreferencesService.ResetCustomNavLayoutAsync();
         _model = CustomNavLayoutEditModel.FromDto(await PreferencesService.GetCustomNavLayoutAsync());
         _formTracker.Capture(_model);
-        ResetDisabled = false;
+        _hasOwnLayout = false;
         await CustomNavStore.ReloadAsync();
         Snackbar.Add(L["ResetSuccess"], K7Severity.Success);
     });

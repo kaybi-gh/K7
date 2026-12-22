@@ -3,10 +3,13 @@ using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
+using K7.Shared.Constants;
+using K7.Shared.Dtos;
 using K7.Shared.Enums;
 using K7.Shared.Interfaces;
 using K7.Shared.Theming;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Localization;
 
 namespace K7.Clients.Shared.UI.Components;
 
@@ -38,6 +41,7 @@ public partial class AppearanceSettingsPanel : IDisposable
     [Inject] private IDeviceService DeviceService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private IServerInfoService ServerInfoService { get; set; } = default!;
+    [Inject] private IStringLocalizer<InterfaceSettingsSplit> PagesL { get; set; } = default!;
 
     /// <summary>
     /// Edits the defaults of the server (theme, corners, media pages and players, for the
@@ -74,6 +78,33 @@ public partial class AppearanceSettingsPanel : IDisposable
             && _preferences.DeviceOverrides.Values.All(s => s.ThemeId is null),
         _ => _preferences.Default.IsLookDefault && _preferences.DeviceOverrides.Values.All(SameLookAsShared)
     };
+
+    /// <summary>What the account chose, on any type of device. The defaults of the server have no marks.</summary>
+    private SettingOverrides? Overrides => ServerDefaults
+        ? null
+        : new SettingOverrides(
+            AppearanceChoices.List(
+                _preferences,
+                ThemeService.ServerDefaultThemeId,
+                ThemeService.ServerSkins,
+                [.. ThemeService.ServerThemes.Select(theme => new CustomThemeDto { Id = theme.Id, Name = theme.CustomName ?? theme.Id })]),
+            FollowServerAsync);
+
+    /// <summary>The media pages and the players each belong to the account or to the server as a whole.</summary>
+    private string? PageChoiceId => Section switch
+    {
+        AppearancePanelSection.MediaPages => SettingIds.Interface(InterfaceSettingNames.MediaPages),
+        AppearancePanelSection.AudioPlayer => SettingIds.Interface(InterfaceSettingNames.MusicPlayer),
+        AppearancePanelSection.VideoPlayer => SettingIds.Interface(InterfaceSettingNames.VideoPlayer),
+        _ => null
+    };
+
+    private string PageChoiceLabel => PagesL[Section switch
+    {
+        AppearancePanelSection.MediaPages => "MediaPages",
+        AppearancePanelSection.AudioPlayer => "AudioPlayer",
+        _ => "VideoPlayer"
+    }];
 
     private IEnumerable<AppearanceSettingsDto> AllSettings =>
         _preferences.DeviceOverrides.Values.Append(_preferences.Default);
@@ -573,6 +604,14 @@ public partial class AppearanceSettingsPanel : IDisposable
     {
         StateHasChanged();
         OnStateChanged.InvokeAsync().FireAndForget();
+    }
+
+    private Task FollowServerAsync(SettingOverrideDto choice)
+    {
+        AppearanceChoices.Release(_preferences, choice.Name);
+        Show(_scope);
+        NotifyStateChanged();
+        return Task.CompletedTask;
     }
 
     private void Commit()

@@ -6,8 +6,8 @@ using Microsoft.Extensions.Localization;
 namespace K7.Clients.Shared.UI.Components;
 
 /// <summary>
-/// Says that the account chose this setting, and gives it back to the server on a click. The
-/// button names the value the setting would take.
+/// Says that the account chose this setting with the value the server has for it, and gives it
+/// back to the server on a click.
 /// </summary>
 public partial class SettingOverrideMark
 {
@@ -22,9 +22,21 @@ public partial class SettingOverrideMark
     /// <summary>Name of the setting, for screen readers.</summary>
     [Parameter] public string Label { get; set; } = "";
 
-    private string FollowLabel => string.Format(
-        L[Choice.LibraryId is null ? "FollowServer" : "FollowGlobal"],
-        new InheritedSettingTexts(Localizers).Inherited(Choice));
+    private string FollowLabel => L[Choice.LibraryId is null ? "FollowServer" : "FollowGlobal"];
+
+    private string Text
+    {
+        get
+        {
+            if (Choice.IsWhole)
+                return L["Whole"];
+
+            var origin = Choice.LibraryId is null ? "Server" : "Global";
+            return Choice.SameAsInherited
+                ? L[$"SameAs{origin}"]
+                : string.Format(L[$"{origin}Value"], new InheritedSettingTexts(Localizers).Inherited(Choice));
+        }
+    }
 
     private async Task FollowAsync()
     {

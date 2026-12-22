@@ -18,6 +18,10 @@ public sealed class SettingOverrides(
         choices.FirstOrDefault(choice =>
             SettingIds.Of(choice.Section, choice.Name) == settingId && IsInScope(choice, libraryId));
 
+    /// <summary>One choice a page knows about on its own, or null when the setting follows the server.</summary>
+    public static SettingOverrides? For(bool chosen, SettingOverrideDto choice, Func<Task> followServer) =>
+        chosen ? new SettingOverrides([choice], _ => followServer()) : null;
+
     public bool HasAny(params IEnumerable<string> sections) =>
         choices.Any(choice => sections.Contains(choice.Section) && IsInScope(choice, libraryId));
 

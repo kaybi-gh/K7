@@ -3,6 +3,7 @@ using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
+using K7.Shared.Constants;
 using K7.Shared.Interfaces;
 using K7.Shared.Theming;
 using Microsoft.AspNetCore.Components;
@@ -31,6 +32,9 @@ public partial class SettingsCardsPage : IDisposable
     private SettingsSaveState SaveState => _session?.State ?? SettingsSaveState.Idle;
 
     private bool IsBusy => _session?.IsBusy ?? false;
+
+    private SettingOverrides? Overrides => SettingOverrides.For(
+        _preferences.Cards is not null, AppearanceChoices.Whole(InterfaceSettingNames.Cards), ResetAsync);
 
     protected override async Task OnInitializedAsync()
     {

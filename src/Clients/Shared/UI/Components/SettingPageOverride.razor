@@ -1,0 +1,11 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.UI.Helpers
+@inject IStringLocalizer<SettingPageOverride> L
+
+@if (Overrides?.Find(SettingId) is { } choice)
+{
+    <div class="setting-page-override" id="@SettingIds.Anchor(SettingId)">
+        <SettingOverrideMark Overrides="Overrides" Choice="choice" Label="@Label" />
+        <p class="settings-field-hint">@L[$"Hint.{choice.Name}"]</p>
+    </div>
+}

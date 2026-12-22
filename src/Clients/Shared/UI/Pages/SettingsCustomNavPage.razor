@@ -1,6 +1,8 @@
 @page "/settings/interface/navigation"
 @page "/settings/navigation"
 @layout SettingsLayout
+@using K7.Clients.Shared.UI.Helpers
+@using K7.Shared.Constants
 @inject IStringLocalizer<SettingsCustomNavPage> L
 @inject IStringLocalizer<SharedResource> S
 
@@ -15,6 +17,9 @@
             }
             else
             {
+                <CascadingValue Value="Overrides">
+                    <SettingPageOverride SettingId="@SettingIds.Interface(InterfaceSettingNames.Navigation)" Label="@L["PageTitle"]" />
+                </CascadingValue>
                 <CustomNavLayoutFields Model="_model"
                                        Groups="_groups"
                                        Collections="CustomNavStore.Collections"

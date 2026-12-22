@@ -2,7 +2,7 @@
 @inject IStringLocalizer<SettingOverrideMark> L
 
 <span class="setting-override" data-testid="setting-override">
-    <K7Chip Size="xs" Color="primary">@L["Modified"]</K7Chip>
+    <K7Chip Size="xs" Color="primary" Icon="@Phosphor.UserGear">@Text</K7Chip>
     <button type="button"
             class="setting-override__follow focusable"
             disabled="@_following"

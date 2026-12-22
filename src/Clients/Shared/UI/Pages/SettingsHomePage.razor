@@ -1,6 +1,8 @@
 @page "/settings/interface/home"
 @page "/settings/home-layout"
 @layout SettingsLayout
+@using K7.Clients.Shared.UI.Helpers
+@using K7.Shared.Constants
 @inject IStringLocalizer<Settings> L
 @inject IStringLocalizer<SharedResource> S
 
@@ -16,6 +18,9 @@
             else
             {
                 <div class="d-flex flex-col gap-4">
+                    <CascadingValue Value="Overrides">
+                        <SettingPageOverride SettingId="@SettingIds.Interface(InterfaceSettingNames.Home)" Label="@L["HomePageTitle"]" />
+                    </CascadingValue>
                     <p class="settings-field-hint">@L["HomePageDescription"]</p>
 
                     <HomeRowList Rows="_rows" OnChanged="StateHasChanged" />

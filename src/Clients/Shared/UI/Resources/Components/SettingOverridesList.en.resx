@@ -19,14 +19,22 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="Video" xml:space="preserve"><value>Video playback</value></data>
-  <data name="Tracks" xml:space="preserve"><value>Default tracks</value></data>
-  <data name="Audio" xml:space="preserve"><value>Audio playback</value></data>
-  <data name="Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Filter" xml:space="preserve"><value>Filter by page</value></data>
+  <data name="All" xml:space="preserve"><value>All</value></data>
+  <data name="Mine" xml:space="preserve"><value>My choice</value></data>
+  <data name="Account" xml:space="preserve"><value>This account</value></data>
+  <data name="Server" xml:space="preserve"><value>Server</value></data>
+  <data name="Global" xml:space="preserve"><value>Global setting</value></data>
+  <data name="Same" xml:space="preserve"><value>The same right now</value></data>
+  <data name="Library" xml:space="preserve"><value>Library: {0}</value></data>
   <data name="FollowServer" xml:space="preserve"><value>Follow the server</value></data>
   <data name="FollowGlobal" xml:space="preserve"><value>Follow the global setting</value></data>
-  <data name="Values" xml:space="preserve"><value>Chosen: {0}. Server: {1}.</value></data>
-  <data name="ValuesGlobal" xml:space="preserve"><value>Chosen: {0}. Global setting: {1}.</value></data>
-  <data name="SameAsServer" xml:space="preserve"><value>Chosen: {0}, the same as the server right now.</value></data>
-  <data name="SameAsGlobal" xml:space="preserve"><value>Chosen: {0}, the same as the global setting right now.</value></data>
+  <data name="None" xml:space="preserve"><value>None</value></data>
+  <data name="FollowServerPage" xml:space="preserve"><value>Follow the server for the whole page</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Custom navigation</value></data>
+  <data name="KindRow" xml:space="preserve"><value>Custom row</value></data>
+  <data name="RowsAdded" xml:space="preserve"><value>Added rows</value></data>
+  <data name="RowsRemoved" xml:space="preserve"><value>Removed or hidden rows</value></data>
+  <data name="RowsChanged" xml:space="preserve"><value>Rows set up differently</value></data>
+  <data name="RowsOrder" xml:space="preserve"><value>Order of the rows</value></data>
 </root>

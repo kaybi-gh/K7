@@ -1,14 +1,20 @@
 @namespace K7.Clients.Shared.UI.Components
 @using K7.Clients.Shared.UI.Helpers
+@using K7.Shared.Constants
 @inject IStringLocalizer<AppearanceSettingsPanel> L
 @inject IStringLocalizer<SharedResource> S
 
+<CascadingValue Value="Overrides">
 @if (!_loaded)
 {
     <K7ProgressBar Indeterminate="true" />
 }
 else
 {
+    @if (PageChoiceId is { } pageId)
+    {
+        <SettingPageOverride SettingId="@pageId" Label="@PageChoiceLabel" />
+    }
     @if (ServerDefaults)
     {
         <p class="settings-field-hint">@L["ServerDefaultsHint"]</p>
@@ -221,7 +227,7 @@ else
     }
     else
     {
-        <K7SettingRow SettingId="AppearanceSettingsPanel.Theme" Label="@L["Theme"]" Stacked="true">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.Theme" OverrideId="@SettingIds.Interface(InterfaceSettingNames.Theme)" Label="@L["Theme"]" Stacked="true">
             <K7ThemePicker Themes="@(ServerDefaults ? ServerSelectableThemes : AllThemes)"
                            Value="@ActiveThemeId"
                            ValueChanged="OnThemeChanged"
@@ -248,7 +254,7 @@ else
                            AriaLabel="@L["TextSize"]" />
         </K7SettingRow>
         }
-        <K7SettingRow SettingId="AppearanceSettingsPanel.Corners" Label="@L["Corners"]">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.Corners" OverrideId="@SettingIds.Interface(InterfaceSettingNames.Corners)" Label="@L["Corners"]">
             <K7ButtonGroup TValue="AppearanceCornerStyle"
                            Options="CornerOptions"
                            Value="Current.CornerStyle"
@@ -266,3 +272,4 @@ else
         }
     }
 }
+</CascadingValue>

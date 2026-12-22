@@ -18,6 +18,9 @@ public partial class K7SettingRow
     /// </summary>
     [Parameter] public string? SettingId { get; set; }
 
+    /// <summary>Name of the choice behind the row when it is not <see cref="SettingId"/>, as for the interface settings.</summary>
+    [Parameter] public string? OverrideId { get; set; }
+
     [Parameter, EditorRequired] public string Label { get; set; } = "";
     [Parameter] public string? Hint { get; set; }
     /// <summary>Extra hint line with markup, e.g. a <see cref="K7HintLink"/> or a second note.</summary>

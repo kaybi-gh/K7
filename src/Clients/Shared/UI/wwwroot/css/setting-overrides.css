@@ -1,0 +1,128 @@
+/* Tables of settings grouped by subject: SettingOverridesList, DeviceSettingsDialog. */
+.setting-overrides {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-5);
+    container-type: inline-size;
+}
+
+.setting-overrides > .k7-button-group {
+    align-self: flex-start;
+    flex-wrap: wrap;
+}
+
+.setting-overrides__heading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+}
+
+/* Two tables side by side as soon as there is room for them. */
+.setting-overrides__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+    align-items: start;
+    gap: var(--space-4);
+}
+
+.setting-overrides__card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    overflow: hidden;
+}
+
+.setting-overrides__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 2.75rem;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+}
+
+.setting-overrides--read-only .setting-overrides__row {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* One value per setting: nothing to compare with. */
+.setting-overrides--single .setting-overrides__row {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+
+.setting-overrides__row + .setting-overrides__row {
+    border-top: 1px solid var(--color-border);
+}
+
+.setting-overrides__row--head {
+    background: var(--color-surface-2);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+.setting-overrides__title {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.setting-overrides__name,
+.setting-overrides__value {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--text-sm);
+}
+
+.setting-overrides__row--same {
+    grid-template-columns: 1fr;
+}
+
+.setting-overrides__title a,
+.setting-overrides__name a {
+    color: inherit;
+}
+
+.setting-overrides__value {
+    color: var(--color-text-muted);
+}
+
+.setting-overrides__value--own {
+    color: var(--color-accent-text);
+    font-weight: 600;
+}
+
+.setting-overrides small {
+    font-size: var(--text-xs);
+    font-weight: 400;
+    color: var(--color-text-muted);
+}
+
+/* Too narrow for columns: the name, then both values under it, each with its origin. */
+@container (max-width: 28rem) {
+    .setting-overrides:not(.setting-overrides--single) .setting-overrides__row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 2.75rem;
+    }
+
+    .setting-overrides:not(.setting-overrides--single) .setting-overrides__row--head span:not(.setting-overrides__title, .setting-overrides__action) {
+        display: none;
+    }
+
+    .setting-overrides:not(.setting-overrides--single) .setting-overrides__name {
+        grid-column: 1 / -1;
+    }
+
+    /* Leaves its place to the button that gives a whole page back. */
+    .setting-overrides:not(.setting-overrides--single) .setting-overrides__title {
+        grid-column: 1 / -2;
+    }
+
+    .setting-overrides:not(.setting-overrides--single) .setting-overrides__value::before {
+        content: attr(data-label);
+        font-size: var(--text-xs);
+        font-weight: 400;
+        color: var(--color-text-muted);
+    }
+}

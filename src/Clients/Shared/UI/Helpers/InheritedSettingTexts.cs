@@ -1,9 +1,14 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Pages;
 using K7.Shared;
+using K7.Shared.Constants;
+using K7.Shared.CustomNav;
 using K7.Shared.Dtos;
+using K7.Shared.Dtos.Entities.Collections;
 using Microsoft.Extensions.Localization;
 
 namespace K7.Clients.Shared.UI.Helpers;
@@ -72,6 +77,15 @@ public sealed class InheritedSettingTexts(IStringLocalizerFactory localizers)
         [SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.SkipBackSeconds))] = new(typeof(SettingsAudioPlayerPage), "SkipBackDuration", "/settings/audio-player/behavior", Number("0", " s")),
         [SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.SkipForwardSeconds))] = new(typeof(SettingsAudioPlayerPage), "SkipForwardDuration", "/settings/audio-player/behavior", Number("0", " s")),
         [SettingIds.AudioPolicy(nameof(AudioPlaybackPolicySettingsDto.CompletedThresholdPercent))] = new(typeof(PlaybackPolicySettingsFields), "MusicCompletedThresholdPercent", "/settings/audio-player/tracking", Number("0", " %")),
+        [SettingIds.Interface(InterfaceSettingNames.Language)] = new(typeof(Settings), "Language", "/settings/interface/appearance", Language, "Settings.Language"),
+        [SettingIds.Interface(InterfaceSettingNames.Theme)] = new(typeof(AppearanceSettingsPanel), "Theme", "/settings/interface/appearance", Theme, "AppearanceSettingsPanel.Theme"),
+        [SettingIds.Interface(InterfaceSettingNames.Corners)] = new(typeof(AppearanceSettingsPanel), "Corners", "/settings/interface/appearance", Keys(("Square", "Corners_Square"), ("Default", "Corners_Default"), ("Round", "Corners_Round")), "AppearanceSettingsPanel.Corners"),
+        [SettingIds.Interface(InterfaceSettingNames.MediaPages)] = new(typeof(InterfaceSettingsSplit), "MediaPages", "/settings/interface/media-pages", Text),
+        [SettingIds.Interface(InterfaceSettingNames.MusicPlayer)] = new(typeof(InterfaceSettingsSplit), "AudioPlayer", "/settings/interface/music-player", Text),
+        [SettingIds.Interface(InterfaceSettingNames.VideoPlayer)] = new(typeof(InterfaceSettingsSplit), "VideoPlayer", "/settings/interface/video-player", Text),
+        [SettingIds.Interface(InterfaceSettingNames.Cards)] = new(typeof(InterfaceSettingsSplit), "Cards", "/settings/interface/cards", Text),
+        [SettingIds.Interface(InterfaceSettingNames.Navigation)] = new(typeof(InterfaceSettingsSplit), "Navigation", "/settings/interface/navigation", Text),
+        [SettingIds.Interface(InterfaceSettingNames.Home)] = new(typeof(InterfaceSettingsSplit), "Home", "/settings/interface/home", Text),
         [SettingIds.AudioPolicy(nameof(AudioPlaybackPolicySettingsDto.CompletedMinDurationSeconds))] = new(typeof(PlaybackPolicySettingsFields), "MusicCompletedMinDurationSeconds", "/settings/audio-player/tracking", Number("0", " s")),
     };
 
@@ -79,9 +93,12 @@ public sealed class InheritedSettingTexts(IStringLocalizerFactory localizers)
     public static IReadOnlySet<string> Unlisted { get; } =
         new HashSet<string> { SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.EqBands)) };
 
-    /// <summary>Name and personal page of every listed setting.</summary>
+    /// <summary>
+    /// Name and personal page of the settings whose row goes by the same id. The interface
+    /// settings are not here: their rows are in <see cref="SettingsCatalog"/> already.
+    /// </summary>
     public static IEnumerable<(string Id, SettingsCatalogText Label, string Href)> All =>
-        _entries.Select(e => (e.Key, new SettingsCatalogText(e.Value.Texts, e.Value.LabelKey), e.Value.Href));
+        _entries.Where(e => !e.Key.StartsWith(SettingIds.Interface(""), StringComparison.Ordinal)).Select(e => (e.Key, new SettingsCatalogText(e.Value.Texts, e.Value.LabelKey), e.Value.Href));
 
     public static bool IsListed(SettingOverrideDto choice) => _entries.ContainsKey(SettingIds.Of(choice.Section, choice.Name));
 
@@ -89,7 +106,14 @@ public sealed class InheritedSettingTexts(IStringLocalizerFactory localizers)
     public static string Href(SettingOverrideDto choice)
     {
         var id = SettingIds.Of(choice.Section, choice.Name);
-        return $"{_entries[id].Href}#{SettingIds.Anchor(id)}";
+        return $"{_entries[id].Href}#{SettingIds.Anchor(_entries[id].RowId ?? id)}";
+    }
+
+    /// <summary>The sub-page of the setting.</summary>
+    public static SettingsCatalogPage Page(SettingOverrideDto choice)
+    {
+        var href = _entries[SettingIds.Of(choice.Section, choice.Name)].Href;
+        return SettingsCatalog.Pages.Single(page => page.Href == href);
     }
 
     public string Label(SettingOverrideDto choice)
@@ -102,13 +126,83 @@ public sealed class InheritedSettingTexts(IStringLocalizerFactory localizers)
 
     public string Inherited(SettingOverrideDto choice) => Format(choice, choice.Inherited);
 
+    /// <summary>Name of one setting of a page that is personal as a whole, with what it is limited to.</summary>
+    public string DetailLabel(SettingOverrideDto choice, SettingOverrideDetailDto detail)
+    {
+        var label = DetailText(choice, detail.Name) ?? detail.Name;
+        return detail.Scopes.Count == 0
+            ? label
+            : $"{label} ({string.Join(", ", detail.Scopes.Select(scope => DetailText(choice, $"Scope_{scope}") ?? DetailText(choice, $"MediaPageKind_{scope}") ?? scope))})";
+    }
+
+    public string DetailValue(SettingOverrideDto choice, SettingOverrideDetailDto detail) => FormatDetail(choice, detail.Name, detail.Value);
+
+    public string DetailInherited(SettingOverrideDto choice, SettingOverrideDetailDto detail) => FormatDetail(choice, detail.Name, detail.Inherited);
+
+    private string FormatDetail(SettingOverrideDto choice, string name, JsonNode? value)
+    {
+        switch (value)
+        {
+            case null:
+                return "-";
+            case JsonArray { Count: 0 }:
+                return localizers.Create(typeof(SettingOverridesList))["None"];
+            case JsonArray values:
+                return string.Join(", ", values.Select(item => FormatDetail(choice, name, item)));
+            // An entry whose name is not told: only what it is.
+            case JsonObject entry:
+                return DetailText(choice, $"Kind{entry["kind"]}") ?? "-";
+        }
+
+        if (value.GetValueKind() is JsonValueKind.True or JsonValueKind.False)
+            return localizers.Create(typeof(SharedResource))[value.GetValue<bool>() ? "Enabled" : "Disabled"];
+
+        var text = value.ToString();
+        if (name.StartsWith("Rows", StringComparison.Ordinal))
+            return HomeLayoutRowTitleHelper.Localize(localizers.Create(typeof(Home)), text);
+
+        if (name == "Items")
+        {
+            var key = text == WishesDto.DefaultTitle ? CustomNavHrefHelper.DefaultWishesTitleKey : CustomNavRoutes.Find(text)?.LabelKey;
+            return key is null ? text : localizers.Create(typeof(CustomNavStrings))[key];
+        }
+
+        if (name == "FeedRowTitle")
+            return text;
+
+        // The pages name their options after the setting, each in its own way.
+        var single = name.TrimEnd('s');
+        return new[] { $"{name}_{text}", $"{name}{text}", $"{single}_{text}", $"{single}{text}", $"Accent_{text}", $"Scope{text}", $"FeedRowScope{text}" }
+            .Select(key => DetailText(choice, key))
+            .FirstOrDefault(found => found is not null) ?? text;
+    }
+
+    private string? DetailText(SettingOverrideDto choice, string key)
+    {
+        Type[] sources = choice.Name switch
+        {
+            InterfaceSettingNames.Navigation => [typeof(CustomNavLayoutFields), typeof(SettingOverridesList)],
+            InterfaceSettingNames.Cards => [typeof(MediaCardStylePanel)],
+            InterfaceSettingNames.Home => [typeof(SettingOverridesList)],
+            _ => [typeof(AppearanceSettingsPanel)]
+        };
+        return sources
+            .Select(source => localizers.Create(source)[key])
+            .FirstOrDefault(found => !found.ResourceNotFound)?.Value;
+    }
+
     private string Format(SettingOverrideDto choice, JsonNode? value)
     {
+        // Types of device may each have their own value.
+        if (value is JsonArray values)
+            return string.Join(", ", values.Select(item => Format(choice, item)));
+
         var entry = _entries[SettingIds.Of(choice.Section, choice.Name)];
         return entry.Format(new ValueContext(
             value,
             localizers.Create(entry.Texts),
-            localizers.Create(typeof(SharedResource))));
+            localizers.Create(typeof(SharedResource)),
+            localizers.Create(typeof(K7ThemePicker))));
     }
 
     private static string Text(ValueContext context) => context.Value?.ToString() ?? "-";
@@ -163,12 +257,18 @@ public sealed class InheritedSettingTexts(IStringLocalizerFactory localizers)
                 : SupportedLanguages.GetDisplayLabel(code);
     }
 
+    private static string Theme(ValueContext context)
+    {
+        var name = context.Themes[$"ThemeName_{Text(context)}"];
+        return name.ResourceNotFound ? Text(context) : name.Value;
+    }
+
     private static double ReadNumber(ValueContext context) =>
         double.TryParse(context.Value?.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
             ? number
             : 0;
 
-    private sealed record Entry(Type Texts, string LabelKey, string Href, Func<ValueContext, string> Format);
+    private sealed record Entry(Type Texts, string LabelKey, string Href, Func<ValueContext, string> Format, string? RowId = null);
 
-    private readonly record struct ValueContext(JsonNode? Value, IStringLocalizer Texts, IStringLocalizer Shared);
+    private readonly record struct ValueContext(JsonNode? Value, IStringLocalizer Texts, IStringLocalizer Shared, IStringLocalizer Themes);
 }

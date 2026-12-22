@@ -11,4 +11,10 @@ public static class InheritedSettingsSectionNames
     public const string VideoPlaybackPolicy = "video-playback-policy";
     public const string AudioPlaybackPolicy = "audio-playback-policy";
     public const string TrackSelection = "track-selection";
+
+    /// <summary>
+    /// The interface settings (<see cref="InterfaceSettingNames"/>). They are saved by their own
+    /// endpoints: this section only lists the choices and gives them back to the server.
+    /// </summary>
+    public const string Interface = "interface";
 }

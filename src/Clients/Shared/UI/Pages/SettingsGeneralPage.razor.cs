@@ -7,6 +7,7 @@ using K7.Shared.Constants;
 using K7.Shared.Dtos;
 using K7.Shared.Extensions;
 using K7.Shared.Interfaces;
+using K7.Shared.Theming;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
@@ -69,6 +70,11 @@ public partial class SettingsGeneralPage : IDisposable
             ? overrides.Find(PlayThemeSongsId) is null
             : _playThemeSongs == _serverDefaultPlayThemeSongs)
         && !_disableThemeSongsOnDevice;
+
+    private SettingOverrides? LanguageOverrides => SettingOverrides.For(
+        _hasLanguageOverride,
+        AppearanceChoices.Choice(InterfaceSettingNames.Language, _currentCulture, _serverDefaultLanguage),
+        FollowServerLanguageAsync);
 
     /// <summary>Reset only covers the sub-page on screen.</summary>
     private bool ResetDisabled => AppearanceOnDefaults && (!IsMediaPages || ThemeSongsOnDefaults);
@@ -141,6 +147,29 @@ public partial class SettingsGeneralPage : IDisposable
         }
 
         await JSRuntime.InvokeVoidAsync("blazorCulture.set", culture);
+        NavigationManager.NavigateTo(NavigationManager.Uri, forceLoad: true);
+    }
+
+    private async Task FollowServerLanguageAsync()
+    {
+        try
+        {
+            await UserService.DeleteUserLanguageAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Error);
+            return;
+        }
+
+        _hasLanguageOverride = false;
+        if (_serverDefaultLanguage == _currentCulture)
+        {
+            StateHasChanged();
+            return;
+        }
+
+        await JSRuntime.InvokeVoidAsync("blazorCulture.set", _serverDefaultLanguage);
         NavigationManager.NavigateTo(NavigationManager.Uri, forceLoad: true);
     }
 

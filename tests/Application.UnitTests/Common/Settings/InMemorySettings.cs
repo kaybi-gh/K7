@@ -29,6 +29,8 @@ internal sealed class InMemorySettings
         ServerSettings = Substitute.For<IServerSettingsService>();
         ServerSettings.GetAsync(Arg.Any<SettingKey<string>>(), Arg.Any<CancellationToken>())
             .Returns(call => _server.GetValueOrDefault(call.Arg<SettingKey<string>>().Name));
+        ServerSettings.When(s => s.SetAsync(Arg.Any<SettingKey<string>>(), Arg.Any<string>(), Arg.Any<CancellationToken>()))
+            .Do(call => _server[call.Arg<SettingKey<string>>().Name] = call.ArgAt<string>(1));
 
         Inherited = new InheritedSettingsService(UserSettings, SharedProfileSettings, ServerSettings);
     }

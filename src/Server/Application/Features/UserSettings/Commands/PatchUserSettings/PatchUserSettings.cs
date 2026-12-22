@@ -2,7 +2,9 @@ using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Security;
 using K7.Server.Application.Common.Settings;
 using K7.Server.Application.Features.SharedProfiles;
+using K7.Server.Application.Features.UserSettings.Commands.ReleaseInterfaceSettings;
 using K7.Server.Application.Features.VideoPlayerSettings.Queries.GetEffectiveVideoPlayerSettings;
+using K7.Shared.Constants;
 using K7.Shared.Dtos;
 
 namespace K7.Server.Application.Features.UserSettings.Commands.PatchUserSettings;
@@ -33,6 +35,12 @@ public class PatchUserSettingsCommandHandler(
 {
     public async Task Handle(PatchUserSettingsCommand request, CancellationToken cancellationToken)
     {
+        if (request.Section == InheritedSettingsSectionNames.Interface)
+        {
+            await sender.Send(new ReleaseInterfaceSettingsCommand { Patch = request.Patch }, cancellationToken);
+            return;
+        }
+
         var userId = Guard.Against.Null(currentUser.Id);
         var section = InheritedSettingsSections.Find(request.Section);
         Guard.Against.NotFound(request.Section, section);

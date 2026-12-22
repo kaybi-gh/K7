@@ -27283,6 +27283,43 @@
           }
         }
       },
+      "SettingOverrideDetailDto": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            ]
+          },
+          "inherited": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            ]
+          }
+        }
+      },
       "SettingOverrideDto": {
         "required": [
           "section",
@@ -27329,7 +27366,16 @@
               }
             ]
           },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SettingOverrideDetailDto"
+            }
+          },
           "sameAsInherited": {
+            "type": "boolean"
+          },
+          "isWhole": {
             "type": "boolean"
           }
         }

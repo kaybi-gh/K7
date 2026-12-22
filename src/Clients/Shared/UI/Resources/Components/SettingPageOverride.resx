@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Hint.mediaPages" xml:space="preserve"><value>La disposition de vos pages média est personnelle : les changements de l'administrateur ne s'y appliquent plus.</value></data>
+  <data name="Hint.musicPlayer" xml:space="preserve"><value>L'apparence de votre lecteur de musique est personnelle : les changements de l'administrateur ne s'y appliquent plus.</value></data>
+  <data name="Hint.videoPlayer" xml:space="preserve"><value>L'apparence de votre lecteur vidéo est personnelle : les changements de l'administrateur ne s'y appliquent plus.</value></data>
+  <data name="Hint.cards" xml:space="preserve"><value>L'affichage de vos cartes est personnel : les changements de l'administrateur ne s'y appliquent plus.</value></data>
+  <data name="Hint.navigation" xml:space="preserve"><value>Vos raccourcis sont personnels : les changements de l'administrateur ne s'y appliquent plus.</value></data>
+  <data name="Hint.home" xml:space="preserve"><value>Les lignes de votre accueil sont personnelles : les changements de l'administrateur ne s'y appliquent plus.</value></data>
+</root>

@@ -102,6 +102,7 @@ public partial class SettingsAccountPage
             _hasPassword ? L["ProfileDescriptionWithEmail"] : L["ProfileDescription"]),
         new(AccountSections.Authentication, Phosphor.ShieldCheck, L["SectionAuthentication"], L["AuthenticationDescription"]),
         new(AccountSections.Sessions, Phosphor.Devices, L["SectionSessions"], L["SessionsDescription"]),
+        new(AccountSections.Preferences, Phosphor.UserGear, L["SectionPreferences"], L["PreferencesDescription"]),
         new(AccountSections.Danger, Phosphor.Warning, L["DangerZone"], L["DangerDescription"])
     ];
 
@@ -187,7 +188,17 @@ public partial class SettingsAccountPage
         public const string Profile = "profile";
         public const string Authentication = "authentication";
         public const string Sessions = "sessions";
+        public const string Preferences = "preferences";
         public const string Danger = "danger";
+    }
+
+    /// <summary>Everything the account chose, next to the server. Goes to the setting picked in the dialog.</summary>
+    private async Task OpenDifferencesAsync()
+    {
+        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.ExtraLarge, FullWidth = true, CloseOnEscapeKey = true };
+        var dialog = await DialogService.ShowAsync<SettingOverridesDialog>(L["Differences"], new K7DialogParameters<SettingOverridesDialog>(), options);
+        if (await dialog.Result is { Canceled: false, Data: string href })
+            NavigationManager.NavigateTo(href);
     }
 
     private bool IsCurrentDevice(DeviceDto device) =>

@@ -19,14 +19,22 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="Video" xml:space="preserve"><value>Lecture vidéo</value></data>
-  <data name="Tracks" xml:space="preserve"><value>Pistes par défaut</value></data>
-  <data name="Audio" xml:space="preserve"><value>Lecture audio</value></data>
-  <data name="Open" xml:space="preserve"><value>Ouvrir</value></data>
+  <data name="Filter" xml:space="preserve"><value>Filtrer par page</value></data>
+  <data name="All" xml:space="preserve"><value>Tout</value></data>
+  <data name="Mine" xml:space="preserve"><value>Mon choix</value></data>
+  <data name="Account" xml:space="preserve"><value>Ce compte</value></data>
+  <data name="Server" xml:space="preserve"><value>Serveur</value></data>
+  <data name="Global" xml:space="preserve"><value>Réglage global</value></data>
+  <data name="Same" xml:space="preserve"><value>Identique en ce moment</value></data>
+  <data name="Library" xml:space="preserve"><value>Bibliothèque : {0}</value></data>
   <data name="FollowServer" xml:space="preserve"><value>Suivre le serveur</value></data>
   <data name="FollowGlobal" xml:space="preserve"><value>Suivre le réglage global</value></data>
-  <data name="Values" xml:space="preserve"><value>Choisi : {0}. Serveur : {1}.</value></data>
-  <data name="ValuesGlobal" xml:space="preserve"><value>Choisi : {0}. Réglage global : {1}.</value></data>
-  <data name="SameAsServer" xml:space="preserve"><value>Choisi : {0}, comme le serveur en ce moment.</value></data>
-  <data name="SameAsGlobal" xml:space="preserve"><value>Choisi : {0}, comme le réglage global en ce moment.</value></data>
+  <data name="None" xml:space="preserve"><value>Aucun</value></data>
+  <data name="FollowServerPage" xml:space="preserve"><value>Suivre le serveur pour toute la page</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Navigation personnalisée</value></data>
+  <data name="KindRow" xml:space="preserve"><value>Ligne personnalisée</value></data>
+  <data name="RowsAdded" xml:space="preserve"><value>Lignes en plus</value></data>
+  <data name="RowsRemoved" xml:space="preserve"><value>Lignes retirées ou masquées</value></data>
+  <data name="RowsChanged" xml:space="preserve"><value>Lignes réglées autrement</value></data>
+  <data name="RowsOrder" xml:space="preserve"><value>Ordre des lignes</value></data>
 </root>

@@ -40,12 +40,9 @@
   <data name="SettingsAccountPage.TwoFactor" xml:space="preserve"><value>2fa mfa totp code</value></data>
   <data name="SettingsAccountPage.SectionProfile" xml:space="preserve"><value>avatar photo nom email</value></data>
   <data name="SettingsAccountPage.SectionSessions" xml:space="preserve"><value>déconnecter appareils connectés</value></data>
-  <data name="SettingsDevicePage.TroubleshootingSection" xml:space="preserve"><value>rapport journal logs bug problème support</value></data>
-  <data name="SettingsDevicePage.LocalDataSection" xml:space="preserve"><value>adresse serveur réinitialiser effacer</value></data>
   <data name="SettingsLayout.Offline" xml:space="preserve"><value>téléchargements cache stockage wifi</value></data>
   <data name="SettingsLayout.ExternalClients" xml:space="preserve"><value>subsonic application mot de passe symfonium</value></data>
   <data name="SettingsLayout.Scrobbling" xml:space="preserve"><value>last.fm trakt listenbrainz</value></data>
-  <data name="SettingsLayout.Differences" xml:space="preserve"><value>réinitialiser défaut serveur modifié</value></data>
   <data name="SettingsLayout.Hidden" xml:space="preserve"><value>cacher médias ignorés</value></data>
   <data name="SettingsLayout.About" xml:space="preserve"><value>version licence crédits</value></data>
   <data name="AdminLayout.Scrobbling" xml:space="preserve"><value>last.fm trakt listenbrainz</value></data>
@@ -64,4 +61,7 @@
   <data name="AdminLayout.MediaRequests" xml:space="preserve"><value>requêtes demander approuver overseerr jellyseerr</value></data>
   <data name="AdminTranscodingPanel.Title" xml:space="preserve"><value>ffmpeg gpu nvenc vaapi qsv encodage matériel hls</value></data>
   <data name="AdminLinkPreviewsPanel.Title" xml:space="preserve"><value>discord telegram opengraph vignette message</value></data>
+  <data name="SettingsAccountPage.Differences" xml:space="preserve"><value>modifié changé réinitialiser défaut serveur différences suivre</value></data>
+  <data name="SettingsDevicePage.TroubleshootingSection" xml:space="preserve"><value>rapport journal logs bug problème support</value></data>
+  <data name="SettingsDevicePage.LocalDataSection" xml:space="preserve"><value>adresse serveur réinitialiser effacer</value></data>
 </root>

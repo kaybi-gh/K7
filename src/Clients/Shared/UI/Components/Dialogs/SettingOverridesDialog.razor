@@ -1,0 +1,29 @@
+@inject IStringLocalizer<SettingOverridesDialog> L
+@inject IStringLocalizer<SharedResource> S
+
+<div class="k7-dialog-content" data-testid="setting-overrides-dialog">
+    <p class="settings-field-hint">@L["Subtitle"]</p>
+    @if (_loading)
+    {
+        <K7Spinner />
+    }
+    else if (_choices is null)
+    {
+        <K7Alert Severity="K7Severity.Warning">@L["Unavailable"]</K7Alert>
+    }
+    else if (_choices.Count == 0)
+    {
+        <K7EmptyState Icon="@Phosphor.CheckCircle" Title="@L["EmptyTitle"]" Subtitle="@L["EmptySubtitle"]" />
+    }
+    else
+    {
+        <SettingOverridesList Choices="_choices" FollowServer="@(choice => FollowAsync([choice]))" OnOpen="Open" Disabled="_saving" />
+    }
+</div>
+<div class="k7-dialog-actions">
+    @if (_choices is { Count: > 0 })
+    {
+        <K7Button Variant="text" Color="error" Disabled="_saving" OnClick="ConfirmFollowAllAsync">@L["FollowAll"]</K7Button>
+    }
+    <K7Button OnClick="@(() => Dialog.Close())">@S["Close"]</K7Button>
+</div>

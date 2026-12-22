@@ -19,11 +19,10 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="Title" xml:space="preserve"><value>Differences with the server</value></data>
-  <data name="Subtitle" xml:space="preserve"><value>The playback settings you chose. All the others follow the ones of the administrator.</value></data>
-  <data name="FollowAll" xml:space="preserve"><value>Follow all</value></data>
-  <data name="FollowAllMessage" xml:space="preserve"><value>All these settings will take the values of the server and follow its changes. Your choices will be lost.</value></data>
-  <data name="EmptyTitle" xml:space="preserve"><value>No difference</value></data>
-  <data name="EmptySubtitle" xml:space="preserve"><value>All your playback settings follow the server.</value></data>
-  <data name="Unavailable" xml:space="preserve"><value>The server cannot list your settings. Try again later or update it.</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Ce que vous avez choisi vous-même. Tous vos autres réglages suivent ceux de l'administrateur.</value></data>
+  <data name="FollowAll" xml:space="preserve"><value>Réinitialiser par défaut</value></data>
+  <data name="FollowAllMessage" xml:space="preserve"><value>Tous ces réglages reprendront les valeurs du serveur et suivront ses changements. Vos choix seront perdus.</value></data>
+  <data name="EmptyTitle" xml:space="preserve"><value>Aucun réglage personnalisé</value></data>
+  <data name="EmptySubtitle" xml:space="preserve"><value>Tous vos réglages suivent le serveur.</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Le serveur ne peut pas lister vos réglages. Réessayez plus tard ou mettez-le à jour.</value></data>
 </root>

@@ -19,8 +19,6 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="PageTitle" xml:space="preserve"><value>Mon compte</value></data>
-  <data name="Subtitle" xml:space="preserve"><value>Profil, avatar et sécurité de votre compte.</value></data>
   <data name="UploadAvatar" xml:space="preserve"><value>Changer</value></data>
   <data name="RemoveAvatar" xml:space="preserve"><value>Supprimer</value></data>
   <data name="AvatarTooLarge" xml:space="preserve"><value>L'image ne doit pas dépasser 2 Mo.</value></data>
@@ -115,7 +113,6 @@
   <data name="SignOutOthersConfirm" xml:space="preserve"><value>Les autres appareils devront se reconnecter. Celui-ci reste connecté.</value></data>
   <data name="SessionsSignedOut" xml:space="preserve"><value>Les autres sessions sont fermées.</value></data>
   <data name="ProfileDescription" xml:space="preserve"><value>Avatar et nom affiché</value></data>
-  <data name="ProfileDescriptionWithEmail" xml:space="preserve"><value>Avatar, nom affiché et e-mail</value></data>
   <data name="SectionAuthentication" xml:space="preserve"><value>Authentification</value></data>
   <data name="AuthenticationDescription" xml:space="preserve"><value>Mot de passe, double authentification, code PIN et fournisseurs externes</value></data>
   <data name="SessionsDescription" xml:space="preserve"><value>Appareils connectés à ce compte</value></data>
@@ -130,4 +127,12 @@
   <data name="SignOutSelectedSuccess" xml:space="preserve"><value>{0} appareil(s) déconnecté(s)</value></data>
   <data name="SignOutSelectedError" xml:space="preserve"><value>Impossible de déconnecter les appareils sélectionnés</value></data>
   <data name="SignOutSelectedPartial" xml:space="preserve"><value>{0} déconnecté(s), {1} en échec</value></data>
+  <data name="SectionPreferences" xml:space="preserve"><value>Mes réglages</value></data>
+  <data name="PreferencesDescription" xml:space="preserve"><value>Ce qui diffère de la configuration du serveur</value></data>
+  <data name="Differences" xml:space="preserve"><value>Différences avec le serveur</value></data>
+  <data name="DifferencesHint" xml:space="preserve"><value>Les réglages que vous avez choisis, à côté des valeurs par défaut du serveur. Vous pouvez aussi les réinitialiser.</value></data>
+  <data name="ShowDifferences" xml:space="preserve"><value>Voir les différences</value></data>
+  <data name="PageTitle" xml:space="preserve"><value>Mon compte</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Profil, avatar et sécurité de votre compte.</value></data>
+  <data name="ProfileDescriptionWithEmail" xml:space="preserve"><value>Avatar, nom affiché et e-mail</value></data>
 </root>

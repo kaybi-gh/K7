@@ -12,7 +12,7 @@
         {
             <span class="k7-setting-row__hint">@HintContent</span>
         }
-        @if (SettingId is not null && Overrides?.Find(SettingId) is { } choice)
+        @if ((OverrideId ?? SettingId) is { } id && Overrides?.Find(id) is { } choice)
         {
             <SettingOverrideMark Overrides="Overrides" Choice="choice" Label="@Label" />
         }

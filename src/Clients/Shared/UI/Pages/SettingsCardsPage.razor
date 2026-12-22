@@ -1,5 +1,7 @@
 @page "/settings/interface/cards"
 @layout SettingsLayout
+@using K7.Clients.Shared.UI.Helpers
+@using K7.Shared.Constants
 @inject IStringLocalizer<MediaCardStylePanel> L
 @inject IStringLocalizer<SharedResource> S
 
@@ -14,6 +16,9 @@
             }
             else
             {
+                <CascadingValue Value="Overrides">
+                    <SettingPageOverride SettingId="@SettingIds.Interface(InterfaceSettingNames.Cards)" Label="@L["PageTitle"]" />
+                </CascadingValue>
                 <p class="settings-field-hint">@L["Description"]</p>
                 <MediaCardStylePanel Cards="_cards" OnChanged="OnCardsChanged" />
             }

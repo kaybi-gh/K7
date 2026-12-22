@@ -4,8 +4,10 @@ using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Shared.Constants;
 using K7.Shared.Dtos;
+using K7.Shared.Enums;
 using K7.Shared.Extensions;
 using K7.Shared.Interfaces;
+using K7.Shared.Theming;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace K7.Clients.ComponentTests.Components;
@@ -51,9 +53,9 @@ public class SettingOverridesTests
     {
         var cut = RenderRow("video-player.skipBackSeconds");
 
-        var follow = cut.Find("[data-testid='setting-override'] button");
-        follow.TextContent.Should().Contain("30 s");
-        follow.Click();
+        var mark = cut.Find("[data-testid='setting-override']");
+        mark.TextContent.Should().Contain("30 s");
+        mark.QuerySelector("button")!.Click();
 
         _followed.Should().ContainSingle().Which.Should().Be(SkipBack);
     }
@@ -84,6 +86,143 @@ public class SettingOverridesTests
 
         cut.Markup.Should().Contain("15 s").And.Contain("30 s");
         cut.FindAll("button").Should().BeEmpty();
+    }
+
+    [Test]
+    public void Row_ShouldShowTheMarkOfItsChoice_WhenItsOwnNameDiffers()
+    {
+        var choice = AppearanceChoices.Choice(InterfaceSettingNames.Theme, "midnight", "default-dark");
+
+        var cut = _ctx.Render<K7SettingRow>(p => p
+            .Add(c => c.SettingId, "AppearanceSettingsPanel.Theme")
+            .Add(c => c.OverrideId, SettingIds.Interface(InterfaceSettingNames.Theme))
+            .Add(c => c.Label, "Theme")
+            .AddCascadingValue(new SettingOverrides([choice], Follow)));
+
+        cut.FindAll("[data-testid='setting-override']").Should().ContainSingle();
+    }
+
+    [Test]
+    public void PageMark_ShouldGiveTheWholePageBack()
+    {
+        var choice = AppearanceChoices.Whole(InterfaceSettingNames.Navigation);
+        var cut = _ctx.Render<SettingPageOverride>(p => p
+            .Add(c => c.SettingId, SettingIds.Interface(InterfaceSettingNames.Navigation))
+            .Add(c => c.Label, "Navigation")
+            .AddCascadingValue(new SettingOverrides([choice], Follow)));
+
+        cut.Find("button").Click();
+
+        _followed.Should().ContainSingle().Which.Name.Should().Be(InterfaceSettingNames.Navigation);
+    }
+
+    [TestCase(InterfaceSettingNames.MediaPages)]
+    [TestCase(InterfaceSettingNames.MusicPlayer)]
+    [TestCase(InterfaceSettingNames.VideoPlayer)]
+    [TestCase(InterfaceSettingNames.Cards)]
+    [TestCase(InterfaceSettingNames.Navigation)]
+    [TestCase(InterfaceSettingNames.Home)]
+    public void PageMark_ShouldNameWhatIsPersonal(string name)
+    {
+        var cut = _ctx.Render<SettingPageOverride>(p => p
+            .Add(c => c.SettingId, SettingIds.Interface(name))
+            .Add(c => c.Label, name)
+            .AddCascadingValue(new SettingOverrides([AppearanceChoices.Whole(name)], Follow)));
+
+        cut.Find("p").TextContent.Should().NotBeEmpty().And.NotContain("Hint.");
+    }
+
+    [Test]
+    public void List_ShouldKeepOneCategory_WhenFiltered()
+    {
+        var volume = new SettingOverrideDto { Section = InheritedSettingsSectionNames.AudioPlayer, Name = "loudnessTargetLufs", Value = -14, Inherited = -14 };
+        var cut = _ctx.Render<SettingOverridesList>(p => p
+            .Add(c => c.Choices, [SkipBack, volume, AppearanceChoices.Whole(InterfaceSettingNames.Home)])
+            .Add(c => c.FollowServer, choice => Follow(choice)));
+        cut.FindAll(".setting-overrides__category").Should().HaveCount(3);
+
+        cut.FindAll("[role=radio]")[1].Click();
+
+        cut.FindAll(".setting-overrides__category").Should().ContainSingle();
+        cut.Find("[role=table] a").GetAttribute("href").Should().StartWith("/settings/interface/home#");
+    }
+
+    [Test]
+    public void List_ShouldShowWhatDiffers_WhenAPageIsPersonalAsAWhole()
+    {
+        var page = AppearanceChoices.Whole(InterfaceSettingNames.Navigation,
+        [
+            new() { Name = "Enabled", Value = true, Inherited = false },
+            new() { Name = "Items", Value = new JsonArray("/search", "Films", new JsonObject { ["kind"] = "Collection" }), Inherited = new JsonArray() }
+        ]);
+        var cut = _ctx.Render<SettingOverridesList>(p => p
+            .Add(c => c.Choices, [page])
+            .Add(c => c.FollowServer, choice => Follow(choice)));
+
+        cut.FindAll("[role=rowheader]").Should().HaveCount(2);
+        cut.Markup.Should().Contain("Films, Collection").And.NotContain("/search");
+        cut.FindAll("button").Should().ContainSingle().Which.Click();
+        _followed.Should().ContainSingle().Which.Should().Be(page);
+    }
+
+    /// <summary>Every option of the pages that are personal as a whole, so none shows its internal name.</summary>
+    [Test]
+    public void DetailTexts_ShouldNameEveryOption()
+    {
+        var own = new AppearanceSettingsDto
+        {
+            MediaPageHero = MediaHeroStyle.Cut,
+            MediaPageHeroSize = MediaHeroSize.Half,
+            MediaPagePoster = true,
+            MediaPageLists = MediaListStyle.Grid,
+            MediaPageGridMore = true,
+            MediaPageHideSimilar = true,
+            MediaPageHideSamePerson = true,
+            MediaPageOverrides = { [MediaPageKind.Movie] = new MediaPageSkinDto { Hero = MediaHeroStyle.Banner } },
+            SeasonPage = SeasonPageLayout.Grid,
+            AudioBackground = AudioPlayerBackground.Plain,
+            AudioLayout = AudioPlayerLayout.Centered,
+            AudioArtwork = AudioArtworkShape.Round,
+            AudioSeek = AudioSeekStyle.Ring,
+            AudioAccent = PlayerAccent.Theme,
+            MiniPlayer = MiniPlayerPlacement.Bottom,
+            VideoControls = VideoControlsLayout.Stacked,
+            VideoCenterControls = true,
+            VideoPoster = true,
+            VideoLogo = true,
+            VideoAccent = PlayerAccent.Theme
+        };
+        var cards = new MediaCardPreferencesDto
+        {
+            Default = { ShowTitle = false, ShowSubtitle = false, Details = [CardDetailField.Year], DetailsPlacement = CardDetailPlacement.Hover, Hover = CardHoverStyle.Zoom },
+            Overrides = { [CardMediaGroup.Music] = new MediaCardStyleDto { Hover = CardHoverStyle.Lift } }
+        };
+        var choices = AppearanceChoices.List(new AppearancePreferencesDto { Default = own, Cards = cards }, BuiltInThemes.DefaultDarkId, null, []).ToList();
+        choices.Add(AppearanceChoices.Whole(InterfaceSettingNames.Navigation,
+        [
+            new() { Name = "Placement", Value = "Bar", Inherited = "FeedRow" },
+            new() { Name = "ShowOn", Value = new JsonArray("Home", "Explore", "MySpace", "Settings", "Media"), Inherited = new JsonArray("Home", "ExploreFeeds") },
+            new() { Name = "Devices", Value = new JsonArray("Desktop", "Phone", "Tv"), Inherited = new JsonArray() },
+            new() { Name = "BarShowIcons", Value = true, Inherited = false },
+            new() { Name = "FeedRowTitle", Value = "Mine" }
+        ]));
+        choices.Add(AppearanceChoices.Whole(InterfaceSettingNames.Home,
+            [.. new[] { "RowsAdded", "RowsRemoved", "RowsChanged", "RowsOrder" }.Select(name => new SettingOverrideDetailDto { Name = name })]));
+        var texts = new InheritedSettingTexts(_ctx.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizerFactory>());
+
+        var raw = choices.Where(choice => choice.IsWhole).SelectMany(choice => choice.Details.SelectMany(detail => new[]
+        {
+            (detail.Name, Shown: texts.DetailLabel(choice, detail), Internal: detail.Name),
+            (detail.Name, Shown: texts.DetailValue(choice, detail), Internal: detail.Name == "FeedRowTitle" ? "" : detail.Value?.ToString() ?? ""),
+            (detail.Name, Shown: texts.DetailInherited(choice, detail), Internal: detail.Inherited?.ToString() ?? "")
+        })).Where(text => text.Shown.Length == 0 || IsInternal(text.Shown, text.Internal));
+
+        choices.SelectMany(choice => choice.Details).Should().HaveCountGreaterThan(30);
+        raw.Should().BeEmpty();
+
+        // One word can be its own English text: only names made of several words give themselves away.
+        static bool IsInternal(string shown, string name) =>
+            shown == name && name.Skip(1).Any(char.IsUpper);
     }
 
     /// <summary>A new setting without a name here would be missing from the differences.</summary>
@@ -117,6 +256,8 @@ public class SettingOverridesTests
 
     private static IEnumerable<TestCaseData> AllSettings() =>
     [
+        .. InterfaceSettingNames.All.Select(name =>
+            new TestCaseData(InheritedSettingsSectionNames.Interface, name, (JsonNode?)JsonValue.Create("en")).SetArgDisplayNames("interface", name)),
         .. Of(InheritedSettingsSectionNames.VideoPlayer, new VideoPlayerSettingsDto { RememberTrackSelection = true }),
         .. Of(InheritedSettingsSectionNames.AudioPlayer, new AudioPlayerSettingsDto { RememberMusicSession = true }),
         .. Of(InheritedSettingsSectionNames.VideoPlaybackPolicy, new VideoPlaybackPolicySettingsDto()),

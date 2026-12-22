@@ -40,12 +40,9 @@
   <data name="SettingsAccountPage.TwoFactor" xml:space="preserve"><value>2fa mfa totp code</value></data>
   <data name="SettingsAccountPage.SectionProfile" xml:space="preserve"><value>avatar picture name email</value></data>
   <data name="SettingsAccountPage.SectionSessions" xml:space="preserve"><value>sign out log out devices</value></data>
-  <data name="SettingsDevicePage.TroubleshootingSection" xml:space="preserve"><value>report logs bug issue support</value></data>
-  <data name="SettingsDevicePage.LocalDataSection" xml:space="preserve"><value>server address reset clear</value></data>
   <data name="SettingsLayout.Offline" xml:space="preserve"><value>downloads cache storage wifi</value></data>
   <data name="SettingsLayout.ExternalClients" xml:space="preserve"><value>subsonic app password symfonium</value></data>
   <data name="SettingsLayout.Scrobbling" xml:space="preserve"><value>last.fm trakt listenbrainz</value></data>
-  <data name="SettingsLayout.Differences" xml:space="preserve"><value>reset default server changed</value></data>
   <data name="SettingsLayout.Hidden" xml:space="preserve"><value>hide ignored media</value></data>
   <data name="SettingsLayout.About" xml:space="preserve"><value>version license credits</value></data>
   <data name="AdminLayout.Scrobbling" xml:space="preserve"><value>last.fm trakt listenbrainz</value></data>
@@ -64,4 +61,7 @@
   <data name="AdminLayout.MediaRequests" xml:space="preserve"><value>ask approve overseerr jellyseerr</value></data>
   <data name="AdminTranscodingPanel.Title" xml:space="preserve"><value>ffmpeg gpu nvenc vaapi qsv hardware encoding hls</value></data>
   <data name="AdminLinkPreviewsPanel.Title" xml:space="preserve"><value>discord telegram opengraph thumbnail message</value></data>
+  <data name="SettingsAccountPage.Differences" xml:space="preserve"><value>changed modified reset default server differences follow</value></data>
+  <data name="SettingsDevicePage.TroubleshootingSection" xml:space="preserve"><value>report logs bug issue support</value></data>
+  <data name="SettingsDevicePage.LocalDataSection" xml:space="preserve"><value>server address reset clear</value></data>
 </root>

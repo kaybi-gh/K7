@@ -267,6 +267,12 @@
                         }
                         break;
 
+                    case AccountSections.Preferences:
+                        <K7SettingRow SettingId="SettingsAccountPage.Differences" Label="@L["Differences"]" Hint="@L["DifferencesHint"]">
+                            <K7Button Variant="outlined" OnClick="OpenDifferencesAsync">@L["ShowDifferences"]</K7Button>
+                        </K7SettingRow>
+                        break;
+
                     case AccountSections.Danger:
                         <div>
                             <K7SettingRow SettingId="SettingsAccountPage.DeleteAccount" Label="@L["DeleteAccount"]" Hint="@L["DeleteAccountWarning"]">
