@@ -20,7 +20,8 @@
         @* Items must render before the trigger so DisplayText can resolve labels on first paint. *@
         <div class="k7-select-dropdown @(_open ? "k7-select-dropdown--open" : "") @(_dropdownPlaced ? "k7-select-dropdown--placed" : "") @(_dropdownTeleported ? "k7-select-dropdown--teleported" : "")" role="listbox" aria-multiselectable="@(Multiple ? "true" : null)" @ref="_dropdown" @onclick:stopPropagation="true"
              data-sn-layer="@(_open ? "popover" : null)">
-            <CascadingValue Value="this" IsFixed="true">
+            @* Not fixed: an item that only has a text would keep its old tick when the value changes. *@
+            <CascadingValue Value="this">
                 @ChildContent
             </CascadingValue>
         </div>

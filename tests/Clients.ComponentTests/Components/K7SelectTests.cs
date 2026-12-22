@@ -72,6 +72,27 @@ public class K7SelectTests
     }
 
     [Test]
+    public void Items_ShouldShowTheirTick_WhenTheyOnlyHaveAText()
+    {
+        // Arrange
+        using var ctx = new BunitContext();
+        ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
+        var items = Items((1, "One"), (2, "Two"));
+        var cut = ctx.Render<K7Select<int>>(p => p
+            .Add(x => x.Multiple, true)
+            .Add(x => x.Values, [])
+            .Add(x => x.ChildContent, items));
+
+        // Act
+        cut.Render(p => p.Add(x => x.Values, [2]));
+
+        // Assert
+        cut.FindAll("[role=option]").Select(option => option.GetAttribute("aria-selected") is not null)
+            .Should().Equal(false, true);
+        cut.FindAll(".ph-check").Should().ContainSingle();
+    }
+
+    [Test]
     public void Multiple_ShouldShowTheValuesAsOneLineOfSegments_WithTheFullListAsItsTitle()
     {
         using var ctx = new BunitContext();
