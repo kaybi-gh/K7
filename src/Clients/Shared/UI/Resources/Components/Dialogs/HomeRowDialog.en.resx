@@ -54,4 +54,5 @@
   <data name="OrderBecauseYouLike" xml:space="preserve"><value>Because you like</value></data>
   <data name="OrderPopularOnServer" xml:space="preserve"><value>Popular on this server</value></data>
   <data name="OrderTrendingWorldwide" xml:space="preserve"><value>Trending this week</value></data>
+  <data name="AllMediaTypes" xml:space="preserve"><value>All types</value></data>
 </root>

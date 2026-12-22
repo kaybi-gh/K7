@@ -15,11 +15,17 @@
     }
     else
     {
-        <K7CheckboxList TItem="FederationGrantTargetDto"
-                        Items="_targets"
-                        IsChecked="IsTargetSelected"
-                        CheckedChanged="OnTargetToggled"
-                        ItemLabel="@(target => target.Label)"
-                        Class="federation-grants-editor__list" />
+        <K7Select TValue="FederationGrantTargetDto"
+                  Multiple="true"
+                  MaxSegments="2"
+                  AriaLabel="@L["Targets"]"
+                  Placeholder="@L["Targets"]"
+                  Values="@([.. _targets.Where(IsTargetSelected)])"
+                  ValuesChanged="OnTargetsChanged">
+            @foreach (var item in _targets)
+            {
+                <K7SelectItem @key="item" TValue="FederationGrantTargetDto" Value="item" Text="@item.Label" />
+            }
+        </K7Select>
     }
 </div>

@@ -47,4 +47,5 @@
   <data name="DescriptionAdmin" xml:space="preserve"><value>Card style offered by default to every account. Each account can then pick its own.</value></data>
   <data name="DefaultSaved" xml:space="preserve"><value>Default card style saved.</value></data>
   <data name="DefaultReset" xml:space="preserve"><value>Default card style reset.</value></data>
+  <data name="NoDetails" xml:space="preserve"><value>None</value></data>
 </root>

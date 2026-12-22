@@ -37,14 +37,19 @@
     <K7SettingRow SettingId="MediaCardStylePanel.ShowSubtitle" Label="@L["ShowSubtitle"]" Hint="@L["ShowSubtitleHint"]">
         <K7Switch Value="Current.ShowSubtitle" ValueChanged="OnShowSubtitleChanged" Disabled="Disabled" AriaLabel="@L["ShowSubtitle"]" />
     </K7SettingRow>
-    <K7SettingRow SettingId="MediaCardStylePanel.Details" Label="@L["Details"]" Hint="@L["DetailsHint"]" Stacked="true">
-        <K7CheckboxList TItem="CardDetailField"
-                        Items="_detailFields"
-                        IsChecked="@(detail => Current.Details.Contains(detail))"
-                        IsDisabled="@(_ => Disabled)"
-                        CheckedChanged="@(change => OnDetailChanged(change.Item, change.Checked))"
-                        ItemLabel="@GetDetailLabel"
-                        Class="card-style-panel__details" />
+    <K7SettingRow SettingId="MediaCardStylePanel.Details" Label="@L["Details"]" Hint="@L["DetailsHint"]">
+        <K7Select TValue="CardDetailField"
+                  Multiple="true"
+                  MaxSegments="2"
+                  AriaLabel="@L["Details"]"
+                  Placeholder="@L["NoDetails"]" Disabled="Disabled"
+                  Values="Current.Details"
+                  ValuesChanged="OnDetailsChanged">
+            @foreach (var item in _detailFields)
+            {
+                <K7SelectItem @key="item" TValue="CardDetailField" Value="item" Text="@GetDetailLabel(item)" />
+            }
+        </K7Select>
     </K7SettingRow>
     <K7SettingRow SettingId="MediaCardStylePanel.Placement" Label="@L["Placement"]" Hint="@PlacementHint">
         <K7ButtonGroup TValue="CardDetailPlacement"

@@ -226,14 +226,6 @@ public partial class CreateScrobblerAccountDialog
         return types.Count > 0 && !types.Contains(MediaType.MusicTrack);
     }
 
-    private void ToggleMediaType(MediaType type, bool selected)
-    {
-        if (selected)
-            _selectedMediaTypes.Add(type);
-        else
-            _selectedMediaTypes.Remove(type);
-    }
-
     private string GetMediaTypeLabel(MediaType type) => type switch
     {
         MediaType.Movie => L["MediaTypeMovie"],

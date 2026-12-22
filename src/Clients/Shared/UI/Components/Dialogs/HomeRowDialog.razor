@@ -21,35 +21,51 @@
 
             @if (_catalogScope == CatalogScope.LibraryGroups && LibraryGroups.Count > 0)
             {
-                <K7SettingRow Label="@L["LibraryGroups"]" Hint="@L["LibraryGroupsHint"]" Stacked="true">
-                    <K7CheckboxList TItem="LibraryGroupDto"
-                                    Items="LibraryGroups"
-                                    IsChecked="@(group => _libraryGroupIds.Contains(group.Id))"
-                                    CheckedChanged="@(e => ToggleLibraryGroup(e.Item.Id, e.Checked))"
-                                    ItemLabel="@(group => group.Title)"
-                                    Class="home-row-dialog__list" />
+                <K7SettingRow Label="@L["LibraryGroups"]" Hint="@L["LibraryGroupsHint"]">
+                    <K7Select TValue="Guid"
+                              Multiple="true"
+                              MaxSegments="2"
+                              AriaLabel="@L["LibraryGroups"]"
+                              Values="_libraryGroupIds"
+                              ValuesChanged="@(ids => _libraryGroupIds = [.. ids])">
+                        @foreach (var item in LibraryGroups)
+                        {
+                            <K7SelectItem @key="item" TValue="Guid" Value="item.Id" Text="@item.Title" />
+                        }
+                    </K7Select>
                 </K7SettingRow>
             }
 
             @if (_catalogScope == CatalogScope.Libraries && Libraries.Count > 0)
             {
-                <K7SettingRow Label="@L["Libraries"]" Hint="@L["LibrariesHint"]" Stacked="true">
-                    <K7CheckboxList TItem="LibraryDto"
-                                    Items="Libraries"
-                                    IsChecked="@(lib => _libraryIds.Contains(lib.Id))"
-                                    CheckedChanged="@(e => ToggleLibrary(e.Item.Id, e.Checked))"
-                                    ItemLabel="@(lib => lib.Title)"
-                                    Class="home-row-dialog__list" />
+                <K7SettingRow Label="@L["Libraries"]" Hint="@L["LibrariesHint"]">
+                    <K7Select TValue="Guid"
+                              Multiple="true"
+                              MaxSegments="2"
+                              AriaLabel="@L["Libraries"]"
+                              Values="_libraryIds"
+                              ValuesChanged="@(ids => _libraryIds = [.. ids])">
+                        @foreach (var item in Libraries)
+                        {
+                            <K7SelectItem @key="item" TValue="Guid" Value="item.Id" Text="@item.Title" />
+                        }
+                    </K7Select>
                 </K7SettingRow>
             }
 
-            <K7SettingRow Label="@L["MediaTypes"]" Hint="@L["MediaTypesHint"]" Stacked="true">
-                <K7CheckboxList TItem="MediaType"
-                                Items="_availableMediaTypes"
-                                IsChecked="@(type => _mediaTypes.Contains(type))"
-                                CheckedChanged="@(e => ToggleMediaType(e.Item, e.Checked))"
-                                ItemLabel="@GetMediaTypeLabel"
-                                Class="home-row-dialog__list" />
+            <K7SettingRow Label="@L["MediaTypes"]" Hint="@L["MediaTypesHint"]">
+                <K7Select TValue="MediaType"
+                          Multiple="true"
+                          MaxSegments="2"
+                          AriaLabel="@L["MediaTypes"]"
+                          Placeholder="@L["AllMediaTypes"]"
+                          Values="_mediaTypes"
+                          ValuesChanged="@(types => _mediaTypes = [.. types])">
+                    @foreach (var item in _availableMediaTypes)
+                    {
+                        <K7SelectItem @key="item" TValue="MediaType" Value="item" Text="@GetMediaTypeLabel(item)" />
+                    }
+                </K7Select>
             </K7SettingRow>
 
             <K7SettingRow Label="@L["Sort"]">

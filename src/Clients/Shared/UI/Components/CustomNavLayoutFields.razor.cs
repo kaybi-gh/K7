@@ -25,21 +25,39 @@ public partial class CustomNavLayoutFields
 
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
 
-    private static readonly string[] RowPageKeys = ["home", "explore-feeds"];
-    private static readonly string[] BarPageKeys = ["home", "explore", "myspace", "settings", "media"];
+    /// <summary>A page or a kind of device the shortcuts can show on.</summary>
+    private sealed record PlaceChoice(string Key, string Label, bool Shown, Action<bool> Set);
 
-    private IReadOnlyList<string> DeviceKeys =>
-        Model.Placement == CustomNavPlacement.Bar
-            ? ["desktop", "tv"]
-            : ["desktop", "phone", "tv"];
+    private IReadOnlyList<PlaceChoice> PageChoices => Model.Placement == CustomNavPlacement.FeedRow
+        ?
+        [
+            new("home", L["FeedRowScopeHome"], Model.ShowRowOnHome, v => Model.ShowRowOnHome = v),
+            new("explore-feeds", L["FeedRowScopeExploreFeeds"], Model.ShowRowOnExploreFeeds, v => Model.ShowRowOnExploreFeeds = v)
+        ]
+        :
+        [
+            new("home", L["ScopeHome"], Model.ShowBarOnHome, v => Model.ShowBarOnHome = v),
+            new("explore", L["ScopeExplore"], Model.ShowBarOnExplore, v => Model.ShowBarOnExplore = v),
+            new("myspace", L["ScopeMySpace"], Model.ShowBarOnMySpace, v => Model.ShowBarOnMySpace = v),
+            new("settings", L["ScopeSettings"], Model.ShowBarOnSettings, v => Model.ShowBarOnSettings = v),
+            new("media", L["ScopeMedia"], Model.ShowBarOnMedia, v => Model.ShowBarOnMedia = v)
+        ];
+
+    // The bar never shows on a phone.
+    private IReadOnlyList<PlaceChoice> DeviceChoices =>
+    [
+        new("desktop", L["DeviceDesktop"], Model.ShowOnDesktop, v => Model.ShowOnDesktop = v),
+        .. Model.Placement == CustomNavPlacement.Bar
+            ? Array.Empty<PlaceChoice>()
+            : [new("phone", L["DevicePhone"], Model.ShowOnPhone, v => Model.ShowOnPhone = v)],
+        new("tv", L["DeviceTv"], Model.ShowOnTv, v => Model.ShowOnTv = v)
+    ];
 
     private IReadOnlyList<ButtonGroupOption<CustomNavPlacement>> PlacementOptions =>
     [
         new(CustomNavPlacement.FeedRow, L["PlacementFeedRow"]),
         new(CustomNavPlacement.Bar, L["PlacementBar"])
     ];
-
-    private bool IsListDisabled(string _) => Disabled;
 
     private Task NotifyAsync() => Changed.InvokeAsync();
 
@@ -74,109 +92,14 @@ public partial class CustomNavLayoutFields
         return NotifyAsync();
     }
 
-    private string GetDeviceLabel(string key) => key switch
+    // Shown nowhere, the shortcuts would be off without saying so: the last place stays.
+    private Task ShowOnAsync(IReadOnlyList<PlaceChoice> choices, IReadOnlyList<string> picked)
     {
-        "desktop" => L["DeviceDesktop"],
-        "phone" => L["DevicePhone"],
-        "tv" => L["DeviceTv"],
-        _ => key
-    };
+        if (picked.Count == 0)
+            return Task.CompletedTask;
 
-    private bool IsDeviceChecked(string key) => key switch
-    {
-        "desktop" => Model.ShowOnDesktop,
-        "phone" => Model.ShowOnPhone,
-        "tv" => Model.ShowOnTv,
-        _ => false
-    };
-
-    private Task OnDeviceChecked((string Item, bool Checked) value)
-    {
-        switch (value.Item)
-        {
-            case "desktop":
-                Model.ShowOnDesktop = value.Checked;
-                break;
-            case "phone":
-                Model.ShowOnPhone = value.Checked;
-                break;
-            case "tv":
-                Model.ShowOnTv = value.Checked;
-                break;
-        }
-
-        return NotifyAsync();
-    }
-
-    private string GetRowPageLabel(string key) => key switch
-    {
-        "home" => L["FeedRowScopeHome"],
-        "explore-feeds" => L["FeedRowScopeExploreFeeds"],
-        _ => key
-    };
-
-    private bool IsRowPageChecked(string key) => key switch
-    {
-        "home" => Model.ShowRowOnHome,
-        "explore-feeds" => Model.ShowRowOnExploreFeeds,
-        _ => false
-    };
-
-    private Task OnRowPageChecked((string Item, bool Checked) value)
-    {
-        switch (value.Item)
-        {
-            case "home":
-                Model.ShowRowOnHome = value.Checked;
-                break;
-            case "explore-feeds":
-                Model.ShowRowOnExploreFeeds = value.Checked;
-                break;
-        }
-
-        return NotifyAsync();
-    }
-
-    private string GetBarPageLabel(string key) => key switch
-    {
-        "home" => L["ScopeHome"],
-        "explore" => L["ScopeExplore"],
-        "myspace" => L["ScopeMySpace"],
-        "settings" => L["ScopeSettings"],
-        "media" => L["ScopeMedia"],
-        _ => key
-    };
-
-    private bool IsBarPageChecked(string key) => key switch
-    {
-        "home" => Model.ShowBarOnHome,
-        "explore" => Model.ShowBarOnExplore,
-        "myspace" => Model.ShowBarOnMySpace,
-        "settings" => Model.ShowBarOnSettings,
-        "media" => Model.ShowBarOnMedia,
-        _ => false
-    };
-
-    private Task OnBarPageChecked((string Item, bool Checked) value)
-    {
-        switch (value.Item)
-        {
-            case "home":
-                Model.ShowBarOnHome = value.Checked;
-                break;
-            case "explore":
-                Model.ShowBarOnExplore = value.Checked;
-                break;
-            case "myspace":
-                Model.ShowBarOnMySpace = value.Checked;
-                break;
-            case "settings":
-                Model.ShowBarOnSettings = value.Checked;
-                break;
-            case "media":
-                Model.ShowBarOnMedia = value.Checked;
-                break;
-        }
+        foreach (var choice in choices)
+            choice.Set(picked.Contains(choice.Key));
 
         return NotifyAsync();
     }

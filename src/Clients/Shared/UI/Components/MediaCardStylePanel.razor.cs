@@ -192,12 +192,12 @@ public partial class MediaCardStylePanel
         return OnChanged.InvokeAsync();
     }
 
-    private Task OnDetailChanged(CardDetailField detail, bool selected)
+    private Task OnDetailsChanged(IReadOnlyList<CardDetailField> details)
     {
-        var style = Editable();
-        style.Details = selected
-            ? [.. style.Details.Where(d => d != detail), detail]
-            : [.. style.Details.Where(d => d != detail)];
+        if (Disabled)
+            return Task.CompletedTask;
+
+        Editable().Details = [.. details];
         return OnChanged.InvokeAsync();
     }
 

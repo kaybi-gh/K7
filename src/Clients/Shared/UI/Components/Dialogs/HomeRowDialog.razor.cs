@@ -185,45 +185,6 @@ public partial class HomeRowDialog
             _libraryIds = [];
     }
 
-    private void ToggleLibrary(Guid id, bool selected)
-    {
-        if (selected)
-        {
-            if (!_libraryIds.Contains(id))
-                _libraryIds.Add(id);
-        }
-        else
-        {
-            _libraryIds.Remove(id);
-        }
-    }
-
-    private void ToggleLibraryGroup(Guid id, bool selected)
-    {
-        if (selected)
-        {
-            if (!_libraryGroupIds.Contains(id))
-                _libraryGroupIds.Add(id);
-        }
-        else
-        {
-            _libraryGroupIds.Remove(id);
-        }
-    }
-
-    private void ToggleMediaType(MediaType type, bool selected)
-    {
-        if (selected)
-        {
-            if (!_mediaTypes.Contains(type))
-                _mediaTypes.Add(type);
-        }
-        else
-        {
-            _mediaTypes.Remove(type);
-        }
-    }
-
     private string GetMediaTypeLabel(MediaType type) => type switch
     {
         MediaType.Movie => L["MediaTypeMovie"],

@@ -206,16 +206,8 @@ public partial class ScrobbleWebhookPayloadEditor
         await OnActiveTemplateChanged(GetActiveTemplate() + token);
     }
 
-    private async Task OnEventToggled(string eventKey, bool enabled)
-    {
-        var next = new HashSet<string>(EnabledEvents, StringComparer.OrdinalIgnoreCase);
-        if (enabled)
-            next.Add(eventKey);
-        else
-            next.Remove(eventKey);
-
-        await EnabledEventsChanged.InvokeAsync(next);
-    }
+    private Task OnEventsChanged(IReadOnlyList<string> events) =>
+        EnabledEventsChanged.InvokeAsync(new HashSet<string>(events, StringComparer.OrdinalIgnoreCase));
 
     private async Task OnTabChanged(string value)
     {

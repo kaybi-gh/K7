@@ -7,12 +7,17 @@
         <K7SettingRow Label="@L["Events"]" Hint="@L["EventsHint"]" Stacked="true">
             <HintContent>@L["SharedProfileHint"]</HintContent>
             <ChildContent>
-                <K7CheckboxList TItem="string"
-                                Items="_allEvents"
-                                IsChecked="@(e => EnabledEvents.Contains(e))"
-                                CheckedChanged="@(e => OnEventToggled(e.Item, e.Checked))"
-                                ItemLabel="@GetEventLabel"
-                                Class="webhook-editor__events" />
+                <K7Select TValue="string"
+                          Multiple="true"
+                          MaxSegments="2"
+                          AriaLabel="@L["Events"]"
+                          Values="@([.. _allEvents.Where(EnabledEvents.Contains)])"
+                          ValuesChanged="OnEventsChanged">
+                    @foreach (var item in _allEvents)
+                    {
+                        <K7SelectItem @key="item" TValue="string" Value="item" Text="@GetEventLabel(item)" />
+                    }
+                </K7Select>
             </ChildContent>
         </K7SettingRow>
     </div>

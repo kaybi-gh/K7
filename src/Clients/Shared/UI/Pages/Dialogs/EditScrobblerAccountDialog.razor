@@ -24,12 +24,18 @@
 
             @if (ShowsMediaTypePicker)
             {
-                <K7SettingRow Label="@L["MediaTypes"]" Stacked="true">
-                    <K7CheckboxList TItem="MediaType"
-                                    Items="_availableMediaTypes"
-                                    IsChecked="@(type => _selectedMediaTypes.Contains(type))"
-                                    CheckedChanged="@(e => ToggleMediaType(e.Item, e.Checked))"
-                                    ItemLabel="@GetMediaTypeLabel" />
+                <K7SettingRow Label="@L["MediaTypes"]">
+                    <K7Select TValue="MediaType"
+                              Multiple="true"
+                              MaxSegments="2"
+                              AriaLabel="@L["MediaTypes"]"
+                              Values="_selectedMediaTypes"
+                              ValuesChanged="@(types => _selectedMediaTypes = [.. types])">
+                        @foreach (var item in _availableMediaTypes)
+                        {
+                            <K7SelectItem @key="item" TValue="MediaType" Value="item" Text="@GetMediaTypeLabel(item)" />
+                        }
+                    </K7Select>
                 </K7SettingRow>
             }
 

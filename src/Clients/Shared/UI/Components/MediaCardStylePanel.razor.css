@@ -43,12 +43,6 @@
     scrollbar-width: none;
 }
 
-/* The checkbox list fills its stacked row. */
-::deep .card-style-panel__details {
-    flex: 1 1 100%;
-    min-width: 0;
-}
-
 @media (max-width: 599.98px) {
     .card-style-panel__preview {
         gap: var(--space-2);

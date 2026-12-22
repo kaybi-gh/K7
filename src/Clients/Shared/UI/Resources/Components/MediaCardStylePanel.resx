@@ -47,4 +47,5 @@
   <data name="DescriptionAdmin" xml:space="preserve"><value>Style de carte proposé par défaut à tous les comptes. Chacun peut ensuite choisir le sien.</value></data>
   <data name="DefaultSaved" xml:space="preserve"><value>Style de carte par défaut enregistré.</value></data>
   <data name="DefaultReset" xml:space="preserve"><value>Style de carte par défaut réinitialisé.</value></data>
+  <data name="NoDetails" xml:space="preserve"><value>Aucune</value></data>
 </root>

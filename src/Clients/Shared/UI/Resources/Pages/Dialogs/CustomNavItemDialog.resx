@@ -13,8 +13,8 @@
   <data name="Playlist" xml:space="preserve"><value>Playlist</value></data>
   <data name="NoCollections" xml:space="preserve"><value>Aucune collection</value></data>
   <data name="NoPlaylists" xml:space="preserve"><value>Aucune playlist</value></data>
-  <data name="NoCollectionsTip" xml:space="preserve"><value>Créez d'abord une collection dans My Space - Collections, puis revenez l'épingler ici.</value></data>
-  <data name="NoPlaylistsTip" xml:space="preserve"><value>Créez d'abord une playlist dans My Space - Playlists, puis revenez l'épingler ici.</value></data>
+  <data name="NoCollectionsTip" xml:space="preserve"><value>Créez d'abord une collection dans Mon espace &gt; Collections, puis revenez l'épingler ici.</value></data>
+  <data name="NoPlaylistsTip" xml:space="preserve"><value>Créez d'abord une playlist dans Mon espace &gt; Playlists, puis revenez l'épingler ici.</value></data>
   <data name="LibraryGroup" xml:space="preserve"><value>Groupe</value></data>
   <data name="TapAction" xml:space="preserve"><value>Action au clic</value></data>
   <data name="TapActionDefault" xml:space="preserve"><value>Défaut du groupe</value></data>
@@ -26,7 +26,7 @@
   <data name="TitleOverride" xml:space="preserve"><value>Libellé (optionnel)</value></data>
   <data name="AppearanceSection" xml:space="preserve"><value>Affichage</value></data>
   <data name="MatchGroupAppearance" xml:space="preserve"><value>Comme la cible</value></data>
-  <data name="MatchGroupAppearanceHint" xml:space="preserve"><value>Icône, image et couleur du groupe ou de la page My Space. Se met à jour si la cible change.</value></data>
+  <data name="MatchGroupAppearanceHint" xml:space="preserve"><value>Icône, image et couleur du groupe ou de la page Mon espace. Se met à jour si la cible change.</value></data>
   <data name="IconLabel" xml:space="preserve"><value>Icône</value></data>
   <data name="IconNone" xml:space="preserve"><value>Aucune</value></data>
   <data name="IconChange" xml:space="preserve"><value>Choisir</value></data>

@@ -39,7 +39,7 @@
   <data name="PresetBetaSeries" xml:space="preserve"><value>BetaSeries</value></data>
   <data name="PresetCustom" xml:space="preserve"><value>Custom</value></data>
   <data name="MediaTypes" xml:space="preserve"><value>Types to scrobble</value></data>
-  <data name="MediaTypesHint" xml:space="preserve"><value>Choose what this account should receive.</value></data>
+  <data name="MediaTypesHint" xml:space="preserve"><value>At least one type.</value></data>
   <data name="MediaTypeMovie" xml:space="preserve"><value>Movies</value></data>
   <data name="MediaTypeEpisode" xml:space="preserve"><value>Episodes</value></data>
   <data name="MediaTypeMusic" xml:space="preserve"><value>Music</value></data>

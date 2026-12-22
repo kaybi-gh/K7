@@ -185,14 +185,6 @@ public partial class EditScrobblerAccountDialog
         return presetId is "yamtrack" or "floppy" or "ryot" or "betaseries";
     }
 
-    private void ToggleMediaType(MediaType type, bool selected)
-    {
-        if (selected)
-            _selectedMediaTypes.Add(type);
-        else
-            _selectedMediaTypes.Remove(type);
-    }
-
     private string GetMediaTypeLabel(MediaType type) => type switch
     {
         MediaType.Movie => L["MediaTypeMovie"],

@@ -24,24 +24,25 @@ public partial class FederationVisibilityGrantsEditor
     private bool IsTargetSelected(FederationGrantTargetDto target) =>
         Grants.Any(grant => grant.ContentType == ContentType && MatchesGrant(grant, target));
 
-    private async Task OnTargetToggled((FederationGrantTargetDto Item, bool Checked) change)
+    private async Task OnTargetsChanged(IReadOnlyList<FederationGrantTargetDto> picked)
     {
-        if (change.Checked)
+        // A grant to someone who is not in the list (an unreachable server) is left as it is.
+        foreach (var target in _targets)
         {
-            if (!IsTargetSelected(change.Item))
+            if (!picked.Contains(target))
+            {
+                Grants.RemoveAll(grant => grant.ContentType == ContentType && MatchesGrant(grant, target));
+            }
+            else if (!IsTargetSelected(target))
             {
                 Grants.Add(new FederationVisibilityGrantDto
                 {
                     ContentType = ContentType,
-                    TargetUserId = change.Item.TargetUserId,
-                    TargetPeerServerId = change.Item.TargetPeerServerId,
-                    TargetOriginUserId = change.Item.TargetOriginUserId
+                    TargetUserId = target.TargetUserId,
+                    TargetPeerServerId = target.TargetPeerServerId,
+                    TargetOriginUserId = target.TargetOriginUserId
                 });
             }
-        }
-        else
-        {
-            Grants.RemoveAll(grant => grant.ContentType == ContentType && MatchesGrant(grant, change.Item));
         }
 
         await GrantsChanged.InvokeAsync(Grants);
