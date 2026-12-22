@@ -11,24 +11,6 @@
         }
         <span class="text-caption video-playback-hint">@L["ResumeSectionHint"]</span>
 
-        <K7SettingBlock SettingId="@SettingIds.VideoPolicy(nameof(VideoPlaybackPolicySettingsDto.MinResumePercent))" Label="@L["MinResumePercent"]">
-            <K7Slider TValue="int" Min="0" Max="50" Step="1" Immediate="true"
-                      Label="@L["MinResumePercent"]"
-                      Hint="@L["MinResumePercentHint"]"
-                      FormatValue="FormatPercent"
-                      Value="VideoPolicy.MinResumePercent"
-                      ValueChanged="v => OnVideoChanged(p => p with { MinResumePercent = v })" />
-        </K7SettingBlock>
-
-        <K7SettingBlock SettingId="@SettingIds.VideoPolicy(nameof(VideoPlaybackPolicySettingsDto.MinResumeDurationSeconds))" Label="@L["MinResumeDurationSeconds"]">
-            <K7Slider TValue="int" Min="0" Max="900" Step="30" Immediate="true"
-                      Label="@L["MinResumeDurationSeconds"]"
-                      Hint="@L["MinResumeDurationHint"]"
-                      FormatValue="FormatSeconds"
-                      Value="VideoPolicy.MinResumeDurationSeconds"
-                      ValueChanged="v => OnVideoChanged(p => p with { MinResumeDurationSeconds = v })" />
-        </K7SettingBlock>
-
         <K7SettingBlock SettingId="@SettingIds.VideoPolicy(nameof(VideoPlaybackPolicySettingsDto.CompletedThresholdPercent))" Label="@L["CompletedThresholdPercent"]">
             <K7Slider TValue="int" Min="50" Max="100" Step="1" Immediate="true"
                       Label="@L["CompletedThresholdPercent"]"
@@ -46,6 +28,26 @@
                       Value="VideoPolicy.ContinueWatchingMaxAgeDays"
                       ValueChanged="v => OnVideoChanged(p => p with { ContinueWatchingMaxAgeDays = v })" />
         </K7SettingBlock>
+
+        <K7AdvancedSettings SettingIds="@AdvancedSettings.Resume">
+            <K7SettingBlock SettingId="@SettingIds.VideoPolicy(nameof(VideoPlaybackPolicySettingsDto.MinResumePercent))" Label="@L["MinResumePercent"]">
+                <K7Slider TValue="int" Min="0" Max="50" Step="1" Immediate="true"
+                          Label="@L["MinResumePercent"]"
+                          Hint="@L["MinResumePercentHint"]"
+                          FormatValue="FormatPercent"
+                          Value="VideoPolicy.MinResumePercent"
+                          ValueChanged="v => OnVideoChanged(p => p with { MinResumePercent = v })" />
+            </K7SettingBlock>
+
+            <K7SettingBlock SettingId="@SettingIds.VideoPolicy(nameof(VideoPlaybackPolicySettingsDto.MinResumeDurationSeconds))" Label="@L["MinResumeDurationSeconds"]">
+                <K7Slider TValue="int" Min="0" Max="900" Step="30" Immediate="true"
+                          Label="@L["MinResumeDurationSeconds"]"
+                          Hint="@L["MinResumeDurationHint"]"
+                          FormatValue="FormatSeconds"
+                          Value="VideoPolicy.MinResumeDurationSeconds"
+                          ValueChanged="v => OnVideoChanged(p => p with { MinResumeDurationSeconds = v })" />
+            </K7SettingBlock>
+        </K7AdvancedSettings>
     </section>
 }
 
@@ -70,13 +72,15 @@
                       ValueChanged="v => OnAudioChanged(p => p with { CompletedThresholdPercent = v })" />
         </K7SettingBlock>
 
-        <K7SettingBlock SettingId="@SettingIds.AudioPolicy(nameof(AudioPlaybackPolicySettingsDto.CompletedMinDurationSeconds))" Label="@L["MusicCompletedMinDurationSeconds"]">
-            <K7Slider TValue="int" Min="30" Max="600" Step="30" Immediate="true"
-                      Label="@L["MusicCompletedMinDurationSeconds"]"
-                      Hint="@L["MusicCompletedMinDurationHint"]"
-                      FormatValue="FormatSeconds"
-                      Value="AudioPolicy.CompletedMinDurationSeconds"
-                      ValueChanged="v => OnAudioChanged(p => p with { CompletedMinDurationSeconds = v })" />
-        </K7SettingBlock>
+        <K7AdvancedSettings SettingIds="@AdvancedSettings.MusicTracking">
+            <K7SettingBlock SettingId="@SettingIds.AudioPolicy(nameof(AudioPlaybackPolicySettingsDto.CompletedMinDurationSeconds))" Label="@L["MusicCompletedMinDurationSeconds"]">
+                <K7Slider TValue="int" Min="30" Max="600" Step="30" Immediate="true"
+                          Label="@L["MusicCompletedMinDurationSeconds"]"
+                          Hint="@L["MusicCompletedMinDurationHint"]"
+                          FormatValue="FormatSeconds"
+                          Value="AudioPolicy.CompletedMinDurationSeconds"
+                          ValueChanged="v => OnAudioChanged(p => p with { CompletedMinDurationSeconds = v })" />
+            </K7SettingBlock>
+        </K7AdvancedSettings>
     </section>
 }

@@ -93,6 +93,16 @@
                 </K7SettingBlock>
             </CascadingValue>
         </div>
+        <p class="ds-description"><code>K7AdvancedSettings</code> folds the options most people never touch, at the end of a page. The device remembers the choice, and a changed setting is counted while it is folded.</p>
+        <div class="ds-preview ds-preview--column">
+            <CascadingValue Value="_settingOverrides">
+                <K7AdvancedSettings SettingIds="@(["video-player.skipBackSeconds"])">
+                    <K7SettingBlock SettingId="video-player.skipBackSeconds" Label="Rewind">
+                        <K7Slider TValue="int" Min="5" Max="60" Step="5" Label="Rewind" FormatValue="@(v => $"{v}s")" @bind-Value="_settingBlockValue" />
+                    </K7SettingBlock>
+                </K7AdvancedSettings>
+            </CascadingValue>
+        </div>
         <p class="ds-description"><code>SettingOverridesList</code>: every choice of an account next to the server. Without <code>FollowServer</code> it is read only.</p>
         <div class="ds-preview ds-preview--column">
             <SettingOverridesList Choices="_settingChoices" FollowServer="@((SettingOverrideDto _) => { })" />

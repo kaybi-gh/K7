@@ -48,7 +48,7 @@
 
     private RenderFragment LanguageSettings => __builder =>
     {
-        <K7SettingRow Label="@L["Language"]">
+        <K7SettingRow SettingId="Settings.Language" Label="@L["Language"]">
             <K7LanguageSelect Value="@_currentCulture"
                               ValueChanged="OnCultureChanged"
                               Languages="SupportedLanguages.Interface" />
@@ -66,7 +66,7 @@
                       Disabled="_themeSongsSaving" />
         </K7SettingRow>
         </CascadingValue>
-        <K7SettingRow Label="@L["DisableThemeSongsOnDevice"]" Hint="@L["DisableThemeSongsOnDeviceHint"]">
+        <K7SettingRow SettingId="Settings.DisableThemeSongsOnDevice" Label="@L["DisableThemeSongsOnDevice"]" Hint="@L["DisableThemeSongsOnDeviceHint"]">
             <K7Switch AriaLabel="@L["DisableThemeSongsOnDevice"]"
                       Value="_disableThemeSongsOnDevice"
                       ValueChanged="OnDisableThemeSongsOnDeviceChanged"

@@ -11,14 +11,14 @@
     @if (_isLoading)
     {
         <div class="admin-page-intro">
-            <AdminPageHeader Title="@Title" Subtitle="@Subtitle" />
+            <AdminPageHeader Title="@Title" Subtitle="@Subtitle" Actions="Actions" />
         </div>
         <K7ProgressBar Indeterminate="true" />
     }
     else if (Shares.Count == 0)
     {
         <div class="admin-page-intro">
-            <AdminPageHeader Title="@Title" Subtitle="@Subtitle" />
+            <AdminPageHeader Title="@Title" Subtitle="@Subtitle" Actions="Actions" />
         </div>
 @if (ShowAllUsers)
         {
@@ -49,6 +49,7 @@
                     <AdminPageHeader Title="@Title" Subtitle="@Subtitle">
                         <Actions>
                             <K7ResultCount Count="Shares.Count" />
+                            @Actions
                         </Actions>
                     </AdminPageHeader>
 @if (ShowAllUsers)

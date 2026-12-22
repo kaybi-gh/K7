@@ -1,0 +1,58 @@
+@inject IStringLocalizer<SettingsSearchDialog> L
+
+<div class="k7-dialog-content settings-search" data-testid="settings-search-dialog">
+    <K7TextField TValue="string"
+                 aria-label="@L["Placeholder"]"
+                 role="combobox"
+                 aria-expanded="@(_results.Count > 0 ? "true" : "false")"
+                 aria-controls="settings-search-results"
+                 aria-activedescendant="@ActiveId"
+                 Placeholder="@L["Placeholder"]"
+                 AdornmentIcon="@Phosphor.MagnifyingGlass"
+                 Immediate="true"
+                 Autofocus="true"
+                 DisableSpatialActivatable="!_isTv"
+                 Value="_query"
+                 ValueChanged="Search"
+                 OnKeyDown="OnKeyDown" />
+    <div class="settings-search__results" id="settings-search-results" role="@(_results.Count > 0 ? "listbox" : null)">
+        @if (string.IsNullOrWhiteSpace(_query))
+        {
+            <p class="settings-field-hint">@L["Hint"]</p>
+        }
+        else if (_results.Count == 0)
+        {
+            <p class="settings-field-hint" data-testid="settings-search-empty">@L["Empty"]</p>
+        }
+        else
+        {
+            @for (var i = 0; i < _results.Count; i++)
+            {
+                var result = _results[i];
+                <button type="button"
+                        @key="result.Href"
+                        id="@ResultId(i)"
+                        role="option"
+                        aria-selected="@(i == ActiveIndex ? "true" : "false")"
+                        class="settings-search__result focusable @(i == ActiveIndex ? "settings-search__result--active" : "")"
+                        @onclick="@(() => Open(result))">
+                    <span class="settings-search__text">
+                        <span class="settings-search__label">@result.Label</span>
+                        @if (result.Path.Length > 0)
+                        {
+                            <span class="settings-search__path">@result.Path</span>
+                        }
+                    </span>
+                    @if (_audience.IsAdmin)
+                    {
+                        <K7Chip Size="xs" Color="@(result.IsServer ? "primary" : "default")">@(result.IsServer ? L["ScopeServer"] : L["ScopeMine"])</K7Chip>
+                    }
+                </button>
+            }
+        }
+    </div>
+    @if (!_isTv)
+    {
+        <p class="settings-field-hint settings-search__keys">@L["Keys"]</p>
+    }
+</div>

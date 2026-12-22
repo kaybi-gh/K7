@@ -43,7 +43,7 @@
     <h6>@L["StorageLimits"]</h6>
 
     <div>
-        <K7SettingRow Label="@L["MaxDownloadStorage"]">
+        <K7SettingRow SettingId="SettingsOfflinePage.MaxDownloadStorage" Label="@L["MaxDownloadStorage"]">
             <K7ByteSizeSelect Value="_maxDownloadBytes"
                               ValueChanged="OnMaxDownloadChanged"
                               Presets="OfflineStoragePresets.DownloadLimits"
@@ -51,7 +51,7 @@
                               SiblingBytes="_maxCacheBytes" />
         </K7SettingRow>
 
-        <K7SettingRow Label="@L["MaxCacheStorage"]">
+        <K7SettingRow SettingId="SettingsOfflinePage.MaxCacheStorage" Label="@L["MaxCacheStorage"]">
             <K7ByteSizeSelect Value="_maxCacheBytes"
                               ValueChanged="OnMaxCacheChanged"
                               Presets="OfflineStoragePresets.CacheLimits"
@@ -64,11 +64,11 @@
     <h6>@L["Network"]</h6>
 
     <div>
-        <K7SettingRow Label="@L["AllowWifi"]">
+        <K7SettingRow SettingId="SettingsOfflinePage.AllowWifi" Label="@L["AllowWifi"]">
             <K7Switch AriaLabel="@L["AllowWifi"]" Value="_allowWifi" ValueChanged="OnAllowWifiChanged" />
         </K7SettingRow>
 
-        <K7SettingRow Label="@L["AllowMobileData"]">
+        <K7SettingRow SettingId="SettingsOfflinePage.AllowMobileData" Label="@L["AllowMobileData"]">
             <K7Switch AriaLabel="@L["AllowMobileData"]" Value="_allowMobileData" ValueChanged="OnAllowMobileDataChanged" />
         </K7SettingRow>
     </div>
@@ -76,7 +76,7 @@
     <h6>@L["MusicCache"]</h6>
 
     <div>
-        <K7SettingRow Label="@L["LookaheadWifi"]">
+        <K7SettingRow SettingId="SettingsOfflinePage.LookaheadWifi" Label="@L["LookaheadWifi"]">
             <K7PresetIntSelect Value="_lookaheadWifi"
                                ValueChanged="OnLookaheadWifiChanged"
                                Presets="OfflineStoragePresets.LookaheadWifi"
@@ -84,7 +84,7 @@
                                Max="200" />
         </K7SettingRow>
 
-        <K7SettingRow Label="@L["LookaheadMobile"]">
+        <K7SettingRow SettingId="SettingsOfflinePage.LookaheadMobile" Label="@L["LookaheadMobile"]">
             <K7PresetIntSelect Value="_lookaheadMobile"
                                ValueChanged="OnLookaheadMobileChanged"
                                Presets="OfflineStoragePresets.LookaheadMobile"

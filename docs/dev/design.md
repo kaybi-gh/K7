@@ -35,7 +35,7 @@ Themes are a product surface, and they are data, never CSS. A theme is nine colo
 
 - **Base themes** (`default-dark`, `default-light`) are the two stylesheets in `src/Clients/Shared/UI/wwwroot/css/themes/`. `data-theme` on `<html>` is always one of the two, so `[data-theme="default-light"]` rules cover every light theme. Hex lives only there and in `BuiltInThemes`.
 - **Built-in themes** (`BuiltInThemes`) and **custom themes** (made in the editor or imported as a `k7-theme` JSON file, stored with the user's appearance preferences) layer their palette over a base.
-- **Server themes** (`ServerThemes`, server setting `ServerThemes`) are custom themes made by an administrator under Admin -> Experience -> Interface -> Appearance. Same palette and file format, ids prefixed `server-`. They travel in `ServerInfoDto.ServerThemes`, show in every account's theme picker, and can be the server default theme. Deleting the default one puts the default back on `default-dark`.
+- **Server themes** (`ServerThemes`, server setting `ServerThemes`) are custom themes made by an administrator under Admin -> Default experience -> Interface -> Appearance. Same palette and file format, ids prefixed `server-`. They travel in `ServerInfoDto.ServerThemes`, show in every account's theme picker, and can be the server default theme. Deleting the default one puts the default back on `default-dark`.
 - Every palette must pass `ThemePaletteValidator` (WCAG AA for text and accent, 3:1 for muted text). Built-in themes are covered by a test; the editor and the import refuse a palette that fails.
 - **Appearance preferences** (`AppearancePreferencesDto`, user setting `Appearance`): theme, optional accent override, text size, corner style, plus an optional set per device type (desktop, phone, tablet, TV). They follow the account. The last look is cached in `localStorage` so `theme.js` restores it before Blazor starts. The preferences themselves are also copied to the device with the id of their user (`AppearanceCache`, key `AppearancePreferencesCache`, with the card style of the server): `MainLayout` applies the copy of the last user at start, so cards open in the right style and the home asks for the right feed before the server answers. The server answer replaces the copy.
 - The mini music player has two slots, in `AppNav` and in the bottom dock of `MainLayout`; each copy shows when its media query matches (`MiniPlayerSlots`). By default the bar takes wide screens and the dock takes phones. The appearance setting `MiniPlayer` (`MiniPlayerPlacement`, per device type, set up on the music player page and part of the music player settings: it follows the server defaults with them, see the skins below) can give every width to the dock: the bar slot then stays empty (it still pushes search and the profile to the right), `app-shell--player-bottom` is set on the shell, and on wide screens the dock copy renders as a playback bar (`MiniMusicPlayer` parameter `Bar`): edge to edge, no radius, no gap, a small play button, plus shuffle, previous and repeat while the bar is wider than 768 px. The page area leaves the bar free (`.app-main` bottom padding while something plays) instead of running under the player, so scrolling pages and the fixed TV pages need nothing of their own.
@@ -110,7 +110,7 @@ restyling is instant. It is a reduced picture (`zoom: 0.6`) and `inert`: editing
 
 Card style is a user preference (`MediaCardPreferencesDto` in `AppearancePreferencesDto.Cards`, null to follow
 the server) with a server default (server setting `DefaultCardStyle`, sent in `ServerInfoDto.DefaultCards`,
-edited under Admin -> Experience -> Interface -> Media cards). `ThemeService.EffectiveCards` is the user's style,
+edited under Admin -> Default experience -> Interface -> Media cards). `ThemeService.EffectiveCards` is the user's style,
 else the server default. `MediaCardStylePanel` edits both. A style is a common
 `MediaCardStyleDto` plus optional styles for movies, series and music (`CardMediaGroup`). A style says whether
 the title and subtitle show, which details show (`CardDetailField`), where they go (`CardDetailPlacement`:
@@ -155,10 +155,21 @@ controls across a wide screen:
   setting that moves on the personal side moves on the admin side too. Theme songs have no
   entry: they are the `Extra` panel of the media pages, personal and admin (the former
   `/theme-songs` addresses open the media pages).
-  `AdvancedSettingsSplit` does the same for the admin-only Advanced entry (transcoding, link
-  previews) under `/admin/advanced`.
+  `AdminVideoPlaybackSplit` does the same for the video defaults and the transcoding of the
+  server under `/admin/video-playback`. A page that moves leaves its former address to
+  `AdminMovedPages`, which redirects.
   A save bar that belongs to one sub-page goes on `settings-form-page--section-actions`, which
   hides it while the index is shown alone.
+- The admin menu has two parts: Monitoring (what an administrator comes back to) and Configuration
+  (what is set once). No "Advanced" entry: a technical setting goes on the page of its subject, in
+  a `K7AdvancedSettings`, which folds it until the device asks for advanced options. List its ids
+  in `AdvancedSettings`: a link or a search result that points at one unfolds them.
+- `SettingsSearchDialog` (Ctrl+K in both menus) searches `SettingsCatalog`: every page, and the
+  settings worth finding by name. A new page goes in `Pages`. A new setting gets a `SettingId` made
+  of its resource type and label key (`AdminTranscodingPanel.EncoderMode`) on its `K7SettingRow`,
+  and its key in `Settings`: `SettingsCatalogTests` compares both. Other words people type go in
+  `SettingsKeywords.resx`, in both languages. `#setting-{id}` at the end of an address scrolls to
+  the row and lights it.
 - Personal settings and their server defaults mirror each other: same entry name, same
   sub-pages, same keys (`/settings/video-playback/subtitles` and
   `/admin/video-playback/subtitles`). `SettingsMirrorLink` in the page header jumps to the

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="SettingsVideoPlayerPage.SubtitleSection" xml:space="preserve"><value>police taille couleur caption srt</value></data>
+  <data name="SettingsTrackSelectionPage.SectionTitle" xml:space="preserve"><value>langue vo vf vostfr audio sous-titres doublage</value></data>
+  <data name="SettingsVideoPlayerPage.QualitySection" xml:space="preserve"><value>débit bande passante résolution 4k 1080p data</value></data>
+  <data name="SettingsAudioPlayerPage.StreamingQuality" xml:space="preserve"><value>débit bande passante kbps flac data</value></data>
+  <data name="SettingsVideoPlayerPage.IntroSkipSection" xml:space="preserve"><value>passer sauter générique opening ending crédits</value></data>
+  <data name="SettingsVideoPlayerPage.NextEpisodeSection" xml:space="preserve"><value>enchaîner lecture automatique suite binge</value></data>
+  <data name="SettingsVideoPlayerPage.ResumeSectionTitle" xml:space="preserve"><value>continuer regarder vu terminé progression</value></data>
+  <data name="SettingsVideoPlayerPage.SeekbarSection" xml:space="preserve"><value>miniatures avancer reculer chapitres</value></data>
+  <data name="SettingsVideoPlayerPage.TrailersSection" xml:space="preserve"><value>youtube trailer</value></data>
+  <data name="SettingsAudioPlayerPage.LoudnessNormalization" xml:space="preserve"><value>volume replaygain niveau sonore</value></data>
+  <data name="SettingsAudioPlayerPage.Equalizer" xml:space="preserve"><value>eq basses aigus son</value></data>
+  <data name="SettingsAudioPlayerPage.Crossfade" xml:space="preserve"><value>fondu enchaîné gapless transition blanc</value></data>
+  <data name="InterfaceSettingsSplit.Appearance" xml:space="preserve"><value>thème sombre clair couleur langue dark mode</value></data>
+  <data name="InterfaceSettingsSplit.Navigation" xml:space="preserve"><value>menu raccourcis barre</value></data>
+  <data name="InterfaceSettingsSplit.Home" xml:space="preserve"><value>lignes rangées ordre page</value></data>
+  <data name="InterfaceSettingsSplit.Cards" xml:space="preserve"><value>affiches vignettes jaquettes</value></data>
+  <data name="InterfaceSettingsSplit.MediaPages" xml:space="preserve"><value>fiche film série générique thème musical</value></data>
+  <data name="SettingsAccountPage.SectionAuthentication" xml:space="preserve"><value>mot de passe sécurité connexion 2fa pin</value></data>
+  <data name="SettingsAccountPage.TwoFactor" xml:space="preserve"><value>2fa mfa totp code</value></data>
+  <data name="SettingsAccountPage.SectionProfile" xml:space="preserve"><value>avatar photo nom email</value></data>
+  <data name="SettingsAccountPage.SectionSessions" xml:space="preserve"><value>déconnecter appareils connectés</value></data>
+  <data name="SettingsDevicePage.TroubleshootingSection" xml:space="preserve"><value>rapport journal logs bug problème support</value></data>
+  <data name="SettingsDevicePage.LocalDataSection" xml:space="preserve"><value>adresse serveur réinitialiser effacer</value></data>
+  <data name="SettingsLayout.Offline" xml:space="preserve"><value>téléchargements cache stockage wifi</value></data>
+  <data name="SettingsLayout.ExternalClients" xml:space="preserve"><value>subsonic application mot de passe symfonium</value></data>
+  <data name="SettingsLayout.Scrobbling" xml:space="preserve"><value>last.fm trakt listenbrainz</value></data>
+  <data name="SettingsLayout.Differences" xml:space="preserve"><value>réinitialiser défaut serveur modifié</value></data>
+  <data name="SettingsLayout.Hidden" xml:space="preserve"><value>cacher médias ignorés</value></data>
+  <data name="SettingsLayout.About" xml:space="preserve"><value>version licence crédits</value></data>
+  <data name="AdminLayout.Scrobbling" xml:space="preserve"><value>last.fm trakt listenbrainz</value></data>
+  <data name="AdminLayout.MediaServices" xml:space="preserve"><value>radarr sonarr lidarr arr</value></data>
+  <data name="AdminLayout.MusicIntelligence" xml:space="preserve"><value>audiomuse ia recommandations radio</value></data>
+  <data name="AdminLayout.Federation" xml:space="preserve"><value>pair serveur ami partage distant</value></data>
+  <data name="AdminLayout.Notifications" xml:space="preserve"><value>discord webhook alerte telegram</value></data>
+  <data name="AdminLayout.ApiKeys" xml:space="preserve"><value>jeton token accès</value></data>
+  <data name="AdminLayout.Libraries" xml:space="preserve"><value>dossier scan analyser chemin métadonnées</value></data>
+  <data name="AdminLayout.Users" xml:space="preserve"><value>comptes membres droits rôle quota</value></data>
+  <data name="AdminLayout.Restrictions" xml:space="preserve"><value>contrôle parental âge enfant</value></data>
+  <data name="AdminLayout.Authentication" xml:space="preserve"><value>oidc sso mot de passe connexion</value></data>
+  <data name="AdminLayout.BackgroundTasks" xml:space="preserve"><value>jobs file attente planification scan</value></data>
+  <data name="AdminLayout.Diagnostics" xml:space="preserve"><value>erreurs problèmes santé fichiers</value></data>
+  <data name="AdminLayout.Reports" xml:space="preserve"><value>logs journaux bug support</value></data>
+  <data name="AdminLayout.MediaRequests" xml:space="preserve"><value>requêtes demander approuver overseerr jellyseerr</value></data>
+  <data name="AdminTranscodingPanel.Title" xml:space="preserve"><value>ffmpeg gpu nvenc vaapi qsv encodage matériel hls</value></data>
+  <data name="AdminLinkPreviewsPanel.Title" xml:space="preserve"><value>discord telegram opengraph vignette message</value></data>
+</root>

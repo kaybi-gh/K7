@@ -183,43 +183,45 @@
                                @bind-Value:after="NotifyChangedAsync" />
             </K7SettingRow>
 
-            <div class="settings-field-group">
-                <K7SettingBlock SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.SubtitleBackgroundOpacity))" Label="@Localizer["SubtitleBackgroundOpacity"]">
-                    <K7Slider TValue="double" Min="0" Max="1" Step="0.1" Immediate="true"
-                              Label="@Localizer["SubtitleBackgroundOpacity"]"
-                              Hint="@Localizer["SubtitleBackgroundOpacityHint"]"
-                              FormatValue="FormatOpacity"
-                              @bind-Value="Settings.SubtitleBackgroundOpacity"
-                              @bind-Value:after="NotifyChangedAsync" />
-                </K7SettingBlock>
-            </div>
-
-            <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.SubtitleShadowEnabled))"
-                          Label="@Localizer["SubtitleShadow"]">
-                <K7Switch AriaLabel="@Localizer["SubtitleShadow"]"
-                          @bind-Value="Settings.SubtitleShadowEnabled"
-                          @bind-Value:after="NotifyChangedAsync" />
-            </K7SettingRow>
-
-            @if (Settings.SubtitleShadowEnabled)
-            {
-                <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.SubtitleShadowColor))"
-                              Label="@Localizer["SubtitleShadowColor"]">
-                    <K7ColorPicker @bind-Value="Settings.SubtitleShadowColor"
-                                   @bind-Value:after="NotifyChangedAsync" />
-                </K7SettingRow>
-
+            <K7AdvancedSettings SettingIds="@AdvancedSettings.Subtitles">
                 <div class="settings-field-group">
-                    <K7SettingBlock SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.SubtitleShadowBlur))" Label="@Localizer["SubtitleShadowBlur"]">
-                        <K7Slider TValue="double" Min="0" Max="10" Step="0.5" Immediate="true"
-                                  Label="@Localizer["SubtitleShadowBlur"]"
-                                  Hint="@Localizer["SubtitleShadowBlurHint"]"
-                                  FormatValue="FormatBlur"
-                                  @bind-Value="Settings.SubtitleShadowBlur"
+                    <K7SettingBlock SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.SubtitleBackgroundOpacity))" Label="@Localizer["SubtitleBackgroundOpacity"]">
+                        <K7Slider TValue="double" Min="0" Max="1" Step="0.1" Immediate="true"
+                                  Label="@Localizer["SubtitleBackgroundOpacity"]"
+                                  Hint="@Localizer["SubtitleBackgroundOpacityHint"]"
+                                  FormatValue="FormatOpacity"
+                                  @bind-Value="Settings.SubtitleBackgroundOpacity"
                                   @bind-Value:after="NotifyChangedAsync" />
                     </K7SettingBlock>
                 </div>
-            }
+
+                <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.SubtitleShadowEnabled))"
+                              Label="@Localizer["SubtitleShadow"]">
+                    <K7Switch AriaLabel="@Localizer["SubtitleShadow"]"
+                              @bind-Value="Settings.SubtitleShadowEnabled"
+                              @bind-Value:after="NotifyChangedAsync" />
+                </K7SettingRow>
+
+                @if (Settings.SubtitleShadowEnabled)
+                {
+                    <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.SubtitleShadowColor))"
+                                  Label="@Localizer["SubtitleShadowColor"]">
+                        <K7ColorPicker @bind-Value="Settings.SubtitleShadowColor"
+                                       @bind-Value:after="NotifyChangedAsync" />
+                    </K7SettingRow>
+
+                    <div class="settings-field-group">
+                        <K7SettingBlock SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.SubtitleShadowBlur))" Label="@Localizer["SubtitleShadowBlur"]">
+                            <K7Slider TValue="double" Min="0" Max="10" Step="0.5" Immediate="true"
+                                      Label="@Localizer["SubtitleShadowBlur"]"
+                                      Hint="@Localizer["SubtitleShadowBlurHint"]"
+                                      FormatValue="FormatBlur"
+                                      @bind-Value="Settings.SubtitleShadowBlur"
+                                      @bind-Value:after="NotifyChangedAsync" />
+                        </K7SettingBlock>
+                    </div>
+                }
+            </K7AdvancedSettings>
             break;
     }
 }

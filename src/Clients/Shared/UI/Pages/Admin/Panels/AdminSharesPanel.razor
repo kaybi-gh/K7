@@ -8,6 +8,16 @@
 @* Every user's public share links. Users manage their own from "My space". *@
 <MediaSharesManager Title="@L["Title"]"
                     Subtitle="@L["Subtitle"]"
-                    BasePath="/admin/shares"
+                    BasePath="@BasePath"
                     ShareId="ShareId"
-                    ShowAllUsers="true" />
+                    ShowAllUsers="true">
+    <Actions>
+        <K7Button Variant="outlined"
+                  Color="secondary"
+                  Href="@AdminLinkPreviewsPanel.BasePath"
+                  StartIcon="@Phosphor.LinkSimple"
+                  data-testid="shares-link-previews">
+            @L["LinkPreviews"]
+        </K7Button>
+    </Actions>
+</MediaSharesManager>

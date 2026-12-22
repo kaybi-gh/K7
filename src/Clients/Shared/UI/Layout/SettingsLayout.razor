@@ -6,6 +6,7 @@
 <SidebarLayout Title="@L["Title"]">
     <SidebarContent>
         <nav class="page-sidebar-nav">
+            <SettingsSearchButton />
             @if (!_isGuest)
             {
                 <SidebarNavLink Href="/settings/account" Title="@L["Account"]" Icon="@Phosphor.UserCircle" />

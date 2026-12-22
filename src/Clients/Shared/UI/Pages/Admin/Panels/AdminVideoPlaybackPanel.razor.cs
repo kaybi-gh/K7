@@ -16,8 +16,6 @@ public partial class AdminVideoPlaybackPanel
         TrackSelectionPreferencesDto Preferences,
         Guid? LibraryId);
 
-    private const string BasePath = "/admin/video-playback";
-
     /// <summary>Sub-page to show. Null shows the index (plus the first sub-page on wide screens).</summary>
     [Parameter] public string? Section { get; set; }
 
@@ -37,23 +35,9 @@ public partial class AdminVideoPlaybackPanel
     private bool _hasServerOverride;
     private readonly SettingsFormTracker<VideoFormState> _formTracker = new();
 
-    private IReadOnlyList<SettingsSection> Sections =>
-    [
-        new(VideoSettingsSections.Tracks, Phosphor.Translate, Lt["SectionTitle"], Ls["TracksSectionDescription"]),
-        new(VideoSettingsSections.Quality, Phosphor.Sliders, L["QualitySection"], Ls["QualitySectionDescription"]),
-        new(VideoSettingsSections.Seekbar, Phosphor.FastForward, L["SeekbarSection"], Ls["SeekbarSectionDescription"]),
-        new(VideoSettingsSections.Skip, Phosphor.SkipForward, L["IntroSkipSection"], Ls["IntroSkipSectionDescription"]),
-        new(VideoSettingsSections.NextEpisode, Phosphor.Queue, L["NextEpisodeSection"], Ls["NextEpisodeSectionDescription"]),
-        new(VideoSettingsSections.Trailers, Phosphor.FilmStrip, L["TrailersSection"], Ls["TrailersSectionDescription"]),
-        new(VideoSettingsSections.Subtitles, Phosphor.ClosedCaptioning, L["SubtitleSection"], Ls["SubtitleSectionDescription"]),
-        new(VideoSettingsSections.Resume, Phosphor.ClockCounterClockwise, Ls["ResumeSectionTitle"], Ls["ResumeSectionDescription"])
-    ];
-
-    private bool IsSectionOpen => Sections.Any(s => s.Key == Section);
+    private bool IsSectionOpen => AdminVideoPlaybackSplit.IsDefaultsSection(Section);
 
     private string ActiveSection => IsSectionOpen ? Section! : VideoSettingsSections.Tracks;
-
-    private string ActiveSectionTitle => Sections.First(s => s.Key == ActiveSection).Title;
 
     private bool IsDirty =>
         _settings is not null

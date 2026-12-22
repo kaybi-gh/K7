@@ -79,9 +79,18 @@ public sealed class InheritedSettingTexts(IStringLocalizerFactory localizers)
     public static IReadOnlySet<string> Unlisted { get; } =
         new HashSet<string> { SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.EqBands)) };
 
+    /// <summary>Name and personal page of every listed setting.</summary>
+    public static IEnumerable<(string Id, SettingsCatalogText Label, string Href)> All =>
+        _entries.Select(e => (e.Key, new SettingsCatalogText(e.Value.Texts, e.Value.LabelKey), e.Value.Href));
+
     public static bool IsListed(SettingOverrideDto choice) => _entries.ContainsKey(SettingIds.Of(choice.Section, choice.Name));
 
-    public static string Href(SettingOverrideDto choice) => _entries[SettingIds.Of(choice.Section, choice.Name)].Href;
+    /// <summary>Address of the row of the setting.</summary>
+    public static string Href(SettingOverrideDto choice)
+    {
+        var id = SettingIds.Of(choice.Section, choice.Name);
+        return $"{_entries[id].Href}#{SettingIds.Anchor(id)}";
+    }
 
     public string Label(SettingOverrideDto choice)
     {

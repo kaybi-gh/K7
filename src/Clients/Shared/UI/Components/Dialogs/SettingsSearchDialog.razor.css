@@ -1,0 +1,59 @@
+/* A fixed height: the dialog does not jump while the list grows and shrinks. */
+.settings-search__results {
+    height: 50vh;
+    overflow-y: auto;
+}
+
+.settings-search__result {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.settings-search__result--active,
+.settings-search__result:hover,
+.settings-search__result:focus-visible {
+    background: var(--color-surface-hover);
+}
+
+.settings-search__result:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+}
+
+.settings-search__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.settings-search__label {
+    font-size: var(--text-sm);
+    font-weight: var(--font-medium);
+}
+
+.settings-search__path {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+.settings-search__keys {
+    margin: 0;
+}
+
+@media (hover: none) {
+    .settings-search__keys {
+        display: none;
+    }
+}

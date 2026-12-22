@@ -65,7 +65,7 @@
                         }
 
                         <div>
-                            <K7SettingRow Label="@L["DisplayName"]">
+                            <K7SettingRow SettingId="SettingsAccountPage.DisplayName" Label="@L["DisplayName"]">
                                 <K7TextField @bind-Value="@_displayName" MaxLength="50" />
                                 @if (_displayName != _originalDisplayName)
                                 {
@@ -83,7 +83,7 @@
 
                             @if (_hasPassword)
                             {
-                                <K7SettingRow Label="@L["Email"]" Hint="@L["EmailHelper"]">
+                                <K7SettingRow SettingId="SettingsAccountPage.Email" Label="@L["Email"]" Hint="@L["EmailHelper"]">
                                     <K7TextField @bind-Value="@_newEmail" />
                                 </K7SettingRow>
                                 @if ((_newEmail ?? "") != (_email ?? ""))
@@ -109,11 +109,11 @@
                         <div>
                             @if (!_hasPassword && !_localSignInEnabled)
                             {
-                                <K7SettingRow Label="@L["Password"]" Hint="@L["LocalSignInDisabledNoPassword"]" />
+                                <K7SettingRow SettingId="SettingsAccountPage.Password" Label="@L["Password"]" Hint="@L["LocalSignInDisabledNoPassword"]" />
                             }
                             else
                             {
-                                <K7SettingRow Label="@L["Password"]" Hint="@(_hasPassword ? L["PasswordSet"] : L["NoPasswordSet"])">
+                                <K7SettingRow SettingId="SettingsAccountPage.Password" Label="@L["Password"]" Hint="@(_hasPassword ? L["PasswordSet"] : L["NoPasswordSet"])">
                                     <K7Button Variant="outlined" OnClick="OpenPasswordDialog">
                                         @(_hasPassword ? L["ChangePassword"] : L["SetPassword"])
                                     </K7Button>
@@ -132,7 +132,7 @@
                             {
                                 @if (_twoFactorEnabled)
                                 {
-                                    <K7SettingRow Label="@L["TwoFactor"]"
+                                    <K7SettingRow SettingId="SettingsAccountPage.TwoFactor" Label="@L["TwoFactor"]"
                                                   Hint="@($"{L["TwoFactorEnabled"]} {L["RecoveryCodesRemaining", _recoveryCodesLeft]}")">
                                         <K7Button Variant="outlined" OnClick="GenerateRecoveryCodesAsync">@L["RegenerateRecoveryCodes"]</K7Button>
                                         <K7Button Variant="text" Color="error" OnClick="DisableTwoFactorAsync">@L["DisableTwoFactor"]</K7Button>
@@ -140,7 +140,7 @@
                                 }
                                 else if (_twoFactorSetup is not null)
                                 {
-                                    <K7SettingRow Label="@L["TwoFactor"]" Hint="@L["TwoFactorSetupPrompt"]" />
+                                    <K7SettingRow SettingId="SettingsAccountPage.TwoFactor" Label="@L["TwoFactor"]" Hint="@L["TwoFactorSetupPrompt"]" />
                                     <div class="account-two-factor-setup">
                                         <p class="account-hint">@L["SharedKey"]: <span class="recovery-code">@_twoFactorSetup.SharedKey</span></p>
                                         <div id="two-factor-qr"></div>
@@ -153,7 +153,7 @@
                                 }
                                 else
                                 {
-                                    <K7SettingRow Label="@L["TwoFactor"]" Hint="@L["TwoFactorDisabled"]">
+                                    <K7SettingRow SettingId="SettingsAccountPage.TwoFactor" Label="@L["TwoFactor"]" Hint="@L["TwoFactorDisabled"]">
                                         <K7Button Variant="outlined" OnClick="BeginTwoFactorSetupAsync">@L["EnableTwoFactor"]</K7Button>
                                     </K7SettingRow>
                                 }
@@ -179,7 +179,7 @@
                                 }
                             }
 
-                            <K7SettingRow Label="@L["Pin"]" Hint="@(_hasPin ? L["PinSet"] : L["PinNotSet"])">
+                            <K7SettingRow SettingId="SettingsAccountPage.Pin" Label="@L["Pin"]" Hint="@(_hasPin ? L["PinSet"] : L["PinNotSet"])">
                                 @if (_hasPin)
                                 {
                                     <K7Button Variant="outlined" OnClick="ChangePin">@L["ChangePin"]</K7Button>
@@ -256,7 +256,7 @@
                         }
                         @if (!_sessionSelectionMode)
                         {
-                            <K7SettingRow Label="@L["SignOutOthers"]" Hint="@L["SignOutOthersHint"]">
+                            <K7SettingRow SettingId="SettingsAccountPage.SignOutOthers" Label="@L["SignOutOthers"]" Hint="@L["SignOutOthersHint"]">
                                 <K7Button Variant="outlined"
                                           Color="error"
                                           Disabled="_sessionsBusy"
@@ -269,7 +269,7 @@
 
                     case AccountSections.Danger:
                         <div>
-                            <K7SettingRow Label="@L["DeleteAccount"]" Hint="@L["DeleteAccountWarning"]">
+                            <K7SettingRow SettingId="SettingsAccountPage.DeleteAccount" Label="@L["DeleteAccount"]" Hint="@L["DeleteAccountWarning"]">
                                 <K7Button Variant="filled" Color="error" OnClick="DeleteAccount">@L["DeleteAccount"]</K7Button>
                             </K7SettingRow>
                         </div>

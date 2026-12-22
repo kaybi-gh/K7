@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Placeholder" xml:space="preserve"><value>Search the settings</value></data>
+  <data name="Hint" xml:space="preserve"><value>Type the name of a setting or a page, for example "subtitles" or "password".</value></data>
+  <data name="Empty" xml:space="preserve"><value>No setting found.</value></data>
+  <data name="ScopeServer" xml:space="preserve"><value>Server</value></data>
+  <data name="ScopeMine" xml:space="preserve"><value>For me</value></data>
+  <data name="Keys" xml:space="preserve"><value>Arrows to choose, Enter to open, Escape to clear, then close.</value></data>
+</root>

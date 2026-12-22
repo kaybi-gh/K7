@@ -21,13 +21,13 @@
     <K7Paper Outlined="true" Style="padding: var(--space-4); margin-bottom: var(--space-4);">
         <div class="d-flex flex-col gap-3">
             <div>
-                <K7SettingRow Label="@L["FederationToggle"]" Hint="@L["FederationToggleDescription"]">
+                <K7SettingRow SettingId="AdminFederationPanel.FederationToggle" Label="@L["FederationToggle"]" Hint="@L["FederationToggleDescription"]">
                     <K7Switch AriaLabel="@L["FederationToggle"]" Value="_federationEnabled" ValueChanged="OnFederationEnabledChanged" />
                 </K7SettingRow>
 
                 @if (_federationEnabled)
                 {
-                    <K7SettingRow Label="@L["InvitationsToggle"]" Hint="@L["InvitationsToggleDescription"]">
+                    <K7SettingRow SettingId="AdminFederationPanel.InvitationsToggle" Label="@L["InvitationsToggle"]" Hint="@L["InvitationsToggleDescription"]">
                         <K7Switch AriaLabel="@L["InvitationsToggle"]" Value="_invitationsEnabled" ValueChanged="OnInvitationsEnabledChanged" />
                     </K7SettingRow>
                 }
@@ -46,7 +46,7 @@
             <div class="d-flex flex-col gap-3">
                 <h6>@L["SocialPolicyTitle"]</h6>
                 <span class="text-sm" style="color: var(--color-text-muted);">@L["SocialPolicyDescription"]</span>
-                <K7SettingRow Label="@L["SocialPolicyEnabled"]">
+                <K7SettingRow SettingId="AdminFederationPanel.SocialPolicyEnabled" Label="@L["SocialPolicyEnabled"]">
                     <K7Switch AriaLabel="@L["SocialPolicyEnabled"]" @bind-Value="_socialPolicy.Enabled" />
                 </K7SettingRow>
                 @if (_socialPolicy.Enabled)

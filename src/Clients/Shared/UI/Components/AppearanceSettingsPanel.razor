@@ -75,7 +75,7 @@ else
         }
         else
         {
-            <K7SettingRow Label="@L["MediaPageHero"]" Hint="@L["MediaPageHeroHint"]" Stacked="true">
+            <K7SettingRow SettingId="AppearanceSettingsPanel.MediaPageHero" Label="@L["MediaPageHero"]" Hint="@L["MediaPageHeroHint"]" Stacked="true">
                 <K7ButtonGroup TValue="MediaHeroStyle"
                                Options="MediaHeroOptions"
                                Value="CurrentPage.Hero"
@@ -83,7 +83,7 @@ else
                                AriaLabel="@L["MediaPageHero"]" />
                 <p class="settings-field-hint">@L[$"MediaPageHero_{CurrentPage.Hero}_Hint"]</p>
             </K7SettingRow>
-            <K7SettingRow Label="@L["MediaPageHeroSize"]" Hint="@L["MediaPageHeroSizeHint"]" Stacked="true">
+            <K7SettingRow SettingId="AppearanceSettingsPanel.MediaPageHeroSize" Label="@L["MediaPageHeroSize"]" Hint="@L["MediaPageHeroSizeHint"]" Stacked="true">
                 <K7ButtonGroup TValue="MediaHeroSize"
                                Options="MediaHeroSizeOptions"
                                Value="CurrentPage.HeroSize"
@@ -93,13 +93,13 @@ else
             </K7SettingRow>
             @if (!PhoneScope)
             {
-                <K7SettingRow Label="@L["MediaPagePoster"]" Hint="@L["MediaPagePosterHint"]">
+                <K7SettingRow SettingId="AppearanceSettingsPanel.MediaPagePoster" Label="@L["MediaPagePoster"]" Hint="@L["MediaPagePosterHint"]">
                     <K7Switch AriaLabel="@L["MediaPagePoster"]"
                               Value="CurrentPage.Poster"
                               ValueChanged="@(v => ChangePage(p => p.Poster = v))" />
                 </K7SettingRow>
             }
-            <K7SettingRow Label="@L["MediaPageLists"]" Hint="@L["MediaPageListsHint"]" Stacked="true">
+            <K7SettingRow SettingId="AppearanceSettingsPanel.MediaPageLists" Label="@L["MediaPageLists"]" Hint="@L["MediaPageListsHint"]" Stacked="true">
                 <K7ButtonGroup TValue="MediaListStyle"
                                Options="MediaListOptions"
                                Value="CurrentPage.Lists"
@@ -116,12 +116,12 @@ else
             }
             @if (_pageKind is null or MediaPageKind.Movie or MediaPageKind.Series)
             {
-                <K7SettingRow Label="@L["MediaPageSimilar"]" Hint="@L["MediaPageSimilarHint"]">
+                <K7SettingRow SettingId="AppearanceSettingsPanel.MediaPageSimilar" Label="@L["MediaPageSimilar"]" Hint="@L["MediaPageSimilarHint"]">
                     <K7Switch AriaLabel="@L["MediaPageSimilar"]"
                               Value="!CurrentPage.HideSimilar"
                               ValueChanged="@(v => ChangePage(p => p.HideSimilar = !v))" />
                 </K7SettingRow>
-                <K7SettingRow Label="@L["MediaPageSamePerson"]" Hint="@L["MediaPageSamePersonHint"]">
+                <K7SettingRow SettingId="AppearanceSettingsPanel.MediaPageSamePerson" Label="@L["MediaPageSamePerson"]" Hint="@L["MediaPageSamePersonHint"]">
                     <K7Switch AriaLabel="@L["MediaPageSamePerson"]"
                               Value="!CurrentPage.HideSamePerson"
                               ValueChanged="@(v => ChangePage(p => p.HideSamePerson = !v))" />
@@ -134,7 +134,7 @@ else
         <div class="appearance-panel__preview">
             <SkinPreview Kind="SkinPreviewKind.AudioPlayer" Settings="Current" Device="PreviewDevice" SampleTitle="@L["Preview_Track"]" AriaLabel="@L["Preview"]" />
         </div>
-        <K7SettingRow Label="@L["AudioBackground"]">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.AudioBackground" Label="@L["AudioBackground"]">
             <K7ButtonGroup TValue="AudioPlayerBackground"
                            Options="AudioBackgroundOptions"
                            Value="Current.AudioBackground"
@@ -143,7 +143,7 @@ else
         </K7SettingRow>
         @if (!PhoneScope)
         {
-            <K7SettingRow Label="@L["AudioLayout"]" Hint="@L["AudioLayoutHint"]">
+            <K7SettingRow SettingId="AppearanceSettingsPanel.AudioLayout" Label="@L["AudioLayout"]" Hint="@L["AudioLayoutHint"]">
                 <K7ButtonGroup TValue="AudioPlayerLayout"
                                Options="AudioLayoutOptions"
                                Value="Current.AudioLayout"
@@ -151,21 +151,21 @@ else
                                AriaLabel="@L["AudioLayout"]" />
             </K7SettingRow>
         }
-        <K7SettingRow Label="@L["AudioSeek"]" Hint="@L["AudioSeekHint"]" Stacked="true">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.AudioSeek" Label="@L["AudioSeek"]" Hint="@L["AudioSeekHint"]" Stacked="true">
             <K7ButtonGroup TValue="AudioSeekStyle"
                            Options="AudioSeekOptions"
                            Value="Current.AudioSeek"
                            ValueChanged="@(v => Change(s => s.AudioSeek = v))"
                            AriaLabel="@L["AudioSeek"]" />
         </K7SettingRow>
-        <K7SettingRow Label="@L["AudioArtwork"]" Hint="@(SkinClasses.IsRing(Current) ? L["AudioArtworkRingHint"].Value : null)">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.AudioArtwork" Label="@L["AudioArtwork"]" Hint="@(SkinClasses.IsRing(Current) ? L["AudioArtworkRingHint"].Value : null)">
             <K7ButtonGroup TValue="AudioArtworkShape"
                            Options="AudioArtworkOptions"
                            Value="@(SkinClasses.RoundArtwork(Current) ? AudioArtworkShape.Round : AudioArtworkShape.Square)"
                            ValueChanged="@(v => Change(s => s.AudioArtwork = v))"
                            AriaLabel="@L["AudioArtwork"]" />
         </K7SettingRow>
-        <K7SettingRow Label="@L["AudioAccent"]">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.AudioAccent" Label="@L["AudioAccent"]">
             <K7ButtonGroup TValue="PlayerAccent"
                            Options="AudioAccentOptions"
                            Value="Current.AudioAccent"
@@ -174,7 +174,7 @@ else
         </K7SettingRow>
         @if (!PhoneScope)
         {
-            <K7SettingRow Label="@L["MiniPlayer"]" Hint="@L["MiniPlayerHint"]">
+            <K7SettingRow SettingId="AppearanceSettingsPanel.MiniPlayer" Label="@L["MiniPlayer"]" Hint="@L["MiniPlayerHint"]">
                 <K7ButtonGroup TValue="MiniPlayerPlacement"
                                Options="MiniPlayerOptions"
                                Value="Current.MiniPlayer"
@@ -189,29 +189,29 @@ else
         <div class="appearance-panel__preview">
             <SkinPreview Kind="SkinPreviewKind.VideoPlayer" Settings="Current" Device="PreviewDevice" SampleTitle="@L["Preview_Movie"]" AriaLabel="@L["Preview"]" />
         </div>
-        <K7SettingRow Label="@L["VideoControls"]" Hint="@L["VideoControlsHint"]">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.VideoControls" Label="@L["VideoControls"]" Hint="@L["VideoControlsHint"]">
             <K7ButtonGroup TValue="VideoControlsLayout"
                            Options="VideoControlsOptions"
                            Value="Current.VideoControls"
                            ValueChanged="@(v => Change(s => s.VideoControls = v))"
                            AriaLabel="@L["VideoControls"]" />
         </K7SettingRow>
-        <K7SettingRow Label="@L["VideoCenterControls"]" Hint="@L["VideoCenterControlsHint"]">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.VideoCenterControls" Label="@L["VideoCenterControls"]" Hint="@L["VideoCenterControlsHint"]">
             <K7Switch AriaLabel="@L["VideoCenterControls"]"
                       Value="Current.VideoCenterControls"
                       ValueChanged="@(v => Change(s => s.VideoCenterControls = v))" />
         </K7SettingRow>
-        <K7SettingRow Label="@L["VideoPoster"]" Hint="@L["VideoPosterHint"]">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.VideoPoster" Label="@L["VideoPoster"]" Hint="@L["VideoPosterHint"]">
             <K7Switch AriaLabel="@L["VideoPoster"]"
                       Value="Current.VideoPoster"
                       ValueChanged="@(v => Change(s => s.VideoPoster = v))" />
         </K7SettingRow>
-        <K7SettingRow Label="@L["VideoLogo"]" Hint="@L["VideoLogoHint"]">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.VideoLogo" Label="@L["VideoLogo"]" Hint="@L["VideoLogoHint"]">
             <K7Switch AriaLabel="@L["VideoLogo"]"
                       Value="Current.VideoLogo"
                       ValueChanged="@(v => Change(s => s.VideoLogo = v))" />
         </K7SettingRow>
-        <K7SettingRow Label="@L["VideoAccent"]">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.VideoAccent" Label="@L["VideoAccent"]">
             <K7ButtonGroup TValue="PlayerAccent"
                            Options="VideoAccentOptions"
                            Value="Current.VideoAccent"
@@ -221,7 +221,7 @@ else
     }
     else
     {
-        <K7SettingRow Label="@L["Theme"]" Stacked="true">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.Theme" Label="@L["Theme"]" Stacked="true">
             <K7ThemePicker Themes="@(ServerDefaults ? ServerSelectableThemes : AllThemes)"
                            Value="@ActiveThemeId"
                            ValueChanged="OnThemeChanged"
@@ -231,7 +231,7 @@ else
            (it is for each user to choose). *@
         @if (!ServerDefaults)
         {
-        <K7SettingRow Label="@L["AccentColor"]" Hint="@L["AccentColorHint"]">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.AccentColor" Label="@L["AccentColor"]" Hint="@L["AccentColorHint"]">
             <div class="appearance-panel__accent">
                 @if (Current.AccentColor is not null)
                 {
@@ -240,7 +240,7 @@ else
                 <K7ColorPicker Value="@AccentValue" ValueChanged="OnAccentChanged" />
             </div>
         </K7SettingRow>
-        <K7SettingRow Label="@L["TextSize"]" Hint="@L["TextSizeHint"]">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.TextSize" Label="@L["TextSize"]" Hint="@L["TextSizeHint"]">
             <K7ButtonGroup TValue="AppearanceTextSize"
                            Options="TextSizeOptions"
                            Value="Current.TextSize"
@@ -248,7 +248,7 @@ else
                            AriaLabel="@L["TextSize"]" />
         </K7SettingRow>
         }
-        <K7SettingRow Label="@L["Corners"]">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.Corners" Label="@L["Corners"]">
             <K7ButtonGroup TValue="AppearanceCornerStyle"
                            Options="CornerOptions"
                            Value="Current.CornerStyle"
@@ -257,7 +257,7 @@ else
         </K7SettingRow>
         @if (!ServerDefaults)
         {
-            <K7SettingRow Label="@L["MyThemes"]" Hint="@L["MyThemesHint"]" Stacked="true">
+            <K7SettingRow SettingId="AppearanceSettingsPanel.MyThemes" Label="@L["MyThemes"]" Hint="@L["MyThemesHint"]" Stacked="true">
                 <CustomThemeList Themes="_preferences.CustomThemes"
                                  OnAdded="AddTheme"
                                  OnEdited="ReplaceTheme"

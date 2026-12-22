@@ -29,7 +29,6 @@
   <data name="GroupSystem" xml:space="preserve"><value>Health</value></data>
   <data name="GroupFeatures" xml:space="preserve"><value>Advanced</value></data>
   <data name="GroupIntegrations" xml:space="preserve"><value>Integrations</value></data>
-  <data name="Advanced" xml:space="preserve"><value>Advanced</value></data>
   <data name="Libraries" xml:space="preserve"><value>Libraries</value></data>
   <data name="LibraryGroups" xml:space="preserve"><value>Library groups</value></data>
   <data name="Users" xml:space="preserve"><value>Users</value></data>
@@ -57,4 +56,6 @@
   <data name="Retrospectives" xml:space="preserve"><value>Retrospectives</value></data>
   <data name="MediaRequests" xml:space="preserve"><value>Media requests</value></data>
   <data name="MediaServices" xml:space="preserve"><value>Media services</value></data>
+  <data name="SectionMonitoring" xml:space="preserve"><value>Monitoring</value></data>
+  <data name="SectionConfiguration" xml:space="preserve"><value>Configuration</value></data>
 </root>

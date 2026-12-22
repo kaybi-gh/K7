@@ -1,0 +1,20 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<K7AdvancedSettings> L
+
+<div class="k7-advanced-settings" data-testid="advanced-settings">
+    <button type="button"
+            class="k7-advanced-settings__toggle focusable"
+            aria-expanded="@(_open ? "true" : "false")"
+            @onclick="Toggle">
+        <K7Icon Icon="@(_open ? Phosphor.CaretDown : Phosphor.CaretRight)" />
+        <span>@(_open ? L["Hide"] : L["Show"])</span>
+        @if (!_open && ChosenCount > 0)
+        {
+            <K7Chip Size="xs" Color="primary">@string.Format(L["Changed"], ChosenCount)</K7Chip>
+        }
+    </button>
+    @if (_open)
+    {
+        @ChildContent
+    }
+</div>

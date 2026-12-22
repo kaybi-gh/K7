@@ -1,5 +1,7 @@
+using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.UI.Components;
 using K7.Server.Domain.Enums;
+using K7.Shared;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
@@ -11,7 +13,7 @@ public class LibraryProcessingSettingsSectionTests
     [Test]
     public void Toggle_ShouldNotifyParent_WhenSubtitlePreExtractionChanges()
     {
-        using var ctx = new BunitContext();
+        using var ctx = CreateContext();
         var localizer = Substitute.For<IStringLocalizer<LibraryProcessingSettingsSection>>();
         localizer[Arg.Any<string>()].Returns(call =>
             new LocalizedString(call.Arg<string>(), call.Arg<string>()));
@@ -31,7 +33,7 @@ public class LibraryProcessingSettingsSectionTests
     [Test]
     public void Toggle_ShouldNotifyParent_WhenLyricsAutoDownloadChanges()
     {
-        using var ctx = new BunitContext();
+        using var ctx = CreateContext();
         var localizer = Substitute.For<IStringLocalizer<LibraryProcessingSettingsSection>>();
         localizer[Arg.Any<string>()].Returns(call =>
             new LocalizedString(call.Arg<string>(), call.Arg<string>()));
@@ -51,7 +53,7 @@ public class LibraryProcessingSettingsSectionTests
     [Test]
     public void Render_ShouldDisableLyricsAutoDownload_WhenLyricsDownloadIsOff()
     {
-        using var ctx = new BunitContext();
+        using var ctx = CreateContext();
         var localizer = Substitute.For<IStringLocalizer<LibraryProcessingSettingsSection>>();
         localizer[Arg.Any<string>()].Returns(call =>
             new LocalizedString(call.Arg<string>(), call.Arg<string>()));
@@ -70,7 +72,7 @@ public class LibraryProcessingSettingsSectionTests
     [Test]
     public void Toggle_ShouldTurnAutoDownloadOff_WhenLyricsDownloadIsTurnedOff()
     {
-        using var ctx = new BunitContext();
+        using var ctx = CreateContext();
         var localizer = Substitute.For<IStringLocalizer<LibraryProcessingSettingsSection>>();
         localizer[Arg.Any<string>()].Returns(call =>
             new LocalizedString(call.Arg<string>(), call.Arg<string>()));
@@ -94,7 +96,7 @@ public class LibraryProcessingSettingsSectionTests
     [Test]
     public void Render_ShouldHideLyricsAutoDownload_WhenLibraryIsNotMusic()
     {
-        using var ctx = new BunitContext();
+        using var ctx = CreateContext();
         var localizer = Substitute.For<IStringLocalizer<LibraryProcessingSettingsSection>>();
         localizer[Arg.Any<string>()].Returns(call =>
             new LocalizedString(call.Arg<string>(), call.Arg<string>()));
@@ -104,5 +106,16 @@ public class LibraryProcessingSettingsSectionTests
             .Add(p => p.MediaType, LibraryMediaType.Movie));
 
         cut.FindAll("label[aria-label='LyricsAutoDownload']").Should().BeEmpty();
+    }
+
+    private static BunitContext CreateContext()
+    {
+        var ctx = new BunitContext();
+        ctx.Services.AddLogging();
+        ctx.Services.AddLocalization();
+        var storage = Substitute.For<IDeviceStorageService>();
+        storage.Get(PreferenceKeys.SHOW_ADVANCED_SETTINGS, false).Returns(true);
+        ctx.Services.AddSingleton(storage);
+        return ctx;
     }
 }

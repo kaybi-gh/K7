@@ -93,29 +93,29 @@ else
                 </div>
 
                 <div>
-                    <K7SettingRow Label="@L["RequiredLength"]" Hint="@L["RequiredLengthHint"]">
+                    <K7SettingRow SettingId="AdminAuthenticationPanel.RequiredLength" Label="@L["RequiredLength"]" Hint="@L["RequiredLengthHint"]">
                         <K7TextField TValue="int" aria-label="@L["RequiredLength"]" Value="_policy.RequiredLength"
                                      ValueChanged="OnRequiredLengthChanged" Type="number" />
                     </K7SettingRow>
 
-                    <K7SettingRow Label="@L["RequiredUniqueChars"]" Hint="@L["RequiredUniqueCharsHint"]">
+                    <K7SettingRow SettingId="AdminAuthenticationPanel.RequiredUniqueChars" Label="@L["RequiredUniqueChars"]" Hint="@L["RequiredUniqueCharsHint"]">
                         <K7TextField TValue="int" aria-label="@L["RequiredUniqueChars"]" Value="_policy.RequiredUniqueChars"
                                      ValueChanged="OnRequiredUniqueCharsChanged" Type="number" />
                     </K7SettingRow>
 
-                    <K7SettingRow Label="@L["RequireDigit"]">
+                    <K7SettingRow SettingId="AdminAuthenticationPanel.RequireDigit" Label="@L["RequireDigit"]">
                         <K7Switch AriaLabel="@L["RequireDigit"]" Value="_policy.RequireDigit"
                                   ValueChanged="OnRequireDigitChanged" />
                     </K7SettingRow>
-                    <K7SettingRow Label="@L["RequireLowercase"]">
+                    <K7SettingRow SettingId="AdminAuthenticationPanel.RequireLowercase" Label="@L["RequireLowercase"]">
                         <K7Switch AriaLabel="@L["RequireLowercase"]" Value="_policy.RequireLowercase"
                                   ValueChanged="OnRequireLowercaseChanged" />
                     </K7SettingRow>
-                    <K7SettingRow Label="@L["RequireUppercase"]">
+                    <K7SettingRow SettingId="AdminAuthenticationPanel.RequireUppercase" Label="@L["RequireUppercase"]">
                         <K7Switch AriaLabel="@L["RequireUppercase"]" Value="_policy.RequireUppercase"
                                   ValueChanged="OnRequireUppercaseChanged" />
                     </K7SettingRow>
-                    <K7SettingRow Label="@L["RequireNonAlphanumeric"]">
+                    <K7SettingRow SettingId="AdminAuthenticationPanel.RequireNonAlphanumeric" Label="@L["RequireNonAlphanumeric"]">
                         <K7Switch AriaLabel="@L["RequireNonAlphanumeric"]" Value="_policy.RequireNonAlphanumeric"
                                   ValueChanged="OnRequireNonAlphanumericChanged" />
                     </K7SettingRow>

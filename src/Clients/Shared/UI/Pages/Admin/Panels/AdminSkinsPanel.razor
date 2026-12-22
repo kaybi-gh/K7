@@ -34,7 +34,7 @@
     private RenderFragment ThemeSongsSettings => __builder =>
     {
         <p class="settings-field-hint">@Li["ThemeSongsDescription"]</p>
-        <K7SettingRow Label="@Lg["PlayThemeSongs"]" Hint="@Lg["PlayThemeSongsHint"]">
+        <K7SettingRow SettingId="@SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.PlayThemeSongs))" Label="@Lg["PlayThemeSongs"]" Hint="@Lg["PlayThemeSongsHint"]">
             <K7Switch AriaLabel="@Lg["PlayThemeSongs"]"
                       Value="_playThemeSongs"
                       ValueChanged="OnPlayThemeSongsChanged"

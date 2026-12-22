@@ -156,6 +156,9 @@ public static class PreferenceKeys
     // Page sidebar (admin / settings)
     public static readonly PreferenceKey<bool> PAGE_SIDEBAR_COLLAPSED = new("PageSidebarCollapsed");
 
+    /// <summary>The settings pages show the options they keep folded by default.</summary>
+    public static readonly PreferenceKey<bool> SHOW_ADVANCED_SETTINGS = new("ShowAdvancedSettings");
+
     /// <summary>JSON map: table persistence key -> keys of the columns hidden in its column picker.</summary>
     public static readonly PreferenceKey<string> DATA_TABLE_HIDDEN_COLUMNS = new("DataTableHiddenColumns");
 

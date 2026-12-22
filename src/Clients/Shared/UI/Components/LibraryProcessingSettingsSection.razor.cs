@@ -30,6 +30,11 @@ public partial class LibraryProcessingSettingsSection
     [Parameter] public bool ShowSectionTitle { get; set; } = true;
     [Parameter] public string? SectionTitle { get; set; }
 
+    private bool HasAdvanced =>
+        LibraryProcessingSettingsDto.ShowChapterExtraction(MediaType)
+        || LibraryProcessingSettingsDto.ShowSubtitlePreExtraction(MediaType)
+        || LibraryProcessingSettingsDto.ShowTranscodeOptions(MediaType);
+
     private bool ShowAny =>
         LibraryProcessingSettingsDto.ShowIntroDetection(MediaType)
         || LibraryProcessingSettingsDto.ShowThemeSongGeneration(MediaType)

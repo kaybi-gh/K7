@@ -5,13 +5,12 @@ using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Pages.Admin.Panels;
 using K7.Shared.Dtos;
 using K7.Shared.Interfaces;
-using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
 namespace K7.Clients.ComponentTests.Pages;
 
-/// <summary>Link previews sub-page of <see cref="AdminGeneralPanel"/>: the content switches and their example.</summary>
+/// <summary><see cref="AdminLinkPreviewsPanel"/>: the content switches and their example.</summary>
 [TestFixture]
 public class AdminLinkPreviewsPanelTests
 {
@@ -34,13 +33,10 @@ public class AdminLinkPreviewsPanelTests
         ctx.Services.AddSingleton(Substitute.For<IK7Snackbar>());
         ctx.Services.AddSingleton(Substitute.For<IK7DialogService>());
         ctx.Services.AddSingleton(new ThemeService());
-        AddLocalizer<AdminGeneralPanel>(ctx);
+        AddLocalizer<AdminLinkPreviewsPanel>(ctx);
         AddLocalizer<SharedResource>(ctx);
-        AddLocalizer<InterfaceSettingsSplit>(ctx);
-        AddLocalizer<AdvancedSettingsSplit>(ctx);
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
 
-        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/admin/advanced/link-previews");
         return ctx;
     }
 
@@ -57,7 +53,7 @@ public class AdminLinkPreviewsPanelTests
     {
         using var ctx = CreateContext(new ServerFeatureFlagsDto());
 
-        ctx.Render<AdminGeneralPanel>().Find("[data-testid='link-preview-not-retroactive']")
+        ctx.Render<AdminLinkPreviewsPanel>().Find("[data-testid='link-preview-not-retroactive']")
             .TextContent.Should().Be("LinkPreviewsNotRetroactive");
     }
 
@@ -66,7 +62,7 @@ public class AdminLinkPreviewsPanelTests
     {
         using var ctx = CreateContext(new ServerFeatureFlagsDto());
 
-        var example = ctx.Render<AdminGeneralPanel>().Find(Example);
+        var example = ctx.Render<AdminLinkPreviewsPanel>().Find(Example);
 
         example.QuerySelector(".link-preview-example__title")!.TextContent.Should().Be("ExampleTitle");
         example.QuerySelector(".link-preview-example__description")!.TextContent.Should().Be("ExampleDescription");
@@ -84,7 +80,7 @@ public class AdminLinkPreviewsPanelTests
             LinkPreviewShowsDescription = false
         });
 
-        var example = ctx.Render<AdminGeneralPanel>().Find(Example);
+        var example = ctx.Render<AdminLinkPreviewsPanel>().Find(Example);
 
         example.QuerySelector(".link-preview-example__title")!.TextContent.Should().Be("ExampleType");
         example.QuerySelector(".link-preview-example__description")!.TextContent.Should().Be("ExampleServerDescription");
@@ -97,7 +93,7 @@ public class AdminLinkPreviewsPanelTests
     {
         using var ctx = CreateContext(new ServerFeatureFlagsDto { MediaLinkPreviewsEnabled = false });
 
-        var cut = ctx.Render<AdminGeneralPanel>();
+        var cut = ctx.Render<AdminLinkPreviewsPanel>();
 
         cut.Find("[aria-label='LinkPreviewTitle'] input").HasAttribute("checked").Should().BeFalse();
         cut.Find("[aria-label='LinkPreviewArtwork'] input").HasAttribute("checked").Should().BeFalse();
@@ -109,7 +105,7 @@ public class AdminLinkPreviewsPanelTests
     public void Save_ShouldTurnLinkPreviewsBackOnWithOnlyTheChosenPart_WhenTheyWereOff()
     {
         using var ctx = CreateContext(new ServerFeatureFlagsDto { MediaLinkPreviewsEnabled = false });
-        var cut = ctx.Render<AdminGeneralPanel>();
+        var cut = ctx.Render<AdminLinkPreviewsPanel>();
 
         cut.Find("[aria-label='LinkPreviewTitle'] input").Change(true);
 
@@ -126,7 +122,7 @@ public class AdminLinkPreviewsPanelTests
     public void Example_ShouldFollowTheSwitch_WhenTheTitleIsTurnedOff()
     {
         using var ctx = CreateContext(new ServerFeatureFlagsDto { PublicSharesEnabled = true });
-        var cut = ctx.Render<AdminGeneralPanel>();
+        var cut = ctx.Render<AdminLinkPreviewsPanel>();
 
         cut.Find("[aria-label='LinkPreviewTitle'] input").Change(false);
 
@@ -143,7 +139,7 @@ public class AdminLinkPreviewsPanelTests
     public void Save_ShouldTurnSharePreviewsOff_WhenTheirSwitchIsTurnedOff()
     {
         using var ctx = CreateContext(new ServerFeatureFlagsDto());
-        var cut = ctx.Render<AdminGeneralPanel>();
+        var cut = ctx.Render<AdminLinkPreviewsPanel>();
 
         cut.Find("[aria-label='ShareLinkPreviews'] input").Change(false);
 

@@ -34,20 +34,6 @@
                 </K7SettingRow>
             }
 
-            @if (LibraryProcessingSettingsDto.ShowChapterExtraction(MediaType))
-            {
-                <K7SettingRow Label="@L["ChapterExtraction"]" Hint="@L["ChapterExtractionDescription"]">
-                    <K7Switch AriaLabel="@L["ChapterExtraction"]" Value="ChapterExtractionEnabled" ValueChanged="ChapterExtractionEnabledChanged" Disabled="Disabled" />
-                </K7SettingRow>
-            }
-
-            @if (LibraryProcessingSettingsDto.ShowSubtitlePreExtraction(MediaType))
-            {
-                <K7SettingRow Label="@L["SubtitlePreExtraction"]" Hint="@L["SubtitlePreExtractionDescription"]">
-                    <K7Switch AriaLabel="@L["SubtitlePreExtraction"]" Value="SubtitlePreExtractionEnabled" ValueChanged="SubtitlePreExtractionEnabledChanged" Disabled="Disabled" />
-                </K7SettingRow>
-            }
-
             @if (LibraryProcessingSettingsDto.ShowMusicAudioAnalysis(MediaType))
             {
                 <K7SettingRow Label="@L["MusicAudioAnalysis"]">
@@ -68,14 +54,33 @@
                 </K7SettingRow>
             }
 
-            @if (LibraryProcessingSettingsDto.ShowTranscodeOptions(MediaType))
+            @if (HasAdvanced)
             {
-                <K7SettingRow Label="@L["Transcoding"]">
-                    <K7Switch AriaLabel="@L["Transcoding"]" Value="TranscodingEnabled" ValueChanged="TranscodingEnabledChanged" Disabled="Disabled" />
-                </K7SettingRow>
-                <K7SettingRow Label="@L["Transmuxing"]">
-                    <K7Switch AriaLabel="@L["Transmuxing"]" Value="TransmuxingEnabled" ValueChanged="TransmuxingEnabledChanged" Disabled="Disabled" />
-                </K7SettingRow>
+                <K7AdvancedSettings SettingIds="[]">
+                    @if (LibraryProcessingSettingsDto.ShowChapterExtraction(MediaType))
+                    {
+                        <K7SettingRow Label="@L["ChapterExtraction"]" Hint="@L["ChapterExtractionDescription"]">
+                            <K7Switch AriaLabel="@L["ChapterExtraction"]" Value="ChapterExtractionEnabled" ValueChanged="ChapterExtractionEnabledChanged" Disabled="Disabled" />
+                        </K7SettingRow>
+                    }
+
+                    @if (LibraryProcessingSettingsDto.ShowSubtitlePreExtraction(MediaType))
+                    {
+                        <K7SettingRow Label="@L["SubtitlePreExtraction"]" Hint="@L["SubtitlePreExtractionDescription"]">
+                            <K7Switch AriaLabel="@L["SubtitlePreExtraction"]" Value="SubtitlePreExtractionEnabled" ValueChanged="SubtitlePreExtractionEnabledChanged" Disabled="Disabled" />
+                        </K7SettingRow>
+                    }
+
+                    @if (LibraryProcessingSettingsDto.ShowTranscodeOptions(MediaType))
+                    {
+                        <K7SettingRow Label="@L["Transcoding"]">
+                            <K7Switch AriaLabel="@L["Transcoding"]" Value="TranscodingEnabled" ValueChanged="TranscodingEnabledChanged" Disabled="Disabled" />
+                        </K7SettingRow>
+                        <K7SettingRow Label="@L["Transmuxing"]">
+                            <K7Switch AriaLabel="@L["Transmuxing"]" Value="TransmuxingEnabled" ValueChanged="TransmuxingEnabledChanged" Disabled="Disabled" />
+                        </K7SettingRow>
+                    }
+                </K7AdvancedSettings>
             }
         </div>
     </div>

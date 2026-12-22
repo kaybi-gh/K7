@@ -37,6 +37,9 @@ public partial class MediaSharesManager
     /// <summary>Administrators only: list the shares of every user instead of the current one.</summary>
     [Parameter] public bool ShowAllUsers { get; set; }
 
+    /// <summary>Extra buttons of the page header.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+
     private bool _isLoading = true;
     private List<MediaShareDto>? _shares;
     private MediaShareDto? _selectedDetail;

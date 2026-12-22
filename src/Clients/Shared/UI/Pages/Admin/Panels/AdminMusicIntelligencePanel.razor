@@ -19,7 +19,7 @@
     {
         <K7Paper Outlined="true" Style="padding: var(--space-4);">
             <div class="d-flex flex-col gap-3">
-                <K7SettingRow Label="@L["Enabled"]" Hint="@L["EnabledDescription"]">
+                <K7SettingRow SettingId="AdminMusicIntelligencePanel.Enabled" Label="@L["Enabled"]" Hint="@L["EnabledDescription"]">
                     <K7Switch AriaLabel="@L["Enabled"]" Value="_settings.Enabled" ValueChanged="OnEnabledChanged" />
                 </K7SettingRow>
 
@@ -47,7 +47,7 @@
                                  Placeholder="audiomuse_..." Type="password" />
 
                     <div class="d-flex flex-col gap-2">
-                        <K7SettingRow Label="@L["InstantPlaylistEnabled"]">
+                        <K7SettingRow SettingId="AdminMusicIntelligencePanel.InstantPlaylistEnabled" Label="@L["InstantPlaylistEnabled"]">
                             <K7Switch AriaLabel="@L["InstantPlaylistEnabled"]"
                                       Value="_settings.InstantPlaylistEnabled"
                                       ValueChanged="OnInstantPlaylistEnabledChanged" />
@@ -58,28 +58,30 @@
                     </div>
 
                     <div class="d-flex flex-col gap-2">
-                        <K7SettingRow Label="@L["AutoAnalysisEnabled"]" Hint="@L["AutoAnalysisEnabledHint"]">
+                        <K7SettingRow SettingId="AdminMusicIntelligencePanel.AutoAnalysisEnabled" Label="@L["AutoAnalysisEnabled"]" Hint="@L["AutoAnalysisEnabledHint"]">
                             <K7Switch AriaLabel="@L["AutoAnalysisEnabled"]"
                                       Value="_settings.AutoAnalysisEnabled"
                                       ValueChanged="OnAutoAnalysisEnabledChanged" />
                         </K7SettingRow>
 
-                        @if (_settings.AutoAnalysisEnabled)
-                        {
-                            <K7SettingRow Label="@L["AutoAnalysisDelay"]" Hint="@L["AutoAnalysisDelayHint"]">
-                                <K7TextField TValue="int" Type="number" min="1" max="@MusicIntelligenceSettingsDto.MaxAutoAnalysisDelayMinutes"
-                                             aria-label="@L["AutoAnalysisDelay"]"
-                                             Value="_settings.AutoAnalysisDelayMinutes"
-                                             ValueChanged="OnAutoAnalysisDelayChanged" />
-                            </K7SettingRow>
-                        }
+                        <K7AdvancedSettings SettingIds="@AdvancedSettings.MusicIntelligence">
+                            @if (_settings.AutoAnalysisEnabled)
+                            {
+                                <K7SettingRow SettingId="AdminMusicIntelligencePanel.AutoAnalysisDelay" Label="@L["AutoAnalysisDelay"]" Hint="@L["AutoAnalysisDelayHint"]">
+                                    <K7TextField TValue="int" Type="number" min="1" max="@MusicIntelligenceSettingsDto.MaxAutoAnalysisDelayMinutes"
+                                                 aria-label="@L["AutoAnalysisDelay"]"
+                                                 Value="_settings.AutoAnalysisDelayMinutes"
+                                                 ValueChanged="OnAutoAnalysisDelayChanged" />
+                                </K7SettingRow>
+                            }
 
-                        <K7SettingRow Label="@L["FullAnalysisInterval"]" Hint="@L["FullAnalysisIntervalHint"]">
-                            <K7TextField TValue="int" Type="number" min="0" max="@MusicIntelligenceSettingsDto.MaxFullAnalysisIntervalDays"
-                                         aria-label="@L["FullAnalysisInterval"]"
-                                         Value="_settings.FullAnalysisIntervalDays"
-                                         ValueChanged="OnFullAnalysisIntervalChanged" />
-                        </K7SettingRow>
+                            <K7SettingRow SettingId="AdminMusicIntelligencePanel.FullAnalysisInterval" Label="@L["FullAnalysisInterval"]" Hint="@L["FullAnalysisIntervalHint"]">
+                                <K7TextField TValue="int" Type="number" min="0" max="@MusicIntelligenceSettingsDto.MaxFullAnalysisIntervalDays"
+                                             aria-label="@L["FullAnalysisInterval"]"
+                                             Value="_settings.FullAnalysisIntervalDays"
+                                             ValueChanged="OnFullAnalysisIntervalChanged" />
+                            </K7SettingRow>
+                        </K7AdvancedSettings>
                     </div>
 
                     <div class="d-flex align-center gap-2">

@@ -1,0 +1,38 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.UI.Pages
+@using K7.Clients.Shared.UI.Pages.Admin.Components
+@using K7.Clients.Shared.UI.Pages.Admin.Panels
+@inject IStringLocalizer<AdminVideoPlayerSettingsPanel> L
+@inject IStringLocalizer<AdminTrackSelectionPanel> Lt
+@inject IStringLocalizer<SettingsVideoPlayerPage> Ls
+
+<K7SettingsSplit IndexLabel="@L["PageTitle"]"
+                 DetailTitle="@Sections.First(s => s.Key == Section).Title"
+                 BackHref="@BasePath"
+                 DetailOpen="DetailOpen">
+    <Header>
+        <div class="admin-page-intro">
+            <AdminPageHeader Title="@L["PageTitle"]" Subtitle="@L["DefaultsInfo"]">
+                <Actions>
+                    @if (Section != VideoSettingsSections.Transcoding)
+                    {
+                        <SettingsMirrorLink />
+                    }
+                </Actions>
+            </AdminPageHeader>
+        </div>
+    </Header>
+    <Index>
+        @foreach (var section in Sections)
+        {
+            <K7SettingsNavItem Href="@($"{BasePath}/{section.Key}")"
+                               Icon="@section.Icon"
+                               Title="@section.Title"
+                               Description="@section.Description"
+                               Active="@(section.Key == Section)" />
+        }
+    </Index>
+    <Detail>
+        @ChildContent
+    </Detail>
+</K7SettingsSplit>

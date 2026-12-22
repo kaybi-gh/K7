@@ -17,6 +17,9 @@ public static class VideoSettingsSections
     public const string Subtitles = "subtitles";
     public const string Resume = "resume";
     public const string Advanced = "advanced";
+
+    /// <summary>Admin only: a setting of the server, not a default of the accounts.</summary>
+    public const string Transcoding = "transcoding";
 }
 
 /// <summary>Sub-page keys of the audio playback settings (personal page and admin defaults).</summary>

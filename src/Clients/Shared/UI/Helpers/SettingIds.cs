@@ -1,5 +1,6 @@
 using System.Text.Json;
 using K7.Shared.Constants;
+using Microsoft.AspNetCore.Components;
 
 namespace K7.Clients.Shared.UI.Helpers;
 
@@ -26,4 +27,11 @@ public static class SettingIds
 
     /// <summary>Element id of the row of a setting.</summary>
     public static string Anchor(string settingId) => $"setting-{settingId}";
+
+    /// <summary>The row the current address points at, or null.</summary>
+    public static string? TargetOf(NavigationManager navigation)
+    {
+        var fragment = new Uri(navigation.Uri).Fragment.TrimStart('#');
+        return fragment.StartsWith(Anchor(""), StringComparison.Ordinal) ? Uri.UnescapeDataString(fragment) : null;
+    }
 }

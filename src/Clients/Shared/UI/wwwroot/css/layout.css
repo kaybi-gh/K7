@@ -699,6 +699,24 @@ html .app-nav-main .k7-btn.active {
     padding-bottom: var(--space-4);
 }
 
+/* Setting reached from the search or a link: lit for a moment. */
+.setting-target {
+    border-radius: var(--radius-sm);
+    animation: setting-target 2.4s ease-out;
+}
+
+@keyframes setting-target {
+    0%, 55% {
+        background: var(--color-surface-hover);
+        box-shadow: 0 0 0 2px var(--color-accent);
+    }
+
+    100% {
+        background: transparent;
+        box-shadow: 0 0 0 2px transparent;
+    }
+}
+
 /* Full-width controls (sliders, text fields) between K7SettingRow lines. */
 .settings-field-group {
     display: flex;
@@ -950,6 +968,7 @@ html.platform-tv .settings-form-page--section-actions:has(.k7-settings-split:not
     }
 
     .page-sidebar.page-sidebar--collapsed .nav-link > .nav-label,
+    .page-sidebar.page-sidebar--collapsed .settings-search-key,
     .page-sidebar.page-sidebar--collapsed .nav-group-items,
     .page-sidebar.page-sidebar--collapsed .nav-group:not(.nav-group--rail) .nav-group-toggle > .nav-label,
     .page-sidebar.page-sidebar--collapsed .nav-group-toggle > .nav-group-arrow {

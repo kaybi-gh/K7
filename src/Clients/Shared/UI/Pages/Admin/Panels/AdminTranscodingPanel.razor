@@ -1,6 +1,4 @@
-@page "/admin/advanced"
-@page "/admin/advanced/transcoding"
-@page "/admin/transcoding"
+@page "/admin/video-playback/transcoding"
 @layout AdminLayout
 @inject IStringLocalizer<AdminTranscodingPanel> L
 @inject ITranscodeAdminService TranscodeAdmin
@@ -8,7 +6,7 @@
 
 <PageTitle>@L["Title"]</PageTitle>
 
-<AdvancedSettingsSplit Section="@AdvancedSettingsSplit.Transcoding">
+<AdminVideoPlaybackSplit Section="@VideoSettingsSections.Transcoding">
 <div class="transcoding-panel">
     <p class="settings-field-hint">@L["Subtitle"]</p>
 
@@ -20,7 +18,7 @@
     {
             <div class="d-flex flex-col gap-4">
                 <div>
-                    <K7SettingRow Label="@L["EncoderMode"]">
+                    <K7SettingRow SettingId="AdminTranscodingPanel.EncoderMode" Label="@L["EncoderMode"]">
                         <K7Select TValue="HardwareEncoderMode" Value="_settings.EncoderMode" ValueChanged="OnEncoderModeChanged" Variant="outlined">
                             <K7SelectItem Value="HardwareEncoderMode.Auto" Text="@L["EncoderAuto"]">@L["EncoderAuto"]</K7SelectItem>
                             <K7SelectItem Value="HardwareEncoderMode.Software" Text="@L["EncoderSoftware"]">@L["EncoderSoftware"]</K7SelectItem>
@@ -28,21 +26,23 @@
                         </K7Select>
                     </K7SettingRow>
 
-                    <K7SettingRow Label="@L["EnableHdrTonemap"]">
-                        <K7Switch AriaLabel="@L["EnableHdrTonemap"]" Value="_settings.EnableHdrTonemap" ValueChanged="v => _settings = _settings with { EnableHdrTonemap = v }" />
-                    </K7SettingRow>
-
-                    <K7SettingRow Label="@L["MaxConcurrentTranscodes"]" Hint="@L["MaxConcurrentTranscodesHint"]">
+                    <K7SettingRow SettingId="AdminTranscodingPanel.MaxConcurrentTranscodes" Label="@L["MaxConcurrentTranscodes"]" Hint="@L["MaxConcurrentTranscodesHint"]">
                         <K7TextField TValue="int" aria-label="@L["MaxConcurrentTranscodes"]" Value="_settings.MaxConcurrentTranscodes" ValueChanged="v => _settings = _settings with { MaxConcurrentTranscodes = v }" Type="number" />
                     </K7SettingRow>
 
-                    <K7SettingRow Label="@L["TranscodeTempQuotaMb"]" Hint="@L["TranscodeTempQuotaMbHint"]">
-                        <K7TextField TValue="int" aria-label="@L["TranscodeTempQuotaMb"]" Value="_settings.TranscodeTempQuotaMb" ValueChanged="v => _settings = _settings with { TranscodeTempQuotaMb = v }" Type="number" />
-                    </K7SettingRow>
+                    <K7AdvancedSettings SettingIds="@AdvancedSettings.Transcoding">
+                        <K7SettingRow SettingId="AdminTranscodingPanel.EnableHdrTonemap" Label="@L["EnableHdrTonemap"]">
+                            <K7Switch AriaLabel="@L["EnableHdrTonemap"]" Value="_settings.EnableHdrTonemap" ValueChanged="v => _settings = _settings with { EnableHdrTonemap = v }" />
+                        </K7SettingRow>
 
-                    <K7SettingRow Label="@L["EncoderThrottleBufferSegments"]" Hint="@L["EncoderThrottleBufferSegmentsHint"]">
-                        <K7TextField TValue="int" aria-label="@L["EncoderThrottleBufferSegments"]" Value="_settings.EncoderThrottleBufferSegments" ValueChanged="v => _settings = _settings with { EncoderThrottleBufferSegments = v }" Type="number" />
-                    </K7SettingRow>
+                        <K7SettingRow SettingId="AdminTranscodingPanel.TranscodeTempQuotaMb" Label="@L["TranscodeTempQuotaMb"]" Hint="@L["TranscodeTempQuotaMbHint"]">
+                            <K7TextField TValue="int" aria-label="@L["TranscodeTempQuotaMb"]" Value="_settings.TranscodeTempQuotaMb" ValueChanged="v => _settings = _settings with { TranscodeTempQuotaMb = v }" Type="number" />
+                        </K7SettingRow>
+
+                        <K7SettingRow SettingId="AdminTranscodingPanel.EncoderThrottleBufferSegments" Label="@L["EncoderThrottleBufferSegments"]" Hint="@L["EncoderThrottleBufferSegmentsHint"]">
+                            <K7TextField TValue="int" aria-label="@L["EncoderThrottleBufferSegments"]" Value="_settings.EncoderThrottleBufferSegments" ValueChanged="v => _settings = _settings with { EncoderThrottleBufferSegments = v }" Type="number" />
+                        </K7SettingRow>
+                    </K7AdvancedSettings>
                 </div>
 
                 <div class="d-flex align-center gap-2">
@@ -73,7 +73,7 @@
                 <K7SettingRow Label="@L["FfmpegVersion"]">
                     <span class="transcoding-panel__value">@(_capabilities.FfmpegVersion ?? "-")</span>
                 </K7SettingRow>
-                <K7SettingRow Label="@L["HardwareEncoders"]">
+                <K7SettingRow SettingId="AdminTranscodingPanel.HardwareEncoders" Label="@L["HardwareEncoders"]">
                     <span class="transcoding-panel__value">
                         @(_capabilities.AvailableHardwareEncoders.Count > 0
                             ? string.Join(", ", _capabilities.AvailableHardwareEncoders)
@@ -84,4 +84,4 @@
         }
     }
 </div>
-</AdvancedSettingsSplit>
+</AdminVideoPlaybackSplit>

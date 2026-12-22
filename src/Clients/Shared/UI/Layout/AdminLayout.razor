@@ -5,8 +5,38 @@
 <SidebarLayout Title="@L["Title"]">
     <SidebarContent>
         <nav class="page-sidebar-nav">
+            <SettingsSearchButton ServerFirst="true" />
+            <div class="page-sidebar-heading">@L["SectionMonitoring"]</div>
             <SidebarNavLink Href="/admin/dashboard" Title="@L["Dashboard"]" Icon="@Phosphor.Gauge" />
+            <SidebarNavLink Href="/admin/requests" Title="@L["MediaRequests"]" Icon="@Phosphor.Tray" />
 
+            <SidebarNavGroup Title="@L["GroupActivity"]" Icon="@Phosphor.ClockCounterClockwise" Routes="@ActivityRoutes">
+                <NavLink class="nav-link focusable" href="/admin/playback-history">
+                    <span class="nav-icon"><K7Icon Icon="@Phosphor.ClockCounterClockwise" /></span>
+                    <span class="nav-label">@L["PlaybackHistory"]</span>
+                </NavLink>
+                <NavLink class="nav-link focusable" href="/admin/stats">
+                    <span class="nav-icon"><K7Icon Icon="@Phosphor.ChartBar" /></span>
+                    <span class="nav-label">@L["Stats"]</span>
+                </NavLink>
+            </SidebarNavGroup>
+
+            <SidebarNavGroup Title="@L["GroupSystem"]" Icon="@Phosphor.Heartbeat" Routes="@SystemRoutes">
+                <NavLink class="nav-link focusable" href="/admin/background-tasks">
+                    <span class="nav-icon"><K7Icon Icon="@Phosphor.Queue" /></span>
+                    <span class="nav-label">@L["BackgroundTasks"]</span>
+                </NavLink>
+                <NavLink class="nav-link focusable" href="/admin/diagnostics">
+                    <span class="nav-icon"><K7Icon Icon="@Phosphor.Stethoscope" /></span>
+                    <span class="nav-label">@L["Diagnostics"]</span>
+                </NavLink>
+                <NavLink class="nav-link focusable" href="/admin/reports">
+                    <span class="nav-icon"><K7Icon Icon="@Phosphor.FileZip" /></span>
+                    <span class="nav-label">@L["Reports"]</span>
+                </NavLink>
+            </SidebarNavGroup>
+
+            <div class="page-sidebar-heading">@L["SectionConfiguration"]</div>
             <SidebarNavGroup Title="@L["GroupContent"]" Icon="@Phosphor.FolderOpen" Routes="@ContentRoutes">
                 <NavLink class="nav-link focusable" href="/admin/libraries">
                     <span class="nav-icon"><K7Icon Icon="@Phosphor.VideoCamera" /></span>
@@ -23,10 +53,6 @@
                 <NavLink class="nav-link focusable" href="/admin/retrospectives">
                     <span class="nav-icon"><K7Icon Icon="@Phosphor.PresentationChart" /></span>
                     <span class="nav-label">@L["Retrospectives"]</span>
-                </NavLink>
-                <NavLink class="nav-link focusable" href="/admin/requests">
-                    <span class="nav-icon"><K7Icon Icon="@Phosphor.Tray" /></span>
-                    <span class="nav-label">@L["MediaRequests"]</span>
                 </NavLink>
             </SidebarNavGroup>
 
@@ -61,36 +87,6 @@
                 <NavLink class="nav-link focusable" href="/admin/video-playback">
                     <span class="nav-icon"><K7Icon Icon="@Phosphor.Play" /></span>
                     <span class="nav-label">@L["VideoPlayback"]</span>
-                </NavLink>
-                <NavLink class="nav-link focusable" href="/admin/advanced">
-                    <span class="nav-icon"><K7Icon Icon="@Phosphor.Wrench" /></span>
-                    <span class="nav-label">@L["Advanced"]</span>
-                </NavLink>
-            </SidebarNavGroup>
-
-            <SidebarNavGroup Title="@L["GroupActivity"]" Icon="@Phosphor.ClockCounterClockwise" Routes="@ActivityRoutes">
-                <NavLink class="nav-link focusable" href="/admin/playback-history">
-                    <span class="nav-icon"><K7Icon Icon="@Phosphor.ClockCounterClockwise" /></span>
-                    <span class="nav-label">@L["PlaybackHistory"]</span>
-                </NavLink>
-                <NavLink class="nav-link focusable" href="/admin/stats">
-                    <span class="nav-icon"><K7Icon Icon="@Phosphor.ChartBar" /></span>
-                    <span class="nav-label">@L["Stats"]</span>
-                </NavLink>
-            </SidebarNavGroup>
-
-            <SidebarNavGroup Title="@L["GroupSystem"]" Icon="@Phosphor.Heartbeat" Routes="@SystemRoutes">
-                <NavLink class="nav-link focusable" href="/admin/background-tasks">
-                    <span class="nav-icon"><K7Icon Icon="@Phosphor.Queue" /></span>
-                    <span class="nav-label">@L["BackgroundTasks"]</span>
-                </NavLink>
-                <NavLink class="nav-link focusable" href="/admin/diagnostics">
-                    <span class="nav-icon"><K7Icon Icon="@Phosphor.Stethoscope" /></span>
-                    <span class="nav-label">@L["Diagnostics"]</span>
-                </NavLink>
-                <NavLink class="nav-link focusable" href="/admin/reports">
-                    <span class="nav-icon"><K7Icon Icon="@Phosphor.FileZip" /></span>
-                    <span class="nav-label">@L["Reports"]</span>
                 </NavLink>
             </SidebarNavGroup>
 

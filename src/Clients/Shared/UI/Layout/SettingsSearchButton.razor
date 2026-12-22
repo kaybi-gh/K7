@@ -1,0 +1,16 @@
+@inject IStringLocalizer<SettingsSearchButton> L
+
+<button type="button"
+        class="nav-link nav-rail-entry settings-search-button focusable"
+        aria-label="@L["Search"]"
+        aria-keyshortcuts="Control+K Meta+K"
+        data-testid="settings-search"
+        @onclick="OpenAsync">
+    <span class="nav-icon"><K7Icon Icon="@Phosphor.MagnifyingGlass" /></span>
+    <span class="nav-label">@L["SearchShort"]</span>
+    @if (_shortcut is not null)
+    {
+        <kbd class="settings-search-key" aria-hidden="true">@_shortcut</kbd>
+    }
+    <span class="nav-rail-hint" aria-hidden="true">@L["Search"]</span>
+</button>

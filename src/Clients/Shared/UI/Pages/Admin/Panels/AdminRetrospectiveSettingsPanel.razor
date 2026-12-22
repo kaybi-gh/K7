@@ -27,13 +27,13 @@
         }
         else
         {
-            <K7SettingRow Label="@L["Enabled"]" Hint="@L["EnabledHint"]">
+            <K7SettingRow SettingId="AdminRetrospectiveSettingsPanel.Enabled" Label="@L["Enabled"]" Hint="@L["EnabledHint"]">
                 <K7Switch AriaLabel="@L["Enabled"]"
                           Value="_flags.RetrospectivesEnabled"
                           ValueChanged="OnEnabledChangedAsync"
                           Disabled="_isSaving" />
             </K7SettingRow>
-            <K7SettingRow Label="@L["PublicLinks"]" Hint="@L["PublicLinksHint"]">
+            <K7SettingRow SettingId="AdminRetrospectiveSettingsPanel.PublicLinks" Label="@L["PublicLinks"]" Hint="@L["PublicLinksHint"]">
                 <K7Switch AriaLabel="@L["PublicLinks"]"
                           Value="_flags.RetrospectivePublicLinksEnabled"
                           ValueChanged="OnPublicLinksChangedAsync"

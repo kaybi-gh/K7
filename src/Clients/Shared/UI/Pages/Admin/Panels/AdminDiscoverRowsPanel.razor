@@ -65,13 +65,13 @@
             return;
 
         <div data-testid="discovery-settings">
-            <K7SettingRow Label="@La["DiscoverEnabled"]" Hint="@La["DiscoverEnabledHint"]">
+            <K7SettingRow SettingId="AdminDiscoverRowsPanel.DiscoverEnabled" Label="@La["DiscoverEnabled"]" Hint="@La["DiscoverEnabledHint"]">
                 <K7Switch AriaLabel="@La["DiscoverEnabled"]" Value="settings.DiscoverEnabled" Disabled="_saving"
                           ValueChanged="@(v => Update(s => s with { DiscoverEnabled = v }))" />
             </K7SettingRow>
             @if (settings.DiscoverEnabled)
             {
-                <K7SettingRow Label="@La["DiscoverKinds"]" Hint="@La["DiscoverKindsHint"]">
+                <K7SettingRow SettingId="AdminDiscoverRowsPanel.DiscoverKinds" Label="@La["DiscoverKinds"]" Hint="@La["DiscoverKindsHint"]">
                     <div data-testid="discover-kinds">
                         <K7Select TValue="MediaType"
                                   Multiple="true"
@@ -89,7 +89,7 @@
                     </div>
                 </K7SettingRow>
             }
-            <K7SettingRow Label="@La["CatalogCache"]" Hint="@La["CatalogCacheHint"]">
+            <K7SettingRow SettingId="AdminDiscoverRowsPanel.CatalogCache" Label="@La["CatalogCache"]" Hint="@La["CatalogCacheHint"]">
                 <K7Select TValue="int"
                           AriaLabel="@La["CatalogCache"]"
                           Value="DiscoveryCacheRules.Normalize(settings.CatalogCacheHours)"
@@ -102,7 +102,7 @@
                     }
                 </K7Select>
             </K7SettingRow>
-            <K7SettingRow Label="@La["MusicPreviewsEnabled"]" Hint="@La["MusicPreviewsEnabledHint"]">
+            <K7SettingRow SettingId="AdminDiscoverRowsPanel.MusicPreviewsEnabled" Label="@La["MusicPreviewsEnabled"]" Hint="@La["MusicPreviewsEnabledHint"]">
                 <K7Switch AriaLabel="@La["MusicPreviewsEnabled"]" Value="settings.MusicPreviewsEnabled" Disabled="_saving"
                           ValueChanged="@(v => Update(s => s with { MusicPreviewsEnabled = v }))" />
             </K7SettingRow>

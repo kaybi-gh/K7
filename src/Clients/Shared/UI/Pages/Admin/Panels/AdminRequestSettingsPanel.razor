@@ -128,13 +128,13 @@ else
                                         <a class="request-settings__link focusable" href="@DiscoverSettingsPath">@L["DiscoverSettingsLink"]</a>
                                     </span>
                                 </K7Alert>
-                                <K7SettingRow Label="@L["RequestsEnabled"]" Hint="@L["RequestsEnabledHint"]">
+                                <K7SettingRow SettingId="AdminRequestSettingsPanel.RequestsEnabled" Label="@L["RequestsEnabled"]" Hint="@L["RequestsEnabledHint"]">
                                     <K7Switch AriaLabel="@L["RequestsEnabled"]" Value="_settings.RequestsEnabled"
                                               ValueChanged="@(v => Update(s => s with { RequestsEnabled = v }))" />
                                 </K7SettingRow>
                                 @if (_settings.RequestsEnabled)
                                 {
-                                    <K7SettingRow Label="@L["RequestableKinds"]" Hint="@L["RequestableKindsHint"]">
+                                    <K7SettingRow SettingId="AdminRequestSettingsPanel.RequestableKinds" Label="@L["RequestableKinds"]" Hint="@L["RequestableKindsHint"]">
                                         <div data-testid="requestable-kinds">
                                             <K7Select TValue="MediaType"
                                                       Multiple="true"
@@ -152,7 +152,7 @@ else
                                     </K7SettingRow>
                                 }
                                 <div data-testid="issues-enabled">
-                                    <K7SettingRow Label="@L["IssuesEnabled"]" Hint="@L["IssuesEnabledHint"]">
+                                    <K7SettingRow SettingId="AdminRequestSettingsPanel.IssuesEnabled" Label="@L["IssuesEnabled"]" Hint="@L["IssuesEnabledHint"]">
                                         <K7Switch AriaLabel="@L["IssuesEnabled"]" Value="_settings.IssuesEnabled"
                                                   ValueChanged="@(v => Update(s => s with { IssuesEnabled = v }))" />
                                     </K7SettingRow>
@@ -199,7 +199,7 @@ else
     // The rights of the movies: asking for one, or not.
     private RenderFragment MovieRightRows(DiscoverySettingsDto settings) => __builder =>
     {
-        <K7SettingRow Label="@L["RightsMovies"]" Hint="@L["RightsMoviesHint"]">
+        <K7SettingRow SettingId="AdminRequestSettingsPanel.RightsMovies" Label="@L["RightsMovies"]" Hint="@L["RightsMoviesHint"]">
             <div data-testid="rights-movies">
                 <K7Switch AriaLabel="@L["RightsMovies"]"
                           Value="@settings.DefaultRequestRights.Movies.Contains(MediaRequestRights.MovieRequest)"
@@ -211,7 +211,7 @@ else
     // The rights of the series: what may be asked, with what the follow while watching does.
     private RenderFragment SerieRightRows(DiscoverySettingsDto settings) => __builder =>
     {
-        <K7SettingRow Label="@L["RightsSeries"]" Hint="@L["RightsSeriesHint"]" Stacked="true">
+        <K7SettingRow SettingId="AdminRequestSettingsPanel.RightsSeries" Label="@L["RightsSeries"]" Hint="@L["RightsSeriesHint"]" Stacked="true">
             <div data-testid="rights-series">
                 <K7Select TValue="string"
                           Multiple="true"
@@ -233,7 +233,7 @@ else
     // The rights of the music: what may be asked, then the kinds of release.
     private RenderFragment MusicRightRows(DiscoverySettingsDto settings) => __builder =>
     {
-        <K7SettingRow Label="@L["RightsMusic"]" Hint="@L["RightsMusicHint"]" Stacked="true">
+        <K7SettingRow SettingId="AdminRequestSettingsPanel.RightsMusic" Label="@L["RightsMusic"]" Hint="@L["RightsMusicHint"]" Stacked="true">
             <div data-testid="rights-music">
                 <K7Select TValue="string"
                           Multiple="true"
@@ -269,7 +269,7 @@ else
     // The rights that are not of one kind: what is accepted at once, and the choice of a profile.
     private RenderFragment SharedRightRows(DiscoverySettingsDto settings) => __builder =>
     {
-        <K7SettingRow Label="@L["RightAutoApproval"]" Hint="@L["RightAutoApprovalHint"]" Stacked="true">
+        <K7SettingRow SettingId="AdminRequestSettingsPanel.RightAutoApproval" Label="@L["RightAutoApproval"]" Hint="@L["RightAutoApprovalHint"]" Stacked="true">
             <div data-testid="rights-auto-approval">
                 <K7Select TValue="string"
                           Multiple="true"
@@ -285,7 +285,7 @@ else
                 </K7Select>
             </div>
         </K7SettingRow>
-        <K7SettingRow Label="@L["RightProfile"]" Hint="@L["RightProfileHint"]">
+        <K7SettingRow SettingId="AdminRequestSettingsPanel.RightProfile" Label="@L["RightProfile"]" Hint="@L["RightProfileHint"]">
             <div data-testid="rights-profile">
                 <K7Switch AriaLabel="@L["RightProfile"]"
                           Value="@settings.DefaultRequestRights.Advanced.Contains(MediaRequestRights.ProfileChoice)"

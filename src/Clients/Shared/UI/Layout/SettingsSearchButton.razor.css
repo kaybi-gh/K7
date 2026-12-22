@@ -1,0 +1,22 @@
+.settings-search-button {
+    border: 1px solid var(--color-border);
+    background: none;
+    color: var(--color-text-muted);
+    font-family: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.settings-search-key {
+    margin-inline-start: auto;
+    padding: 0 var(--space-1);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: var(--text-xs);
+}
+
+.settings-search-button:hover {
+    color: var(--color-text);
+    background: var(--color-surface-hover);
+}

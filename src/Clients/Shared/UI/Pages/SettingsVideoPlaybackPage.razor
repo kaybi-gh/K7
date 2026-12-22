@@ -78,13 +78,13 @@ else if (_settings is not null && _preferences is not null && _videoPolicy is no
                     case VideoSettingsSections.Advanced:
                         <span class="settings-field-hint">@L["AdvancedSectionHint"]</span>
 
-                        <K7SettingRow Label="@L["AudioPassthrough"]" Hint="@L["AudioPassthroughHint"]">
+                        <K7SettingRow SettingId="SettingsVideoPlayerPage.AudioPassthrough" Label="@L["AudioPassthrough"]" Hint="@L["AudioPassthroughHint"]">
                             <K7Switch AriaLabel="@L["AudioPassthrough"]" @bind-Value="_audioPassthrough" />
                         </K7SettingRow>
 
                         @if (_showMpcExternal)
                         {
-                            <K7SettingRow Label="@L["MpcExternalPlayer"]" Hint="@L["MpcExternalPlayerHint"]">
+                            <K7SettingRow SettingId="SettingsVideoPlayerPage.MpcExternalPlayer" Label="@L["MpcExternalPlayer"]" Hint="@L["MpcExternalPlayerHint"]">
                                 <K7Switch AriaLabel="@L["MpcExternalPlayer"]" @bind-Value="_mpcEnabled" />
                             </K7SettingRow>
 
@@ -148,7 +148,7 @@ else if (_settings is not null && _preferences is not null && _videoPolicy is no
 
                         @if (_showExoBuffer)
                         {
-                            <K7SettingRow Label="@L["ExoBuffer"]" Hint="@L["ExoBufferHint"]">
+                            <K7SettingRow SettingId="SettingsVideoPlayerPage.ExoBuffer" Label="@L["ExoBuffer"]" Hint="@L["ExoBufferHint"]">
                                 <K7Select @bind-Value="_exoBuffer" TValue="ExoVideoBufferSize">
                                     <K7SelectItem Value="@ExoVideoBufferSize.Auto" Text="@L["BufferAuto"]">@L["BufferAuto"]</K7SelectItem>
                                     <K7SelectItem Value="@ExoVideoBufferSize.Default" Text="@L["BufferDefault"]">@L["BufferDefault"]</K7SelectItem>
@@ -160,7 +160,7 @@ else if (_settings is not null && _preferences is not null && _videoPolicy is no
 
                         @if (_showHdmiAfr)
                         {
-                            <K7SettingRow Label="@L["HdmiAfr"]" Hint="@L["HdmiAfrHint"]">
+                            <K7SettingRow SettingId="SettingsVideoPlayerPage.HdmiAfr" Label="@L["HdmiAfr"]" Hint="@L["HdmiAfrHint"]">
                                 <K7Select @bind-Value="_hdmiAfr" TValue="HdmiAutoFrameRateMode">
                                     <K7SelectItem Value="@HdmiAutoFrameRateMode.Disabled" Text="@L["HdmiAfrDisabled"]">@L["HdmiAfrDisabled"]</K7SelectItem>
                                     <K7SelectItem Value="@HdmiAutoFrameRateMode.ScaleOnTv" Text="@L["HdmiAfrScaleOnTv"]">@L["HdmiAfrScaleOnTv"]</K7SelectItem>
@@ -168,7 +168,7 @@ else if (_settings is not null && _preferences is not null && _videoPolicy is no
                                 </K7Select>
                             </K7SettingRow>
 
-                            <K7SettingRow Label="@L["DolbyVision"]" Hint="@L["DolbyVisionHint"]">
+                            <K7SettingRow SettingId="SettingsVideoPlayerPage.DolbyVision" Label="@L["DolbyVision"]" Hint="@L["DolbyVisionHint"]">
                                 <K7Select @bind-Value="_dvDecode" TValue="DolbyVisionDecodeMode">
                                     <K7SelectItem Value="@DolbyVisionDecodeMode.HevcHdr10" Text="@L["DolbyVisionHevc"]">@L["DolbyVisionHevc"]</K7SelectItem>
                                     <K7SelectItem Value="@DolbyVisionDecodeMode.Native" Text="@L["DolbyVisionNative"]">@L["DolbyVisionNative"]</K7SelectItem>

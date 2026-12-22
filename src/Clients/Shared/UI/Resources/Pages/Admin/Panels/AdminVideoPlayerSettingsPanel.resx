@@ -81,4 +81,6 @@
   <data name="InactivityPromptHint" xml:space="preserve"><value>Après plusieurs épisodes enchaînés sans aucune interaction, le décompte est remplacé par une confirmation.</value></data>
   <data name="InactivityPromptDisabled" xml:space="preserve"><value>Jamais</value></data>
   <data name="InactivityPromptAfterEpisodes" xml:space="preserve"><value>Après {0} épisodes</value></data>
+  <data name="TranscodingSection" xml:space="preserve"><value>Transcodage</value></data>
+  <data name="TranscodingSectionDescription" xml:space="preserve"><value>Encodage à la volée quand l'appareil ne lit pas le fichier</value></data>
 </root>
