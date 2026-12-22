@@ -10,7 +10,7 @@ Contact: [contact@kaybi.dev](mailto:contact@kaybi.dev)
 
 The apps do not include advertising, analytics, or crash reporting that sends data to the publisher.
 
-The apps do not send your account, library, playback, downloads, reviews, or SyncPlay messages to the publisher. That data goes to the server address you enter, and it stays there. The publisher cannot see it and cannot delete it. The administrator of that server decides how long it is kept and who can access it.
+The apps do not send your account, library, playback, downloads, reviews, or synced playback messages to the publisher. That data goes to the server address you enter, and it stays there. The publisher cannot see it and cannot delete it. The administrator of that server decides how long it is kept and who can access it.
 
 Use HTTPS on that server when you can. The apps can also connect over plain HTTP if the server does not offer TLS.
 
@@ -49,7 +49,7 @@ Contact : [contact@kaybi.dev](mailto:contact@kaybi.dev)
 
 Les applications n'incluent pas de publicité, de mesure d'audience, ni de rapport de plantage envoyé à l'éditeur.
 
-Les applications n'envoient pas à l'éditeur votre compte, votre bibliothèque, vos lectures, vos téléchargements, vos avis, ni les messages SyncPlay. Ces données vont à l'adresse de serveur que vous saisissez, et elles y restent. L'éditeur ne peut pas les voir et ne peut pas les supprimer. L'administrateur de ce serveur décide de leur durée de conservation et de qui peut y accéder.
+Les applications n'envoient pas à l'éditeur votre compte, votre bibliothèque, vos lectures, vos téléchargements, vos avis, ni les messages de lecture synchronisée. Ces données vont à l'adresse de serveur que vous saisissez, et elles y restent. L'éditeur ne peut pas les voir et ne peut pas les supprimer. L'administrateur de ce serveur décide de leur durée de conservation et de qui peut y accéder.
 
 Utilisez HTTPS sur ce serveur quand c'est possible. Les applications peuvent aussi se connecter en HTTP simple si le serveur ne propose pas TLS.
 

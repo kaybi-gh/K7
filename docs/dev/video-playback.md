@@ -144,7 +144,7 @@ lifts it on the next decoded frame. Windows Video.js lifts it when playback resu
 hovered chapter title, playback settings (audio/subtitles/quality/speed/aspect, plus an
 admin-only Playback stats toggle that shows a live HUD), with TV D-pad
 focus navigation. Audio and subtitle labels are the normalized language plus the original
-track name in parentheses when it is not just the ISO code), cast + remote device picker, SyncPlay (members, chat, reactions, floating
+track name in parentheses when it is not just the ISO code), cast + remote device picker, synced playback (members, chat, reactions, floating
 reaction overlay), skip segment (cooldown + auto-dismiss. After settings and segments load, native
 chrome re-evaluates immediately so AutoSkip and the skip button do not wait on the next time tick.
 `SeekBarKeyPolicy` (Clients.Shared) holds what the arrows, Select and the key hint do on the seek
@@ -345,7 +345,7 @@ Settings -> Video playback -> Advanced (this device) can send Play to **MPC-HC o
 
 Flow:
 
-1. `PlayerService.PlayIndexedFileAsync` intercepts when the device preset is on, and SyncPlay / remote receive / remote control / Chromecast are not active (`IExternalPlayerPolicy.SuppressExternalPlayer`, SyncPlay group, `IsControlling`, casting). Remote play onto this PC always uses the built-in player. Attach while MPC is already active is refused.
+1. `PlayerService.PlayIndexedFileAsync` intercepts when the device preset is on, and synced playback / remote receive / remote control / Chromecast are not active (`IExternalPlayerPolicy.SuppressExternalPlayer`, SyncPlay group, `IsControlling`, casting). Remote play onto this PC always uses the built-in player. Attach while MPC is already active is refused.
 2. A stream session is created (progress reports still use it).
 3. If Settings has a local folder for that library, the Windows client maps `IndexedFile.Path` against `Library.RootPath` and launches MPC with that filesystem path when the file exists. No extra session fields. No ephemeral token. Otherwise K7 falls back to `/api/indexed-files/{id}/direct-stream?ephemeral_token=...`. Extra args default `/fullscreen /close`, plus `/webport {port}` and `/start {ms}` from the K7 bookmark.
 4. K7 does not show the in-app overlay. If `/start` is ignored, the host seeks once via `command.html` after the web UI answers.
@@ -707,7 +707,7 @@ not past mid-GOP. Do not micro-rebase **audio copy** onto `#EXTINF`.
   head while its first head runs to EOF waited on itself, and `/api/stream-sessions` hung
 - player closed (`Idle`) or media finished (`Ended`) in `UpdatePlaybackProgress` calls
   `ReleaseSessionAsync`: the session is detached from its jobs and ffmpeg is stopped on
-  jobs left without any session (cache kept). SyncPlay / co-watching viewers each have
+  jobs left without any session (cache kept). Synced playback / co-watching viewers each have
   their own stream session on the shared job, so the last one leaving stops it. Without
   this, a relaunch paid the stop of the still-running AAC window (~10s) on its first request
 - after ffmpeg exits, `FinalizeClosedDeliverSegments` skips indices with no file. The

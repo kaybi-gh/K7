@@ -20,15 +20,15 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="PageTitle" xml:space="preserve"><value>Regarder ensemble</value></data>
-  <data name="PageDescription" xml:space="preserve"><value>SyncPlay et profils partagés pour regarder ensemble sur vos appareils.</value></data>
-  <data name="SyncPlayPageDescription" xml:space="preserve"><value>Configurez la disponibilité SyncPlay et les invitations sur cet appareil.</value></data>
+  <data name="PageDescription" xml:space="preserve"><value>Lecture synchronisée et profils partagés pour regarder ensemble sur vos appareils.</value></data>
+  <data name="SyncPlayPageDescription" xml:space="preserve"><value>La même lecture au même moment, sur plusieurs appareils.</value></data>
   <data name="SharedProfilesPageDescription" xml:space="preserve"><value>Gérez vos profils partagés et la visibilité sur cet appareil.</value></data>
   <data name="SharedProfilesPageDescriptionWeb" xml:space="preserve"><value>Gérez vos profils partagés.</value></data>
-  <data name="SyncPlayTitle" xml:space="preserve"><value>SyncPlay</value></data>
+  <data name="SyncPlayTitle" xml:space="preserve"><value>Lecture synchronisée</value></data>
   <data name="SyncPlayDeviceEnabled" xml:space="preserve"><value>Recevoir les invitations sur cet appareil</value></data>
-  <data name="SyncPlayDeviceDescription" xml:space="preserve"><value>Affiche votre disponibilité SyncPlay et permet aux autres de vous inviter depuis cet appareil.</value></data>
-  <data name="SyncPlayInvitationsEnabled" xml:space="preserve"><value>Autoriser les invitations SyncPlay</value></data>
-  <data name="SyncPlayInvitationsDescription" xml:space="preserve"><value>Permet aux autres utilisateurs de vous inviter dans une session SyncPlay.</value></data>
+  <data name="SyncPlayDeviceDescription" xml:space="preserve"><value>Affiche que vous êtes disponible et permet aux autres de vous inviter depuis cet appareil.</value></data>
+  <data name="SyncPlayInvitationsEnabled" xml:space="preserve"><value>Autoriser les invitations</value></data>
+  <data name="SyncPlayInvitationsDescription" xml:space="preserve"><value>Permet aux autres utilisateurs de vous inviter dans une lecture synchronisée.</value></data>
   <data name="SharedProfilesTitle" xml:space="preserve"><value>Profils partagés</value></data>
   <data name="PrivacyTitle" xml:space="preserve"><value>Confidentialité</value></data>
   <data name="PrivacyDescription" xml:space="preserve"><value>Désactivé, les autres utilisateurs ne peuvent pas vous ajouter à un nouveau profil partagé.</value></data>

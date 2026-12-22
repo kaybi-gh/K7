@@ -14,7 +14,7 @@
                 </div>
                 @if (group.State == SyncPlayGroupState.WaitingForReady)
                 {
-                    <span class="syncplay-waiting">Waiting for others...</span>
+                    <span class="syncplay-waiting">@S["SyncPlayWaitingForOthers"]</span>
                 }
             </div>
         }

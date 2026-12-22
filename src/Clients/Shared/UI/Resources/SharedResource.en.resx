@@ -214,4 +214,13 @@
   <data name="DefaultWishesTitle" xml:space="preserve">
     <value>My wishes</value>
   </data>
+  <data name="SyncPlay" xml:space="preserve"><value>Synced playback</value></data>
+  <data name="SyncPlayInvitation" xml:space="preserve"><value>Synced playback invitation</value></data>
+  <data name="SyncPlayStartWithCurrentMedia" xml:space="preserve"><value>Start a synced playback with the current media?</value></data>
+  <data name="SyncPlayStarting" xml:space="preserve"><value>Starting...</value></data>
+  <data name="SyncPlayStart" xml:space="preserve"><value>Start</value></data>
+  <data name="SyncPlayWaitingForOthers" xml:space="preserve"><value>Waiting for others...</value></data>
+  <data name="SyncPlayGroupCode" xml:space="preserve"><value>Group code</value></data>
+  <data name="SyncPlayGroupCodePlaceholder" xml:space="preserve"><value>Group ID or invite code</value></data>
+  <data name="SyncPlayMessagePlaceholder" xml:space="preserve"><value>Message...</value></data>
 </root>

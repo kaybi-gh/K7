@@ -4,7 +4,7 @@
 <div class="k7-dialog-content">
     <div class="d-flex flex-col mt-2 gap-2 align-center">
         <K7Icon Icon="@Phosphor.UsersThree"  IconSize="@K7IconSize.Lg" />
-        <span>Start a SyncPlay session with the current media?</span>
+        <span>@S["SyncPlayStartWithCurrentMedia"]</span>
     </div>
 </div>
 <div class="k7-dialog-actions">
@@ -16,12 +16,12 @@
         @if (_isCreating)
         {
             <K7Spinner Size="sm" />
-            <span>Creating...</span>
+            <span>@S["SyncPlayStarting"]</span>
         }
         else
         {
             <K7Icon Icon="@Phosphor.UsersThree"  IconSize="@K7IconSize.Sm" />
-            <span>Create Group</span>
+            <span>@S["SyncPlayStart"]</span>
         }
     </K7Button>
 </div>

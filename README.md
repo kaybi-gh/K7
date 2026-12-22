@@ -71,7 +71,7 @@ On Unraid, install **K7** from Community Applications - see [Install - Unraid](d
 - **AudioMuse AI** - optional self-hosted [AudioMuse AI](https://github.com/NeptuneHub/AudioMuse-AI) for mood radios, similar tracks, sonic paths, prompt playlists and natural-language search
 
 **Together**
-- **Sync Play** - watch or listen together remotely, as if you were on the same couch
+- **Synced playback** - watch or listen together remotely, as if you were on the same couch
 - **Shared profiles** - follow a series as a couple or a family, with merged history and stats
 - **Friends' activity** - see the reviews, lists, history and retrospectives your friends share, local or federated
 - **Visibility controls** - set apart what you **share** and what you **accept to see**, per content type: nobody, your server, federated servers or specific people

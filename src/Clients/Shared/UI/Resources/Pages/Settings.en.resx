@@ -69,7 +69,7 @@
   <data name="HiddenPageSubtitle" xml:space="preserve"><value>Media you chose to hide.</value></data>
   <data name="HiddenPageEmpty" xml:space="preserve"><value>You haven't hidden any media.</value></data>
   <data name="Unhide" xml:space="preserve"><value>Unhide</value></data>
-  <data name="SyncPlayEnabled" xml:space="preserve"><value>Enable SyncPlay invitations</value></data>
+  <data name="SyncPlayEnabled" xml:space="preserve"><value>Enable synced playback invitations</value></data>
   <data name="PlayThemeSongs" xml:space="preserve"><value>Enable theme songs</value></data>
   <data name="PlayThemeSongsHint" xml:space="preserve"><value>Plays the theme in the background on series or movie pages when a theme file is available.</value></data>
   <data name="DisableThemeSongsOnDevice" xml:space="preserve"><value>Disable on this device</value></data>

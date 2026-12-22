@@ -114,7 +114,7 @@ Play then opens that **local file** in MPC when the mapping exists and the file 
 
 If a library has no mapping, or the mapped file is missing, K7 falls back to HTTP `direct-stream`. That path shows the title `direct-stream`, often a short or incomplete seek bar, and can fail on large HDR / TrueHD remuxes. Resume into MPC still uses `/start` from the last K7 bookmark.
 
-SyncPlay, remote control, and Chromecast on that device keep the built-in player (MPC is not driven by remote transport - only a position poll and seek-percent). Taking telecommande of a session already playing in MPC is refused. Next episode, intro skip, and in-app track picking do not run while MPC is playing (pick tracks in MPC). Other devices in the family keep the built-in player.
+Synced playback, remote control, and Chromecast on that device keep the built-in player (MPC is not driven by remote transport - only a position poll and seek-percent). Taking telecommande of a session already playing in MPC is refused. Next episode, intro skip, and in-app track picking do not run while MPC is playing (pick tracks in MPC). Other devices in the family keep the built-in player.
 
 ### Settings
 
@@ -489,9 +489,9 @@ On Android, the section lists the Cast devices found on the network and shows **
 
 While casting, K7 shows a remote for the Cast device: play, pause, seek, volume and stop, with seek previews and chapters on the seek bar. **Resume here** stops the cast and continues on the current device at the same position. Its settings menu picks the audio track and the subtitles: the cast keeps the audio and text subtitles chosen in the player. From a title page, it starts with the tracks picked there, or else with the ones remembered for the title or series and your language preferences, as the player does. Subtitles on the TV follow the color, size, background and shadow set in the video player settings; the Cast device has no K7 fonts, so Manrope and Epilogue show as its sans-serif font. Another audio track reloads the title at the same position (a short pause on the TV). Text subtitles (SRT, ASS, WebVTT) switch at once; the first time a track is shown, the server extracts it, which can take a moment on a large file. Image subtitles (PGS, VobSub) are not offered on Cast. Progress is saved while the title plays on the TV, so resume and Continue watching pick up where it stopped. Stopping the cast from the TV or from the browser's Cast menu also closes that remote in K7.
 
-### Sync Play
+### Synced playback
 
-Synchronized session with chat, reactions, and shared play/pause/seek: create from the Sync Play dialog in navigation, invite or share the link. Guests can join with a nickname when Guest is active and the invite allows it. **Settings -> Sync Play** controls invitations on the device and account.
+Synchronized session with chat, reactions, and shared play/pause/seek: create from **Synced playback** in the menu of your avatar, invite or share the link. Guests can join with a nickname when Guest is active and the invite allows it. **Settings -> Social -> Synced playback** controls invitations on the device and account.
 
 ## Shared profiles
 

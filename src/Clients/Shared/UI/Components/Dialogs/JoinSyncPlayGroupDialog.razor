@@ -4,10 +4,10 @@
 <div class="k7-dialog-content">
     <div class="d-flex flex-col mt-2">
         <K7TextField @bind-Value="_groupCode"
-                      Label="Group code"
+                      Label="@S["SyncPlayGroupCode"]"
                       Variant="outlined"
                       Required="true"
-                      Placeholder="Enter group ID or invite code" />
+                      Placeholder="@S["SyncPlayGroupCodePlaceholder"]" />
     </div>
     @if (_error is not null)
     {

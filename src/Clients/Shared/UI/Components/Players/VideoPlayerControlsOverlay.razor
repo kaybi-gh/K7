@@ -115,7 +115,7 @@
 
                         @if (SyncPlay.IsInGroup)
                         {
-                            <K7IconButton Icon="@Phosphor.UsersThree" OnClick="@OnSyncPlayToggle" AriaLabel="SyncPlay" Color="@(SyncPlaySidebarOpen ? "active" : "")" />
+                            <K7IconButton Icon="@Phosphor.UsersThree" OnClick="@OnSyncPlayToggle" AriaLabel="@S["SyncPlay"]" Color="@(SyncPlaySidebarOpen ? "active" : "")" />
                         }
 
                     @if (_deviceType != Server.Domain.Enums.DeviceType.TV)

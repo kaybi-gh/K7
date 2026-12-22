@@ -19,12 +19,12 @@ public partial class SyncPlayListener : IDisposable
             var parameters = new K7DialogParameters<SyncPlayInvitationDialog>();
             parameters.Add(d => d.Invitation, invitation);
 
-            var reference = await DialogService.ShowAsync<SyncPlayInvitationDialog>("SyncPlay Invitation", parameters);
+            var reference = await DialogService.ShowAsync<SyncPlayInvitationDialog>(S["SyncPlayInvitation"], parameters);
             var result = await reference.Result;
 
             if (!result.Canceled)
             {
-                await DialogService.ShowAsync<SyncPlayDialog>("SyncPlay", options: new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true });
+                await DialogService.ShowAsync<SyncPlayDialog>(S["SyncPlay"], options: new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true });
             }
         });
     }

@@ -57,7 +57,7 @@
                     <K7IconButton Icon="@Phosphor.Queue" OnClick="ToggleQueue" AriaLabel="Queue" Color="@(_view == FullScreenView.Queue ? "active" : "")" />
                     @if (IsSyncPlayMode)
                     {
-                        <K7IconButton Icon="@Phosphor.UsersThree" OnClick="ToggleSyncPlayView" AriaLabel="SyncPlay" Color="@(_view == FullScreenView.SyncPlay ? "active" : "")" />
+                        <K7IconButton Icon="@Phosphor.UsersThree" OnClick="ToggleSyncPlayView" AriaLabel="@S["SyncPlay"]" Color="@(_view == FullScreenView.SyncPlay ? "active" : "")" />
                     }
                     @* Playlists, sharing and catalog links need an account. *@
                     @if (!IsShareVisitor)

@@ -141,9 +141,9 @@
     </section>
 
     <section id="sync-play" class="ds-section">
-        <h2>Sync play</h2>
+        <h2>Synced playback</h2>
         <div class="ds-preview ds-preview--bare">
-            <K7Button OnClick="ShowSyncPlay">Sync play</K7Button>
+            <K7Button OnClick="ShowSyncPlay">Synced playback</K7Button>
             <K7Button OnClick="ShowSyncPlayChat">Chat</K7Button>
             <K7Button OnClick="ShowSyncPlayInvite">Invite users</K7Button>
             <K7Button OnClick="ShowSyncPlayInvitation">Incoming invitation</K7Button>
@@ -607,7 +607,7 @@
         return DialogService.ShowAsync<EditMetadataDialog>("Metadata", p, _wide);
     }
 
-    private Task ShowSyncPlay() => DialogService.ShowAsync<SyncPlayDialog>("Sync play");
+    private Task ShowSyncPlay() => DialogService.ShowAsync<SyncPlayDialog>("Synced playback");
 
     private Task ShowSyncPlayChat() => DialogService.ShowAsync<SyncPlayChatDialog>("Chat");
 

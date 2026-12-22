@@ -294,7 +294,7 @@ K7 compresses API JSON reads itself (Brotli or gzip, `GET` and `QUERY` under `/a
 
 Do not publish K7 `:7080` on an untrusted LAN while trusting private proxies: a client on that network could spoof `X-Forwarded-Proto`. Prefer exposing only the reverse proxy.
 
-SignalR (remote control, Sync Play) needs WebSocket upgrade, reasonable timeouts, and the same host/proto headers.
+SignalR (remote control, synced playback) needs WebSocket upgrade, reasonable timeouts, and the same host/proto headers.
 
 ### Sample: Caddy
 

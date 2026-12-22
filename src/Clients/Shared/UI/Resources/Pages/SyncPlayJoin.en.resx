@@ -20,7 +20,7 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Joining" xml:space="preserve"><value>Joining group...</value></data>
-  <data name="Title" xml:space="preserve"><value>Join SyncPlay</value></data>
+  <data name="Title" xml:space="preserve"><value>Join the synced playback</value></data>
   <data name="GuestNicknameHint" xml:space="preserve"><value>Choose a nickname to join as a guest</value></data>
   <data name="Nickname" xml:space="preserve"><value>Nickname</value></data>
   <data name="Join" xml:space="preserve"><value>Join</value></data>
