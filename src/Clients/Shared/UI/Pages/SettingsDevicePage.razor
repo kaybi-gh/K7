@@ -57,6 +57,9 @@
                             <K7Button Variant="outlined" OnClick="ChangeBackendUrl">@L["ChangeServer"]</K7Button>
                         }
                     </K7SettingRow>
+                    <K7SettingRow SettingId="SettingsDevicePage.LocalSettings" Label="@L["LocalSettings"]" Hint="@L["LocalSettingsHint"]">
+                        <K7Button Variant="outlined" OnClick="ShowLocalSettingsAsync">@L["ShowLocalSettings"]</K7Button>
+                    </K7SettingRow>
                     <K7SettingRow SettingId="SettingsDevicePage.ClearAllPreferences" Label="@L["ClearAllPreferences"]" Hint="@L["LocalDataSectionHint"]">
                         <K7Button Variant="filled"
                                   Color="error"

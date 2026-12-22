@@ -70,4 +70,7 @@
   <data name="PerfTraceSection" xml:space="preserve"><value>Mesures</value></data>
   <data name="PerfTrace" xml:space="preserve"><value>Mesures de performance sur cet appareil</value></data>
   <data name="PerfTraceHint" xml:space="preserve"><value>Écrit les temps de chargement des pages, des appels au serveur et du D-pad dans les journaux de l'appareil. À désactiver une fois les mesures faites.</value></data>
+  <data name="LocalSettings" xml:space="preserve"><value>Réglages propres à cet appareil</value></data>
+  <data name="LocalSettingsHint" xml:space="preserve"><value>Volume, options vidéo, téléchargements... Ils ne suivent pas votre compte.</value></data>
+  <data name="ShowLocalSettings" xml:space="preserve"><value>Voir les réglages</value></data>
 </root>

@@ -1,0 +1,54 @@
+@inject IStringLocalizer<DeviceSettingsDialog> L
+@inject IStringLocalizer<SharedResource> S
+
+@* Read only: each setting changes on its own page, and the device page clears them all. *@
+<div class="k7-dialog-content" data-testid="device-settings-dialog">
+    <p class="settings-field-hint">@L["Hint"]</p>
+    @if (_groups.Count == 0)
+    {
+        <K7EmptyState Icon="@Phosphor.CheckCircle" Title="@L["EmptyTitle"]" Subtitle="@L["EmptySubtitle"]" />
+    }
+    else
+    {
+        <div class="setting-overrides setting-overrides--single">
+            @foreach (var group in _groups)
+            {
+                <section @key="group.Title">
+                    <h6 class="setting-overrides__heading">
+                        <K7Icon Icon="@group.Icon" IconSize="@K7IconSize.Sm" />
+                        @group.Title
+                        <K7Chip Size="xs">@group.Settings.Count</K7Chip>
+                    </h6>
+                    <div class="setting-overrides__card" role="table" aria-label="@group.Title">
+                        <div class="setting-overrides__row setting-overrides__row--head" role="row">
+                            <span class="setting-overrides__title" role="columnheader">@L["Setting"]</span>
+                            <span role="columnheader">@L["OnThisDevice"]</span>
+                        </div>
+                        @foreach (var setting in group.Settings)
+                        {
+                            <div class="setting-overrides__row" role="row" @key="setting.Label">
+                                <span class="setting-overrides__name" role="rowheader">
+                                    @if (setting.Href is { } href)
+                                    {
+                                        <a class="focusable"
+                                           href="@href"
+                                           @onclick="@(() => Dialog.Close(K7DialogResult.Ok(href)))"
+                                           @onclick:preventDefault="true">@setting.Label</a>
+                                    }
+                                    else
+                                    {
+                                        @setting.Label
+                                    }
+                                </span>
+                                <span class="setting-overrides__value setting-overrides__value--own" role="cell">@setting.Value</span>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+    }
+</div>
+<div class="k7-dialog-actions">
+    <K7Button OnClick="@(() => Dialog.Close())">@S["Close"]</K7Button>
+</div>

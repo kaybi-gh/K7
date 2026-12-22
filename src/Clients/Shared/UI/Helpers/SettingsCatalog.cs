@@ -116,7 +116,7 @@ public static class SettingsCatalog
         .. Rows("/settings/account/preferences", typeof(SettingsAccountPage), "Differences"),
         .. Rows("/settings/account/danger", typeof(SettingsAccountPage), "DeleteAccount"),
         .. Rows("/settings/device/info", typeof(SettingsDevicePage), "FormFactor", "Hdr"),
-        .. Rows("/settings/device/local", typeof(SettingsDevicePage), "ServerUrl", "ClearAllPreferences"),
+        .. Rows("/settings/device/local", typeof(SettingsDevicePage), "ServerUrl", "LocalSettings", "ClearAllPreferences"),
         .. Rows("/settings/device/troubleshooting", typeof(SettingsDevicePage), "Download", "Send"),
         .. Rows("/settings/interface/appearance", typeof(Settings), "Language"),
         .. Rows("/settings/interface/appearance", typeof(AppearanceSettingsPanel), "Theme", "AccentColor", "TextSize", "Corners", "MyThemes"),

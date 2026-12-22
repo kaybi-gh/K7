@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Hint" xml:space="preserve"><value>Ces réglages sont enregistrés sur cet appareil. Ils ne suivent pas votre compte et ne changent rien sur vos autres appareils.</value></data>
+  <data name="EmptyTitle" xml:space="preserve"><value>Aucun réglage propre à cet appareil</value></data>
+  <data name="EmptySubtitle" xml:space="preserve"><value>Cet appareil utilise les réglages de votre compte.</value></data>
+  <data name="Volume" xml:space="preserve"><value>Volume</value></data>
+  <data name="Muted" xml:space="preserve"><value>Son coupé</value></data>
+  <data name="PlaybackRate" xml:space="preserve"><value>Vitesse de lecture</value></data>
+  <data name="SyncPlay" xml:space="preserve"><value>Invitations SyncPlay</value></data>
+  <data name="ShowAdvanced" xml:space="preserve"><value>Options avancées affichées</value></data>
+  <data name="SidebarCollapsed" xml:space="preserve"><value>Menu latéral réduit</value></data>
+  <data name="HiddenColumns" xml:space="preserve"><value>Colonnes masquées dans les tableaux</value></data>
+  <data name="RequestFilters" xml:space="preserve"><value>Filtres de mes demandes</value></data>
+  <data name="AdminRequestFilters" xml:space="preserve"><value>Filtres des demandes de médias</value></data>
+  <data name="Remembered" xml:space="preserve"><value>Mémorisé</value></data>
+  <data name="Playback" xml:space="preserve"><value>Lecture</value></data>
+  <data name="Setting" xml:space="preserve"><value>Réglage</value></data>
+  <data name="OnThisDevice" xml:space="preserve"><value>Sur cet appareil</value></data>
+</root>

@@ -39,7 +39,7 @@
   <data name="ServerUrl" xml:space="preserve"><value>K7 server URL</value></data>
   <data name="ChangeServerUrlTitle" xml:space="preserve"><value>Warning</value></data>
   <data name="ChangeServerUrlWarning" xml:space="preserve"><value>Changing the K7 server URL will delete all local data related to the current server (statistics, offline files, preferences). Data on the server will not be affected.</value></data>
-  <data name="LocalDataSection" xml:space="preserve"><value>This device</value></data>
+  <data name="LocalDataSection" xml:space="preserve"><value>Device settings</value></data>
   <data name="LocalDataSectionHint" xml:space="preserve"><value>Clears what is stored only on this device: player, sidebar, downloads, filters. The server URL and your sign-in stay in place.</value></data>
   <data name="ClearAllPreferences" xml:space="preserve"><value>Clear this device's settings</value></data>
   <data name="ClearAllPreferencesTitle" xml:space="preserve"><value>Clear this device's settings</value></data>
@@ -70,4 +70,7 @@
   <data name="PerfTraceSection" xml:space="preserve"><value>Measurements</value></data>
   <data name="PerfTrace" xml:space="preserve"><value>Performance measurements on this device</value></data>
   <data name="PerfTraceHint" xml:space="preserve"><value>Writes page, server call, and D-pad timings to the device logs. Turn this off once you are done measuring.</value></data>
+  <data name="LocalSettings" xml:space="preserve"><value>Settings of this device</value></data>
+  <data name="LocalSettingsHint" xml:space="preserve"><value>Volume, video options, downloads... They do not follow your account.</value></data>
+  <data name="ShowLocalSettings" xml:space="preserve"><value>Show the settings</value></data>
 </root>

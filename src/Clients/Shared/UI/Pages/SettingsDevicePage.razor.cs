@@ -1,5 +1,6 @@
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.UI.Components;
+using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.Services.Diagnostics;
@@ -214,6 +215,15 @@ public partial class SettingsDevicePage
             return;
 
         ServerConnectionService.DisconnectAndReset();
+    }
+
+    /// <summary>What only this device stores. Goes to the setting picked in the dialog.</summary>
+    private async Task ShowLocalSettingsAsync()
+    {
+        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Medium, FullWidth = true, CloseOnEscapeKey = true };
+        var dialog = await DialogService.ShowAsync<DeviceSettingsDialog>(L["LocalSettings"], new K7DialogParameters<DeviceSettingsDialog>(), options);
+        if (await dialog.Result is { Canceled: false, Data: string href })
+            NavigationManager.NavigateTo(href);
     }
 
     private async Task ClearAllPreferencesAsync()

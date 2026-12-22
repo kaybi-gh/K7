@@ -164,6 +164,8 @@ controls across a wide screen:
   (what is set once). No "Advanced" entry: a technical setting goes on the page of its subject, in
   a `K7AdvancedSettings`, which folds it until the device asks for advanced options. List its ids
   in `AdvancedSettings`: a link or a search result that points at one unfolds them.
+- `SettingOverridesDialog` (Account) compares the account with the server. `DeviceSettingsDialog`
+  (My device) lists what only this device stores: a new `PreferenceKeys` a person sets goes there.
 - Keyboard and remote: the page sidebar, the index of a `K7SettingsSplit` and its detail are
   zones (`navigation.js`). The action bar belongs to the detail, and the page header to the zone the focus came up from. Arrows do not leave the zone of the focus. OK on an entry goes into what
   it opens, Escape comes back to the entry (also when the index is hidden and the sub-page was

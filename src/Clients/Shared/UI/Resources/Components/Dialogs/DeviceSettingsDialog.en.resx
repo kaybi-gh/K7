@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Hint" xml:space="preserve"><value>These settings are stored on this device. They do not follow your account and change nothing on your other devices.</value></data>
+  <data name="EmptyTitle" xml:space="preserve"><value>No setting of its own</value></data>
+  <data name="EmptySubtitle" xml:space="preserve"><value>This device uses the settings of your account.</value></data>
+  <data name="Volume" xml:space="preserve"><value>Volume</value></data>
+  <data name="Muted" xml:space="preserve"><value>Muted</value></data>
+  <data name="PlaybackRate" xml:space="preserve"><value>Playback speed</value></data>
+  <data name="SyncPlay" xml:space="preserve"><value>SyncPlay invitations</value></data>
+  <data name="ShowAdvanced" xml:space="preserve"><value>Advanced options shown</value></data>
+  <data name="SidebarCollapsed" xml:space="preserve"><value>Side menu collapsed</value></data>
+  <data name="HiddenColumns" xml:space="preserve"><value>Hidden table columns</value></data>
+  <data name="RequestFilters" xml:space="preserve"><value>Filters of my requests</value></data>
+  <data name="AdminRequestFilters" xml:space="preserve"><value>Filters of the media requests</value></data>
+  <data name="Remembered" xml:space="preserve"><value>Remembered</value></data>
+  <data name="Playback" xml:space="preserve"><value>Playback</value></data>
+  <data name="Setting" xml:space="preserve"><value>Setting</value></data>
+  <data name="OnThisDevice" xml:space="preserve"><value>On this device</value></data>
+</root>
