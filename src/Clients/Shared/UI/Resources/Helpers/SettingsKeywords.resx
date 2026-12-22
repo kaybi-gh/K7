@@ -70,4 +70,6 @@
   <data name="VisibleContentSplit.Libraries" xml:space="preserve"><value>masquer cacher contenu visible bibliothèque</value></data>
   <data name="SettingsAudioPlayerPage.SoundSection" xml:space="preserve"><value>volume égaliseur normalisation</value></data>
   <data name="SettingsAudioPlayerPage.PlaybackSection" xml:space="preserve"><value>comportement suivi écoute file attente</value></data>
+  <data name="SettingsSocialPage.ShareTitle" xml:space="preserve"><value>rien partager privé confidentialité profil public amis fédération</value></data>
+  <data name="SettingsSocialPage.ViewTitle" xml:space="preserve"><value>rien voir masquer avis autres amis fédération</value></data>
 </root>

@@ -126,7 +126,7 @@ public static class SettingsCatalog
         .. Rows("/settings/interface/media-pages", typeof(Settings), "DisableThemeSongsOnDevice"),
         .. AppearanceRows("/settings/interface"),
         .. Rows("/settings/video-playback/advanced", typeof(SettingsVideoPlayerPage), "AudioPassthrough", "MpcExternalPlayer", "ExoBuffer", "HdmiAfr", "DolbyVision"),
-        .. Rows("/settings/social", typeof(SettingsSocialPage), "BlurReviewsForUnwatchedMedia", "ContributeToServerActivity"),
+        .. Rows("/settings/social", typeof(SettingsSocialPage), "ShareTitle", "ViewTitle", "ContributeToServerActivity", "BlurReviewsForUnwatchedMedia"),
         .. Rows("/settings/offline", typeof(SettingsOfflinePage), "MaxDownloadStorage", "MaxCacheStorage", "AllowWifi", "AllowMobileData", "LookaheadWifi", "LookaheadMobile"),
 
         .. Rows("/admin/requests/settings/general", typeof(AdminRequestSettingsPanel), "RequestsEnabled", "RequestableKinds", "IssuesEnabled"),

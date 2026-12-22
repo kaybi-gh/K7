@@ -5,6 +5,7 @@
 @inject IStringLocalizer<SettingsSocialPage> L
 @inject IStringLocalizer<SharedResource> S
 @inject IReviewService ReviewService
+@inject IServerPreferencesService ServerPreferences
 @inject IK7Snackbar Snackbar
 
 <PageTitle>@L["Title"]</PageTitle>
@@ -22,54 +23,76 @@ else
     <div class="settings-form-page">
         <div class="settings-form-page__body pa-4 d-flex flex-col gap-4">
             <div class="social-matrix-wrap">
-                <K7SettingRow SettingId="SettingsSocialPage.BlurReviewsForUnwatchedMedia" Label="@L["BlurReviewsForUnwatchedMedia"]">
-                    <K7Switch AriaLabel="@L["BlurReviewsForUnwatchedMedia"]"
-                              @bind-Value="_reviewPreferences.BlurReviewsForUnwatchedMedia" />
-                </K7SettingRow>
+                @* One choice for everything first: most people never need the details below. *@
+                <div class="social-profiles">
+                    <K7SettingRow SettingId="SettingsSocialPage.ShareTitle" Stacked="true" Label="@L["ShareTitle"]" Hint="@L["ShareHint"]">
+                        <K7OptionList TValue="VisibilityScope?"
+                                      Outlined="true"
+                                      Options="GetProfileOptions(share: true)"
+                                      AriaLabel="@L["ShareTitle"]"
+                                      Value="GetProfile(share: true)"
+                                      ValueChanged="@(profile => ApplyProfile(profile, share: true))" />
+                    </K7SettingRow>
+                    <K7SettingRow SettingId="SettingsSocialPage.ViewTitle" Stacked="true" Label="@L["ViewTitle"]" Hint="@L["ViewHint"]">
+                        <K7OptionList TValue="VisibilityScope?"
+                                      Outlined="true"
+                                      Options="GetProfileOptions(share: false)"
+                                      AriaLabel="@L["ViewTitle"]"
+                                      Value="GetProfile(share: false)"
+                                      ValueChanged="@(profile => ApplyProfile(profile, share: false))" />
+                    </K7SettingRow>
+                </div>
+
+                <p class="settings-field-hint social-matrix__note">@L[_federationEnabled ? "FederationDirectPeersNote" : "FederationOffNote"]</p>
+
+                <K7ExpansionPanel Text="@L["PerContentTitle"]" Expanded="_detailsOpen" Class="social-details">
+                    @* One line per kind of content, one column per direction. *@
+                    <div class="social-matrix" role="table" aria-label="@L["Title"]">
+                        <div class="social-matrix__head" role="row">
+                            <span role="columnheader"></span>
+                            <span role="columnheader">@L["ShareTitle"]</span>
+                            <span role="columnheader">@L["ViewTitle"]</span>
+                        </div>
+                        @foreach (var contentType in ContentTypes)
+                        {
+                            <div class="social-matrix__row" role="row" @key="contentType">
+                                <span class="social-matrix__type" role="rowheader">@GetContentLabel(contentType)</span>
+                                <div class="social-matrix__cell" role="cell">
+                                    <span class="social-matrix__cell-label">@L["ShareTitle"]</span>
+                                    <K7VisibilityScopeSelect Value="GetScope(contentType, share: true)"
+                                                             ValueChanged="@(scope => SetShareScope(contentType, scope, share: true))" />
+                                    @if (GetScope(contentType, share: true) == VisibilityScope.SpecificPeople)
+                                    {
+                                        <FederationVisibilityGrantsEditor ContentType="contentType"
+                                                                          Grants="_shareGrants"
+                                                                          GrantsChanged="OnShareGrantsChanged" />
+                                    }
+                                </div>
+                                <div class="social-matrix__cell" role="cell">
+                                    <span class="social-matrix__cell-label">@L["ViewTitle"]</span>
+                                    <K7VisibilityScopeSelect Value="GetScope(contentType, share: false)"
+                                                             ValueChanged="@(scope => SetShareScope(contentType, scope, share: false))" />
+                                    @if (GetScope(contentType, share: false) == VisibilityScope.SpecificPeople)
+                                    {
+                                        <FederationVisibilityGrantsEditor ContentType="contentType"
+                                                                          Grants="_viewGrants"
+                                                                          GrantsChanged="OnViewGrantsChanged" />
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </K7ExpansionPanel>
 
                 <K7SettingRow SettingId="SettingsSocialPage.ContributeToServerActivity" Label="@L["ContributeToServerActivity"]" Hint="@L["ContributeToServerActivityHint"]">
                     <K7Switch AriaLabel="@L["ContributeToServerActivity"]"
                               @bind-Value="_privacy.ContributeToServerActivity" />
                 </K7SettingRow>
 
-                @* One line per kind of content, one column per direction. *@
-                <div class="social-matrix" role="table" aria-label="@L["Title"]">
-                    <div class="social-matrix__head" role="row">
-                        <span role="columnheader"></span>
-                        <span role="columnheader">@L["ShareTitle"]</span>
-                        <span role="columnheader">@L["ViewTitle"]</span>
-                    </div>
-                    @foreach (var contentType in ContentTypes)
-                    {
-                        <div class="social-matrix__row" role="row" @key="contentType">
-                            <span class="social-matrix__type" role="rowheader">@GetContentLabel(contentType)</span>
-                            <div class="social-matrix__cell" role="cell">
-                                <span class="social-matrix__cell-label">@L["ShareTitle"]</span>
-                                <K7VisibilityScopeSelect Value="GetScope(contentType, share: true)"
-                                                         ValueChanged="@(scope => SetShareScope(contentType, scope, share: true))" />
-                                @if (GetScope(contentType, share: true) == VisibilityScope.SpecificPeople)
-                                {
-                                    <FederationVisibilityGrantsEditor ContentType="contentType"
-                                                                      Grants="_shareGrants"
-                                                                      GrantsChanged="OnShareGrantsChanged" />
-                                }
-                            </div>
-                            <div class="social-matrix__cell" role="cell">
-                                <span class="social-matrix__cell-label">@L["ViewTitle"]</span>
-                                <K7VisibilityScopeSelect Value="GetScope(contentType, share: false)"
-                                                         ValueChanged="@(scope => SetShareScope(contentType, scope, share: false))" />
-                                @if (GetScope(contentType, share: false) == VisibilityScope.SpecificPeople)
-                                {
-                                    <FederationVisibilityGrantsEditor ContentType="contentType"
-                                                                      Grants="_viewGrants"
-                                                                      GrantsChanged="OnViewGrantsChanged" />
-                                }
-                            </div>
-                        </div>
-                    }
-                </div>
-
-                <p class="settings-field-hint social-matrix__note">@L["FederationDirectPeersNote"]</p>
+                <K7SettingRow SettingId="SettingsSocialPage.BlurReviewsForUnwatchedMedia" Label="@L["BlurReviewsForUnwatchedMedia"]">
+                    <K7Switch AriaLabel="@L["BlurReviewsForUnwatchedMedia"]"
+                              @bind-Value="_reviewPreferences.BlurReviewsForUnwatchedMedia" />
+                </K7SettingRow>
             </div>
         </div>
 

@@ -308,15 +308,19 @@ Album pages use the same minibar header. It stays pinned under the top menu whil
 
 Social sharing is **opt-in**. By default, social content scopes are **Nobody**: nothing is shared until **you** widen a scope. The administrator **cannot force you to share** (there is no server-wide "everyone must share history/reviews" switch). They can still limit which libraries or profiles you may access - that is access control, not forced social opt-in. Admin federation social policy and per-peer social toggles only open the pipe; each user must still set **Settings -> Social -> Sharing and privacy** (Share and View) to Federation (or Specific people) for reviews and other social content to cross peers. Share is set on the server that owns the review. View is set on the server where you want to read it. A review is shown on a media page when that server recognizes the same title (TMDB, IMDB, TVDB, MusicBrainz, or the peered file).
 
-Configure this under **Settings -> Social**. K7 separates **what you share** from **what you want to see**, for reviews, collections, playlists, dynamic playlists, playback history, your taste profile, and your retrospective. You can also blur reviews until you have watched the media.
+Configure this under **Settings -> Social -> Sharing and privacy**. The page opens with one choice for **What I share** and one for **What I want to see**: nothing (or only your own content), the people on your server, or the people on your server and on linked servers (the ones an administrator connected to yours; without any, the choice waits for one). One choice covers every kind of content.
+
+**Choose for each kind of content** unfolds the details. As soon as one line differs, the choice reads **Custom**. You can try a ready-made choice and go back to **Custom** to get your lines back, as long as you stay on the page. A kind of content added by a later version starts private, whatever you chose. Counting what you play in the server activity, without your name, is a separate switch on the same page.
+
+K7 separates **what you share** from **what you want to see**, for reviews, collections, playlists, dynamic playlists, playback history, your taste profile, and your retrospective. You can also blur reviews until you have watched the media.
 
 Your **taste profile** is the summary of what you play: the genres, studios, networks, directors and creators, actors, artists and decades you come back to the most, drawn from the movies and series you watched or rated and from the albums you played or rated. It shows on your own profile page (**My profile**, in the menu of your avatar), where only you see it until you share it; a **My stats** shortcut at the top of it opens My Space -> Stats, which shows the same kinds of things as plain counts over a period of your choice. A profile page has one tab per kind of content it has to show: **Taste**, **Reviews**, **Lists** (collections and playlists) and **Activity** (recent plays). The Taste tab is split in two, **Video** then **Music**, each with its own genres and decades and a line saying what it rests on: the number of movies and series for video, the number of plays and albums for music (an album counts from its first track). A part with nothing to show is left out. In each part a kind is a card that ranks what comes back the most, with a bar for its weight. Directors and creators need two of their titles to show, actors three, since the same faces come back by chance in long casts; someone who directs and acts shows in both cards. A person, an artist, a studio or a network is a link (to the page of the person or artist, or to the library filtered on the studio or network); genres and decades are not, because they span several libraries. Like the rest, it is shared with **Nobody** by default. Other users see it on your profile once you set a Share scope for it, and you see theirs once you set a View scope. It only goes to another server when the administrator opened taste profiles in the federation social policy, and it then travels as names only.
 
 | Scope | Meaning |
 |---|---|
-| Nobody | Only yours (default) |
-| Local server | Same K7 instance |
-| Federation | This server and directly peered servers (not friends-of-friends). The admin pipe is only required for the other servers |
+| Only me | Only yours (default) |
+| Only my server | Same K7 instance |
+| My server and linked servers | This server and directly peered servers (not friends-of-friends). The admin pipe is only required for the other servers |
 | Specific people | People you pick |
 
 Per-item visibility on playlists or collections can tighten or target sharing further when the UI offers it.

@@ -18,7 +18,18 @@
   <data name="Retrospective" xml:space="preserve"><value>Retrospective</value></data>
   <data name="ScopeNobody" xml:space="preserve"><value>Only me</value></data>
   <data name="ScopeLocalServer" xml:space="preserve"><value>Only my server</value></data>
-  <data name="ScopeFederation" xml:space="preserve"><value>This server and federated servers</value></data>
+  <data name="ScopeFederation" xml:space="preserve"><value>My server and linked servers</value></data>
   <data name="ScopeSpecificPeople" xml:space="preserve"><value>Specific people</value></data>
-  <data name="FederationDirectPeersNote" xml:space="preserve"><value>Federated sharing applies only to directly connected servers, with no transitivity.</value></data>
+  <data name="FederationDirectPeersNote" xml:space="preserve"><value>Linked servers are the ones an administrator connected directly to yours.</value></data>
+  <data name="ShareHint" xml:space="preserve"><value>Reviews, collections, playlists, playback history, taste profile, retrospective.</value></data>
+  <data name="ViewHint" xml:space="preserve"><value>You only see what the others chose to share.</value></data>
+  <data name="ShareProfileNobody" xml:space="preserve"><value>I share nothing</value></data>
+  <data name="ShareProfileLocalServer" xml:space="preserve"><value>With the people on my server</value></data>
+  <data name="ShareProfileFederation" xml:space="preserve"><value>With the people on my server and on linked servers</value></data>
+  <data name="ViewProfileNobody" xml:space="preserve"><value>Only my own content</value></data>
+  <data name="ViewProfileLocalServer" xml:space="preserve"><value>Content from the people on my server</value></data>
+  <data name="ViewProfileFederation" xml:space="preserve"><value>Content from the people on my server and on linked servers</value></data>
+  <data name="ProfileCustom" xml:space="preserve"><value>Custom</value></data>
+  <data name="PerContentTitle" xml:space="preserve"><value>Choose for each kind of content</value></data>
+  <data name="FederationOffNote" xml:space="preserve"><value>Your server is not linked to any other for now. If an administrator links one, your choice will apply to it.</value></data>
 </root>

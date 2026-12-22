@@ -1,3 +1,4 @@
+using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Federation.Social;
@@ -22,6 +23,12 @@ public partial class SettingsSocialPage : IDisposable
     ];
 
     private bool _loading = true;
+    private bool _detailsOpen;
+    private bool _federationEnabled;
+
+    // Lines set one by one, kept for the visit so that trying a profile can be undone.
+    private FederationContentVisibilityDto? _customShare;
+    private FederationContentVisibilityDto? _customView;
     private FederationPrivacySettingsDto _privacy = new();
     private ReviewPreferencesDto _reviewPreferences = new();
     private List<FederationVisibilityGrantDto> _shareGrants = [];
@@ -52,6 +59,8 @@ public partial class SettingsSocialPage : IDisposable
         _viewGrants = _privacy.View.Grants.ToList();
         _privacy.Share.Grants = _shareGrants;
         _privacy.View.Grants = _viewGrants;
+        _detailsOpen = GetProfile(share: true) is null || GetProfile(share: false) is null;
+        _federationEnabled = await IsFederationEnabledAsync();
         CaptureFormState();
         _loading = false;
     }
@@ -80,6 +89,72 @@ public partial class SettingsSocialPage : IDisposable
         FederationContentType.Retrospective => L["Retrospective"],
         _ => L["PlaybackHistory"]
     };
+
+    private async Task<bool> IsFederationEnabledAsync()
+    {
+        try
+        {
+            return (await ServerPreferences.GetServerFeatureFlagsAsync())?.FederationEnabled ?? false;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Without an answer, do not claim that no server is linked.
+            return true;
+        }
+    }
+
+    /// <summary>The scope every kind of content has, or null when they differ or name people.</summary>
+    private VisibilityScope? GetProfile(bool share)
+    {
+        var scope = GetScope(ContentTypes[0], share);
+        return scope is not VisibilityScope.SpecificPeople && ContentTypes.All(type => GetScope(type, share) == scope)
+            ? scope
+            : null;
+    }
+
+    private List<ButtonGroupOption<VisibilityScope?>> GetProfileOptions(bool share)
+    {
+        var profile = GetProfile(share);
+        var prefix = share ? "Share" : "View";
+        var options = new List<ButtonGroupOption<VisibilityScope?>>
+        {
+            new(VisibilityScope.Nobody, L[prefix + "ProfileNobody"], Phosphor.Lock),
+            new(VisibilityScope.LocalServer, L[prefix + "ProfileLocalServer"], Phosphor.Users),
+            // Offered without federation too: it then waits for a server to be linked.
+            new(VisibilityScope.Federation, L[prefix + "ProfileFederation"], Phosphor.Globe)
+        };
+
+        if (profile is null || (share ? _customShare : _customView) is not null)
+            options.Add(new(null, L["ProfileCustom"], Phosphor.Sliders));
+
+        return options;
+    }
+
+    private void ApplyProfile(VisibilityScope? profile, bool share)
+    {
+        if (profile is null)
+        {
+            if (share && _customShare is not null)
+                _privacy.Share = _customShare with { };
+            else if (!share && _customView is not null)
+                _privacy.View = _customView with { };
+        }
+        else
+        {
+            if (GetProfile(share) is null)
+            {
+                if (share)
+                    _customShare = _privacy.Share with { };
+                else
+                    _customView = _privacy.View with { };
+            }
+
+            foreach (var contentType in ContentTypes)
+                SetShareScope(contentType, profile.Value, share);
+        }
+
+        OnFormChanged();
+    }
 
     private VisibilityScope GetScope(FederationContentType contentType, bool share)
     {

@@ -70,4 +70,6 @@
   <data name="VisibleContentSplit.Libraries" xml:space="preserve"><value>hide visible content library</value></data>
   <data name="SettingsAudioPlayerPage.SoundSection" xml:space="preserve"><value>volume equalizer normalization</value></data>
   <data name="SettingsAudioPlayerPage.PlaybackSection" xml:space="preserve"><value>behavior tracking queue</value></data>
+  <data name="SettingsSocialPage.ShareTitle" xml:space="preserve"><value>share nothing private privacy profile public friends federation</value></data>
+  <data name="SettingsSocialPage.ViewTitle" xml:space="preserve"><value>see nothing hide reviews others friends federation</value></data>
 </root>

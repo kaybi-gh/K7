@@ -18,7 +18,18 @@
   <data name="Retrospective" xml:space="preserve"><value>Rétrospective</value></data>
   <data name="ScopeNobody" xml:space="preserve"><value>Moi uniquement</value></data>
   <data name="ScopeLocalServer" xml:space="preserve"><value>Uniquement mon serveur</value></data>
-  <data name="ScopeFederation" xml:space="preserve"><value>Ce serveur et les serveurs fédérés</value></data>
+  <data name="ScopeFederation" xml:space="preserve"><value>Mon serveur et les serveurs liés</value></data>
   <data name="ScopeSpecificPeople" xml:space="preserve"><value>Personnes spécifiques</value></data>
-  <data name="FederationDirectPeersNote" xml:space="preserve"><value>Le partage fédéré concerne uniquement les serveurs directement connectés, sans transitivité.</value></data>
+  <data name="FederationDirectPeersNote" xml:space="preserve"><value>Les serveurs liés sont ceux qu'un administrateur a reliés directement au vôtre.</value></data>
+  <data name="ShareHint" xml:space="preserve"><value>Avis, collections, playlists, historique de lecture, profil de goût, rétrospective.</value></data>
+  <data name="ViewHint" xml:space="preserve"><value>Vous ne voyez que ce que les autres ont choisi de partager.</value></data>
+  <data name="ShareProfileNobody" xml:space="preserve"><value>Je ne partage rien</value></data>
+  <data name="ShareProfileLocalServer" xml:space="preserve"><value>Avec les personnes de mon serveur</value></data>
+  <data name="ShareProfileFederation" xml:space="preserve"><value>Avec les personnes de mon serveur et des serveurs liés</value></data>
+  <data name="ViewProfileNobody" xml:space="preserve"><value>Uniquement mon contenu</value></data>
+  <data name="ViewProfileLocalServer" xml:space="preserve"><value>Le contenu des personnes de mon serveur</value></data>
+  <data name="ViewProfileFederation" xml:space="preserve"><value>Le contenu des personnes de mon serveur et des serveurs liés</value></data>
+  <data name="ProfileCustom" xml:space="preserve"><value>Personnalisé</value></data>
+  <data name="PerContentTitle" xml:space="preserve"><value>Choisir contenu par contenu</value></data>
+  <data name="FederationOffNote" xml:space="preserve"><value>Votre serveur n'est lié à aucun autre pour l'instant. Si un administrateur en relie un, votre choix s'y appliquera.</value></data>
 </root>

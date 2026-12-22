@@ -6,16 +6,27 @@
 .social-matrix {
     display: flex;
     flex-direction: column;
-    margin-top: var(--space-4);
+}
+
+.social-profiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-6);
+    align-items: start;
+}
+
+/* Side by side, the two choices line up and need no separator. */
+.social-profiles ::deep .k7-setting-row {
+    padding: var(--space-3) 0;
+    border-bottom: 0;
+}
+
+.social-matrix-wrap ::deep .social-details {
+    margin: var(--space-4) 0;
 }
 
 .social-matrix__note {
     margin-top: var(--space-3);
-}
-
-/* The switch row is followed by the table, so it keeps its separator. */
-.social-matrix-wrap ::deep .k7-setting-row {
-    border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .social-matrix__head,
@@ -71,6 +82,7 @@
         display: none;
     }
 
+    .social-profiles,
     .social-matrix__row {
         grid-template-columns: minmax(0, 1fr);
         row-gap: var(--space-3);
