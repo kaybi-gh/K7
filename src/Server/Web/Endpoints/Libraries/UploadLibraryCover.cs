@@ -1,3 +1,4 @@
+using K7.Server.Application.Features.Libraries.Commands.RemoveLibraryCover;
 using K7.Server.Application.Features.Libraries.Commands.UploadLibraryCover;
 using K7.Server.Domain.Constants;
 using Microsoft.AspNetCore.Mvc;
@@ -48,6 +49,18 @@ public class UploadLibraryCover : IEndpoint
         .RequireAuthorization(Policies.AdminOnly)
         .DisableAntiforgery()
         .WithName(type.Name)
+        .WithTags(groupName);
+
+        endpointRouteBuilder.MapDelete("/api/library-groups/{id}/cover", async (
+            [FromServices] ISender sender,
+            Guid id,
+            CancellationToken cancellationToken) =>
+        {
+            await sender.Send(new RemoveLibraryCoverCommand(id), cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization(Policies.AdminOnly)
+        .WithName($"{type.Name}Remove")
         .WithTags(groupName);
     }
 }

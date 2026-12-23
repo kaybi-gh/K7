@@ -669,6 +669,12 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         return await response.Content.ReadFromK7JsonAsync<Guid>(_serializerOptions, cancellationToken);
     }
 
+    public async Task RemoveLibraryGroupCoverAsync(Guid libraryGroupId, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.DeleteAsync($"api/library-groups/{libraryGroupId}/cover", cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task<IReadOnlyList<SharedProfileDto>> GetSharedProfilesAsync(CancellationToken cancellationToken = default)
     {
         var groups = await HttpClient.GetFromK7JsonAsync<List<SharedProfileDto>>("api/shared-profiles", _serializerOptions, cancellationToken);

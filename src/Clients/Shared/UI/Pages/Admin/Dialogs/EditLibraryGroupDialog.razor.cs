@@ -152,7 +152,11 @@ public partial class EditLibraryGroupDialog
                 CardColor = cardColor ?? string.Empty
             });
 
-            if (_pendingCover?.SourcePictureId.HasValue == true)
+            if (_removeCover)
+            {
+                await LibraryService.RemoveLibraryGroupCoverAsync(Group.Id);
+            }
+            else if (_pendingCover?.SourcePictureId.HasValue == true)
             {
                 await LibraryService.SetLibraryGroupCoverFromPictureAsync(Group.Id, _pendingCover.SourcePictureId.Value);
             }

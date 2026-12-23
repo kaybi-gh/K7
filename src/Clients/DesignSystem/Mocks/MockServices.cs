@@ -681,6 +681,7 @@ public sealed class MockLibraryService : ILibraryService
     public Task<List<MetadataProviderInfoDto>> GetMetadataProvidersAsync(LibraryMediaType? mediaType = null, CancellationToken cancellationToken = default) => Task.FromResult(new List<MetadataProviderInfoDto>());
     public Task<Guid> UploadLibraryGroupCoverAsync(Guid libraryGroupId, Stream stream, string fileName, CancellationToken cancellationToken = default) => Task.FromResult(Guid.Empty);
     public Task<Guid> SetLibraryGroupCoverFromPictureAsync(Guid libraryGroupId, Guid sourcePictureId, CancellationToken cancellationToken = default) => Task.FromResult(Guid.Empty);
+    public Task RemoveLibraryGroupCoverAsync(Guid libraryGroupId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<List<LibraryPictureDto>> GetLibraryPicturesAsync(Guid libraryId, CancellationToken cancellationToken = default) => Task.FromResult(new List<LibraryPictureDto>());
     public Task UpdateLibraryGroupAsync(Guid id, UpdateLibraryGroupRequest request, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task DeleteLibraryGroupAsync(Guid id, CancellationToken cancellationToken = default) => Task.CompletedTask;
