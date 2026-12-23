@@ -306,7 +306,9 @@ public partial class MainLayout : IDisposable
             _selfRef = DotNetObjectReference.Create(this);
             try
             {
-                await SpatialNav.RegisterHomeEscapeAsync(_selfRef);
+                // A browser tab cannot be closed from the page: nothing to offer there.
+                if (DeviceService.GetClientType() != ClientType.Web)
+                    await SpatialNav.RegisterHomeEscapeAsync(_selfRef);
             }
             catch (Exception ex) when (ex is JSException or InvalidOperationException) { }
 
@@ -362,17 +364,13 @@ public partial class MainLayout : IDisposable
     {
         InvokeAsync(() =>
         {
-            Snackbar.Add("Press Escape again to quit", K7Severity.Normal);
+            Snackbar.Add(L["PressAgainToQuit"], K7Severity.Normal);
             StateHasChanged();
         });
     }
 
     [JSInvokable]
-    public void OnHomeEscapeSecond()
-    {
-        if (DeviceService.GetClientType() != ClientType.Web)
-            AppExitService.Exit();
-    }
+    public void OnHomeEscapeSecond() => AppExitService.Exit();
 
     // Only on a media page: these classes restyle its hero and backdrop, nothing else must match them.
     private string? MediaPageClasses => MediaPageRoutes.KindOf(NavigationManager) is { } kind
