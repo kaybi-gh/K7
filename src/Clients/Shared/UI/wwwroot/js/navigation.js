@@ -2272,9 +2272,76 @@ var SpatialNav = (function () {
         var link = e.target.closest('.page-sidebar a[href], .k7-settings-split__index a[href]')
             || e.target.closest(ZONE_LINK);
         if (link && link.href) enterZoneOf(link);
+        // Already open (a preview): going into it is not one more step in the history.
+        if (link && link.href === window.location.href && link.closest('.k7-settings-split__index')) e.preventDefault();
         var toggle = e.target.closest('.page-sidebar details.nav-group > summary');
         _groupOpenedByKey = toggle && !toggle.parentElement.open ? toggle.parentElement : null;
     }, true);
+
+    // The arrows preview the entries of an index once they stop on one: the detail follows, the
+    // focus stays. Only where both are on screen, never with the mouse (it would change the page on
+    // its way to the detail) nor over changes that are not saved. The preview takes the place of
+    // the one before in the history.
+    var ZONE_PREVIEW_MS = 350;
+    var _zonePreviewTimer = null;
+    var _zoneArrowPressed = false;
+
+    window.addEventListener('keydown', function (e) {
+        clearTimeout(_zonePreviewTimer);
+        // The remote of a TV often sends the key code alone.
+        _zoneArrowPressed = /^Arrow/.test(e.key) || [19, 20, 21, 22, 37, 38, 39, 40].indexOf(e.keyCode) !== -1;
+    }, true);
+    window.addEventListener('pointerdown', function () {
+        clearTimeout(_zonePreviewTimer);
+        _zoneArrowPressed = false;
+    }, true);
+
+    function previewLink(el) {
+        var zones = getZoneContext();
+        var link = zones.index && zones.index.contains(el) && el.closest('a[href]');
+        if (!link || link.getAttribute('aria-current') === 'page') return null;
+        // An entry may lead to another page of the menu: OK only.
+        var back = zones.body.querySelector('.k7-settings-split__back');
+        var base = back && back.href && new URL(back.href, window.location.href).pathname + '/';
+        return base && new URL(link.href, window.location.href).pathname.indexOf(base) === 0 ? link : null;
+    }
+
+    document.addEventListener('focusin', function (e) {
+        clearTimeout(_zonePreviewTimer);
+        if (!_zoneArrowPressed || !window.Blazor || !previewLink(e.target)) return;
+        _zonePreviewTimer = setTimeout(function () {
+            if (document.activeElement !== e.target || peekLayer()) return;
+            _zoneContext = null;
+            var link = previewLink(e.target);
+            if (!link || document.querySelector('.page-sidebar-body [data-unsaved]')) return;
+            keepPreviewFocus(new URL(link.href, window.location.href).pathname);
+            window.Blazor.navigateTo(link.href, { replaceHistoryEntry: true });
+        }, ZONE_PREVIEW_MS);
+    });
+
+    // A sub-page is often a page of its own, which draws the index again, maybe twice while it
+    // loads: the focus goes back to the entry each time.
+    var ZONE_PREVIEW_POLL_MS = 30;
+    var ZONE_PREVIEW_KEEP_MS = 4000;
+    var _zonePreviewKeeper = null;
+
+    function keepPreviewFocus(path) {
+        clearInterval(_zonePreviewKeeper);
+        var until = Date.now() + ZONE_PREVIEW_KEEP_MS;
+        _zonePreviewKeeper = setInterval(function () {
+            var active = document.activeElement;
+            var lost = !active || active === document.body;
+            if (Date.now() > until || peekLayer() || (!lost && !active.closest('.k7-settings-split__index'))) {
+                clearInterval(_zonePreviewKeeper);
+                _zonePreviewKeeper = null;
+                return;
+            }
+            if (!lost || window.location.pathname !== path) return;
+            var index = visibleZone(document, '.page-sidebar-body .k7-settings-split__index');
+            var entry = index && currentInZone(index, '[aria-current="page"]');
+            if (entry) focusInZone(index, entry);
+        }, ZONE_PREVIEW_POLL_MS);
+    }
 
     // What had the focus is gone (a button that shows only while there is something to undo): stay
     // in the zone, the browser would start again from the top of the page.
@@ -2282,6 +2349,8 @@ var SpatialNav = (function () {
         var active = document.activeElement;
         if (!_shownZone || (active && active !== document.body) || peekLayer()) return false;
         var zones = getZoneContext();
+        // The index of a preview is on its way back.
+        if (_zonePreviewKeeper && !zones.index) return true;
         var zone = zones[_shownZone] || zones.body;
         return !!zone && focusInZone(zone, zone === zones.index ? indexEntry(zone) : firstInZone(zone));
     }

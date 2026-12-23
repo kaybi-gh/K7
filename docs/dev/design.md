@@ -191,7 +191,8 @@ controls across a wide screen:
   to the top menu. Zones come from the markup: a page has nothing to declare. While the keyboard
   or a remote drives the page, `data-nav-zone` on `<html>` dims the other zones, except their open entry, and shows the keys
   that work (`layout.css`): for a moment on a computer, always on TV, never with the mouse. OK never
-  lands on **Follow the server** first. A link to another page of the menu that sits in the content
+  lands on **Follow the server** first. An entry of an index the arrows stop on opens beside it, the focus staying in the index: not on TV or narrow
+  windows, nor while something in the page carries `data-unsaved` (`K7SettingsActionBar` sets it). A link to another page of the menu that sits in the content
   takes `data-zone-link`, so the focus goes into the page it opens.
 - `SettingsSearchDialog` (Ctrl+K in both menus) searches `SettingsCatalog`: every page, and the
   settings worth finding by name. A new page goes in `Pages`. A new setting gets a `SettingId` made
