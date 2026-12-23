@@ -20,6 +20,7 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="ChooseFile" xml:space="preserve"><value>Choisir une image...</value></data>
+  <data name="FileTooLarge" xml:space="preserve"><value>L'image ne doit pas dépasser 10 Mo.</value></data>
   <data name="NoPictures" xml:space="preserve"><value>Aucune image disponible</value></data>
   <data name="NoMatchingPictures" xml:space="preserve"><value>Aucune image ne correspond &#x00E0; la recherche</value></data>
   <data name="SearchPlaceholder" xml:space="preserve"><value>Rechercher par nom de m&#x00E9;dia...</value></data>

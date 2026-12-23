@@ -2,6 +2,7 @@ using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Entities;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.JSInterop;
 
 namespace K7.Clients.Shared.UI.Components.Dialogs;
 
@@ -15,6 +16,13 @@ public partial class K7CoverPickerDialog
         MetadataPictureType.Cover
     ];
 
+    private const long MaxFileSize = 10 * 1024 * 1024;
+
+    private readonly string _uploadInputId = $"cover-picker-upload-{Guid.NewGuid():N}";
+
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
+
     [CascadingParameter] private IK7DialogInstance Dialog { get; set; } = default!;
 
     [Parameter] public List<LibraryPictureDto> Pictures { get; set; } = [];
@@ -23,6 +31,7 @@ public partial class K7CoverPickerDialog
 
     private Guid? _selectedSourceId;
     private IBrowserFile? _file;
+    private bool _isReading;
     private string _searchQuery = "";
     private MetadataPictureType _selectedType = MetadataPictureType.Poster;
     private List<LibraryPictureDto> _pictures = [];
@@ -30,7 +39,7 @@ public partial class K7CoverPickerDialog
     private Dictionary<MetadataPictureType, int> _typeCounts = [];
     private List<LibraryPictureDto> _filteredPictures = [];
 
-    private bool CanConfirm => _selectedSourceId.HasValue || _file is not null;
+    private bool CanConfirm => !_isReading && (_selectedSourceId.HasValue || _file is not null);
 
     private bool HasPictures => _pictures.Count > 0;
 
@@ -119,24 +128,63 @@ public partial class K7CoverPickerDialog
         return index >= 0 ? index : int.MaxValue;
     }
 
-    private void SelectPicture(Guid pictureId)
+    /// <summary>
+    /// Pressing the selected picture again confirms it: with arrow keys or a remote, the confirm
+    /// button is behind every remaining row of the grid.
+    /// </summary>
+    private async Task SelectPictureAsync(Guid pictureId)
     {
+        if (_selectedSourceId == pictureId)
+        {
+            await ConfirmAsync();
+            return;
+        }
+
         _selectedSourceId = pictureId;
         _file = null;
     }
 
+    private async Task OpenFilePickerAsync() => await JS.InvokeVoidAsync("K7.clickById", _uploadInputId);
+
     private void OnFileSelected(InputFileChangeEventArgs e)
     {
+        if (e.File.Size > MaxFileSize)
+        {
+            Snackbar.Add(L["FileTooLarge"], K7Severity.Error);
+            return;
+        }
+
         _file = e.File;
         _selectedSourceId = null;
     }
 
-    private void Confirm()
+    private async Task ConfirmAsync()
     {
-        var result = _file is not null
-            ? new CoverPickerResult { File = _file }
-            : new CoverPickerResult { SourcePictureId = _selectedSourceId };
-        Dialog.Close(K7DialogResult.Ok(result));
+        if (!CanConfirm)
+            return;
+
+        if (_file is null)
+        {
+            Dialog.Close(K7DialogResult.Ok(new CoverPickerResult { SourcePictureId = _selectedSourceId }));
+            return;
+        }
+
+        _isReading = true;
+        try
+        {
+            // The browser only gives the file while its input is on the page: once this dialog is
+            // closed, the caller could not read it anymore.
+            var file = await BufferedBrowserFile.ReadAsync(_file, MaxFileSize);
+            Dialog.Close(K7DialogResult.Ok(new CoverPickerResult { File = file }));
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(string.Format(S["ErrorWithDetails"], ex.Message), K7Severity.Error);
+        }
+        finally
+        {
+            _isReading = false;
+        }
     }
 
     private void Cancel() => Dialog.Cancel();

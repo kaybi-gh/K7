@@ -653,7 +653,8 @@
         p.Add(x => x.Pictures,
         [
             new LibraryPictureDto { Id = Guid.NewGuid(), Type = MetadataPictureType.Cover, MediaTitle = "Abbey Road" },
-            new LibraryPictureDto { Id = Guid.NewGuid(), Type = MetadataPictureType.Cover, MediaTitle = "Random Access Memories" }
+            new LibraryPictureDto { Id = Guid.NewGuid(), Type = MetadataPictureType.Cover, MediaTitle = "Random Access Memories" },
+            .. Enumerable.Range(1, 60).Select(number => new LibraryPictureDto { Id = Guid.NewGuid(), Type = MetadataPictureType.Cover, MediaTitle = $"Album {number}" })
         ]);
         return DialogService.ShowAsync<K7CoverPickerDialog>("Cover", p, _wide);
     }

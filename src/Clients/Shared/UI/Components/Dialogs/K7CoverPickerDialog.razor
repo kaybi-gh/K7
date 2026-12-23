@@ -1,6 +1,7 @@
 @namespace K7.Clients.Shared.UI.Components.Dialogs
 @using Microsoft.AspNetCore.Components.Forms
 @inject IStringLocalizer<K7CoverPickerDialog> L
+@inject IStringLocalizer<SharedResource> S
 
 <div class="k7-dialog-content cover-picker">
     @if (!HasPictures)
@@ -52,8 +53,9 @@
                             var picId = pic.Id;
                         }
                         <button type="button"
-                                class="cover-picker-item @GridItemClass @(_selectedSourceId == picId ? "selected" : "")"
-                                @onclick="() => SelectPicture(picId)">
+                                class="cover-picker-item focusable @GridItemClass @(_selectedSourceId == picId ? "selected" : "")"
+                                aria-pressed="@(_selectedSourceId == picId ? "true" : "false")"
+                                @onclick="() => SelectPictureAsync(picId)">
                             <K7Image Src="@($"/api/metadata-pictures/{picId}?size=Small")"
                                      Alt="@(pic.MediaTitle ?? pic.Type.ToString())"
                                      ObjectFit="cover"
@@ -73,11 +75,8 @@
 
     <K7Divider />
     <div class="d-flex align-center gap-2">
-        <InputFile OnChange="OnFileSelected" accept="image/*" id="cover-picker-upload" style="display:none" />
-        <label for="cover-picker-upload" class="k7-btn k7-btn--outlined k7-btn--sm">
-            <K7Icon Icon="@Phosphor.Upload" />
-            @L["ChooseFile"]
-        </label>
+        <InputFile OnChange="OnFileSelected" accept="image/*" id="@_uploadInputId" style="display:none" />
+        <K7Button Variant="outlined" Size="sm" StartIcon="@Phosphor.Upload" OnClick="OpenFilePickerAsync">@L["ChooseFile"]</K7Button>
         @if (_file is not null)
         {
             <span class="text-sm text-secondary">@_file.Name</span>
@@ -86,5 +85,5 @@
 </div>
 <div class="k7-dialog-actions">
     <K7Button OnClick="Cancel">@CancelText</K7Button>
-    <K7Button Color="primary" Variant="filled" OnClick="Confirm" Disabled="@(!CanConfirm)">@ConfirmText</K7Button>
+    <K7Button Color="primary" Variant="filled" OnClick="ConfirmAsync" Disabled="@(!CanConfirm)">@ConfirmText</K7Button>
 </div>
