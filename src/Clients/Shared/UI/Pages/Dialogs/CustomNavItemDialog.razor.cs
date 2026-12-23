@@ -164,6 +164,27 @@ public partial class CustomNavItemDialog
         PreviewImageUrl is not null
         && DominantColorCss.ToHexColor(_coverDominantColor) is not null;
 
+    /// <summary>Asks for a shortcut, or changes <paramref name="initial"/>. Null when the dialog is cancelled.</summary>
+    public static async Task<CustomNavItemEditModel?> EditAsync(
+        IK7DialogService dialogs,
+        string title,
+        IReadOnlyList<LibraryGroupDto> groups,
+        IReadOnlyList<LiteCollectionDto> collections,
+        IReadOnlyList<LitePlaylistDto> playlists,
+        CustomNavItemEditModel? initial = null)
+    {
+        var parameters = new K7DialogParameters<CustomNavItemDialog>();
+        parameters.Add(d => d.Groups, groups.ToList());
+        parameters.Add(d => d.Collections, collections);
+        parameters.Add(d => d.Playlists, playlists);
+        if (initial is not null)
+            parameters.Add(d => d.InitialModel, initial);
+
+        var dialog = await dialogs.ShowAsync<CustomNavItemDialog>(title, parameters);
+        var result = await dialog.Result;
+        return result.Canceled ? null : result.Data as CustomNavItemEditModel;
+    }
+
     protected override async Task OnParametersSetAsync()
     {
         if (_initialized)

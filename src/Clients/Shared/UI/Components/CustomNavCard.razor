@@ -1,0 +1,14 @@
+@namespace K7.Clients.Shared.UI.Components
+
+@if (Title is { Length: > 0 } title)
+{
+    var (gradientStart, iconColor) = CustomNavHrefHelper.GetCardTone(Item, Store.Groups);
+    <K7CategoryCard Title="@title"
+                    Icon="@CustomNavHrefHelper.GetIcon(Item, Store.Groups, Store.Collections, Store.Playlists)"
+                    GradientStart="@gradientStart"
+                    IconColor="@iconColor"
+                    ImageUrl="@ImageUrl"
+                    CardColor="@CustomNavHrefHelper.GetCardColor(Item, Store.Groups)"
+                    Class="@Class"
+                    OnClick="Open" />
+}

@@ -134,21 +134,9 @@ public partial class CustomNavLayoutFields
         await NotifyAsync();
     }
 
-    private async Task<CustomNavItemEditModel?> EditItemDialogAsync(CustomNavItemEditModel? initial)
-    {
-        var parameters = new K7DialogParameters<CustomNavItemDialog>();
-        parameters.Add(d => d.Groups, Groups);
-        parameters.Add(d => d.Collections, Collections);
-        parameters.Add(d => d.Playlists, Playlists);
-        if (initial is not null)
-            parameters.Add(d => d.InitialModel, initial);
-
-        var dialog = await DialogService.ShowAsync<CustomNavItemDialog>(
-            initial is null ? L["AddItem"] : L["EditItem"],
-            parameters);
-        var result = await dialog.Result;
-        return result.Canceled ? null : result.Data as CustomNavItemEditModel;
-    }
+    private Task<CustomNavItemEditModel?> EditItemDialogAsync(CustomNavItemEditModel? initial) =>
+        CustomNavItemDialog.EditAsync(
+            DialogService, initial is null ? L["AddItem"] : L["EditItem"], Groups, Collections, Playlists, initial);
 
     // The first shortcuts, by name, for the sketch.
     private IReadOnlyList<string> PreviewItems =>

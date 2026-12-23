@@ -1,12 +1,8 @@
-using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
-using K7.Clients.Shared.UI;
-using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared.CustomNav;
 using K7.Shared.Dtos.CustomNav;
 using Microsoft.AspNetCore.Components;
-using Microsoft.Extensions.Localization;
 
 namespace K7.Clients.Shared.UI.Components;
 
@@ -16,8 +12,6 @@ public partial class CustomNavFeedRow : IDisposable
 
     [Inject] private ICustomNavStore Store { get; set; } = default!;
     [Inject] private IDeviceService DeviceService { get; set; } = default!;
-    [Inject] private NavigationManager NavigationManager { get; set; } = default!;
-    [Inject] private IStringLocalizer<CustomNavStrings> NavL { get; set; } = default!;
 
     private bool _deviceReady;
     private DeviceType _device = DeviceType.Desktop;
@@ -57,22 +51,6 @@ public partial class CustomNavFeedRow : IDisposable
 
         await Store.EnsureLoadedAsync();
     }
-
-    private string GetHref(CustomNavItemDto item) =>
-        CustomNavHrefHelper.GetHref(item, Store.Groups, Store.GeneralPreferences, Store.Collections, Store.Playlists);
-
-    private string GetTitle(CustomNavItemDto item) =>
-        CustomNavHrefHelper.GetTitle(item, Store.Groups, key => NavL[key], Store.Collections, Store.Playlists);
-
-    private string? GetImageUrl(CustomNavItemDto item)
-    {
-        var pictureId = CustomNavHrefHelper.GetCoverPictureId(item, Store.Groups, Store.Collections, Store.Playlists);
-        return pictureId is { } id
-            ? $"/api/metadata-pictures/{id}?size=Medium"
-            : null;
-    }
-
-    private void Navigate(string href) => LibraryGroupBrowseUrlSync.Navigate(NavigationManager, href);
 
     private void OnStoreChanged() => InvokeAsync(StateHasChanged);
 
