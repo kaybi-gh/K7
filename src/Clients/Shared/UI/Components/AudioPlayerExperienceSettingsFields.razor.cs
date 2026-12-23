@@ -25,6 +25,9 @@ public partial class AudioPlayerExperienceSettingsFields
     /// <summary>Group to render, one of <see cref="AudioSettingsSections"/>.</summary>
     [Parameter, EditorRequired] public string Section { get; set; } = "";
 
+    /// <summary>Shown under the settings each device keeps for itself: equalizer, preamp and limiter.</summary>
+    [Parameter] public string? SoundHint { get; set; }
+
     private void OnChanged(Action<AudioPlayerSettingsDto> apply)
     {
         if (Settings is null)

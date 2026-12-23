@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Models;
 using K7.Shared.Constants;
 using K7.Shared.Dtos;
 using K7.Shared.Interfaces;
@@ -21,6 +22,16 @@ public sealed class SettingOverrides(
     /// <summary>One choice a page knows about on its own, or null when the setting follows the server.</summary>
     public static SettingOverrides? For(bool chosen, SettingOverrideDto choice, Func<Task> followServer) =>
         chosen ? new SettingOverrides([choice], _ => followServer()) : null;
+
+    /// <summary>Same page with the choices of this device, which win over the ones of the account.</summary>
+    public SettingOverrides WithDevice(DeviceSoundSettings sound, AudioPlayerSettingsDto account)
+    {
+        var onDevice = sound.ToOverrides(account, choices);
+        return new SettingOverrides(
+            [.. onDevice, .. choices.Where(choice => !onDevice.Any(own => own.Section == choice.Section && own.Name == choice.Name))],
+            followServer,
+            libraryId);
+    }
 
     public bool HasAny(params IEnumerable<string> sections) =>
         choices.Any(choice => sections.Contains(choice.Section) && IsInScope(choice, libraryId));

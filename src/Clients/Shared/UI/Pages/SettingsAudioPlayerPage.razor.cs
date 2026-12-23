@@ -1,5 +1,7 @@
+using System.Diagnostics.CodeAnalysis;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
@@ -20,6 +22,10 @@ public partial class SettingsAudioPlayerPage : IDisposable
     private const string BasePath = "/settings/audio-player";
 
     private AudioPlayerSettingsDto? _settings;
+
+    /// <summary>What the account gets from the server, without the sound this device chose.</summary>
+    private AudioPlayerSettingsDto _accountSettings = new();
+
     private AudioPlaybackPolicySettingsDto? _audioPolicy;
     private bool _loading = true;
     private bool _saving;
@@ -35,6 +41,7 @@ public partial class SettingsAudioPlayerPage : IDisposable
 
     [Inject] private IUserPreferencesService UserPreferencesService { get; set; } = default!;
     [Inject] private AudioPlayerSettingsApplier SettingsApplier { get; set; } = default!;
+    [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
     [Inject] private MusicSessionPersistenceService MusicSessions { get; set; } = default!;
 
     private IReadOnlyList<SettingsSection> Sections => AudioSettingsSections.Build(L);
@@ -79,7 +86,7 @@ public partial class SettingsAudioPlayerPage : IDisposable
     {
         try
         {
-            _settings = await UserPreferencesService.GetEffectiveAudioPlayerSettingsAsync();
+            ShowAccountSettings(await UserPreferencesService.GetEffectiveAudioPlayerSettingsAsync());
             _audioPolicy = await UserPreferencesService.GetEffectiveAudioPlaybackPolicySettingsAsync();
             SettingsApplier.Apply(_settings);
             CaptureFormState();
@@ -87,7 +94,7 @@ public partial class SettingsAudioPlayerPage : IDisposable
         }
         catch
         {
-            _settings = new AudioPlayerSettingsDto();
+            ShowAccountSettings(new AudioPlayerSettingsDto());
             _audioPolicy = new AudioPlaybackPolicySettingsDto();
             CaptureFormState();
             await RefreshOverrideStateAsync();
@@ -110,8 +117,19 @@ public partial class SettingsAudioPlayerPage : IDisposable
 
     private void OnSettingsChanged(AudioPlayerSettingsDto value)
     {
+        // Kept on the device at once: the account never gets these.
+        var sound = DeviceSoundSettings.Read(DeviceStorage);
+        sound.WithChanges(sound.Over(_accountSettings), value).Write(DeviceStorage);
+
         _settings = value;
         SettingsApplier.Apply(_settings);
+    }
+
+    [MemberNotNull(nameof(_settings))]
+    private void ShowAccountSettings(AudioPlayerSettingsDto account)
+    {
+        _accountSettings = account;
+        _settings = DeviceSoundSettings.Read(DeviceStorage).Over(account);
     }
 
     private void OnAudioPolicyChanged(AudioPlaybackPolicySettingsDto value)
@@ -169,7 +187,9 @@ public partial class SettingsAudioPlayerPage : IDisposable
 
         var saved = _formTracker.Restore();
         await Task.WhenAll(
-            UserPreferencesService.SaveAudioPlayerSettingsAsync(saved.Settings, _settings),
+            UserPreferencesService.SaveAudioPlayerSettingsAsync(
+                DeviceSoundSettings.WithSoundOf(_accountSettings, saved.Settings),
+                DeviceSoundSettings.WithSoundOf(_accountSettings, _settings)),
             UserPreferencesService.SaveAudioPlaybackPolicyAsync(saved.Policy, _audioPolicy));
     }
 
@@ -201,6 +221,7 @@ public partial class SettingsAudioPlayerPage : IDisposable
             await Task.WhenAll(
                 UserPreferencesService.ResetUserAudioPlayerSettingsAsync(),
                 UserPreferencesService.ResetUserAudioPlaybackPolicySettingsAsync());
+            new DeviceSoundSettings().Write(DeviceStorage);
             await ReloadInheritedSettingsAsync();
         }
         catch (Exception ex)
@@ -216,6 +237,12 @@ public partial class SettingsAudioPlayerPage : IDisposable
     private async Task RefreshOverrideStateAsync()
     {
         _overrides = await SettingOverrides.LoadAsync(UserPreferencesService, FollowServerAsync);
+
+        // A server that cannot list the choices of the account says nothing about this device.
+        var sound = DeviceSoundSettings.Read(DeviceStorage);
+        if (sound.Choices.Count > 0)
+            _overrides = (_overrides ?? new SettingOverrides([], FollowServerAsync)).WithDevice(sound, _accountSettings);
+
         _hasUserOverride = _overrides?.HasAny(
                 InheritedSettingsSectionNames.AudioPlayer,
                 InheritedSettingsSectionNames.AudioPlaybackPolicy)
@@ -224,7 +251,7 @@ public partial class SettingsAudioPlayerPage : IDisposable
 
     private async Task ReloadInheritedSettingsAsync()
     {
-        _settings = await UserPreferencesService.GetEffectiveAudioPlayerSettingsAsync();
+        ShowAccountSettings(await UserPreferencesService.GetEffectiveAudioPlayerSettingsAsync());
         _audioPolicy = await UserPreferencesService.GetEffectiveAudioPlaybackPolicySettingsAsync();
         SettingsApplier.Apply(_settings);
         await MusicSessions.ApplyRememberSettingAsync(_settings.RememberMusicSession != false);
@@ -246,6 +273,9 @@ public partial class SettingsAudioPlayerPage : IDisposable
         try
         {
             await UserPreferencesService.FollowServerAsync([choice]);
+            if (choice.Section == InheritedSettingsSectionNames.AudioPlayer)
+                DeviceSoundSettings.Read(DeviceStorage).Without(choice.Name).Write(DeviceStorage);
+
             await ReloadInheritedSettingsAsync();
             _saveStatus = SettingsSaveState.Saved;
         }

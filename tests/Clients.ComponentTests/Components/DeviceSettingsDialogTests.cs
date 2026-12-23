@@ -53,4 +53,15 @@ public class DeviceSettingsDialogTests
         cut.FindAll("a").Should().ContainSingle()
             .Which.GetAttribute("href").Should().StartWith("/settings/video-playback/advanced#");
     }
+
+    [Test]
+    public void Dialog_ShouldListTheSound_WhenItWasChosenOnTheDevice()
+    {
+        _storage.Get(PreferenceKeys.DEVICE_SOUND, Arg.Any<string?>()).Returns("""{"LimiterEnabled":false,"LoudnessPreampDb":2}""");
+
+        var cut = _ctx.Render<DeviceSettingsDialog>();
+
+        cut.FindAll("a").Should().HaveCount(2)
+            .And.OnlyContain(link => link.GetAttribute("href")!.StartsWith("/settings/audio-player/sound#"));
+    }
 }

@@ -26,6 +26,8 @@
   <data name="TargetLoudness" xml:space="preserve"><value>Target loudness (LUFS)</value></data>
   <data name="PreAmp" xml:space="preserve"><value>Pre-amp (dB)</value></data>
   <data name="EnableLimiter" xml:space="preserve"><value>Enable limiter (prevents clipping)</value></data>
+  <data name="OnThisDeviceOnly" xml:space="preserve"><value>On this device only.</value></data>
+  <data name="DeviceStartingPoint" xml:space="preserve"><value>Starting point: each device can then have its own.</value></data>
   <data name="Equalizer" xml:space="preserve"><value>Equalizer</value></data>
   <data name="EnableEqualizer" xml:space="preserve"><value>Enable equalizer</value></data>
   <data name="Preset" xml:space="preserve"><value>Preset</value></data>

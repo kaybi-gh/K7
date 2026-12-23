@@ -88,6 +88,9 @@ public static class PreferenceKeys
     public static readonly PreferenceKey<string> EQ_BANDS_JSON = new("EqBandsJson");
     public static readonly PreferenceKey<string> EQ_PRESET_NAME = new("EqPresetName");
 
+    /// <summary>Equalizer, preamp and limiter chosen on this device. The keys above hold what the player uses.</summary>
+    public static readonly PreferenceKey<string> DEVICE_SOUND = new("DeviceSound");
+
     // Streaming quality
     public static readonly PreferenceKey<int> STREAMING_QUALITY_WIFI = new("StreamingQualityWifi");
     public static readonly PreferenceKey<int> STREAMING_QUALITY_MOBILE = new("StreamingQualityMobile");

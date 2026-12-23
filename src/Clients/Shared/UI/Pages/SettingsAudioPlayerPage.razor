@@ -79,7 +79,8 @@ else if (_settings is not null && _audioPolicy is not null)
         {
             <AudioPlayerExperienceSettingsFields Settings="_settings"
                                                  SettingsChanged="OnSettingsChanged"
-                                                 Section="@key" />
+                                                 Section="@key"
+                                                 SoundHint="@L["OnThisDeviceOnly"]" />
         }
     };
 

@@ -36,6 +36,7 @@ namespace K7.Clients.Shared.Serialization;
 [JsonSerializable(typeof(MusicSessionSnapshotDto))]
 [JsonSerializable(typeof(AppearancePreferencesDto))]
 [JsonSerializable(typeof(DeviceCodecSummaryDto))]
+[JsonSerializable(typeof(DeviceSoundSettings))]
 [JsonSerializable(typeof(SubtitleFileTrackDto[]))]
 [JsonSerializable(typeof(RuleGroupDto))]
 [JsonSerializable(typeof(IntelligentSearchRequest))]

@@ -129,7 +129,9 @@ The video player, music player, playback policy and track selection settings hav
 - `InheritedSettingsMigrator` ran once on the complete copies of older versions (`ServerSettingKeys.UserSettingsStoreChoicesOnly`).
 - To add a setting, add it to the DTO and to `InheritedSettingTexts` (name, page and format in the list of customized settings; a test fails without it). To add a section, add it to `InheritedSettingsSections.All`.
 
-Music settings reach the player of a device at sign-in (`AudioPlayerSettingsApplier`, called by `MusicSessionPersistenceService`). The device keeps the last ones for offline starts.
+Music settings reach the player of a device at sign-in (`AudioPlayerSettingsApplier`, called by `MusicSessionPersistenceService`). The device keeps the last ones for offline starts. A change made on another device is not pushed: it is heard at the next start.
+
+The equalizer, the preamp and the limiter are chosen per device (`DeviceSoundSettings`, stored under `PreferenceKeys.DEVICE_SOUND`), for every account of the device. They lie over the effective settings, so the server default, or what an account chose in an older version, stays the starting point until the device chooses. The music settings page writes them on the device and never sends them to the server.
 
 Appearance has its own rule, by group (`MediaPagesOwn`, `AudioPlayerOwn`, ...).
 

@@ -1,9 +1,11 @@
 using System.Globalization;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Models;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Layout;
 using K7.Clients.Shared.UI.Pages;
 using K7.Shared;
+using K7.Shared.Dtos;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 
@@ -26,6 +28,7 @@ public partial class DeviceSettingsDialog
 
     [Inject] private IDeviceStorageService Storage { get; set; } = default!;
     [Inject] private IStringLocalizer<SettingsVideoPlayerPage> VideoL { get; set; } = default!;
+    [Inject] private IStringLocalizerFactory Localizers { get; set; } = default!;
     [Inject] private IStringLocalizer<SettingsOfflinePage> OfflineL { get; set; } = default!;
     [Inject] private IStringLocalizer<Settings> SettingsL { get; set; } = default!;
     [Inject] private IStringLocalizer<SettingsLayout> LayoutL { get; set; } = default!;
@@ -36,6 +39,7 @@ public partial class DeviceSettingsDialog
         AddNumber(PreferenceKeys.PLAYER_VOLUME, L["Volume"], volume => volume.ToString("P0", CultureInfo.CurrentCulture));
         AddSwitch(PreferenceKeys.PLAYER_IS_MUTED, L["Muted"]);
         AddNumber(PreferenceKeys.PLAYER_PLAYBACK_RATE, L["PlaybackRate"], rate => $"x{rate.ToString("0.##", CultureInfo.CurrentCulture)}");
+        AddSound();
         AddSwitch(PreferenceKeys.VIDEO_AUDIO_PASSTHROUGH, VideoL["AudioPassthrough"]);
         AddText(PreferenceKeys.VIDEO_EXO_BUFFER, VideoL["ExoBuffer"], ("auto", VideoL["BufferAuto"]), ("default", VideoL["BufferDefault"]), ("large", VideoL["BufferLarge"]), ("extralarge", VideoL["BufferExtraLarge"]));
         AddText(PreferenceKeys.VIDEO_HDMI_AFR, VideoL["HdmiAfr"], ("disabled", VideoL["HdmiAfrDisabled"]), ("device", VideoL["HdmiAfrScaleOnDevice"]), ("tv", VideoL["HdmiAfrScaleOnTv"]));
@@ -74,6 +78,13 @@ public partial class DeviceSettingsDialog
 
     private static string Size(long bytes) =>
         $"{(bytes / BytesPerGigabyte).ToString("0.#", CultureInfo.CurrentCulture)} {(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr" ? "Go" : "GB")}";
+
+    private void AddSound()
+    {
+        var texts = new InheritedSettingTexts(Localizers);
+        foreach (var choice in DeviceSoundSettings.Read(Storage).ToOverrides(new AudioPlayerSettingsDto(), []))
+            _groups[^1].Settings.Add(new DeviceSetting(texts.Label(choice), texts.Value(choice), InheritedSettingTexts.Href(choice)));
+    }
 
     private void AddSwitch(PreferenceKey<bool> key, LocalizedString label)
     {
