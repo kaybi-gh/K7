@@ -43,4 +43,6 @@
   <data name="SharesDesc" xml:space="preserve"><value>Temporary public links to your media</value></data>
   <data name="Retrospective" xml:space="preserve"><value>Retrospective</value></data>
   <data name="RetrospectiveDesc" xml:space="preserve"><value>Your year of plays, to keep or to share</value></data>
+  <data name="AllHidden" xml:space="preserve"><value>Every card is hidden</value></data>
+  <data name="AllHiddenHint" xml:space="preserve"><value>To show them again: Settings &gt; Experience &gt; Navigation.</value></data>
 </root>

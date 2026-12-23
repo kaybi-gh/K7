@@ -5,15 +5,18 @@ using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Serialization;
 using K7.Shared;
 using K7.Server.Domain.Enums;
+using K7.Shared.CustomNav;
 using K7.Shared.Dtos;
+using K7.Shared.Dtos.CustomNav;
 using K7.Shared.Dtos.Entities;
+using K7.Shared.Enums;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 
 namespace K7.Clients.Shared.UI.Pages;
 
-public partial class ExplorePage
+public partial class ExplorePage : IDisposable
 {
     [SupplyParameterFromQuery(Name = "library-group")]
     public Guid? LibraryGroupId { get; set; }
@@ -24,6 +27,8 @@ public partial class ExplorePage
     [Inject] private ISocialUserService SocialUserService { get; set; } = default!;
     [Inject] private IUserPreferencesService UserPreferencesService { get; set; } = default!;
     [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
+    [Inject] private ICardPagesHubEvents HubEvents { get; set; } = default!;
+    [Inject] private IDeviceService DeviceService { get; set; } = default!;
     [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
     [Inject] private AuthenticationStateProvider AuthenticationState { get; set; } = default!;
 
@@ -33,6 +38,7 @@ public partial class ExplorePage
     private bool _showSocialDirectory;
     private bool _canDiscover;
     private GeneralPreferencesDto _generalPreferences = new();
+    private CardPageLayoutDto _layout = new();
     private Guid? _loadedGroupId;
     private string? _userId;
 
@@ -40,19 +46,41 @@ public partial class ExplorePage
         ? $"{_activeGroup.Title} - {L["PageTitle"]}"
         : L["PageTitle"];
 
+    private List<CardPageEntryDto> Cards
+    {
+        get
+        {
+            var isNative = DeviceService.GetClientType() != ClientType.Web;
+            var available = CardPageCards.Default(CardPage.Explore, _libraryGroups.Select(group => group.Id))
+                .Where(card => card switch
+                {
+                    CardPageCards.Discover => _canDiscover,
+                    CardPageCards.Users => _showSocialDirectory,
+                    _ => true
+                });
+            return
+            [
+                .. CardPageCards.Arrange(_layout, available)
+                    .Where(entry => !entry.Hidden && (entry.Item is null || CustomNavRoutes.IsItemAvailableForClient(entry.Item, isNative)))
+            ];
+        }
+    }
+
     /// <summary>
-    /// The cards depend on four calls to the server. What the last visit found is kept on the
+    /// The cards depend on five calls to the server. What the last visit found is kept on the
     /// device and shown at once, like My space, so the page does not open on a spinner; the
     /// calls then run together and correct it.
     /// </summary>
     protected override async Task OnInitializedAsync()
     {
+        HubEvents.CardPagesUpdated += OnCardPagesUpdated;
         _userId = await DeviceSnapshotUser.ReadAsync(DeviceStorage, AuthenticationState);
         if (ReadSnapshot(_userId) is { } snapshot)
         {
             _libraryGroups = snapshot.LibraryGroups;
             _showSocialDirectory = snapshot.ShowSocialDirectory;
             _canDiscover = snapshot.CanDiscover;
+            _layout = snapshot.Layout ?? new CardPageLayoutDto();
             _generalPreferences = snapshot.GeneralPreferences ?? new GeneralPreferencesDto();
             _loading = false;
         }
@@ -77,6 +105,7 @@ public partial class ExplorePage
             LoadLibraryGroupsAsync(),
             LoadSocialDirectoryAsync(),
             LoadCanDiscoverAsync(),
+            LoadLayoutAsync(),
             LoadGeneralPreferencesAsync());
 
         _activeGroup = LibraryGroupId.HasValue
@@ -123,6 +152,17 @@ public partial class ExplorePage
         }
     }
 
+    private async Task LoadLayoutAsync()
+    {
+        try
+        {
+            _layout = await UserPreferencesService.GetCardPageLayoutAsync(CardPage.Explore) ?? _layout;
+        }
+        catch
+        {
+        }
+    }
+
     private async Task LoadGeneralPreferencesAsync()
     {
         try
@@ -133,6 +173,15 @@ public partial class ExplorePage
         {
         }
     }
+
+    public void Dispose() => HubEvents.CardPagesUpdated -= OnCardPagesUpdated;
+
+    private void OnCardPagesUpdated() => InvokeAsync(async () =>
+    {
+        await Task.WhenAll(LoadLayoutAsync(), LoadGeneralPreferencesAsync());
+        PersistSnapshot();
+        StateHasChanged();
+    }).FireAndForget();
 
     private Snapshot? ReadSnapshot(string? userId)
     {
@@ -168,6 +217,7 @@ public partial class ExplorePage
                 LibraryGroups = _libraryGroups,
                 ShowSocialDirectory = _showSocialDirectory,
                 CanDiscover = _canDiscover,
+                Layout = _layout,
                 GeneralPreferences = _generalPreferences
             }, UiApiJsonContext.Default.Snapshot));
         }
@@ -176,6 +226,9 @@ public partial class ExplorePage
             // A full or private-mode storage must not break the page: it only loses the head start.
         }
     }
+
+    private LibraryGroupDto? FindGroup(string? card) =>
+        CardPageCards.TryGetGroup(card, out var groupId) ? _libraryGroups.FirstOrDefault(group => group.Id == groupId) : null;
 
     private void OnCategoryClick(Guid groupId)
     {
@@ -190,20 +243,13 @@ public partial class ExplorePage
     private void NavigateToGroup(Guid groupId, ExploreTapAction action) =>
         NavigationManager.NavigateTo(ExploreNavigationHelper.GetCategoryHref(groupId, action));
 
-    private static string GetLibraryIconName(LibraryMediaType mediaType) => mediaType switch
-    {
-        LibraryMediaType.Movie => "film-strip",
-        LibraryMediaType.Serie => "television",
-        LibraryMediaType.Music => "music-notes",
-        _ => "folder"
-    };
-
     internal sealed class Snapshot
     {
         public string UserId { get; set; } = "";
         public List<LibraryGroupDto> LibraryGroups { get; set; } = [];
         public bool ShowSocialDirectory { get; set; }
         public bool CanDiscover { get; set; }
+        public CardPageLayoutDto? Layout { get; set; }
         public GeneralPreferencesDto? GeneralPreferences { get; set; }
     }
 }

@@ -82,6 +82,7 @@ builder.Services.AddSingleton<ISleepTimerService, MockSleepTimerService>();
 builder.Services.AddSingleton<K7HubClient>();
 builder.Services.AddSingleton<IVideoPlayerSettingsHubEvents>(sp => sp.GetRequiredService<K7HubClient>());
 builder.Services.AddSingleton<ICustomNavHubEvents>(sp => sp.GetRequiredService<K7HubClient>());
+builder.Services.AddSingleton<ICardPagesHubEvents>(sp => sp.GetRequiredService<K7HubClient>());
 builder.Services.AddSingleton<IUserRatingSync, UserRatingSync>();
 builder.Services.AddSingleton<IVideoPlayerUxSettingsSync, VideoPlayerUxSettingsSync>();
 

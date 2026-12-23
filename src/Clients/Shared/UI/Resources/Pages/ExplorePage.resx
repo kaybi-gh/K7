@@ -49,4 +49,6 @@
   <data name="DiscoverDesc" xml:space="preserve"><value>Des titres à votre goût, pas encore sur le serveur</value></data>
   <data name="ExploreTapSuggestions" xml:space="preserve"><value>Suggestions</value></data>
   <data name="ExploreTapBrowse" xml:space="preserve"><value>Catalogue</value></data>
+  <data name="AllHidden" xml:space="preserve"><value>Toutes les cartes sont masquées</value></data>
+  <data name="AllHiddenHint" xml:space="preserve"><value>Pour les réafficher : Paramètres &gt; Expérience &gt; Navigation.</value></data>
 </root>

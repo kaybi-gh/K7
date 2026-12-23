@@ -1,0 +1,47 @@
+@namespace K7.Clients.Shared.UI.Pages.Admin.Components
+@using K7.Clients.Shared.UI.Helpers
+@inject IStringLocalizer<CardPageFields> L
+@inject IStringLocalizer<NavigationSettingsSplit> NavigationL
+@inject IStringLocalizer<SharedResource> S
+
+<PageTitle>@NavigationL[Page.ToString()]</PageTitle>
+
+<div class="settings-form-page settings-form-page--section-actions">
+    <div class="settings-form-page__body">
+        <NavigationSettingsSplit Section="@CardPageCatalog.Section(Page)" Admin="true">
+            @if (_isLoading)
+            {
+                <K7ProgressBar Indeterminate="true" />
+            }
+            else if (_loadFailed)
+            {
+                <K7EmptyState Icon="@Phosphor.SquaresFour" Title="@L["LoadFailed"]" Compact="true">
+                    <ActionContent>
+                        <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowsClockwise" OnClick="LoadAsync">@L["Retry"]</K7Button>
+                    </ActionContent>
+                </K7EmptyState>
+            }
+            else
+            {
+                <CardPageFields Page="Page"
+                                Model="_model"
+                                Groups="_groups"
+                                Collections="CustomNavStore.Collections"
+                                Playlists="CustomNavStore.Playlists"
+                                Admin="true"
+                                Disabled="_saving"
+                                Changed="StateHasChanged" />
+            }
+        </NavigationSettingsSplit>
+    </div>
+
+    @if (!_isLoading && !_loadFailed)
+    {
+        <K7SettingsActionBar IsDirty="IsDirty"
+                             IsSaving="_saving"
+                             ResetDisabled="@(!IsDirty && !_hasServerLayout && !HasServerTapActions)"
+                             OnSave="SaveAsync"
+                             OnCancel="CancelChanges"
+                             OnResetToDefaults="ResetAsync" />
+    }
+</div>

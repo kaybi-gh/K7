@@ -96,6 +96,14 @@
                         </K7SettingRow>
                         <K7SettingRow Label="@L["FieldTapAction"]" Hint="@L["FieldTapActionHint"]">
                             <span class="group-sheet__value">@GetTapActionLabel(group.ExploreTapAction)</span>
+                            <K7Button Variant="text"
+                                      Color="secondary"
+                                      Size="sm"
+                                      Href="@($"{NavigationSettingsSections.AdminBasePath}/{NavigationSettingsSections.Explore}")"
+                                      EndIcon="@Phosphor.ArrowRight"
+                                      data-zone-link>
+                                @L["FieldTapActionEdit"]
+                            </K7Button>
                         </K7SettingRow>
                     </div>
 

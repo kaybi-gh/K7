@@ -9,4 +9,8 @@
   <data name="AdminSubtitle" xml:space="preserve"><value>The cards of Explore and My Space, and the shortcuts offered by default to every account.</value></data>
   <data name="Shortcuts" xml:space="preserve"><value>Shortcuts</value></data>
   <data name="ShortcutsDescription" xml:space="preserve"><value>Direct access to pages, collections and playlists</value></data>
+  <data name="Explore" xml:space="preserve"><value>Explore</value></data>
+  <data name="ExploreDescription" xml:space="preserve"><value>Cards shown, their order and what a click opens</value></data>
+  <data name="MySpace" xml:space="preserve"><value>My space</value></data>
+  <data name="MySpaceDescription" xml:space="preserve"><value>Cards shown and their order</value></data>
 </root>

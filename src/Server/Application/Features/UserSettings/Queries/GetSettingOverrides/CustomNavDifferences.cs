@@ -44,7 +44,7 @@ internal static class CustomNavDifferences
         return details;
     }
 
-    private static object Target(CustomNavItemDto item) =>
+    public static object Target(CustomNavItemDto item) =>
         (item.Kind, item.Title, item.LibraryGroupId, item.BrowseQuery, item.Route, item.TargetId);
 
     private static JsonNode? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : JsonValue.Create(value);
@@ -64,7 +64,7 @@ internal static class CustomNavDifferences
     private static JsonArray Chosen(params (string Name, bool Shown)[] places) =>
         SettingOverrideDetailDto.ListOf(places.Where(place => place.Shown).Select(place => place.Name));
 
-    private static async Task<Dictionary<Guid, string>> ReadTitlesAsync(
+    public static async Task<Dictionary<Guid, string>> ReadTitlesAsync(
         IApplicationDbContext context,
         IReadOnlyCollection<CustomNavItemDto> items,
         CancellationToken cancellationToken)
@@ -90,7 +90,7 @@ internal static class CustomNavDifferences
     }
 
     // Pages of the app go by their address and nameless entries by their kind: the client has the texts.
-    private static JsonArray Describe(IEnumerable<CustomNavItemDto> items, Dictionary<Guid, string> titles, bool named) =>
+    public static JsonArray Describe(IEnumerable<CustomNavItemDto> items, Dictionary<Guid, string> titles, bool named) =>
         new([.. items.Select(item => (JsonNode?)Describe(item, titles, named))]);
 
     private static JsonNode Describe(CustomNavItemDto item, Dictionary<Guid, string> titles, bool named)

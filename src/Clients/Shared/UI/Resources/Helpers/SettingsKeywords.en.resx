@@ -31,7 +31,7 @@
   <data name="SettingsAudioPlayerPage.EnableEqualizer" xml:space="preserve"><value>eq bass treble sound</value></data>
   <data name="SettingsAudioPlayerPage.Crossfade" xml:space="preserve"><value>gapless transition silence</value></data>
   <data name="InterfaceSettingsSplit.Appearance" xml:space="preserve"><value>appearance interface dark light color language mode</value></data>
-  <data name="NavigationSettingsSplit.Shortcuts" xml:space="preserve"><value>menu shortcuts bar explore click tap category suggestions browse</value></data>
+  <data name="NavigationSettingsSplit.Shortcuts" xml:space="preserve"><value>menu custom navigation bar favorites</value></data>
   <data name="InterfaceSettingsSplit.Home" xml:space="preserve"><value>rows order page</value></data>
   <data name="InterfaceSettingsSplit.Cards" xml:space="preserve"><value>posters thumbnails covers</value></data>
   <data name="InterfaceSettingsSplit.MediaPages" xml:space="preserve"><value>movie series sheet theme songs</value></data>
@@ -68,8 +68,10 @@
   <data name="SettingsLayout.Federation" xml:space="preserve"><value>social reviews federation friends visibility private</value></data>
   <data name="SettingsLayout.WatchTogetherSyncPlay" xml:space="preserve"><value>syncplay watch together sync invitation group remote</value></data>
   <data name="VisibleContentSplit.Libraries" xml:space="preserve"><value>hide visible content library</value></data>
-  <data name="SettingsAudioPlayerPage.SoundSection" xml:space="preserve"><value>volume equalizer normalization</value></data>
-  <data name="SettingsAudioPlayerPage.PlaybackSection" xml:space="preserve"><value>behavior tracking queue</value></data>
   <data name="SettingsSocialPage.ShareTitle" xml:space="preserve"><value>share nothing private privacy profile public friends federation</value></data>
   <data name="SettingsSocialPage.ViewTitle" xml:space="preserve"><value>see nothing hide reviews others friends federation</value></data>
+  <data name="SettingsAudioPlayerPage.SoundSection" xml:space="preserve"><value>volume equalizer normalization</value></data>
+  <data name="SettingsAudioPlayerPage.PlaybackSection" xml:space="preserve"><value>behavior tracking queue</value></data>
+  <data name="NavigationSettingsSplit.Explore" xml:space="preserve"><value>cards categories order hide click tap suggestions browse customize</value></data>
+  <data name="NavigationSettingsSplit.MySpace" xml:space="preserve"><value>cards order hide playlists collections customize</value></data>
 </root>

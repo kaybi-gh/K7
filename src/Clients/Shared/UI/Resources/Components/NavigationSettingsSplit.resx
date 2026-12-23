@@ -9,4 +9,8 @@
   <data name="AdminSubtitle" xml:space="preserve"><value>Les cartes d'Explorer et de Mon espace, et les raccourcis proposés par défaut à tous les comptes.</value></data>
   <data name="Shortcuts" xml:space="preserve"><value>Raccourcis</value></data>
   <data name="ShortcutsDescription" xml:space="preserve"><value>Accès direct à des pages, collections et playlists</value></data>
+  <data name="Explore" xml:space="preserve"><value>Explorer</value></data>
+  <data name="ExploreDescription" xml:space="preserve"><value>Cartes affichées, leur ordre et l'action au clic</value></data>
+  <data name="MySpace" xml:space="preserve"><value>Mon espace</value></data>
+  <data name="MySpaceDescription" xml:space="preserve"><value>Cartes affichées et leur ordre</value></data>
 </root>

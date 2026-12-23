@@ -13,24 +13,18 @@ public partial class NavigationSettingsSplit
 {
     private static readonly (string Section, string Icon)[] Entries =
     [
+        (NavigationSettingsSections.Explore, Phosphor.SquaresFour),
+        (NavigationSettingsSections.MySpace, Phosphor.FolderUser),
         (NavigationSettingsSections.Shortcuts, Phosphor.NavigationArrow)
     ];
 
     /// <summary>Sub-page being rendered, one of <see cref="NavigationSettingsSections"/>.</summary>
-    [Parameter, EditorRequired] public string Section { get; set; } = NavigationSettingsSections.Shortcuts;
+    [Parameter, EditorRequired] public string Section { get; set; } = NavigationSettingsSections.Explore;
 
     /// <summary>True for the server defaults (admin), false for the personal settings.</summary>
     [Parameter] public bool Admin { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
-
-    /// <summary>Second group of settings of the sub-page, in its own panel under the form.</summary>
-    [Parameter] public RenderFragment? Extra { get; set; }
-
-    [Parameter] public string ExtraTitle { get; set; } = "";
-
-    /// <summary>Shows the second panel above the form instead of under it.</summary>
-    [Parameter] public bool ExtraFirst { get; set; }
 
     private string BasePath => Admin ? NavigationSettingsSections.AdminBasePath : NavigationSettingsSections.SettingsBasePath;
 
@@ -44,7 +38,9 @@ public partial class NavigationSettingsSplit
 
     private static string TitleKey(string section) => section switch
     {
-        _ => "Shortcuts"
+        NavigationSettingsSections.MySpace => "MySpace",
+        NavigationSettingsSections.Shortcuts => "Shortcuts",
+        _ => "Explore"
     };
 
     // A page that serves several addresses is not rendered again when only the address

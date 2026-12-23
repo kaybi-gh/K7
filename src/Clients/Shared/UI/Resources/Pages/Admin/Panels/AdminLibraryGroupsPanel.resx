@@ -42,5 +42,6 @@
   <data name="ActionEdit" xml:space="preserve"><value>Modifier le groupe</value></data>
   <data name="FieldTapAction" xml:space="preserve"><value>Action au clic</value></data>
   <data name="FieldTapActionHint" xml:space="preserve"><value>Ce qui s'ouvre quand on choisit ce groupe dans l'exploration.</value></data>
+  <data name="FieldTapActionEdit" xml:space="preserve"><value>Modifier dans Explorer</value></data>
   <data name="TapActionSuggestions" xml:space="preserve"><value>Suggestions</value></data>
 </root>

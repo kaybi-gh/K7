@@ -21,7 +21,7 @@ else if (_loading)
         </div>
     </div>
 }
-else if (_libraryGroups.Count == 0 && !_canDiscover)
+else if (_libraryGroups.Count == 0 && !_canDiscover && Cards.All(entry => entry.Item is null))
 {
     <div class="explore-page page-scrollable">
         <K7EmptyState Icon="@Phosphor.FilmSlate" Title="@L["EmptyStateTitle"]" Subtitle="@L["EmptyStateSubtitle"]" />
@@ -31,55 +31,62 @@ else
 {
     <div class="explore-page page-scrollable">
         <section class="explore-groups">
-            @foreach (var group in _libraryGroups)
+            @foreach (var entry in Cards)
             {
-                var (gs, ge, ic) = LibraryGroupCardColors.GetRgbaColors(group);
-                var icon = !string.IsNullOrEmpty(group.Icon) ? group.Icon : GetLibraryIconName(group.MediaType);
-                var imageUrl = group.CoverPictureId.HasValue ? $"/api/metadata-pictures/{group.CoverPictureId}?size=Medium" : null;
-                <K7CategoryCard @key="group.Id"
-                                Title="@group.Title"
-                                Description="@(group.Description ?? "")"
-                                Icon="@icon"
-                                GradientStart="@gs"
-                                IconColor="@ic"
-                                ImageUrl="@imageUrl"
-                                CardColor="@group.CardColor"
-                                Class="k7-category-card--lg"
-                                ContextMenuTitle="@group.Title"
-                                OnClick="@(() => OnCategoryClick(group.Id))">
-                    <ContextMenu>
-                        <K7MenuItem Icon="rows" OnClick="@(() => NavigateToGroup(group.Id, ExploreTapAction.Suggestions))">
-                            @L["ExploreTapSuggestions"]
-                        </K7MenuItem>
-                        <K7MenuItem Icon="squares-four" OnClick="@(() => NavigateToGroup(group.Id, ExploreTapAction.Browse))">
-                            @L["ExploreTapBrowse"]
-                        </K7MenuItem>
-                    </ContextMenu>
-                </K7CategoryCard>
-            }
-            @if (_canDiscover)
-            {
-                @* Titles the server does not have yet: drawn in the accent of the theme so it
-                   does not read as one more library group. *@
-                <K7CategoryCard Title="@L["Discover"]"
-                                Description="@L["DiscoverDesc"]"
-                                Icon="compass"
-                                GradientStart="var(--color-accent)"
-                                IconColor="color-mix(in srgb, var(--color-accent) 60%, transparent)"
-                                Class="k7-category-card--lg"
-                                data-testid="explore-discover"
-                                OnClick="@(() => NavigationManager.NavigateTo(DiscoverPath))" />
-            }
-            @if (_showSocialDirectory)
-            {
-                <K7CategoryCard Title="@L["OtherUsers"]"
-                                Description="@L["OtherUsersDesc"]"
-                                Icon="users"
-                                GradientStart="rgba(60,40,80,0.85)"
-                                IconColor="rgba(120,80,160,0.6)"
-                                Class="k7-category-card--lg"
-                                OnClick="@(() => NavigationManager.NavigateTo("/users"))" />
+                if (entry.Item is { } item)
+                {
+                    <CustomNavCard @key="item.Id" Item="item" Class="k7-category-card--lg" />
+                }
+                else if (CardPageCatalog.Find(entry.Card) is { } card)
+                {
+                    <K7CategoryCard @key="card.Key"
+                                    Title="@L[card.TitleKey]"
+                                    Description="@L[card.DescriptionKey]"
+                                    Icon="@card.Icon"
+                                    GradientStart="@card.GradientStart"
+                                    IconColor="@card.IconColor"
+                                    Class="k7-category-card--lg"
+                                    data-testid="@(card.Key == CardPageCards.Discover ? "explore-discover" : null)"
+                                    OnClick="@(() => NavigationManager.NavigateTo(card.Key))" />
+                }
+                else if (FindGroup(entry.Card) is { } group)
+                {
+                    @GroupCard(group)
+                }
             }
         </section>
+        @if (Cards.Count == 0)
+        {
+            <K7EmptyState Icon="@Phosphor.EyeSlash" Title="@L["AllHidden"]" Subtitle="@L["AllHiddenHint"]" Compact="true" />
+        }
     </div>
+}
+
+@code {
+    private RenderFragment GroupCard(LibraryGroupDto group)
+    {
+        var (gs, _, ic) = LibraryGroupCardColors.GetRgbaColors(group);
+        var imageUrl = group.CoverPictureId.HasValue ? $"/api/metadata-pictures/{group.CoverPictureId}?size=Medium" : null;
+        return
+            @<K7CategoryCard @key="group.Id"
+                             Title="@group.Title"
+                             Description="@(group.Description ?? "")"
+                             Icon="@LibraryGroupIcons.For(group)"
+                             GradientStart="@gs"
+                             IconColor="@ic"
+                             ImageUrl="@imageUrl"
+                             CardColor="@group.CardColor"
+                             Class="k7-category-card--lg"
+                             ContextMenuTitle="@group.Title"
+                             OnClick="@(() => OnCategoryClick(group.Id))">
+                <ContextMenu>
+                    <K7MenuItem Icon="rows" OnClick="@(() => NavigateToGroup(group.Id, ExploreTapAction.Suggestions))">
+                        @L["ExploreTapSuggestions"]
+                    </K7MenuItem>
+                    <K7MenuItem Icon="squares-four" OnClick="@(() => NavigateToGroup(group.Id, ExploreTapAction.Browse))">
+                        @L["ExploreTapBrowse"]
+                    </K7MenuItem>
+                </ContextMenu>
+            </K7CategoryCard>;
+    }
 }

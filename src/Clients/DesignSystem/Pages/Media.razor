@@ -630,6 +630,14 @@
         </div>
     </section>
 
+    <section id="card-page-preview" class="ds-section">
+        <h2>CardPagePreview</h2>
+        <p class="ds-description">Sketch of a page of cards, next to the settings that arrange it.</p>
+        <div class="ds-preview ds-preview--column">
+            <CardPagePreview Cards="@(new CardPagePreviewCard[] { new("Movies", "film-strip", "#5A1E1E", "https://picsum.photos/seed/movies/300/100"), new("Discover", "compass", "var(--color-accent)"), new("Playlists", "queue", "#501450"), new("A long name that is cut", "bookmark-simple", "#143C50") })" AriaLabel="Four cards" />
+        </div>
+    </section>
+
     <section id="custom-nav-preview" class="ds-section">
         <h2>CustomNavPreview</h2>
         <p class="ds-description">Sketch of custom navigation as a bar or as a row of tiles.</p>

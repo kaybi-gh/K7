@@ -8,86 +8,31 @@
 <PageTitle>@L["PageTitle"]</PageTitle>
 
 <div class="my-space-hub page-scrollable">
-    <div class="my-space-cards">
-        <K7CategoryCard Title="@L["Playlists"]"
-                        Description="@PlaylistDescription"
-                        Icon="queue"
-                        GradientStart="rgba(80,20,80,0.85)"                        IconColor="rgba(120,40,120,0.6)"
-                        Class="k7-category-card--lg"
-                        OnClick="@(() => NavigationManager.NavigateTo("/my-space/playlists"))" />
-
-        <K7CategoryCard Title="@L["Collections"]"
-                        Description="@CollectionsDescription"
-                        Icon="bookmark-simple"
-                        GradientStart="rgba(20,60,80,0.85)"                        IconColor="rgba(30,80,120,0.6)"
-                        Class="k7-category-card--lg"
-                        OnClick="@(() => NavigationManager.NavigateTo("/my-space/collections"))" />
-
-        <K7CategoryCard Title="@L["Stats"]"
-                        Description="@L["StatsDesc"]"
-                        Icon="chart-bar"
-                        GradientStart="rgba(20,80,40,0.85)"                        IconColor="rgba(30,120,60,0.6)"
-                        Class="k7-category-card--lg"
-                        OnClick="@(() => NavigationManager.NavigateTo("/my-space/stats"))" />
-
-        @if (_hasRetrospective)
+    @if (_layout is not null)
+    {
+        <div class="my-space-cards">
+            @foreach (var entry in Cards)
+            {
+                if (entry.Item is { } item)
+                {
+                    <CustomNavCard @key="item.Id" Item="item" Class="k7-category-card--lg" />
+                }
+                else if (CardPageCatalog.Find(entry.Card) is { } card)
+                {
+                    <K7CategoryCard @key="card.Key"
+                                    Title="@L[card.TitleKey]"
+                                    Description="@Describe(card)"
+                                    Icon="@card.Icon"
+                                    GradientStart="@card.GradientStart"
+                                    IconColor="@card.IconColor"
+                                    Class="k7-category-card--lg"
+                                    OnClick="@(() => NavigationManager.NavigateTo(card.Key))" />
+                }
+            }
+        </div>
+        @if (Cards.Count == 0)
         {
-            <K7CategoryCard Title="@L["Retrospective"]"
-                            Description="@L["RetrospectiveDesc"]"
-                            Icon="presentation-chart"
-                            GradientStart="rgba(30,40,90,0.85)"
-                            IconColor="rgba(60,80,170,0.6)"
-                            Class="k7-category-card--lg"
-                            OnClick="@(() => NavigationManager.NavigateTo("/my-space/retrospective"))" />
+            <K7EmptyState Icon="@Phosphor.EyeSlash" Title="@L["AllHidden"]" Subtitle="@L["AllHiddenHint"]" Compact="true" />
         }
-
-        @if (_hasMusicLibrary)
-        {
-            <K7CategoryCard Title="@L["HitParade"]"
-                            Description="@L["HitParadeDesc"]"
-                            Icon="trophy"
-                            GradientStart="rgba(90,30,70,0.85)"
-                            IconColor="rgba(160,50,110,0.6)"
-                            Class="k7-category-card--lg"
-                            OnClick="@(() => NavigationManager.NavigateTo("/my-space/hit-parade"))" />
-        }
-
-        <K7CategoryCard Title="@L["History"]"
-                        Description="@HistoryDescription"
-                        Icon="clock-counter-clockwise"
-                        GradientStart="rgba(80,50,20,0.85)"                        IconColor="rgba(140,90,30,0.6)"
-                        Class="k7-category-card--lg"
-                        OnClick="@(() => NavigationManager.NavigateTo("/my-space/history"))" />
-
-        @if (_canRate)
-        {
-            <K7CategoryCard Title="@L["Reviews"]"
-                            Description="@L["ReviewsDesc"]"
-                            Icon="chat-circle-text"
-                            GradientStart="rgba(80,60,20,0.85)"                        IconColor="rgba(160,120,40,0.6)"
-                            Class="k7-category-card--lg"
-                            OnClick="@(() => NavigationManager.NavigateTo("/my-space/reviews"))" />
-        }
-
-        @if (_canShare)
-        {
-            <K7CategoryCard Title="@L["Shares"]"
-                            Description="@L["SharesDesc"]"
-                            Icon="share-network"
-                            GradientStart="rgba(20,70,70,0.85)"
-                            IconColor="rgba(30,130,130,0.6)"
-                            Class="k7-category-card--lg"
-                            OnClick="@(() => NavigationManager.NavigateTo("/my-space/shares"))" />
-        }
-
-        @if (DeviceService.GetClientType() != ClientType.Web)
-        {
-            <K7CategoryCard Title="@L["Downloads"]"
-                            Description="@L["DownloadsDesc"]"
-                            Icon="download-simple"
-                            GradientStart="rgba(20,20,80,0.85)"                            IconColor="rgba(40,40,140,0.6)"
-                            Class="k7-category-card--lg"
-                            OnClick="@(() => NavigationManager.NavigateTo("/my-space/downloads"))" />
-        }
-    </div>
+    }
 </div>

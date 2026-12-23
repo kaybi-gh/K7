@@ -25,4 +25,6 @@
   <data name="Hint.cards" xml:space="preserve"><value>L'affichage de vos cartes est personnel : les changements de l'administrateur ne s'y appliquent plus.</value></data>
   <data name="Hint.navigation" xml:space="preserve"><value>Vos raccourcis sont personnels : les changements de l'administrateur ne s'y appliquent plus.</value></data>
   <data name="Hint.home" xml:space="preserve"><value>Les lignes de votre accueil sont personnelles : les changements de l'administrateur ne s'y appliquent plus.</value></data>
+  <data name="Hint.explore" xml:space="preserve"><value>Vos choix pour la page Explorer sont personnels : les changements de l'administrateur ne les remplacent plus.</value></data>
+  <data name="Hint.mySpace" xml:space="preserve"><value>Les cartes de votre page Mon espace sont personnelles : les changements de l'administrateur ne s'y appliquent plus.</value></data>
 </root>

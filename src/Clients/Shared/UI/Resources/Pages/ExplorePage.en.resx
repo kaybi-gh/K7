@@ -94,5 +94,7 @@
   <data name="Discover" xml:space="preserve"><value>Discover</value></data>
   <data name="DiscoverDesc" xml:space="preserve"><value>Titles to your taste the server does not have yet</value></data>
 
+  <data name="AllHidden" xml:space="preserve"><value>Every card is hidden</value></data>
+  <data name="AllHiddenHint" xml:space="preserve"><value>To show them again: Settings &gt; Experience &gt; Navigation.</value></data>
 </root>
 

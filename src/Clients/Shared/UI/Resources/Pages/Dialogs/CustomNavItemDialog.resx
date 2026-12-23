@@ -17,6 +17,10 @@
   <data name="NoPlaylistsTip" xml:space="preserve"><value>Créez d'abord une playlist dans Mon espace &gt; Playlists, puis revenez l'épingler ici.</value></data>
   <data name="LibraryGroup" xml:space="preserve"><value>Groupe</value></data>
   <data name="TapAction" xml:space="preserve"><value>Action au clic</value></data>
+  <data name="TapActionHint" xml:space="preserve"><value>Suggestions ouvre le fil d'exploration, Catalogue ouvre directement la bibliothèque.</value></data>
+  <data name="TapActionHintAdmin" xml:space="preserve"><value>Suggestions ouvre le fil d'exploration, Catalogue ouvre directement la bibliothèque. Les raccourcis vers ce groupe suivent aussi ce choix.</value></data>
+  <data name="GroupCardHint" xml:space="preserve"><value>Cette carte est définie par l'administrateur. Vous pouvez choisir ce qu'elle ouvre.</value></data>
+  <data name="GroupCardHintAdmin" xml:space="preserve"><value>Cette carte vient du groupe de bibliothèques : son nom et son apparence se règlent dans Contenu &gt; Groupes de bibliothèques.</value></data>
   <data name="TapActionDefault" xml:space="preserve"><value>Défaut du groupe</value></data>
   <data name="TapActionSuggestions" xml:space="preserve"><value>Suggestions</value></data>
   <data name="TapActionBrowse" xml:space="preserve"><value>Catalogue</value></data>

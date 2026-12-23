@@ -43,4 +43,6 @@
   <data name="SharesDesc" xml:space="preserve"><value>Liens publics temporaires vers vos médias</value></data>
   <data name="Retrospective" xml:space="preserve"><value>Rétrospective</value></data>
   <data name="RetrospectiveDesc" xml:space="preserve"><value>Votre année de lectures, à garder ou à partager</value></data>
+  <data name="AllHidden" xml:space="preserve"><value>Toutes les cartes sont masquées</value></data>
+  <data name="AllHiddenHint" xml:space="preserve"><value>Pour les réafficher : Paramètres &gt; Expérience &gt; Navigation.</value></data>
 </root>

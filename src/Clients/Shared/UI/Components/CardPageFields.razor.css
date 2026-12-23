@@ -1,0 +1,12 @@
+.card-page-fields__link {
+    color: var(--color-text);
+    text-decoration: underline;
+}
+
+.card-page-fields__text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-2);
+    min-width: 0;
+}

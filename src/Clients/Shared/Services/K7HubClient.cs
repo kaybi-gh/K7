@@ -15,7 +15,7 @@ namespace K7.Clients.Shared.Services;
 /// Singleton service that manages a persistent SignalR connection to the K7 hub.
 /// Survives page navigation.
 /// </summary>
-public sealed class K7HubClient(ILogger<K7HubClient> logger) : IAsyncDisposable, IVideoPlayerSettingsHubEvents, ICustomNavHubEvents
+public sealed class K7HubClient(ILogger<K7HubClient> logger) : IAsyncDisposable, IVideoPlayerSettingsHubEvents, ICustomNavHubEvents, ICardPagesHubEvents
 {
     private static class HubGroups
     {
@@ -47,6 +47,7 @@ public sealed class K7HubClient(ILogger<K7HubClient> logger) : IAsyncDisposable,
 
     /// <summary>The home layout of the user changed on one of their devices.</summary>
     public event Action? HomeLayoutUpdated;
+    public event Action? CardPagesUpdated;
 
     /// <summary>The appearance preferences of the user changed on one of their devices.</summary>
     public event Action<AppearancePreferencesDto>? AppearancePreferencesUpdated;
@@ -206,6 +207,11 @@ public sealed class K7HubClient(ILogger<K7HubClient> logger) : IAsyncDisposable,
             _hubConnection.On("ReceiveHomeLayoutUpdated", () =>
             {
                 HomeLayoutUpdated?.Invoke();
+            });
+
+            _hubConnection.On("ReceiveCardPagesUpdated", () =>
+            {
+                CardPagesUpdated?.Invoke();
             });
 
             _hubConnection.On<AppearancePreferencesDto>("ReceiveAppearancePreferencesUpdated", preferences =>

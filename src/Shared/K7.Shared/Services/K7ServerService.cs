@@ -1790,6 +1790,46 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task<CardPageLayoutDto> GetCardPageLayoutAsync(CardPage page, CancellationToken cancellationToken = default)
+    {
+        var result = await HttpClient.GetFromK7JsonAsync<CardPageLayoutDto>($"api/users/me/preferences/card-pages/{page}", _serializerOptions, cancellationToken);
+        return result ?? new CardPageLayoutDto();
+    }
+
+    public async Task UpdateCardPageLayoutAsync(CardPage page, CardPageLayoutDto layout, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PutAsK7JsonAsync($"api/users/me/preferences/card-pages/{page}", layout, _serializerOptions, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task ResetCardPageLayoutAsync(CardPage page, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.DeleteAsync($"api/users/me/preferences/card-pages/{page}", cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<CardPageLayoutDto?> GetServerCardPageLayoutAsync(CardPage page, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.GetAsync($"api/server/preferences/card-pages/{page}", cancellationToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.NoContent)
+            return null;
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromK7JsonAsync<CardPageLayoutDto>(_serializerOptions, cancellationToken);
+    }
+
+    public async Task UpdateServerCardPageLayoutAsync(CardPage page, CardPageLayoutDto layout, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PutAsK7JsonAsync($"api/server/preferences/card-pages/{page}", layout, _serializerOptions, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task DeleteServerCardPageLayoutAsync(CardPage page, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.DeleteAsync($"api/server/preferences/card-pages/{page}", cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task<IReadOnlyList<MediaSegmentDto>> GetMediaSegmentsAsync(Guid mediaId, CancellationToken cancellationToken = default)
     {
         var result = await HttpClient.GetFromK7JsonAsync<List<MediaSegmentDto>>($"api/medias/{mediaId}/segments", _serializerOptions, cancellationToken);

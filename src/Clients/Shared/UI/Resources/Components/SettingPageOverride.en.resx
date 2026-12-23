@@ -25,4 +25,6 @@
   <data name="Hint.cards" xml:space="preserve"><value>The look of your cards is your own: the changes of the administrator no longer apply to it.</value></data>
   <data name="Hint.navigation" xml:space="preserve"><value>Your shortcuts are your own: the changes of the administrator no longer apply to them.</value></data>
   <data name="Hint.home" xml:space="preserve"><value>The rows of your home page are your own: the changes of the administrator no longer apply to them.</value></data>
+  <data name="Hint.explore" xml:space="preserve"><value>Your choices for the Explore page are your own: the changes of the administrator no longer replace them.</value></data>
+  <data name="Hint.mySpace" xml:space="preserve"><value>The cards of your My space page are your own: the changes of the administrator no longer apply to them.</value></data>
 </root>

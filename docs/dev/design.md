@@ -159,6 +159,11 @@ controls across a wide screen:
   entry: they are the `Extra` panel of the media pages, personal and admin (the former
   `/theme-songs` addresses open the media pages).
   A page that moves leaves its former address to `AdminMovedPages` or `SettingsMovedPages`, which redirect.
+- Explore and My Space are pages of cards an account can arrange (`CardPage`). `CardPageCards` has the
+  keys and `Arrange`, `CardPageCatalog` the look of the cards K7 puts there: the pages and
+  `CardPageFields` (personal and admin) both use them, so a new card is added there. A card without
+  an entry in the stored layout comes last: never write a layout that drops the cards it does not offer
+  (`CardPageEditModel.Kept`). Added cards are the items of custom navigation (`CustomNavCard`).
 - A sub-page of one or two settings joins its neighbours: `VideoSettingsSections` and
   `AudioSettingsSections` list the sub-pages, and the groups each shows in its own panel (`Panels`).
   `Resolve` keeps the former address of a group working. Transcoding is a setting of the

@@ -9,5 +9,7 @@ public static class NavigationSettingsSections
     public const string SettingsBasePath = "/settings/navigation";
     public const string AdminBasePath = "/admin/navigation";
 
+    public const string Explore = "explore";
+    public const string MySpace = "my-space";
     public const string Shortcuts = "shortcuts";
 }

@@ -111,7 +111,11 @@ on stream session).
 
 ### Explore feed
 
-Category cards on Explore open a per-group feed (`/explore?library-group={id}`) by default, or library browse (`/library-groups/{id}`) when that group's tap action is Browse. Set the default per group in Admin -> Library groups (edit dialog). Users can override each group under Settings -> Libraries. Long-press or right-click on a card still offers both destinations.
+Category cards on Explore open a per-group feed (`/explore?library-group={id}`) by default, or library browse (`/library-groups/{id}`) when that group's tap action is Browse. Set the default per group with the pencil of its card in Admin -> Default experience -> Navigation -> Explore (the sheet of a library group shows it). Shortcuts to a group follow it too. Users can choose for themselves with the same pencil under Settings -> Experience -> Navigation -> Explore, and keep their choice when the default changes. Long-press or right-click on a card still offers both destinations.
+
+### Cards of Explore and My Space
+
+**Admin -> Default experience -> Navigation -> Explore** and **My space** set which cards the page shows, their order, and extra cards (library group, collection, playlist, app page), for every account that did not arrange the page itself. An account only sees the cards it has access to: a card whose target is not open to it is left out, a private collection or playlist included. A library group created later shows after the other cards. An account that changes its page keeps its own arrangement until it resets it.
 
 ### Custom navigation
 

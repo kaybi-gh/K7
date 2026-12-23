@@ -1,12 +1,14 @@
 using System.Text.Json;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Settings;
+using K7.Server.Application.Features.CardPages;
 using K7.Server.Application.Features.CustomNav;
 using K7.Server.Application.Features.Home.Services;
 using K7.Server.Domain.Settings;
 using K7.Shared.Constants;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Home;
+using K7.Shared.Enums;
 using K7.Shared.Theming;
 
 namespace K7.Server.Application.Features.UserSettings.Queries.GetSettingOverrides;
@@ -60,7 +62,23 @@ internal static class InterfaceChoicesReader
             choices.Add(AppearanceChoices.Whole(InterfaceSettingNames.Home, await CompareHomeAsync(home)));
         }
 
+        await AddCardPageAsync(CardPage.Explore, InterfaceSettingNames.Explore);
+        await AddCardPageAsync(CardPage.MySpace, InterfaceSettingNames.MySpace);
         return choices;
+
+        async Task AddCardPageAsync(CardPage page, string name)
+        {
+            var own = CardPageLayouts.Parse(await userSettings.GetAsync(userId, CardPageLayouts.UserKey(page), cancellationToken));
+            var clicks = page == CardPage.Explore
+                ? ParseGeneral(await userSettings.GetAsync(userId, UserSettingKeys.GeneralPreferences, cancellationToken))
+                : new GeneralPreferencesDto();
+            if (own is null && clicks.ExploreTapActions.Count == 0)
+                return;
+
+            var server = CardPageLayouts.Parse(await serverSettings.GetAsync(CardPageLayouts.ServerKey(page), cancellationToken)) ?? new();
+            choices.Add(AppearanceChoices.Whole(name, await CardPageDifferences.ReadAsync(
+                context, page, own ?? server, server, clicks, userId, named, cancellationToken)));
+        }
 
         async Task<IReadOnlyList<SettingOverrideDetailDto>> CompareHomeAsync(string json)
         {
@@ -76,6 +94,21 @@ internal static class InterfaceChoicesReader
                 own with { Rows = [.. rows] },
                 await DefaultHomeLayout.BuildAsync(context, null, userId, cancellationToken),
                 named);
+        }
+    }
+
+    private static GeneralPreferencesDto ParseGeneral(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return new GeneralPreferencesDto();
+
+        try
+        {
+            return JsonSerializer.Deserialize<GeneralPreferencesDto>(json) ?? new GeneralPreferencesDto();
+        }
+        catch (JsonException)
+        {
+            return new GeneralPreferencesDto();
         }
     }
 

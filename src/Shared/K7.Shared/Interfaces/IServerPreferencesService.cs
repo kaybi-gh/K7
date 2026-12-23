@@ -1,6 +1,7 @@
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.CustomNav;
 using K7.Shared.Dtos.Home;
+using K7.Shared.Enums;
 
 namespace K7.Shared.Interfaces;
 
@@ -14,6 +15,11 @@ public interface IServerPreferencesService
     Task<CustomNavLayoutDto> GetEffectiveServerCustomNavLayoutAsync(CancellationToken cancellationToken = default);
     Task UpdateServerCustomNavLayoutAsync(CustomNavLayoutDto layout, CancellationToken cancellationToken = default);
     Task DeleteServerCustomNavLayoutAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Null while the server has no arrangement of its own.</summary>
+    Task<CardPageLayoutDto?> GetServerCardPageLayoutAsync(CardPage page, CancellationToken cancellationToken = default);
+    Task UpdateServerCardPageLayoutAsync(CardPage page, CardPageLayoutDto layout, CancellationToken cancellationToken = default);
+    Task DeleteServerCardPageLayoutAsync(CardPage page, CancellationToken cancellationToken = default);
     Task<ServerFeatureFlagsDto> GetServerFeatureFlagsAsync(CancellationToken cancellationToken = default);
     Task UpdateServerFeatureFlagsAsync(ServerFeatureFlagsDto flags, CancellationToken cancellationToken = default);
     Task<MusicIntelligenceStatusDto> GetMusicIntelligenceStatusAsync(CancellationToken cancellationToken = default);

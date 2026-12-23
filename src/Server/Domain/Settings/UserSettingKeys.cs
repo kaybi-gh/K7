@@ -7,6 +7,8 @@ public static class UserSettingKeys
     public static readonly SettingKey<string> Appearance = new("Appearance");
     public static readonly SettingKey<string> HomeLayout = new("HomeLayout");
     public static readonly SettingKey<string> CustomNavLayout = new("CustomNavLayout");
+    public static readonly SettingKey<string> ExploreCards = new("ExploreCards");
+    public static readonly SettingKey<string> MySpaceCards = new("MySpaceCards");
     public static readonly SettingKey<string> VideoPlayerSettings = new("VideoPlayerSettings");
     public static readonly SettingKey<string> DiscoveryPreferences = new("DiscoveryPreferences");
     public static readonly SettingKey<string> DiscoveryVisibility = new("DiscoveryVisibility");

@@ -17,6 +17,10 @@
   <data name="NoPlaylistsTip" xml:space="preserve"><value>Create a playlist under My Space - Playlists first, then pin it here.</value></data>
   <data name="LibraryGroup" xml:space="preserve"><value>Group</value></data>
   <data name="TapAction" xml:space="preserve"><value>Tap action</value></data>
+  <data name="TapActionHint" xml:space="preserve"><value>Suggestions opens the explore feed, Browse opens the library page directly.</value></data>
+  <data name="TapActionHintAdmin" xml:space="preserve"><value>Suggestions opens the explore feed, Browse opens the library page directly. Shortcuts to this group follow this choice too.</value></data>
+  <data name="GroupCardHint" xml:space="preserve"><value>This card is set by the administrator. You can choose what it opens.</value></data>
+  <data name="GroupCardHintAdmin" xml:space="preserve"><value>This card comes from the library group: its name and look are set in Content &gt; Library groups.</value></data>
   <data name="TapActionDefault" xml:space="preserve"><value>Group default</value></data>
   <data name="TapActionSuggestions" xml:space="preserve"><value>Suggestions</value></data>
   <data name="TapActionBrowse" xml:space="preserve"><value>Browse</value></data>

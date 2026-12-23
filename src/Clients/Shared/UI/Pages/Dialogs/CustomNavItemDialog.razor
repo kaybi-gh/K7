@@ -6,9 +6,13 @@
 @inject IStringLocalizer<SharedResource> S
 
 <div class="k7-dialog-content custom-nav-editor">
+    @if (GroupCard)
+    {
+        <p class="settings-field-hint">@L[Admin ? "GroupCardHintAdmin" : "GroupCardHint"]</p>
+    }
     <div>
         <K7SettingRow Label="@L["Kind"]">
-            <K7Select TValue="CustomNavItemKind" @bind-Value="KindChoice" @bind-Value:after="OnKindChangedAsync" Variant="outlined">
+            <K7Select TValue="CustomNavItemKind" @bind-Value="KindChoice" @bind-Value:after="OnKindChangedAsync" Variant="outlined" Disabled="GroupCard">
                 <K7SelectItem Value="@CustomNavItemKind.LibraryGroup" Text="@L["KindLibraryGroup"]">@L["KindLibraryGroup"]</K7SelectItem>
                 <K7SelectItem Value="@CustomNavItemKind.Collection" Text="@L["KindCollection"]">@L["KindCollection"]</K7SelectItem>
                 <K7SelectItem Value="@CustomNavItemKind.Playlist" Text="@L["KindPlaylist"]">@L["KindPlaylist"]</K7SelectItem>
@@ -27,7 +31,7 @@
         @if (_kind is CustomNavItemKind.LibraryGroup or CustomNavItemKind.LibraryBrowse)
         {
             <K7SettingRow Label="@L["LibraryGroup"]">
-                <K7Select TValue="Guid" @bind-Value="_libraryGroupId" @bind-Value:after="OnGroupChangedAsync" Variant="outlined">
+                <K7Select TValue="Guid" @bind-Value="_libraryGroupId" @bind-Value:after="OnGroupChangedAsync" Variant="outlined" Disabled="GroupCard">
                     @foreach (var group in Groups)
                     {
                         <K7SelectItem TValue="Guid" Value="@group.Id" Text="@group.Title">@group.Title</K7SelectItem>
@@ -38,9 +42,12 @@
 
         @if (_kind == CustomNavItemKind.LibraryGroup)
         {
-            <K7SettingRow Label="@L["TapAction"]">
+            <K7SettingRow Label="@L["TapAction"]" Hint="@L[GroupCard && Admin ? "TapActionHintAdmin" : "TapActionHint"]">
                 <K7Select TValue="int" @bind-Value="_tapChoice" Variant="outlined">
-                    <K7SelectItem TValue="int" Value="@(0)" Text="@L["TapActionDefault"]">@L["TapActionDefault"]</K7SelectItem>
+                    @if (!GroupCard || !Admin)
+                    {
+                        <K7SelectItem TValue="int" Value="@(0)" Text="@L["TapActionDefault"]">@L["TapActionDefault"]</K7SelectItem>
+                    }
                     <K7SelectItem TValue="int" Value="@(1)" Text="@L["TapActionSuggestions"]">@L["TapActionSuggestions"]</K7SelectItem>
                     <K7SelectItem TValue="int" Value="@(2)" Text="@L["TapActionBrowse"]">@L["TapActionBrowse"]</K7SelectItem>
                 </K7Select>
@@ -120,7 +127,7 @@
 
     <div>
         <K7SettingRow Label="@L["TitleOverride"]">
-            <K7TextField TValue="string" @bind-Value="_title" Variant="outlined" MaxLength="80" />
+            <K7TextField TValue="string" @bind-Value="_title" Variant="outlined" MaxLength="80" Disabled="GroupCard" />
         </K7SettingRow>
 
         @if (CanMatchTargetAppearance)
@@ -128,6 +135,7 @@
             <K7SettingRow Label="@L["MatchGroupAppearance"]" Hint="@L["MatchGroupAppearanceHint"]">
                 <K7Switch Value="@_matchGroupAppearance"
                           ValueChanged="OnMatchGroupAppearanceChanged"
+                          Disabled="GroupCard"
                           AriaLabel="@L["MatchGroupAppearance"]" />
             </K7SettingRow>
         }

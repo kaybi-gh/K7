@@ -982,6 +982,9 @@ public sealed class MockUserPreferencesService : IUserPreferencesService
     public Task<K7.Shared.Dtos.CustomNav.CustomNavLayoutDto> GetCustomNavLayoutAsync(CancellationToken cancellationToken = default) => Task.FromResult(K7.Shared.Dtos.CustomNav.CustomNavLayoutDto.Disabled());
     public Task UpdateCustomNavLayoutAsync(K7.Shared.Dtos.CustomNav.CustomNavLayoutDto layout, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task ResetCustomNavLayoutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<K7.Shared.Dtos.CustomNav.CardPageLayoutDto> GetCardPageLayoutAsync(K7.Shared.Enums.CardPage page, CancellationToken cancellationToken = default) => Task.FromResult(new K7.Shared.Dtos.CustomNav.CardPageLayoutDto());
+    public Task UpdateCardPageLayoutAsync(K7.Shared.Enums.CardPage page, K7.Shared.Dtos.CustomNav.CardPageLayoutDto layout, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task ResetCardPageLayoutAsync(K7.Shared.Enums.CardPage page, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<Guid> UploadCustomNavCoverAsync(
         Guid itemId,
         Stream? stream = null,
@@ -1030,6 +1033,9 @@ public sealed class MockServerPreferencesService : IServerPreferencesService
     public Task<K7.Shared.Dtos.CustomNav.CustomNavLayoutDto> GetEffectiveServerCustomNavLayoutAsync(CancellationToken cancellationToken = default) => Task.FromResult(K7.Shared.Dtos.CustomNav.CustomNavLayoutDto.Disabled());
     public Task UpdateServerCustomNavLayoutAsync(K7.Shared.Dtos.CustomNav.CustomNavLayoutDto layout, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task DeleteServerCustomNavLayoutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<K7.Shared.Dtos.CustomNav.CardPageLayoutDto?> GetServerCardPageLayoutAsync(K7.Shared.Enums.CardPage page, CancellationToken cancellationToken = default) => Task.FromResult<K7.Shared.Dtos.CustomNav.CardPageLayoutDto?>(null);
+    public Task UpdateServerCardPageLayoutAsync(K7.Shared.Enums.CardPage page, K7.Shared.Dtos.CustomNav.CardPageLayoutDto layout, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task DeleteServerCardPageLayoutAsync(K7.Shared.Enums.CardPage page, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<K7.Shared.Dtos.ServerFeatureFlagsDto> GetServerFeatureFlagsAsync(CancellationToken cancellationToken = default) => Task.FromResult(new K7.Shared.Dtos.ServerFeatureFlagsDto());
     public Task UpdateServerFeatureFlagsAsync(K7.Shared.Dtos.ServerFeatureFlagsDto flags, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<K7.Shared.Dtos.MusicIntelligenceStatusDto> GetMusicIntelligenceStatusAsync(CancellationToken cancellationToken = default) => Task.FromResult(new K7.Shared.Dtos.MusicIntelligenceStatusDto());

@@ -86,6 +86,8 @@ public sealed class InheritedSettingTexts(IStringLocalizerFactory localizers)
         [SettingIds.Interface(InterfaceSettingNames.Cards)] = new(typeof(InterfaceSettingsSplit), "Cards", "/settings/interface/cards", Text),
         [SettingIds.Interface(InterfaceSettingNames.Navigation)] = new(typeof(NavigationSettingsSplit), "Shortcuts", "/settings/navigation/shortcuts", Text),
         [SettingIds.Interface(InterfaceSettingNames.Home)] = new(typeof(InterfaceSettingsSplit), "Home", "/settings/interface/home", Text),
+        [SettingIds.Interface(InterfaceSettingNames.Explore)] = new(typeof(NavigationSettingsSplit), "Explore", "/settings/navigation/explore", Text),
+        [SettingIds.Interface(InterfaceSettingNames.MySpace)] = new(typeof(NavigationSettingsSplit), "MySpace", "/settings/navigation/my-space", Text),
         [SettingIds.AudioPolicy(nameof(AudioPlaybackPolicySettingsDto.CompletedMinDurationSeconds))] = new(typeof(PlaybackPolicySettingsFields), "MusicCompletedMinDurationSeconds", "/settings/audio-player/playback", Number("0", " s")),
     };
 
@@ -161,7 +163,10 @@ public sealed class InheritedSettingTexts(IStringLocalizerFactory localizers)
         if (name.StartsWith("Rows", StringComparison.Ordinal))
             return HomeLayoutRowTitleHelper.Localize(localizers.Create(typeof(Home)), text);
 
-        if (name == "Items")
+        if (name.StartsWith("Cards", StringComparison.Ordinal) && CardPageCatalog.Find(text) is { } card)
+            return localizers.Create(card.Texts)[card.TitleKey];
+
+        if (name is "Items" || name.StartsWith("Cards", StringComparison.Ordinal))
         {
             var key = text == WishesDto.DefaultTitle ? CustomNavHrefHelper.DefaultWishesTitleKey : CustomNavRoutes.Find(text)?.LabelKey;
             return key is null ? text : localizers.Create(typeof(CustomNavStrings))[key];
@@ -182,6 +187,7 @@ public sealed class InheritedSettingTexts(IStringLocalizerFactory localizers)
         Type[] sources = choice.Name switch
         {
             InterfaceSettingNames.Navigation => [typeof(CustomNavLayoutFields), typeof(SettingOverridesList)],
+            InterfaceSettingNames.Explore or InterfaceSettingNames.MySpace => [typeof(SettingOverridesList), typeof(CustomNavLayoutFields)],
             InterfaceSettingNames.Cards => [typeof(MediaCardStylePanel)],
             InterfaceSettingNames.Home => [typeof(SettingOverridesList)],
             _ => [typeof(AppearanceSettingsPanel)]

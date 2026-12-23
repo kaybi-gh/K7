@@ -9,6 +9,9 @@ using K7.Shared.Dtos;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities;
 using K7.Shared.Dtos.Federation.Social;
+using K7.Shared.CustomNav;
+using K7.Shared.Dtos.CustomNav;
+using K7.Shared.Enums;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -23,6 +26,8 @@ public class ExplorePageTests
     private ILibraryService _libraries = null!;
     private IDiscoveryService _discovery = null!;
     private IDeviceStorageService _storage = null!;
+    private IUserPreferencesService _preferences = null!;
+    private ICardPagesHubEvents _hub = null!;
     private const string UserId = "user-1";
 
     private BunitContext CreateContext(bool discover, params LibraryGroupDto[] groups)
@@ -37,7 +42,10 @@ public class ExplorePageTests
             .Returns(new DiscoveryAvailabilityDto { DiscoverEnabled = discover });
         var social = Substitute.For<ISocialUserService>();
         social.GetSocialDiscoveryStateAsync(Arg.Any<CancellationToken>()).Returns(new SocialDiscoveryStateDto { ShowDirectory = true });
-        var preferences = Substitute.For<IUserPreferencesService>();
+        var preferences = _preferences = Substitute.For<IUserPreferencesService>();
+        ctx.Services.AddSingleton(Substitute.For<IDeviceService>());
+        _hub = Substitute.For<ICardPagesHubEvents>();
+        ctx.Services.AddSingleton(_hub);
         preferences.GetEffectiveGeneralPreferencesAsync(Arg.Any<CancellationToken>()).Returns(new GeneralPreferencesDto());
 
         ctx.Services.AddSingleton(_libraries);
@@ -157,6 +165,41 @@ public class ExplorePageTests
 
         cut.WaitForAssertion(() => CardTitles(cut).Should().Contain("Discover"));
         cut.Markup.Should().NotContain("EmptyStateTitle");
+    }
+
+    [Test]
+    public void Render_ShouldFollowTheArrangement_AndPutNewCardsLast()
+    {
+        var films = Group("Films");
+        var series = Group("Series");
+        using var ctx = CreateContext(discover: true, films, series);
+        _preferences.GetCardPageLayoutAsync(CardPage.Explore, Arg.Any<CancellationToken>()).Returns(new CardPageLayoutDto
+        {
+            Entries =
+            [
+                new() { Card = CardPageCards.Discover },
+                new() { Card = CardPageCards.Users, Hidden = true },
+                new() { Card = CardPageCards.Group(series.Id) }
+            ]
+        });
+
+        var cut = ctx.Render<ExplorePage>();
+
+        cut.WaitForAssertion(() => CardTitles(cut).Should().Equal("Discover", "Series", "Films"));
+    }
+
+    [Test]
+    public void Render_ShouldFollowAnotherDevice_WhenItArrangesThePage()
+    {
+        using var ctx = CreateContext(discover: true, Group("Films"));
+        var cut = ctx.Render<ExplorePage>();
+        cut.WaitForAssertion(() => CardTitles(cut).Should().Equal("Films", "Discover", "OtherUsers"));
+        _preferences.GetCardPageLayoutAsync(CardPage.Explore, Arg.Any<CancellationToken>())
+            .Returns(new CardPageLayoutDto { Entries = [new() { Card = CardPageCards.Users }] });
+
+        _hub.CardPagesUpdated += Raise.Event<Action>();
+
+        cut.WaitForAssertion(() => CardTitles(cut).Should().Equal("OtherUsers", "Films", "Discover"));
     }
 
     [Test]

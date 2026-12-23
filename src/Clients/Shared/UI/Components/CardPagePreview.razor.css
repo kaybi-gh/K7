@@ -1,0 +1,48 @@
+.card-page-preview {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+    max-width: 520px;
+    min-height: 3.5rem;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+    user-select: none;
+}
+
+.card-page-preview__card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-width: 0;
+    height: 2.75rem;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    background: linear-gradient(100deg, var(--card-tone), color-mix(in srgb, var(--card-tone) 35%, var(--color-surface-2)));
+    color: var(--color-text-on-media);
+    font-size: var(--text-xs);
+}
+
+/* Same mix as K7CategoryCard: the picture at 35%, under the tone. */
+.card-page-preview__card--image {
+    background:
+        linear-gradient(145deg, color-mix(in srgb, var(--card-tone) 62%, transparent), color-mix(in srgb, var(--card-tone) 18%, transparent)),
+        linear-gradient(color-mix(in srgb, var(--color-bg) 65%, transparent) 0 0),
+        var(--card-image) center / cover;
+}
+
+.card-page-preview__title {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 599.98px) {
+    .card-page-preview {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

@@ -6,6 +6,8 @@ public static class UserPreferenceKeys
     public const string Appearance = "Appearance";
     public const string HomeLayout = "HomeLayout";
     public const string CustomNavLayout = "CustomNavLayout";
+    public const string ExploreCards = "ExploreCards";
+    public const string MySpaceCards = "MySpaceCards";
     public const string AudioPlayerSettings = "AudioPlayerSettings";
     public const string AudioPlaybackPolicy = "AudioPlaybackPolicy";
     public const string VideoPlayerSettings = "VideoPlayerSettings";

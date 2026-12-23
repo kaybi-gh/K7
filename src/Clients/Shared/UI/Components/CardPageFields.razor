@@ -1,0 +1,74 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.UI.Helpers
+@using K7.Shared.CustomNav
+@inject IStringLocalizer<CardPageFields> L
+
+<div class="d-flex flex-col gap-4">
+    <p class="settings-field-hint">
+        @L[$"{Page}Description"]
+        @if (Admin)
+        {
+            @($" {L["AdminNote"]}")
+        }
+        else if (Page == CardPage.Explore)
+        {
+            @($" {L["VisibleContentNote"]} ")
+            <a class="card-page-fields__link focusable" href="@VisibleContentSplit.LibrariesPath">@L["VisibleContentLink"]</a>
+        }
+    </p>
+
+    <CardPagePreview Cards="PreviewCards" AriaLabel="@L["Preview"]" />
+
+    <div class="d-flex align-center justify-between gap-2">
+        <span class="settings-field-hint">@L["OrderHint"]</span>
+        <K7Button Color="primary"
+                  Variant="outlined"
+                  StartIcon="@Phosphor.Plus"
+                  OnClick="AddAsync"
+                  Disabled="@(Disabled || Model.Entries.Count(entry => entry.Item is not null) >= CustomNavLimits.MaxItems)"
+                  data-testid="card-page-add">
+            @L["Add"]
+        </K7Button>
+    </div>
+
+    <K7SortableList TItem="CardPageEntryEditModel"
+                    Items="Model.Entries"
+                    ItemKey="@(entry => entry.Card ?? (object)entry.Item!.Id)"
+                    Disabled="Disabled"
+                    Reordered="Changed">
+        @{
+            var look = Look(context);
+        }
+        <div class="d-flex align-center gap-2">
+            <K7Icon Icon="@($"ph ph-{look.Icon}")" />
+            <div class="card-page-fields__text">
+                <span class="text-sm">@look.Title</span>
+                @if (Note(context) is { } note)
+                {
+                    <span class="settings-field-hint">@note</span>
+                }
+            </div>
+        </div>
+        <div class="d-flex align-center gap-1">
+            @if (context.Item is not null)
+            {
+                <K7IconButton Icon="@Phosphor.PencilSimple" Disabled="Disabled"
+                              OnClick="() => EditAsync(context)" AriaLabel="@string.Format(L["Edit"], look.Title)" />
+                <K7IconButton Icon="@Phosphor.Trash" Color="error" Disabled="Disabled"
+                              OnClick="() => RemoveAsync(context)" AriaLabel="@string.Format(L["Remove"], look.Title)" />
+            }
+            else
+            {
+                @if (FindGroup(context) is { } group)
+                {
+                    <K7IconButton Icon="@Phosphor.PencilSimple" Disabled="Disabled"
+                                  OnClick="() => EditGroupAsync(context, group)" AriaLabel="@string.Format(L["Edit"], look.Title)" />
+                }
+                <K7Switch Value="@(!context.Hidden)"
+                          ValueChanged="@(shown => ShowAsync(context, shown))"
+                          AriaLabel="@string.Format(L["Show"], look.Title)"
+                          Disabled="Disabled" />
+            }
+        </div>
+    </K7SortableList>
+</div>

@@ -1,0 +1,11 @@
+@namespace K7.Clients.Shared.UI.Components
+
+<div class="card-page-preview" role="img" aria-label="@AriaLabel">
+    @foreach (var card in Cards)
+    {
+        <span class="card-page-preview__card @(ImageOf(card) is null ? "" : "card-page-preview__card--image")" style="@StyleOf(card)">
+            <span class="card-page-preview__title">@card.Title</span>
+            <i class="ph ph-@card.Icon"></i>
+        </span>
+    }
+</div>

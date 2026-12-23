@@ -32,6 +32,12 @@ public partial class CustomNavItemDialog
     [Parameter] public IReadOnlyList<LiteCollectionDto> Collections { get; set; } = [];
     [Parameter] public IReadOnlyList<LitePlaylistDto> Playlists { get; set; } = [];
 
+    /// <summary>True for the card K7 makes for a library group: only what a click opens can change.</summary>
+    [Parameter] public bool GroupCard { get; set; }
+
+    /// <summary>True when <see cref="GroupCard"/> sets the default of the server.</summary>
+    [Parameter] public bool Admin { get; set; }
+
     private Guid _itemId = Guid.NewGuid();
     private CustomNavItemKind _kind = CustomNavItemKind.LibraryGroup;
     private Guid _libraryGroupId;
@@ -185,6 +191,35 @@ public partial class CustomNavItemDialog
         return result.Canceled ? null : result.Data as CustomNavItemEditModel;
     }
 
+    /// <summary>
+    /// The same dialog for the card K7 makes for a library group, where only what a click opens can change.
+    /// Null when the dialog is cancelled; a null action follows the group.
+    /// </summary>
+    public static async Task<CustomNavItemEditModel?> EditGroupCardAsync(
+        IK7DialogService dialogs,
+        string title,
+        LibraryGroupDto group,
+        ExploreTapAction? tapAction,
+        bool admin)
+    {
+        var parameters = new K7DialogParameters<CustomNavItemDialog>();
+        parameters.Add(d => d.Groups, [group]);
+        parameters.Add(d => d.GroupCard, true);
+        parameters.Add(d => d.Admin, admin);
+        parameters.Add(d => d.InitialModel, new CustomNavItemEditModel
+        {
+            Id = group.Id,
+            Kind = CustomNavItemKind.LibraryGroup,
+            LibraryGroupId = group.Id,
+            Title = group.Title,
+            TapAction = tapAction
+        });
+
+        var dialog = await dialogs.ShowAsync<CustomNavItemDialog>(title, parameters);
+        var result = await dialog.Result;
+        return result.Canceled ? null : result.Data as CustomNavItemEditModel;
+    }
+
     protected override async Task OnParametersSetAsync()
     {
         if (_initialized)
@@ -229,7 +264,8 @@ public partial class CustomNavItemDialog
         EnsureRouteForKind();
 
         RefreshPreviewTone();
-        await LoadPicturesAsync();
+        if (!GroupCard)
+            await LoadPicturesAsync();
     }
 
     private async Task OnKindChangedAsync()

@@ -2,12 +2,17 @@ using System.Text.Json;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Settings;
 using K7.Server.Application.Features.Appearance.Commands.UpdateAppearancePreferences;
+using K7.Server.Application.Features.CardPages.Commands.DeleteUserCardPageLayout;
 using K7.Server.Application.Features.CustomNav.Commands.DeleteUserCustomNavLayout;
+using K7.Server.Application.Features.GeneralPreferences.Commands.DeleteUserGeneralPreferences;
 using K7.Server.Application.Features.UserSettings.Commands.ReleaseInterfaceSettings;
 using K7.Server.Application.Features.UserSettings.Queries.GetSettingOverrides;
+using K7.Server.Domain.Entities;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Settings;
+using K7.Server.Infrastructure.Database.Context.Data;
 using K7.Shared.Constants;
+using K7.Shared.CustomNav;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.CustomNav;
 using K7.Shared.Dtos.Home;
@@ -15,6 +20,8 @@ using K7.Shared.Dtos.Requests;
 using K7.Shared.Enums;
 using K7.Shared.Theming;
 using MediatR;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 namespace K7.Server.Application.UnitTests.Common.Settings;
 
@@ -169,6 +176,89 @@ public class InterfaceChoicesTests
     }
 
     [Test]
+    public async Task Read_ShouldTellWhatWasArranged_WhenAPageOfCardsIsPersonal()
+    {
+        var layout = new CardPageLayoutDto
+        {
+            Entries =
+            [
+                new() { Card = CardPageCards.History },
+                new() { Card = CardPageCards.Playlists, Hidden = true },
+                new() { Item = new CustomNavItemDto { Id = Guid.NewGuid(), Kind = CustomNavItemKind.AppRoute, Route = "/search" } }
+            ]
+        };
+        await _settings.UserSettings.SetAsync(_userId, UserSettingKeys.MySpaceCards, JsonSerializer.Serialize(layout));
+
+        var choice = (await ReadAsync()).Should().ContainSingle().Subject;
+
+        choice.Name.Should().Be(InterfaceSettingNames.MySpace);
+        choice.Details.Select(detail => detail.Name).Should().Equal("CardsHidden", "CardsAdded", "CardsOrder");
+        choice.Details[0].Value!.AsArray().Single()!.GetValue<string>().Should().Be(CardPageCards.Playlists);
+    }
+
+    [TestCase(ExploreTapAction.Browse)]
+    [TestCase(ExploreTapAction.Suggestions)]
+    public async Task Read_ShouldTellWhatAClickOpens_EvenWhenOnlyThatWasChosen(ExploreTapAction chosen)
+    {
+        await using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        await using var context = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(connection).Options);
+        await context.Database.EnsureCreatedAsync();
+        var group = new LibraryGroup { Id = Guid.NewGuid(), Title = "Films", MediaType = LibraryMediaType.Movie };
+        context.LibraryGroups.Add(group);
+        context.Libraries.Add(new Library
+        {
+            Id = Guid.NewGuid(),
+            LibraryGroupId = group.Id,
+            MediaType = LibraryMediaType.Movie,
+            Title = "Films",
+            MetadataProviderName = "tmdb",
+            MetadataLanguage = "fr",
+            MetadataFallbackLanguage = "en"
+        });
+        await context.SaveChangesAsync();
+        await _settings.UserSettings.SetAsync(_userId, UserSettingKeys.GeneralPreferences, JsonSerializer.Serialize(
+            new GeneralPreferencesDto { ExploreTapActions = { [group.Id] = chosen } }));
+
+        var choice = (await ReadAsync(context: context)).Should().ContainSingle().Subject;
+
+        // A choice equal to the default is listed too: it stays when the default moves.
+        choice.Name.Should().Be(InterfaceSettingNames.Explore);
+        if (chosen == ExploreTapAction.Suggestions)
+        {
+            choice.Details.Should().BeEmpty();
+            return;
+        }
+
+        var detail = choice.Details.Should().ContainSingle().Subject;
+        detail.Name.Should().Be("CardsBrowse");
+        string.Join(",", detail.Value!.AsArray().Select(title => title!.GetValue<string>())).Should().Be("Films");
+        (detail.Inherited?.AsArray().Count ?? 0).Should().Be(0);
+    }
+
+    [Test]
+    public async Task Release_ShouldGiveBackTheClickWithTheCardsOfExplore()
+    {
+        var sender = Substitute.For<ISender>();
+
+        await ReleaseAsync(sender, InterfaceSettingNames.Explore);
+
+        await sender.Received(1).Send(new DeleteUserCardPageLayoutCommand(CardPage.Explore), Arg.Any<CancellationToken>());
+        await sender.Received(1).Send(new DeleteUserGeneralPreferencesCommand(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Release_ShouldGiveBackTheRightPageOfCards()
+    {
+        var sender = Substitute.For<ISender>();
+
+        await ReleaseAsync(sender, InterfaceSettingNames.MySpace);
+
+        await sender.Received(1).Send(new DeleteUserCardPageLayoutCommand(CardPage.MySpace), Arg.Any<CancellationToken>());
+        await sender.DidNotReceive().Send(new DeleteUserCardPageLayoutCommand(CardPage.Explore), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
     public async Task Release_ShouldOnlyGiveBackWhatIsNamed()
     {
         await StoreAsync(new AppearancePreferencesDto
@@ -230,11 +320,11 @@ public class InterfaceChoicesTests
     private Task StoreAsync(AppearancePreferencesDto preferences) =>
         _settings.UserSettings.SetAsync(_userId, UserSettingKeys.Appearance, JsonSerializer.Serialize(preferences));
 
-    private Task<IReadOnlyList<SettingOverrideDto>> ReadAsync(Guid? sharedProfileId = null, bool named = true) =>
+    private Task<IReadOnlyList<SettingOverrideDto>> ReadAsync(Guid? sharedProfileId = null, bool named = true, IApplicationDbContext? context = null) =>
         InterfaceChoicesReader.ReadAsync(
             _settings.UserSettings,
             _settings.ServerSettings,
-            Substitute.For<IApplicationDbContext>(),
+            context ?? Substitute.For<IApplicationDbContext>(),
             new SettingsScope(_userId, sharedProfileId),
             named,
             CancellationToken.None);

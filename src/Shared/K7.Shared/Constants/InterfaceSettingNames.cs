@@ -15,7 +15,9 @@ public static class InterfaceSettingNames
     public const string Cards = "cards";
     public const string Navigation = "navigation";
     public const string Home = "home";
+    public const string Explore = "explore";
+    public const string MySpace = "mySpace";
 
     public static IReadOnlyList<string> All { get; } =
-        [Language, Theme, Corners, MediaPages, MusicPlayer, VideoPlayer, Cards, Navigation, Home];
+        [Language, Theme, Corners, MediaPages, MusicPlayer, VideoPlayer, Cards, Navigation, Home, Explore, MySpace];
 }

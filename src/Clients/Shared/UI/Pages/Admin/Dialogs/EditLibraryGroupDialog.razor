@@ -12,13 +12,6 @@
         <K7SettingRow Label="@L["DescriptionLabel"]" Stacked="true">
             <K7TextField @bind-Value="_description" Variant="outlined" Lines="3" Immediate="true" />
         </K7SettingRow>
-        <K7SettingRow Label="@L["ExploreTapActionSection"]" Hint="@L["ExploreTapActionHint"]">
-            <K7ButtonGroup TValue="ExploreTapAction"
-                           Options="TapActionOptions"
-                           Value="_exploreTapAction"
-                           ValueChanged="@(action => _exploreTapAction = action)"
-                           AriaLabel="@L["ExploreTapActionSection"]" />
-        </K7SettingRow>
         <K7SettingRow Label="@L["IconLabel"]">
             @if (!string.IsNullOrEmpty(_icon))
             {

@@ -37,4 +37,8 @@
   <data name="RowsRemoved" xml:space="preserve"><value>Removed or hidden rows</value></data>
   <data name="RowsChanged" xml:space="preserve"><value>Rows set up differently</value></data>
   <data name="RowsOrder" xml:space="preserve"><value>Order of the rows</value></data>
+  <data name="CardsHidden" xml:space="preserve"><value>Hidden cards</value></data>
+  <data name="CardsAdded" xml:space="preserve"><value>Added cards</value></data>
+  <data name="CardsOrder" xml:space="preserve"><value>Order of the cards</value></data>
+  <data name="CardsBrowse" xml:space="preserve"><value>Library page opened on click</value></data>
 </root>

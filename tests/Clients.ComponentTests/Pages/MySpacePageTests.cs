@@ -8,7 +8,11 @@ using K7.Shared;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Shares;
+using K7.Shared.CustomNav;
+using K7.Shared.Dtos.CustomNav;
+using K7.Shared.Enums;
 using K7.Shared.Interfaces;
+using K7.Clients.ComponentTests.Discovery;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -25,6 +29,8 @@ public class MySpacePageTests
     private IFeatureAccessService _features = null!;
     private IDiscoveryService _discovery = null!;
     private IMediaSharingAccess _sharing = null!;
+    private IUserPreferencesService _preferences = null!;
+    private ICardPagesHubEvents _hub = null!;
 
     private string? _signedInUserId;
 
@@ -55,6 +61,9 @@ public class MySpacePageTests
         localizer[Arg.Any<string>()].Returns(call =>
             new LocalizedString(call.Arg<string>(), call.Arg<string>()));
 
+        _preferences = Substitute.For<IUserPreferencesService>();
+        ctx.Services.AddSingleton(_preferences);
+        ctx.Services.AddSingleton(typeof(IStringLocalizer<>), typeof(EchoLocalizer<>));
         ctx.Services.AddSingleton(localizer);
         ctx.Services.AddSingleton(_storage);
         ctx.Services.AddSingleton<AuthenticationStateProvider>(_ => new SignedIn(_signedInUserId));
@@ -67,6 +76,8 @@ public class MySpacePageTests
         _sharing = Substitute.For<IMediaSharingAccess>();
         ctx.Services.AddSingleton(_sharing);
         ctx.Services.AddSingleton(Substitute.For<IDeviceService>());
+        _hub = Substitute.For<ICardPagesHubEvents>();
+        ctx.Services.AddSingleton(_hub);
         ctx.Services.AddSingleton(Substitute.For<IK7ServerService>());
         ctx.Services.AddSingleton(Substitute.For<IMediaCardContextMenuService>());
 
@@ -193,6 +204,36 @@ public class MySpacePageTests
         cut.WaitForAssertion(() => _storage.Received().Set(
             PreferenceKeys.MY_SPACE_CACHE, Arg.Is<string>(json => json.Contains("\"CanShare\":true"))));
         cut.Markup.Should().Contain("SharesDesc");
+    }
+
+    [Test]
+    public void Render_ShouldFollowTheArrangement()
+    {
+        _signedInUserId = UserId;
+        using var ctx = CreateContext();
+        _preferences.GetCardPageLayoutAsync(CardPage.MySpace, Arg.Any<CancellationToken>()).Returns(new CardPageLayoutDto
+        {
+            Entries = [new() { Card = CardPageCards.History }, new() { Card = CardPageCards.Playlists, Hidden = true }]
+        });
+
+        var cut = ctx.Render<MySpacePage>();
+
+        cut.WaitForAssertion(() => cut.FindAll(".k7-category-card__title").Select(title => title.TextContent.Trim())
+            .Should().StartWith(["History", "Collections", "Stats"]).And.NotContain("Playlists"));
+    }
+
+    [Test]
+    public void Render_ShouldFollowAnotherDevice_WhenItArrangesThePage()
+    {
+        using var ctx = CreateContext();
+        var cut = ctx.Render<MySpacePage>();
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("HistoryDesc"));
+        _preferences.GetCardPageLayoutAsync(CardPage.MySpace, Arg.Any<CancellationToken>())
+            .Returns(new CardPageLayoutDto { Entries = [new() { Card = CardPageCards.History, Hidden = true }] });
+
+        _hub.CardPagesUpdated += Raise.Event<Action>();
+
+        cut.WaitForAssertion(() => cut.Markup.Should().NotContain("HistoryDesc"));
     }
 
     [Test]

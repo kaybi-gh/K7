@@ -122,6 +122,8 @@ public class SettingOverridesTests
     [TestCase(InterfaceSettingNames.Cards)]
     [TestCase(InterfaceSettingNames.Navigation)]
     [TestCase(InterfaceSettingNames.Home)]
+    [TestCase(InterfaceSettingNames.Explore)]
+    [TestCase(InterfaceSettingNames.MySpace)]
     public void PageMark_ShouldNameWhatIsPersonal(string name)
     {
         var cut = _ctx.Render<SettingPageOverride>(p => p

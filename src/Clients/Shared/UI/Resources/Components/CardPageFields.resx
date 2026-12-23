@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ExploreDescription" xml:space="preserve"><value>Choisissez les cartes d'Explorer et leur ordre.</value></data>
+  <data name="MySpaceDescription" xml:space="preserve"><value>Choisissez les cartes de Mon espace et leur ordre.</value></data>
+  <data name="AdminNote" xml:space="preserve"><value>Chaque compte ne voit que les cartes auxquelles il a accès, et peut changer cette disposition pour lui.</value></data>
+  <data name="VisibleContentNote" xml:space="preserve"><value>Masquer une bibliothèque ici n'enlève que sa carte. Pour ne plus la voir nulle part :</value></data>
+  <data name="VisibleContentLink" xml:space="preserve"><value>Médias visibles</value></data>
+  <data name="Preview" xml:space="preserve"><value>Aperçu de la page</value></data>
+  <data name="OrderHint" xml:space="preserve"><value>Glissez une ligne par sa poignée pour changer l'ordre.</value></data>
+  <data name="Add" xml:space="preserve"><value>Ajouter une carte</value></data>
+  <data name="EditTitle" xml:space="preserve"><value>Modifier la carte</value></data>
+  <data name="Edit" xml:space="preserve"><value>Modifier {0}</value></data>
+  <data name="Remove" xml:space="preserve"><value>Supprimer {0}</value></data>
+  <data name="Show" xml:space="preserve"><value>Afficher {0}</value></data>
+  <data name="Added" xml:space="preserve"><value>Carte ajoutée</value></data>
+  <data name="NativeOnly" xml:space="preserve"><value>Applications seulement</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>Impossible de charger les cartes</value></data>
+  <data name="Retry" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="Reset" xml:space="preserve"><value>Réinitialiser les cartes</value></data>
+  <data name="ResetSuccess" xml:space="preserve"><value>Cartes réinitialisées</value></data>
+  <data name="SaveSuccess" xml:space="preserve"><value>Cartes enregistrées</value></data>
+</root>

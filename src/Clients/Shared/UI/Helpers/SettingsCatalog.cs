@@ -158,6 +158,8 @@ public static class SettingsCatalog
         yield return Interface(InterfaceSettingsSections.AudioPlayer, "AudioPlayer", guest: true);
         yield return Interface(InterfaceSettingsSections.VideoPlayer, "VideoPlayer", guest: true);
 
+        yield return Navigation(NavigationSettingsSections.Explore, "Explore");
+        yield return Navigation(NavigationSettingsSections.MySpace, "MySpace");
         yield return Navigation(NavigationSettingsSections.Shortcuts, "Shortcuts");
 
         yield return Audio(AudioSettingsSections.Sound, "SoundSection");

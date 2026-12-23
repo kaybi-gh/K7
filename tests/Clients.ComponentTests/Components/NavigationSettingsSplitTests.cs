@@ -14,6 +14,8 @@ public class NavigationSettingsSplitTests
 
         SubPages(admin: true).Should().Equal(personal);
         personal.Should().Equal(
+            NavigationSettingsSections.Explore,
+            NavigationSettingsSections.MySpace,
             NavigationSettingsSections.Shortcuts);
     }
 
@@ -24,7 +26,7 @@ public class NavigationSettingsSplitTests
         ctx.Services.AddSingleton(Substitute.For<IFeatureAccessService>());
 
         var cut = ctx.Render<NavigationSettingsSplit>(p => p
-            .Add(c => c.Section, NavigationSettingsSections.Shortcuts)
+            .Add(c => c.Section, NavigationSettingsSections.Explore)
             .Add(c => c.Admin, admin)
             .AddChildContent("<span>form</span>"));
 

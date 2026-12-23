@@ -79,6 +79,7 @@ namespace K7.Shared.Json;
 [JsonSerializable(typeof(BackgroundTaskDto))]
 [JsonSerializable(typeof(BackgroundTaskSettingsDto))]
 [JsonSerializable(typeof(BackgroundTaskSummaryDto))]
+[JsonSerializable(typeof(CardPageLayoutDto))]
 [JsonSerializable(typeof(CardsBody))]
 [JsonSerializable(typeof(ClientDiagnosticReportReceiptDto))]
 [JsonSerializable(typeof(CloseMediaIssueRequest))]

@@ -2,6 +2,7 @@ using K7.Shared.Dtos;
 using K7.Shared.Dtos.CustomNav;
 using K7.Shared.Dtos.Home;
 using K7.Shared.Dtos.Requests;
+using K7.Shared.Enums;
 using K7.Shared.Theming;
 
 namespace K7.Shared.Interfaces;
@@ -16,6 +17,9 @@ public interface IUserPreferencesService
     Task<CustomNavLayoutDto> GetCustomNavLayoutAsync(CancellationToken cancellationToken = default);
     Task UpdateCustomNavLayoutAsync(CustomNavLayoutDto layout, CancellationToken cancellationToken = default);
     Task ResetCustomNavLayoutAsync(CancellationToken cancellationToken = default);
+    Task<CardPageLayoutDto> GetCardPageLayoutAsync(CardPage page, CancellationToken cancellationToken = default);
+    Task UpdateCardPageLayoutAsync(CardPage page, CardPageLayoutDto layout, CancellationToken cancellationToken = default);
+    Task ResetCardPageLayoutAsync(CardPage page, CancellationToken cancellationToken = default);
     Task<Guid> UploadCustomNavCoverAsync(
         Guid itemId,
         Stream? stream = null,
