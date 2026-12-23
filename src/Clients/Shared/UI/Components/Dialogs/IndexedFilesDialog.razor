@@ -13,11 +13,11 @@
                 var vMeta = file.FileMetadata as VideoFileMetadataDto;
                 <div @key="file.Id" class="surface pa-4">
                     <div class="d-flex flex-col">
-                        <div class="d-flex align-center justify-between">
+                        <div class="indexed-file__header d-flex align-center justify-between">
                             <p class="text-subtitle1" Style="font-weight: 600;">@file.Name</p>
                             @if (OnReIdentifyFile.HasDelegate)
                             {
-                                <button type="button" class="k7-icon-btn" @onclick="@(() => ReIdentifyFile(file.Id))" aria-label="re-identify"><i class="ph ph-magnifying-glass"></i></button>
+                                <K7IconButton Icon="@Phosphor.MagnifyingGlass" AriaLabel="@L["ReIdentifyFile"]" title="@L["ReIdentifyFile"]" OnClick="@(() => ReIdentifyFile(file.Id))" />
                             }
                         </div>
 

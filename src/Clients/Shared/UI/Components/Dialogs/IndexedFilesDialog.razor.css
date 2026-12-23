@@ -1,0 +1,4 @@
+/* Under the close button of the dialog: the arrows go down to what is in line. */
+.indexed-file__header ::deep .k7-icon-btn {
+    margin-right: calc(-1 * var(--space-2));
+}

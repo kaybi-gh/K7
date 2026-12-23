@@ -52,7 +52,7 @@
                 <button type="button"
                         role="option"
                         aria-selected="@(selected ? "true" : "false")"
-                        class="@($"episode-source-dialog__item{(selected ? " episode-source-dialog__item--selected" : "")}")"
+                        class="@($"episode-source-dialog__item focusable{(selected ? " episode-source-dialog__item--selected" : "")}")"
                         @onclick="() => _selected = c">
                     <span class="episode-source-dialog__number">@($"S{c.SeasonNumber:00}E{c.EpisodeNumber:00}")</span>
                     <span class="episode-source-dialog__title">@(c.Title ?? "-")</span>

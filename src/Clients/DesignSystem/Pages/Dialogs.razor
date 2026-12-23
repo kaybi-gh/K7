@@ -85,6 +85,7 @@
         <div class="ds-preview ds-preview--bare">
             <K7Button OnClick="ShowPlaybackOptionsDialog">Playback options</K7Button>
             <K7Button OnClick="ShowIndexedFilesDialog">Indexed files</K7Button>
+            <K7Button OnClick="ShowEpisodeSourceDialog">Source of an episode</K7Button>
             <K7Button OnClick="ShowDownloadOptions">Download options</K7Button>
             <K7Button OnClick="ShowReIdentifyDialog">Re-identify</K7Button>
             <K7Button OnClick="ShowTrailerDialog">Trailer</K7Button>
@@ -227,7 +228,16 @@
             ]
         }
     };
-    private static readonly MovieDto _demoMediaForFiles = new() { Id = Guid.NewGuid(), Title = "Oppenheimer" };
+    private static readonly MovieDto _demoMediaForFiles = new()
+    {
+        Id = Guid.NewGuid(),
+        Title = "Oppenheimer",
+        IndexedFiles =
+        [
+            new() { Id = Guid.NewGuid(), LibraryId = Guid.NewGuid(), Hash = 1, Name = "Oppenheimer (2023) 4K.mkv", Path = "/movies/Oppenheimer (2023)/Oppenheimer (2023) 4K.mkv", Extension = ".mkv", Size = 62_000_000_000 },
+            new() { Id = Guid.NewGuid(), LibraryId = Guid.NewGuid(), Hash = 1, Name = "Oppenheimer (2023).mp4", Path = "/movies/Oppenheimer (2023)/Oppenheimer (2023).mp4", Extension = ".mp4", Size = 9_000_000_000 }
+        ]
+    };
 
     private async Task ShowMessageBox()
     {
@@ -426,7 +436,15 @@
     {
         var p = new K7DialogParameters<IndexedFilesDialog>();
         p.Add(x => x.Media, _demoMediaForFiles);
+        p.Add(x => x.OnReIdentifyFile, EventCallback.Factory.Create<Guid>(this, _ => { }));
         await DialogService.ShowAsync<IndexedFilesDialog>("Indexed files", p);
+    }
+
+    private Task ShowEpisodeSourceDialog()
+    {
+        var p = new K7DialogParameters<EpisodeMetadataSourceDialog>();
+        p.Add(x => x.EpisodeId, Guid.NewGuid());
+        return DialogService.ShowAsync<EpisodeMetadataSourceDialog>("Source of the episode", p);
     }
 
     private async Task ShowTrailerDialog()
