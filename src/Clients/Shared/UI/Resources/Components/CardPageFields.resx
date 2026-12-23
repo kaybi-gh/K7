@@ -7,7 +7,7 @@
   <data name="ExploreDescription" xml:space="preserve"><value>Choisissez les cartes d'Explorer et leur ordre.</value></data>
   <data name="MySpaceDescription" xml:space="preserve"><value>Choisissez les cartes de Mon espace et leur ordre.</value></data>
   <data name="AdminNote" xml:space="preserve"><value>Chaque compte ne voit que les cartes auxquelles il a accès, et peut changer cette disposition pour lui.</value></data>
-  <data name="VisibleContentNote" xml:space="preserve"><value>Masquer une bibliothèque ici n'enlève que sa carte. Pour ne plus la voir nulle part :</value></data>
+  <data name="VisibleContentNote" xml:space="preserve"><value>Cette page ne règle que les cartes d'Explorer : une bibliothèque masquée ici reste visible ailleurs dans K7. Pour ne plus la voir nulle part, masquez-la dans</value></data>
   <data name="VisibleContentLink" xml:space="preserve"><value>Médias visibles</value></data>
   <data name="Preview" xml:space="preserve"><value>Aperçu de la page</value></data>
   <data name="OrderHint" xml:space="preserve"><value>Glissez une ligne par sa poignée pour changer l'ordre.</value></data>

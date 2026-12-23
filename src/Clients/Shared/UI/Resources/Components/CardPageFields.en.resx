@@ -7,7 +7,7 @@
   <data name="ExploreDescription" xml:space="preserve"><value>Choose the cards of Explore and their order.</value></data>
   <data name="MySpaceDescription" xml:space="preserve"><value>Choose the cards of My space and their order.</value></data>
   <data name="AdminNote" xml:space="preserve"><value>Each account only sees the cards it has access to, and can change this arrangement for itself.</value></data>
-  <data name="VisibleContentNote" xml:space="preserve"><value>Hiding a library here only removes its card. To stop seeing it anywhere:</value></data>
+  <data name="VisibleContentNote" xml:space="preserve"><value>This page only sets the cards of Explore: a library hidden here still shows elsewhere in K7. To stop seeing it anywhere, hide it in</value></data>
   <data name="VisibleContentLink" xml:space="preserve"><value>Visible media</value></data>
   <data name="Preview" xml:space="preserve"><value>Preview of the page</value></data>
   <data name="OrderHint" xml:space="preserve"><value>Drag a line by its handle to change the order.</value></data>

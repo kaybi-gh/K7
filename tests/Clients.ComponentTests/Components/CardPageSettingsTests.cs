@@ -199,6 +199,22 @@ public class CardPageSettingsTests
         cards.IndexOf(CardPageCards.Reviews).Should().Be(cards.IndexOf(CardPageCards.History) + 1);
     }
 
+    [TestCase(CardPage.Explore, false, 1)]
+    [TestCase(CardPage.Explore, true, 0)]
+    [TestCase(CardPage.MySpace, false, 0)]
+    public void Fields_ShouldTellWhereToHideALibrary_OnlyForTheExplorePageOfAnAccount(CardPage page, bool admin, int notes)
+    {
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<CardPageFields>(p => p
+            .Add(c => c.Page, page)
+            .Add(c => c.Admin, admin)
+            .Add(c => c.Model, new CardPageEditModel())
+            .Add(c => c.Groups, []));
+
+        cut.FindAll($".k7-alert a[href='{VisibleContentSplit.LibrariesPath}']").Should().HaveCount(notes);
+    }
+
     private static List<AngleSharp.Dom.IElement> Pencils(IRenderedComponent<IComponent> cut) =>
         [.. cut.FindAll("button").Where(button => button.QuerySelector(".ph-pencil-simple") is not null)];
 
