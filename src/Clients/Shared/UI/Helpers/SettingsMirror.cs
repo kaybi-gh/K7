@@ -14,8 +14,8 @@ public static class SettingsMirror
         new("/settings/navigation", "/admin/navigation", null, null),
         new("/settings/audio-player", "/admin/audio-playback", null, null),
         new("/settings/video-playback", "/admin/video-playback", null, null),
-        new("/settings/content/libraries", "/admin/libraries", null, null),
-        new("/settings/scrobbling", "/admin/scrobbling", null, null),
+        new("/settings/content/libraries", "/admin/libraries", "ToLibraries", null),
+        new("/settings/scrobbling", "/admin/scrobbling", "ToScrobbling", null),
         new("/settings/device/troubleshooting", "/admin/reports", "ToReceivedReports", "ToSendReport")
     ];
 

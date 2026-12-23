@@ -42,4 +42,12 @@ public class SettingsMirrorTests
     {
         SettingsMirror.GetCounterpart(path, out _).Should().BeNull();
     }
+
+    [TestCase("/settings/navigation/explore", null)]
+    [TestCase("/settings/content/libraries", "ToLibraries")]
+    [TestCase("/settings/scrobbling", "ToScrobbling")]
+    public void GetLabelKey_ShouldOnlyTalkOfTheDefaultExperience_WhenThePageSetsIt(string path, string? expected)
+    {
+        SettingsMirror.GetLabelKey(path, toAdmin: true).Should().Be(expected);
+    }
 }

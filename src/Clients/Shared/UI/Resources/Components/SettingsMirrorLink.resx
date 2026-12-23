@@ -2,7 +2,9 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="ToServerDefaults" xml:space="preserve"><value>Valeurs par défaut du serveur</value></data>
+  <data name="ToServerDefaults" xml:space="preserve"><value>Configurer l'expérience par défaut</value></data>
+  <data name="ToLibraries" xml:space="preserve"><value>Configurer les bibliothèques</value></data>
+  <data name="ToScrobbling" xml:space="preserve"><value>Configurer le scrobbling du serveur</value></data>
   <data name="ToMySettings" xml:space="preserve"><value>Mes réglages</value></data>
   <data name="ToReceivedReports" xml:space="preserve"><value>Rapports</value></data>
   <data name="ToSendReport" xml:space="preserve"><value>Mon périphérique</value></data>
