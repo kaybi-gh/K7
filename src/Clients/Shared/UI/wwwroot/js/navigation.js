@@ -2057,6 +2057,9 @@ var SpatialNav = (function () {
     // opens, Escape comes back to the entry.
 
     var _zoneContext = null;
+    // Asked several times per key press, on every page: a live collection, which the browser reads
+    // again only after the page changed.
+    var _sidebarPages = document.getElementsByClassName('page-with-sidebar');
     var _zoneEntryGen = 0;
     var ZONE_ENTRY_POLL_MS = 100;
     var ZONE_ENTRY_ATTEMPTS = 40;
@@ -2078,7 +2081,7 @@ var SpatialNav = (function () {
         var active = document.activeElement;
         if (_zoneContext && _zoneContext.active === active) return _zoneContext;
 
-        var root = document.querySelector('.page-with-sidebar');
+        var root = _sidebarPages[0];
         var sidebar = visibleZone(root, '.page-sidebar');
         var body = visibleZone(root, '.page-sidebar-body');
         var index = visibleZone(body, '.k7-settings-split__index');
@@ -2271,6 +2274,73 @@ var SpatialNav = (function () {
         if (link && link.href) enterZoneOf(link);
         var toggle = e.target.closest('.page-sidebar details.nav-group > summary');
         _groupOpenedByKey = toggle && !toggle.parentElement.open ? toggle.parentElement : null;
+    }, true);
+
+    // What had the focus is gone (a button that shows only while there is something to undo): stay
+    // in the zone, the browser would start again from the top of the page.
+    function restoreZone() {
+        var active = document.activeElement;
+        if (!_shownZone || (active && active !== document.body) || peekLayer()) return false;
+        var zones = getZoneContext();
+        var zone = zones[_shownZone] || zones.body;
+        return !!zone && focusInZone(zone, zone === zones.index ? indexEntry(zone) : firstInZone(zone));
+    }
+
+    // Which zone has the keyboard, for layout.css: the others are dimmed and the keys that work
+    // are shown, for a moment on a zone change (always on TV). The pointer hides both.
+    var ZONE_HINT_MS = 4000;
+    var _shownZone = null;
+    var _zoneHintTimer = null;
+
+    function currentZoneName(active) {
+        var zones = getZoneContext();
+        if (zones.sidebar && zones.sidebar.contains(active)) return 'sidebar';
+        if (zones.index && zones.index.contains(active)) return 'index';
+        if (inDetail(zones, active)) return 'detail';
+        if (!zones.body || !zones.body.contains(active)) return null;
+        // Narrow windows and TV show the sub-page without its index: Escape leads to it all the same.
+        return !zones.index && visibleZone(zones.body, '.k7-settings-split--detail-open') ? 'detail' : 'body';
+    }
+
+    function showZone() {
+        var html = document.documentElement;
+        if (_sidebarPages.length === 0) {
+            if (_shownZone) setShownZone(null);
+            return;
+        }
+        if (!html.classList.contains('platform-tv') && !(_zoneKeyPressed && K7.isKeyboardNavMode())) return;
+
+        var active = document.activeElement;
+        // A menu or a dialog is still part of the zone it was opened from.
+        if (!active || active === document.body || peekLayer()) return;
+        var name = currentZoneName(active);
+        if (!name && !active.closest('.app-nav')) return;
+        if (name !== _shownZone) setShownZone(name);
+    }
+
+    function setShownZone(name) {
+        var html = document.documentElement;
+        _shownZone = name;
+        clearTimeout(_zoneHintTimer);
+        if (!name) {
+            html.removeAttribute('data-nav-zone');
+            html.removeAttribute('data-nav-hint');
+            return;
+        }
+        html.setAttribute('data-nav-zone', name);
+        html.setAttribute('data-nav-hint', '');
+        _zoneHintTimer = setTimeout(function () { html.removeAttribute('data-nav-hint'); }, ZONE_HINT_MS);
+    }
+
+    document.addEventListener('focusin', showZone);
+    document.addEventListener('keyup', function () {
+        // The page may have changed since the focus moved.
+        _zoneContext = null;
+        showZone();
+    });
+    // Back to the keyboard after the mouse: tell the keys again.
+    window.addEventListener('pointerdown', function () {
+        if (_shownZone && !document.documentElement.classList.contains('platform-tv')) setShownZone(null);
     }, true);
 
     // The place in the history (Blazor numbers its entries) of a sub-page opened from its index.
@@ -2473,6 +2543,12 @@ var SpatialNav = (function () {
         // The remote of a TV often sends the key code alone.
         _zoneSideways = key === 'ArrowLeft' || key === 'ArrowRight' || [21, 22, 37, 39].indexOf(e.keyCode) !== -1;
         _zoneUp = key === 'ArrowUp' || [19, 38].indexOf(e.keyCode) !== -1;
+        var isArrow = _zoneSideways || _zoneUp || key === 'ArrowDown' || [20, 40].indexOf(e.keyCode) !== -1;
+        if ((isArrow || key === 'Escape' || key === 'GoBack' || key === 'XF86Back') && restoreZone() && isArrow) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            return;
+        }
 
         if (!window.__snBlurAdded) {
             window.__snBlurAdded = true;

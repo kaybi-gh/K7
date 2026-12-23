@@ -33,6 +33,10 @@ public partial class SidebarLayout : IAsyncDisposable
     private bool UseMobileDrawer => _isMobileViewport || _isPhoneDevice;
     private bool IsCollapsed => _desktopCollapsed && !UseMobileDrawer;
 
+    // A remote has OK and Back where a keyboard has Enter and Escape.
+    private string EnterKey => _isTv ? L["KeyOk"] : L["KeyEnter"];
+    private string BackKey => _isTv ? L["KeyBack"] : L["KeyEscape"];
+
     protected override async Task OnInitializedAsync()
     {
         NavigationManager.LocationChanged += OnLocationChanged;

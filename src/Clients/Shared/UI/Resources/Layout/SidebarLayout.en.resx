@@ -22,4 +22,12 @@
   <data name="CollapseSidebar" xml:space="preserve"><value>Collapse menu</value></data>
   <data name="ExpandSidebar" xml:space="preserve"><value>Expand menu</value></data>
   <data name="MobileMenu" xml:space="preserve"><value>Menu</value></data>
+  <data name="KeyEnter" xml:space="preserve"><value>Enter</value></data>
+  <data name="KeyEscape" xml:space="preserve"><value>Esc</value></data>
+  <data name="KeyOk" xml:space="preserve"><value>OK</value></data>
+  <data name="KeyBack" xml:space="preserve"><value>Back</value></data>
+  <data name="HintOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="HintChoose" xml:space="preserve"><value>Choose</value></data>
+  <data name="HintMenu" xml:space="preserve"><value>Back to the menu</value></data>
+  <data name="HintList" xml:space="preserve"><value>Back to the list</value></data>
 </root>

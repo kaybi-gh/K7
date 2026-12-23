@@ -188,7 +188,9 @@ controls across a wide screen:
   zones (`navigation.js`). The action bar belongs to the detail, and the page header to the zone the focus came up from. Arrows do not leave the zone of the focus. OK on an entry goes into what
   it opens, Escape comes back to the entry (also when the index is hidden and the sub-page was
   opened from elsewhere), and only the sidebar goes back in the history or up
-  to the top menu. Zones come from the markup: a page has nothing to declare. OK never
+  to the top menu. Zones come from the markup: a page has nothing to declare. While the keyboard
+  or a remote drives the page, `data-nav-zone` on `<html>` dims the other zones, except their open entry, and shows the keys
+  that work (`layout.css`): for a moment on a computer, always on TV, never with the mouse. OK never
   lands on **Follow the server** first. A link to another page of the menu that sits in the content
   takes `data-zone-link`, so the focus goes into the page it opens.
 - `SettingsSearchDialog` (Ctrl+K in both menus) searches `SettingsCatalog`: every page, and the

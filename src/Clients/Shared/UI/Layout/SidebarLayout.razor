@@ -35,5 +35,12 @@
 
     <main class="page-sidebar-body @(_sidebarOpen ? "sidebar-body-hidden" : "")" data-sn-section="sidebar-content" data-sn-enter="last-focused" data-sn-restrict="self-first">
         @ChildContent
+        @* Which one shows depends on the zone that has the keyboard: see navigation.js. *@
+        <div class="zone-keys" aria-hidden="true">
+            <span class="zone-keys__open"><kbd>@EnterKey</kbd>@L["HintOpen"]</span>
+            <span class="zone-keys__choose"><kbd>@EnterKey</kbd>@L["HintChoose"]</span>
+            <span class="zone-keys__menu"><kbd>@BackKey</kbd>@L["HintMenu"]</span>
+            <span class="zone-keys__list"><kbd>@BackKey</kbd>@L["HintList"]</span>
+        </div>
     </main>
 </div>

@@ -1104,3 +1104,94 @@ html.platform-tv .settings-form-page--section-actions:has(.k7-settings-split:not
         color: var(--color-accent);
     }
 }
+
+/*
+ * Zones of the pages with a sidebar, while the keyboard or a remote drives them (navigation.js
+ * sets data-nav-zone): what the arrows do not reach is dimmed. The open entry of the sidebar and
+ * of the index stays lit, so each part is dimmed rather than what holds it: a child cannot be
+ * brighter than its parent. A closed group stays lit for the entry it hides. No fade: a small TV
+ * box would draw all of these again for each frame.
+ */
+html[data-input-modality="keyboard"][data-nav-zone="sidebar"] .page-sidebar-body:not(:has(.k7-settings-split)),
+html[data-input-modality="keyboard"][data-nav-zone="sidebar"] .k7-settings-split__intro,
+html[data-input-modality="keyboard"][data-nav-zone="sidebar"] .k7-settings-split__index > :not([aria-current="page"], :has([aria-current="page"])),
+html[data-input-modality="keyboard"][data-nav-zone="sidebar"] .k7-settings-split__detail,
+html[data-input-modality="keyboard"][data-nav-zone="sidebar"] .k7-settings-split__footer,
+html[data-input-modality="keyboard"][data-nav-zone="sidebar"] .k7-settings-action-bar > *,
+html[data-input-modality="keyboard"][data-nav-zone]:not([data-nav-zone="sidebar"]) .page-sidebar-header,
+html[data-input-modality="keyboard"][data-nav-zone]:not([data-nav-zone="sidebar"]) .page-sidebar-heading,
+html[data-input-modality="keyboard"][data-nav-zone]:not([data-nav-zone="sidebar"]) .page-sidebar .nav-link:not(.active),
+html[data-input-modality="keyboard"][data-nav-zone]:not([data-nav-zone="sidebar"]) .page-sidebar .nav-group:not(.nav-group--active) > .nav-group-toggle,
+html[data-input-modality="keyboard"][data-nav-zone]:not([data-nav-zone="sidebar"]) .page-sidebar .nav-group--active[open] > .nav-group-toggle,
+html[data-input-modality="keyboard"][data-nav-zone="index"] .k7-settings-split__detail,
+html[data-input-modality="keyboard"][data-nav-zone="index"] .k7-settings-split__footer,
+html[data-input-modality="keyboard"][data-nav-zone="index"] .k7-settings-action-bar > *,
+html[data-input-modality="keyboard"][data-nav-zone="detail"] .k7-settings-split__index > :not([aria-current="page"], :has([aria-current="page"])) {
+    opacity: 0.6;
+}
+
+/* The keys that work in the zone, in the free middle of the action bar. */
+.page-sidebar-body {
+    position: relative;
+}
+
+.zone-keys {
+    position: absolute;
+    left: 50%;
+    bottom: var(--space-3);
+    z-index: var(--z-above);
+    display: none;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-1) var(--space-3);
+    transform: translateX(-50%);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-drawer);
+    box-shadow: var(--shadow-md);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+html[data-input-modality="keyboard"][data-nav-hint] .zone-keys {
+    display: flex;
+}
+
+.zone-keys > span {
+    display: none;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.zone-keys kbd {
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-2);
+    font: inherit;
+    font-weight: var(--font-medium);
+}
+
+html[data-nav-zone="sidebar"] .zone-keys__open,
+html[data-nav-zone="index"] .zone-keys__open,
+html[data-nav-zone="body"] .zone-keys__choose,
+html[data-nav-zone="detail"] .zone-keys__choose,
+html[data-nav-zone="index"] .zone-keys__menu,
+html[data-nav-zone="body"] .zone-keys__menu,
+html[data-nav-zone="detail"] .zone-keys__list {
+    display: inline-flex;
+}
+
+/* A remote has nothing else to tell its keys: they stay, on a line of their own. */
+html.platform-tv[data-nav-zone] .zone-keys {
+    position: static;
+    display: flex;
+    flex-shrink: 0;
+    justify-content: center;
+    transform: none;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+}
