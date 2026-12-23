@@ -699,6 +699,12 @@ html .app-nav-main .k7-btn.active {
     padding-bottom: var(--space-4);
 }
 
+/* What gets the focus stops above the save bar, which covers the end of the page. Not a scroll
+   padding of the page: it would count for the buttons of the bar too. */
+.settings-form-page__body :is(.focusable, .k7-setting-row, .k7-sortable-list__row) {
+    scroll-margin-block: var(--space-3) calc(var(--k7-settings-action-bar-height, 0px) + var(--k7-mini-player-clearance, 0px) + var(--space-3));
+}
+
 /* Setting reached from the search or a link: lit for a moment. */
 .setting-target {
     border-radius: var(--radius-sm);

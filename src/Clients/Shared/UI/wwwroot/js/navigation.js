@@ -2939,6 +2939,12 @@ var SpatialNav = (function () {
         }
     }, true);
 
+    // A control of a settings page shows with its whole line: its name and its hint.
+    function settingRowOf(el) {
+        var row = el.closest('.settings-form-page__body :is(.k7-setting-row, .k7-sortable-list__row)');
+        return row && row.offsetHeight < window.innerHeight * 0.5 ? row : el;
+    }
+
     // Focus Scroll Listener
 
     document.addEventListener('focus', function (e) {
@@ -3008,7 +3014,7 @@ var SpatialNav = (function () {
                 scrollCardIntoTvView(focusScrollRoot, el);
                 return;
             }
-            el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+            settingRowOf(el).scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
         }, 10);
     }, true);
 

@@ -193,7 +193,8 @@ controls across a wide screen:
   that work (`layout.css`): for a moment on a computer, always on TV, never with the mouse. OK never
   lands on **Follow the server** first. An entry of an index the arrows stop on opens beside it, the focus staying in the index: not on TV or narrow
   windows, nor while something in the page carries `data-unsaved` (`K7SettingsActionBar` sets it). A link to another page of the menu that sits in the content
-  takes `data-zone-link`, so the focus goes into the page it opens.
+  takes `data-zone-link`, so the focus goes into the page it opens. A control reached with the keys shows with
+  its whole line, above the save bar (`scroll-margin-block` in `layout.css`).
 - `SettingsSearchDialog` (Ctrl+K in both menus) searches `SettingsCatalog`: every page, and the
   settings worth finding by name. A new page goes in `Pages`. A new setting gets a `SettingId` made
   of its resource type and label key (`AdminTranscodingPanel.EncoderMode`) on its `K7SettingRow`,
