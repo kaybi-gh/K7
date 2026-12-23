@@ -1,4 +1,5 @@
 @namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<SharedResource> S
 
 <div class="k7-color-picker @Class">
     @if (!string.IsNullOrEmpty(Label))
@@ -11,8 +12,24 @@
                class="k7-color-picker__input focusable"
                tabindex="0"
                value="@Value"
-               @oninput="OnInput"
-               @onkeydown="OnKeyDown" />
-        <span class="k7-color-picker__value">@Value</span>
+               aria-label="@(string.IsNullOrEmpty(Label) ? S["ColorPick"].Value : null)"
+               @oninput="OnInput" />
+        <input type="text"
+               class="k7-input k7-color-picker__code focusable @(_invalid ? "k7-input--error" : "")"
+               maxlength="9"
+               spellcheck="false"
+               autocomplete="off"
+               data-sn-activatable
+               aria-label="@S["ColorCode"]"
+               aria-invalid="@(_invalid ? "true" : null)"
+               aria-describedby="@(_invalid ? ErrorId : null)"
+               value="@_code"
+               @oninput="OnCodeInput"
+               @onchange="OnCodeChangeAsync"
+               @onkeyup="OnCodeKeyUpAsync" />
     </div>
+    @if (_invalid)
+    {
+        <span id="@ErrorId" class="k7-field-error" role="alert">@S["ColorCodeInvalid"]</span>
+    }
 </div>

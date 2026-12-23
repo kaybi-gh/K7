@@ -223,4 +223,7 @@
   <data name="SyncPlayGroupCode" xml:space="preserve"><value>Code du groupe</value></data>
   <data name="SyncPlayGroupCodePlaceholder" xml:space="preserve"><value>Identifiant du groupe ou code d'invitation</value></data>
   <data name="SyncPlayMessagePlaceholder" xml:space="preserve"><value>Message...</value></data>
+  <data name="ColorPick" xml:space="preserve"><value>Choisir la couleur</value></data>
+  <data name="ColorCode" xml:space="preserve"><value>Code de la couleur</value></data>
+  <data name="ColorCodeInvalid" xml:space="preserve"><value>Code incorrect. Exemple : #d9b060</value></data>
 </root>

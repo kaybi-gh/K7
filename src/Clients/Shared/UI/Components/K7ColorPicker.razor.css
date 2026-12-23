@@ -45,8 +45,7 @@
     border-radius: 4px;
 }
 
-.k7-color-picker__value {
-    font-size: var(--text-sm);
+.k7-color-picker__code {
+    width: 7.5rem;
     font-family: monospace;
-    color: var(--text-secondary);
 }
