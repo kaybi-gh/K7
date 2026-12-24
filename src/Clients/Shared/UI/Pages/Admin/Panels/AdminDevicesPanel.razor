@@ -1,6 +1,8 @@
 @page "/admin/devices"
 @page "/admin/devices/{DeviceId:guid}"
 @layout AdminLayout
+@inherits PagedSheetPage<DeviceDto, AdminDevicesFilterState>
+@using K7.Clients.Shared.Models
 @using K7.Clients.Shared.Helpers
 @using K7.Server.Domain.Common
 @using K7.Server.Domain.Enums
@@ -14,7 +16,7 @@
 @* List on the left, the selected device's sheet on the right. Narrow screens and TV show the list,
    then the sheet as its own screen (same shell as the settings pages). *@
 <div class="devices-page" aria-live="polite">
-    @if (_isLoading)
+    @if (IsLoading)
     {
         <div class="admin-page-intro">
             <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
@@ -23,44 +25,44 @@
     }
     else
     {
-        var selectedDevice = _detail;
+        var selectedDevice = Detail;
 
         <K7SettingsSplit IndexLabel="@L["Title"]"
                          WideIndex="true"
                          StickyDetail="true"
                          DetailTitle="@(selectedDevice is null ? "" : GetDeviceName(selectedDevice))"
-                         BackHref="@WithFilters(BasePath)"
-                         DetailOpen="IsDeviceOpen"
+                         BackHref="@WithFilters(ListPath)"
+                         DetailOpen="IsDetailOpen"
                          ExtraTitle="@L["Codecs"]"
                          Extra="@(_codecs is null ? null : CodecsPanel)">
             <Header>
                 <div class="admin-page-intro">
-                    <AdminPageHeader Title="@(_selectionMode ? string.Format(L["SelectedCount"], SelectedCount) : L["Title"])"
+                    <AdminPageHeader Title="@(SelectionMode ? string.Format(L["SelectedCount"], SelectedCount) : L["Title"])"
                                      Subtitle="@L["Subtitle"]">
                         <Actions>
-                            @if (_selectionMode)
+                            @if (SelectionMode)
                             {
-                                <K7Button Variant="text" OnClick="ToggleSelectAllAsync" Disabled="@(_totalCount == 0 || _selecting || _deleting)">
+                                <K7Button Variant="text" OnClick="ToggleSelectAllAsync" Disabled="@(TotalCount == 0 || Selecting || SelectionBusy)">
                                     @(AllSelected ? L["DeselectAll"] : L["SelectAll"])
                                 </K7Button>
                                 <K7Button Variant="filled"
                                           Color="error"
                                           StartIcon="@Phosphor.Trash"
                                           OnClick="ConfirmDeleteSelectedAsync"
-                                          Disabled="@(SelectedCount == 0 || _deleting)"
+                                          Disabled="@(SelectedCount == 0 || SelectionBusy)"
                                           AriaLabel="@L["DeleteSelected"]">
                                     @L["DeleteSelected"]
                                 </K7Button>
-                                <K7Button Variant="text" OnClick="ExitSelectionMode" Disabled="@_deleting" AriaLabel="@S["Cancel"]">
+                                <K7Button Variant="text" OnClick="ExitSelectionMode" Disabled="@SelectionBusy" AriaLabel="@S["Cancel"]">
                                     @S["Cancel"]
                                 </K7Button>
                             }
                             else
                             {
-                                <K7ResultCount Count="_totalCount" />
+                                <K7ResultCount Count="TotalCount" />
                                 <K7IconButton Icon="@Phosphor.ListChecks"
                                               OnClick="EnterSelectionMode"
-                                              Disabled="@(_totalCount == 0)"
+                                              Disabled="@(TotalCount == 0)"
                                               AriaLabel="@L["Select"]" />
                             }
                         </Actions>
@@ -68,154 +70,121 @@
                 </div>
             </Header>
             <Index>
-                <div class="devices-search">
-                    <K7TextField TValue="string"
-                                 Value="@_searchText"
-                                 ValueChanged="OnSearchChanged"
-                                 Immediate="true"
-                                 Placeholder="@L["SearchPlaceholder"]"
-                                 AdornmentIcon="@Phosphor.MagnifyingGlass"
-                                 data-testid="devices-search" />
-                    <K7IconButton Icon="@Phosphor.Funnel"
-                                  Color="@(HasActiveFilter ? "primary" : "")"
-                                  OnClick="@(() => _filtersOpen = !_filtersOpen)"
-                                  AriaLabel="@L["Filters"]"
-                                  aria-expanded="@(_filtersOpen ? "true" : "false")"
-                                  data-testid="devices-filters-toggle" />
-                </div>
-
-                @if (_filtersOpen)
-                {
-                    <div class="devices-filters" data-testid="devices-filters">
-                        <div data-testid="devices-filter-user">
-                            <K7Select TValue="string" Label="@L["FilterUser"]" Value="@(_filters.UserId?.ToString() ?? "")"
-                                      ValueChanged="@(value => ApplyFiltersAsync(_filters with { UserId = Guid.TryParse(value, out var id) ? id : null }))">
-                                <K7SelectItem TValue="string" Value="@("")" Text="@L["AllUsers"]" />
-                                @foreach (var (id, name) in UserOptions)
-                                {
-                                    <K7SelectItem TValue="string" Value="@id.ToString()" Text="@name" />
-                                }
-                            </K7Select>
-                        </div>
-                        <div data-testid="devices-filter-type">
-                            <K7Select TValue="string" Label="@L["FilterType"]" Value="@(_filters.DeviceType?.ToString() ?? "")"
-                                      ValueChanged="@(value => ApplyFiltersAsync(_filters with { DeviceType = Parse<DeviceType>(value) }))">
-                                <K7SelectItem TValue="string" Value="@("")" Text="@L["AllTypes"]" />
-                                @foreach (var type in _deviceTypes)
-                                {
-                                    <K7SelectItem TValue="string" Value="@type.ToString()" Text="@GetDeviceTypeLabel(type)" />
-                                }
-                            </K7Select>
-                        </div>
-                        <div data-testid="devices-filter-client">
-                            <K7Select TValue="string" Label="@L["FilterClient"]" Value="@(_filters.ClientType?.ToString() ?? "")"
-                                      ValueChanged="@(value => ApplyFiltersAsync(_filters with { ClientType = Parse<ClientType>(value) }))">
-                                <K7SelectItem TValue="string" Value="@("")" Text="@L["AllClients"]" />
-                                @foreach (var client in _clientTypes)
-                                {
-                                    <K7SelectItem TValue="string" Value="@client.ToString()" Text="@GetClientTypeLabel(client)" />
-                                }
-                            </K7Select>
-                        </div>
-                        <div data-testid="devices-filter-system">
-                            <K7Select TValue="string" Label="@L["FilterSystem"]" Value="@(_filters.OperatingSystem?.ToString() ?? "")"
-                                      ValueChanged="@(value => ApplyFiltersAsync(_filters with { OperatingSystem = Parse<K7.Server.Domain.Enums.OperatingSystem>(value) }))">
-                                <K7SelectItem TValue="string" Value="@("")" Text="@L["AllSystems"]" />
-                                @foreach (var system in _systems)
-                                {
-                                    <K7SelectItem TValue="string" Value="@system.ToString()" Text="@GetSystemName(system)" />
-                                }
-                            </K7Select>
-                        </div>
-                        <div data-testid="devices-filter-source">
-                            <K7Select TValue="string" Label="@L["FilterSource"]" Value="@(_filters.InstallSource?.ToString() ?? "")"
-                                      ValueChanged="@(value => ApplyFiltersAsync(_filters with { InstallSource = Parse<DeviceInstallSource>(value) }))">
-                                <K7SelectItem TValue="string" Value="@("")" Text="@L["AllSources"]" />
-                                @foreach (var source in _sources)
-                                {
-                                    <K7SelectItem TValue="string" Value="@source.ToString()" Text="@GetSourceLabel(source)" />
-                                }
-                            </K7Select>
-                        </div>
-                        <div data-testid="devices-filter-version">
-                            <K7Select TValue="string" Label="@L["FilterVersion"]" Value="@(_filters.OutdatedOnly ? OutdatedValue : "")"
-                                      ValueChanged="@(value => ApplyFiltersAsync(_filters with { OutdatedOnly = value == OutdatedValue }))">
-                                <K7SelectItem TValue="string" Value="@("")" Text="@L["AllVersions"]" />
-                                <K7SelectItem TValue="string" Value="@OutdatedValue" Text="@L["OutdatedOnly"]" />
-                            </K7Select>
-                        </div>
-                        <div data-testid="devices-filter-visitors">
-                            <K7Select TValue="string" Label="@L["FilterVisitors"]" Value="@(_filters.ShowShareVisitors ? VisitorsShownValue : "")"
-                                      ValueChanged="@(value => ApplyFiltersAsync(_filters with { ShowShareVisitors = value == VisitorsShownValue }))">
-                                <K7SelectItem TValue="string" Value="@("")" Text="@L["VisitorsHidden"]" />
-                                <K7SelectItem TValue="string" Value="@VisitorsShownValue" Text="@L["VisitorsShown"]" />
-                            </K7Select>
-                        </div>
-                        <div data-testid="devices-sort">
-                            <K7Select TValue="string" Label="@L["Sort"]" Value="@_filters.Sort.ToString()"
-                                      ValueChanged="@(value => ApplyFiltersAsync(_filters with { Sort = Parse<DevicesOrderingOption>(value) ?? DevicesOrderingOption.LastSeenDesc }))">
-                                <K7SelectItem TValue="string" Value="@DevicesOrderingOption.LastSeenDesc.ToString()" Text="@L["SortLastSeen"]" />
-                                <K7SelectItem TValue="string" Value="@DevicesOrderingOption.LastSeenAsc.ToString()" Text="@L["SortLastSeenAsc"]" />
-                                <K7SelectItem TValue="string" Value="@DevicesOrderingOption.CreatedDesc.ToString()" Text="@L["SortNewest"]" />
-                                <K7SelectItem TValue="string" Value="@DevicesOrderingOption.CreatedAsc.ToString()" Text="@L["SortOldest"]" />
-                            </K7Select>
-                        </div>
-                        @if (HasActiveFilter)
-                        {
-                            <div class="devices-filters__wide">
-                                <K7Button Variant="text" Size="sm" StartIcon="@Phosphor.X" OnClick="ResetFiltersAsync"
-                                          data-testid="devices-filters-reset">
-                                    @L["ResetFilters"]
-                                </K7Button>
-                            </div>
-                        }
+                <K7ListFilterBar TestId="devices"
+                                 SearchText="@SearchText"
+                                 SearchTextChanged="OnSearchChangedAsync"
+                                 SearchPlaceholder="@L["SearchPlaceholder"]"
+                                 HasActiveFilter="HasActiveFilter"
+                                 OnReset="ResetFiltersAsync">
+                    <div data-testid="devices-filter-user">
+                        <K7Select TValue="string" Label="@L["FilterUser"]" Value="@(Filters.UserId?.ToString() ?? "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { UserId = ParseGuid(value) }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@L["AllUsers"]" />
+                            @foreach (var (id, name) in UserOptions)
+                            {
+                                <K7SelectItem TValue="string" Value="@id.ToString()" Text="@name" />
+                            }
+                        </K7Select>
                     </div>
-                }
+                    <div data-testid="devices-filter-type">
+                        <K7Select TValue="string" Label="@L["FilterType"]" Value="@(Filters.DeviceType?.ToString() ?? "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { DeviceType = ParseEnum<DeviceType>(value) }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@L["AllTypes"]" />
+                            @foreach (var type in _deviceTypes)
+                            {
+                                <K7SelectItem TValue="string" Value="@type.ToString()" Text="@GetDeviceTypeLabel(type)" />
+                            }
+                        </K7Select>
+                    </div>
+                    <div data-testid="devices-filter-client">
+                        <K7Select TValue="string" Label="@L["FilterClient"]" Value="@(Filters.ClientType?.ToString() ?? "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { ClientType = ParseEnum<ClientType>(value) }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@L["AllClients"]" />
+                            @foreach (var client in _clientTypes)
+                            {
+                                <K7SelectItem TValue="string" Value="@client.ToString()" Text="@GetClientTypeLabel(client)" />
+                            }
+                        </K7Select>
+                    </div>
+                    <div data-testid="devices-filter-system">
+                        <K7Select TValue="string" Label="@L["FilterSystem"]" Value="@(Filters.OperatingSystem?.ToString() ?? "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { OperatingSystem = ParseEnum<K7.Server.Domain.Enums.OperatingSystem>(value) }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@L["AllSystems"]" />
+                            @foreach (var system in _systems)
+                            {
+                                <K7SelectItem TValue="string" Value="@system.ToString()" Text="@GetSystemName(system)" />
+                            }
+                        </K7Select>
+                    </div>
+                    <div data-testid="devices-filter-source">
+                        <K7Select TValue="string" Label="@L["FilterSource"]" Value="@(Filters.InstallSource?.ToString() ?? "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { InstallSource = ParseEnum<DeviceInstallSource>(value) }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@L["AllSources"]" />
+                            @foreach (var source in _sources)
+                            {
+                                <K7SelectItem TValue="string" Value="@source.ToString()" Text="@GetSourceLabel(source)" />
+                            }
+                        </K7Select>
+                    </div>
+                    <div data-testid="devices-filter-version">
+                        <K7Select TValue="string" Label="@L["FilterVersion"]" Value="@(Filters.OutdatedOnly ? OutdatedValue : "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { OutdatedOnly = value == OutdatedValue }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@L["AllVersions"]" />
+                            <K7SelectItem TValue="string" Value="@OutdatedValue" Text="@L["OutdatedOnly"]" />
+                        </K7Select>
+                    </div>
+                    <div data-testid="devices-filter-visitors">
+                        <K7Select TValue="string" Label="@L["FilterVisitors"]" Value="@(Filters.ShowShareVisitors ? VisitorsShownValue : "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { ShowShareVisitors = value == VisitorsShownValue }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@L["VisitorsHidden"]" />
+                            <K7SelectItem TValue="string" Value="@VisitorsShownValue" Text="@L["VisitorsShown"]" />
+                        </K7Select>
+                    </div>
+                    <div data-testid="devices-sort">
+                        <K7Select TValue="string" Label="@L["Sort"]" Value="@Filters.Sort.ToString()"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { Sort = ParseEnum<DevicesOrderingOption>(value) ?? DevicesOrderingOption.LastSeenDesc }))">
+                            <K7SelectItem TValue="string" Value="@DevicesOrderingOption.LastSeenDesc.ToString()" Text="@L["SortLastSeen"]" />
+                            <K7SelectItem TValue="string" Value="@DevicesOrderingOption.LastSeenAsc.ToString()" Text="@L["SortLastSeenAsc"]" />
+                            <K7SelectItem TValue="string" Value="@DevicesOrderingOption.CreatedDesc.ToString()" Text="@L["SortNewest"]" />
+                            <K7SelectItem TValue="string" Value="@DevicesOrderingOption.CreatedAsc.ToString()" Text="@L["SortOldest"]" />
+                        </K7Select>
+                    </div>
+                </K7ListFilterBar>
 
-                @if (_loadFailed)
-                {
-                    <p class="devices-list-empty" data-testid="devices-load-failed">@L["LoadFailed"]</p>
-                    <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowClockwise" OnClick="ReloadAsync">@S["TryAgain"]</K7Button>
-                }
-                else if (_totalCount == 0)
-                {
-                    <p class="devices-list-empty" data-testid="devices-empty">@(HasActiveFilter ? L["NoMatch"] : L["NoDevices"])</p>
-                }
-                else
-                {
-                    <K7EntityVirtualList @ref="_list" @key="_loader" TItem="DeviceDto" ItemsProvider="ProvideDevicesAsync" ItemComparer="_sameDevice">
-                        <ItemTemplate Context="device">
-                            <K7EntityRow @key="device.Id"
-                                         Id="@($"device-{device.Id}")"
-                                         Title="@GetDeviceName(device)"
-                                         Subtitle="@GetRowSummary(device)"
-                                         Href="@WithFilters($"{BasePath}/{device.Id}")"
-                                         OnClick="@(_selectionMode ? EventCallback.Factory.Create(this, () => ToggleSelection(device.Id)) : default)"
-                                         Disabled="@(_selectionMode && _deleting)"
-                                         Checked="@(_selectionMode ? IsSelected(device.Id) : null)"
-                                         Active="@(!_selectionMode && device.Id == (DeviceId ?? _firstDeviceId))">
-                                <Leading>
-                                    <K7Icon Icon="@GetDeviceIcon(device.DeviceType)" IconSize="@K7IconSize.Md" Color="@(IsCurrentDevice(device) ? "primary" : "default")" />
-                                </Leading>
-                                <Trailing>
-                                    @if (device.IsOutdated)
-                                    {
-                                        <K7Chip Size="sm" Color="default">@L["Outdated"]</K7Chip>
-                                    }
-                                    @if (IsCurrentDevice(device))
-                                    {
-                                        <K7Chip Size="sm" Variant="filled" Color="primary">@L["ThisDevice"]</K7Chip>
-                                    }
-                                </Trailing>
-                            </K7EntityRow>
-                        </ItemTemplate>
-                    </K7EntityVirtualList>
-                }
+                <K7PagedEntityList @ref="List" TItem="DeviceDto" TestId="devices" Loader="Loader" Query="Filters" KeyOf="KeyOf"
+                                   LoadFailed="LoadFailed" OnRetry="ReloadAsync"
+                                   EmptyText="@(HasActiveFilter ? L["NoMatch"] : L["NoDevices"])">
+                    <ItemTemplate Context="device">
+                        <K7EntityRow @key="device.Id"
+                                     Id="@($"device-{device.Id}")"
+                                     Title="@GetDeviceName(device)"
+                                     Subtitle="@GetRowSummary(device)"
+                                     Href="@HrefOf(KeyOf(device))"
+                                     OnClick="@OnRowClick(device)"
+                                     Disabled="@(SelectionMode && SelectionBusy)"
+                                     Checked="@(SelectionMode ? IsSelected(device) : null)"
+                                     Active="@(!SelectionMode && KeyOf(device) == CurrentKey)">
+                            <Leading>
+                                <K7Icon Icon="@GetDeviceIcon(device.DeviceType)" IconSize="@K7IconSize.Md" Color="@(IsCurrentDevice(device) ? "primary" : "default")" />
+                            </Leading>
+                            <Trailing>
+                                @if (device.IsOutdated)
+                                {
+                                    <K7Chip Size="sm" Color="default">@L["Outdated"]</K7Chip>
+                                }
+                                @if (IsCurrentDevice(device))
+                                {
+                                    <K7Chip Size="sm" Variant="filled" Color="primary">@L["ThisDevice"]</K7Chip>
+                                }
+                            </Trailing>
+                        </K7EntityRow>
+                    </ItemTemplate>
+                </K7PagedEntityList>
             </Index>
             <Detail>
                 @if (selectedDevice is null)
                 {
-                    @if (!DetailMissing && (DeviceId ?? _firstDeviceId) is not null)
+                    @if (!DetailMissing && CurrentKey is not null)
                     {
                         <K7Spinner />
                     }
@@ -307,7 +276,7 @@
                         <K7SheetAction Icon="@Phosphor.Trash"
                                        Label="@L["DeleteDevice"]"
                                        Danger="true"
-                                       Disabled="@_deleting"
+                                       Disabled="@SelectionBusy"
                                        OnClick="@(() => DeleteDeviceAsync(device))" />
                     </div>
                 }

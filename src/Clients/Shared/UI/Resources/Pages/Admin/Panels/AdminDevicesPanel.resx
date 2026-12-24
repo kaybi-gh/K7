@@ -56,7 +56,6 @@
   <data name="FieldSystem" xml:space="preserve"><value>Système</value></data>
   <data name="FieldScreen" xml:space="preserve"><value>Écran</value></data>
   <data name="FieldUsers" xml:space="preserve"><value>Utilisateurs</value></data>
-  <data name="Filters" xml:space="preserve"><value>Filtres</value></data>
   <data name="FilterUser" xml:space="preserve"><value>Utilisateur</value></data>
   <data name="AllUsers" xml:space="preserve"><value>Tous les utilisateurs</value></data>
   <data name="FilterType" xml:space="preserve"><value>Type d'appareil</value></data>
@@ -78,7 +77,6 @@
   <data name="SortLastSeenAsc" xml:space="preserve"><value>Dernière activité (ancienne)</value></data>
   <data name="SortNewest" xml:space="preserve"><value>Ajoutés récemment</value></data>
   <data name="SortOldest" xml:space="preserve"><value>Ajoutés en premier</value></data>
-  <data name="ResetFilters" xml:space="preserve"><value>Réinitialiser les filtres</value></data>
   <data name="Outdated" xml:space="preserve"><value>Pas à jour</value></data>
   <data name="FieldAppVersion" xml:space="preserve"><value>Version de l'app</value></data>
   <data name="FieldInstallSource" xml:space="preserve"><value>Source d'installation</value></data>
@@ -88,7 +86,6 @@
   <data name="SourceSideload" xml:space="preserve"><value>APK installé manuellement</value></data>
   <data name="SourceOther" xml:space="preserve"><value>Autre source</value></data>
   <data name="SourceUnknown" xml:space="preserve"><value>Inconnue</value></data>
-  <data name="LoadFailed" xml:space="preserve"><value>La liste n'a pas pu être chargée.</value></data>
   <data name="DeleteFailed" xml:space="preserve"><value>L'appareil n'a pas pu être supprimé.</value></data>
   <data name="UnknownUser" xml:space="preserve"><value>Utilisateur inconnu</value></data>
 </root>

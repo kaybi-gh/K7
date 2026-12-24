@@ -1,0 +1,13 @@
+.k7-paged-entity-list__message {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.k7-paged-entity-list__message p {
+    margin: 0;
+}

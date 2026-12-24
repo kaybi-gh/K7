@@ -27,8 +27,8 @@ public class DeviceListLoaderTests
 
         range.Select(d => d.Id).Should().Equal(devices.Skip(95).Take(10).Select(d => d.Id));
         loader.TotalCount.Should().Be(230);
-        loader.IndexOf(devices[97].Id).Should().Be(97);
-        loader.IndexOf(devices[220].Id).Should().Be(-1);
+        loader.IndexOf(devices[97].Id.ToString("N")).Should().Be(97);
+        loader.IndexOf(devices[220].Id.ToString("N")).Should().Be(-1);
         await api.Received(3).GetDevicesAsync(Arg.Any<GetDevicesQuery>(), Arg.Any<CancellationToken>());
     }
 

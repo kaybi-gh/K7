@@ -566,6 +566,18 @@ var SpatialNav = (function () {
         return true;
     }
 
+    // K7EntityVirtualList: the next line may not be read or drawn yet. The key waits on the
+    // current line, or the focus would leave for whatever stands beside the list.
+    function isWaitingForListLine(el, arrowKey) {
+        var item = el && el.closest && el.closest('.k7-entity-virtual-list__item');
+        if (!item) return false;
+        var next = arrowKey === 'ArrowDown' ? item.nextElementSibling : item.previousElementSibling;
+        if (!next) return false;
+        return next.classList.contains('k7-entity-virtual-list__item')
+            ? !!next.querySelector('.k7-entity-virtual-list__placeholder')
+            : next.offsetHeight > 0;
+    }
+
     function scrollCardIntoTvView(root, el) {
         if (!root || !el) return;
         var card = el.closest('.media-card') || el.closest('[data-carousel-item]');
@@ -2787,6 +2799,12 @@ var SpatialNav = (function () {
                 && window.K7.handleVirtualBrowseArrow(arrowKey, el, !!e.repeat)) {
                 e.preventDefault();
                 e.stopImmediatePropagation();
+                return;
+            }
+            if ((arrowKey === 'ArrowDown' || arrowKey === 'ArrowUp') && isWaitingForListLine(el, arrowKey)) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                el.scrollIntoView({ block: 'nearest' });
                 return;
             }
             if ((arrowKey === 'ArrowDown' || arrowKey === 'ArrowUp') && window.K7 && window.K7.TvDetailScroll) {

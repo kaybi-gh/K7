@@ -196,11 +196,32 @@
         <h2>K7EntityVirtualList</h2>
         <p class="ds-description">Long list of <code>K7EntityRow</code> read as the page scrolls, for the index of <code>K7SettingsSplit</code>.</p>
         <div class="ds-stage">
-            <K7EntityVirtualList TItem="string" ItemsProvider="ProvideEntityRowsAsync">
+            <K7EntityVirtualList TItem="string" ItemsProvider="ProvideEntityRowsAsync" ItemKey="row => row">
                 <ItemTemplate Context="name">
                     <K7EntityRow Title="@name" Subtitle="Loaded on scroll" Href="/collections#k7-entity-virtual-list" />
                 </ItemTemplate>
             </K7EntityVirtualList>
+        </div>
+    </section>
+
+    <section id="k7-paged-entity-list" class="ds-section">
+        <h2>K7PagedEntityList and K7ListFilterBar</h2>
+        <p class="ds-description">Index of a page with sheets: <code>K7ListFilterBar</code> above a list read page by page. Pages get both from <code>PagedSheetPage</code>.</p>
+        <div class="ds-stage">
+            <K7ListFilterBar TestId="demo" SearchText="@_pagedSearch" SearchTextChanged="OnPagedSearchChanged"
+                             SearchPlaceholder="Search" HasActiveFilter="_pagedEvenOnly" OnReset="@(() => SetPagedEven(false))">
+                <div>
+                    <K7Select TValue="bool" Label="Show" Value="_pagedEvenOnly" ValueChanged="SetPagedEven">
+                        <K7SelectItem TValue="bool" Value="false" Text="All" />
+                        <K7SelectItem TValue="bool" Value="true" Text="Even only" />
+                    </K7Select>
+                </div>
+            </K7ListFilterBar>
+            <K7PagedEntityList TItem="string" TestId="demo" Loader="_pagedLoader" Query="_pagedLoader" KeyOf="@(name => name)" EmptyText="Nothing matches">
+                <ItemTemplate Context="name">
+                    <K7EntityRow Title="@name" Href="/collections#k7-paged-entity-list" />
+                </ItemTemplate>
+            </K7PagedEntityList>
         </div>
     </section>
 
@@ -365,6 +386,37 @@
         ValueTask.FromResult(new Microsoft.AspNetCore.Components.Web.Virtualization.ItemsProviderResult<string>(
             Enumerable.Range(request.StartIndex + 1, Math.Min(request.Count, 40 - request.StartIndex)).Select(i => $"Item {i:00}"),
             40));
+
+    private string _pagedSearch = "";
+    private bool _pagedEvenOnly;
+    private K7.Clients.Shared.Services.PagedListLoader<string> _pagedLoader = CreatePagedLoader("", false);
+
+    private void OnPagedSearchChanged(string value)
+    {
+        _pagedSearch = value;
+        _pagedLoader = CreatePagedLoader(_pagedSearch, _pagedEvenOnly);
+    }
+
+    private void SetPagedEven(bool evenOnly)
+    {
+        _pagedEvenOnly = evenOnly;
+        _pagedLoader = CreatePagedLoader(_pagedSearch, _pagedEvenOnly);
+    }
+
+    private static K7.Clients.Shared.Services.PagedListLoader<string> CreatePagedLoader(string search, bool evenOnly)
+    {
+        var names = Enumerable.Range(1, 30)
+            .Where(i => !evenOnly || i % 2 == 0)
+            .Select(i => $"Item {i:00}")
+            .Where(name => name.Contains(search, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        return new((_, _) => Task.FromResult<K7.Shared.Dtos.PaginatedListDto<string>?>(new()
+        {
+            Items = names,
+            TotalCount = names.Count,
+            FilteredByServer = true
+        }), name => name);
+    }
 
     private readonly List<string> _virtualItems = Enumerable.Range(1, 80).Select(i => $"Row {i:00}").ToList();
 

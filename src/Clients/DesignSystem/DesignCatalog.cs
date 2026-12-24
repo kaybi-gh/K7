@@ -93,6 +93,7 @@ public static class DesignCatalog
             new DesignSection("k7-data-table", "K7DataTable", "K7DataTable`1", "K7DataColumn`1"),
             new DesignSection("k7-virtual-list", "K7VirtualList", "K7VirtualList`1"),
             new DesignSection("k7-entity-virtual-list", "K7EntityVirtualList", "K7EntityVirtualList`1"),
+            new DesignSection("k7-paged-entity-list", "K7PagedEntityList", "K7PagedEntityList`1", "K7ListFilterBar"),
             new DesignSection("k7-virtual-grid", "K7VirtualGrid", "K7VirtualGrid`1"),
             new DesignSection("k7-cover-mosaic", "K7CoverMosaic", "K7CoverMosaic"),
             new DesignSection("k7-back-to-top", "K7BackToTop", "K7BackToTop"),

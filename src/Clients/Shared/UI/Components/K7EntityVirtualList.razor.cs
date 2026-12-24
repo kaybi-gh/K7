@@ -14,6 +14,9 @@ public partial class K7EntityVirtualList<TItem>
     [Parameter, EditorRequired] public ItemsProviderDelegate<TItem> ItemsProvider { get; set; } = default!;
     [Parameter, EditorRequired] public RenderFragment<TItem> ItemTemplate { get; set; } = default!;
 
+    /// <summary>What tells an item apart from the others, its id for instance.</summary>
+    [Parameter, EditorRequired] public Func<TItem, object> ItemKey { get; set; } = default!;
+
     /// <summary>Tells the same item apart from a new one when a range is read again. Compare by id.</summary>
     [Parameter] public IEqualityComparer<TItem> ItemComparer { get; set; } = EqualityComparer<TItem>.Default;
 
@@ -21,6 +24,16 @@ public partial class K7EntityVirtualList<TItem>
     [Parameter] public float RowHeight { get; set; } = 64;
 
     [Parameter] public int OverscanCount { get; set; } = 10;
+
+    /// <summary>Reads the lines on screen again, and stays where the page is.</summary>
+    public async Task RefreshAsync()
+    {
+        if (_virtualize is null)
+            return;
+
+        await _virtualize.RefreshDataAsync();
+        StateHasChanged();
+    }
 
     /// <summary>Scrolls the page to the item at this index, whether it was read or not.</summary>
     public async Task ScrollToItemAsync(int index)

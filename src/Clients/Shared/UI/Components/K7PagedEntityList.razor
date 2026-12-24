@@ -1,0 +1,22 @@
+@namespace K7.Clients.Shared.UI.Components
+@typeparam TItem where TItem : class
+@inject IStringLocalizer<SharedResource> S
+
+@if (_failed || LoadFailed)
+{
+    <div class="k7-paged-entity-list__message" data-testid="@($"{TestId}-load-failed")">
+        <p>@S["LoadFailedTitle"]</p>
+        <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowClockwise" OnClick="RetryAsync">@S["TryAgain"]</K7Button>
+    </div>
+}
+else if (Loader is null || Loader.TotalCount == 0)
+{
+    <div class="k7-paged-entity-list__message" data-testid="@($"{TestId}-empty")">
+        <p>@EmptyText</p>
+    </div>
+}
+else
+{
+    <K7EntityVirtualList @ref="_list" @key="Query" TItem="TItem" ItemsProvider="ProvideAsync" ItemComparer="_sameItem" ItemKey="KeyOf"
+                         ItemTemplate="ItemTemplate" />
+}

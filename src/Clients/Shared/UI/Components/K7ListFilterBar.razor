@@ -1,0 +1,39 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<SharedResource> S
+
+<div class="k7-list-filter-bar">
+    <div class="k7-list-filter-bar__search">
+        <K7TextField TValue="string"
+                     Value="@SearchText"
+                     ValueChanged="SearchTextChanged"
+                     Immediate="true"
+                     Placeholder="@SearchPlaceholder"
+                     AdornmentIcon="@Phosphor.MagnifyingGlass"
+                     data-testid="@($"{TestId}-search")" />
+        @if (ChildContent is not null)
+        {
+            <K7IconButton Icon="@Phosphor.Funnel"
+                          Color="@(HasActiveFilter ? "primary" : "")"
+                          OnClick="@(() => _open = !_open)"
+                          AriaLabel="@S["Filters"]"
+                          aria-expanded="@(_open ? "true" : "false")"
+                          data-testid="@($"{TestId}-filters-toggle")" />
+        }
+    </div>
+
+    @if (_open)
+    {
+        <div class="k7-list-filter-bar__filters" data-testid="@($"{TestId}-filters")">
+            @ChildContent
+            @if (HasActiveFilter)
+            {
+                <div class="k7-list-filter-bar__reset">
+                    <K7Button Variant="text" Size="sm" StartIcon="@Phosphor.X" OnClick="OnReset"
+                              data-testid="@($"{TestId}-filters-reset")">
+                        @S["ResetFilters"]
+                    </K7Button>
+                </div>
+            }
+        </div>
+    }
+</div>

@@ -6,7 +6,8 @@
     <Virtualize @ref="_virtualize" TItem="TItem" ItemsProvider="ItemsProvider" ItemSize="RowHeight"
                 ItemComparer="ItemComparer" OverscanCount="OverscanCount">
         <ItemContent>
-            <div class="k7-entity-virtual-list__item">
+            @* Without its key, the line with the focus is taken away when the list moves on. *@
+            <div class="k7-entity-virtual-list__item" @key="ItemKey(context)">
                 @ItemTemplate(context)
             </div>
         </ItemContent>
