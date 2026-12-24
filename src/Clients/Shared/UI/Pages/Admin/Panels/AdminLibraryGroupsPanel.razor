@@ -1,6 +1,8 @@
 @page "/admin/library-groups"
 @page "/admin/library-groups/{GroupId:guid}"
 @layout AdminLayout
+@inherits PagedSheetPage<LibraryGroupDto, AdminLibraryGroupsFilterState>
+@using K7.Clients.Shared.Models
 @using K7.Server.Domain.Enums
 @using K7.Shared.Dtos.Entities
 @inject IStringLocalizer<AdminLibraryGroupsPanel> L
@@ -11,14 +13,14 @@
 @* List on the left, the selected group's sheet on the right. Narrow screens and TV show the
    list, then the sheet as its own screen (same shell as the users page). *@
 <div class="library-groups-page" aria-live="polite">
-    @if (_isLoading)
+    @if (IsLoading)
     {
         <div class="admin-page-intro">
             <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
         </div>
         <K7ProgressBar Indeterminate="true" />
     }
-    else if (Groups.Count == 0)
+    else if (TotalCount == 0 && !HasActiveFilter && !LoadFailed)
     {
         <div class="admin-page-intro">
             <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
@@ -33,49 +35,77 @@
     }
     else
     {
-        var selectedGroup = SelectedGroup;
+        var selectedGroup = Detail;
 
         <K7SettingsSplit IndexLabel="@L["Title"]"
                          WideIndex="true"
                          DetailTitle="@(selectedGroup?.Title ?? "")"
-                         BackHref="@BasePath"
-                         DetailOpen="IsGroupOpen">
+                         BackHref="@WithFilters(BasePath)"
+                         StickyDetail="true"
+                         DetailOpen="IsDetailOpen">
             <Header>
                 <div class="admin-page-intro">
                     <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
                         <Actions>
-                            <K7ResultCount Count="Groups.Count" />
+                            <K7ResultCount Count="TotalCount" />
                         </Actions>
                     </AdminPageHeader>
                 </div>
             </Header>
             <Index>
-                @foreach (var group in Groups)
-                {
-                    <K7EntityRow @key="group.Id"
-                                 Title="@group.Title"
-                                 Subtitle="@GetLibrariesSummary(group)"
-                                 Href="@($"{BasePath}/{group.Id}")"
-                                 Active="@(group.Id == selectedGroup?.Id)"
-                                 Dimmed="@(group.LibraryIds.Count == 0)">
-                        <Leading>
-                            <K7Icon Icon="@GetGroupIcon(group)" IconSize="@K7IconSize.Md" />
-                        </Leading>
-                        <Trailing>
-                            <K7Chip Size="sm" Color="default">@GetMediaTypeLabel(group.MediaType)</K7Chip>
-                            @if (group.ExploreTapAction == ExploreTapAction.Browse)
+                <K7ListFilterBar TestId="library-groups"
+                                 SearchText="@SearchText"
+                                 SearchTextChanged="OnSearchChangedAsync"
+                                 SearchPlaceholder="@L["SearchPlaceholder"]"
+                                 HasActiveFilter="HasActiveFilter"
+                                 OnReset="ResetFiltersAsync">
+                    <div data-testid="library-groups-filter-type">
+                        <K7Select TValue="string" Label="@S["FilterMediaType"]" Value="@(Filters.MediaType?.ToString() ?? "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { MediaType = ParseEnum<LibraryMediaType>(value) }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@S["AllMediaTypes"]" />
+                            @foreach (var type in Enum.GetValues<LibraryMediaType>())
                             {
-                                <K7Chip Size="sm" Color="default">@L["TapActionBrowse"]</K7Chip>
+                                <K7SelectItem TValue="string" Value="@type.ToString()" Text="@GetMediaTypeLabel(type)" />
                             }
-                        </Trailing>
-                    </K7EntityRow>
-                }
+                        </K7Select>
+                    </div>
+                </K7ListFilterBar>
+
+                <K7PagedEntityList @ref="List" TItem="LibraryGroupDto" TestId="library-groups" Loader="Loader" Query="Filters" KeyOf="KeyOf"
+                                   LoadFailed="LoadFailed" OnRetry="ReloadAsync" EmptyText="@S["NoMatch"]">
+                    <ItemTemplate Context="group">
+                        <K7EntityRow @key="group.Id"
+                                     Title="@group.Title"
+                                     Subtitle="@GetLibrariesSummary(group)"
+                                     Href="@HrefOf(KeyOf(group))"
+                                     Active="@(KeyOf(group) == CurrentKey)"
+                                     Dimmed="@(group.LibraryIds.Count == 0)">
+                            <Leading>
+                                <K7Icon Icon="@GetGroupIcon(group)" IconSize="@K7IconSize.Md" />
+                            </Leading>
+                            <Trailing>
+                                <K7Chip Size="sm" Color="default">@GetMediaTypeLabel(group.MediaType)</K7Chip>
+                                @if (group.ExploreTapAction == ExploreTapAction.Browse)
+                                {
+                                    <K7Chip Size="sm" Color="default">@L["TapActionBrowse"]</K7Chip>
+                                }
+                            </Trailing>
+                        </K7EntityRow>
+                    </ItemTemplate>
+                </K7PagedEntityList>
             </Index>
             <Detail>
-                @if (selectedGroup is not null)
+                @if (selectedGroup is null)
+                {
+                    @if (CurrentKey is not null && !DetailMissing)
+                    {
+                        <K7Spinner />
+                    }
+                }
+                else
                 {
                     var group = selectedGroup;
-                    var libraries = GetLibraries(group);
+                    var libraries = group.Libraries ?? [];
 
                     var cardColors = LibraryGroupCardColors.GetRgbaColors(group.MediaType, group.CardColor);
 

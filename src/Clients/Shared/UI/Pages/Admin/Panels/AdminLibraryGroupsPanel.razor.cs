@@ -1,8 +1,13 @@
+using System.Text.Json.Serialization.Metadata;
+using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Models;
+using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Extensions;
 using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
+using K7.Clients.Shared.UI.Serialization;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Entities;
+using K7.Shared.Dtos.Requests;
 using Microsoft.AspNetCore.Components;
 
 namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
@@ -12,43 +17,68 @@ public partial class AdminLibraryGroupsPanel
     [Inject] private ILibraryService LibraryService { get; set; } = default!;
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
-    [Inject] private NavigationManager NavigationManager { get; set; } = default!;
 
     private const string BasePath = "/admin/library-groups";
-
-    private bool _isLoading = true;
-    private List<LibraryGroupDto>? _groups;
-    private List<LibraryDto> _libraries = [];
 
     /// <summary>Group whose sheet is open. Null shows the list (plus a default sheet on wide screens).</summary>
     [Parameter] public Guid? GroupId { get; set; }
 
-    private List<LibraryGroupDto> Groups => _groups ?? [];
+    protected override string ListPath => BasePath;
+    protected override string FilterStorageKey => "admin.library-groups";
+    protected override JsonTypeInfo<AdminLibraryGroupsFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.AdminLibraryGroupsFilterState;
+    protected override AdminLibraryGroupsFilterState DefaultFilters { get; } = new();
+    protected override string? OpenKey => GroupId?.ToString();
 
-    /// <summary>The group from the address, else the first of the list.</summary>
-    private LibraryGroupDto? SelectedGroup =>
-        Groups.FirstOrDefault(g => g.Id == GroupId) ?? Groups.FirstOrDefault();
+    protected override string KeyOf(LibraryGroupDto item) => item.Id.ToString();
 
-    private bool IsGroupOpen => GroupId is not null && Groups.Any(g => g.Id == GroupId);
-
-    protected override async Task OnInitializedAsync()
+    protected override PagedListLoader<LibraryGroupDto> CreateLoader(AdminLibraryGroupsFilterState filters)
     {
-        await LoadGroups();
+        var request = new LibraryGroupsPageRequest
+        {
+            MediaType = filters.MediaType,
+            Search = filters.Search
+        };
+        return new(
+            async (number, size) => await LibraryService.GetLibraryGroupsPageAsync(request, number, size),
+            KeyOf,
+            async groups =>
+            {
+                var libraries = await LibraryService.GetLibrariesAsync();
+                return SettingsListFilters.Apply(groups.Select(g => SettingsListFilters.WithLibraries(g, libraries)), request);
+            });
     }
 
-    private async Task LoadGroups()
+    protected override async Task<LibraryGroupDto?> ReadItemAsync(string key)
     {
-        // Only the first load swaps the page for a progress bar: a reload keeps the sheet in place.
-        _isLoading = _groups is null;
-        var groupsTask = LibraryService.GetLibraryGroupsAsync();
-        var librariesTask = LibraryService.GetLibrariesAsync();
-        await Task.WhenAll(groupsTask, librariesTask);
-        _groups = await groupsTask;
-        _libraries = await librariesTask;
-        _isLoading = false;
+        if (ParseGuid(key) is not { } id)
+            return null;
+
+        // An older server ignores the id, sends every group, and only the ids of their libraries.
+        var page = await LibraryService.GetLibraryGroupsPageAsync(new LibraryGroupsPageRequest { Id = id }, 1, 1);
+        var group = page.Items?.FirstOrDefault(g => g.Id == id);
+        return group is { Libraries: null }
+            ? SettingsListFilters.WithLibraries(group, await LibraryService.GetLibrariesAsync())
+            : group;
     }
 
-    private void GoToLibraries() => NavigationManager.NavigateTo("/admin/libraries");
+    protected override IReadOnlyDictionary<string, string?> ToQuery(AdminLibraryGroupsFilterState filters) => new Dictionary<string, string?>
+    {
+        ["type"] = filters.MediaType?.ToString(),
+        ["q"] = filters.Search
+    };
+
+    protected override AdminLibraryGroupsFilterState FromQuery(IReadOnlyDictionary<string, string> query) => new(
+        ParseEnum<LibraryMediaType>(query.GetValueOrDefault("type")),
+        NullIfBlank(query.GetValueOrDefault("q")));
+
+    protected override string? GetSearch(AdminLibraryGroupsFilterState filters) => filters.Search;
+
+    protected override AdminLibraryGroupsFilterState WithSearch(AdminLibraryGroupsFilterState filters, string? search) =>
+        filters with { Search = search };
+
+    protected override AdminLibraryGroupsFilterState ClearFilters(AdminLibraryGroupsFilterState filters) => new();
+
+    private void GoToLibraries() => Navigation.NavigateTo("/admin/libraries");
 
     private async Task OpenEditDialog(LibraryGroupDto group)
     {
@@ -63,7 +93,7 @@ public partial class AdminLibraryGroupsPanel
 
         if (result is { Canceled: false })
         {
-            await LoadGroups();
+            await ReloadAsync();
             Snackbar.Add(L["GroupUpdated"], K7Severity.Success);
         }
     }
@@ -87,7 +117,7 @@ public partial class AdminLibraryGroupsPanel
             try
             {
                 await LibraryService.DeleteLibraryGroupAsync(group.Id);
-                await LoadGroups();
+                await ReloadAfterDeleteAsync([KeyOf(group)]);
                 Snackbar.Add(L["GroupDeleted"], K7Severity.Success);
             }
             catch (Exception ex)
@@ -111,20 +141,10 @@ public partial class AdminLibraryGroupsPanel
     private static string? GetCoverUrl(LibraryGroupDto group) =>
         group.CoverPictureId is { } pictureId ? $"/api/metadata-pictures/{pictureId}?size=Medium" : null;
 
-    private List<LibraryDto> GetLibraries(LibraryGroupDto group) =>
-        _libraries
-            .Where(l => group.LibraryIds.Contains(l.Id))
-            .OrderBy(l => l.Title, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
-
-    private List<string> GetLibraryTitles(LibraryGroupDto group) =>
-        GetLibraries(group).Select(l => l.Title).ToList();
-
-    private string GetLibrariesSummary(LibraryGroupDto group)
-    {
-        var titles = GetLibraryTitles(group);
-        return titles.Count > 0 ? string.Join(", ", titles) : L["NoLibraries"];
-    }
+    private string GetLibrariesSummary(LibraryGroupDto group) =>
+        group.Libraries is { Count: > 0 } libraries
+            ? string.Join(", ", libraries.Select(l => l.Title))
+            : L["NoLibraries"];
 
     private IReadOnlyList<string> GetLibraryBadges(LibraryGroupDto group) =>
         group.LibraryIds.Count > 0

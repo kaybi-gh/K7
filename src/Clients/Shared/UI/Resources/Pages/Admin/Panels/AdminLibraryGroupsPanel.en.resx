@@ -44,4 +44,5 @@
   <data name="FieldTapActionHint" xml:space="preserve"><value>What opens when this group is picked in Explore.</value></data>
   <data name="FieldTapActionEdit" xml:space="preserve"><value>Change in Explore</value></data>
   <data name="TapActionSuggestions" xml:space="preserve"><value>Suggestions</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Group or library</value></data>
 </root>
