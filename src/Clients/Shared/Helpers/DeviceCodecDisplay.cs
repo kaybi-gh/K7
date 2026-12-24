@@ -1,6 +1,7 @@
 using System.Globalization;
 using K7.Server.Domain.Common;
 using K7.Shared.Dtos.Devices;
+using K7.Shared.Dtos.Entities.Medias;
 
 namespace K7.Clients.Shared.Helpers;
 
@@ -9,6 +10,30 @@ namespace K7.Clients.Shared.Helpers;
 /// </summary>
 public static class DeviceCodecDisplay
 {
+    /// <summary>
+    /// The summary of a registered device, from what it sent the server. Null when it sent nothing
+    /// (an external client): that is unknown, not "plays nothing".
+    /// </summary>
+    public static DeviceCodecSummaryDto? FromCapabilities(DevicePlaybackCapabilitiesDto capabilities)
+    {
+        if (capabilities.SupportedMediaFormats.Count == 0)
+            return null;
+
+        var audio = capabilities.SupportedMediaFormats.OfType<AudioMediaFormatDto>().ToList();
+        var video = capabilities.SupportedMediaFormats.OfType<VideoMediaFormatDto>().ToList();
+        return new DeviceCodecSummaryDto
+        {
+            Containers = Distinct(capabilities.SupportedMediaFormats.Select(f => f.Container)),
+            AudioCodecs = Distinct(audio.Select(f => f.Codec).Concat(video.Select(f => f.AudioCodec))),
+            VideoCodecs = Distinct(video.Select(f => f.VideoCodec)),
+            VideoProfiles = [.. capabilities.CapabilityTokens],
+            SubtitleCodecs = [.. capabilities.SupportedSubtitlesCodecs]
+        };
+
+        static string[] Distinct(IEnumerable<string?> values) =>
+            [.. values.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v!).Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
+
     public static IReadOnlyList<string> FormatContainers(DeviceCodecSummaryDto summary) =>
         DistinctSorted(summary.Containers.Select(PrettyContainer));
 

@@ -1,6 +1,7 @@
 using K7.Clients.Shared.Enums;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Diagnostics;
+using K7.Shared.Dtos.Requests;
 
 namespace K7.Clients.Shared.Models;
 
@@ -37,6 +38,17 @@ public sealed record AdminWatchStatsFilterState(
     string Period,
     string? From = null,
     string? To = null);
+
+public sealed record AdminDevicesFilterState(
+    Guid? UserId = null,
+    DeviceType? DeviceType = null,
+    ClientType? ClientType = null,
+    K7.Server.Domain.Enums.OperatingSystem? OperatingSystem = null,
+    DeviceInstallSource? InstallSource = null,
+    bool OutdatedOnly = false,
+    bool ShowShareVisitors = false,
+    DevicesOrderingOption Sort = DevicesOrderingOption.LastSeenDesc,
+    string? Search = null);
 
 public sealed record LibraryGroupFilterState(
     int MediaType,

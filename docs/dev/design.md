@@ -214,6 +214,9 @@ controls across a wide screen:
   `K7SheetAction` lines whose badges say what is already set. Row menus and inline controls
   move to the sheet, so every action is reachable with a remote. Libraries and library groups
   follow the same shell: the scan of a library is an action of its sheet.
+- An admin list that can grow reads its rows as it scrolls: `K7EntityVirtualList` in the index,
+  `StickyDetail` on `K7SettingsSplit` so that the sheet stays in view. Filters go in the
+  address and in `IPageFilterStorage`. `AdminDevicesPanel` is the model.
 - Dialogs use the same rows as pages: a form dialog is a list of `K7SettingRow`s (label and
   hint on the left, control on the right, `Stacked` for multi-line text, editors and lists,
   `Required` to keep the asterisk the field's own label used to show). A dialog that picks

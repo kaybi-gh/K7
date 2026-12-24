@@ -56,4 +56,39 @@
   <data name="FieldSystem" xml:space="preserve"><value>System</value></data>
   <data name="FieldScreen" xml:space="preserve"><value>Screen</value></data>
   <data name="FieldUsers" xml:space="preserve"><value>Users</value></data>
+  <data name="Filters" xml:space="preserve"><value>Filters</value></data>
+  <data name="FilterUser" xml:space="preserve"><value>User</value></data>
+  <data name="AllUsers" xml:space="preserve"><value>All users</value></data>
+  <data name="FilterType" xml:space="preserve"><value>Device type</value></data>
+  <data name="AllTypes" xml:space="preserve"><value>All types</value></data>
+  <data name="FilterClient" xml:space="preserve"><value>Client</value></data>
+  <data name="AllClients" xml:space="preserve"><value>All clients</value></data>
+  <data name="FilterSystem" xml:space="preserve"><value>System</value></data>
+  <data name="AllSystems" xml:space="preserve"><value>All systems</value></data>
+  <data name="FilterSource" xml:space="preserve"><value>Install source</value></data>
+  <data name="AllSources" xml:space="preserve"><value>All sources</value></data>
+  <data name="FilterVersion" xml:space="preserve"><value>App version</value></data>
+  <data name="AllVersions" xml:space="preserve"><value>All versions</value></data>
+  <data name="OutdatedOnly" xml:space="preserve"><value>Outdated</value></data>
+  <data name="FilterVisitors" xml:space="preserve"><value>Share visitors</value></data>
+  <data name="VisitorsHidden" xml:space="preserve"><value>Hidden</value></data>
+  <data name="VisitorsShown" xml:space="preserve"><value>Shown</value></data>
+  <data name="Sort" xml:space="preserve"><value>Sort by</value></data>
+  <data name="SortLastSeen" xml:space="preserve"><value>Last activity (newest)</value></data>
+  <data name="SortLastSeenAsc" xml:space="preserve"><value>Last activity (oldest)</value></data>
+  <data name="SortNewest" xml:space="preserve"><value>Recently added</value></data>
+  <data name="SortOldest" xml:space="preserve"><value>First added</value></data>
+  <data name="ResetFilters" xml:space="preserve"><value>Reset filters</value></data>
+  <data name="Outdated" xml:space="preserve"><value>Outdated</value></data>
+  <data name="FieldAppVersion" xml:space="preserve"><value>App version</value></data>
+  <data name="FieldInstallSource" xml:space="preserve"><value>Install source</value></data>
+  <data name="FieldHdr" xml:space="preserve"><value>HDR</value></data>
+  <data name="UnknownVersion" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Codecs" xml:space="preserve"><value>Supported codecs</value></data>
+  <data name="SourceSideload" xml:space="preserve"><value>Manually installed APK</value></data>
+  <data name="SourceOther" xml:space="preserve"><value>Other source</value></data>
+  <data name="SourceUnknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>The list could not be loaded.</value></data>
+  <data name="DeleteFailed" xml:space="preserve"><value>The device could not be deleted.</value></data>
+  <data name="UnknownUser" xml:space="preserve"><value>Unknown user</value></data>
 </root>
