@@ -1,0 +1,30 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.Helpers
+@inject IStringLocalizer<DeviceCodecsPanel> L
+
+@* One codec family per line: its name on the left, what the device decodes as chips. *@
+<div class="device-codecs">
+    @CodecRow(L["CodecContainers"], DeviceCodecDisplay.FormatContainers(Summary))
+    @CodecRow(L["CodecVideo"], DeviceCodecDisplay.FormatVideo(Summary))
+    @CodecRow(L["CodecAudio"], DeviceCodecDisplay.FormatAudio(Summary))
+    @CodecRow(L["CodecSubtitles"], DeviceCodecDisplay.FormatSubtitles(Summary))
+</div>
+
+@code {
+    private RenderFragment CodecRow(string label, IReadOnlyCollection<string> values) =>
+        @<K7SettingRow Label="@label" Class="device-codec-row">
+            <div class="device-codec-chips">
+                @if (values.Count > 0)
+                {
+                    @foreach (var value in values)
+                    {
+                        <K7Chip Size="sm" Variant="outlined" Text="@value" />
+                    }
+                }
+                else
+                {
+                    <span class="device-codec-none">@L["Unavailable"]</span>
+                }
+            </div>
+        </K7SettingRow>;
+}

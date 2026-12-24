@@ -1,0 +1,28 @@
+/* Codec lines: a narrow name column, then the chips starting on the same left edge on every
+   line. On a narrow screen the chips drop under the name and stay left-aligned. */
+.device-codecs ::deep .device-codec-row .k7-setting-row__text {
+    flex: 0 0 8rem;
+}
+
+.device-codecs ::deep .device-codec-row .k7-setting-row__control {
+    flex: 1 1 16rem;
+    justify-content: flex-start;
+}
+
+.device-codec-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: var(--space-2);
+}
+
+.device-codec-chips ::deep .k7-chip {
+    width: auto;
+    max-width: none;
+    flex-shrink: 0;
+}
+
+.device-codec-none {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+}

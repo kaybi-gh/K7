@@ -1,7 +1,6 @@
 @page "/settings/device"
 @page "/settings/device/{Section}"
 @layout SettingsLayout
-@using K7.Clients.Shared.Helpers
 @using K7.Server.Domain.Enums
 @inject IStringLocalizer<SettingsDevicePage> L
 @inject IStringLocalizer<SharedResource> S
@@ -122,28 +121,7 @@
             }
             else
             {
-                @CodecRow(L["CodecContainers"], DeviceCodecDisplay.FormatContainers(_codecSummary))
-                @CodecRow(L["CodecVideo"], DeviceCodecDisplay.FormatVideo(_codecSummary))
-                @CodecRow(L["CodecAudio"], DeviceCodecDisplay.FormatAudio(_codecSummary))
-                @CodecRow(L["CodecSubtitles"], DeviceCodecDisplay.FormatSubtitles(_codecSummary))
+                <DeviceCodecsPanel Summary="_codecSummary" />
             }
         </text>;
-
-    // One codec family per line: its name on the left, what the device decodes as chips.
-    private RenderFragment CodecRow(string label, IReadOnlyCollection<string>? values) =>
-        @<K7SettingRow Label="@label" Class="device-codec-row">
-            <div class="device-codec-chips">
-                @if (values is { Count: > 0 })
-                {
-                    @foreach (var value in values)
-                    {
-                        <K7Chip Size="sm" Variant="outlined" Text="@value" />
-                    }
-                }
-                else
-                {
-                    <span class="device-hint">@L["Unavailable"]</span>
-                }
-            </div>
-        </K7SettingRow>;
 }

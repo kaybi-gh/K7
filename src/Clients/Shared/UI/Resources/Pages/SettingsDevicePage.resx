@@ -31,10 +31,6 @@
   <data name="DeviceWatch" xml:space="preserve"><value>Montre</value></data>
   <data name="SupportedCodecs" xml:space="preserve"><value>Codecs supportés</value></data>
   <data name="LoadingCodecs" xml:space="preserve"><value>Chargement...</value></data>
-  <data name="CodecContainers" xml:space="preserve"><value>Conteneurs</value></data>
-  <data name="CodecVideo" xml:space="preserve"><value>Vidéo</value></data>
-  <data name="CodecAudio" xml:space="preserve"><value>Audio</value></data>
-  <data name="CodecSubtitles" xml:space="preserve"><value>Sous-titres</value></data>
   <data name="Unavailable" xml:space="preserve"><value>Non disponible</value></data>
   <data name="ServerUrl" xml:space="preserve"><value>URL du serveur K7</value></data>
   <data name="ChangeServerUrlTitle" xml:space="preserve"><value>Attention</value></data>
