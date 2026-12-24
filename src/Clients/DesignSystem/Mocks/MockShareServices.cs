@@ -2,6 +2,7 @@ using K7.Clients.Shared.Services;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Entities.Medias;
+using K7.Shared.Dtos.Requests;
 using K7.Shared.Dtos.Shares;
 using K7.Shared.Interfaces;
 
@@ -58,6 +59,9 @@ public sealed class MockMediaShareService : IMediaShareService
 
     public Task<List<MediaShareDto>> GetMediaSharesAsync(bool all = false, Guid? mediaId = null, CancellationToken cancellationToken = default) =>
         Task.FromResult(_shares.ToList());
+
+    public Task<PaginatedListDto<MediaShareDto>> GetMediaSharesPageAsync(MediaSharesPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new PaginatedListDto<MediaShareDto> { Items = _shares.ToList(), TotalCount = _shares.Count });
 
     public Task<MediaShareDto?> GetMediaShareAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(_shares.FirstOrDefault(share => share.Id == id));
@@ -116,6 +120,9 @@ public sealed class MockRetrospectiveService : IRetrospectiveService
 
     public Task<List<RetrospectiveLinkDto>> GetRetrospectiveLinksAsync(bool all = false, CancellationToken cancellationToken = default) =>
         Task.FromResult(new List<RetrospectiveLinkDto>());
+
+    public Task<PaginatedListDto<RetrospectiveLinkDto>> GetRetrospectiveLinksPageAsync(RetrospectiveLinksPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new PaginatedListDto<RetrospectiveLinkDto> { Items = [], TotalCount = 0 });
 
     public Task<RetrospectiveLinkCreatedDto> CreateRetrospectiveLinkAsync(CreateRetrospectiveLinkRequest request, CancellationToken cancellationToken = default) =>
         Task.FromResult(new RetrospectiveLinkCreatedDto { Id = Guid.NewGuid(), Token = "demo" });

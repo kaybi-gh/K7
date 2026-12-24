@@ -39,6 +39,25 @@ public sealed class AccountNameResolver(IApplicationDbContext context, IIdentity
         return names.Where(entry => entry.Value != "?").ToDictionary(entry => entry.Key, entry => entry.Value);
     }
 
+    /// <summary>
+    /// The accounts of <paramref name="scope"/> whose shown name contains <paramref name="search"/>. User
+    /// names live in the identity store, out of reach of a query on the lists.
+    /// </summary>
+    public async Task<List<Guid>> SearchAsync(IQueryable<User> scope, string search, CancellationToken cancellationToken = default)
+    {
+        var rows = await scope
+            .AsNoTracking()
+            .Select(u => new { u.Id, u.DisplayName, u.IdentityUserId })
+            .ToListAsync(cancellationToken);
+        var names = await ResolveAsync(
+            rows.Select(u => new User { Id = u.Id, DisplayName = u.DisplayName, IdentityUserId = u.IdentityUserId }).ToList(),
+            cancellationToken);
+        return names
+            .Where(n => n.Value.Contains(search, StringComparison.OrdinalIgnoreCase))
+            .Select(n => n.Key)
+            .ToList();
+    }
+
     /// <summary>The name of one account, null when it no longer exists or nothing names it.</summary>
     public async Task<string?> ResolveOneAsync(Guid userId, CancellationToken cancellationToken = default) =>
         (await ResolveAsync([userId], cancellationToken)).GetValueOrDefault(userId);

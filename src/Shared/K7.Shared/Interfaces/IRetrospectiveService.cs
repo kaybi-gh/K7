@@ -1,4 +1,5 @@
 using K7.Shared.Dtos;
+using K7.Shared.Dtos.Requests;
 
 namespace K7.Shared.Interfaces;
 
@@ -16,6 +17,12 @@ public interface IRetrospectiveService
     Task<List<RetrospectiveLinkDto>> GetRetrospectiveLinksAsync(bool all = false, CancellationToken cancellationToken = default);
 
     /// <summary>The token is only given here: the server keeps a hash of it.</summary>
+    /// <summary>
+    /// Administrators only: one page of the links of every user. See
+    /// <see cref="PaginatedListDto{T}.FilteredByServer"/> for older servers.
+    /// </summary>
+    Task<PaginatedListDto<RetrospectiveLinkDto>> GetRetrospectiveLinksPageAsync(RetrospectiveLinksPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+
     Task<RetrospectiveLinkCreatedDto> CreateRetrospectiveLinkAsync(CreateRetrospectiveLinkRequest request, CancellationToken cancellationToken = default);
 
     Task RevokeRetrospectiveLinkAsync(Guid linkId, CancellationToken cancellationToken = default);

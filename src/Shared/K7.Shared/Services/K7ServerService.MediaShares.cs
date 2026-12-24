@@ -1,6 +1,8 @@
 using K7.Shared.Json;
 using System.Net;
 using System.Net.Http.Json;
+using K7.Shared.Dtos;
+using K7.Shared.Dtos.Requests;
 using K7.Shared.Dtos.Shares;
 
 namespace K7.Shared.Services;
@@ -23,6 +25,18 @@ public partial class K7ServerService
         var result = await HttpClient.GetFromK7JsonAsync<List<MediaShareDto>>(url, _serializerOptions, cancellationToken);
         return result ?? [];
     }
+
+    public Task<PaginatedListDto<MediaShareDto>> GetMediaSharesPageAsync(
+        MediaSharesPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) =>
+        GetArrayPageAsync<MediaShareDto>("api/shares", pageNumber, pageSize, new()
+        {
+            ["all"] = request.All ? "true" : "false",
+            ["creatorId"] = request.CreatorId?.ToString(),
+            ["status"] = request.Status?.ToString(),
+            ["mediaType"] = request.MediaType?.ToString(),
+            ["search"] = request.Search,
+            ["sort"] = request.Sort.ToString()
+        }, cancellationToken);
 
     public async Task<MediaShareDto?> GetMediaShareAsync(Guid id, CancellationToken cancellationToken = default)
     {

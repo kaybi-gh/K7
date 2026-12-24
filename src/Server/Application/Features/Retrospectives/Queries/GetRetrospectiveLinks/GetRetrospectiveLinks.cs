@@ -57,6 +57,7 @@ public class GetRetrospectiveLinksQueryHandler(
                 Status = x.Link.GetStatus(now),
                 AccessCount = x.Link.AccessCount,
                 LastAccessedAt = x.Link.LastAccessedAt,
+                OwnerId = request.AllUsers ? x.Link.UserId : null,
                 OwnerDisplayName = request.AllUsers ? x.OwnerDisplayName : null
             })
             .ToList();

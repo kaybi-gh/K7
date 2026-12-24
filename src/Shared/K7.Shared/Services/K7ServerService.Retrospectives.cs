@@ -1,3 +1,4 @@
+using K7.Shared.Dtos.Requests;
 using K7.Shared.Json;
 using System.Net;
 using System.Net.Http.Json;
@@ -41,6 +42,18 @@ public partial class K7ServerService
             $"api/retrospectives/links?all={(all ? "true" : "false")}", _serializerOptions, cancellationToken);
         return result ?? [];
     }
+
+    public Task<PaginatedListDto<RetrospectiveLinkDto>> GetRetrospectiveLinksPageAsync(
+        RetrospectiveLinksPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) =>
+        GetArrayPageAsync<RetrospectiveLinkDto>("api/retrospectives/links", pageNumber, pageSize, new()
+        {
+            ["all"] = "true",
+            ["id"] = request.Id?.ToString(),
+            ["userId"] = request.UserId?.ToString(),
+            ["status"] = request.Status?.ToString(),
+            ["search"] = request.Search,
+            ["sort"] = request.Sort.ToString()
+        }, cancellationToken);
 
     public async Task<RetrospectiveLinkCreatedDto> CreateRetrospectiveLinkAsync(CreateRetrospectiveLinkRequest request, CancellationToken cancellationToken = default)
     {

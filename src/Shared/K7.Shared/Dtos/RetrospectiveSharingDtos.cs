@@ -29,7 +29,10 @@ public sealed record RetrospectiveLinkDto
     public int AccessCount { get; init; }
     public DateTimeOffset? LastAccessedAt { get; init; }
 
-    /// <summary>Whose link this is. Only filled on the administration list.</summary>
+    /// <summary>Whose link this is. Null from a server older than the paged list.</summary>
+    public Guid? OwnerId { get; init; }
+
+    /// <summary>Name of the owner. Only filled on the administration list.</summary>
     public string? OwnerDisplayName { get; init; }
 }
 

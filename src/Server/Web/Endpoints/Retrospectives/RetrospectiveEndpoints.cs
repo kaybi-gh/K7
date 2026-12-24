@@ -6,9 +6,12 @@ using K7.Server.Application.Features.Retrospectives.Commands.SetMyTimeZone;
 using K7.Server.Application.Features.Retrospectives.Queries.GetMyRetrospective;
 using K7.Server.Application.Features.Retrospectives.Queries.GetRetrospectiveAvailability;
 using K7.Server.Application.Features.Retrospectives.Queries.GetRetrospectiveLinks;
+using K7.Server.Application.Features.Retrospectives.Queries.GetRetrospectiveLinksPage;
 using K7.Server.Domain.Constants;
+using K7.Server.Domain.Enums;
 using K7.Server.Web.Infrastructure;
 using K7.Shared.Dtos;
+using K7.Shared.Dtos.Requests;
 using Microsoft.AspNetCore.Mvc;
 
 namespace K7.Server.Web.Endpoints.Retrospectives;
@@ -64,8 +67,35 @@ public class RetrospectiveEndpoints : IEndpoint
         endpointRouteBuilder.MapGet("/api/retrospectives/links", async (
             [FromServices] ISender sender,
             [FromQuery] bool? all,
+            [FromQuery] Guid? id,
+            [FromQuery] Guid? userId,
+            [FromQuery] RetrospectiveLinkStatus? status,
+            [FromQuery] string? search,
+            [FromQuery] RetrospectiveLinksOrderingOption? sort,
+            [FromQuery] int? pageNumber,
+            [FromQuery] int? pageSize,
+            HttpResponse response,
             CancellationToken cancellationToken) =>
-            Results.Ok(await sender.Send(new GetRetrospectiveLinksQuery(all ?? false), cancellationToken)))
+        {
+            // Only the list of every user grows: nobody pages through their own links.
+            if (all == true && PagedArray.IsAsked(pageNumber, pageSize))
+            {
+                return PagedArray.Ok(response, await sender.Send(
+                    new GetRetrospectiveLinksPageQuery
+                    {
+                        Id = id,
+                        UserId = userId,
+                        Status = status,
+                        Search = search,
+                        Sort = sort ?? default,
+                        PageNumber = pageNumber ?? 1,
+                        PageSize = pageSize ?? PagedArray.DefaultPageSize
+                    },
+                    cancellationToken));
+            }
+
+            return Results.Ok(await sender.Send(new GetRetrospectiveLinksQuery(all ?? false), cancellationToken));
+        })
         .RequireAuthorization(Policies.UserOrAbove)
         .WithName("GetRetrospectiveLinks")
         .WithTags(groupName);

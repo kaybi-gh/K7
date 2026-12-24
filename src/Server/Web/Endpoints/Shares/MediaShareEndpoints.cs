@@ -5,8 +5,11 @@ using K7.Server.Application.Features.MediaShares.Commands.RevokeMediaShare;
 using K7.Server.Application.Features.MediaShares.Commands.UpdateMediaShare;
 using K7.Server.Application.Features.MediaShares.Queries.GetMediaShare;
 using K7.Server.Application.Features.MediaShares.Queries.GetMediaShares;
+using K7.Server.Application.Features.MediaShares.Queries.GetMediaSharesPage;
 using K7.Server.Application.Features.MediaShares.Queries.GetMediaSharingAvailability;
 using K7.Server.Domain.Constants;
+using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Requests;
 using K7.Shared.Dtos.Shares;
 using Microsoft.AspNetCore.Mvc;
 
@@ -27,8 +30,34 @@ public class MediaShareEndpoints : IEndpoint
             [FromServices] ISender sender,
             [FromQuery] bool? all,
             [FromQuery] Guid? mediaId,
+            [FromQuery] Guid? creatorId,
+            [FromQuery] MediaShareStatus? status,
+            [FromQuery] MediaType? mediaType,
+            [FromQuery] string? search,
+            [FromQuery] MediaSharesOrderingOption? sort,
+            [FromQuery] int? pageNumber,
+            [FromQuery] int? pageSize,
+            HttpResponse response,
             CancellationToken cancellationToken) =>
         {
+            if (PagedArray.IsAsked(pageNumber, pageSize))
+            {
+                return PagedArray.Ok(response, await sender.Send(
+                    new GetMediaSharesPageQuery
+                    {
+                        All = all ?? false,
+                        MediaId = mediaId,
+                        CreatorId = creatorId,
+                        Status = status,
+                        MediaType = mediaType,
+                        Search = search,
+                        Sort = sort ?? default,
+                        PageNumber = pageNumber ?? 1,
+                        PageSize = pageSize ?? PagedArray.DefaultPageSize
+                    },
+                    cancellationToken));
+            }
+
             var result = await sender.Send(
                 new GetMediaSharesQuery { All = all ?? false, MediaId = mediaId },
                 cancellationToken);
