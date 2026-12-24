@@ -4,23 +4,7 @@
     min-width: 0;
 }
 
-/* ---- Search and status above the list ---- */
-
-.admin-retrospectives-search {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin-bottom: var(--space-2);
-}
-
-.admin-retrospectives-search ::deep .k7-field {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.admin-retrospectives-search__status {
-    flex: 0 0 11rem;
-}
+/* ---- List ---- */
 
 .admin-retrospectives-note {
     margin: 0;
@@ -57,14 +41,4 @@
     margin: var(--space-2) 0 0;
     font-size: var(--text-sm);
     color: var(--color-text-muted);
-}
-
-@media (max-width: 599.98px) {
-    .admin-retrospectives-search {
-        flex-wrap: wrap;
-    }
-
-    .admin-retrospectives-search__status {
-        flex: 1 1 100%;
-    }
 }

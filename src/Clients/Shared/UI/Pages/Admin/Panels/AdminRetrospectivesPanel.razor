@@ -1,6 +1,9 @@
 @page "/admin/retrospectives"
 @page "/admin/retrospectives/{ItemKey}"
 @layout AdminLayout
+@inherits PagedSheetPage<RetrospectiveLinkDto, AdminRetrospectivesFilterState>
+@using K7.Clients.Shared.Models
+@using K7.Shared.Dtos.Requests
 @using K7.Server.Domain.Enums
 @using K7.Shared.Dtos
 @inject IStringLocalizer<AdminRetrospectivesPanel> L
@@ -12,14 +15,14 @@
    the request queue). The switches live on the settings sub-page; with retrospectives off, the page
    says so and leads there. Members manage their own links from "My space". *@
 <div class="admin-retrospectives-page" aria-live="polite">
-    @if (_loading)
+    @if (IsLoading)
     {
         <div class="admin-page-intro">
             <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
         </div>
         <K7ProgressBar Indeterminate="true" />
     }
-    else if (_loadFailed)
+    else if (_flagsFailed || (LoadFailed && !HasActiveFilter))
     {
         <div class="admin-page-intro">
             <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
@@ -39,7 +42,7 @@
             </K7EmptyState>
         </div>
     }
-    else if (!_flags.RetrospectivesEnabled || _links.Count == 0)
+    else if (!_flags.RetrospectivesEnabled || (TotalCount == 0 && !HasActiveFilter && !LoadFailed))
     {
         <div class="admin-page-intro">
             <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
@@ -84,73 +87,80 @@
     }
     else
     {
-        var filtered = FilteredLinks;
-        var selected = GetSelected(filtered);
+        var selected = Detail;
 
         <K7SettingsSplit IndexLabel="@L["Title"]"
                          WideIndex="true"
+                         StickyDetail="true"
                          DetailTitle="@(selected is null ? "" : GetTitle(selected))"
-                         BackHref="@BasePath"
-                         DetailOpen="IsItemOpen">
+                         BackHref="@WithFilters(BasePath)"
+                         DetailOpen="IsDetailOpen">
             <Header>
                 <div class="admin-page-intro">
                     <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
                         <Actions>
-                            <K7ResultCount Count="filtered.Count" />
+                            <K7ResultCount Count="TotalCount" />
                             @HeaderLinks
                         </Actions>
                     </AdminPageHeader>
                 </div>
             </Header>
             <Index>
-                <div class="admin-retrospectives-search">
-                    <K7TextField TValue="string"
-                                 Value="@_search"
-                                 ValueChanged="@(value => _search = value ?? "")"
-                                 Immediate="true"
-                                 Placeholder="@L["SearchPlaceholder"]"
-                                 AdornmentIcon="@Phosphor.MagnifyingGlass"
-                                 data-testid="retrospectives-search" />
-                    <div class="admin-retrospectives-search__status" data-testid="retrospectives-filter-status">
-                        <K7Select TValue="string" Value="@_statusFilter" AriaLabel="@L["FilterStatus"]"
-                                  ValueChanged="@(value => _statusFilter = value ?? "")">
-                            <K7SelectItem TValue="string" Value="@("")" Text="@L["AllStatuses"]" />
+                <K7ListFilterBar TestId="retrospectives"
+                                 SearchText="@SearchText"
+                                 SearchTextChanged="OnSearchChangedAsync"
+                                 SearchPlaceholder="@L["SearchPlaceholder"]"
+                                 HasActiveFilter="HasActiveFilter"
+                                 OnReset="ResetFiltersAsync">
+                    <div data-testid="retrospectives-filter-user">
+                        <UserFilterSelect Names="_userNames" Value="Filters.UserId"
+                                          ValueChanged="@(value => ApplyFiltersAsync(Filters with { UserId = value }))" />
+                    </div>
+                    <div data-testid="retrospectives-filter-status">
+                        <K7Select TValue="string" Label="@S["FilterStatus"]" Value="@(Filters.Status?.ToString() ?? "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { Status = ParseEnum<RetrospectiveLinkStatus>(value) }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@S["AllStatuses"]" />
                             @foreach (var status in Enum.GetValues<RetrospectiveLinkStatus>())
                             {
                                 <K7SelectItem TValue="string" Value="@status.ToString()" Text="@GetStatusLabel(status)" />
                             }
                         </K7Select>
                     </div>
-                </div>
+                    <div data-testid="retrospectives-sort">
+                        <K7Select TValue="string" Label="@S["Sort"]" Value="@Filters.Sort.ToString()"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { Sort = ParseEnum<RetrospectiveLinksOrderingOption>(value) ?? default }))">
+                            <K7SelectItem TValue="string" Value="@RetrospectiveLinksOrderingOption.CreatedDesc.ToString()" Text="@S["SortNewest"]" />
+                            <K7SelectItem TValue="string" Value="@RetrospectiveLinksOrderingOption.CreatedAsc.ToString()" Text="@S["SortOldest"]" />
+                            <K7SelectItem TValue="string" Value="@RetrospectiveLinksOrderingOption.LastAccessedDesc.ToString()" Text="@L["FieldLastOpened"]" />
+                        </K7Select>
+                    </div>
+                </K7ListFilterBar>
 
                 @if (!_flags.RetrospectivePublicLinksEnabled)
                 {
                     <p class="admin-retrospectives-note" data-testid="retrospectives-links-off">@L["LinksOffNote"]</p>
                 }
 
-                @if (filtered.Count == 0)
-                {
-                    <p class="admin-retrospectives-note" data-testid="retrospectives-no-match">@L["NoMatch"]</p>
-                }
-
-                @foreach (var link in filtered)
-                {
-                    <div @key="link.Id" data-testid="retrospective-link">
-                        <K7EntityRow Id="@($"retrospective-link-{Key(link)}")"
-                                     Title="@GetTitle(link)"
-                                     Subtitle="@GetRowSubtitle(link)"
-                                     Href="@GetHref(link)"
-                                     Active="@(link.Id == selected?.Id)"
-                                     Dimmed="@(link.Status != RetrospectiveLinkStatus.Active)">
-                            <Leading>
-                                <K7Icon Icon="@Phosphor.LinkSimple" IconSize="@K7IconSize.Md" />
-                            </Leading>
-                            <Trailing>
-                                <K7Chip Size="sm" Color="@GetStatusColor(link.Status)">@GetStatusLabel(link.Status)</K7Chip>
-                            </Trailing>
-                        </K7EntityRow>
-                    </div>
-                }
+                <K7PagedEntityList @ref="List" TItem="RetrospectiveLinkDto" TestId="retrospectives" Loader="Loader" Query="Filters" KeyOf="KeyOf"
+                                   LoadFailed="LoadFailed" OnRetry="RefreshAsync" EmptyText="@S["NoMatch"]">
+                    <ItemTemplate Context="link">
+                        <div @key="link.Id" data-testid="retrospective-link">
+                            <K7EntityRow Id="@($"retrospective-link-{KeyOf(link)}")"
+                                         Title="@GetTitle(link)"
+                                         Subtitle="@GetRowSubtitle(link)"
+                                         Href="@HrefOf(KeyOf(link))"
+                                         Active="@(KeyOf(link) == CurrentKey)"
+                                         Dimmed="@(link.Status != RetrospectiveLinkStatus.Active)">
+                                <Leading>
+                                    <K7Icon Icon="@Phosphor.LinkSimple" IconSize="@K7IconSize.Md" />
+                                </Leading>
+                                <Trailing>
+                                    <K7Chip Size="sm" Color="@GetStatusColor(link.Status)">@GetStatusLabel(link.Status)</K7Chip>
+                                </Trailing>
+                            </K7EntityRow>
+                        </div>
+                    </ItemTemplate>
+                </K7PagedEntityList>
             </Index>
             <Detail>
                 @if (selected is not null)
@@ -213,7 +223,7 @@
         </K7Button>
         <K7IconButton Icon="@Phosphor.ArrowsClockwise"
                       OnClick="RefreshAsync"
-                      Disabled="@(_loading || _refreshing)"
+                      Disabled="@(IsLoading || _refreshing)"
                       AriaLabel="@L["Refresh"]"
                       data-testid="retrospectives-refresh" />
     };

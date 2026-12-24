@@ -1,7 +1,13 @@
 using System.Globalization;
+using System.Text.Json.Serialization.Metadata;
+using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Models;
+using K7.Clients.Shared.Services;
+using K7.Clients.Shared.UI.Helpers;
+using K7.Clients.Shared.UI.Serialization;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos;
+using K7.Shared.Dtos.Requests;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 
@@ -15,39 +21,104 @@ public partial class AdminRetrospectivesPanel
 {
     public const string BasePath = "/admin/retrospectives";
 
-    private bool _loading = true;
-    private bool _loadFailed;
+    private bool _flagsFailed;
     private bool _refreshing;
     private Guid? _busyId;
     private ServerFeatureFlagsDto _flags = new();
-    private IReadOnlyList<RetrospectiveLinkDto> _links = [];
-    private string _search = "";
-    private string _statusFilter = "";
+    private Dictionary<Guid, string> _userNames = [];
+    private Task? _userNamesTask;
 
     [Inject] private IServerPreferencesService ServerPreferences { get; set; } = default!;
     [Inject] private IRetrospectiveService RetrospectiveService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
-    [Inject] private NavigationManager Navigation { get; set; } = default!;
+    [Inject] private IUserAdminService UserService { get; set; } = default!;
 
     /// <summary>The link whose sheet is open (its id, without dashes).</summary>
     [Parameter] public string? ItemKey { get; set; }
 
-    private bool IsItemOpen => ItemKey is not null && _links.Any(link => Key(link) == ItemKey);
+    protected override string ListPath => BasePath;
+    protected override string FilterStorageKey => "admin.retrospectives";
+    protected override JsonTypeInfo<AdminRetrospectivesFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.AdminRetrospectivesFilterState;
+    protected override AdminRetrospectivesFilterState DefaultFilters { get; } = new();
+    protected override string? OpenKey => ItemKey;
 
-    private List<RetrospectiveLinkDto> FilteredLinks =>
-        _links
-            .Where(link => _statusFilter == "" || link.Status.ToString() == _statusFilter)
-            .Where(link => _search.Trim() is var search
-                && (search == ""
-                    || GetOwner(link).Contains(search, StringComparison.CurrentCultureIgnoreCase)
-                    || GetPeriod(link).Contains(search, StringComparison.CurrentCultureIgnoreCase)))
-            .ToList();
+    /// <summary>The address of the list filtered on the links of one account.</summary>
+    public static string UserHref(Guid userId) => $"{BasePath}?userId={userId}";
 
-    protected override async Task OnInitializedAsync()
+    protected override string KeyOf(RetrospectiveLinkDto item) => item.Id.ToString("N");
+
+    protected override PagedListLoader<RetrospectiveLinkDto> CreateLoader(AdminRetrospectivesFilterState filters)
     {
-        await LoadAsync();
-        _loading = false;
+        var request = new RetrospectiveLinksPageRequest
+        {
+            UserId = filters.UserId,
+            Status = filters.Status,
+            Search = filters.Search,
+            Sort = filters.Sort
+        };
+        return new(
+            async (number, size) => await RetrospectiveService.GetRetrospectiveLinksPageAsync(request, number, size),
+            KeyOf,
+            async links =>
+            {
+                if (request.UserId is not null)
+                    await LoadUserNamesAsync();
+                return RetrospectiveLinkListFilter.Apply(
+                    links, request, request.UserId is { } id ? _userNames.GetValueOrDefault(id) : null);
+            });
     }
+
+    // An older server sends its whole list here, the link among the others.
+    protected override async Task<RetrospectiveLinkDto?> ReadItemAsync(string key)
+    {
+        if (ParseGuid(key) is not { } id)
+            return null;
+
+        var page = await RetrospectiveService.GetRetrospectiveLinksPageAsync(new RetrospectiveLinksPageRequest { Id = id }, 1, 1);
+        return page.Items?.FirstOrDefault(link => link.Id == id);
+    }
+
+    protected override IReadOnlyDictionary<string, string?> ToQuery(AdminRetrospectivesFilterState filters) => new Dictionary<string, string?>
+    {
+        ["userId"] = filters.UserId?.ToString(),
+        ["status"] = filters.Status?.ToString(),
+        ["sort"] = filters.Sort == default ? null : filters.Sort.ToString(),
+        ["q"] = filters.Search
+    };
+
+    protected override AdminRetrospectivesFilterState FromQuery(IReadOnlyDictionary<string, string> query) => new(
+        ParseGuid(query.GetValueOrDefault("userId")),
+        ParseEnum<RetrospectiveLinkStatus>(query.GetValueOrDefault("status")),
+        ParseEnum<RetrospectiveLinksOrderingOption>(query.GetValueOrDefault("sort")) ?? default,
+        NullIfBlank(query.GetValueOrDefault("q")));
+
+    protected override string? GetSearch(AdminRetrospectivesFilterState filters) => filters.Search;
+
+    protected override AdminRetrospectivesFilterState WithSearch(AdminRetrospectivesFilterState filters, string? search) =>
+        filters with { Search = search };
+
+    protected override AdminRetrospectivesFilterState ClearFilters(AdminRetrospectivesFilterState filters) => new(Sort: filters.Sort);
+
+    protected override async Task<bool> CanLoadAsync()
+    {
+        try
+        {
+            _flags = await ServerPreferences.GetServerFeatureFlagsAsync() ?? new ServerFeatureFlagsDto();
+            _flagsFailed = false;
+        }
+        catch (HttpRequestException)
+        {
+            _flagsFailed = true;
+        }
+
+        return !_flagsFailed && _flags.RetrospectivesEnabled;
+    }
+
+    protected override Task LoadContextAsync() => LoadUserNamesAsync();
+
+    private Task LoadUserNamesAsync() => _userNamesTask ??= ReadUserNamesAsync();
+
+    private async Task ReadUserNamesAsync() => _userNames = await UserNames.LoadAsync(UserService, S);
 
     private async Task RefreshAsync()
     {
@@ -57,27 +128,12 @@ public partial class AdminRetrospectivesPanel
         _refreshing = true;
         try
         {
-            await LoadAsync();
+            if (await CanLoadAsync())
+                await Task.WhenAll(ReloadAsync(), LoadContextAsync());
         }
         finally
         {
             _refreshing = false;
-        }
-    }
-
-    private async Task LoadAsync()
-    {
-        try
-        {
-            _flags = await ServerPreferences.GetServerFeatureFlagsAsync() ?? new ServerFeatureFlagsDto();
-            _links = _flags.RetrospectivesEnabled
-                ? await RetrospectiveService.GetRetrospectiveLinksAsync(all: true)
-                : [];
-            _loadFailed = false;
-        }
-        catch (HttpRequestException)
-        {
-            _loadFailed = true;
         }
     }
 
@@ -91,7 +147,7 @@ public partial class AdminRetrospectivesPanel
         {
             await RetrospectiveService.RevokeRetrospectiveLinkAsync(link.Id);
             Snackbar.Add(L["Revoked"], K7Severity.Success);
-            await LoadAsync();
+            await ReloadAsync();
         }
         catch (HttpRequestException)
         {
@@ -102,13 +158,6 @@ public partial class AdminRetrospectivesPanel
             _busyId = null;
         }
     }
-
-    private RetrospectiveLinkDto? GetSelected(List<RetrospectiveLinkDto> filtered) =>
-        _links.FirstOrDefault(link => Key(link) == ItemKey) ?? filtered.FirstOrDefault();
-
-    private static string Key(RetrospectiveLinkDto link) => link.Id.ToString("N");
-
-    private static string GetHref(RetrospectiveLinkDto link) => $"{BasePath}/{Key(link)}";
 
     private string GetOwner(RetrospectiveLinkDto link) =>
         string.IsNullOrWhiteSpace(link.OwnerDisplayName) ? L["UnknownOwner"] : link.OwnerDisplayName;

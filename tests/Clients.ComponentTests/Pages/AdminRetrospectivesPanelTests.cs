@@ -5,7 +5,9 @@ using K7.Clients.Shared.UI;
 using K7.Clients.Shared.UI.Pages.Admin.Panels;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos;
+using K7.Shared.Dtos.Users;
 using K7.Shared.Interfaces;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
@@ -38,8 +40,11 @@ public class AdminRetrospectivesPanelTests
         ctx.Services.AddSingleton(_preferences);
 
         _retrospectives = Substitute.For<IRetrospectiveService>();
-        _retrospectives.GetRetrospectiveLinksAsync(true, Arg.Any<CancellationToken>()).Returns([.. links]);
+        _retrospectives.GetRetrospectiveLinksPageAsync(default!, default, default).ReturnsForAnyArgs(
+            new PaginatedListDto<RetrospectiveLinkDto> { Items = links, TotalCount = links.Length });
         ctx.Services.AddSingleton(_retrospectives);
+        ctx.Services.AddSingleton(Substitute.For<IPageFilterStorage>());
+        ctx.Services.AddSingleton(Substitute.For<IUserAdminService>());
 
         _snackbar = Substitute.For<IK7Snackbar>();
         ctx.Services.AddSingleton(_snackbar);
@@ -64,7 +69,7 @@ public class AdminRetrospectivesPanelTests
         Id = Guid.NewGuid(),
         From = new DateOnly(2025, 1, 1),
         To = new DateOnly(2025, 12, 31),
-        Created = DateTimeOffset.UtcNow,
+        Created = new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero),
         Status = status,
         AccessCount = 3,
         OwnerDisplayName = owner
@@ -80,7 +85,7 @@ public class AdminRetrospectivesPanelTests
         cut.Find("[data-testid='retrospectives-enable']").GetAttribute("href")
             .Should().Be(AdminRetrospectiveSettingsPanel.BasePath);
         cut.FindAll(Row).Should().BeEmpty();
-        _retrospectives.DidNotReceiveWithAnyArgs().GetRetrospectiveLinksAsync(default, default);
+        _retrospectives.DidNotReceiveWithAnyArgs().GetRetrospectiveLinksPageAsync(default!, default, default);
     }
 
     [Test]
@@ -144,7 +149,32 @@ public class AdminRetrospectivesPanelTests
 
         cut.Find("[data-testid='retrospectives-search']").Input("gra");
 
-        cut.FindAll(Row).Should().ContainSingle();
+        cut.WaitForAssertion(() => cut.FindAll(Row).Should().ContainSingle(), TimeSpan.FromSeconds(5));
+    }
+
+    [Test]
+    public void Load_ShouldKeepTheLinksOfOneMember_WhenTheAddressNamesThemAndTheServerIsOld()
+    {
+        var graceId = Guid.NewGuid();
+        using var ctx = CreateContext(On, Link("Ada"), Link("Grace"));
+        ctx.Services.GetRequiredService<IUserAdminService>().GetUsersAsync(Arg.Any<CancellationToken>())
+            .Returns([new UserDto
+            {
+                Id = graceId,
+                UserName = "Grace",
+                Role = "User",
+                Created = new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero),
+                IsActive = true,
+                IsGuest = false,
+                HasPin = false,
+                CapabilityOverrides = [],
+                LibraryExclusions = [],
+                MediaExclusions = []
+            }]);
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo(AdminRetrospectivesPanel.UserHref(graceId));
+
+        ctx.Render<AdminRetrospectivesPanel>().FindAll(Row).Should().ContainSingle()
+            .Which.TextContent.Should().Contain("Grace");
     }
 
     [Test]
@@ -157,7 +187,7 @@ public class AdminRetrospectivesPanelTests
         cut.Find(Revoke).Click();
 
         _retrospectives.Received(1).RevokeRetrospectiveLinkAsync(ada.Id, Arg.Any<CancellationToken>());
-        _retrospectives.Received(2).GetRetrospectiveLinksAsync(true, Arg.Any<CancellationToken>());
+        _retrospectives.ReceivedWithAnyArgs(2).GetRetrospectiveLinksPageAsync(default!, default, default);
         _snackbar.Received(1).Add("Revoked", K7Severity.Success);
     }
 
@@ -165,8 +195,8 @@ public class AdminRetrospectivesPanelTests
     public void Page_ShouldOfferToTryAgain_WhenTheLinksCannotBeLoaded()
     {
         using var ctx = CreateContext(On);
-        _retrospectives.GetRetrospectiveLinksAsync(true, Arg.Any<CancellationToken>())
-            .Returns<List<RetrospectiveLinkDto>>(_ => throw new HttpRequestException());
+        _retrospectives.GetRetrospectiveLinksPageAsync(default!, default, default)
+            .ReturnsForAnyArgs<PaginatedListDto<RetrospectiveLinkDto>>(_ => throw new HttpRequestException());
 
         ctx.Render<AdminRetrospectivesPanel>().FindAll("[data-testid='retrospectives-load-failed']")
             .Should().ContainSingle();
