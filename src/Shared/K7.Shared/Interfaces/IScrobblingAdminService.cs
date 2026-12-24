@@ -1,3 +1,5 @@
+using K7.Shared.Dtos;
+using K7.Shared.Dtos.Requests;
 using K7.Shared.Dtos.Scrobbling;
 
 namespace K7.Shared.Interfaces;
@@ -12,6 +14,9 @@ public interface IScrobblingUserService
 {
     Task<ScrobblingAvailabilityDto> GetAvailabilityAsync(CancellationToken cancellationToken = default);
     Task<List<UserScrobblerAccountDto>> GetAccountsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>One page of the scrobbling accounts of the user. See <see cref="PaginatedListDto{T}.FilteredByServer"/> for older servers.</summary>
+    Task<PaginatedListDto<UserScrobblerAccountDto>> GetAccountsPageAsync(ScrobblerAccountsPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
     Task<Guid> CreateAccountAsync(CreateUserScrobblerAccountRequest request, CancellationToken cancellationToken = default);
     Task UpdateAccountAsync(Guid id, UpdateUserScrobblerAccountRequest request, CancellationToken cancellationToken = default);
     Task DeleteAccountAsync(Guid id, CancellationToken cancellationToken = default);

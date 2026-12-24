@@ -1,6 +1,7 @@
 using K7.Clients.Shared.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos;
+using K7.Shared.Dtos.Entities;
 using K7.Shared.Dtos.Requests;
 using K7.Shared.Dtos.Users;
 
@@ -47,6 +48,30 @@ public class PagedListFiltersTests
         string.Join(',', kept.Select(u => u.UserName)).Should().Be(expected);
     }
 
+    [Test]
+    public void LibraryGroups_ShouldMatchTheirLibraries_WhenTheServerOnlySendsIds()
+    {
+        var films = new LibraryDto
+        {
+            Id = Guid.NewGuid(),
+            Title = "Films",
+            MediaType = LibraryMediaType.Movie,
+            MetadataProviderName = "tmdb",
+            MetadataLanguage = "fr",
+            MetadataFallbackLanguage = "en",
+            LibraryGroupId = Guid.NewGuid()
+        };
+        var group = SettingsListFilters.WithLibraries(
+            new LibraryGroupDto { Id = films.LibraryGroupId, Title = "Cinema", MediaType = films.MediaType, LibraryIds = [films.Id] },
+            [films]);
+
+        group.Libraries.Should().ContainSingle().Which.Title.Should().Be("Films");
+        SettingsListFilters.Apply([group], new LibraryGroupsPageRequest { Search = "film" }).Should().ContainSingle();
+        SettingsListFilters.Apply([group], new LibraryGroupsPageRequest { MediaType = LibraryMediaType.Music }).Should().BeEmpty();
+        SettingsListFilters.Apply([films], new LibrariesPageRequest { IsRemote = false }).Should().ContainSingle();
+        SettingsListFilters.Apply([films], new LibrariesPageRequest { IsRemote = true }).Should().BeEmpty();
+    }
+
     private static UserDto User(string name, int createdDaysAgo, int? seenDaysAgo) => new()
     {
         Id = Guid.NewGuid(),
@@ -67,13 +92,13 @@ public class PagedListFiltersTests
 
     private static RetrospectiveLinkDto Link(
         string owner, int year, int day, RetrospectiveLinkStatus status, int? openedOn = null) => new()
-    {
-        Id = Guid.NewGuid(),
-        From = new DateOnly(year, 1, 1),
-        To = new DateOnly(year, 12, 31),
-        Created = _day.AddDays(day - 1),
-        Status = status,
-        LastAccessedAt = openedOn is { } opened ? _day.AddDays(opened) : null,
-        OwnerDisplayName = owner
-    };
+        {
+            Id = Guid.NewGuid(),
+            From = new DateOnly(year, 1, 1),
+            To = new DateOnly(year, 12, 31),
+            Created = _day.AddDays(day - 1),
+            Status = status,
+            LastAccessedAt = openedOn is { } opened ? _day.AddDays(opened) : null,
+            OwnerDisplayName = owner
+        };
 }

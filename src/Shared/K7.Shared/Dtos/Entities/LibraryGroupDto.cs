@@ -14,4 +14,17 @@ public sealed record LibraryGroupDto
     public Guid? CoverPictureId { get; init; }
     public string? CoverDominantColor { get; init; }
     public IReadOnlyList<Guid> LibraryIds { get; init; } = [];
+
+    /// <summary>
+    /// The libraries of the group the user sees, by title. Only filled by the paged list: null from the
+    /// others and from older servers.
+    /// </summary>
+    public IReadOnlyList<LibraryGroupLibraryDto>? Libraries { get; init; }
+}
+
+public sealed record LibraryGroupLibraryDto
+{
+    public required Guid Id { get; init; }
+    public required string Title { get; init; }
+    public required LibraryMediaType MediaType { get; init; }
 }

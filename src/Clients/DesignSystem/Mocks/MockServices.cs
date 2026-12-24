@@ -685,6 +685,8 @@ public sealed class MockLibraryService : ILibraryService
 {
     public Task<List<LibraryDto>> GetLibrariesAsync(CancellationToken cancellationToken = default) => Task.FromResult(new List<LibraryDto>());
     public Task<List<LibraryGroupDto>> GetLibraryGroupsAsync(CancellationToken cancellationToken = default) => Task.FromResult(new List<LibraryGroupDto>());
+    public Task<PaginatedListDto<LibraryDto>> GetLibrariesPageAsync(LibrariesPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) => Task.FromResult(new PaginatedListDto<LibraryDto> { Items = [], TotalCount = 0 });
+    public Task<PaginatedListDto<LibraryGroupDto>> GetLibraryGroupsPageAsync(LibraryGroupsPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) => Task.FromResult(new PaginatedListDto<LibraryGroupDto> { Items = [], TotalCount = 0 });
     public Task<List<LibraryStatisticsDto>> GetLibraryStatisticsAsync(CancellationToken cancellationToken = default) => Task.FromResult(new List<LibraryStatisticsDto>());
     public Task<Guid> CreateLibraryAsync(CreateLibraryRequest request, CancellationToken cancellationToken = default) => Task.FromResult(Guid.Empty);
     public Task UpdateLibraryAsync(Guid id, UpdateLibraryRequest request, CancellationToken cancellationToken = default) => Task.CompletedTask;
@@ -765,6 +767,7 @@ public sealed class MockUserAdminService : IUserAdminService
     public Task<bool> ToggleMediaExclusionAsync(Guid mediaId, CancellationToken cancellationToken = default) => Task.FromResult(false);
     public Task<List<LiteMediaDto>> GetSelfMediaExclusionsAsync(CancellationToken cancellationToken = default) => Task.FromResult(new List<LiteMediaDto>());
     public Task UpdateUserPinAsync(Guid userId, string? pin, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<PaginatedListDto<ContentRestrictionProfileDto>> GetContentRestrictionProfilesPageAsync(RestrictionProfilesPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) => Task.FromResult(new PaginatedListDto<ContentRestrictionProfileDto> { Items = [], TotalCount = 0 });
     public Task<List<ContentRestrictionProfileDto>> GetContentRestrictionProfilesAsync(CancellationToken cancellationToken = default) => Task.FromResult(new List<ContentRestrictionProfileDto>());
     public Task<Guid> CreateContentRestrictionProfileAsync(CreateContentRestrictionProfileRequest request, CancellationToken cancellationToken = default) => Task.FromResult(Guid.Empty);
     public Task UpdateContentRestrictionProfileAsync(Guid id, UpdateContentRestrictionProfileRequest request, CancellationToken cancellationToken = default) => Task.CompletedTask;

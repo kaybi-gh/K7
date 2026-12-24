@@ -9,6 +9,12 @@ public interface ILibraryService
 {
     Task<List<LibraryDto>> GetLibrariesAsync(CancellationToken cancellationToken = default);
     Task<List<LibraryGroupDto>> GetLibraryGroupsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>One page of the libraries. See <see cref="PaginatedListDto{T}.FilteredByServer"/> for older servers.</summary>
+    Task<PaginatedListDto<LibraryDto>> GetLibrariesPageAsync(LibrariesPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+
+    /// <summary>One page of the library groups. See <see cref="PaginatedListDto{T}.FilteredByServer"/> for older servers.</summary>
+    Task<PaginatedListDto<LibraryGroupDto>> GetLibraryGroupsPageAsync(LibraryGroupsPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
     Task<List<LibraryStatisticsDto>> GetLibraryStatisticsAsync(CancellationToken cancellationToken = default);
     Task<Guid> CreateLibraryAsync(CreateLibraryRequest request, CancellationToken cancellationToken = default);
     Task UpdateLibraryAsync(Guid id, UpdateLibraryRequest request, CancellationToken cancellationToken = default);

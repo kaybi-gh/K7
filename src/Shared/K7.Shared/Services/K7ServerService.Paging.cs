@@ -1,5 +1,10 @@
 using System.Globalization;
 using K7.Shared.Dtos;
+using K7.Shared.Dtos.Entities;
+using K7.Shared.Dtos.Notifications;
+using K7.Shared.Dtos.Requests;
+using K7.Shared.Dtos.Restrictions;
+using K7.Shared.Dtos.Scrobbling;
 using K7.Shared.Extensions;
 using K7.Shared.Json;
 
@@ -7,6 +12,52 @@ namespace K7.Shared.Services;
 
 public partial class K7ServerService
 {
+    public Task<PaginatedListDto<LibraryDto>> GetLibrariesPageAsync(
+        LibrariesPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) =>
+        GetArrayPageAsync<LibraryDto>("api/libraries", pageNumber, pageSize, new Dictionary<string, string?>
+        {
+            ["id"] = request.Id?.ToString(),
+            ["mediaType"] = request.MediaType?.ToString(),
+            ["isRemote"] = request.IsRemote is { } isRemote ? (isRemote ? "true" : "false") : null,
+            ["search"] = request.Search
+        }, cancellationToken);
+
+    public Task<PaginatedListDto<LibraryGroupDto>> GetLibraryGroupsPageAsync(
+        LibraryGroupsPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) =>
+        GetArrayPageAsync<LibraryGroupDto>("api/library-groups", pageNumber, pageSize, new Dictionary<string, string?>
+        {
+            ["id"] = request.Id?.ToString(),
+            ["mediaType"] = request.MediaType?.ToString(),
+            ["search"] = request.Search
+        }, cancellationToken);
+
+    public Task<PaginatedListDto<NotificationRuleDto>> GetNotificationRulesPageAsync(
+        NotificationRulesPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) =>
+        GetArrayPageAsync<NotificationRuleDto>("api/notifications/rules", pageNumber, pageSize, new Dictionary<string, string?>
+        {
+            ["id"] = request.Id?.ToString(),
+            ["isEnabled"] = request.IsEnabled is { } isEnabled ? (isEnabled ? "true" : "false") : null,
+            ["search"] = request.Search
+        }, cancellationToken);
+
+    public Task<PaginatedListDto<ContentRestrictionProfileDto>> GetContentRestrictionProfilesPageAsync(
+        RestrictionProfilesPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) =>
+        GetArrayPageAsync<ContentRestrictionProfileDto>("api/restriction-profiles", pageNumber, pageSize, new Dictionary<string, string?>
+        {
+            ["id"] = request.Id?.ToString(),
+            ["inUse"] = request.InUse is { } inUse ? (inUse ? "true" : "false") : null,
+            ["search"] = request.Search
+        }, cancellationToken);
+
+    public Task<PaginatedListDto<UserScrobblerAccountDto>> GetAccountsPageAsync(
+        ScrobblerAccountsPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) =>
+        GetArrayPageAsync<UserScrobblerAccountDto>("api/scrobbling/accounts", pageNumber, pageSize, new Dictionary<string, string?>
+        {
+            ["id"] = request.Id?.ToString(),
+            ["isEnabled"] = request.IsEnabled is { } isEnabled ? (isEnabled ? "true" : "false") : null,
+            ["search"] = request.Search
+        }, cancellationToken);
+
     /// <summary>
     /// One page of a route that answers with an array. A server that predates its paging sends the whole
     /// list without the header: <see cref="PaginatedListDto{T}.FilteredByServer"/> is then false.

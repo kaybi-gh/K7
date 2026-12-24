@@ -8,6 +8,7 @@ using K7.Server.Application.Features.Scrobbling.Commands.TestUserScrobblerAccoun
 using K7.Server.Application.Features.Scrobbling.Commands.UpdateUserScrobblerAccount;
 using K7.Server.Application.Features.Scrobbling.Queries.GetScrobbleWebhookPresets;
 using K7.Server.Application.Features.Scrobbling.Queries.GetUserScrobblerAccounts;
+using K7.Server.Application.Features.Scrobbling.Queries.GetUserScrobblerAccountsPage;
 using K7.Server.Domain.Constants;
 using K7.Shared.Dtos.Scrobbling;
 using Microsoft.AspNetCore.Mvc;
@@ -20,8 +21,30 @@ public class UserScrobblerAccounts : IEndpoint
     {
         endpointRouteBuilder.MapGet("/api/scrobbling/accounts", async (
             [FromServices] ISender sender,
+            [FromQuery] Guid? id,
+            [FromQuery] bool? isEnabled,
+            [FromQuery] string? search,
+            [FromQuery] int? pageNumber,
+            [FromQuery] int? pageSize,
+            HttpResponse response,
             CancellationToken cancellationToken) =>
-            await sender.Send(new GetUserScrobblerAccountsQuery(), cancellationToken))
+        {
+            if (PagedArray.IsAsked(pageNumber, pageSize))
+            {
+                var page = await sender.Send(new GetUserScrobblerAccountsPageQuery
+                {
+                    Id = id,
+                    IsEnabled = isEnabled,
+                    Search = search,
+                    PageNumber = pageNumber ?? 1,
+                    PageSize = pageSize ?? PagedArray.DefaultPageSize
+                }, cancellationToken);
+                return PagedArray.Ok(response, page);
+            }
+
+            return Results.Ok(await sender.Send(new GetUserScrobblerAccountsQuery(), cancellationToken));
+        })
+        .Produces<List<UserScrobblerAccountDto>>()
         .RequireAuthorization(Policies.UserOrAbove)
         .WithName("GetUserScrobblerAccounts")
         .WithTags("Scrobbling");

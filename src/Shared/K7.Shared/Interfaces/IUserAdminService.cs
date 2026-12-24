@@ -31,6 +31,9 @@ public interface IUserAdminService
     Task<List<LiteMediaDto>> GetSelfMediaExclusionsAsync(CancellationToken cancellationToken = default);
     Task UpdateUserPinAsync(Guid userId, string? pin, CancellationToken cancellationToken = default);
     Task<List<ContentRestrictionProfileDto>> GetContentRestrictionProfilesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>One page of the content restriction profiles. See <see cref="PaginatedListDto{T}.FilteredByServer"/> for older servers.</summary>
+    Task<PaginatedListDto<ContentRestrictionProfileDto>> GetContentRestrictionProfilesPageAsync(RestrictionProfilesPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
     Task<Guid> CreateContentRestrictionProfileAsync(CreateContentRestrictionProfileRequest request, CancellationToken cancellationToken = default);
     Task UpdateContentRestrictionProfileAsync(Guid id, UpdateContentRestrictionProfileRequest request, CancellationToken cancellationToken = default);
     Task DeleteContentRestrictionProfileAsync(Guid id, CancellationToken cancellationToken = default);
