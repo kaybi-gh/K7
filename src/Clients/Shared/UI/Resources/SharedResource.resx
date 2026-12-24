@@ -238,4 +238,5 @@
   <data name="SortNewest" xml:space="preserve"><value>Plus récents d'abord</value></data>
   <data name="SortOldest" xml:space="preserve"><value>Plus anciens d'abord</value></data>
   <data name="NoMatch" xml:space="preserve"><value>Aucun résultat pour ces filtres.</value></data>
+  <data name="SortName" xml:space="preserve"><value>Nom</value></data>
 </root>

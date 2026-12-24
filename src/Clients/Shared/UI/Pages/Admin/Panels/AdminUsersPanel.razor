@@ -1,17 +1,19 @@
 @page "/admin/users"
 @page "/admin/users/{UserId:guid}"
 @layout AdminLayout
+@inherits PagedSheetPage<UserDto, AdminUsersFilterState>
+@using K7.Clients.Shared.Models
+@using K7.Shared.Dtos.Requests
 @using K7.Shared.Dtos.Users
 @inject IStringLocalizer<AdminUsersPanel> L
 @inject IStringLocalizer<SharedResource> S
-@implements IAsyncDisposable
 
 <PageTitle>@L["Title"]</PageTitle>
 
 @* List on the left, the selected user's sheet on the right. Narrow screens and TV show the list,
    then the sheet as its own screen (same shell as the settings pages). *@
 <div class="users-page" aria-live="polite">
-    @if (_isLoading)
+    @if (IsLoading)
     {
         <div class="admin-page-intro">
             <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
@@ -20,43 +22,43 @@
     }
     else
     {
-        var selectedUser = SelectedUser;
+        var selectedUser = Detail;
 
         <K7SettingsSplit IndexLabel="@L["Title"]"
                          WideIndex="true"
                          DetailTitle="@((selectedUser is null ? null : GetUserName(selectedUser)) ?? selectedUser?.Email ?? "")"
-                         BackHref="@BasePath"
-                         DetailOpen="IsUserOpen">
+                         BackHref="@WithFilters(BasePath)"
+                         StickyDetail="true"
+                         DetailOpen="IsDetailOpen">
             <Header>
                 <div class="admin-page-intro">
-                    <AdminPageHeader Title="@(_selectionMode ? string.Format(L["SelectedCount"], SelectedCount) : L["Title"])"
+                    <AdminPageHeader Title="@(SelectionMode ? string.Format(L["SelectedCount"], SelectedCount) : L["Title"])"
                                      Subtitle="@L["Subtitle"]">
                         <Actions>
-                            @if (_selectionMode)
+                            @if (SelectionMode)
                             {
-                                <K7Button Variant="text" OnClick="ToggleSelectAll" Disabled="@(!HasSelectableUsers || _deleting)">
+                                <K7Button Variant="text" OnClick="ToggleSelectAllAsync" Disabled="@(Selecting || SelectionBusy)">
                                     @(AllSelected ? L["DeselectAll"] : L["SelectAll"])
                                 </K7Button>
                                 <K7Button Variant="filled"
                                           Color="error"
                                           StartIcon="@Phosphor.Trash"
                                           OnClick="ConfirmDeleteSelectedAsync"
-                                          Disabled="@(SelectedCount == 0 || _deleting)"
+                                          Disabled="@(SelectedCount == 0 || Selecting || SelectionBusy)"
                                           AriaLabel="@L["DeleteSelected"]">
                                     @L["DeleteSelected"]
                                 </K7Button>
-                                <K7Button Variant="text" OnClick="ExitSelectionMode" Disabled="@_deleting" AriaLabel="@S["Cancel"]">
+                                <K7Button Variant="text" OnClick="ExitSelectionMode" Disabled="@SelectionBusy" AriaLabel="@S["Cancel"]">
                                     @S["Cancel"]
                                 </K7Button>
                             }
                             else
                             {
-                                @if (_users.Count > 0)
+                                @if (TotalCount > 0)
                                 {
-                                    <K7ResultCount Count="_users.Count" />
+                                    <K7ResultCount Count="TotalCount" />
                                     <K7IconButton Icon="@Phosphor.ListChecks"
                                                   OnClick="EnterSelectionMode"
-                                                  Disabled="@(!HasSelectableUsers)"
                                                   AriaLabel="@L["Select"]" />
                                 }
                                 <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.UserPlus"
@@ -69,79 +71,112 @@
                 </div>
             </Header>
             <Index>
-                <K7TextField TValue="string"
-                             Value="@_search"
-                             ValueChanged="@(value => _search = value ?? "")"
-                             Immediate="true"
-                             Placeholder="@L["SearchPlaceholder"]"
-                             AdornmentIcon="@Phosphor.MagnifyingGlass"
-                             Class="users-search" />
+                <K7ListFilterBar TestId="users"
+                                 SearchText="@SearchText"
+                                 SearchTextChanged="OnSearchChangedAsync"
+                                 SearchPlaceholder="@L["SearchPlaceholder"]"
+                                 HasActiveFilter="HasActiveFilter"
+                                 OnReset="ResetFiltersAsync">
+                    <div data-testid="users-filter-role">
+                        <K7Select TValue="string" Label="@L["HeaderRole"]" Value="@(Filters.Role ?? "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { Role = NullIfBlank(value) }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@L["AllRoles"]" />
+                            <K7SelectItem TValue="string" Value="@Roles.Administrator" Text="@L["RoleAdministrator"]" />
+                            <K7SelectItem TValue="string" Value="@Roles.User" Text="@L["RoleUser"]" />
+                            <K7SelectItem TValue="string" Value="@Roles.Guest" Text="@S["Guest"]" />
+                        </K7Select>
+                    </div>
+                    <div data-testid="users-filter-active">
+                        <K7Select TValue="string" Label="@S["FilterStatus"]" Value="@(Filters.IsActive?.ToString() ?? "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { IsActive = ParseBool(value) }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@S["AllStatuses"]" />
+                            <K7SelectItem TValue="string" Value="@bool.TrueString" Text="@L["HeaderActive"]" />
+                            <K7SelectItem TValue="string" Value="@bool.FalseString" Text="@L["Inactive"]" />
+                        </K7Select>
+                    </div>
+                    <div data-testid="users-filter-inactive">
+                        <K7Select TValue="string" Label="@L["FilterInactive"]" Value="@(Filters.InactiveDays?.ToString() ?? "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { InactiveDays = ParseDays(value) }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@L["InactiveAny"]" />
+                            @foreach (var days in _inactiveDays)
+                            {
+                                <K7SelectItem TValue="string" Value="@days.ToString()" Text="@string.Format(L["InactiveDays"], days)" />
+                            }
+                        </K7Select>
+                    </div>
+                    <div data-testid="users-sort">
+                        <K7Select TValue="string" Label="@S["Sort"]" Value="@Filters.Sort.ToString()"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { Sort = ParseEnum<UsersOrderingOption>(value) ?? default }))">
+                            <K7SelectItem TValue="string" Value="@UsersOrderingOption.CreatedAsc.ToString()" Text="@S["SortOldest"]" />
+                            <K7SelectItem TValue="string" Value="@UsersOrderingOption.CreatedDesc.ToString()" Text="@S["SortNewest"]" />
+                            <K7SelectItem TValue="string" Value="@UsersOrderingOption.Name.ToString()" Text="@S["SortName"]" />
+                            <K7SelectItem TValue="string" Value="@UsersOrderingOption.LastSeenDesc.ToString()" Text="@L["LastSeen"]" />
+                        </K7Select>
+                    </div>
+                </K7ListFilterBar>
 
-                @if (_users.Count == 0)
-                {
-                    <p class="users-list-empty">@L["Empty"]</p>
-                }
-                else if (FilteredUsers.Count == 0)
-                {
-                    <p class="users-list-empty">@L["NoMatch"]</p>
-                }
-
-                @foreach (var user in FilteredUsers)
-                {
-                    var selected = IsSelected(user.Id);
-                    <K7EntityRow @key="user.Id"
-                                 Id="@($"user-{user.Id}")"
-                                 Title="@(GetUserName(user) ?? "-")"
-                                 Subtitle="@GetRowSummary(user)"
-                                 Href="@($"{BasePath}/{user.Id}")"
-                                 OnClick="@(_selectionMode ? EventCallback.Factory.Create(this, () => ToggleSelection(user.Id)) : default)"
-                                 Disabled="@(_selectionMode && !CanDeleteUser(user))"
-                                 Checked="@(_selectionMode ? selected : null)"
-                                 Active="@(!_selectionMode && user.Id == selectedUser?.Id)"
-                                 Highlighted="@(user.Id == _highlightedUserId)"
-                                 Dimmed="@(!user.IsActive)">
-                        <Leading>
-                            <K7Avatar Size="sm" Image="@user.AvatarUrl"
-                                      Letter="@(GetUserName(user)?[..1].ToUpperInvariant() ?? "?")"
-                                      UserId="@user.Id">
-                                <span class="connection-badge connection-badge--@GetPresenceBadgeClass(user)"
-                                      title="@GetPresenceTitle(user)"
-                                      aria-label="@GetPresenceTitle(user)"></span>
-                            </K7Avatar>
-                        </Leading>
-                        <Trailing>
-                            @if (IsCurrentUser(user))
-                            {
-                                <K7Chip Size="sm" Variant="filled" Color="primary">@L["ThisUser"]</K7Chip>
-                            }
-                            @if (user.IsGuest)
-                            {
-                                <K7Chip Size="sm" Color="default">@S["Guest"]</K7Chip>
-                            }
-                            else if (user.Role == Roles.Administrator)
-                            {
-                                <K7Chip Size="sm" Color="default">@L["RoleAdministrator"]</K7Chip>
-                            }
-                            @if (user.GuardianUserIds.Count > 0)
-                            {
-                                <K7Chip Size="sm" Color="default">@L["Managed"]</K7Chip>
-                            }
-                            @if (!user.IsActive)
-                            {
-                                <K7Chip Size="sm" Color="default">@L["Inactive"]</K7Chip>
-                            }
-                            @if (user.IsLockedOut)
-                            {
-                                <K7Chip Size="sm" Color="error">@L["LockedOut"]</K7Chip>
-                            }
-                        </Trailing>
-                    </K7EntityRow>
-                }
+                <K7PagedEntityList @ref="List" TItem="UserDto" TestId="users" Loader="Loader" Query="Filters" KeyOf="KeyOf"
+                                   LoadFailed="LoadFailed" OnRetry="ReloadAsync" EmptyText="@(HasActiveFilter ? L["NoMatch"] : L["Empty"])">
+                    <ItemTemplate Context="user">
+                        <K7EntityRow @key="user.Id"
+                                     Title="@(GetUserName(user) ?? "-")"
+                                     Subtitle="@GetRowSummary(user)"
+                                     Href="@HrefOf(KeyOf(user))"
+                                     OnClick="@OnRowClick(user)"
+                                     Disabled="@(SelectionMode && !CanDeleteUser(user))"
+                                     Checked="@(SelectionMode ? IsSelected(user) : null)"
+                                     Active="@(!SelectionMode && KeyOf(user) == CurrentKey)"
+                                     Dimmed="@(!user.IsActive)">
+                            <Leading>
+                                <K7Avatar Size="sm" Image="@user.AvatarUrl"
+                                          Letter="@(GetUserName(user)?[..1].ToUpperInvariant() ?? "?")"
+                                          UserId="@user.Id">
+                                    <span class="connection-badge connection-badge--@GetPresenceBadgeClass(user)"
+                                          title="@GetPresenceTitle(user)"
+                                          aria-label="@GetPresenceTitle(user)"></span>
+                                </K7Avatar>
+                            </Leading>
+                            <Trailing>
+                                @if (IsCurrentUser(user))
+                                {
+                                    <K7Chip Size="sm" Variant="filled" Color="primary">@L["ThisUser"]</K7Chip>
+                                }
+                                @if (user.IsGuest)
+                                {
+                                    <K7Chip Size="sm" Color="default">@S["Guest"]</K7Chip>
+                                }
+                                else if (user.Role == Roles.Administrator)
+                                {
+                                    <K7Chip Size="sm" Color="default">@L["RoleAdministrator"]</K7Chip>
+                                }
+                                @if (user.GuardianUserIds.Count > 0)
+                                {
+                                    <K7Chip Size="sm" Color="default">@L["Managed"]</K7Chip>
+                                }
+                                @if (!user.IsActive)
+                                {
+                                    <K7Chip Size="sm" Color="default">@L["Inactive"]</K7Chip>
+                                }
+                                @if (user.IsLockedOut)
+                                {
+                                    <K7Chip Size="sm" Color="error">@L["LockedOut"]</K7Chip>
+                                }
+                            </Trailing>
+                        </K7EntityRow>
+                    </ItemTemplate>
+                </K7PagedEntityList>
             </Index>
             <Detail>
                 @if (selectedUser is null)
                 {
-                    <p class="users-list-empty">@L["Empty"]</p>
+                    @if (DetailMissing)
+                    {
+                        <p class="users-list-empty">@L["NotFound"]</p>
+                    }
+                    else if (CurrentKey is not null)
+                    {
+                        <K7Spinner />
+                    }
                 }
                 else
                 {
@@ -217,11 +252,11 @@
                         <K7SheetAction Icon="@Phosphor.Devices" Label="@L["ActionDevices"]" Badges="GetDeviceBadges(user)" Class="user-sheet__devices" OnClick="@(() => NavigateToDevices(user))" />
                         @if (_flags.PublicSharesEnabled && !user.IsGuest)
                         {
-                            <K7SheetAction Icon="@Phosphor.ShareNetwork" Label="@L["ActionShares"]" Class="user-sheet__shares" OnClick="@(() => NavigationManager.NavigateTo(AdminSharesPanel.UserHref(user.Id)))" />
+                            <K7SheetAction Icon="@Phosphor.ShareNetwork" Label="@L["ActionShares"]" Class="user-sheet__shares" OnClick="@(() => Navigation.NavigateTo(AdminSharesPanel.UserHref(user.Id)))" />
                         }
                         @if (_flags is { RetrospectivesEnabled: true, RetrospectivePublicLinksEnabled: true } && !user.IsGuest)
                         {
-                            <K7SheetAction Icon="@Phosphor.LinkSimple" Label="@L["ActionRetrospectives"]" Class="user-sheet__retrospectives" OnClick="@(() => NavigationManager.NavigateTo(AdminRetrospectivesPanel.UserHref(user.Id)))" />
+                            <K7SheetAction Icon="@Phosphor.LinkSimple" Label="@L["ActionRetrospectives"]" Class="user-sheet__retrospectives" OnClick="@(() => Navigation.NavigateTo(AdminRetrospectivesPanel.UserHref(user.Id)))" />
                         }
                         @if (user.IsLockedOut)
                         {

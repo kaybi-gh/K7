@@ -63,6 +63,13 @@ public sealed record AdminRetrospectivesFilterState(
     RetrospectiveLinksOrderingOption Sort = RetrospectiveLinksOrderingOption.CreatedDesc,
     string? Search = null);
 
+public sealed record AdminUsersFilterState(
+    string? Role = null,
+    bool? IsActive = null,
+    int? InactiveDays = null,
+    UsersOrderingOption Sort = UsersOrderingOption.CreatedAsc,
+    string? Search = null);
+
 public sealed record LibraryGroupFilterState(
     int MediaType,
     int Sort,

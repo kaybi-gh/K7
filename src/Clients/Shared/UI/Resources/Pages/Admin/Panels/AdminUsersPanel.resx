@@ -97,5 +97,10 @@
   <data name="BadgeOutdated" xml:space="preserve"><value>{0} pas à jour</value></data>
   <data name="ActionShares" xml:space="preserve"><value>Voir les partages</value></data>
   <data name="ActionRetrospectives" xml:space="preserve"><value>Voir les rétrospectives</value></data>
+  <data name="AllRoles" xml:space="preserve"><value>Tous les rôles</value></data>
+  <data name="FilterInactive" xml:space="preserve"><value>Sans activité</value></data>
+  <data name="InactiveAny" xml:space="preserve"><value>Peu importe</value></data>
+  <data name="InactiveDays" xml:space="preserve"><value>Depuis {0} jours</value></data>
+  <data name="NotFound" xml:space="preserve"><value>Cet utilisateur est introuvable.</value></data>
 </root>
 

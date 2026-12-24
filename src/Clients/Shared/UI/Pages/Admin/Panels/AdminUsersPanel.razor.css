@@ -4,10 +4,6 @@
     min-width: 0;
 }
 
-.users-page ::deep .users-search {
-    margin-bottom: var(--space-2);
-}
-
 .users-list-empty {
     margin: 0;
     padding: var(--space-4) var(--space-3);
