@@ -1,4 +1,6 @@
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Models;
+using K7.Shared.Interfaces;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
@@ -18,6 +20,7 @@ namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 public partial class AdminUsersPanel : IAsyncDisposable
 {
     [Inject] private IUserAdminService K7ServerService { get; set; } = default!;
+    [Inject] private IServerPreferencesService ServerPreferences { get; set; } = default!;
     [Inject] private IDeviceApiService DeviceService { get; set; } = default!;
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
@@ -28,6 +31,7 @@ public partial class AdminUsersPanel : IAsyncDisposable
 
     private const string BasePath = "/admin/users";
 
+    private ServerFeatureFlagsDto _flags = new();
     private bool _isLoading = true;
     private List<UserDto> _users = [];
     private string _search = "";
@@ -89,9 +93,22 @@ public partial class AdminUsersPanel : IAsyncDisposable
         HubClient.OnlineUsersPresenceUpdated += OnOnlineUsersPresenceUpdated;
         HubClient.ConnectionStateChanged += OnHubConnectionStateChanged;
 
-        await LoadData();
+        await Task.WhenAll(LoadData(), LoadFlagsAsync());
         ParseFragment();
         await JoinPresenceGroupAsync();
+    }
+
+    /// <summary>Best effort: without them the sheet leaves out the links to the features that may be off.</summary>
+    private async Task LoadFlagsAsync()
+    {
+        try
+        {
+            _flags = await ServerPreferences.GetServerFeatureFlagsAsync() ?? new ServerFeatureFlagsDto();
+        }
+        catch
+        {
+            _flags = new ServerFeatureFlagsDto();
+        }
     }
 
     public async ValueTask DisposeAsync()

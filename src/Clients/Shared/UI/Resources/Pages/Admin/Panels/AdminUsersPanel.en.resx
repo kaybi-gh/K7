@@ -95,5 +95,7 @@
   <data name="LastSeenUnknown" xml:space="preserve"><value>Unknown</value></data>
   <data name="ActionDevices" xml:space="preserve"><value>View devices</value></data>
   <data name="BadgeOutdated" xml:space="preserve"><value>{0} outdated</value></data>
+  <data name="ActionShares" xml:space="preserve"><value>View shares</value></data>
+  <data name="ActionRetrospectives" xml:space="preserve"><value>View retrospectives</value></data>
 </root>
 

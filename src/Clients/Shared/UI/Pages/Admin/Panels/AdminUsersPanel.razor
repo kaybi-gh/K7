@@ -215,6 +215,14 @@
                         }
                         <K7SheetAction Icon="@Phosphor.ClockCounterClockwise" Label="@L["ActionPlaybackHistory"]" OnClick="@(() => NavigateToPlaybackHistory(user))" />
                         <K7SheetAction Icon="@Phosphor.Devices" Label="@L["ActionDevices"]" Badges="GetDeviceBadges(user)" Class="user-sheet__devices" OnClick="@(() => NavigateToDevices(user))" />
+                        @if (_flags.PublicSharesEnabled && !user.IsGuest)
+                        {
+                            <K7SheetAction Icon="@Phosphor.ShareNetwork" Label="@L["ActionShares"]" Class="user-sheet__shares" OnClick="@(() => NavigationManager.NavigateTo(AdminSharesPanel.UserHref(user.Id)))" />
+                        }
+                        @if (_flags is { RetrospectivesEnabled: true, RetrospectivePublicLinksEnabled: true } && !user.IsGuest)
+                        {
+                            <K7SheetAction Icon="@Phosphor.LinkSimple" Label="@L["ActionRetrospectives"]" Class="user-sheet__retrospectives" OnClick="@(() => NavigationManager.NavigateTo(AdminRetrospectivesPanel.UserHref(user.Id)))" />
+                        }
                         @if (user.IsLockedOut)
                         {
                             <K7SheetAction Icon="@Phosphor.LockOpen" Label="@L["ActionUnlock"]" OnClick="@(() => UnlockAsync(user))" />
