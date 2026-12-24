@@ -16893,6 +16893,18 @@
           },
           "playbackCapabilities": {
             "$ref": "#/components/schemas/CreateDeviceRequestPlaybackCapibilities"
+          },
+          "appVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "installSource": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -17999,6 +18011,21 @@
           "lastSeen": {
             "type": "string",
             "format": "date-time"
+          },
+          "appVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "installSource": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isOutdated": {
+            "type": "boolean"
           }
         }
       },
@@ -28700,6 +28727,18 @@
           },
           "playbackCapabilities": {
             "$ref": "#/components/schemas/CreateDeviceRequestPlaybackCapibilities"
+          },
+          "appVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "installSource": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

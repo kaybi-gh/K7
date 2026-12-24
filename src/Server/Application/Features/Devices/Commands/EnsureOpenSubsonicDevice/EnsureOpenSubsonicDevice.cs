@@ -49,6 +49,7 @@ public class EnsureOpenSubsonicDeviceCommandHandler(
                 LastSeen = DateTimeOffset.UtcNow,
                 Users = [domainUser]
             };
+            domainUser.LastSeen = DateTimeOffset.UtcNow;
             device.AddDomainEvent(new DeviceCreatedEvent(device));
             context.Devices.Add(device);
             await context.SaveChangesAsync(cancellationToken);
@@ -58,14 +59,17 @@ public class EnsureOpenSubsonicDeviceCommandHandler(
         if (!string.Equals(device.DeviceName, deviceName, StringComparison.Ordinal))
             device.DeviceName = deviceName;
 
-        if (device.Users.All(u => u.Id != userId))
+        var caller = device.Users.FirstOrDefault(u => u.Id == userId);
+        if (caller is null)
         {
-            var domainUser = await context.Users
+            caller = await context.Users
                 .SingleAsync(u => u.Id == userId, cancellationToken);
-            device.Users.Add(domainUser);
+            device.Users.Add(caller);
         }
 
+        // OpenSubsonic clients never open the hub, which records the activity of the K7 apps.
         device.LastSeen = DateTimeOffset.UtcNow;
+        caller.LastSeen = device.LastSeen;
         await context.SaveChangesAsync(cancellationToken);
         return device.Id;
     }

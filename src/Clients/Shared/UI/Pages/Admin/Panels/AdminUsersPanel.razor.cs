@@ -191,6 +191,15 @@ public partial class AdminUsersPanel : IAsyncDisposable
     private void NavigateToPlaybackHistory(UserDto user) =>
         NavigationManager.NavigateTo($"/admin/playback-history?userId={user.Id}");
 
+    /// <summary>Email, then when the account was last here unless it is online now.</summary>
+    private string GetRowSummary(UserDto user)
+    {
+        var email = user.Email ?? "-";
+        return user.LastSeen is { } lastSeen && !IsUserOnline(user)
+            ? $"{email} - {lastSeen.LocalDateTime:g}"
+            : email;
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (_shouldScrollToHighlighted && _highlightedUserId is not null)

@@ -92,7 +92,7 @@
                     <K7EntityRow @key="user.Id"
                                  Id="@($"user-{user.Id}")"
                                  Title="@(GetUserName(user) ?? "-")"
-                                 Subtitle="@(user.Email ?? "-")"
+                                 Subtitle="@GetRowSummary(user)"
                                  Href="@($"{BasePath}/{user.Id}")"
                                  OnClick="@(_selectionMode ? EventCallback.Factory.Create(this, () => ToggleSelection(user.Id)) : default)"
                                  Disabled="@(_selectionMode && !CanDeleteUser(user))"
@@ -188,6 +188,12 @@
                         <K7SettingRow Label="@L["HeaderCreatedAt"]">
                             <span class="user-sheet__value">@user.Created.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</span>
                         </K7SettingRow>
+                        @if (!IsUserOnline(user))
+                        {
+                            <K7SettingRow Label="@L["LastSeen"]">
+                                <span class="user-sheet__value" data-testid="user-last-seen">@(user.LastSeen?.LocalDateTime.ToString("dd/MM/yyyy HH:mm") ?? L["LastSeenUnknown"].Value)</span>
+                            </K7SettingRow>
+                        }
                     </div>
 
                     <h6 class="user-sheet__heading">@L["SectionAccess"]</h6>

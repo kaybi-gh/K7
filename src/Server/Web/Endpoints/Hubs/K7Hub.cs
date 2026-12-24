@@ -4,10 +4,11 @@ using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Devices.Commands.UpdateDeviceLastSeen;
 using K7.Server.Application.Features.IndexedFiles.Queries.GetStreamUri;
 using K7.Server.Application.Features.MusicSessions.Commands.DeleteDeviceMusicSession;
+using K7.Server.Application.Features.Users.Commands.UpdateUserLastSeen;
 using K7.Server.Application.Services;
-using K7.Server.Web.Services;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
+using K7.Server.Web.Services;
 using K7.Shared.Dtos;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -47,6 +48,8 @@ public partial class K7Hub(
         }
 
         await Groups.AddToGroupAsync(Context.ConnectionId, identityUserId);
+
+        await RecordUserActivityAsync(identityUserId);
 
         // Update device LastSeen timestamp and track connection
         var registeredDeviceId = await TryRegisterCallerDeviceFromQueryAsync();
@@ -90,6 +93,8 @@ public partial class K7Hub(
         if (!string.IsNullOrEmpty(identityUserId))
         {
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, identityUserId);
+            // Also at the end: a long session would otherwise keep the time it started.
+            await RecordUserActivityAsync(identityUserId);
         }
 
         // Remove device from connection tracker
@@ -117,6 +122,20 @@ public partial class K7Hub(
         }
 
         await base.OnDisconnectedAsync(exception);
+    }
+
+    private async Task RecordUserActivityAsync(string identityUserId)
+    {
+        try
+        {
+            await using var scope = scopeFactory.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<ISender>()
+                .Send(new UpdateUserLastSeenCommand(identityUserId));
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not record the activity of user {IdentityUserId}", identityUserId);
+        }
     }
 
     private async Task ReleaseDisconnectedDeviceAsync(Guid deviceId)

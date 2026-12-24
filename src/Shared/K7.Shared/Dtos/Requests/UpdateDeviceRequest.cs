@@ -18,4 +18,6 @@ public sealed record UpdateDeviceRequest
     public NativeDeviceDetailsDto? NativeDeviceDetails { get; init; }
     public WebDeviceDetailsDto? WebDeviceDetails { get; init; }
     public required CreateDeviceRequestPlaybackCapibilities PlaybackCapabilities { get; init; }
+    public string? AppVersion { get; init; }
+    public string? InstallSource { get; init; }
 }

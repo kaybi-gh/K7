@@ -1,6 +1,7 @@
 using K7.Clients.MAUI.Interfaces;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Services.Diagnostics;
 using K7.Server.Domain.Common;
 using K7.Server.Domain.Enums;
 using K7.Shared;
@@ -8,8 +9,8 @@ using K7.Shared.Dtos.Devices;
 using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Dtos.Requests;
 using K7.Shared.Interfaces;
-using OperatingSystem = K7.Server.Domain.Enums.OperatingSystem;
 using DeviceType = K7.Server.Domain.Enums.DeviceType;
+using OperatingSystem = K7.Server.Domain.Enums.OperatingSystem;
 
 namespace K7.Clients.MAUI.Services;
 
@@ -76,7 +77,9 @@ public class DeviceService(ICodecService codecHelper, IDeviceIdService deviceIdS
                 SupportedMediaFormatIds = await BuildSupportedMediaFormatIdsAsync(supportedMediaFormats),
                 SupportedSubtitlesCodecs = SupportedSubtitleCodecs,
                 SupportsHDR = await GetHdrSupportAsync()
-            }
+            },
+            AppVersion = ClientDiagnosticReportBuilder.ClientVersion,
+            InstallSource = AppInstallSource.Get()
         };
     }
 

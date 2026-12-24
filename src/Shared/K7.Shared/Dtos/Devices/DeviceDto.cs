@@ -3,6 +3,7 @@ using K7.Shared.Dtos.Users;
 using OperatingSystem = K7.Server.Domain.Enums.OperatingSystem;
 
 namespace K7.Shared.Dtos.Devices;
+
 public sealed record DeviceDto
 {
     public Guid Id { get; init; }
@@ -22,4 +23,12 @@ public sealed record DeviceDto
     public required IReadOnlyList<LiteUserDto> Users { get; init; }
     public DateTimeOffset LastSeen { get; init; }
 
+    /// <summary>Version of the K7 app. Null for web and external clients, and for apps that predate the field.</summary>
+    public string? AppVersion { get; init; }
+
+    /// <summary>Raw install source of the app (the installer package on Android).</summary>
+    public string? InstallSource { get; init; }
+
+    /// <summary>The app is older than the server.</summary>
+    public bool IsOutdated { get; init; }
 }

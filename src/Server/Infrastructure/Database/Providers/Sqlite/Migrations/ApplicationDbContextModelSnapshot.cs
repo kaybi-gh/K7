@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221182612_KeepMediaRequestPosters";
+    public override string LastMigrationId => "20261222093447_AddAppVersionAndUserLastSeen";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -405,6 +405,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
+                b.Property<string>("AppVersion")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("AuthorizationId")
                     .HasColumnType("TEXT");
 
@@ -438,6 +441,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<double>("DisplayScreenWidth")
                     .HasColumnType("REAL");
+
+                b.Property<string>("InstallSource")
+                    .HasColumnType("TEXT");
 
                 b.Property<string>("LastModified")
                     .IsRequired()
@@ -3622,6 +3628,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<string>("LastModifiedBy")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("LastSeen")
                     .HasColumnType("TEXT");
 
                 b.Property<Guid?>("OriginUserId")

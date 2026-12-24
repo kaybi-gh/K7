@@ -1,7 +1,8 @@
 using K7.Server.Application.Common.Interfaces;
-using K7.Server.Application.Features.Devices;
 using K7.Server.Application.Common.Models;
+using K7.Server.Application.Features.Devices;
 using K7.Server.Application.Features.Devices.Commands.EnsureOpenSubsonicDevice;
+using K7.Server.Domain.Common;
 using K7.Server.Domain.Entities.Devices;
 using K7.Server.Domain.Enums;
 using K7.Server.Domain.Events;
@@ -78,7 +79,9 @@ public class CreateDeviceCommandHandler : IRequestHandler<CreateDeviceCommand, H
                 SupportedSubtitlesCodecs = request.CreateDeviceRequest.PlaybackCapabilities.SupportedSubtitlesCodecs?.ToList() ?? [],
                 SupportsHDR = request.CreateDeviceRequest.PlaybackCapabilities.SupportsHDR
             },
-            LastSeen = DateTimeOffset.UtcNow
+            LastSeen = DateTimeOffset.UtcNow,
+            AppVersion = ClientAppVersion.Normalize(request.CreateDeviceRequest.AppVersion),
+            InstallSource = AppInstallSources.Normalize(request.CreateDeviceRequest.InstallSource)
         };
 
         if (!string.IsNullOrWhiteSpace(_user.IdentityId))

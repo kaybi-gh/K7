@@ -1,8 +1,9 @@
-﻿using K7.Server.Domain.Enums;
+using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Devices;
 using OperatingSystem = K7.Server.Domain.Enums.OperatingSystem;
 
 namespace K7.Shared.Dtos.Requests;
+
 public sealed record CreateDeviceRequest
 {
     public string? DeviceUniqueId { get; init; }
@@ -18,6 +19,8 @@ public sealed record CreateDeviceRequest
     public NativeDeviceDetailsDto? NativeDeviceDetails { get; init; }
     public WebDeviceDetailsDto? WebDeviceDetails { get; init; }
     public required CreateDeviceRequestPlaybackCapibilities PlaybackCapabilities { get; init; }
+    public string? AppVersion { get; init; }
+    public string? InstallSource { get; init; }
 }
 
 public sealed record CreateDeviceRequestPlaybackCapibilities

@@ -19,6 +19,9 @@ public sealed record UserDto
     public required bool HasPin { get; init; }
     public string? PinHash { get; init; }
     public DateTimeOffset? DeletedAt { get; init; }
+
+    /// <summary>Last time the account used the server. Null when it is not known.</summary>
+    public DateTimeOffset? LastSeen { get; init; }
     public required IReadOnlyList<CapabilityOverrideDto> CapabilityOverrides { get; init; }
     public required IReadOnlyList<UserLibraryExclusionDto> LibraryExclusions { get; init; }
     public required IReadOnlyList<UserMediaExclusionDto> MediaExclusions { get; init; }

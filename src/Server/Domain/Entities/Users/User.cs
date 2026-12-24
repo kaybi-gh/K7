@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+using System.ComponentModel.DataAnnotations.Schema;
 using K7.Server.Domain.Entities.Devices;
 using K7.Server.Domain.Entities.Federation;
 using K7.Server.Domain.Entities.Ratings;
@@ -13,6 +13,9 @@ public class User : BaseAuditableEntity
     public string? DisplayName { get; set; }
     public string? PinHash { get; set; }
     public DateTimeOffset? DeletedAt { get; set; }
+
+    /// <summary>Last time the account used the server. Null when it is not known.</summary>
+    public DateTimeOffset? LastSeen { get; set; }
     public Guid? ContentRestrictionProfileId { get; set; }
     public ContentRestrictionProfile? ContentRestrictionProfile { get; set; }
     public DateOnly? DateOfBirth { get; set; }

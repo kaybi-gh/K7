@@ -127,7 +127,9 @@ public static class DeviceInitializer
             DisplayResolutionWidth = createRequest.DisplayResolutionWidth,
             NativeDeviceDetails = createRequest.NativeDeviceDetails,
             WebDeviceDetails = createRequest.WebDeviceDetails,
-            PlaybackCapabilities = createRequest.PlaybackCapabilities
+            PlaybackCapabilities = createRequest.PlaybackCapabilities,
+            AppVersion = createRequest.AppVersion,
+            InstallSource = createRequest.InstallSource
         };
 
         await deviceApiService.UpdateDeviceAsync(deviceId, updateRequest);

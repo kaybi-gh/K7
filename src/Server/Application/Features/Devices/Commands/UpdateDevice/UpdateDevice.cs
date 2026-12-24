@@ -51,6 +51,8 @@ public class UpdateDeviceCommandHandler(
             SupportsHDR = update.PlaybackCapabilities.SupportsHDR
         };
         entity.LastSeen = DateTimeOffset.UtcNow;
+        entity.AppVersion = ClientAppVersion.Normalize(update.AppVersion);
+        entity.InstallSource = AppInstallSources.Normalize(update.InstallSource);
 
         if (update.ClientType == ClientType.Native && update.NativeDeviceDetails is not null)
         {

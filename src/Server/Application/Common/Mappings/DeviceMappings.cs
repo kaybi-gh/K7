@@ -1,5 +1,7 @@
+using K7.Server.Domain.Common;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities.Devices;
+using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Devices;
 using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Dtos.Users;
@@ -27,7 +29,11 @@ public static class DeviceMappings
             WebDeviceDetails = domain.WebDeviceDetails.ToWebDeviceDetailsDto(),
             PlaybackCapabilities = domain.PlaybackCapabilities.ToDevicePlaybackCapabilitiesDto(),
             Users = domain.Users.Select(u => u.ToLiteUserDto()).ToList(),
-            LastSeen = domain.LastSeen
+            LastSeen = domain.LastSeen,
+            AppVersion = domain.AppVersion,
+            InstallSource = domain.InstallSource,
+            IsOutdated = domain.ClientType == ClientType.Native
+                && ClientAppVersion.IsOutdated(domain.AppVersion, ServerVersion.Current)
         };
     }
 

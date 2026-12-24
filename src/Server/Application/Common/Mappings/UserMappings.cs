@@ -23,6 +23,7 @@ public static class UserMappings
             HasPin = domain.PinHash is not null,
             PinHash = includePinHash ? domain.PinHash : null,
             DeletedAt = domain.DeletedAt,
+            LastSeen = domain.LastSeen,
             CapabilityOverrides = domain.CapabilityOverrides
                 .Select(o => new CapabilityOverrideDto
                 {

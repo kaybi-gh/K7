@@ -91,5 +91,7 @@
   <data name="SignOutSessionsConfirm" xml:space="preserve"><value>Every device signed in as {0} will have to sign in again. App passwords stay valid.</value></data>
   <data name="SignOutSessionsDone" xml:space="preserve"><value>Sessions for {0} were signed out.</value></data>
   <data name="ActionSettings" xml:space="preserve"><value>Customized settings</value></data>
+  <data name="LastSeen" xml:space="preserve"><value>Last activity</value></data>
+  <data name="LastSeenUnknown" xml:space="preserve"><value>Unknown</value></data>
 </root>
 

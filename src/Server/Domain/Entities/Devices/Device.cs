@@ -1,7 +1,8 @@
-﻿using K7.Server.Domain.Entities.Users;
+using K7.Server.Domain.Entities.Users;
 using OperatingSystem = K7.Server.Domain.Enums.OperatingSystem;
 
 namespace K7.Server.Domain.Entities.Devices;
+
 public class Device : BaseAuditableEntity
 {
     public string? DeviceUniqueId { get; set; }
@@ -23,6 +24,12 @@ public class Device : BaseAuditableEntity
     public DevicePlaybackCapabilities PlaybackCapabilities { get; set; } = new();
     public IList<User> Users { get; set; } = [];
     public DateTimeOffset LastSeen { get; set; }
+
+    /// <summary>Version of the K7 app. Null for web and external clients, and for apps that predate the field.</summary>
+    public string? AppVersion { get; set; }
+
+    /// <summary>Raw install source of the app, see <see cref="K7.Server.Domain.Common.AppInstallSources"/>.</summary>
+    public string? InstallSource { get; set; }
 
     /// <summary>
     /// OpenIddict authorization of the sign-in that registered this device.
