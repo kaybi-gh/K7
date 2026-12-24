@@ -1,9 +1,13 @@
 using System.Globalization;
+using System.Text.Json.Serialization.Metadata;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components.Dialogs;
+using K7.Clients.Shared.UI.Helpers;
+using K7.Clients.Shared.UI.Serialization;
 using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Requests;
 using K7.Shared.Dtos.Shares;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
@@ -23,7 +27,7 @@ public partial class MediaSharesManager
     [Inject] private IServerPreferencesService ServerPreferences { get; set; } = default!;
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
-    [Inject] private NavigationManager NavigationManager { get; set; } = default!;
+    [Inject] private IUserAdminService UserService { get; set; } = default!;
 
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter, EditorRequired] public string Subtitle { get; set; } = "";
@@ -40,34 +44,82 @@ public partial class MediaSharesManager
     /// <summary>Extra buttons of the page header.</summary>
     [Parameter] public RenderFragment? Actions { get; set; }
 
-    private bool _isLoading = true;
-    private List<MediaShareDto>? _shares;
-    private MediaShareDto? _selectedDetail;
+    private static readonly MediaType[] _mediaTypes =
+    [
+        MediaType.Movie,
+        MediaType.Serie,
+        MediaType.SerieSeason,
+        MediaType.SerieEpisode,
+        MediaType.MusicArtist,
+        MediaType.MusicAlbum,
+        MediaType.MusicTrack
+    ];
+
     private MediaSharingAvailabilityDto? _availability;
-    private Guid? _loadedDetailId;
+    private Dictionary<Guid, string> _userNames = [];
     private bool _isSavingEnabled;
 
-    private List<MediaShareDto> Shares => _shares ?? [];
+    protected override string ListPath => BasePath;
+    protected override string FilterStorageKey => ShowAllUsers ? "admin.shares" : "my-space.shares";
+    protected override JsonTypeInfo<MediaSharesFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.MediaSharesFilterState;
+    protected override MediaSharesFilterState DefaultFilters { get; } = new();
+    protected override string? OpenKey => ShareId?.ToString("N");
 
-    /// <summary>The share from the address, else the first of the list.</summary>
-    private MediaShareDto? SelectedShare =>
-        Shares.FirstOrDefault(s => s.Id == ShareId) ?? Shares.FirstOrDefault();
-
-    private bool IsShareOpen => ShareId is not null && Shares.Any(s => s.Id == ShareId);
+    // The recent visitors only come with a share read on its own.
+    protected override bool ListItemsArePartial => true;
 
     /// <summary>Editing needs the feature on and the capability. Revoking and deleting do not.</summary>
     private bool CanEdit => _availability is { CanCreate: true };
 
-    protected override async Task OnInitializedAsync()
+    protected override string KeyOf(MediaShareDto item) => item.Id.ToString("N");
+
+    protected override PagedListLoader<MediaShareDto> CreateLoader(MediaSharesFilterState filters)
     {
-        _availability = await SharingAccess.GetAsync();
-        await LoadShares();
+        var request = new MediaSharesPageRequest
+        {
+            All = ShowAllUsers,
+            CreatorId = ShowAllUsers ? filters.CreatorId : null,
+            Status = filters.Status,
+            MediaType = filters.MediaType,
+            Search = filters.Search,
+            Sort = filters.Sort
+        };
+        return new(
+            async (number, size) => await ShareService.GetMediaSharesPageAsync(request, number, size),
+            KeyOf,
+            shares => Task.FromResult(MediaShareListFilter.Apply(shares, request)));
     }
 
-    protected override async Task OnParametersSetAsync()
+    protected override Task<MediaShareDto?> ReadItemAsync(string key) => ShareService.GetMediaShareAsync(Guid.Parse(key));
+
+    protected override IReadOnlyDictionary<string, string?> ToQuery(MediaSharesFilterState filters) => new Dictionary<string, string?>
     {
-        if (_shares is not null)
-            await LoadSelectedDetail();
+        ["userId"] = filters.CreatorId?.ToString(),
+        ["status"] = filters.Status?.ToString(),
+        ["type"] = filters.MediaType?.ToString(),
+        ["sort"] = filters.Sort == default ? null : filters.Sort.ToString(),
+        ["q"] = filters.Search
+    };
+
+    protected override MediaSharesFilterState FromQuery(IReadOnlyDictionary<string, string> query) => new(
+        ParseGuid(query.GetValueOrDefault("userId")),
+        ParseEnum<MediaShareStatus>(query.GetValueOrDefault("status")),
+        ParseEnum<MediaType>(query.GetValueOrDefault("type")),
+        ParseEnum<MediaSharesOrderingOption>(query.GetValueOrDefault("sort")) ?? default,
+        NullIfBlank(query.GetValueOrDefault("q")));
+
+    protected override string? GetSearch(MediaSharesFilterState filters) => filters.Search;
+
+    protected override MediaSharesFilterState WithSearch(MediaSharesFilterState filters, string? search) =>
+        filters with { Search = search };
+
+    protected override MediaSharesFilterState ClearFilters(MediaSharesFilterState filters) => new(Sort: filters.Sort);
+
+    protected override async Task LoadContextAsync()
+    {
+        _availability = await SharingAccess.GetAsync();
+        if (ShowAllUsers)
+            _userNames = await UserNames.LoadAsync(UserService, S);
     }
 
     /// <summary>
@@ -86,7 +138,7 @@ public partial class MediaSharesManager
             await ServerPreferences.UpdateServerFeatureFlagsAsync(current with { PublicSharesEnabled = enabled });
             SharingAccess.Invalidate();
             _availability = await SharingAccess.GetAsync();
-            await LoadShares();
+            await ReloadAsync();
         }
         catch (Exception)
         {
@@ -95,50 +147,6 @@ public partial class MediaSharesManager
         finally
         {
             _isSavingEnabled = false;
-        }
-    }
-
-    private async Task LoadShares()
-    {
-        // Only the first load swaps the page for a progress bar: a reload keeps the sheet in place.
-        _isLoading = _shares is null;
-        try
-        {
-            _shares = await ShareService.GetMediaSharesAsync(all: ShowAllUsers);
-        }
-        catch (Exception)
-        {
-            _shares ??= [];
-            Snackbar.Add(L["ErrorLoad"], K7Severity.Error);
-        }
-
-        _isLoading = false;
-        _loadedDetailId = null;
-        await LoadSelectedDetail();
-    }
-
-    private async Task LoadSelectedDetail()
-    {
-        var selectedId = SelectedShare?.Id;
-        if (selectedId == _loadedDetailId)
-            return;
-
-        _loadedDetailId = selectedId;
-        _selectedDetail = null;
-        if (selectedId is not { } id)
-            return;
-
-        try
-        {
-            var detail = await ShareService.GetMediaShareAsync(id);
-
-            // The selection may have moved while the request was running.
-            if (_loadedDetailId == id)
-                _selectedDetail = detail;
-        }
-        catch (Exception)
-        {
-            _loadedDetailId = null;
         }
     }
 
@@ -155,7 +163,7 @@ public partial class MediaSharesManager
 
         if (result is { Canceled: false })
         {
-            await LoadShares();
+            await ReloadAsync();
             Snackbar.Add(L["ShareUpdated"], K7Severity.Success);
         }
     }
@@ -181,7 +189,7 @@ public partial class MediaSharesManager
             var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Medium, FullWidth = true, CloseOnEscapeKey = true };
             var dialog = await DialogService.ShowAsync<ShareLinkDialog>(share.MediaTitle, parameters, options);
             await dialog.Result;
-            await LoadShares();
+            await ReloadAsync();
         }
         catch (Exception)
         {
@@ -203,7 +211,7 @@ public partial class MediaSharesManager
         try
         {
             await ShareService.RevokeMediaShareAsync(share.Id);
-            await LoadShares();
+            await ReloadAsync();
             Snackbar.Add(L["ShareRevoked"], K7Severity.Success);
         }
         catch (Exception)
@@ -226,10 +234,7 @@ public partial class MediaSharesManager
         try
         {
             await ShareService.DeleteMediaShareAsync(share.Id);
-            if (ShareId == share.Id)
-                NavigationManager.NavigateTo(BasePath);
-
-            await LoadShares();
+            await ReloadAfterDeleteAsync([KeyOf(share)]);
             Snackbar.Add(L["ShareDeleted"], K7Severity.Success);
         }
         catch (Exception)

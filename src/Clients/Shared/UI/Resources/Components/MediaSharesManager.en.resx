@@ -76,4 +76,6 @@
   <data name="TypeTrack" xml:space="preserve"><value>Track</value></data>
   <data name="EnabledField" xml:space="preserve"><value>Allow public shares</value></data>
   <data name="EnabledHint" xml:space="preserve"><value>A share link gives access to a media without an account. When off, every link stops working without being deleted.</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Label, title, series...</value></data>
+  <data name="SearchPlaceholderAll" xml:space="preserve"><value>Label, title, user...</value></data>
 </root>

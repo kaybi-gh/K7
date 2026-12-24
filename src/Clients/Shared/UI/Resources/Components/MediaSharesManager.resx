@@ -76,4 +76,6 @@
   <data name="TypeTrack" xml:space="preserve"><value>Piste</value></data>
   <data name="EnabledField" xml:space="preserve"><value>Autoriser les partages publics</value></data>
   <data name="EnabledHint" xml:space="preserve"><value>Un lien de partage donne accès à un média sans compte. Désactivé, tous les liens cessent de fonctionner sans être supprimés.</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Libellé, titre, série...</value></data>
+  <data name="SearchPlaceholderAll" xml:space="preserve"><value>Libellé, titre, utilisateur...</value></data>
 </root>

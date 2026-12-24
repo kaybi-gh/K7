@@ -1,4 +1,8 @@
 @namespace K7.Clients.Shared.UI.Components
+@inherits PagedSheetPage<MediaShareDto, MediaSharesFilterState>
+@using K7.Clients.Shared.Models
+@using K7.Clients.Shared.UI.Pages
+@using K7.Shared.Dtos.Requests
 @using K7.Clients.Shared.UI.Pages.Admin.Components
 @using K7.Server.Domain.Enums
 @using K7.Shared.Dtos.Shares
@@ -8,14 +12,14 @@
 @* List of shares on the left, the selected share's sheet on the right. Narrow screens and TV
    show the list, then the sheet as its own screen (same shell as the admin libraries page). *@
 <div class="media-shares" aria-live="polite">
-    @if (_isLoading)
+    @if (IsLoading)
     {
         <div class="admin-page-intro">
             <AdminPageHeader Title="@Title" Subtitle="@Subtitle" Actions="Actions" />
         </div>
         <K7ProgressBar Indeterminate="true" />
     }
-    else if (Shares.Count == 0)
+    else if (TotalCount == 0 && !HasActiveFilter && !LoadFailed)
     {
         <div class="admin-page-intro">
             <AdminPageHeader Title="@Title" Subtitle="@Subtitle" Actions="Actions" />
@@ -37,18 +41,19 @@
     }
     else
     {
-        var selected = SelectedShare;
+        var selected = Detail;
 
         <K7SettingsSplit IndexLabel="@Title"
                          WideIndex="true"
+                         StickyDetail="true"
                          DetailTitle="@(selected?.MediaTitle ?? "")"
-                         BackHref="@BasePath"
-                         DetailOpen="IsShareOpen">
+                         BackHref="@WithFilters(BasePath)"
+                         DetailOpen="IsDetailOpen">
             <Header>
                 <div class="admin-page-intro">
                     <AdminPageHeader Title="@Title" Subtitle="@Subtitle">
                         <Actions>
-                            <K7ResultCount Count="Shares.Count" />
+                            <K7ResultCount Count="TotalCount" />
                             @Actions
                         </Actions>
                     </AdminPageHeader>
@@ -68,25 +73,77 @@
                 </div>
             </Header>
             <Index>
-                @foreach (var share in Shares)
-                {
-                    <K7EntityRow @key="share.Id"
-                                 Title="@GetRowTitle(share)"
-                                 Subtitle="@GetRowSubtitle(share)"
-                                 Href="@($"{BasePath}/{share.Id}")"
-                                 Active="@(share.Id == selected?.Id)"
-                                 Dimmed="@(share.Status != MediaShareStatus.Active)">
-                        <Leading>
-                            <K7Icon Icon="@GetMediaTypeIcon(share.MediaType)" IconSize="@K7IconSize.Md" />
-                        </Leading>
-                        <Trailing>
-                            <K7Chip Size="sm" Color="@GetStatusColor(share.Status)">@GetStatusLabel(share.Status)</K7Chip>
-                        </Trailing>
-                    </K7EntityRow>
-                }
+                <K7ListFilterBar TestId="shares"
+                                 SearchText="@SearchText"
+                                 SearchTextChanged="OnSearchChangedAsync"
+                                 SearchPlaceholder="@(ShowAllUsers ? L["SearchPlaceholderAll"] : L["SearchPlaceholder"])"
+                                 HasActiveFilter="HasActiveFilter"
+                                 OnReset="ResetFiltersAsync">
+                    @if (ShowAllUsers)
+                    {
+                        <div data-testid="shares-filter-creator">
+                            <UserFilterSelect Label="@L["FieldCreatedBy"]" Names="_userNames" Value="Filters.CreatorId"
+                                              ValueChanged="@(value => ApplyFiltersAsync(Filters with { CreatorId = value }))" />
+                        </div>
+                    }
+                    <div data-testid="shares-filter-status">
+                        <K7Select TValue="string" Label="@S["FilterStatus"]" Value="@(Filters.Status?.ToString() ?? "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { Status = ParseEnum<MediaShareStatus>(value) }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@S["AllStatuses"]" />
+                            @foreach (var status in Enum.GetValues<MediaShareStatus>())
+                            {
+                                <K7SelectItem TValue="string" Value="@status.ToString()" Text="@GetStatusLabel(status)" />
+                            }
+                        </K7Select>
+                    </div>
+                    <div data-testid="shares-filter-type">
+                        <K7Select TValue="string" Label="@S["FilterMediaType"]" Value="@(Filters.MediaType?.ToString() ?? "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { MediaType = ParseEnum<MediaType>(value) }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@S["AllMediaTypes"]" />
+                            @foreach (var type in _mediaTypes)
+                            {
+                                <K7SelectItem TValue="string" Value="@type.ToString()" Text="@GetMediaTypeLabel(type)" />
+                            }
+                        </K7Select>
+                    </div>
+                    <div data-testid="shares-sort">
+                        <K7Select TValue="string" Label="@S["Sort"]" Value="@Filters.Sort.ToString()"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { Sort = ParseEnum<MediaSharesOrderingOption>(value) ?? default }))">
+                            <K7SelectItem TValue="string" Value="@MediaSharesOrderingOption.CreatedDesc.ToString()" Text="@S["SortNewest"]" />
+                            <K7SelectItem TValue="string" Value="@MediaSharesOrderingOption.CreatedAsc.ToString()" Text="@S["SortOldest"]" />
+                            <K7SelectItem TValue="string" Value="@MediaSharesOrderingOption.LastAccessedDesc.ToString()" Text="@L["FieldLastAccess"]" />
+                        </K7Select>
+                    </div>
+                </K7ListFilterBar>
+
+                <K7PagedEntityList @ref="List" TItem="MediaShareDto" TestId="shares" Loader="Loader" Query="Filters" KeyOf="KeyOf"
+                                   LoadFailed="LoadFailed" OnRetry="ReloadAsync" EmptyText="@S["NoMatch"]">
+                    <ItemTemplate Context="share">
+                        <K7EntityRow @key="share.Id"
+                                     Title="@GetRowTitle(share)"
+                                     Subtitle="@GetRowSubtitle(share)"
+                                     Href="@HrefOf(KeyOf(share))"
+                                     Active="@(KeyOf(share) == CurrentKey)"
+                                     Dimmed="@(share.Status != MediaShareStatus.Active)">
+                            <Leading>
+                                <K7Icon Icon="@GetMediaTypeIcon(share.MediaType)" IconSize="@K7IconSize.Md" />
+                            </Leading>
+                            <Trailing>
+                                <K7Chip Size="sm" Color="@GetStatusColor(share.Status)">@GetStatusLabel(share.Status)</K7Chip>
+                            </Trailing>
+                        </K7EntityRow>
+                    </ItemTemplate>
+                </K7PagedEntityList>
             </Index>
             <Detail>
-                @if (selected is not null)
+                @if (selected is null)
+                {
+                    @if (CurrentKey is not null && !DetailMissing)
+                    {
+                        <K7Spinner />
+                    }
+                }
+                else
                 {
                     var share = selected;
 
@@ -162,18 +219,14 @@
                     </div>
 
                     <h6 class="share-sheet__heading">@L["SectionVisitors"]</h6>
-                    @if (_selectedDetail is null || _selectedDetail.Id != share.Id)
-                    {
-                        <K7ProgressBar Indeterminate="true" />
-                    }
-                    else if (_selectedDetail.Sessions.Count == 0)
+                    @if (share.Sessions.Count == 0)
                     {
                         <p class="share-sheet__value">@L["NoVisitors"]</p>
                     }
                     else
                     {
                         <div class="share-sheet__actions">
-                            @foreach (var session in _selectedDetail.Sessions)
+                            @foreach (var session in share.Sessions)
                             {
                                 @* Plain rows: a visit opens nothing. *@
                                 <div class="share-sheet__visitor" @key="session.Id">
