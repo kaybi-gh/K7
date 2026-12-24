@@ -3,7 +3,6 @@ using System.Text.Json.Serialization.Metadata;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
-using K7.Shared.Interfaces;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
@@ -15,6 +14,7 @@ using K7.Shared.Dtos;
 using K7.Shared.Dtos.Requests;
 using K7.Shared.Dtos.Restrictions;
 using K7.Shared.Dtos.Users;
+using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.SignalR.Client;
 
@@ -120,8 +120,6 @@ public partial class AdminUsersPanel
         await base.OnInitializedAsync();
         await JoinPresenceGroupAsync();
     }
-
-    private static bool? ParseBool(string? value) => bool.TryParse(value, out var parsed) ? parsed : null;
 
     private static int? ParseDays(string? value) =>
         int.TryParse(value, CultureInfo.InvariantCulture, out var days) && _inactiveDays.Contains(days) ? days : null;

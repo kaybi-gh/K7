@@ -1,8 +1,9 @@
 @page "/admin/libraries"
 @page "/admin/libraries/{LibraryId:guid}"
 @layout AdminLayout
+@inherits PagedSheetPage<LibraryDto, AdminLibrariesFilterState>
+@using K7.Clients.Shared.Models
 @using K7.Shared.Dtos.Entities
-@implements IDisposable
 @inject IStringLocalizer<AdminLibrariesPanel> L
 @inject IStringLocalizer<SharedResource> S
 
@@ -11,14 +12,14 @@
 @* List on the left, the selected library's sheet on the right. Narrow screens and TV show the
    list, then the sheet as its own screen (same shell as the settings pages). *@
 <div class="libraries-page" aria-live="polite">
-    @if (_isLoading)
+    @if (IsLoading)
     {
         <div class="admin-page-intro">
             <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
         </div>
         <K7ProgressBar Indeterminate="true" />
     }
-    else if (_libraryItems.Count == 0)
+    else if (TotalCount == 0 && !HasActiveFilter && !LoadFailed)
     {
         <div class="admin-page-intro">
             <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
@@ -34,19 +35,19 @@
     }
     else
     {
-        var selectedLibrary = SelectedLibrary;
-        var filteredLibraries = FilteredLibraries;
+        var selectedLibrary = Detail;
 
         <K7SettingsSplit IndexLabel="@L["Title"]"
                          WideIndex="true"
                          DetailTitle="@(selectedLibrary?.Title ?? "")"
-                         BackHref="@BasePath"
-                         DetailOpen="IsLibraryOpen">
+                         BackHref="@WithFilters(BasePath)"
+                         StickyDetail="true"
+                         DetailOpen="IsDetailOpen">
             <Header>
                 <div class="admin-page-intro">
                     <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
                         <Actions>
-                            <K7ResultCount Count="_libraryItems.Count" />
+                            <K7ResultCount Count="TotalCount" />
                             <SettingsMirrorLink />
                             <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Plus" OnClick="OpenCreateDialog">
                                 @L["NewLibrary"]
@@ -56,56 +57,79 @@
                 </div>
             </Header>
             <Index>
-                <K7TextField TValue="string"
-                             Value="@_search"
-                             ValueChanged="@(value => _search = value ?? "")"
-                             Immediate="true"
-                             Placeholder="@L["SearchPlaceholder"]"
-                             AdornmentIcon="@Phosphor.MagnifyingGlass"
-                             Class="libraries-search" />
+                <K7ListFilterBar TestId="libraries"
+                                 SearchText="@SearchText"
+                                 SearchTextChanged="OnSearchChangedAsync"
+                                 SearchPlaceholder="@L["SearchPlaceholder"]"
+                                 HasActiveFilter="HasActiveFilter"
+                                 OnReset="ResetFiltersAsync">
+                    <div data-testid="libraries-filter-type">
+                        <K7Select TValue="string" Label="@S["FilterMediaType"]" Value="@(Filters.MediaType?.ToString() ?? "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { MediaType = ParseEnum<LibraryMediaType>(value) }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@S["AllMediaTypes"]" />
+                            @foreach (var type in Enum.GetValues<LibraryMediaType>())
+                            {
+                                <K7SelectItem TValue="string" Value="@type.ToString()" Text="@GetMediaTypeLabel(type)" />
+                            }
+                        </K7Select>
+                    </div>
+                    <div data-testid="libraries-filter-origin">
+                        <K7Select TValue="string" Label="@L["FilterOrigin"]" Value="@(Filters.IsRemote?.ToString() ?? "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { IsRemote = ParseBool(value) }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@L["AllOrigins"]" />
+                            <K7SelectItem TValue="string" Value="@bool.FalseString" Text="@L["OriginLocal"]" />
+                            <K7SelectItem TValue="string" Value="@bool.TrueString" Text="@L["ChipRemote"]" />
+                        </K7Select>
+                    </div>
+                </K7ListFilterBar>
 
-                @if (filteredLibraries.Count == 0)
-                {
-                    <p class="libraries-list-empty">@L["NoMatch"]</p>
-                }
-
-                @foreach (var library in filteredLibraries)
-                {
-                    var rowScan = GetScanProgress(library.Id);
-                    var rowIssues = GetIssueCount(library.Id);
-                    <K7EntityRow @key="library.Id"
-                                 Id="@($"library-{library.Id}")"
-                                 Title="@library.Title"
-                                 Subtitle="@GetRowSubtitle(library)"
-                                 Href="@($"{BasePath}/{library.Id}")"
-                                 Active="@(library.Id == selectedLibrary?.Id)"
-                                 Dimmed="@(library.PeerReachable == false)">
-                        <Leading>
-                            <K7Icon Icon="@GetMediaTypeIcon(library.MediaType)" IconSize="@K7IconSize.Md" />
-                        </Leading>
-                        <Trailing>
-                            @if (rowScan is not null)
-                            {
-                                <K7Chip Size="sm" Variant="filled" Color="primary">@FormatScanChip(rowScan)</K7Chip>
-                            }
-                            @if (rowIssues > 0)
-                            {
-                                <K7Chip Size="sm" Color="warning">@string.Format(L["IssueCount"], rowIssues)</K7Chip>
-                            }
-                            @if (library.PeerReachable == false)
-                            {
-                                <K7Chip Size="sm" Color="default">@L["ChipUnreachable"]</K7Chip>
-                            }
-                            else if (library.PeerServerId is not null)
-                            {
-                                <K7Chip Size="sm" Color="default">@L["ChipRemote"]</K7Chip>
-                            }
-                        </Trailing>
-                    </K7EntityRow>
-                }
+                <K7PagedEntityList @ref="List" TItem="LibraryDto" TestId="libraries" Loader="Loader" Query="Filters" KeyOf="KeyOf"
+                                   LoadFailed="LoadFailed" OnRetry="ReloadAsync" EmptyText="@S["NoMatch"]">
+                    <ItemTemplate Context="library">
+                        @{
+                            var rowScan = GetScanProgress(library.Id);
+                            var rowIssues = GetIssueCount(library.Id);
+                        }
+                        <K7EntityRow @key="library.Id"
+                                     Title="@library.Title"
+                                     Subtitle="@GetRowSubtitle(library)"
+                                     Href="@HrefOf(KeyOf(library))"
+                                     Active="@(KeyOf(library) == CurrentKey)"
+                                     Dimmed="@(library.PeerReachable == false)">
+                            <Leading>
+                                <K7Icon Icon="@GetMediaTypeIcon(library.MediaType)" IconSize="@K7IconSize.Md" />
+                            </Leading>
+                            <Trailing>
+                                @if (rowScan is not null)
+                                {
+                                    <K7Chip Size="sm" Variant="filled" Color="primary">@FormatScanChip(rowScan)</K7Chip>
+                                }
+                                @if (rowIssues > 0)
+                                {
+                                    <K7Chip Size="sm" Color="warning">@string.Format(L["IssueCount"], rowIssues)</K7Chip>
+                                }
+                                @if (library.PeerReachable == false)
+                                {
+                                    <K7Chip Size="sm" Color="default">@L["ChipUnreachable"]</K7Chip>
+                                }
+                                else if (library.PeerServerId is not null)
+                                {
+                                    <K7Chip Size="sm" Color="default">@L["ChipRemote"]</K7Chip>
+                                }
+                            </Trailing>
+                        </K7EntityRow>
+                    </ItemTemplate>
+                </K7PagedEntityList>
             </Index>
             <Detail>
-                @if (selectedLibrary is not null)
+                @if (selectedLibrary is null)
+                {
+                    @if (CurrentKey is not null && !DetailMissing)
+                    {
+                        <K7Spinner />
+                    }
+                }
+                else
                 {
                     var library = selectedLibrary;
                     var isLocal = library.PeerServerId is null;

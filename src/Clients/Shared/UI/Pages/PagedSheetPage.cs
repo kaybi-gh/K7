@@ -197,6 +197,8 @@ public abstract class PagedSheetPage<TItem, TFilters> : ComponentBase, IAsyncDis
     protected static T? ParseEnum<T>(string? value) where T : struct, Enum =>
         Enum.TryParse<T>(value, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed) ? parsed : null;
 
+    protected static bool? ParseBool(string? value) => bool.TryParse(value, out var parsed) ? parsed : null;
+
     protected static Guid? ParseGuid(string? value) => Guid.TryParse(value, out var id) ? id : null;
 
     protected static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;

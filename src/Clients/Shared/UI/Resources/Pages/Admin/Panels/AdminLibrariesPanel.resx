@@ -80,5 +80,8 @@
   <data name="DestinationNone" xml:space="preserve"><value>Non reliée : pas proposée lors d'une demande</value></data>
   <data name="DestinationDefault" xml:space="preserve"><value>par défaut</value></data>
   <data name="DestinationEdit" xml:space="preserve"><value>Modifier</value></data>
+  <data name="FilterOrigin" xml:space="preserve"><value>Origine</value></data>
+  <data name="AllOrigins" xml:space="preserve"><value>Toutes les origines</value></data>
+  <data name="OriginLocal" xml:space="preserve"><value>Ce serveur</value></data>
 </root>
 

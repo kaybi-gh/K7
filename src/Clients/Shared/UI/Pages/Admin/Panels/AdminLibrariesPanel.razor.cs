@@ -1,8 +1,11 @@
+using System.Text.Json.Serialization.Metadata;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
+using K7.Clients.Shared.UI.Serialization;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Diagnostics;
 using K7.Shared.Dtos.Discovery;
@@ -14,24 +17,20 @@ using Microsoft.Extensions.Logging;
 
 namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
-public partial class AdminLibrariesPanel : IDisposable
+public partial class AdminLibrariesPanel
 {
     [Inject] private ILibraryService K7ServerService { get; set; } = default!;
     [Inject] private IDiagnosticsService DiagnosticsService { get; set; } = default!;
     [Inject] private IDiscoveryService Discovery { get; set; } = default!;
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
-    [Inject] private NavigationManager NavigationManager { get; set; } = default!;
     [Inject] private K7HubClient K7HubClient { get; set; } = default!;
     [Inject] private IHomeFeedStore HomeFeedStore { get; set; } = default!;
     [Inject] private ILogger<AdminLibrariesPanel> Logger { get; set; } = default!;
 
     private const string BasePath = "/admin/libraries";
 
-    private bool _isLoading = true;
-    private string _search = "";
-    private List<LibraryDto>? _libraries;
-    private Dictionary<Guid, string> _groupTitles = [];
+    private LibraryGroupDto? _group;
     private AdminRequestDestinationsDto? _destinations;
     private Dictionary<Guid, int> _libraryIssueCountMap = [];
     private Dictionary<Guid, LibraryStatisticsDto> _libraryStatsMap = [];
@@ -42,45 +41,81 @@ public partial class AdminLibrariesPanel : IDisposable
     /// <summary>Library whose sheet is open. Null shows the list (plus a default sheet on wide screens).</summary>
     [Parameter] public Guid? LibraryId { get; set; }
 
-    private IList<LibraryDto> _libraryItems => _libraries ?? [];
+    protected override string ListPath => BasePath;
+    protected override string FilterStorageKey => "admin.libraries";
+    protected override JsonTypeInfo<AdminLibrariesFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.AdminLibrariesFilterState;
+    protected override AdminLibrariesFilterState DefaultFilters { get; } = new();
+    protected override string? OpenKey => LibraryId?.ToString();
 
-    private IList<LibraryDto> FilteredLibraries
+    protected override string KeyOf(LibraryDto item) => item.Id.ToString();
+
+    protected override PagedListLoader<LibraryDto> CreateLoader(AdminLibrariesFilterState filters)
     {
-        get
+        var request = new LibrariesPageRequest
         {
-            var search = _search.Trim();
-            if (search.Length == 0)
-                return _libraryItems;
-
-            return _libraryItems
-                .Where(l => l.Title.Contains(search, StringComparison.OrdinalIgnoreCase)
-                    || (l.RootPath?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
-                    || (l.PeerServerName?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
-                    || GetMediaTypeLabel(l.MediaType).Contains(search, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-        }
+            MediaType = filters.MediaType,
+            IsRemote = filters.IsRemote,
+            Search = filters.Search
+        };
+        return new(
+            async (number, size) => await K7ServerService.GetLibrariesPageAsync(request, number, size),
+            KeyOf,
+            items => Task.FromResult(SettingsListFilters.Apply(items, request)));
     }
 
-    /// <summary>The library from the address, else the first of the list.</summary>
-    private LibraryDto? SelectedLibrary =>
-        _libraryItems.FirstOrDefault(l => l.Id == LibraryId)
-        ?? FilteredLibraries.FirstOrDefault();
+    // An older server ignores the id and sends the whole list.
+    protected override async Task<LibraryDto?> ReadItemAsync(string key) =>
+        ParseGuid(key) is { } id
+            ? (await K7ServerService.GetLibrariesPageAsync(new LibrariesPageRequest { Id = id }, 1, 1)).Items?.FirstOrDefault(item => item.Id == id)
+            : null;
 
-    private bool IsLibraryOpen => LibraryId is not null && _libraryItems.Any(l => l.Id == LibraryId);
+    protected override IReadOnlyDictionary<string, string?> ToQuery(AdminLibrariesFilterState filters) => new Dictionary<string, string?>
+    {
+        ["type"] = filters.MediaType?.ToString(),
+        ["remote"] = filters.IsRemote?.ToString(),
+        ["q"] = filters.Search
+    };
 
-    protected override async Task OnInitializedAsync()
+    protected override AdminLibrariesFilterState FromQuery(IReadOnlyDictionary<string, string> query) => new(
+        ParseEnum<LibraryMediaType>(query.GetValueOrDefault("type")),
+        ParseBool(query.GetValueOrDefault("remote")),
+        NullIfBlank(query.GetValueOrDefault("q")));
+
+    protected override string? GetSearch(AdminLibrariesFilterState filters) => filters.Search;
+
+    protected override AdminLibrariesFilterState WithSearch(AdminLibrariesFilterState filters, string? search) =>
+        filters with { Search = search };
+
+    protected override AdminLibrariesFilterState ClearFilters(AdminLibrariesFilterState filters) => new();
+
+    protected override Task LoadContextAsync()
+    {
+        // The list does not wait for what comes with it.
+        LoadSecondaryDataAsync().FireAndForget(Logger);
+        return Task.CompletedTask;
+    }
+
+    protected override Task OnDetailChangedAsync(LibraryDto? item)
+    {
+        if (item is not null && _group?.Id != item.LibraryGroupId)
+            LoadGroupAsync(item.LibraryGroupId).FireAndForget(Logger);
+        return Task.CompletedTask;
+    }
+
+    protected override Task OnInitializedAsync()
     {
         K7HubClient.LibraryScanProgress += OnLibraryScanProgress;
         K7HubClient.LibraryScanCompleted += OnLibraryScanCompleted;
-        await LoadLibraries();
+        return base.OnInitializedAsync();
     }
 
-    public void Dispose()
+    public override ValueTask DisposeAsync()
     {
         K7HubClient.LibraryScanProgress -= OnLibraryScanProgress;
         K7HubClient.LibraryScanCompleted -= OnLibraryScanCompleted;
         _cts.Cancel();
         _cts.Dispose();
+        return base.DisposeAsync();
     }
 
     private void OnLibraryScanProgress(Guid libraryId, int processed, int total, string phase)
@@ -134,37 +169,28 @@ public partial class AdminLibrariesPanel : IDisposable
 
     private sealed record LibraryScanProgressState(int Processed, int Total, string Phase);
 
-    private async Task LoadLibraries()
+    private Task ReloadEverythingAsync()
     {
-        _isLoading = true;
-        try
-        {
-            _libraries = await K7ServerService.GetLibrariesAsync();
-        }
-        catch
-        {
-            _libraries = [];
-        }
-        finally
-        {
-            _isLoading = false;
-        }
-
+        _group = null;
         LoadSecondaryDataAsync().FireAndForget(Logger);
+        return ReloadAsync();
     }
 
-    /// <summary>Group names, to link each library to its group.</summary>
-    private async Task LoadGroupTitles()
+    /// <summary>The group of the open library, to link to it.</summary>
+    private async Task LoadGroupAsync(Guid groupId)
     {
         try
         {
-            var groups = await K7ServerService.GetLibraryGroupsAsync();
-            _groupTitles = groups.ToDictionary(g => g.Id, g => g.Title);
+            var page = await K7ServerService.GetLibraryGroupsPageAsync(new LibraryGroupsPageRequest { Id = groupId }, 1, 1, _cts.Token);
+            _group = page.Items?.FirstOrDefault(g => g.Id == groupId);
         }
         catch
         {
             // Best effort: the sheet just omits the group line.
+            return;
         }
+
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task LoadDestinations()
@@ -201,11 +227,11 @@ public partial class AdminLibrariesPanel : IDisposable
         });
 
     private string? GetGroupTitle(LibraryDto library) =>
-        _groupTitles.GetValueOrDefault(library.LibraryGroupId) is { Length: > 0 } title ? title : null;
+        _group?.Id == library.LibraryGroupId ? _group.Title : null;
 
     private async Task LoadSecondaryDataAsync()
     {
-        await Task.WhenAll(LoadIssueCounts(), LoadStatistics(), LoadGroupTitles(), LoadDestinations());
+        await Task.WhenAll(LoadIssueCounts(), LoadStatistics(), LoadDestinations());
         await InvokeAsync(StateHasChanged);
     }
 
@@ -265,7 +291,7 @@ public partial class AdminLibrariesPanel : IDisposable
     };
 
     private void NavigateToDiagnostics(Guid libraryId) =>
-        NavigationManager.NavigateTo($"/admin/diagnostics?libraryId={libraryId}");
+        Navigation.NavigateTo($"/admin/diagnostics?libraryId={libraryId}");
 
     private async Task OpenCreateDialog()
     {
@@ -281,7 +307,7 @@ public partial class AdminLibrariesPanel : IDisposable
 
         if (result is { Canceled: false })
         {
-            await LoadLibraries();
+            await ReloadEverythingAsync();
             // Dynamic home layout adds a per-group feed; reload so Home picks it up without F5.
             await HomeFeedStore.ResetAndReloadAsync();
         }
@@ -418,7 +444,7 @@ public partial class AdminLibrariesPanel : IDisposable
 
         if (result is { Canceled: false })
         {
-            await LoadLibraries();
+            await ReloadEverythingAsync();
         }
     }
 
@@ -437,7 +463,7 @@ public partial class AdminLibrariesPanel : IDisposable
         {
             await K7ServerService.DeleteLibraryAsync(library.Id);
             Snackbar.Add(string.Format(L["DeleteSuccess"], library.Title), K7Severity.Success);
-            await LoadLibraries();
+            await ReloadAfterDeleteAsync([KeyOf(library)]);
         }
         catch (Exception ex)
         {

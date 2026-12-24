@@ -4,17 +4,6 @@
     min-width: 0;
 }
 
-.libraries-page ::deep .libraries-search {
-    margin-bottom: var(--space-2);
-}
-
-.libraries-list-empty {
-    margin: 0;
-    padding: var(--space-4) var(--space-3);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-}
-
 /* ---- Sheet of the selected library ---- */
 
 .library-sheet__scan-progress {

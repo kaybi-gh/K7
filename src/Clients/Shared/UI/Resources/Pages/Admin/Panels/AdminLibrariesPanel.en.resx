@@ -80,5 +80,8 @@
   <data name="DestinationNone" xml:space="preserve"><value>Not linked: not offered when requesting</value></data>
   <data name="DestinationDefault" xml:space="preserve"><value>default</value></data>
   <data name="DestinationEdit" xml:space="preserve"><value>Edit</value></data>
+  <data name="FilterOrigin" xml:space="preserve"><value>Origin</value></data>
+  <data name="AllOrigins" xml:space="preserve"><value>All origins</value></data>
+  <data name="OriginLocal" xml:space="preserve"><value>This server</value></data>
 </root>
 

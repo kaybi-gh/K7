@@ -70,6 +70,8 @@ public sealed record AdminUsersFilterState(
     UsersOrderingOption Sort = UsersOrderingOption.CreatedAsc,
     string? Search = null);
 
+public sealed record AdminLibrariesFilterState(LibraryMediaType? MediaType = null, bool? IsRemote = null, string? Search = null);
+
 public sealed record LibraryGroupFilterState(
     int MediaType,
     int Sort,
