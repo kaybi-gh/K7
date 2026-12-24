@@ -93,5 +93,7 @@
   <data name="ActionSettings" xml:space="preserve"><value>Réglages personnalisés</value></data>
   <data name="LastSeen" xml:space="preserve"><value>Dernière activité</value></data>
   <data name="LastSeenUnknown" xml:space="preserve"><value>Inconnue</value></data>
+  <data name="ActionDevices" xml:space="preserve"><value>Voir les appareils</value></data>
+  <data name="BadgeOutdated" xml:space="preserve"><value>{0} pas à jour</value></data>
 </root>
 

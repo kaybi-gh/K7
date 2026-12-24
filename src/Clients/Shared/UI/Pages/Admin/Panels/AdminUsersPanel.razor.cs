@@ -18,6 +18,7 @@ namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 public partial class AdminUsersPanel : IAsyncDisposable
 {
     [Inject] private IUserAdminService K7ServerService { get; set; } = default!;
+    [Inject] private IDeviceApiService DeviceService { get; set; } = default!;
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private NavigationManager NavigationManager { get; set; } = default!;
@@ -34,6 +35,7 @@ public partial class AdminUsersPanel : IAsyncDisposable
     private Guid? _highlightedUserId;
     private bool _shouldScrollToHighlighted;
     private HashSet<string> _onlineIdentityUserIds = new(StringComparer.Ordinal);
+    private (Guid UserId, int Count)? _outdatedDevices;
     private bool _selectionMode;
     private bool _deleting;
     private readonly HashSet<Guid> _selectedIds = [];
@@ -191,6 +193,14 @@ public partial class AdminUsersPanel : IAsyncDisposable
     private void NavigateToPlaybackHistory(UserDto user) =>
         NavigationManager.NavigateTo($"/admin/playback-history?userId={user.Id}");
 
+    private void NavigateToDevices(UserDto user) =>
+        NavigationManager.NavigateTo($"/admin/devices?userId={user.Id}");
+
+    private IReadOnlyList<string> GetDeviceBadges(UserDto user) =>
+        _outdatedDevices is { } outdated && outdated.UserId == user.Id && outdated.Count > 0
+            ? [string.Format(L["BadgeOutdated"], outdated.Count)]
+            : [];
+
     /// <summary>Email, then when the account was last here unless it is online now.</summary>
     private string GetRowSummary(UserDto user)
     {
@@ -200,8 +210,39 @@ public partial class AdminUsersPanel : IAsyncDisposable
             : email;
     }
 
+    /// <summary>Counts the outdated apps of the open account, once per account.</summary>
+    private async Task LoadOutdatedDevicesAsync()
+    {
+        if (SelectedUser is not { } user || _outdatedDevices?.UserId == user.Id)
+            return;
+
+        _outdatedDevices = (user.Id, 0);
+        try
+        {
+            var page = await DeviceService.GetDevicesAsync(new GetDevicesQuery
+            {
+                UserIds = [user.Id],
+                OutdatedOnly = true,
+                Compact = true,
+                PageSize = 1
+            });
+            // A server that ignores the filter counts every device.
+            if (page is { FilteredByServer: true, TotalCount: > 0 } && _outdatedDevices?.UserId == user.Id)
+            {
+                _outdatedDevices = (user.Id, page.TotalCount.Value);
+                StateHasChanged();
+            }
+        }
+        catch
+        {
+            // Only a badge.
+        }
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        await LoadOutdatedDevicesAsync();
+
         if (_shouldScrollToHighlighted && _highlightedUserId is not null)
         {
             _shouldScrollToHighlighted = false;

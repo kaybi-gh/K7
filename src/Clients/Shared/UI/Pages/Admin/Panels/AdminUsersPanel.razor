@@ -214,6 +214,7 @@
                             <K7SheetAction Icon="@Phosphor.GitDiff" Label="@L["ActionSettings"]" OnClick="@(() => OpenSettingsDialog(user))" />
                         }
                         <K7SheetAction Icon="@Phosphor.ClockCounterClockwise" Label="@L["ActionPlaybackHistory"]" OnClick="@(() => NavigateToPlaybackHistory(user))" />
+                        <K7SheetAction Icon="@Phosphor.Devices" Label="@L["ActionDevices"]" Badges="GetDeviceBadges(user)" Class="user-sheet__devices" OnClick="@(() => NavigateToDevices(user))" />
                         @if (user.IsLockedOut)
                         {
                             <K7SheetAction Icon="@Phosphor.LockOpen" Label="@L["ActionUnlock"]" OnClick="@(() => UnlockAsync(user))" />
