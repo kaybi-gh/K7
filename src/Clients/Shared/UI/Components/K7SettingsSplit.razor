@@ -1,6 +1,6 @@
 @namespace K7.Clients.Shared.UI.Components
 
-<div class="k7-settings-split @(DetailOpen ? "k7-settings-split--detail-open" : "") @(WideIndex ? "k7-settings-split--wide-index" : "") @Class">
+<div class="k7-settings-split @(DetailOpen ? "k7-settings-split--detail-open" : "") @(WideIndex ? "k7-settings-split--wide-index" : "") @(StickyDetail ? "k7-settings-split--sticky-detail" : "") @Class">
     @if (Header is not null)
     {
         <div class="k7-settings-split__intro">

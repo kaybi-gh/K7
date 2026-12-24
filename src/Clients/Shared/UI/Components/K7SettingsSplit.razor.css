@@ -164,6 +164,14 @@
         background: var(--color-surface-2);
         border-color: var(--color-border);
     }
+
+    html:not(.platform-tv) .k7-settings-split--sticky-detail .k7-settings-split__detail {
+        position: sticky;
+        top: var(--space-4);
+        align-self: start;
+        max-height: calc(100dvh - var(--nav-height) - var(--custom-nav-height, 0px) - 2 * var(--space-4));
+        overflow-y: auto;
+    }
 }
 
 @media (min-width: 900px) {
@@ -209,5 +217,13 @@
     html:not(.platform-tv) .page-with-sidebar--rail .k7-settings-split__index ::deep .k7-settings-nav-item--active {
         background: var(--color-surface-2);
         border-color: var(--color-border);
+    }
+
+    html:not(.platform-tv) .page-with-sidebar--rail .k7-settings-split--sticky-detail .k7-settings-split__detail {
+        position: sticky;
+        top: var(--space-4);
+        align-self: start;
+        max-height: calc(100dvh - var(--nav-height) - var(--custom-nav-height, 0px) - 2 * var(--space-4));
+        overflow-y: auto;
     }
 }

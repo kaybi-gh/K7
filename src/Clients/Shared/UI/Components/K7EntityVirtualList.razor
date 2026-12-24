@@ -1,0 +1,19 @@
+@namespace K7.Clients.Shared.UI.Components
+@typeparam TItem
+
+@* Scrolls with the page, unlike K7VirtualList which has a scroll area of its own. *@
+<div class="k7-entity-virtual-list">
+    <Virtualize @ref="_virtualize" TItem="TItem" ItemsProvider="ItemsProvider" ItemSize="RowHeight"
+                ItemComparer="ItemComparer" OverscanCount="OverscanCount">
+        <ItemContent>
+            <div class="k7-entity-virtual-list__item">
+                @ItemTemplate(context)
+            </div>
+        </ItemContent>
+        <Placeholder>
+            <div class="k7-entity-virtual-list__item" aria-hidden="true">
+                <div class="k7-entity-virtual-list__placeholder"></div>
+            </div>
+        </Placeholder>
+    </Virtualize>
+</div>

@@ -192,6 +192,18 @@
         </div>
     </section>
 
+    <section id="k7-entity-virtual-list" class="ds-section">
+        <h2>K7EntityVirtualList</h2>
+        <p class="ds-description">Long list of <code>K7EntityRow</code> read as the page scrolls, for the index of <code>K7SettingsSplit</code>.</p>
+        <div class="ds-stage">
+            <K7EntityVirtualList TItem="string" ItemsProvider="ProvideEntityRowsAsync">
+                <ItemTemplate Context="name">
+                    <K7EntityRow Title="@name" Subtitle="Loaded on scroll" Href="/collections#k7-entity-virtual-list" />
+                </ItemTemplate>
+            </K7EntityVirtualList>
+        </div>
+    </section>
+
     <section id="k7-virtual-grid" class="ds-section">
         <h2>K7VirtualGrid</h2>
         <div class="ds-stage">
@@ -347,6 +359,12 @@
     private void ClearFilter() => _filterMovies = false;
 
     private void SetDecade(string decade) => _decade = decade;
+
+    private static ValueTask<Microsoft.AspNetCore.Components.Web.Virtualization.ItemsProviderResult<string>> ProvideEntityRowsAsync(
+        Microsoft.AspNetCore.Components.Web.Virtualization.ItemsProviderRequest request) =>
+        ValueTask.FromResult(new Microsoft.AspNetCore.Components.Web.Virtualization.ItemsProviderResult<string>(
+            Enumerable.Range(request.StartIndex + 1, Math.Min(request.Count, 40 - request.StartIndex)).Select(i => $"Item {i:00}"),
+            40));
 
     private readonly List<string> _virtualItems = Enumerable.Range(1, 80).Select(i => $"Row {i:00}").ToList();
 

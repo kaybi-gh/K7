@@ -1,0 +1,19 @@
+.k7-entity-virtual-list {
+    min-width: 0;
+}
+
+.k7-entity-virtual-list__item {
+    box-sizing: border-box;
+    height: 4rem;
+    padding-bottom: var(--space-1);
+}
+
+.k7-entity-virtual-list__item ::deep .k7-entity-row {
+    height: 100%;
+}
+
+.k7-entity-virtual-list__placeholder {
+    height: 100%;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-hover);
+}

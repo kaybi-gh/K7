@@ -72,5 +72,11 @@ public partial class K7SettingsSplit
     /// </summary>
     [Parameter] public bool WideIndex { get; set; }
 
+    /// <summary>
+    /// Side by side, the detail stays in view while the index scrolls. For an index that can be
+    /// much longer than the screen.
+    /// </summary>
+    [Parameter] public bool StickyDetail { get; set; }
+
     [Parameter] public string Class { get; set; } = "";
 }
