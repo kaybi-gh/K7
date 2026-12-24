@@ -2,6 +2,7 @@ using K7.Clients.Shared.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Requests;
+using K7.Shared.Dtos.Users;
 
 namespace K7.Clients.ComponentTests.Helpers;
 
@@ -33,6 +34,33 @@ public class PagedListFiltersTests
     [Test]
     public void RetrospectiveLinks_ShouldGoByName_WhenTheServerSendsNoOwnerId() =>
         Days(new() { UserId = Guid.NewGuid(), Status = RetrospectiveLinkStatus.Active }, "Ada").Should().Equal(3, 1);
+
+    [TestCase(UsersOrderingOption.Name, null, "adam,never,zoe")]
+    [TestCase(UsersOrderingOption.LastSeenDesc, null, "zoe,adam,never")]
+    [TestCase(UsersOrderingOption.CreatedAsc, 30, "adam,never")]
+    public void Users_ShouldBeSortedAndFiltered_WhenTheServerDoesNot(UsersOrderingOption sort, int? inactiveDays, string expected)
+    {
+        UserDto[] users = [User("zoe", 100, 1), User("never", 80, null), User("adam", 90, 40)];
+
+        var kept = UserListFilter.Apply(users, new() { Sort = sort, InactiveDays = inactiveDays }, _day);
+
+        string.Join(',', kept.Select(u => u.UserName)).Should().Be(expected);
+    }
+
+    private static UserDto User(string name, int createdDaysAgo, int? seenDaysAgo) => new()
+    {
+        Id = Guid.NewGuid(),
+        UserName = name,
+        Role = "User",
+        Created = _day.AddDays(-createdDaysAgo),
+        LastSeen = seenDaysAgo is { } days ? _day.AddDays(-days) : null,
+        IsActive = true,
+        IsGuest = false,
+        HasPin = false,
+        CapabilityOverrides = [],
+        LibraryExclusions = [],
+        MediaExclusions = []
+    };
 
     private static IEnumerable<int> Days(RetrospectiveLinksPageRequest request, string? userName = null) =>
         RetrospectiveLinkListFilter.Apply(_links, request, userName).Select(l => l.Created.Day);

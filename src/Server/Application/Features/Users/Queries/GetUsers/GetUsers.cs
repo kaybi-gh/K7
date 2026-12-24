@@ -16,6 +16,9 @@ public record GetUsersQuery : IRequest<GetUsersResult>
     public string? Role { get; init; }
     public bool? IsActive { get; init; }
 
+    /// <summary>Only these accounts.</summary>
+    public IReadOnlyList<Guid>? Ids { get; init; }
+
     /// <summary>
     /// Also returns technical accounts (the public share visitor). Only for places that
     /// filter recorded activity by user, never for user management.
@@ -47,6 +50,12 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, GetUsersResul
 
         if (request.IsActive.HasValue)
             query = query.Where(u => u.IsActive == request.IsActive.Value);
+
+        if (request.Ids is { } ids)
+        {
+            var wanted = ids.ToList();
+            query = query.Where(u => wanted.Contains(u.Id));
+        }
 
         var domainUsers = await query
             .OrderBy(u => u.Created)

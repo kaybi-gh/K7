@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -1279,6 +1280,21 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         var url = includeSystemUsers ? "api/users?includeSystem=true" : "api/users";
         var users = await HttpClient.GetFromK7JsonAsync<List<UserDto>>(url, _serializerOptions, cancellationToken);
         return users ?? [];
+    }
+
+    public Task<PaginatedListDto<UserDto>> GetUsersPageAsync(
+        UsersPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    {
+        var filters = new Dictionary<string, string?>
+        {
+            ["role"] = request.Role,
+            ["isActive"] = request.IsActive is { } active ? (active ? "true" : "false") : null,
+            ["inactiveDays"] = request.InactiveDays?.ToString(CultureInfo.InvariantCulture),
+            ["search"] = request.Search,
+            ["sort"] = request.Sort.ToString()
+        };
+        var ids = (request.Ids ?? []).Select(id => KeyValuePair.Create("ids", (string?)id.ToString()));
+        return GetArrayPageAsync<UserDto>("api/users", pageNumber, pageSize, filters.Concat(ids), cancellationToken);
     }
 
     public async Task<UserDto?> GetCurrentUserAsync(CancellationToken cancellationToken = default)

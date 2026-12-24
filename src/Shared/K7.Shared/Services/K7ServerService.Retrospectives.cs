@@ -1,8 +1,8 @@
-using K7.Shared.Dtos.Requests;
-using K7.Shared.Json;
 using System.Net;
 using System.Net.Http.Json;
 using K7.Shared.Dtos;
+using K7.Shared.Dtos.Requests;
+using K7.Shared.Json;
 
 namespace K7.Shared.Services;
 
@@ -45,7 +45,7 @@ public partial class K7ServerService
 
     public Task<PaginatedListDto<RetrospectiveLinkDto>> GetRetrospectiveLinksPageAsync(
         RetrospectiveLinksPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) =>
-        GetArrayPageAsync<RetrospectiveLinkDto>("api/retrospectives/links", pageNumber, pageSize, new()
+        GetArrayPageAsync<RetrospectiveLinkDto>("api/retrospectives/links", pageNumber, pageSize, new Dictionary<string, string?>
         {
             ["all"] = "true",
             ["id"] = request.Id?.ToString(),

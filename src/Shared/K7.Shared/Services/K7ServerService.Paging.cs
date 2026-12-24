@@ -15,12 +15,13 @@ public partial class K7ServerService
         string route,
         int pageNumber,
         int pageSize,
-        Dictionary<string, string?> filters,
+        IEnumerable<KeyValuePair<string, string?>> filters,
         CancellationToken cancellationToken)
     {
-        filters["pageNumber"] = pageNumber.ToString(CultureInfo.InvariantCulture);
-        filters["pageSize"] = pageSize.ToString(CultureInfo.InvariantCulture);
-        using var response = await HttpClient.GetAsync(QueryBuilderHelper.AddQueryParameters(route, filters), cancellationToken);
+        var query = filters
+            .Append(new("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)))
+            .Append(new("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)));
+        using var response = await HttpClient.GetAsync(QueryBuilderHelper.AddQueryParameters(route, query), cancellationToken);
         response.EnsureSuccessStatusCode();
         var items = await response.Content.ReadFromK7JsonAsync<List<T>>(_serializerOptions, cancellationToken) ?? [];
         var total = response.Headers.TryGetValues(PagingHeaders.TotalCount, out var values)

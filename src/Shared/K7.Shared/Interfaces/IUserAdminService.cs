@@ -15,6 +15,9 @@ public interface IUserAdminService
     /// recorded activity, never for user management.
     /// </summary>
     Task<List<UserDto>> GetUsersAsync(bool includeSystemUsers, CancellationToken cancellationToken = default);
+
+    /// <summary>One page of the accounts. See <see cref="PaginatedListDto{T}.FilteredByServer"/> for older servers.</summary>
+    Task<PaginatedListDto<UserDto>> GetUsersPageAsync(UsersPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
     Task<UserDto?> GetCurrentUserAsync(CancellationToken cancellationToken = default);
     Task UpdateUserRoleAsync(Guid userId, UpdateUserRoleRequest request, CancellationToken cancellationToken = default);
     /// <summary>The playback settings an account chose for itself. Accounts change them, not administrators.</summary>

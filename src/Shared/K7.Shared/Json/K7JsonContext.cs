@@ -206,6 +206,8 @@ namespace K7.Shared.Json;
 [JsonSerializable(typeof(OpenRetrospectiveLinkRequest))]
 [JsonSerializable(typeof(OpenShareRequest))]
 [JsonSerializable(typeof(OpenShareResultDto))]
+[JsonSerializable(typeof(PaginatedListDto<UserDto>))]
+[JsonSerializable(typeof(UsersPageRequest))]
 [JsonSerializable(typeof(PaginatedListDto<MediaShareDto>))]
 [JsonSerializable(typeof(PaginatedListDto<RetrospectiveLinkDto>))]
 [JsonSerializable(typeof(MediaSharesPageRequest))]

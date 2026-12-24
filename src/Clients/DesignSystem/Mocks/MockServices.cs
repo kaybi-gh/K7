@@ -753,6 +753,7 @@ public sealed class MockUserAdminService : IUserAdminService
 {
     public Task<List<UserDto>> GetUsersAsync(CancellationToken cancellationToken = default) => Task.FromResult(new List<UserDto>());
     public Task<List<UserDto>> GetUsersAsync(bool includeSystemUsers, CancellationToken cancellationToken = default) => Task.FromResult(new List<UserDto>());
+    public Task<PaginatedListDto<UserDto>> GetUsersPageAsync(UsersPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) => Task.FromResult(new PaginatedListDto<UserDto> { Items = [], TotalCount = 0 });
     public Task<UserDto?> GetCurrentUserAsync(CancellationToken cancellationToken = default) => Task.FromResult<UserDto?>(null);
     public Task UpdateUserRoleAsync(Guid userId, UpdateUserRoleRequest request, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<List<K7.Shared.Dtos.SettingOverrideDto>> GetUserSettingOverridesAsync(Guid userId, CancellationToken cancellationToken = default) => Task.FromResult(new List<K7.Shared.Dtos.SettingOverrideDto>());
