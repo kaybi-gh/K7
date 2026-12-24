@@ -56,8 +56,6 @@
   <data name="FieldSystem" xml:space="preserve"><value>System</value></data>
   <data name="FieldScreen" xml:space="preserve"><value>Screen</value></data>
   <data name="FieldUsers" xml:space="preserve"><value>Users</value></data>
-  <data name="FilterUser" xml:space="preserve"><value>User</value></data>
-  <data name="AllUsers" xml:space="preserve"><value>All users</value></data>
   <data name="FilterType" xml:space="preserve"><value>Device type</value></data>
   <data name="AllTypes" xml:space="preserve"><value>All types</value></data>
   <data name="FilterClient" xml:space="preserve"><value>Client</value></data>

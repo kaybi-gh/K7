@@ -1,0 +1,10 @@
+@namespace K7.Clients.Shared.UI.Pages.Admin.Components
+@inject IStringLocalizer<SharedResource> S
+
+<K7Select TValue="string" Label="@(Label ?? S["FilterUser"].Value)" Value="@(Value?.ToString() ?? "")" ValueChanged="OnChangedAsync">
+    <K7SelectItem TValue="string" Value="@("")" Text="@S["AllUsers"]" />
+    @foreach (var (id, name) in Names.OrderBy(n => n.Value, StringComparer.CurrentCultureIgnoreCase))
+    {
+        <K7SelectItem TValue="string" Value="@id.ToString()" Text="@name" />
+    }
+</K7Select>

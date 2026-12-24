@@ -50,6 +50,19 @@ public sealed record AdminDevicesFilterState(
     DevicesOrderingOption Sort = DevicesOrderingOption.LastSeenDesc,
     string? Search = null);
 
+public sealed record MediaSharesFilterState(
+    Guid? CreatorId = null,
+    MediaShareStatus? Status = null,
+    MediaType? MediaType = null,
+    MediaSharesOrderingOption Sort = MediaSharesOrderingOption.CreatedDesc,
+    string? Search = null);
+
+public sealed record AdminRetrospectivesFilterState(
+    Guid? UserId = null,
+    RetrospectiveLinkStatus? Status = null,
+    RetrospectiveLinksOrderingOption Sort = RetrospectiveLinksOrderingOption.CreatedDesc,
+    string? Search = null);
+
 public sealed record LibraryGroupFilterState(
     int MediaType,
     int Sort,

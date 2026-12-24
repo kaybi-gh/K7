@@ -77,14 +77,7 @@
                                  HasActiveFilter="HasActiveFilter"
                                  OnReset="ResetFiltersAsync">
                     <div data-testid="devices-filter-user">
-                        <K7Select TValue="string" Label="@L["FilterUser"]" Value="@(Filters.UserId?.ToString() ?? "")"
-                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { UserId = ParseGuid(value) }))">
-                            <K7SelectItem TValue="string" Value="@("")" Text="@L["AllUsers"]" />
-                            @foreach (var (id, name) in UserOptions)
-                            {
-                                <K7SelectItem TValue="string" Value="@id.ToString()" Text="@name" />
-                            }
-                        </K7Select>
+                        <UserFilterSelect Names="_userNames" Value="Filters.UserId" ValueChanged="@(value => ApplyFiltersAsync(Filters with { UserId = value }))" />
                     </div>
                     <div data-testid="devices-filter-type">
                         <K7Select TValue="string" Label="@L["FilterType"]" Value="@(Filters.DeviceType?.ToString() ?? "")"

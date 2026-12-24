@@ -59,9 +59,6 @@ public partial class AdminDevicesPanel
     protected override string? OpenKey => DeviceId?.ToString("N");
     protected override bool ListItemsArePartial => true;
 
-    private IEnumerable<KeyValuePair<Guid, string>> UserOptions =>
-        _userNames.OrderBy(u => u.Value, StringComparer.CurrentCultureIgnoreCase);
-
     protected override string KeyOf(DeviceDto item) => item.Id.ToString("N");
 
     protected override PagedListLoader<DeviceDto> CreateLoader(AdminDevicesFilterState filters) =>
@@ -98,18 +95,7 @@ public partial class AdminDevicesPanel
     }
 
     /// <summary>Devices only carry user ids: names come from the user list.</summary>
-    private async Task LoadUserNamesAsync()
-    {
-        try
-        {
-            var users = await UserService.GetUsersAsync();
-            _userNames = users.ToDictionary(u => u.Id, u => SystemUserLabel.ForUser(u, S) ?? u.UserName ?? u.Email ?? "");
-        }
-        catch
-        {
-            // Best effort: the list falls back to a user count.
-        }
-    }
+    private async Task LoadUserNamesAsync() => _userNames = await UserNames.LoadAsync(UserService, S);
 
     private static GetDevicesQuery BuildQuery(AdminDevicesFilterState filters) => new()
     {

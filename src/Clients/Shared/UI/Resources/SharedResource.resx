@@ -228,4 +228,14 @@
   <data name="ColorCodeInvalid" xml:space="preserve"><value>Code incorrect. Exemple : #d9b060</value></data>
   <data name="Filters" xml:space="preserve"><value>Filtres</value></data>
   <data name="ResetFilters" xml:space="preserve"><value>Réinitialiser les filtres</value></data>
+  <data name="FilterUser" xml:space="preserve"><value>Utilisateur</value></data>
+  <data name="AllUsers" xml:space="preserve"><value>Tous les utilisateurs</value></data>
+  <data name="FilterStatus" xml:space="preserve"><value>État</value></data>
+  <data name="AllStatuses" xml:space="preserve"><value>Tous les états</value></data>
+  <data name="FilterMediaType" xml:space="preserve"><value>Type de média</value></data>
+  <data name="AllMediaTypes" xml:space="preserve"><value>Tous les types</value></data>
+  <data name="Sort" xml:space="preserve"><value>Tri</value></data>
+  <data name="SortNewest" xml:space="preserve"><value>Plus récents d'abord</value></data>
+  <data name="SortOldest" xml:space="preserve"><value>Plus anciens d'abord</value></data>
+  <data name="NoMatch" xml:space="preserve"><value>Aucun résultat pour ces filtres.</value></data>
 </root>
