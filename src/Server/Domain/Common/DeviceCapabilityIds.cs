@@ -29,10 +29,13 @@ public static class DeviceCapabilityIds
         return Clean(existing);
     }
 
+    /// <summary>A decoder profile or audio output token, not a format of the catalog.</summary>
+    public static bool IsToken(string id) =>
+        id.StartsWith(VideoDecoderProfileTokens.Prefix, StringComparison.Ordinal)
+        || id.StartsWith(AudioOutputChannelTokens.Prefix, StringComparison.Ordinal);
+
     private static bool IsCatalogFormat(string? id) =>
-        !string.IsNullOrWhiteSpace(id)
-        && !id.StartsWith(VideoDecoderProfileTokens.Prefix, StringComparison.Ordinal)
-        && !id.StartsWith(AudioOutputChannelTokens.Prefix, StringComparison.Ordinal);
+        !string.IsNullOrWhiteSpace(id) && !IsToken(id);
 
     private static List<string> Clean(IEnumerable<string>? ids) =>
         ids?.Where(static id => !string.IsNullOrWhiteSpace(id)).ToList() ?? [];

@@ -12281,6 +12281,29 @@
         }
       }
     },
+    "/api/devices/bulk-delete": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "operationId": "BulkDeleteDevices",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkDeleteDevicesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/devices/bulk-resolve-import": {
       "post": {
         "tags": [
@@ -12373,6 +12396,41 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "InstallSources",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "OutdatedOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "ExcludeShareVisitors",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "Compact",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -16053,6 +16111,21 @@
           }
         }
       },
+      "BulkDeleteDevicesRequest": {
+        "required": [
+          "ids"
+        ],
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "BulkLinkArtistsRequest": {
         "required": [
           "items"
@@ -18076,6 +18149,12 @@
           },
           "supportsHDR": {
             "type": "boolean"
+          },
+          "capabilityTokens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

@@ -8,4 +8,6 @@ public record DevicePlaybackCapabilitiesDto
     public required IReadOnlyList<string> SupportedSubtitlesCodecs { get; init; }
     public bool SupportsHDR { get; init; }
 
+    /// <summary>Decoder profile and audio output tokens the device sent next to its formats.</summary>
+    public IReadOnlyList<string> CapabilityTokens { get; init; } = [];
 }

@@ -1,5 +1,5 @@
-using System.Text.Json.Serialization.Metadata;
 using System.Security.Claims;
+using System.Text.Json.Serialization.Metadata;
 using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
@@ -744,6 +744,8 @@ public sealed class MockDeviceApiService : IDeviceApiService
     public Task UpdateDeviceAsync(Guid deviceId, UpdateDeviceRequest request, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task AttachCurrentUserToDeviceAsync(Guid deviceId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<PaginatedListDto<DeviceDto>?> GetDevicesAsync(GetDevicesQuery? query = null, CancellationToken cancellationToken = default) => Task.FromResult<PaginatedListDto<DeviceDto>?>(null);
+    public Task<DeviceDto?> GetDeviceAsync(Guid deviceId, CancellationToken cancellationToken = default) => Task.FromResult<DeviceDto?>(null);
+    public Task<int> DeleteDevicesAsync(IReadOnlyList<Guid> deviceIds, CancellationToken cancellationToken = default) => Task.FromResult(0);
     public Task DeleteDeviceAsync(Guid deviceId, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
 

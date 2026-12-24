@@ -34,7 +34,7 @@ public class EnsureShareVisitorDeviceCommandHandler(
     IMediaAccessGuard accessGuard)
     : IRequestHandler<EnsureShareVisitorDeviceCommand, Guid>
 {
-    public const string DeviceName = "Share visitor";
+    public const string DeviceName = ShareVisitorDevice.Name;
     private const int MaxTokens = 128;
 
     public async Task<Guid> Handle(EnsureShareVisitorDeviceCommand request, CancellationToken cancellationToken)

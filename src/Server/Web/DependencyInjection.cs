@@ -238,7 +238,8 @@ public static class DependencyInjection
                       .WithExposedHeaders(
                           HlsPlaybackHintHeaders.SegmentWaitMs,
                           HlsPlaybackHintHeaders.TranscodeActive,
-                          HlsPlaybackHintHeaders.Congestion);
+                          HlsPlaybackHintHeaders.Congestion,
+                          PagingHeaders.TotalCount);
             });
         });
 

@@ -50,6 +50,8 @@ Response compression: `ResponseCompressionExtensions` applies Brotli/gzip (faste
 
 Exceptions map via `CustomExceptionHandler` (`ValidationException` 400, `ForbiddenAccessException` 403, `NotFoundException` 404). Handlers throw typed exceptions; no `Result<T>` wrapper.
 
+Paged lists: a list route that gains filters or paging sends the total in the `X-Total-Count` header (`PagingHeaders`). Its presence tells a client that the server knows the filters. Without it (older server), the client reads everything and filters itself, as `DeviceListLoader` and `DeviceListFilter` do. Array routes keep an array body, so older clients still work. Keep the server and client filters in step.
+
 CQRS layout: `Features/{Feature}/Commands|Queries/{Name}/{Name}.cs` (request + handler same file), validators alongside, domain event handlers under `EventHandlers/`. DTO mapping via extension methods in `Application/Common/Mappings/` (no AutoMapper). Endpoints in `Server/Web/Endpoints/` stay thin and delegate to `ISender`.
 
 ## OpenSubsonic compatibility layer

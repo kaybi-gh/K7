@@ -12,7 +12,7 @@ public static class DeviceMappings
 {
     extension(Device domain)
     {
-        public DeviceDto ToDeviceDto() => new()
+        public DeviceDto ToDeviceDto(bool compact = false) => new()
         {
             Id = domain.Id,
             DeviceUniqueId = domain.DeviceUniqueId,
@@ -27,7 +27,9 @@ public static class DeviceMappings
             DisplayResolutionWidth = domain.DisplayResolutionWidth,
             NativeDeviceDetails = domain.NativeDeviceDetails.ToNativeDeviceDetailsDto(),
             WebDeviceDetails = domain.WebDeviceDetails.ToWebDeviceDetailsDto(),
-            PlaybackCapabilities = domain.PlaybackCapabilities.ToDevicePlaybackCapabilitiesDto(),
+            PlaybackCapabilities = compact
+                ? new DevicePlaybackCapabilitiesDto { SupportedMediaFormats = [], SupportedSubtitlesCodecs = [] }
+                : domain.PlaybackCapabilities.ToDevicePlaybackCapabilitiesDto(),
             Users = domain.Users.Select(u => u.ToLiteUserDto()).ToList(),
             LastSeen = domain.LastSeen,
             AppVersion = domain.AppVersion,
@@ -47,6 +49,7 @@ public static class DeviceMappings
                 .ToList(),
             SupportedSubtitlesCodecs = domain.SupportedSubtitlesCodecs.ToList(),
             SupportsHDR = domain.SupportsHDR,
+            CapabilityTokens = domain.SupportedMediaFormatIds.Where(DeviceCapabilityIds.IsToken).ToList()
         };
     }
 

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -74,7 +75,67 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
     public async Task<PaginatedListDto<DeviceDto>?> GetDevicesAsync(GetDevicesQuery? query = null, CancellationToken cancellationToken = default)
     {
         var requestUri = GetDevicesQueryUriBuilder.Build(query);
-        return await HttpClient.GetFromK7JsonAsync<PaginatedListDto<DeviceDto>>(requestUri, _serializerOptions, cancellationToken);
+        using var response = await HttpClient.GetAsync(requestUri, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var page = await response.Content.ReadFromK7JsonAsync<PaginatedListDto<DeviceDto>>(_serializerOptions, cancellationToken);
+        return page is null ? null : page with { FilteredByServer = response.Headers.Contains(PagingHeaders.TotalCount) };
+    }
+
+    public async Task<DeviceDto?> GetDeviceAsync(Guid deviceId, CancellationToken cancellationToken = default)
+    {
+        using var response = await HttpClient.GetAsync($"api/devices/{deviceId}", cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return null;
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromK7JsonAsync<DeviceDto>(_serializerOptions, cancellationToken);
+    }
+
+    public async Task<int> DeleteDevicesAsync(IReadOnlyList<Guid> deviceIds, CancellationToken cancellationToken = default)
+    {
+        var failed = 0;
+        var oneByOne = false;
+        foreach (var batch in deviceIds.Chunk(100))
+        {
+            if (!oneByOne)
+            {
+                try
+                {
+                    using var response = await HttpClient.PostAsK7JsonAsync(
+                        "api/devices/bulk-delete",
+                        new BulkDeleteDevicesRequest { Ids = batch },
+                        _serializerOptions,
+                        cancellationToken);
+                    // A server that predates the route: its devices go one by one.
+                    oneByOne = response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed;
+                    if (!oneByOne)
+                    {
+                        if (!response.IsSuccessStatusCode)
+                            failed += batch.Length;
+                        continue;
+                    }
+                }
+                catch (HttpRequestException)
+                {
+                    failed += batch.Length;
+                    continue;
+                }
+            }
+
+            foreach (var id in batch)
+            {
+                try
+                {
+                    await DeleteDeviceAsync(id, cancellationToken);
+                }
+                catch (HttpRequestException)
+                {
+                    failed++;
+                }
+            }
+        }
+
+        return failed;
     }
 
     public async Task DeleteDeviceAsync(Guid deviceId, CancellationToken cancellationToken = default)

@@ -1,4 +1,4 @@
-﻿using K7.Shared.Dtos.Requests;
+using K7.Shared.Dtos.Requests;
 using K7.Shared.Extensions;
 
 namespace K7.Shared.QueryBuilders;
@@ -43,6 +43,31 @@ public static class GetDevicesQueryUriBuilder
         if (query.OperatingSystems?.Count > 0)
         {
             queryParams.Add(nameof(query.OperatingSystems), string.Join(",", query.OperatingSystems));
+        }
+
+        if (query.InstallSources?.Count > 0)
+        {
+            queryParams.Add(nameof(query.InstallSources), string.Join(",", query.InstallSources));
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            queryParams.Add(nameof(query.Search), query.Search.Trim());
+        }
+
+        if (query.OutdatedOnly == true)
+        {
+            queryParams.Add(nameof(query.OutdatedOnly), "true");
+        }
+
+        if (query.ExcludeShareVisitors == true)
+        {
+            queryParams.Add(nameof(query.ExcludeShareVisitors), "true");
+        }
+
+        if (query.Compact == true)
+        {
+            queryParams.Add(nameof(query.Compact), "true");
         }
 
         if (query.OrderBy?.Count > 0)
