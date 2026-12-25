@@ -4,11 +4,14 @@ using K7.Server.Application.Features.DiagnosticReports.Commands.DeleteClientDiag
 using K7.Server.Application.Features.DiagnosticReports.Commands.SubmitClientDiagnosticReport;
 using K7.Server.Application.Features.DiagnosticReports.Queries.DownloadClientDiagnosticReport;
 using K7.Server.Application.Features.DiagnosticReports.Queries.DownloadServerDiagnosticReport;
+using K7.Server.Application.Features.DiagnosticReports.Queries.GetClientDiagnosticReportFilters;
+using K7.Server.Application.Features.DiagnosticReports.Queries.GetClientDiagnosticReportsPage;
 using K7.Server.Application.Features.DiagnosticReports.Queries.GetDiagnosticRedactionKey;
 using K7.Server.Application.Features.DiagnosticReports.Queries.ListClientDiagnosticReports;
 using K7.Server.Domain.Constants;
 using K7.Server.Web.Infrastructure;
 using K7.Shared.Dtos.Diagnostics;
+using K7.Shared.Dtos.Requests;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -66,12 +69,45 @@ public class ClientDiagnosticReports : IEndpoint
 
         endpointRouteBuilder.MapGet("/api/diagnostics/client-reports", async (
             [FromServices] ISender sender,
+            [FromQuery] Guid? userId,
+            [FromQuery] Guid? deviceId,
+            [FromQuery] string? platform,
+            [FromQuery] string? search,
+            [FromQuery] ClientDiagnosticReportsOrderingOption? sort,
+            [FromQuery] int? pageNumber,
+            [FromQuery] int? pageSize,
+            HttpResponse response,
             CancellationToken cancellationToken) =>
         {
-            return await sender.Send(new ListClientDiagnosticReportsQuery(), cancellationToken);
+            if (PagedArray.IsAsked(pageNumber, pageSize))
+            {
+                return PagedArray.Ok(response, await sender.Send(
+                    new GetClientDiagnosticReportsPageQuery
+                    {
+                        UserId = userId,
+                        DeviceId = deviceId,
+                        Platform = platform,
+                        Search = search,
+                        Sort = sort ?? default,
+                        PageNumber = pageNumber ?? 1,
+                        PageSize = pageSize ?? PagedArray.DefaultPageSize
+                    },
+                    cancellationToken));
+            }
+
+            return Results.Ok(await sender.Send(new ListClientDiagnosticReportsQuery(), cancellationToken));
         })
+        .Produces<IReadOnlyList<ClientDiagnosticReportListItemDto>>()
         .RequireAuthorization(Policies.AdminOnly)
         .WithName("ListClientDiagnosticReports")
+        .WithTags(groupName);
+
+        endpointRouteBuilder.MapGet("/api/diagnostics/client-reports/filters", async (
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            await sender.Send(new GetClientDiagnosticReportFiltersQuery(), cancellationToken))
+        .RequireAuthorization(Policies.AdminOnly)
+        .WithName("GetClientDiagnosticReportFilters")
         .WithTags(groupName);
 
         endpointRouteBuilder.MapGet("/api/diagnostics/client-reports/{id:guid}", async (

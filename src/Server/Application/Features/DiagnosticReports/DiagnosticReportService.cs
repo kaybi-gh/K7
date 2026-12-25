@@ -146,6 +146,7 @@ public sealed class DiagnosticReportService(
                 archive.UserId,
                 DisplayName = archive.User.DisplayName,
                 archive.User.IdentityUserId,
+                archive.DeviceId,
                 DeviceName = archive.Device != null ? archive.Device.DeviceName : null,
                 archive.CreatedAt,
                 archive.ClientVersion,
@@ -169,6 +170,8 @@ public sealed class DiagnosticReportService(
         return rows.Select(row => new ClientDiagnosticReportListItemDto
         {
             Id = row.Id,
+            UserId = row.UserId,
+            DeviceId = row.DeviceId,
             UserName = names.GetValueOrDefault(row.UserId) ?? "",
             DeviceName = row.DeviceName,
             CreatedAt = row.CreatedAt,

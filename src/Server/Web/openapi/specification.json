@@ -12616,6 +12616,69 @@
           "Diagnostics"
         ],
         "operationId": "ListClientDiagnosticReports",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "deviceId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ClientDiagnosticReportsOrderingOption"
+            }
+          },
+          {
+            "name": "pageNumber",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -12652,6 +12715,26 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/diagnostics/client-reports/filters": {
+      "get": {
+        "tags": [
+          "Diagnostics"
+        ],
+        "operationId": "GetClientDiagnosticReportFilters",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDiagnosticReportFiltersDto"
+                }
+              }
+            }
           }
         }
       }
@@ -17058,6 +17141,45 @@
           }
         }
       },
+      "ClientDiagnosticReportFilterOptionDto": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "ClientDiagnosticReportFiltersDto": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientDiagnosticReportFilterOptionDto"
+            }
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientDiagnosticReportFilterOptionDto"
+            }
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ClientDiagnosticReportListItemDto": {
         "type": "object",
         "properties": {
@@ -17065,8 +17187,22 @@
             "type": "string",
             "format": "uuid"
           },
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
           "userName": {
             "type": "string"
+          },
+          "deviceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           },
           "deviceName": {
             "type": [
@@ -17153,6 +17289,9 @@
             "type": "boolean"
           }
         }
+      },
+      "ClientDiagnosticReportsOrderingOption": {
+        "type": "integer"
       },
       "ClientErrorReport": {
         "required": [

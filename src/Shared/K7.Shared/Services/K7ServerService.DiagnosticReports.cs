@@ -1,6 +1,9 @@
-using K7.Shared.Json;
+using System.Net;
 using System.Net.Http.Json;
+using K7.Shared.Dtos;
 using K7.Shared.Dtos.Diagnostics;
+using K7.Shared.Dtos.Requests;
+using K7.Shared.Json;
 
 namespace K7.Shared.Services;
 
@@ -43,6 +46,32 @@ public partial class K7ServerService
             "api/diagnostics/client-reports",
             _serializerOptions,
             cancellationToken) ?? [];
+    }
+
+    public Task<PaginatedListDto<ClientDiagnosticReportListItemDto>> GetDiagnosticReportsPageAsync(
+        ClientDiagnosticReportsPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) =>
+        GetArrayPageAsync<ClientDiagnosticReportListItemDto>("api/diagnostics/client-reports", pageNumber, pageSize, new Dictionary<string, string?>
+        {
+            ["userId"] = request.UserId?.ToString(),
+            ["deviceId"] = request.DeviceId?.ToString(),
+            ["platform"] = request.Platform,
+            ["search"] = request.Search,
+            ["sort"] = request.Sort.ToString()
+        }, cancellationToken);
+
+    public async Task<ClientDiagnosticReportFiltersDto?> GetDiagnosticReportFiltersAsync(CancellationToken cancellationToken = default)
+    {
+        using var response = await HttpClient.GetAsync("api/diagnostics/client-reports/filters", cancellationToken);
+
+        // An unknown address may also answer with the page of the web client.
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed
+            || (response.IsSuccessStatusCode && response.Content.Headers.ContentType?.MediaType is "text/html"))
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromK7JsonAsync<ClientDiagnosticReportFiltersDto>(_serializerOptions, cancellationToken);
     }
 
     public async Task<byte[]> DownloadDiagnosticReportAsync(Guid id, CancellationToken cancellationToken = default)

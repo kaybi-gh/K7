@@ -22,7 +22,12 @@ public sealed class ClientDiagnosticReportPayload
 public sealed class ClientDiagnosticReportListItemDto
 {
     public Guid Id { get; set; }
+
+    /// <summary>Null from a server older than the paged list.</summary>
+    public Guid? UserId { get; set; }
+
     public string UserName { get; set; } = "";
+    public Guid? DeviceId { get; set; }
     public string? DeviceName { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string ClientVersion { get; set; } = "";
@@ -30,6 +35,16 @@ public sealed class ClientDiagnosticReportListItemDto
     public bool IncludesPlayback { get; set; }
     public long SizeBytes { get; set; }
 }
+
+/// <summary>What the list of reports can be filtered on: only what sent a report.</summary>
+public sealed record ClientDiagnosticReportFiltersDto
+{
+    public IReadOnlyList<ClientDiagnosticReportFilterOptionDto> Users { get; init; } = [];
+    public IReadOnlyList<ClientDiagnosticReportFilterOptionDto> Devices { get; init; } = [];
+    public IReadOnlyList<string> Platforms { get; init; } = [];
+}
+
+public sealed record ClientDiagnosticReportFilterOptionDto(Guid Id, string Name);
 
 public sealed class DiagnosticReportFileDto
 {

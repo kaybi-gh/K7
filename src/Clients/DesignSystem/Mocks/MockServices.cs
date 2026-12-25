@@ -925,6 +925,8 @@ public sealed class MockDiagnosticsService : IDiagnosticsService
     public Task<byte[]> SubmitDiagnosticReportAsync(ClientDiagnosticReportPayload payload, CancellationToken cancellationToken = default) => Task.FromResult(Array.Empty<byte>());
     public Task<Guid> StoreDiagnosticReportAsync(ClientDiagnosticReportPayload payload, CancellationToken cancellationToken = default) => Task.FromResult(Guid.NewGuid());
     public Task<IReadOnlyList<ClientDiagnosticReportListItemDto>> ListDiagnosticReportsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<ClientDiagnosticReportListItemDto>>([]);
+    public Task<PaginatedListDto<ClientDiagnosticReportListItemDto>> GetDiagnosticReportsPageAsync(ClientDiagnosticReportsPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) => Task.FromResult(new PaginatedListDto<ClientDiagnosticReportListItemDto> { Items = [], TotalCount = 0 });
+    public Task<ClientDiagnosticReportFiltersDto?> GetDiagnosticReportFiltersAsync(CancellationToken cancellationToken = default) => Task.FromResult<ClientDiagnosticReportFiltersDto?>(new());
     public Task<byte[]> DownloadDiagnosticReportAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(Array.Empty<byte>());
     public Task DeleteDiagnosticReportAsync(Guid id, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<byte[]> DownloadServerDiagnosticReportAsync(CancellationToken cancellationToken = default) => Task.FromResult(Array.Empty<byte>());
