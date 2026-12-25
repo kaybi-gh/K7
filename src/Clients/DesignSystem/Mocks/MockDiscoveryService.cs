@@ -432,6 +432,14 @@ public sealed class MockDiscoveryService : IDiscoveryService
             ]
         });
 
+    public async Task<MediaRequestsPageDto> GetAdminMediaRequestsPageAsync(
+        MediaRequestsPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) =>
+        MediaRequestList.FromWhole(await GetAdminMediaRequestsAsync(cancellationToken));
+
+    public async Task<MediaRequestsPageDto> GetMyMediaRequestsPageAsync(
+        MediaRequestsPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) =>
+        MediaRequestList.FromWhole(await GetMyMediaRequestsAsync(cancellationToken), await GetMyMediaIssuesAsync(cancellationToken));
+
     public Task ApproveMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     public Task ApproveMediaRequestAsync(Guid requestId, ApproveMediaRequestRequest changes, CancellationToken cancellationToken = default) => Task.CompletedTask;

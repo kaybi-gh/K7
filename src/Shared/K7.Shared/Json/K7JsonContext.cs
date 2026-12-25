@@ -187,6 +187,8 @@ namespace K7.Shared.Json;
 [JsonSerializable(typeof(MediaIdBody))]
 [JsonSerializable(typeof(MediaIssueDto))]
 [JsonSerializable(typeof(MediaRequestDto))]
+[JsonSerializable(typeof(MediaRequestsPageDto))]
+[JsonSerializable(typeof(MediaRequestsPageRequest))]
 [JsonSerializable(typeof(MediaRequestNewsDto))]
 [JsonSerializable(typeof(MediaRequestProgressDto))]
 [JsonSerializable(typeof(MediaShareDto))]

@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Net;
 using K7.Shared.Dtos;
+using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities;
 using K7.Shared.Dtos.Notifications;
 using K7.Shared.Dtos.Requests;
@@ -57,6 +59,50 @@ public partial class K7ServerService
             ["isEnabled"] = request.IsEnabled is { } isEnabled ? (isEnabled ? "true" : "false") : null,
             ["search"] = request.Search
         }, cancellationToken);
+
+    public async Task<MediaRequestsPageDto> GetAdminMediaRequestsPageAsync(
+        MediaRequestsPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) =>
+        await GetMediaRequestsPageAsync("api/admin/media-requests/page", request, pageNumber, pageSize, cancellationToken)
+        ?? MediaRequestList.FromWhole(await GetAdminMediaRequestsAsync(cancellationToken));
+
+    public async Task<MediaRequestsPageDto> GetMyMediaRequestsPageAsync(
+        MediaRequestsPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default) =>
+        await GetMediaRequestsPageAsync("api/users/me/media-requests/page", request, pageNumber, pageSize, cancellationToken)
+        ?? MediaRequestList.FromWhole(
+            await GetMyMediaRequestsAsync(cancellationToken),
+            await GetMyMediaIssuesAsync(cancellationToken));
+
+    /// <summary>Null when the server predates the route.</summary>
+    private async Task<MediaRequestsPageDto?> GetMediaRequestsPageAsync(
+        string route, MediaRequestsPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken)
+    {
+        var url = QueryBuilderHelper.AddQueryParameters(route, new Dictionary<string, string?>
+        {
+            ["key"] = request.Key,
+            ["kind"] = request.Kind?.ToString(),
+            ["status"] = request.Status?.ToString(),
+            ["issueStatus"] = request.IssueStatus?.ToString(),
+            ["mediaType"] = request.MediaType?.ToString(),
+            ["requesterId"] = request.RequesterId?.ToString(),
+            ["periodDays"] = request.PeriodDays?.ToString(CultureInfo.InvariantCulture),
+            ["search"] = request.Search,
+            ["sort"] = request.Sort.ToString(),
+            ["pageNumber"] = pageNumber.ToString(CultureInfo.InvariantCulture),
+            ["pageSize"] = pageSize.ToString(CultureInfo.InvariantCulture)
+        });
+        using var response = await HttpClient.GetAsync(url, cancellationToken);
+
+        // An unknown address may also answer with the page of the web client.
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed
+            || (response.IsSuccessStatusCode && response.Content.Headers.ContentType?.MediaType is "text/html"))
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        var page = await response.Content.ReadFromK7JsonAsync<MediaRequestsPageDto>(_serializerOptions, cancellationToken);
+        return (page ?? new MediaRequestsPageDto()) with { FilteredByServer = true };
+    }
 
     /// <summary>
     /// One page of a route that answers with an array. A server that predates its paging sends the whole

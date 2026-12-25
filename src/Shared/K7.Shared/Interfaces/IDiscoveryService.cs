@@ -77,6 +77,13 @@ public interface IDiscoveryService
     Task<IReadOnlyList<MediaRequestDto>> GetMyMediaRequestsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// One page of the requests and the problems of the account. A server that has no such page answers with
+    /// the whole list, <see cref="MediaRequestsPageDto.FilteredByServer"/> being false: see <see cref="MediaRequestList"/>.
+    /// </summary>
+    Task<MediaRequestsPageDto> GetMyMediaRequestsPageAsync(
+        MediaRequestsPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// How many requests of the account were refused, failed or arrived since it last opened
     /// "My requests": the number on its avatar.
     /// </summary>
@@ -137,6 +144,10 @@ public interface IDiscoveryService
     Task UnfollowArtistAsync(Guid requestId, CancellationToken cancellationToken = default);
 
     Task<AdminMediaRequestsDto> GetAdminMediaRequestsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>One page of what every account wants, for the administrators. Same rule as <see cref="GetMyMediaRequestsPageAsync"/>.</summary>
+    Task<MediaRequestsPageDto> GetAdminMediaRequestsPageAsync(
+        MediaRequestsPageRequest request, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
 
     Task ApproveMediaRequestAsync(Guid requestId, CancellationToken cancellationToken = default);
 
