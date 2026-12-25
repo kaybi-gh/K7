@@ -1,10 +1,10 @@
 using K7.Clients.Shared.Interfaces;
-using K7.Clients.Shared.UI.Components;
-using K7.Clients.Shared.UI.Components.Dialogs;
-using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.Services.Diagnostics;
+using K7.Clients.Shared.UI.Components;
+using K7.Clients.Shared.UI.Components.Dialogs;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
 using K7.Shared;
@@ -237,7 +237,8 @@ public partial class SettingsDevicePage
             L["ClearAllPreferencesTitle"],
             L["ClearAllPreferencesMessage"],
             yesText: L["ClearAllPreferences"],
-            cancelText: S["Cancel"]);
+            cancelText: S["Cancel"],
+            maxWidth: K7DialogMaxWidth.Small);
 
         if (confirmed is not true)
             return;
