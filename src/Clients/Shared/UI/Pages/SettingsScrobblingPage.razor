@@ -1,6 +1,9 @@
 @page "/settings/scrobbling"
 @page "/settings/scrobbling/{AccountId:guid}"
 @layout SettingsLayout
+@inherits PagedSheetPage<UserScrobblerAccountDto, ScrobblingFilterState>
+@using K7.Clients.Shared.Models
+@using K7.Shared.Dtos.Scrobbling
 @using K7.Server.Domain.Enums
 @using K7.Clients.Shared.UI.Pages.Dialogs
 @inject IStringLocalizer<SettingsScrobblingPage> L
@@ -9,20 +12,19 @@
 @inject IFeatureAccessService FeatureAccess
 @inject IK7Snackbar Snackbar
 @inject IK7DialogService DialogService
-@implements IAsyncDisposable
 
 <PageTitle>@L["PageTitle"]</PageTitle>
 
 @* List on the left, the selected account's sheet on the right. Narrow screens and TV show the list,
    then the sheet as its own screen (same shell as the other settings pages). *@
 <div class="scrobbling-page" aria-live="polite">
-    @if (!_canScrobble || _loading || _accounts.Count == 0)
+    @if (!_canScrobble || IsLoading || (TotalCount == 0 && !HasActiveFilter && !LoadFailed))
     {
         <div class="admin-page-intro">
             <AdminPageHeader Title="@L["PageTitle"]" Subtitle="@L["Subtitle"]">
                 <Actions>
                     <SettingsMirrorLink />
-                    @if (_canScrobble && !_loading)
+                    @if (_canScrobble && !IsLoading)
                     {
                         <K7Button StartIcon="@Phosphor.Plus" Variant="filled" Color="primary" OnClick="ShowCreateDialog">
                             @S["Create"]
@@ -30,7 +32,7 @@
                     }
                 </Actions>
             </AdminPageHeader>
-            @if (_canScrobble && !_loading)
+            @if (_canScrobble && !IsLoading)
             {
                 <p class="scrobbling-intro">@L["Intro"]</p>
             }
@@ -40,7 +42,7 @@
         {
             <K7EmptyState Icon="@Phosphor.Broadcast" Title="@L["DisabledTitle"]" Subtitle="@L["DisabledHint"]" />
         }
-        else if (_loading)
+        else if (IsLoading)
         {
             <K7ProgressBar Indeterminate="true" />
         }
@@ -51,32 +53,33 @@
     }
     else
     {
-        var selectedAccount = SelectedAccount;
+        var selectedAccount = Detail;
 
         <K7SettingsSplit IndexLabel="@L["PageTitle"]" WideIndex="true"
                          DetailTitle="@(selectedAccount is null ? "" : GetAccountName(selectedAccount))"
-                         BackHref="@BasePath"
-                         DetailOpen="IsAccountOpen">
+                         BackHref="@WithFilters(BasePath)"
+                         StickyDetail="true"
+                         DetailOpen="IsDetailOpen">
             <Header>
                 <div class="admin-page-intro">
-                    <AdminPageHeader Title="@(_selectionMode ? string.Format(L["SelectedCount"], SelectedCount) : L["PageTitle"])"
+                    <AdminPageHeader Title="@(SelectionMode ? string.Format(L["SelectedCount"], SelectedCount) : L["PageTitle"])"
                                      Subtitle="@L["Subtitle"]">
                         <Actions>
                             <SettingsMirrorLink />
-                            @if (_selectionMode)
+                            @if (SelectionMode)
                             {
-                                <K7Button Variant="text" OnClick="ToggleSelectAll" Disabled="@(_accounts.Count == 0 || _deleting)">
+                                <K7Button Variant="text" OnClick="ToggleSelectAllAsync" Disabled="@(Selecting || SelectionBusy)">
                                     @(AllSelected ? L["DeselectAll"] : L["SelectAll"])
                                 </K7Button>
                                 <K7Button Variant="filled"
                                           Color="error"
                                           StartIcon="@Phosphor.Trash"
                                           OnClick="ConfirmDeleteSelectedAsync"
-                                          Disabled="@(SelectedCount == 0 || _deleting)"
+                                          Disabled="@(SelectedCount == 0 || Selecting || SelectionBusy)"
                                           AriaLabel="@L["DeleteSelected"]">
                                     @L["DeleteSelected"]
                                 </K7Button>
-                                <K7Button Variant="text" OnClick="ExitSelectionMode" Disabled="@_deleting" AriaLabel="@S["Cancel"]">
+                                <K7Button Variant="text" OnClick="ExitSelectionMode" Disabled="@SelectionBusy" AriaLabel="@S["Cancel"]">
                                     @S["Cancel"]
                                 </K7Button>
                             }
@@ -95,31 +98,55 @@
                 </div>
             </Header>
             <Index>
-                @foreach (var account in _accounts)
-                {
-                    <K7EntityRow @key="account.Id"
-                                 Id="@($"scrobbler-{account.Id}")"
-                                 Title="@GetAccountName(account)"
-                                 Subtitle="@GetAccountSummary(account)"
-                                 Href="@($"{BasePath}/{account.Id}")"
-                                 OnClick="@(_selectionMode ? EventCallback.Factory.Create(this, () => ToggleSelection(account.Id)) : default)"
-                                 Checked="@(_selectionMode ? IsSelected(account.Id) : null)"
-                                 Active="@(!_selectionMode && account.Id == selectedAccount?.Id)"
-                                 Dimmed="@(!account.IsEnabled)">
-                        <Leading>
-                            <K7Icon Icon="@GetProviderIcon(account.Provider)" IconSize="@K7IconSize.Md" />
-                        </Leading>
-                        <Trailing>
-                            @if (!account.IsEnabled)
-                            {
-                                <K7Chip Size="sm" Color="default">@S["Disabled"]</K7Chip>
-                            }
-                        </Trailing>
-                    </K7EntityRow>
-                }
+                <K7ListFilterBar TestId="scrobbling"
+                                 SearchText="@SearchText"
+                                 SearchTextChanged="OnSearchChangedAsync"
+                                 SearchPlaceholder="@L["SearchPlaceholder"]"
+                                 HasActiveFilter="HasActiveFilter"
+                                 OnReset="ResetFiltersAsync">
+                    <div data-testid="scrobbling-filter-status">
+                        <K7Select TValue="string" Label="@S["FilterStatus"]" Value="@(Filters.IsEnabled?.ToString() ?? "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { IsEnabled = ParseBool(value) }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@S["AllStatuses"]" />
+                            <K7SelectItem TValue="string" Value="@bool.TrueString" Text="@L["FieldEnabled"]" />
+                            <K7SelectItem TValue="string" Value="@bool.FalseString" Text="@S["Disabled"]" />
+                        </K7Select>
+                    </div>
+                </K7ListFilterBar>
+
+                <K7PagedEntityList @ref="List" TItem="UserScrobblerAccountDto" TestId="scrobbling" Loader="Loader" Query="Filters" KeyOf="KeyOf"
+                                   LoadFailed="LoadFailed" OnRetry="ReloadAsync" EmptyText="@S["NoMatch"]">
+                    <ItemTemplate Context="account">
+                        <K7EntityRow @key="account.Id"
+                                     Title="@GetAccountName(account)"
+                                     Subtitle="@GetAccountSummary(account)"
+                                     Href="@HrefOf(KeyOf(account))"
+                                     OnClick="@OnRowClick(account)"
+                                     Checked="@(SelectionMode ? IsSelected(account) : null)"
+                                     Active="@(!SelectionMode && KeyOf(account) == CurrentKey)"
+                                     Dimmed="@(!account.IsEnabled)">
+                            <Leading>
+                                <K7Icon Icon="@GetProviderIcon(account.Provider)" IconSize="@K7IconSize.Md" />
+                            </Leading>
+                            <Trailing>
+                                @if (!account.IsEnabled)
+                                {
+                                    <K7Chip Size="sm" Color="default">@S["Disabled"]</K7Chip>
+                                }
+                            </Trailing>
+                        </K7EntityRow>
+                    </ItemTemplate>
+                </K7PagedEntityList>
             </Index>
             <Detail>
-                @if (selectedAccount is not null)
+                @if (selectedAccount is null)
+                {
+                    @if (CurrentKey is not null && !DetailMissing)
+                    {
+                        <K7Spinner />
+                    }
+                }
+                else
                 {
                     var account = selectedAccount;
                     var mediaTypes = GetMediaTypeNames(account);

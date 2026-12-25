@@ -750,7 +750,7 @@ Notable Federation / Health events for ops monitoring:
 
 Global opt-out under **Admin -> Scrobbling** (`/admin/scrobbling`, stored as `Scrobbling`). Default is on.
 Last.fm needs an API key/secret (Libre.fm: change the host). Trakt needs a client id/secret.
-Users connect their own accounts under **Settings -> Integrations -> Scrobbling**. Native destinations: Last.fm, ListenBrainz, Trakt.
+Users connect their own accounts under **Settings -> Integrations -> Scrobbling**. The list loads as they scroll, with a search and a filter on the enabled accounts. Native destinations: Last.fm, ListenBrainz, Trakt.
 ListenBrainz user tokens come from [listenbrainz.org/settings/](https://listenbrainz.org/settings/).
 Admin Last.fm keys: [last.fm/api/account/create](https://www.last.fm/api/account/create). Admin Trakt app: [trakt.tv/oauth/applications](https://trakt.tv/oauth/applications).
 Webhook presets impersonate Jellyfin/Plex JSON for Yamtrack, Floppy, Ryot, and BetaSeries.

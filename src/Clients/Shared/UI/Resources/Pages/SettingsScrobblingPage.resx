@@ -43,4 +43,5 @@
   <data name="ActionTest" xml:space="preserve"><value>Envoyer un test à ce service</value></data>
   <data name="ActionEdit" xml:space="preserve"><value>Modifier ce compte</value></data>
   <data name="ActionDelete" xml:space="preserve"><value>Supprimer ce compte</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Rechercher un compte</value></data>
 </root>

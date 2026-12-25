@@ -1,62 +1,77 @@
+using System.Text.Json.Serialization.Metadata;
+using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Models;
+using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Pages.Dialogs;
+using K7.Clients.Shared.UI.Serialization;
 using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Requests;
 using K7.Shared.Dtos.Scrobbling;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 
 namespace K7.Clients.Shared.UI.Pages;
 
-public partial class SettingsScrobblingPage : IAsyncDisposable
+public partial class SettingsScrobblingPage
 {
-    [Inject] private ISpatialNavService SpatialNav { get; set; } = default!;
-
     private const string BasePath = "/settings/scrobbling";
 
-    private bool _loading = true;
     private bool _canScrobble;
-    private List<UserScrobblerAccountDto> _accounts = [];
-    private bool _selectionMode;
-    private bool _deleting;
-    private readonly HashSet<Guid> _selectedIds = [];
-    private SelectionModeKeyboardBinder? _selectionKeys;
 
     /// <summary>Account whose sheet is open. Null shows the list (plus a default sheet on wide screens).</summary>
     [Parameter] public Guid? AccountId { get; set; }
 
-    /// <summary>The account from the address, else the first of the list.</summary>
-    private UserScrobblerAccountDto? SelectedAccount =>
-        _accounts.FirstOrDefault(a => a.Id == AccountId) ?? _accounts.FirstOrDefault();
+    protected override string ListPath => BasePath;
+    protected override string FilterStorageKey => "settings.scrobbling";
+    protected override JsonTypeInfo<ScrobblingFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.ScrobblingFilterState;
+    protected override ScrobblingFilterState DefaultFilters { get; } = new();
+    protected override string? OpenKey => AccountId?.ToString();
 
-    private bool IsAccountOpen => AccountId is not null && _accounts.Any(a => a.Id == AccountId);
+    protected override string KeyOf(UserScrobblerAccountDto item) => item.Id.ToString();
 
-    private int SelectedCount => _selectedIds.Count;
-    private bool AllSelected => _accounts.Count > 0 && _selectedIds.Count == _accounts.Count;
-
-    protected override async Task OnInitializedAsync()
+    protected override PagedListLoader<UserScrobblerAccountDto> CreateLoader(ScrobblingFilterState filters)
     {
-        _selectionKeys = new SelectionModeKeyboardBinder(
-            SpatialNav,
-            onEscape: () => _ = InvokeAsync(OnSelectionEscape),
-            onSelectAll: () => _ = InvokeAsync(OnSelectionSelectAll));
-
-        _canScrobble = await FeatureAccess.HasCapabilityAsync(Capability.CanScrobble);
-        if (!_canScrobble)
+        var request = new ScrobblerAccountsPageRequest
         {
-            _loading = false;
-            return;
-        }
-
-        await ReloadAsync();
-        _loading = false;
+            IsEnabled = filters.IsEnabled,
+            Search = filters.Search
+        };
+        return new(
+            async (number, size) => await Scrobbling.GetAccountsPageAsync(request, number, size),
+            KeyOf,
+            items => Task.FromResult(SettingsListFilters.Apply(items, request)));
     }
 
-    public async ValueTask DisposeAsync()
+    // An older server ignores the id and sends the whole list.
+    protected override async Task<UserScrobblerAccountDto?> ReadItemAsync(string key) =>
+        ParseGuid(key) is { } id
+            ? (await Scrobbling.GetAccountsPageAsync(new ScrobblerAccountsPageRequest { Id = id }, 1, 1)).Items?.FirstOrDefault(item => item.Id == id)
+            : null;
+
+    protected override IReadOnlyDictionary<string, string?> ToQuery(ScrobblingFilterState filters) => new Dictionary<string, string?>
     {
-        if (_selectionKeys is not null)
-            await _selectionKeys.DisposeAsync();
-    }
+        ["enabled"] = filters.IsEnabled?.ToString(),
+        ["q"] = filters.Search
+    };
+
+    protected override ScrobblingFilterState FromQuery(IReadOnlyDictionary<string, string> query) => new(
+        ParseBool(query.GetValueOrDefault("enabled")),
+        NullIfBlank(query.GetValueOrDefault("q")));
+
+    protected override string? GetSearch(ScrobblingFilterState filters) => filters.Search;
+
+    protected override ScrobblingFilterState WithSearch(ScrobblingFilterState filters, string? search) =>
+        filters with { Search = search };
+
+    protected override ScrobblingFilterState ClearFilters(ScrobblingFilterState filters) => new();
+
+    protected override void OnSelectionFailed(Exception exception) =>
+        Snackbar.Add(string.Format(S["ErrorWithDetails"], exception.Message), K7Severity.Error);
+
+    protected override async Task<bool> CanLoadAsync() =>
+        _canScrobble = await FeatureAccess.HasCapabilityAsync(Capability.CanScrobble);
 
     private string LocalizeProvider(string provider) => provider switch
     {
@@ -119,18 +134,6 @@ public partial class SettingsScrobblingPage : IAsyncDisposable
             parts.Add(mediaTypes);
 
         return string.Join(" - ", parts);
-    }
-
-    private async Task ReloadAsync()
-    {
-        try
-        {
-            _accounts = await Scrobbling.GetAccountsAsync();
-        }
-        catch
-        {
-            _accounts = [];
-        }
     }
 
     private async Task ShowCreateDialog()
@@ -202,7 +205,7 @@ public partial class SettingsScrobblingPage : IAsyncDisposable
         {
             await Scrobbling.DeleteAccountAsync(account.Id);
             Snackbar.Add(L["AccountDeleted"], K7Severity.Success);
-            await ReloadAsync();
+            await ReloadAfterDeleteAsync([KeyOf(account)]);
         }
         catch (Exception ex)
         {
@@ -210,69 +213,13 @@ public partial class SettingsScrobblingPage : IAsyncDisposable
         }
     }
 
-    private void EnterSelectionMode()
-    {
-        _selectionMode = true;
-        _selectedIds.Clear();
-        _ = _selectionKeys?.SetEnabledAsync(true);
-    }
-
-    private void ExitSelectionMode()
-    {
-        if (!_selectionMode)
-            return;
-
-        _selectionMode = false;
-        _selectedIds.Clear();
-        _ = _selectionKeys?.SetEnabledAsync(false);
-    }
-
-    private void ToggleSelection(Guid id)
-    {
-        if (!_selectedIds.Remove(id))
-            _selectedIds.Add(id);
-    }
-
-    private void ToggleSelectAll()
-    {
-        if (AllSelected)
-            _selectedIds.Clear();
-        else
-            SelectAll();
-    }
-
-    private void SelectAll()
-    {
-        _selectedIds.Clear();
-        foreach (var account in _accounts)
-            _selectedIds.Add(account.Id);
-    }
-
-    private void OnSelectionEscape()
-    {
-        if (_deleting)
-            return;
-
-        ExitSelectionMode();
-    }
-
-    private void OnSelectionSelectAll()
-    {
-        if (!_selectionMode || _deleting)
-            return;
-
-        SelectAll();
-        StateHasChanged();
-    }
-
-    private bool IsSelected(Guid id) => _selectedIds.Contains(id);
-
     private async Task ConfirmDeleteSelectedAsync()
     {
-        if (_selectedIds.Count == 0 || _deleting)
+        if (SelectedCount == 0 || SelectionBusy)
             return;
 
-        var count = _selectedIds.Count;
+        var ids = SelectedKeys.Select(Guid.Parse).ToList();
+        var count = ids.Count;
         var result = await DialogService.ShowMessageBoxAsync(
             L["DeleteSelectedTitle"],
             string.Format(L["DeleteSelectedMessage"], count),
@@ -282,16 +229,18 @@ public partial class SettingsScrobblingPage : IAsyncDisposable
         if (result != true)
             return;
 
-        _deleting = true;
+        SelectionBusy = true;
         var failed = 0;
+        var deleted = new List<string>();
 
         try
         {
-            foreach (var id in _selectedIds.ToList())
+            foreach (var id in ids)
             {
                 try
                 {
                     await Scrobbling.DeleteAccountAsync(id);
+                    deleted.Add(id.ToString());
                 }
                 catch
                 {
@@ -301,11 +250,11 @@ public partial class SettingsScrobblingPage : IAsyncDisposable
         }
         finally
         {
-            _deleting = false;
+            SelectionBusy = false;
         }
 
         ExitSelectionMode();
-        await ReloadAsync();
+        await ReloadAfterDeleteAsync(deleted);
 
         if (failed == 0)
             Snackbar.Add(string.Format(L["DeleteSelectedSuccess"], count), K7Severity.Success);

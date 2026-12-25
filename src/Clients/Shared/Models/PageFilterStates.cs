@@ -78,6 +78,8 @@ public sealed record AdminNotificationsFilterState(bool? IsEnabled = null, strin
 
 public sealed record AdminRestrictionsFilterState(bool? InUse = null, string? Search = null);
 
+public sealed record ScrobblingFilterState(bool? IsEnabled = null, string? Search = null);
+
 public sealed record LibraryGroupFilterState(
     int MediaType,
     int Sort,
