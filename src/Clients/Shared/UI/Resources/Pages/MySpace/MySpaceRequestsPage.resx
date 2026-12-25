@@ -41,7 +41,6 @@
   <data name="RequestCanceled" xml:space="preserve"><value>Demande annulée</value></data>
   <data name="IssueCanceled" xml:space="preserve"><value>Signalement annulé</value></data>
   <data name="Unfollowed" xml:space="preserve"><value>Suivi arrêté</value></data>
-  <data name="LoadFailed" xml:space="preserve"><value>Le chargement a échoué.</value></data>
   <data name="ActionFailed" xml:space="preserve"><value>L'action n'a pas abouti. Réessayez.</value></data>
   <data name="WholeSeries" xml:space="preserve"><value>Série entière</value></data>
   <data name="SeasonsList" xml:space="preserve"><value>Saisons {0}</value></data>

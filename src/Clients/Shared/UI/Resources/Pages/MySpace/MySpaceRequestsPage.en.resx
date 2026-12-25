@@ -41,7 +41,6 @@
   <data name="RequestCanceled" xml:space="preserve"><value>Request canceled</value></data>
   <data name="IssueCanceled" xml:space="preserve"><value>Report canceled</value></data>
   <data name="Unfollowed" xml:space="preserve"><value>Follow stopped</value></data>
-  <data name="LoadFailed" xml:space="preserve"><value>Loading failed.</value></data>
   <data name="ActionFailed" xml:space="preserve"><value>That did not work. Try again.</value></data>
   <data name="WholeSeries" xml:space="preserve"><value>Whole series</value></data>
   <data name="SeasonsList" xml:space="preserve"><value>Seasons {0}</value></data>

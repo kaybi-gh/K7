@@ -29,7 +29,6 @@
   <data name="ShowAdvanced" xml:space="preserve"><value>Advanced options shown</value></data>
   <data name="SidebarCollapsed" xml:space="preserve"><value>Side menu collapsed</value></data>
   <data name="HiddenColumns" xml:space="preserve"><value>Hidden table columns</value></data>
-  <data name="RequestFilters" xml:space="preserve"><value>Filters of my requests</value></data>
   <data name="Remembered" xml:space="preserve"><value>Remembered</value></data>
   <data name="Playback" xml:space="preserve"><value>Playback</value></data>
   <data name="Setting" xml:space="preserve"><value>Setting</value></data>

@@ -1,4 +1,5 @@
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Components.Discovery;
@@ -35,6 +36,9 @@ internal static class DiscoveryTestSetup
         ctx.Services.AddSingleton(Substitute.For<IAmbientThemeService>());
         ctx.Services.AddSingleton(Substitute.For<IUserPreferencesService>());
         ctx.Services.AddSingleton(Substitute.For<IDeviceStorageService>());
+        var filters = Substitute.For<IPageFilterStorage>();
+        filters.LoadAsync<MyRequestsFilterState>(default!, default!, default).ReturnsForAnyArgs((MyRequestsFilterState?)null);
+        ctx.Services.AddSingleton(filters);
         ctx.Services.AddSingleton(Substitute.For<IAudioPlayerService>());
         ctx.Services.AddSingleton(Substitute.For<IMediaIssueAccess>());
         ctx.Services.AddSingleton(Substitute.For<IMediaCardContextMenuService>());
@@ -77,6 +81,9 @@ internal static class DiscoveryTestSetup
             .Returns(call => new ExternalBrowsePageDto { Page = call.Arg<ExternalBrowseRequest>().Page });
         service.GetMyMediaRequestsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<MediaRequestDto>)[]);
         service.GetMyMediaIssuesAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<MediaIssueDto>)[]);
+        // The page of a server without paging: the whole list, which the page filters itself.
+        service.GetMyMediaRequestsPageAsync(default!, default, default, default).ReturnsForAnyArgs(async _ =>
+            MediaRequestList.FromWhole(await service.GetMyMediaRequestsAsync(), await service.GetMyMediaIssuesAsync()));
         service.GetMyMediaRequestNewsAsync(Arg.Any<CancellationToken>()).Returns(new MediaRequestNewsDto());
         return service;
     }

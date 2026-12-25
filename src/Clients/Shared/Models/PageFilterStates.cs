@@ -91,6 +91,12 @@ public sealed record AdminRequestsFilterState(
     MediaRequestsOrderingOption Sort = MediaRequestsOrderingOption.CreatedDesc,
     string? Search = null);
 
+public sealed record MyRequestsFilterState(
+    RequestEntryKind? Kind = null,
+    MediaRequestStatus? Status = null,
+    MediaIssueStatus? IssueStatus = null,
+    string? Search = null);
+
 public sealed record LibraryGroupFilterState(
     int MediaType,
     int Sort,

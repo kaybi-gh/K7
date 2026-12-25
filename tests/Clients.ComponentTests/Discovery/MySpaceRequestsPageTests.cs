@@ -1,10 +1,10 @@
+using System.Text.Json.Serialization.Metadata;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Pages.MySpace;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
-using K7.Shared;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
@@ -55,10 +55,19 @@ public class MySpaceRequestsPageTests
     private static List<string> RowKinds(IRenderedComponent<MySpaceRequestsPage> cut) =>
         [.. cut.FindAll(Row).Select(row => row.GetAttribute("data-kind") ?? "")];
 
-    private static void Pick(IRenderedComponent<MySpaceRequestsPage> cut, string select, string option) =>
+    private static void Pick(IRenderedComponent<MySpaceRequestsPage> cut, string select, string option)
+    {
+        OpenFilters(cut);
         cut.FindAll($"[data-testid='{select}'] .k7-select-option")
             .Single(o => o.TextContent.Trim() == option)
             .Click();
+    }
+
+    private static void OpenFilters(IRenderedComponent<MySpaceRequestsPage> cut)
+    {
+        if (cut.FindAll("[data-testid='my-requests-filters']").Count == 0)
+            cut.Find("[data-testid='my-requests-filters-toggle']").Click();
+    }
 
     private void SetLists(
         IReadOnlyList<MediaRequestDto>? requests = null,
@@ -96,8 +105,9 @@ public class MySpaceRequestsPageTests
         RowKinds(cut).Should().Equal("problem", "request");
         cut.FindAll($"{Row} .request-kind-chip").Select(chip => chip.TextContent.Trim())
             .Should().Equal("KindProblem", "KindRequest");
+        OpenFilters(cut);
         cut.FindAll("[data-testid='my-requests-filter-kind'] .k7-select-option").Select(o => o.TextContent.Trim())
-            .Should().NotContain("KindWish", "wishes live in the wish collections");
+            .Should().Contain("KindProblem").And.NotContain("KindWish", "wishes live in the wish collections");
         cut.Markup.Should().Contain("StatusOpen").And.Contain("StatusPending");
     }
 
@@ -108,8 +118,9 @@ public class MySpaceRequestsPageTests
             requests: [DiscoveryTestSetup.Request("2", "Sicario", MediaRequestStatus.Pending)],
             issues: [Issue("Arrival")]);
         using var ctx = CreateContext();
-        ctx.Services.GetRequiredService<IDeviceStorageService>()
-            .Get(PreferenceKeys.MY_REQUESTS_FILTERS).Returns("problem|");
+        ctx.Services.GetRequiredService<IPageFilterStorage>()
+            .LoadAsync<MyRequestsFilterState>(default!, default!, default)
+            .ReturnsForAnyArgs(new MyRequestsFilterState(RequestEntryKind.Problem));
 
         var cut = ctx.Render<MySpaceRequestsPage>();
 
@@ -123,14 +134,18 @@ public class MySpaceRequestsPageTests
             requests: [DiscoveryTestSetup.Request("2", "Sicario", MediaRequestStatus.Pending)],
             issues: [Issue("Arrival")]);
         using var ctx = CreateContext();
-        var storage = ctx.Services.GetRequiredService<IDeviceStorageService>();
+        var storage = ctx.Services.GetRequiredService<IPageFilterStorage>();
         var cut = ctx.Render<MySpaceRequestsPage>();
         cut.WaitForAssertion(() => RowTitles(cut).Should().HaveCount(2));
-        storage.DidNotReceive().Set(PreferenceKeys.MY_REQUESTS_FILTERS, Arg.Any<string>());
+        storage.DidNotReceiveWithAnyArgs().SaveAsync<MyRequestsFilterState>(default!, default!, default!, default);
 
         Pick(cut, "my-requests-filter-kind", "KindProblem");
 
-        cut.WaitForAssertion(() => storage.Received().Set(PreferenceKeys.MY_REQUESTS_FILTERS, "problem|"));
+        cut.WaitForAssertion(() => storage.Received().SaveAsync(
+            Arg.Any<string>(),
+            new MyRequestsFilterState(RequestEntryKind.Problem),
+            Arg.Any<JsonTypeInfo<MyRequestsFilterState>>(),
+            Arg.Any<CancellationToken>()));
     }
 
     [Test]

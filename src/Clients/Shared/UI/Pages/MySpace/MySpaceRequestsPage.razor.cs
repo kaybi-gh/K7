@@ -1,12 +1,15 @@
 using System.Globalization;
+using System.Text.Json.Serialization.Metadata;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components.Discovery;
 using K7.Clients.Shared.UI.Helpers;
+using K7.Clients.Shared.UI.Serialization;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
-using K7.Shared;
+using K7.Shared.Dtos;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
@@ -40,39 +43,28 @@ public partial class MySpaceRequestsPage
     ];
 
     private readonly CancellationTokenSource _disposal = new();
-    private IReadOnlyList<Entry> _entries = [];
-    private bool _loading = true;
-    private bool _loadFailed;
+
+    // The server answered at least once.
+    private bool _read;
+    private bool _availabilityFailed;
     private bool _busy;
     private bool _requestsEnabled;
     private bool _issuesEnabled;
     private bool _discoverEnabled;
     private bool _isAdministrator;
-    private string? _appliedKind;
-    private string _search = "";
-    private string _kindFilter = "";
-    private string _statusFilter = "";
-    private string? _rememberedFilters;
     private IDisposable? _viewing;
 
     [Inject] private IDiscoveryService Discovery { get; set; } = default!;
     [Inject] private IK7ServerService ApiClient { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private K7HubClient HubClient { get; set; } = default!;
-    [Inject] private NavigationManager Navigation { get; set; } = default!;
-    [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
     [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
     [Inject] private MyRequestsNewsService News { get; set; } = default!;
 
     /// <summary>Line whose sheet is open. None shows the list, plus the first sheet on wide screens.</summary>
     [Parameter] public string? ItemKey { get; set; }
 
-    /// <summary>Kind the list opens filtered on, from the address.</summary>
-    [SupplyParameterFromQuery(Name = KindQuery)] public string? Kind { get; set; }
-
     private bool NothingEnabled => !_requestsEnabled && !_issuesEnabled;
-
-    private bool IsItemOpen => ItemKey is not null && _entries.Any(e => e.Key == ItemKey);
 
     private MediaIssueLabels Labels => new(LabelsLocalizer);
 
@@ -81,13 +73,13 @@ public partial class MySpaceRequestsPage
     {
         get
         {
-            if (_kindFilter is "" or "request")
+            if (Filters.Kind is null or RequestEntryKind.Request)
             {
                 foreach (var status in _requestStatuses)
                     yield return (RequestStatusValue(status), GetRequestStatusLabel(status));
             }
 
-            if (_kindFilter is "" or "problem")
+            if (Filters.Kind is null or RequestEntryKind.Problem)
             {
                 foreach (var status in Enum.GetValues<MediaIssueStatus>())
                     yield return (IssueStatusValue(status), Labels.Status(status));
@@ -95,76 +87,101 @@ public partial class MySpaceRequestsPage
         }
     }
 
-    /// <summary>What the search and the filters leave of the list, the newest first.</summary>
-    private List<Entry> FilteredEntries
-    {
-        get
-        {
-            IEnumerable<Entry> entries = _entries;
+    private string StatusValue =>
+        Filters.IssueStatus is { } issueStatus ? IssueStatusValue(issueStatus)
+        : Filters.Status is { } status ? RequestStatusValue(status)
+        : "";
 
-            var search = _search.Trim();
-            if (search.Length > 0)
-            {
-                entries = entries.Where(e =>
-                    e.Title.Contains(search, StringComparison.OrdinalIgnoreCase)
-                    || (e.Subtitle?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false));
-            }
+    protected override string ListPath => BasePath;
+    protected override string FilterStorageKey => "my.requests";
+    protected override JsonTypeInfo<MyRequestsFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.MyRequestsFilterState;
+    protected override MyRequestsFilterState DefaultFilters { get; } = new();
+    protected override string? OpenKey => ItemKey;
 
-            if (_kindFilter.Length > 0)
-                entries = entries.Where(e => RequestKindChip.ToFilterValue(e.Kind) == _kindFilter);
-
-            if (_statusFilter.Length > 0)
-                entries = entries.Where(e => StatusValue(e) == _statusFilter);
-
-            return [.. entries.OrderByDescending(e => e.Created)];
-        }
-    }
-
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync()
     {
         _viewing = News.BeginViewing();
-        RestoreFilters();
         HubClient.MediaRequestUpdated += OnMediaRequestUpdated;
-        await LoadIsAdministratorAsync();
         HubClient.MediaIssueUpdated += OnMediaIssueUpdated;
-        await LoadPageAsync();
+        return base.OnInitializedAsync();
     }
 
-    protected override void OnParametersSet()
-    {
-        // A link names one kind: the list opens filtered on it. Moving to a sheet drops the
-        // query but keeps the filter, so only a new value changes it.
-        if (Kind == _appliedKind)
-            return;
+    protected override string KeyOf(MediaRequestListEntryDto item) => item.Key;
 
-        _appliedKind = Kind;
-        if (_kinds.Any(kind => RequestKindChip.ToFilterValue(kind) == Kind))
-            OnKindFilterChanged(Kind);
+    protected override PagedListLoader<MediaRequestListEntryDto> CreateLoader(MyRequestsFilterState filters)
+    {
+        // While requests are off the server lists none of them: they come back with the switch.
+        var request = new MediaRequestsPageRequest
+        {
+            Kind = filters.Kind,
+            Status = filters.Status,
+            IssueStatus = filters.IssueStatus,
+            Search = filters.Search
+        };
+        return new(
+            async (number, size) =>
+            {
+                var page = await Discovery.GetMyMediaRequestsPageAsync(request, number, size, _disposal.Token);
+                _read = true;
+                return new PaginatedListDto<MediaRequestListEntryDto>
+                {
+                    Items = page.Items,
+                    TotalCount = page.TotalCount,
+                    FilteredByServer = page.FilteredByServer
+                };
+            },
+            KeyOf,
+            items => Task.FromResult(MediaRequestList.Apply(items, request, DateTimeOffset.UtcNow, searchRequesters: false)));
     }
 
-    protected override void OnAfterRender(bool firstRender) => RememberFilters();
+    // An older server ignores the key and sends the whole list.
+    protected override async Task<MediaRequestListEntryDto?> ReadItemAsync(string key) =>
+        (await Discovery.GetMyMediaRequestsPageAsync(new MediaRequestsPageRequest { Key = key }, 1, 1, _disposal.Token))
+            .Items.FirstOrDefault(e => e.Key == key);
 
-    // The filters last left on this device come back; a kind named by the address wins after.
-    private void RestoreFilters()
+    protected override IReadOnlyDictionary<string, string?> ToQuery(MyRequestsFilterState filters) => new Dictionary<string, string?>
     {
+        [KindQuery] = filters.Kind is { } kind ? RequestKindChip.ToFilterValue(kind) : null,
+        ["status"] = filters.Status?.ToString(),
+        ["problem"] = filters.IssueStatus?.ToString(),
+        ["q"] = filters.Search
+    };
+
+    protected override MyRequestsFilterState FromQuery(IReadOnlyDictionary<string, string> query) => new(
+        ParseKind(query.GetValueOrDefault(KindQuery)),
+        ParseEnum<MediaRequestStatus>(query.GetValueOrDefault("status")),
+        ParseEnum<MediaIssueStatus>(query.GetValueOrDefault("problem")),
+        NullIfBlank(query.GetValueOrDefault("q")));
+
+    protected override string? GetSearch(MyRequestsFilterState filters) => filters.Search;
+
+    protected override MyRequestsFilterState WithSearch(MyRequestsFilterState filters, string? search) =>
+        filters with { Search = search };
+
+    protected override MyRequestsFilterState ClearFilters(MyRequestsFilterState filters) => new();
+
+    /// <summary>Reads what is switched on: without it the page cannot tell "off" from "down".</summary>
+    protected override async Task<bool> CanLoadAsync()
+    {
+        await LoadIsAdministratorAsync();
         try
         {
-            _rememberedFilters = DeviceStorage.Get(PreferenceKeys.MY_REQUESTS_FILTERS);
+            var availability = await Discovery.GetDiscoveryAvailabilityAsync(_disposal.Token);
+            _requestsEnabled = availability.RequestsEnabled;
+            _issuesEnabled = availability.IssuesEnabled;
+            _discoverEnabled = availability.DiscoverEnabled;
+            _availabilityFailed = false;
+            return !NothingEnabled;
         }
-        catch (Exception)
+        catch (OperationCanceledException)
         {
-            // A storage the device cannot read only loses the remembered filters.
-            return;
+            return false;
         }
-
-        var parts = (_rememberedFilters ?? "").Split('|');
-        if (parts.Length != 2)
-            return;
-
-        if (_kinds.Any(kind => RequestKindChip.ToFilterValue(kind) == parts[0]))
-            _kindFilter = parts[0];
-        if (StatusOptions.Any(option => option.Value == parts[1]))
-            _statusFilter = parts[1];
+        catch (HttpRequestException)
+        {
+            _availabilityFailed = true;
+            return false;
+        }
     }
 
     // An administrator gets a way to the requests of everybody from their own.
@@ -180,30 +197,14 @@ public partial class MySpaceRequestsPage
         }
     }
 
-    private void RememberFilters()
-    {
-        var filters = $"{_kindFilter}|{_statusFilter}";
-        if (filters == (string.IsNullOrEmpty(_rememberedFilters) ? "|" : _rememberedFilters))
-            return;
-
-        _rememberedFilters = filters;
-        try
-        {
-            DeviceStorage.Set(PreferenceKeys.MY_REQUESTS_FILTERS, filters);
-        }
-        catch (Exception)
-        {
-            // A full or private-mode storage must not break the page.
-        }
-    }
-
-    public async ValueTask DisposeAsync()
+    public override async ValueTask DisposeAsync()
     {
         _viewing?.Dispose();
         HubClient.MediaRequestUpdated -= OnMediaRequestUpdated;
         HubClient.MediaIssueUpdated -= OnMediaIssueUpdated;
         await _disposal.CancelAsync();
         _disposal.Dispose();
+        await base.DisposeAsync();
     }
 
     /// <summary>The address of the list filtered on one kind.</summary>
@@ -213,12 +214,9 @@ public partial class MySpaceRequestsPage
 
     private static string IssueStatusValue(MediaIssueStatus status) => $"issue:{status}";
 
-    private static string? StatusValue(Entry entry) =>
-        entry.Issue is { } issue ? IssueStatusValue(issue.Status)
-        : entry.RequestStatus is { } status ? RequestStatusValue(status)
-        : null;
-
-    private static string GetHref(Entry entry) => $"{BasePath}/{Uri.EscapeDataString(entry.Key)}";
+    // The wishes live in the wish collections: they are not a kind of this list.
+    private static RequestEntryKind? ParseKind(string? value) =>
+        ParseEnum<RequestEntryKind>(value) is { } kind && _kinds.Contains(kind) ? kind : null;
 
     private static string FormatDate(DateTimeOffset value) =>
         value.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
@@ -229,52 +227,14 @@ public partial class MySpaceRequestsPage
     private static string FormatTitle(string title, int? releaseYear) =>
         releaseYear is { } year ? $"{title} ({year.ToString(CultureInfo.InvariantCulture)})" : title;
 
-    // The server having an artist says nothing of the albums that were asked for: the state
-    // of the request stays the one to show.
-    private static MediaRequestStatus? ShownStatus(MediaType mediaType, Guid? catalogMediaId, MediaRequestStatus? status) =>
-        catalogMediaId is not null && mediaType != MediaType.MusicArtist ? MediaRequestStatus.Available : status;
+    private string? PosterOf(MediaRequestListEntryDto entry) => MediaPictureUrlHelper.ToDisplayUrl(ApiClient, entry.PosterUrl);
 
-    /// <summary>One line per request and per reported problem.</summary>
-    private List<Entry> BuildEntries(IReadOnlyList<MediaRequestDto> requests, IReadOnlyList<MediaIssueDto> issues)
-    {
-        var entries = new List<Entry>(requests.Count + issues.Count);
-        entries.AddRange(requests.Select(request => new Entry(
-            $"request-{request.Id:N}",
-            RequestEntryKind.Request,
-            request.MediaType,
-            FormatTitle(request.Title, request.ReleaseYear),
-            request.Subtitle,
-            MediaPictureUrlHelper.ToDisplayUrl(ApiClient, request.PosterUrl),
-            request.Created,
-            ShownStatus(request.MediaType, request.CatalogMediaId, request.Status))
-        {
-            Request = request
-        }));
-        entries.AddRange(issues.Select(issue => new Entry(
-            $"issue-{issue.Id:N}",
-            RequestEntryKind.Problem,
-            issue.MediaType,
-            issue.Title,
-            issue.Subtitle,
-            null,
-            issue.Created,
-            null)
-        {
-            Issue = issue
-        }));
-        return entries;
-    }
-
-    private static string? GetOpenHref(Entry entry) => entry switch
+    private static string? GetOpenHref(MediaRequestListEntryDto entry) => entry switch
     {
         { Issue: { } issue } => MediaIssueRoutes.CatalogHref(issue),
         { Request: { } request } => ExternalTitleRoutes.Href(request.MediaType, request.ExternalId, request.CatalogMediaId),
         _ => null
     };
-
-    /// <summary>The line from the address, else the first of the list.</summary>
-    private Entry? GetSelected(List<Entry> filtered) =>
-        _entries.FirstOrDefault(e => e.Key == ItemKey) ?? filtered.FirstOrDefault();
 
     private string GetRequestStatusLabel(MediaRequestStatus status) => L[$"Status{status}"];
 
@@ -284,73 +244,41 @@ public partial class MySpaceRequestsPage
             ? L["WholeSeries"]
             : string.Format(L["SeasonsList"], string.Join(", ", request.Seasons));
 
-    private string GetRowSubtitle(Entry entry) => entry switch
+    private string GetRowSubtitle(MediaRequestListEntryDto entry)
     {
-        { Issue: { } issue } => $"{Labels.Problem(issue.Problem)} - {FormatDay(issue.Created)}",
-        { Request: { MediaType: MediaType.Serie } serie } =>
-            $"{GetSeasonsLabel(serie)} - {string.Format(L["RequestedOn"], FormatDay(entry.Created))}",
-        _ => string.IsNullOrWhiteSpace(entry.Subtitle)
-            ? string.Format(L["RequestedOn"], FormatDay(entry.Created))
-            : $"{entry.Subtitle} - {string.Format(L["RequestedOn"], FormatDay(entry.Created))}"
-    };
+        if (entry.Issue is { } issue)
+            return $"{Labels.Problem(issue.Problem)} - {FormatDay(issue.Created)}";
 
-    private void OnKindFilterChanged(string? value)
-    {
-        _kindFilter = value ?? "";
+        var requestedOn = entry.Created is { } created ? string.Format(L["RequestedOn"], FormatDay(created)) : "";
+        if (entry.Request is { MediaType: MediaType.Serie } serie)
+            return $"{GetSeasonsLabel(serie)} - {requestedOn}";
 
-        // A state of another kind would leave the list empty.
-        if (_statusFilter.Length > 0 && StatusOptions.All(option => option.Value != _statusFilter))
-            _statusFilter = "";
+        return string.IsNullOrWhiteSpace(entry.Subtitle) ? requestedOn : $"{entry.Subtitle} - {requestedOn}";
     }
+
+    private Task OnKindChangedAsync(string? value)
+    {
+        // A state of another kind would leave the list empty.
+        var kind = ParseKind(value);
+        return ApplyFiltersAsync(Filters with
+        {
+            Kind = kind,
+            Status = kind is null or RequestEntryKind.Request ? Filters.Status : null,
+            IssueStatus = kind is null or RequestEntryKind.Problem ? Filters.IssueStatus : null
+        });
+    }
+
+    private Task OnStatusChangedAsync(string? value) =>
+        ApplyFiltersAsync(Filters with
+        {
+            Status = _requestStatuses.Where(s => RequestStatusValue(s) == value).Select(s => (MediaRequestStatus?)s).FirstOrDefault(),
+            IssueStatus = Enum.GetValues<MediaIssueStatus>().Where(s => IssueStatusValue(s) == value).Select(s => (MediaIssueStatus?)s).FirstOrDefault()
+        });
 
     private async Task RetryAsync()
     {
-        _loadFailed = false;
-        _loading = true;
-        await LoadPageAsync();
-    }
-
-    private async Task LoadPageAsync()
-    {
-        try
-        {
-            var availability = await Discovery.GetDiscoveryAvailabilityAsync(_disposal.Token);
-            _requestsEnabled = availability.RequestsEnabled;
-            _issuesEnabled = availability.IssuesEnabled;
-            _discoverEnabled = availability.DiscoverEnabled;
-            await LoadAsync();
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-        catch (HttpRequestException)
-        {
-            // Without what is switched on the page cannot tell "off" from "down".
-            _loadFailed = true;
-        }
-
-        _loading = false;
-    }
-
-    private async Task LoadAsync()
-    {
-        try
-        {
-            // While requests are off the server lists none of them: they come back with the switch.
-            var requests = await Discovery.GetMyMediaRequestsAsync(_disposal.Token);
-            var issues = await Discovery.GetMyMediaIssuesAsync(_disposal.Token);
-            _entries = BuildEntries(requests, issues);
-        }
-        catch (HttpRequestException)
-        {
-            // A list that was read stays on screen. With none, the page says the server failed
-            // instead of saying the account asked for nothing.
-            if (_entries.Count == 0)
-                _loadFailed = true;
-            else
-                Snackbar.Add(L["LoadFailed"], K7Severity.Error);
-        }
+        if (await CanLoadAsync())
+            await ReloadAsync();
     }
 
     private void OnMediaRequestUpdated(MediaType mediaType, string externalId, MediaRequestStatus status) => Reload();
@@ -360,24 +288,16 @@ public partial class MySpaceRequestsPage
     private void Reload() =>
         InvokeAsync(async () =>
         {
-            if (_disposal.IsCancellationRequested)
+            if (_disposal.IsCancellationRequested || Loader is null)
                 return;
 
-            try
-            {
-                await LoadAsync();
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-
+            await ReloadAsync();
             StateHasChanged();
         }).FireAndForget();
 
     private Task CancelRequestAsync(MediaRequestDto request) =>
         RunAsync(
-            $"request-{request.Id:N}",
+            MediaRequestList.OwnRequestKey(request.Id),
             () => Discovery.DeleteMediaRequestAsync(request.Id, _disposal.Token),
             request.RequesterCount > 1 ? L["VoiceWithdrawn"] : L["RequestCanceled"]);
 
@@ -385,7 +305,7 @@ public partial class MySpaceRequestsPage
         RunAsync(null, () => Discovery.UnfollowArtistAsync(request.Id, _disposal.Token), L["Unfollowed"]);
 
     private Task CancelIssueAsync(MediaIssueDto issue) =>
-        RunAsync($"issue-{issue.Id:N}", () => Discovery.CancelMediaIssueAsync(issue.Id, _disposal.Token), L["IssueCanceled"]);
+        RunAsync(MediaRequestList.IssueKey(issue.Id), () => Discovery.CancelMediaIssueAsync(issue.Id, _disposal.Token), L["IssueCanceled"]);
 
     /// <summary>
     /// Runs one action, then reads the list again: the server owns the new state. A line that
@@ -416,23 +336,9 @@ public partial class MySpaceRequestsPage
             _busy = false;
         }
 
-        await LoadAsync();
-        if (removedKey is not null && ItemKey == removedKey)
-            Navigation.NavigateTo(BasePath);
-    }
-
-    /// <summary>One line of the list: a request or a reported problem.</summary>
-    private sealed record Entry(
-        string Key,
-        RequestEntryKind Kind,
-        MediaType MediaType,
-        string Title,
-        string? Subtitle,
-        string? PosterUrl,
-        DateTimeOffset Created,
-        MediaRequestStatus? RequestStatus)
-    {
-        public MediaRequestDto? Request { get; init; }
-        public MediaIssueDto? Issue { get; init; }
+        if (removedKey is not null)
+            await ReloadAfterDeleteAsync([removedKey]);
+        else
+            await ReloadAsync();
     }
 }

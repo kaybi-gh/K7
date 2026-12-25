@@ -184,7 +184,4 @@ public static class PreferenceKeys
 
     /// <summary>The tab of the Discover page last opened on this device: movies, series or music.</summary>
     public static readonly PreferenceKey<string> DISCOVER_KIND = new("DiscoverKind");
-
-    /// <summary>The filters last left on the page "My requests" of this device: kind and state.</summary>
-    public static readonly PreferenceKey<string> MY_REQUESTS_FILTERS = new("MyRequestsFilters");
 }

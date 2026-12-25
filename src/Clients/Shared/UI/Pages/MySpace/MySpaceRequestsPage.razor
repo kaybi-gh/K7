@@ -1,10 +1,11 @@
 @page "/requests"
 @page "/requests/{ItemKey}"
+@inherits PagedSheetPage<MediaRequestListEntryDto, MyRequestsFilterState>
+@using K7.Clients.Shared.Models
 @using K7.Clients.Shared.UI.Components.Discovery
 @using K7.Clients.Shared.UI.Pages.Admin.Components
 @using K7.Server.Domain.Enums
 @using K7.Shared.Dtos.Discovery
-@implements IAsyncDisposable
 @inject IStringLocalizer<MySpaceRequestsPage> L
 @inject IStringLocalizer<MediaIssueLabels> LabelsLocalizer
 @inject IStringLocalizer<SharedResource> S
@@ -14,12 +15,12 @@
 @* What the account asked for and the problems it reported: one list, the sheet of the selected line on the right (same shell as the queue of the
    administrators). *@
 <div class="my-space-requests page-scrollable" aria-live="polite">
-    @if (_loading)
+    @if (IsLoading)
     {
         <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
         <K7ProgressBar Indeterminate="true" />
     }
-    else if (_loadFailed)
+    else if (_availabilityFailed || (LoadFailed && !_read))
     {
         <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
         <div data-testid="my-requests-load-failed">
@@ -30,7 +31,7 @@
             </K7EmptyState>
         </div>
     }
-    else if (_entries.Count == 0 || NothingEnabled)
+    else if (NothingEnabled || (TotalCount == 0 && !HasActiveFilter && !LoadFailed))
     {
         @* With requests and problem reports both off the page says so, whatever was asked before. *@
         <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
@@ -56,18 +57,18 @@
     }
     else
     {
-        var filtered = FilteredEntries;
-        var selected = GetSelected(filtered);
+        var selected = Detail;
 
         <K7SettingsSplit IndexLabel="@L["Title"]"
                          WideIndex="true"
-                         DetailTitle="@(selected?.Title ?? "")"
-                         BackHref="@BasePath"
-                         DetailOpen="IsItemOpen">
+                         DetailTitle="@(selected is null ? "" : FormatTitle(selected.Title, selected.ReleaseYear))"
+                         BackHref="@WithFilters(BasePath)"
+                         StickyDetail="true"
+                         DetailOpen="IsDetailOpen">
             <Header>
                 <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
                     <Actions>
-                        <K7ResultCount Count="filtered.Count" />
+                        <K7ResultCount Count="TotalCount" />
                         @if (_isAdministrator)
                         {
                             <K7Button Variant="text" Color="secondary" Href="/admin/requests" EndIcon="@Phosphor.ArrowRight"
@@ -81,19 +82,15 @@
                 </AdminPageHeader>
             </Header>
             <Index>
-                <div class="my-requests-search">
-                    <K7TextField TValue="string"
-                                 Value="@_search"
-                                 ValueChanged="@(value => _search = value ?? "")"
-                                 Immediate="true"
-                                 Placeholder="@L["SearchPlaceholder"]"
-                                 AdornmentIcon="@Phosphor.MagnifyingGlass"
-                                 data-testid="my-requests-search" />
-                </div>
-                <div class="my-requests-filters">
+                <K7ListFilterBar TestId="my-requests"
+                                 SearchText="@SearchText"
+                                 SearchTextChanged="OnSearchChangedAsync"
+                                 SearchPlaceholder="@L["SearchPlaceholder"]"
+                                 HasActiveFilter="HasActiveFilter"
+                                 OnReset="ResetFiltersAsync">
                     <div data-testid="my-requests-filter-kind">
-                        <K7Select TValue="string" Label="@L["FilterKind"]" Value="@_kindFilter"
-                                  ValueChanged="OnKindFilterChanged">
+                        <K7Select TValue="string" Label="@L["FilterKind"]" Value="@(Filters.Kind is { } picked ? RequestKindChip.ToFilterValue(picked) : "")"
+                                  ValueChanged="OnKindChangedAsync">
                             <K7SelectItem TValue="string" Value="@("")" Text="@L["AllKinds"]" />
                             @foreach (var kind in _kinds)
                             {
@@ -102,8 +99,8 @@
                         </K7Select>
                     </div>
                     <div data-testid="my-requests-filter-status">
-                        <K7Select TValue="string" Label="@L["FilterStatus"]" Value="@_statusFilter"
-                                  ValueChanged="@(value => _statusFilter = value ?? "")">
+                        <K7Select TValue="string" Label="@L["FilterStatus"]" Value="@StatusValue"
+                                  ValueChanged="OnStatusChangedAsync">
                             <K7SelectItem TValue="string" Value="@("")" Text="@L["AllStatuses"]" />
                             @foreach (var status in StatusOptions)
                             {
@@ -111,39 +108,43 @@
                             }
                         </K7Select>
                     </div>
-                </div>
+                </K7ListFilterBar>
 
-                @if (filtered.Count == 0)
-                {
-                    <p class="my-requests-list-empty" data-testid="my-requests-no-match">@L["NoMatch"]</p>
-                }
-
-                @foreach (var entry in filtered)
-                {
-                    <div @key="entry.Key" data-testid="my-request" data-kind="@RequestKindChip.ToFilterValue(entry.Kind)">
-                        <RequestListRow Id="@($"my-request-{entry.Key}")"
-                                        Title="@entry.Title"
-                                        Subtitle="@GetRowSubtitle(entry)"
-                                        Href="@GetHref(entry)"
-                                        Active="@(entry.Key == selected?.Key)"
-                                        MediaType="entry.MediaType"
-                                        PosterUrl="@entry.PosterUrl">
-                            <Trailing>
-                                <RequestKindChip Kind="entry.Kind" />
-                                @StatusChip(entry)
-                            </Trailing>
-                        </RequestListRow>
-                    </div>
-                }
+                <K7PagedEntityList @ref="List" TItem="MediaRequestListEntryDto" TestId="my-requests-list" Loader="Loader"
+                                   Query="Filters" KeyOf="KeyOf" LoadFailed="LoadFailed" OnRetry="ReloadAsync" EmptyText="@L["NoMatch"]">
+                    <ItemTemplate Context="entry">
+                        <div @key="entry.Key" data-testid="my-request" data-kind="@RequestKindChip.ToFilterValue(entry.Kind)">
+                            <RequestListRow Id="@($"my-request-{entry.Key}")"
+                                            Title="@FormatTitle(entry.Title, entry.ReleaseYear)"
+                                            Subtitle="@GetRowSubtitle(entry)"
+                                            Href="@HrefOf(entry.Key)"
+                                            Active="@(entry.Key == CurrentKey)"
+                                            MediaType="entry.MediaType"
+                                            PosterUrl="@PosterOf(entry)">
+                                <Trailing>
+                                    <RequestKindChip Kind="entry.Kind" />
+                                    @StatusChip(entry)
+                                </Trailing>
+                            </RequestListRow>
+                        </div>
+                    </ItemTemplate>
+                </K7PagedEntityList>
             </Index>
             <Detail>
-                @if (selected is not null)
+                @if (selected is null)
+                {
+                    @if (CurrentKey is not null && !DetailMissing)
+                    {
+                        <K7Spinner />
+                    }
+                }
+                else
                 {
                     <div class="my-request-sheet" data-testid="my-request-sheet">
                         <div class="my-request-sheet__identity">
-                            @if (!string.IsNullOrEmpty(selected.PosterUrl))
+                            @if (PosterOf(selected) is { Length: > 0 } poster)
                             {
-                                <img class="my-request-sheet__poster" src="@selected.PosterUrl" alt="" />
+                                <img class="my-request-sheet__poster" src="@poster" alt="" />
                             }
                             <div class="my-request-sheet__identity-text">
                                 <div class="my-request-sheet__chips">
@@ -179,7 +180,7 @@
                                     </K7SettingRow>
                                 }
                                 <K7SettingRow Label="@L["FieldRequestedOn"]">
-                                    <span class="my-request-sheet__value">@FormatDate(selected.Created)</span>
+                                    <span class="my-request-sheet__value">@(selected.Created is { } created ? FormatDate(created) : "")</span>
                                 </K7SettingRow>
                                 @if (selected.Request is { } withDestination && RequestDestinationLabel.Of(withDestination) is { } destination)
                                 {
@@ -266,13 +267,13 @@
 </div>
 
 @code {
-    private RenderFragment StatusChip(Entry entry) => __builder =>
+    private RenderFragment StatusChip(MediaRequestListEntryDto entry) => __builder =>
     {
         if (entry.Issue is { } issue)
         {
             <MediaIssueStatusChip Status="issue.Status" />
         }
-        else if (entry.RequestStatus is { } status)
+        else if (entry.Status is { } status)
         {
             <MediaRequestStatusChip Status="status" />
         }
