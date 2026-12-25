@@ -25,7 +25,7 @@
   <data name="Volume" xml:space="preserve"><value>Volume</value></data>
   <data name="Muted" xml:space="preserve"><value>Son coupé</value></data>
   <data name="PlaybackRate" xml:space="preserve"><value>Vitesse de lecture</value></data>
-  <data name="SyncPlay" xml:space="preserve"><value>Invitations SyncPlay</value></data>
+  <data name="SyncPlay" xml:space="preserve"><value>Invitations à une lecture synchronisée</value></data>
   <data name="ShowAdvanced" xml:space="preserve"><value>Options avancées affichées</value></data>
   <data name="SidebarCollapsed" xml:space="preserve"><value>Menu latéral réduit</value></data>
   <data name="HiddenColumns" xml:space="preserve"><value>Colonnes masquées dans les tableaux</value></data>
