@@ -62,6 +62,7 @@ public partial class DeviceSettingsDialog
         await ReadAsync(ListFilterKeys.AdminDevices, json.AdminDevicesFilterState, new(), AdminL["Devices"]);
         await ReadAsync(ListFilterKeys.AdminRestrictions, json.AdminRestrictionsFilterState, new(), AdminL["Restrictions"]);
         await ReadAsync(ListFilterKeys.AdminNotifications, json.AdminNotificationsFilterState, new(), AdminL["Notifications"]);
+        await ReadAsync(ListFilterKeys.AdminReports, json.AdminReportsFilterState, new(), AdminL["Reports"]);
 
         async Task ReadAsync<T>(string key, JsonTypeInfo<T> typeInfo, T defaults, string list) where T : class
         {

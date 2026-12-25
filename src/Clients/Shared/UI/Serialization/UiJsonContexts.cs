@@ -56,6 +56,7 @@ internal sealed partial class UiApiJsonContext : JsonSerializerContext
 [JsonSerializable(typeof(ScrobblingFilterState))]
 [JsonSerializable(typeof(AdminRestrictionsFilterState))]
 [JsonSerializable(typeof(AdminNotificationsFilterState))]
+[JsonSerializable(typeof(AdminReportsFilterState))]
 [JsonSerializable(typeof(AdminLibraryGroupsFilterState))]
 [JsonSerializable(typeof(AdminLibrariesFilterState))]
 [JsonSerializable(typeof(AdminUsersFilterState))]

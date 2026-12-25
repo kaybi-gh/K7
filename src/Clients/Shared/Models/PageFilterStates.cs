@@ -51,6 +51,13 @@ public sealed record AdminDevicesFilterState(
     DevicesOrderingOption Sort = DevicesOrderingOption.LastSeenDesc,
     string? Search = null);
 
+public sealed record AdminReportsFilterState(
+    Guid? UserId = null,
+    Guid? DeviceId = null,
+    string? Platform = null,
+    ClientDiagnosticReportsOrderingOption Sort = ClientDiagnosticReportsOrderingOption.CreatedDesc,
+    string? Search = null);
+
 public sealed record MediaSharesFilterState(
     Guid? CreatorId = null,
     MediaShareStatus? Status = null,

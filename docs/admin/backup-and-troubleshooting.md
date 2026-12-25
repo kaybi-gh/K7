@@ -220,6 +220,8 @@ A signed-in user can download a client-only copy from Settings -> My device -> T
 
 On Android and Android TV the client log also carries the native player lines (`K7.NativeVideo`): the audio output it opened (bitstream or PCM), audio underruns, position jumps, dropped frames, track and HDMI mode changes. The lines are kept on the device after the playback ends, so for a sound that is out of step with the picture, leave the player and generate the report on that device soon after.
 
+The list loads as it scrolls. It can be filtered on the user, the device and the platform (only those that sent a report are offered), searched, and sorted by date or size. The filters are in the address and remembered on the device. While a filter is on, **Delete all** becomes **Delete the results** and only deletes the reports it keeps. Both ask first.
+
 The list shows the user and the device. The zip does not. The same path or the same token becomes the same label in both sides. The key that produces those labels stays on the server.
 
 **Server report** on that page builds the server side only, at the moment you click. It is not stored. Use it when the bug has no client report.

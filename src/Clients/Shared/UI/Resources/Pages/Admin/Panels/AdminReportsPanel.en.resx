@@ -23,4 +23,11 @@
   <data name="LoadFailed" xml:space="preserve"><value>Reports could not be loaded.</value></data>
   <data name="DownloadFailed" xml:space="preserve"><value>Download failed.</value></data>
   <data name="DeleteFailed" xml:space="preserve"><value>Delete failed.</value></data>
+  <data name="AllDevices" xml:space="preserve"><value>All devices</value></data>
+  <data name="AllPlatforms" xml:space="preserve"><value>All platforms</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>User, device, version...</value></data>
+  <data name="SortSize" xml:space="preserve"><value>Largest first</value></data>
+  <data name="DeleteResults" xml:space="preserve"><value>Delete the results</value></data>
+  <data name="DeleteAllConfirm" xml:space="preserve"><value>Permanently delete every report ({0})?</value></data>
+  <data name="DeleteResultsConfirm" xml:space="preserve"><value>Permanently delete the reports that match the filters ({0})?</value></data>
 </root>

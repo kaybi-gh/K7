@@ -10,6 +10,7 @@ public static class ListFilterKeys
     public const string AdminLibraries = "admin.libraries";
     public const string AdminLibraryGroups = "admin.library-groups";
     public const string AdminNotifications = "admin.notifications";
+    public const string AdminReports = "admin.reports";
     public const string AdminRequests = "admin.requests";
     public const string AdminRestrictions = "admin.restrictions";
     public const string AdminRetrospectives = "admin.retrospectives";
@@ -21,7 +22,7 @@ public static class ListFilterKeys
 
     public static IReadOnlyList<string> All { get; } =
     [
-        AdminDevices, AdminLibraries, AdminLibraryGroups, AdminNotifications, AdminRequests, AdminRestrictions,
-        AdminRetrospectives, AdminShares, AdminUsers, MyRequests, MyShares, Scrobbling
+        AdminDevices, AdminLibraries, AdminLibraryGroups, AdminNotifications, AdminReports, AdminRequests,
+        AdminRestrictions, AdminRetrospectives, AdminShares, AdminUsers, MyRequests, MyShares, Scrobbling
     ];
 }

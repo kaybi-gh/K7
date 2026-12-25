@@ -1,6 +1,7 @@
 @page "/admin/reports"
 @layout AdminLayout
 @using K7.Shared.Dtos.Diagnostics
+@using K7.Shared.Dtos.Requests
 @inject IStringLocalizer<AdminReportsPanel> L
 @inject IStringLocalizer<SharedResource> S
 
@@ -14,28 +15,93 @@
                 <K7Button Size="sm" Variant="outlined" OnClick="DownloadServerAsync" Disabled="_busy">
                     @L["DownloadServer"]
                 </K7Button>
-                @if (_reports.Count > 0)
+                @if (_totalCount > 0)
                 {
                     <K7Button Size="sm" Variant="text" Color="error" OnClick="DeleteAllAsync" Disabled="_busy">
-                        @L["DeleteAll"]
+                        @(HasActiveFilter ? L["DeleteResults"] : L["DeleteAll"])
                     </K7Button>
                 }
             </Actions>
         </AdminPageHeader>
     </div>
 
+    @if (_totalCount > 0 || HasActiveFilter)
+    {
+        <div class="data-page-toolbar">
+            @if (_choices is not null)
+            {
+                <K7Select TValue="string" Class="data-toolbar-field" FullWidth="false"
+                          Value="@(_filters.UserId?.ToString() ?? "")"
+                          ValueChanged="@(value => ApplyFiltersAsync(_filters with { UserId = ParseGuid(value) }))">
+                    <K7SelectItem TValue="string" Value="@("")" Text="@S["AllUsers"]" />
+                    @foreach (var (id, name) in Sorted(_choices.Users, UserLabel))
+                    {
+                        <K7SelectItem TValue="string" Value="@id.ToString()" Text="@name" />
+                    }
+                </K7Select>
+                <K7Select TValue="string" Class="data-toolbar-field" FullWidth="false"
+                          Value="@(_filters.DeviceId?.ToString() ?? "")"
+                          ValueChanged="@(value => ApplyFiltersAsync(_filters with { DeviceId = ParseGuid(value) }))">
+                    <K7SelectItem TValue="string" Value="@("")" Text="@L["AllDevices"]" />
+                    @foreach (var (id, name) in Sorted(_choices.Devices, name => name))
+                    {
+                        <K7SelectItem TValue="string" Value="@id.ToString()" Text="@name" />
+                    }
+                </K7Select>
+                <K7Select TValue="string" Class="data-toolbar-field" FullWidth="false"
+                          Value="@(_filters.Platform ?? "")"
+                          ValueChanged="@(value => ApplyFiltersAsync(_filters with { Platform = NullIfBlank(value) }))">
+                    <K7SelectItem TValue="string" Value="@("")" Text="@L["AllPlatforms"]" />
+                    @foreach (var platform in _choices.Platforms)
+                    {
+                        <K7SelectItem TValue="string" Value="@platform" Text="@platform" />
+                    }
+                </K7Select>
+            }
+            <K7TextField TValue="string" Class="data-toolbar-search" Value="_searchText"
+                         ValueChanged="OnSearchTextChangedAsync" Placeholder="@L["SearchPlaceholder"]"
+                         Variant="outlined" Clearable="true" DebounceInterval="300"
+                         OnDebounceIntervalElapsed="OnSearchDebouncedAsync" />
+            <K7Select TValue="ClientDiagnosticReportsOrderingOption" Class="data-toolbar-sort" FullWidth="false"
+                      Value="_filters.Sort" ValueChanged="@(value => ApplyFiltersAsync(_filters with { Sort = value }))">
+                <K7SelectItem TValue="ClientDiagnosticReportsOrderingOption" Value="ClientDiagnosticReportsOrderingOption.CreatedDesc" Text="@S["SortNewest"]" />
+                <K7SelectItem TValue="ClientDiagnosticReportsOrderingOption" Value="ClientDiagnosticReportsOrderingOption.CreatedAsc" Text="@S["SortOldest"]" />
+                <K7SelectItem TValue="ClientDiagnosticReportsOrderingOption" Value="ClientDiagnosticReportsOrderingOption.SizeDesc" Text="@L["SortSize"]" />
+            </K7Select>
+            <div class="data-page-toolbar__end">
+                @if (HasActiveFilter)
+                {
+                    <K7Button Size="sm" Variant="text" OnClick="ResetFiltersAsync">@S["ResetFilters"]</K7Button>
+                }
+                <K7ResultCount Count="_totalCount" />
+            </div>
+        </div>
+    }
+
     <div class="data-page-body" aria-live="polite">
         @if (_loading)
         {
             <K7ProgressBar Indeterminate="true" />
         }
-        else if (_reports.Count == 0)
+        else if (_loadFailed)
+        {
+            <K7EmptyState Icon="@Phosphor.CloudWarning" Title="@S["LoadFailedTitle"]" Subtitle="@S["LoadFailedSubtitle"]">
+                <ActionContent>
+                    <K7Button Variant="outlined" StartIcon="@Phosphor.ArrowClockwise" OnClick="ReloadAsync">@S["TryAgain"]</K7Button>
+                </ActionContent>
+            </K7EmptyState>
+        }
+        else if (_totalCount == 0 && HasActiveFilter)
+        {
+            <K7EmptyState Icon="@Phosphor.MagnifyingGlass" Title="@S["NoMatch"]" />
+        }
+        else if (_totalCount == 0)
         {
             <K7EmptyState Icon="@Phosphor.FileZip" Title="@L["Empty"]" Subtitle="@L["EmptyHint"]" />
         }
         else
         {
-            <K7DataTable TItem="ClientDiagnosticReportListItemDto" Items="_reports" RowHeight="48"
+            <K7DataTable @key="_loader" TItem="ClientDiagnosticReportListItemDto" ServerData="ReadRowsAsync" RowHeight="56"
                          ShowToolbar="false" Surface="false" Height="100%"
                          RowId="@(report => report.Id.ToString())">
                 <K7DataColumn TItem="ClientDiagnosticReportListItemDto" Title="@L["User"]" Hideable="false">

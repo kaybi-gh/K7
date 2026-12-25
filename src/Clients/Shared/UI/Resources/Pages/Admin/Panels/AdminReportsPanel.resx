@@ -23,4 +23,11 @@
   <data name="LoadFailed" xml:space="preserve"><value>Impossible de charger les rapports.</value></data>
   <data name="DownloadFailed" xml:space="preserve"><value>Le téléchargement a échoué.</value></data>
   <data name="DeleteFailed" xml:space="preserve"><value>La suppression a échoué.</value></data>
+  <data name="AllDevices" xml:space="preserve"><value>Tous les appareils</value></data>
+  <data name="AllPlatforms" xml:space="preserve"><value>Toutes les plateformes</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Utilisateur, appareil, version...</value></data>
+  <data name="SortSize" xml:space="preserve"><value>Plus volumineux d'abord</value></data>
+  <data name="DeleteResults" xml:space="preserve"><value>Supprimer les résultats</value></data>
+  <data name="DeleteAllConfirm" xml:space="preserve"><value>Supprimer définitivement tous les rapports ({0}) ?</value></data>
+  <data name="DeleteResultsConfirm" xml:space="preserve"><value>Supprimer définitivement les rapports qui correspondent aux filtres ({0}) ?</value></data>
 </root>
