@@ -72,5 +72,7 @@
   <data name="NoRules" xml:space="preserve"><value>Aucune règle</value></data>
   <data name="RulesSummaryMore" xml:space="preserve"><value>{0} (+{1})</value></data>
   <data name="SectionActions" xml:space="preserve"><value>Actions</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Rechercher un profil</value></data>
+  <data name="FilterInUse" xml:space="preserve"><value>Utilisé</value></data>
 </root>
 

@@ -76,6 +76,8 @@ public sealed record AdminLibraryGroupsFilterState(LibraryMediaType? MediaType =
 
 public sealed record AdminNotificationsFilterState(bool? IsEnabled = null, string? Search = null);
 
+public sealed record AdminRestrictionsFilterState(bool? InUse = null, string? Search = null);
+
 public sealed record LibraryGroupFilterState(
     int MediaType,
     int Sort,

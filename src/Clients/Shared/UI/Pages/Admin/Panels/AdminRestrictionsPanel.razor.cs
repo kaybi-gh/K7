@@ -1,138 +1,82 @@
+using System.Text.Json.Serialization.Metadata;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Models;
+using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
+using K7.Clients.Shared.UI.Serialization;
 using K7.Server.Domain.Enums;
-using K7.Shared.Dtos.Restrictions;
 using K7.Shared.Dtos.Requests;
+using K7.Shared.Dtos.Restrictions;
 using K7.Shared.Dtos.Rules;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 
 namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
-public partial class AdminRestrictionsPanel : IAsyncDisposable
+public partial class AdminRestrictionsPanel
 {
     [Inject] private IUserAdminService K7ServerService { get; set; } = default!;
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private IStringLocalizer<DynamicPlaylistDialog> SpL { get; set; } = default!;
     [Inject] private IStringLocalizer<LibraryBrowseFilters> BrowseL { get; set; } = default!;
-    [Inject] private ISpatialNavService SpatialNav { get; set; } = default!;
 
     private const string BasePath = "/admin/restrictions";
     private const int SummaryRuleCount = 3;
 
-    private bool _loading = true;
-    private List<ContentRestrictionProfileDto> _profiles = [];
-    private bool _selectionMode;
-    private bool _deleting;
-    private readonly HashSet<Guid> _selectedIds = [];
-    private SelectionModeKeyboardBinder? _selectionKeys;
-
     /// <summary>Profile whose sheet is open. Null shows the list (plus a default sheet on wide screens).</summary>
     [Parameter] public Guid? ProfileId { get; set; }
 
-    /// <summary>The profile from the address, else the first of the list.</summary>
-    private ContentRestrictionProfileDto? SelectedProfile =>
-        _profiles.FirstOrDefault(p => p.Id == ProfileId) ?? _profiles.FirstOrDefault();
+    protected override string ListPath => BasePath;
+    protected override string FilterStorageKey => "admin.restrictions";
+    protected override JsonTypeInfo<AdminRestrictionsFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.AdminRestrictionsFilterState;
+    protected override AdminRestrictionsFilterState DefaultFilters { get; } = new();
+    protected override string? OpenKey => ProfileId?.ToString();
 
-    private bool IsProfileOpen => ProfileId is not null && _profiles.Any(p => p.Id == ProfileId);
+    protected override string KeyOf(ContentRestrictionProfileDto item) => item.Id.ToString();
 
-    private int SelectedCount => _selectedIds.Count;
-    private bool AllSelected => _profiles.Count > 0 && _selectedIds.Count == _profiles.Count;
-
-    protected override async Task OnInitializedAsync()
+    protected override PagedListLoader<ContentRestrictionProfileDto> CreateLoader(AdminRestrictionsFilterState filters)
     {
-        _selectionKeys = new SelectionModeKeyboardBinder(
-            SpatialNav,
-            onEscape: () => _ = InvokeAsync(OnSelectionEscape),
-            onSelectAll: () => _ = InvokeAsync(OnSelectionSelectAll));
-
-        await LoadData();
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_selectionKeys is not null)
-            await _selectionKeys.DisposeAsync();
-    }
-
-    private async Task LoadData()
-    {
-        _loading = true;
-        try
+        var request = new RestrictionProfilesPageRequest
         {
-            _profiles = await K7ServerService.GetContentRestrictionProfilesAsync();
-        }
-        catch
-        {
-            _profiles = [];
-        }
-        finally
-        {
-            _loading = false;
-        }
+            InUse = filters.InUse,
+            Search = filters.Search
+        };
+        return new(
+            async (number, size) => await K7ServerService.GetContentRestrictionProfilesPageAsync(request, number, size),
+            KeyOf,
+            items => Task.FromResult(SettingsListFilters.Apply(items, request)));
     }
 
-    private void EnterSelectionMode()
+    // An older server ignores the id and sends the whole list.
+    protected override async Task<ContentRestrictionProfileDto?> ReadItemAsync(string key) =>
+        ParseGuid(key) is { } id
+            ? (await K7ServerService.GetContentRestrictionProfilesPageAsync(new RestrictionProfilesPageRequest { Id = id }, 1, 1)).Items?.FirstOrDefault(item => item.Id == id)
+            : null;
+
+    protected override IReadOnlyDictionary<string, string?> ToQuery(AdminRestrictionsFilterState filters) => new Dictionary<string, string?>
     {
-        _selectionMode = true;
-        _selectedIds.Clear();
-        _ = _selectionKeys?.SetEnabledAsync(true);
-    }
+        ["used"] = filters.InUse?.ToString(),
+        ["q"] = filters.Search
+    };
 
-    private void ExitSelectionMode()
-    {
-        _selectionMode = false;
-        _selectedIds.Clear();
-        _ = _selectionKeys?.SetEnabledAsync(false);
-    }
+    protected override AdminRestrictionsFilterState FromQuery(IReadOnlyDictionary<string, string> query) => new(
+        ParseBool(query.GetValueOrDefault("used")),
+        NullIfBlank(query.GetValueOrDefault("q")));
 
-    private void ToggleSelection(Guid id)
-    {
-        if (!_selectedIds.Remove(id))
-            _selectedIds.Add(id);
-    }
+    protected override string? GetSearch(AdminRestrictionsFilterState filters) => filters.Search;
 
-    private void ToggleSelectAll()
-    {
-        if (AllSelected)
-        {
-            _selectedIds.Clear();
-            return;
-        }
+    protected override AdminRestrictionsFilterState WithSearch(AdminRestrictionsFilterState filters, string? search) =>
+        filters with { Search = search };
 
-        SelectAll();
-    }
+    protected override AdminRestrictionsFilterState ClearFilters(AdminRestrictionsFilterState filters) => new();
 
-    private void SelectAll()
-    {
-        _selectedIds.Clear();
-        foreach (var profile in _profiles)
-            _selectedIds.Add(profile.Id);
-    }
-
-    private void OnSelectionEscape()
-    {
-        if (_deleting)
-            return;
-
-        ExitSelectionMode();
-    }
-
-    private void OnSelectionSelectAll()
-    {
-        if (!_selectionMode || _deleting)
-            return;
-
-        SelectAll();
-        StateHasChanged();
-    }
-
-    private bool IsSelected(Guid id) => _selectedIds.Contains(id);
+    protected override void OnSelectionFailed(Exception exception) =>
+        Snackbar.Add(string.Format(S["ErrorWithDetails"], exception.Message), K7Severity.Error);
 
     private async Task OpenCreateDialog()
     {
@@ -188,7 +132,7 @@ public partial class AdminRestrictionsPanel : IAsyncDisposable
         var result = await dialog.Result;
 
         if (result is { Canceled: false })
-            await LoadData();
+            await ReloadAsync();
     }
 
     private async Task PreviewRestrictedMedias(ContentRestrictionProfileDto profile)
@@ -218,7 +162,7 @@ public partial class AdminRestrictionsPanel : IAsyncDisposable
             {
                 await K7ServerService.DeleteContentRestrictionProfileAsync(profile.Id);
                 Snackbar.Add(L["ProfileDeleted"], K7Severity.Success);
-                await LoadData();
+                await ReloadAfterDeleteAsync([KeyOf(profile)]);
             }
             catch (Exception ex)
             {
@@ -229,10 +173,11 @@ public partial class AdminRestrictionsPanel : IAsyncDisposable
 
     private async Task ConfirmDeleteSelectedAsync()
     {
-        if (_selectedIds.Count == 0 || _deleting)
+        if (SelectedCount == 0 || SelectionBusy)
             return;
 
-        var count = _selectedIds.Count;
+        var ids = SelectedKeys.Select(Guid.Parse).ToList();
+        var count = ids.Count;
         var result = await DialogService.ShowMessageBoxAsync(
             L["DeleteSelectedTitle"],
             string.Format(L["DeleteSelectedMessage"], count),
@@ -242,16 +187,18 @@ public partial class AdminRestrictionsPanel : IAsyncDisposable
         if (result != true)
             return;
 
-        _deleting = true;
+        SelectionBusy = true;
         var failed = 0;
+        var deleted = new List<string>();
 
         try
         {
-            foreach (var id in _selectedIds.ToList())
+            foreach (var id in ids)
             {
                 try
                 {
                     await K7ServerService.DeleteContentRestrictionProfileAsync(id);
+                    deleted.Add(id.ToString());
                 }
                 catch
                 {
@@ -261,11 +208,11 @@ public partial class AdminRestrictionsPanel : IAsyncDisposable
         }
         finally
         {
-            _deleting = false;
+            SelectionBusy = false;
         }
 
         ExitSelectionMode();
-        await LoadData();
+        await ReloadAfterDeleteAsync(deleted);
 
         if (failed == 0)
             Snackbar.Add(string.Format(L["DeleteSelectedSuccess"], count), K7Severity.Success);

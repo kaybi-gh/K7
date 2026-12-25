@@ -1,6 +1,8 @@
 @page "/admin/restrictions"
 @page "/admin/restrictions/{ProfileId:guid}"
 @layout AdminLayout
+@inherits PagedSheetPage<ContentRestrictionProfileDto, AdminRestrictionsFilterState>
+@using K7.Clients.Shared.Models
 @using K7.Server.Domain.Enums
 @using K7.Shared.Dtos.Restrictions
 @using K7.Shared.Dtos.Rules
@@ -12,14 +14,14 @@
 @* List on the left, the selected profile's sheet on the right. Narrow screens and TV show the
    list, then the sheet as its own screen (same shell as the users page). *@
 <div class="restrictions-page" aria-live="polite">
-    @if (_loading)
+    @if (IsLoading)
     {
         <div class="admin-page-intro">
             <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
         </div>
         <K7ProgressBar Indeterminate="true" />
     }
-    else if (_profiles.Count == 0)
+    else if (TotalCount == 0 && !HasActiveFilter && !LoadFailed)
     {
         <div class="admin-page-intro">
             <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
@@ -32,38 +34,39 @@
     }
     else
     {
-        var selectedProfile = SelectedProfile;
+        var selectedProfile = Detail;
 
         <K7SettingsSplit IndexLabel="@L["Title"]"
                          WideIndex="true"
                          DetailTitle="@(selectedProfile?.Name ?? "")"
-                         BackHref="@BasePath"
-                         DetailOpen="IsProfileOpen">
+                         BackHref="@WithFilters(BasePath)"
+                         StickyDetail="true"
+                         DetailOpen="IsDetailOpen">
             <Header>
                 <div class="admin-page-intro">
-                    <AdminPageHeader Title="@(_selectionMode ? string.Format(L["SelectedCount"], SelectedCount) : L["Title"])"
+                    <AdminPageHeader Title="@(SelectionMode ? string.Format(L["SelectedCount"], SelectedCount) : L["Title"])"
                                      Subtitle="@L["Subtitle"]">
                         <Actions>
-                            @if (_selectionMode)
+                            @if (SelectionMode)
                             {
-                                <K7Button Variant="text" OnClick="ToggleSelectAll" Disabled="@_deleting">
+                                <K7Button Variant="text" OnClick="ToggleSelectAllAsync" Disabled="@(Selecting || SelectionBusy)">
                                     @(AllSelected ? L["DeselectAll"] : L["SelectAll"])
                                 </K7Button>
                                 <K7Button Variant="filled"
                                           Color="error"
                                           StartIcon="@Phosphor.Trash"
                                           OnClick="ConfirmDeleteSelectedAsync"
-                                          Disabled="@(SelectedCount == 0 || _deleting)"
+                                          Disabled="@(SelectedCount == 0 || Selecting || SelectionBusy)"
                                           AriaLabel="@L["DeleteSelected"]">
                                     @L["DeleteSelected"]
                                 </K7Button>
-                                <K7Button Variant="text" OnClick="ExitSelectionMode" Disabled="@_deleting" AriaLabel="@S["Cancel"]">
+                                <K7Button Variant="text" OnClick="ExitSelectionMode" Disabled="@SelectionBusy" AriaLabel="@S["Cancel"]">
                                     @S["Cancel"]
                                 </K7Button>
                             }
                             else
                             {
-                                <K7ResultCount Count="_profiles.Count" />
+                                <K7ResultCount Count="TotalCount" />
                                 <K7IconButton Icon="@Phosphor.ListChecks"
                                               OnClick="EnterSelectionMode"
                                               AriaLabel="@L["Select"]" />
@@ -74,35 +77,59 @@
                 </div>
             </Header>
             <Index>
-                @foreach (var profile in _profiles)
-                {
-                    var selected = IsSelected(profile.Id);
-                    <K7EntityRow @key="profile.Id"
-                                 Title="@profile.Name"
-                                 Subtitle="@GetRulesSummary(profile)"
-                                 Href="@($"{BasePath}/{profile.Id}")"
-                                 OnClick="@(_selectionMode ? EventCallback.Factory.Create(this, () => ToggleSelection(profile.Id)) : default)"
-                                 Disabled="@(_selectionMode && _deleting)"
-                                 Checked="@(_selectionMode ? selected : null)"
-                                 Active="@(!_selectionMode && profile.Id == selectedProfile?.Id)">
-                        <Leading>
-                            <K7Icon Icon="@Phosphor.Shield" IconSize="@K7IconSize.Md" />
-                        </Leading>
-                        <Trailing>
-                            @if (profile.UserCount > 0)
-                            {
-                                <K7Chip Size="sm" Color="default">@string.Format(L["ChipUsers"], profile.UserCount)</K7Chip>
-                            }
-                            else
-                            {
-                                <K7Chip Size="sm" Color="default">@L["ChipUnused"]</K7Chip>
-                            }
-                        </Trailing>
-                    </K7EntityRow>
-                }
+                <K7ListFilterBar TestId="restrictions"
+                                 SearchText="@SearchText"
+                                 SearchTextChanged="OnSearchChangedAsync"
+                                 SearchPlaceholder="@L["SearchPlaceholder"]"
+                                 HasActiveFilter="HasActiveFilter"
+                                 OnReset="ResetFiltersAsync">
+                    <div data-testid="restrictions-filter-use">
+                        <K7Select TValue="string" Label="@S["FilterStatus"]" Value="@(Filters.InUse?.ToString() ?? "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { InUse = ParseBool(value) }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@S["AllStatuses"]" />
+                            <K7SelectItem TValue="string" Value="@bool.TrueString" Text="@L["FilterInUse"]" />
+                            <K7SelectItem TValue="string" Value="@bool.FalseString" Text="@L["ChipUnused"]" />
+                        </K7Select>
+                    </div>
+                </K7ListFilterBar>
+
+                <K7PagedEntityList @ref="List" TItem="ContentRestrictionProfileDto" TestId="restrictions" Loader="Loader" Query="Filters" KeyOf="KeyOf"
+                                   LoadFailed="LoadFailed" OnRetry="ReloadAsync" EmptyText="@S["NoMatch"]">
+                    <ItemTemplate Context="profile">
+                        <K7EntityRow @key="profile.Id"
+                                     Title="@profile.Name"
+                                     Subtitle="@GetRulesSummary(profile)"
+                                     Href="@HrefOf(KeyOf(profile))"
+                                     OnClick="@OnRowClick(profile)"
+                                     Disabled="@(SelectionMode && SelectionBusy)"
+                                     Checked="@(SelectionMode ? IsSelected(profile) : null)"
+                                     Active="@(!SelectionMode && KeyOf(profile) == CurrentKey)">
+                            <Leading>
+                                <K7Icon Icon="@Phosphor.Shield" IconSize="@K7IconSize.Md" />
+                            </Leading>
+                            <Trailing>
+                                @if (profile.UserCount > 0)
+                                {
+                                    <K7Chip Size="sm" Color="default">@string.Format(L["ChipUsers"], profile.UserCount)</K7Chip>
+                                }
+                                else
+                                {
+                                    <K7Chip Size="sm" Color="default">@L["ChipUnused"]</K7Chip>
+                                }
+                            </Trailing>
+                        </K7EntityRow>
+                    </ItemTemplate>
+                </K7PagedEntityList>
             </Index>
             <Detail>
-                @if (selectedProfile is not null)
+                @if (selectedProfile is null)
+                {
+                    @if (CurrentKey is not null && !DetailMissing)
+                    {
+                        <K7Spinner />
+                    }
+                }
+                else
                 {
                     var profile = selectedProfile;
                     var rules = GetConditions(profile.RuleFilter);
