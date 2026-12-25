@@ -118,7 +118,7 @@
     <PackageVersion Include="Serilog.Sinks.File" Version="8.0.0" />
     <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.1" />
     <PackageVersion Include="Spectre.Console" Version="0.57.2" />
-    <PackageVersion Include="Svg.Skia" Version="5.2.5" />
+    <PackageVersion Include="Svg.Skia" Version="6.0.0" />
     <PackageVersion Include="System.CommandLine" Version="3.0.1" />
     <PackageVersion Include="System.Text.Json" Version="11.0.1" />
     <PackageVersion Include="TagLibSharp" Version="2.3.0" />
