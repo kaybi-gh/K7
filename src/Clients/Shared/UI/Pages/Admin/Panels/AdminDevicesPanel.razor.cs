@@ -53,7 +53,7 @@ public partial class AdminDevicesPanel
     [Parameter] public Guid? DeviceId { get; set; }
 
     protected override string ListPath => BasePath;
-    protected override string FilterStorageKey => "admin.devices";
+    protected override string FilterStorageKey => ListFilterKeys.AdminDevices;
     protected override JsonTypeInfo<AdminDevicesFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.AdminDevicesFilterState;
     protected override AdminDevicesFilterState DefaultFilters { get; } = new();
     protected override string? OpenKey => DeviceId?.ToString("N");

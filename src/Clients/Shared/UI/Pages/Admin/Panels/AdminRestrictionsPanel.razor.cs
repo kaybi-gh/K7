@@ -32,7 +32,7 @@ public partial class AdminRestrictionsPanel
     [Parameter] public Guid? ProfileId { get; set; }
 
     protected override string ListPath => BasePath;
-    protected override string FilterStorageKey => "admin.restrictions";
+    protected override string FilterStorageKey => ListFilterKeys.AdminRestrictions;
     protected override JsonTypeInfo<AdminRestrictionsFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.AdminRestrictionsFilterState;
     protected override AdminRestrictionsFilterState DefaultFilters { get; } = new();
     protected override string? OpenKey => ProfileId?.ToString();

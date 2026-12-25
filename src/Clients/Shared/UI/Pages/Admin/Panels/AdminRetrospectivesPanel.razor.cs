@@ -37,7 +37,7 @@ public partial class AdminRetrospectivesPanel
     [Parameter] public string? ItemKey { get; set; }
 
     protected override string ListPath => BasePath;
-    protected override string FilterStorageKey => "admin.retrospectives";
+    protected override string FilterStorageKey => ListFilterKeys.AdminRetrospectives;
     protected override JsonTypeInfo<AdminRetrospectivesFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.AdminRetrospectivesFilterState;
     protected override AdminRetrospectivesFilterState DefaultFilters { get; } = new();
     protected override string? OpenKey => ItemKey;

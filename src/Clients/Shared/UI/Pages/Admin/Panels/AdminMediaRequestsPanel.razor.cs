@@ -86,7 +86,7 @@ public partial class AdminMediaRequestsPanel
         Filters.IssueStatus is { } issueStatus ? IssueStatusPrefix + issueStatus : Filters.Status?.ToString() ?? "";
 
     protected override string ListPath => BasePath;
-    protected override string FilterStorageKey => "admin.requests";
+    protected override string FilterStorageKey => ListFilterKeys.AdminRequests;
     protected override JsonTypeInfo<AdminRequestsFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.AdminRequestsFilterState;
     protected override AdminRequestsFilterState DefaultFilters { get; } = new();
     protected override string? OpenKey => ItemKey;

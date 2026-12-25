@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization.Metadata;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Models;
 using K7.Clients.Shared.UI.Components.Dialogs;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Shared;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,6 +13,7 @@ public class DeviceSettingsDialogTests
 {
     private BunitContext _ctx = null!;
     private IDeviceStorageService _storage = null!;
+    private IPageFilterStorage _pageFilters = null!;
 
     [SetUp]
     public void SetUp()
@@ -22,11 +26,13 @@ public class DeviceSettingsDialogTests
         _storage.Get(Arg.Any<PreferenceKey<long>>(), Arg.Any<long>()).Returns(call => call.ArgAt<long>(1));
         _storage.Get(Arg.Any<PreferenceKey<int>>(), Arg.Any<int>()).Returns(call => call.ArgAt<int>(1));
 
+        _pageFilters = Substitute.For<IPageFilterStorage>();
         _ctx = new BunitContext();
         _ctx.Services.AddLogging();
         _ctx.Services.AddLocalization(options => options.ResourcesPath = "Resources");
         _ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
         _ctx.Services.AddSingleton(_storage);
+        _ctx.Services.AddSingleton(_pageFilters);
         _ctx.JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
@@ -64,4 +70,29 @@ public class DeviceSettingsDialogTests
         cut.FindAll("a").Should().HaveCount(2)
             .And.OnlyContain(link => link.GetAttribute("href")!.StartsWith("/settings/audio-player/sound#"));
     }
+
+    [Test]
+    public void Dialog_ShouldNameTheListsWithFilters_WhenTheDeviceRemembersSome()
+    {
+        Remember(ListFilterKeys.AdminUsers, new AdminUsersFilterState(Search: "bob"));
+        Remember(ListFilterKeys.AdminLibraries, new AdminLibrariesFilterState(Search: "films"));
+        // Cleared filters are remembered too, and change nothing.
+        Remember(ListFilterKeys.AdminNotifications, new AdminNotificationsFilterState());
+
+        var cut = _ctx.Render<DeviceSettingsDialog>();
+
+        cut.FindAll(".setting-overrides__value--own").Should().ContainSingle()
+            .Which.TextContent.Split(", ").Should().HaveCount(2);
+    }
+
+    [Test]
+    public void ListFilterKeys_ShouldAllBeCleared_WhenAListIsAdded()
+    {
+        var keys = typeof(ListFilterKeys).GetFields().Where(field => field.IsLiteral).Select(field => (string)field.GetRawConstantValue()!);
+
+        ListFilterKeys.All.Should().BeEquivalentTo(keys);
+    }
+
+    private void Remember<T>(string key, T filters) where T : class =>
+        _pageFilters.LoadAsync(key, Arg.Any<JsonTypeInfo<T>>(), Arg.Any<CancellationToken>()).Returns(filters);
 }

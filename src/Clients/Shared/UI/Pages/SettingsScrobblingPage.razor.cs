@@ -24,7 +24,7 @@ public partial class SettingsScrobblingPage
     [Parameter] public Guid? AccountId { get; set; }
 
     protected override string ListPath => BasePath;
-    protected override string FilterStorageKey => "settings.scrobbling";
+    protected override string FilterStorageKey => ListFilterKeys.Scrobbling;
     protected override JsonTypeInfo<ScrobblingFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.ScrobblingFilterState;
     protected override ScrobblingFilterState DefaultFilters { get; } = new();
     protected override string? OpenKey => AccountId?.ToString();

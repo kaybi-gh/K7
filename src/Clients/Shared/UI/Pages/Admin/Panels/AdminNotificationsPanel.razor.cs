@@ -31,7 +31,7 @@ public partial class AdminNotificationsPanel
     [Parameter] public Guid? RuleId { get; set; }
 
     protected override string ListPath => BasePath;
-    protected override string FilterStorageKey => "admin.notifications";
+    protected override string FilterStorageKey => ListFilterKeys.AdminNotifications;
     protected override JsonTypeInfo<AdminNotificationsFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.AdminNotificationsFilterState;
     protected override AdminNotificationsFilterState DefaultFilters { get; } = new();
     protected override string? OpenKey => RuleId?.ToString();

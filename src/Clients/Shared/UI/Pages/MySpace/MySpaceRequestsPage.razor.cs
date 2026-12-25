@@ -93,7 +93,7 @@ public partial class MySpaceRequestsPage
         : "";
 
     protected override string ListPath => BasePath;
-    protected override string FilterStorageKey => "my.requests";
+    protected override string FilterStorageKey => ListFilterKeys.MyRequests;
     protected override JsonTypeInfo<MyRequestsFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.MyRequestsFilterState;
     protected override MyRequestsFilterState DefaultFilters { get; } = new();
     protected override string? OpenKey => ItemKey;

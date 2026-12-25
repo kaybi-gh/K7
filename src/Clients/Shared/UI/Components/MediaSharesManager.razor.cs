@@ -60,7 +60,7 @@ public partial class MediaSharesManager
     private bool _isSavingEnabled;
 
     protected override string ListPath => BasePath;
-    protected override string FilterStorageKey => ShowAllUsers ? "admin.shares" : "my-space.shares";
+    protected override string FilterStorageKey => ShowAllUsers ? ListFilterKeys.AdminShares : ListFilterKeys.MyShares;
     protected override JsonTypeInfo<MediaSharesFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.MediaSharesFilterState;
     protected override MediaSharesFilterState DefaultFilters { get; } = new();
     protected override string? OpenKey => ShareId?.ToString("N");

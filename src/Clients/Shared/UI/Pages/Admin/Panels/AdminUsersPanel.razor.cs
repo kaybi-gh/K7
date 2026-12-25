@@ -43,7 +43,7 @@ public partial class AdminUsersPanel
     [Parameter] public Guid? UserId { get; set; }
 
     protected override string ListPath => BasePath;
-    protected override string FilterStorageKey => "admin.users";
+    protected override string FilterStorageKey => ListFilterKeys.AdminUsers;
     protected override JsonTypeInfo<AdminUsersFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.AdminUsersFilterState;
     protected override AdminUsersFilterState DefaultFilters { get; } = new();
 

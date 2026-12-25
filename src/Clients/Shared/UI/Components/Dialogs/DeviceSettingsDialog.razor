@@ -4,7 +4,11 @@
 @* Read only: each setting changes on its own page, and the device page clears them all. *@
 <div class="k7-dialog-content" data-testid="device-settings-dialog">
     <p class="settings-field-hint">@L["Hint"]</p>
-    @if (_groups.Count == 0)
+    @if (_isLoading)
+    {
+        <K7ProgressBar Indeterminate="true" />
+    }
+    else if (_groups.Count == 0)
     {
         <K7EmptyState Icon="@Phosphor.CheckCircle" Title="@L["EmptyTitle"]" Subtitle="@L["EmptySubtitle"]" />
     }

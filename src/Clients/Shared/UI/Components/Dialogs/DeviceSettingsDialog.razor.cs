@@ -1,9 +1,11 @@
 using System.Globalization;
+using System.Text.Json.Serialization.Metadata;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Layout;
 using K7.Clients.Shared.UI.Pages;
+using K7.Clients.Shared.UI.Serialization;
 using K7.Shared;
 using K7.Shared.Dtos;
 using Microsoft.AspNetCore.Components;
@@ -23,6 +25,8 @@ public partial class DeviceSettingsDialog
     private static readonly Type[] _sources = [typeof(SettingsVideoPlayerPage), typeof(SettingsOfflinePage), typeof(Settings)];
 
     private readonly List<DeviceSettingGroup> _groups = [];
+    private readonly List<string> _filteredLists = [];
+    private bool _isLoading = true;
 
     [CascadingParameter] private IK7DialogInstance Dialog { get; set; } = null!;
 
@@ -32,8 +36,41 @@ public partial class DeviceSettingsDialog
     [Inject] private IStringLocalizer<SettingsOfflinePage> OfflineL { get; set; } = default!;
     [Inject] private IStringLocalizer<Settings> SettingsL { get; set; } = default!;
     [Inject] private IStringLocalizer<SettingsLayout> LayoutL { get; set; } = default!;
+    [Inject] private IStringLocalizer<AdminLayout> AdminL { get; set; } = default!;
+    [Inject] private IPageFilterStorage PageFilters { get; set; } = default!;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
+    {
+        await ReadListFiltersAsync();
+        AddSettings();
+        _isLoading = false;
+    }
+
+    /// <summary>The lists whose remembered filters change what they show.</summary>
+    private async Task ReadListFiltersAsync()
+    {
+        var json = UiPageFilterJsonContext.Default;
+        await ReadAsync(ListFilterKeys.MyRequests, json.MyRequestsFilterState, new(), L["MyRequests"]);
+        await ReadAsync(ListFilterKeys.MyShares, json.MediaSharesFilterState, new(), L["MyShares"]);
+        await ReadAsync(ListFilterKeys.Scrobbling, json.ScrobblingFilterState, new(), LayoutL["Scrobbling"]);
+        await ReadAsync(ListFilterKeys.AdminRequests, json.AdminRequestsFilterState, new(), AdminL["MediaRequests"]);
+        await ReadAsync(ListFilterKeys.AdminLibraries, json.AdminLibrariesFilterState, new(), AdminL["Libraries"]);
+        await ReadAsync(ListFilterKeys.AdminLibraryGroups, json.AdminLibraryGroupsFilterState, new(), AdminL["LibraryGroups"]);
+        await ReadAsync(ListFilterKeys.AdminShares, json.MediaSharesFilterState, new(), AdminL["Shares"]);
+        await ReadAsync(ListFilterKeys.AdminRetrospectives, json.AdminRetrospectivesFilterState, new(), AdminL["Retrospectives"]);
+        await ReadAsync(ListFilterKeys.AdminUsers, json.AdminUsersFilterState, new(), AdminL["Users"]);
+        await ReadAsync(ListFilterKeys.AdminDevices, json.AdminDevicesFilterState, new(), AdminL["Devices"]);
+        await ReadAsync(ListFilterKeys.AdminRestrictions, json.AdminRestrictionsFilterState, new(), AdminL["Restrictions"]);
+        await ReadAsync(ListFilterKeys.AdminNotifications, json.AdminNotificationsFilterState, new(), AdminL["Notifications"]);
+
+        async Task ReadAsync<T>(string key, JsonTypeInfo<T> typeInfo, T defaults, string list) where T : class
+        {
+            if (await PageFilters.LoadAsync(key, typeInfo) is { } filters && !filters.Equals(defaults))
+                _filteredLists.Add(list);
+        }
+    }
+
+    private void AddSettings()
     {
         AddGroup(L["Playback"], Phosphor.Play);
         AddNumber(PreferenceKeys.PLAYER_VOLUME, L["Volume"], volume => volume.ToString("P0", CultureInfo.CurrentCulture));
@@ -53,6 +90,8 @@ public partial class DeviceSettingsDialog
         AddSwitch(PreferenceKeys.SHOW_ADVANCED_SETTINGS, L["ShowAdvanced"]);
         AddSwitch(PreferenceKeys.PAGE_SIDEBAR_COLLAPSED, L["SidebarCollapsed"]);
         AddRemembered(PreferenceKeys.DATA_TABLE_HIDDEN_COLUMNS, L["HiddenColumns"]);
+        if (_filteredLists.Count > 0)
+            Add(L["ListFilters"], string.Join(", ", _filteredLists));
 
         AddGroup(LayoutL["Offline"], Phosphor.CloudArrowDown);
         AddNumber(PreferenceKeys.MAX_DOWNLOAD_STORAGE_BYTES, OfflineL["MaxDownloadStorage"], Size);

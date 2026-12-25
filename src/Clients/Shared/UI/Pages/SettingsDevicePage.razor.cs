@@ -1,6 +1,7 @@
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Components.Dialogs;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.Services.Diagnostics;
@@ -20,6 +21,7 @@ public partial class SettingsDevicePage
 {
     [Inject] private IDeviceService DeviceService { get; set; } = default!;
     [Inject] private IDeviceStorageService DeviceStorageService { get; set; } = default!;
+    [Inject] private IPageFilterStorage PageFilters { get; set; } = default!;
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
@@ -244,6 +246,8 @@ public partial class SettingsDevicePage
         try
         {
             DeviceStorageService.ClearAllPreferences();
+            foreach (var key in ListFilterKeys.All)
+                await PageFilters.ClearAsync(key);
             await JSRuntime.InvokeVoidAsync("K7.clearSavedTheme");
             Snackbar.Add(L["ClearPreferencesSuccess"], K7Severity.Success);
             NavigationManager.NavigateTo(NavigationManager.Uri, forceLoad: true);

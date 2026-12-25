@@ -4,6 +4,7 @@ using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components.Dialogs;
+using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
 using K7.Clients.Shared.UI.Serialization;
 using K7.Server.Domain.Enums;
@@ -42,7 +43,7 @@ public partial class AdminLibrariesPanel
     [Parameter] public Guid? LibraryId { get; set; }
 
     protected override string ListPath => BasePath;
-    protected override string FilterStorageKey => "admin.libraries";
+    protected override string FilterStorageKey => ListFilterKeys.AdminLibraries;
     protected override JsonTypeInfo<AdminLibrariesFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.AdminLibrariesFilterState;
     protected override AdminLibrariesFilterState DefaultFilters { get; } = new();
     protected override string? OpenKey => LibraryId?.ToString();
