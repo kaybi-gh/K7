@@ -363,7 +363,7 @@ public class MediaRequestHandlersTests
         request.PosterPicture!.LocalPath = "/metadatas/media-requests/poster.jpg";
         await _bed.SaveAsync();
         _bed.Context.ChangeTracker.Clear();
-        var handler = new GetMyMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, _bed.Names);
+        var handler = new GetMyMediaRequestsQueryHandler(_bed.CurrentUser, _bed.SettingsService, _bed.Requests);
 
         var requests = await handler.Handle(new GetMyMediaRequestsQuery(), CancellationToken.None);
 
@@ -441,7 +441,7 @@ public class MediaRequestHandlersTests
         _bed.AddRequest(MediaType.Movie, "11", requestedAt: _bed.Time.GetUtcNow().AddHours(1));
         _bed.AddRequest(MediaType.Movie, "12", userId: _bed.Catalog.AddOtherUser());
         await _bed.SaveAsync();
-        var handler = new GetMyMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, _bed.Names);
+        var handler = new GetMyMediaRequestsQueryHandler(_bed.CurrentUser, _bed.SettingsService, _bed.Requests);
 
         var requests = await handler.Handle(new GetMyMediaRequestsQuery(), CancellationToken.None);
 
@@ -464,7 +464,7 @@ public class MediaRequestHandlersTests
         _bed.AddCatalogMovie("Owned", "30");
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
-        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names, _bed.AccessFilter);
+        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names, _bed.Requests);
 
         var result = await handler.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None);
 
@@ -480,7 +480,7 @@ public class MediaRequestHandlersTests
         _bed.AddRequest(MediaType.Movie, "10");
         await _bed.SaveAsync();
         _bed.Settings = _bed.Settings with { RequestsEnabled = false };
-        var handler = new GetMyMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, _bed.Names);
+        var handler = new GetMyMediaRequestsQueryHandler(_bed.CurrentUser, _bed.SettingsService, _bed.Requests);
 
         var requests = await handler.Handle(new GetMyMediaRequestsQuery(), CancellationToken.None);
 
@@ -496,7 +496,7 @@ public class MediaRequestHandlersTests
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
         _bed.Settings = _bed.Settings with { RequestsEnabled = false };
-        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names, _bed.AccessFilter);
+        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names, _bed.Requests);
 
         var result = await handler.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None);
 
@@ -533,7 +533,7 @@ public class MediaRequestHandlersTests
             _bed.AddRequest(MediaType.Movie, (1000 + index).ToString(System.Globalization.CultureInfo.InvariantCulture));
         await _bed.SaveAsync();
         _bed.SetRole(Roles.Administrator);
-        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names, _bed.AccessFilter);
+        var handler = new GetAdminMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, new MediaIssueReader(_bed.Context, _bed.Names), _bed.Names, _bed.Requests);
 
         var result = await handler.Handle(new GetAdminMediaRequestsQuery(), CancellationToken.None);
 

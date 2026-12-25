@@ -337,7 +337,7 @@ public class MusicRequestsTests
         AddChild(parent, Discovery, MediaRequestStatus.Available);
         AddChild(parent, Homework);
         await _bed.SaveAsync();
-        var handler = new GetMyMediaRequestsQueryHandler(_bed.Context, _bed.CurrentUser, _bed.States, _bed.SettingsService, _bed.Names);
+        var handler = new GetMyMediaRequestsQueryHandler(_bed.CurrentUser, _bed.SettingsService, _bed.Requests);
 
         var requests = await handler.Handle(new GetMyMediaRequestsQuery(), CancellationToken.None);
 

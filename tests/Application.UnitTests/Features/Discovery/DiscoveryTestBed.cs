@@ -83,6 +83,7 @@ internal sealed class DiscoveryTestBed : IDisposable
         Library = new MediaServiceLibraryIndex(Time);
         States = new ExternalTitleStateResolver(Context, accessFilter, Library);
         GenreRows = new DiscoveryGenreRowService(Context, ExternalCatalog);
+        Requests = new MediaRequestReader(Context, States, Names, accessFilter);
         Quota = new MediaRequestQuotaService(Context, Policy, Time);
         Processor = new MediaRequestProcessor(
             Context, new ListedFulfillers(Fulfillers), ExternalCatalog, Music, Notifier, Time, Library, NullLogger<MediaRequestProcessor>.Instance);
@@ -137,6 +138,9 @@ internal sealed class DiscoveryTestBed : IDisposable
 
     public MediaAccessFilter AccessFilter { get; }
     public ExternalTitleStateResolver States { get; }
+
+    /// <summary>What the lists of requests show of each.</summary>
+    public MediaRequestReader Requests { get; }
 
     /// <summary>What the media services watch for on their own: empty until a test sets a list.</summary>
     public MediaServiceLibraryIndex Library { get; }

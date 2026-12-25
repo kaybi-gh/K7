@@ -225,6 +225,7 @@ public static class DependencyInjection
         services.AddScoped<WishCollectionService>();
         services.AddScoped<WishArrivalService>();
         services.AddScoped<MediaIssueReader>();
+        services.AddScoped<MediaRequestReader>();
         services.AddScoped<MediaIssueEventPublisher>();
         services.AddScoped<ArtistFollowService>();
         services.AddScoped<SerieSeasonService>();

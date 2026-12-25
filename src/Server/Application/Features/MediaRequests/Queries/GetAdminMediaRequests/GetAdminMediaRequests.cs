@@ -4,6 +4,7 @@ using K7.Server.Application.Common.Security;
 using K7.Server.Application.Common.Services;
 using K7.Server.Application.Features.Discovery.Services;
 using K7.Server.Application.Features.MediaIssues.Services;
+using K7.Server.Application.Features.MediaRequests.Services;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
@@ -28,7 +29,7 @@ public class GetAdminMediaRequestsQueryHandler(
     IDiscoverySettingsService settingsService,
     MediaIssueReader issueReader,
     AccountNameResolver accountNames,
-    MediaAccessFilter mediaAccessFilter)
+    MediaRequestReader requestReader)
     : IRequestHandler<GetAdminMediaRequestsQuery, AdminMediaRequestsDto>
 {
     /// <summary>How many requests the list holds, latest first.</summary>
@@ -52,25 +53,6 @@ public class GetAdminMediaRequestsQueryHandler(
             .ToList();
     }
 
-    private async Task<bool> CanOpenAsync(
-        Dictionary<(Guid UserId, Guid EpisodeId), bool> known,
-        Guid userId,
-        Guid episodeId,
-        CancellationToken cancellationToken)
-    {
-        if (known.TryGetValue((userId, episodeId), out var canOpen))
-            return canOpen;
-
-        var allowed = await mediaAccessFilter.ApplyAllAsync(
-            context.Medias.AsNoTracking().Where(m => m.Id == episodeId),
-            userId,
-            sharedProfileId: null,
-            cancellationToken);
-        canOpen = await allowed.AnyAsync(cancellationToken);
-        known[(userId, episodeId)] = canOpen;
-        return canOpen;
-    }
-
     public async Task<AdminMediaRequestsDto> Handle(GetAdminMediaRequestsQuery request, CancellationToken cancellationToken)
     {
         if (currentUser.Id is not { } userId)
@@ -86,14 +68,7 @@ public class GetAdminMediaRequestsQueryHandler(
             };
         }
 
-        var requests = await context.MediaRequests
-            .AsNoTracking()
-            .Include(r => r.User)
-            .Include(r => r.DestinationLibrary)
-            .Include(r => r.Participants).ThenInclude(p => p.User)
-            .Include(r => r.PosterPicture)
-            .AsSplitQuery()
-            .Where(r => r.ParentRequestId == null)
+        var requests = await requestReader.Listed()
             .OrderByDescending(r => r.RequestedAt)
             .Take(MaxRequests + 1)
             .ToListAsync(cancellationToken);
@@ -103,13 +78,7 @@ public class GetAdminMediaRequestsQueryHandler(
         if (truncated)
             requests.RemoveAt(requests.Count - 1);
 
-        // Who asked, who waits and who decided (or whose voice accepted the request), in one batch.
-        var names = await accountNames.ResolveAsync(requests.SelectMany(AccountNameResolver.AccountsOf), cancellationToken);
-
-        var linked = (await context.LibraryRequestDestinations.AsNoTracking().Select(d => d.LibraryId).ToListAsync(cancellationToken)).ToHashSet();
-
-        var albums = await context.CountAlbumsAsync(
-            requests.Where(r => r.MediaType == MediaType.MusicArtist).Select(r => r.Id).ToList(), cancellationToken);
+        var requestDtos = await requestReader.ToAdminDtosAsync(requests, userId, cancellationToken);
 
         // Titles kept in wish collections that are still outside the catalog. An account that
         // keeps one in several collections counts once.
@@ -136,46 +105,11 @@ public class GetAdminMediaRequestsQueryHandler(
             .Take(MaxDemandScan)
             .ToListAsync(cancellationToken);
 
-        var requestDtos = new List<MediaRequestDto>(requests.Count);
-        var specialAccess = new Dictionary<(Guid UserId, Guid EpisodeId), bool>();
         var demand = new List<WishDemandDto>();
-        var providerNames = requests.Select(r => r.ProviderName)
-            .Concat(demandRows.Select(d => d.ProviderName))
-            .Distinct()
-            .ToList();
-
-        foreach (var providerName in providerNames)
+        foreach (var providerDemand in demandRows.GroupBy(d => d.ProviderName))
         {
-            var providerRequests = requests.Where(r => r.ProviderName == providerName).ToList();
-            var providerDemand = demandRows.Where(d => d.ProviderName == providerName).ToList();
-            var keys = providerRequests.Select(r => new ExternalTitleKey(r.MediaType, r.ExternalId))
-                .Concat(providerDemand.Select(d => new ExternalTitleKey(d.MediaType, d.ExternalId)))
-                .Distinct()
-                .ToList();
-            var states = await stateResolver.ResolveAsync(providerName, keys, userId, sharedProfileId: null, cancellationToken);
-
-            foreach (var mediaRequest in providerRequests)
-            {
-                var key = new ExternalTitleKey(mediaRequest.MediaType, mediaRequest.ExternalId);
-                // A movie the server has as a special: the administrator reads whether the author
-                // may open it, to open the series to them or to bring the movie anyway.
-                CatalogSpecialDto? special = null;
-                if (!states.IsInCatalog(key) && states.Specials.TryGetValue(key, out var copy))
-                {
-                    var canOpen = await CanOpenAsync(specialAccess, mediaRequest.UserId, copy.EpisodeId, cancellationToken);
-                    special = copy.ToDto(canOpen);
-                }
-
-                requestDtos.Add(mediaRequest.ToDto(
-                    names,
-                    states.GetAccessibleMediaId(key),
-                    states.IsInCatalog(key),
-                    albums: albums.GetValueOrDefault(mediaRequest.Id)) with
-                {
-                    DestinationMissing = mediaRequest.DestinationLibraryId is { } libraryId && !linked.Contains(libraryId),
-                    CatalogSpecial = special
-                });
-            }
+            var keys = providerDemand.Select(d => new ExternalTitleKey(d.MediaType, d.ExternalId)).ToList();
+            var states = await stateResolver.ResolveAsync(providerDemand.Key, keys, userId, sharedProfileId: null, cancellationToken);
 
             foreach (var row in providerDemand)
             {
