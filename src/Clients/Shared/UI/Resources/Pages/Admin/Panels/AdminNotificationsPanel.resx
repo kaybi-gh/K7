@@ -63,4 +63,5 @@
   <data name="ActionTest" xml:space="preserve"><value>Envoyer une notification de test</value></data>
   <data name="ActionEdit" xml:space="preserve"><value>Modifier la règle</value></data>
   <data name="ActionDelete" xml:space="preserve"><value>Supprimer la règle</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Rechercher une règle</value></data>
 </root>

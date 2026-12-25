@@ -1,76 +1,91 @@
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Models;
+using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
+using K7.Clients.Shared.UI.Serialization;
 using K7.Shared.Dtos.Notifications;
+using K7.Shared.Dtos.Requests;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 
 namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
-public partial class AdminNotificationsPanel : IAsyncDisposable
+public partial class AdminNotificationsPanel
 {
     [Inject] private INotificationAdminService NotificationService { get; set; } = default!;
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private IStringLocalizer<EditNotificationRuleDialog> EventL { get; set; } = default!;
-    [Inject] private ISpatialNavService SpatialNav { get; set; } = default!;
 
     private const string BasePath = "/admin/notifications";
 
-    private bool _isLoading = true;
-    private List<NotificationRuleDto> _rules = [];
     private List<NotificationEventDescriptorDto> _availableEvents = [];
-    private bool _selectionMode;
-    private bool _deleting;
-    private readonly HashSet<Guid> _selectedIds = [];
-    private SelectionModeKeyboardBinder? _selectionKeys;
 
     /// <summary>Rule whose sheet is open. Null shows the list (plus a default sheet on wide screens).</summary>
     [Parameter] public Guid? RuleId { get; set; }
 
-    /// <summary>The rule from the address, else the first of the list.</summary>
-    private NotificationRuleDto? SelectedRule =>
-        _rules.FirstOrDefault(r => r.Id == RuleId) ?? _rules.FirstOrDefault();
+    protected override string ListPath => BasePath;
+    protected override string FilterStorageKey => "admin.notifications";
+    protected override JsonTypeInfo<AdminNotificationsFilterState> FilterTypeInfo => UiPageFilterJsonContext.Default.AdminNotificationsFilterState;
+    protected override AdminNotificationsFilterState DefaultFilters { get; } = new();
+    protected override string? OpenKey => RuleId?.ToString();
 
-    private bool IsRuleOpen => RuleId is not null && _rules.Any(r => r.Id == RuleId);
+    protected override string KeyOf(NotificationRuleDto item) => item.Id.ToString();
 
-    private int SelectedCount => _selectedIds.Count;
-    private bool AllSelected => _rules.Count > 0 && _selectedIds.Count == _rules.Count;
-
-    protected override async Task OnInitializedAsync()
+    protected override PagedListLoader<NotificationRuleDto> CreateLoader(AdminNotificationsFilterState filters)
     {
-        _selectionKeys = new SelectionModeKeyboardBinder(
-            SpatialNav,
-            onEscape: () => _ = InvokeAsync(OnSelectionEscape),
-            onSelectAll: () => _ = InvokeAsync(OnSelectionSelectAll));
-
-        await LoadData();
+        var request = new NotificationRulesPageRequest
+        {
+            IsEnabled = filters.IsEnabled,
+            Search = filters.Search
+        };
+        return new(
+            async (number, size) => await NotificationService.GetNotificationRulesPageAsync(request, number, size),
+            KeyOf,
+            items => Task.FromResult(SettingsListFilters.Apply(items, request)));
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        if (_selectionKeys is not null)
-            await _selectionKeys.DisposeAsync();
-    }
+    // An older server ignores the id and sends the whole list.
+    protected override async Task<NotificationRuleDto?> ReadItemAsync(string key) =>
+        ParseGuid(key) is { } id
+            ? (await NotificationService.GetNotificationRulesPageAsync(new NotificationRulesPageRequest { Id = id }, 1, 1)).Items?.FirstOrDefault(item => item.Id == id)
+            : null;
 
-    private async Task LoadData()
+    protected override IReadOnlyDictionary<string, string?> ToQuery(AdminNotificationsFilterState filters) => new Dictionary<string, string?>
     {
-        _isLoading = true;
+        ["enabled"] = filters.IsEnabled?.ToString(),
+        ["q"] = filters.Search
+    };
+
+    protected override AdminNotificationsFilterState FromQuery(IReadOnlyDictionary<string, string> query) => new(
+        ParseBool(query.GetValueOrDefault("enabled")),
+        NullIfBlank(query.GetValueOrDefault("q")));
+
+    protected override string? GetSearch(AdminNotificationsFilterState filters) => filters.Search;
+
+    protected override AdminNotificationsFilterState WithSearch(AdminNotificationsFilterState filters, string? search) =>
+        filters with { Search = search };
+
+    protected override AdminNotificationsFilterState ClearFilters(AdminNotificationsFilterState filters) => new();
+
+    protected override void OnSelectionFailed(Exception exception) =>
+        Snackbar.Add(string.Format(S["ErrorWithDetails"], exception.Message), K7Severity.Error);
+
+    protected override async Task LoadContextAsync()
+    {
         try
         {
-            _rules = await NotificationService.GetNotificationRulesAsync();
             _availableEvents = await NotificationService.GetAvailableEventsAsync();
         }
         catch
         {
-            _rules = [];
-        }
-        finally
-        {
-            _isLoading = false;
+            // The events show under their technical name.
         }
     }
 
@@ -164,7 +179,7 @@ public partial class AdminNotificationsPanel : IAsyncDisposable
                 IsEnabled = enabled
             });
             Snackbar.Add(enabled ? L["NotificationEnabled"] : L["NotificationDisabled"], K7Severity.Success);
-            await LoadData();
+            await ReloadAsync();
         }
         catch (Exception ex)
         {
@@ -206,7 +221,7 @@ public partial class AdminNotificationsPanel : IAsyncDisposable
         if (result is { Canceled: false })
         {
             Snackbar.Add(L["RuleCreated"], K7Severity.Success);
-            await LoadData();
+            await ReloadAsync();
         }
     }
 
@@ -225,7 +240,7 @@ public partial class AdminNotificationsPanel : IAsyncDisposable
         if (result is { Canceled: false })
         {
             Snackbar.Add(L["RuleUpdated"], K7Severity.Success);
-            await LoadData();
+            await ReloadAsync();
             StateHasChanged();
         }
     }
@@ -246,7 +261,7 @@ public partial class AdminNotificationsPanel : IAsyncDisposable
             {
                 await NotificationService.DeleteNotificationRuleAsync(rule.Id);
                 Snackbar.Add(L["RuleDeleted"], K7Severity.Success);
-                await LoadData();
+                await ReloadAfterDeleteAsync([KeyOf(rule)]);
                 StateHasChanged();
             }
             catch (Exception ex)
@@ -256,69 +271,13 @@ public partial class AdminNotificationsPanel : IAsyncDisposable
         }
     }
 
-    private void EnterSelectionMode()
-    {
-        _selectionMode = true;
-        _selectedIds.Clear();
-        _ = _selectionKeys?.SetEnabledAsync(true);
-    }
-
-    private void ExitSelectionMode()
-    {
-        if (!_selectionMode)
-            return;
-
-        _selectionMode = false;
-        _selectedIds.Clear();
-        _ = _selectionKeys?.SetEnabledAsync(false);
-    }
-
-    private void ToggleSelection(Guid id)
-    {
-        if (!_selectedIds.Remove(id))
-            _selectedIds.Add(id);
-    }
-
-    private void ToggleSelectAll()
-    {
-        if (AllSelected)
-            _selectedIds.Clear();
-        else
-            SelectAll();
-    }
-
-    private void SelectAll()
-    {
-        _selectedIds.Clear();
-        foreach (var rule in _rules)
-            _selectedIds.Add(rule.Id);
-    }
-
-    private void OnSelectionEscape()
-    {
-        if (_deleting)
-            return;
-
-        ExitSelectionMode();
-    }
-
-    private void OnSelectionSelectAll()
-    {
-        if (!_selectionMode || _deleting)
-            return;
-
-        SelectAll();
-        StateHasChanged();
-    }
-
-    private bool IsSelected(Guid id) => _selectedIds.Contains(id);
-
     private async Task ConfirmDeleteSelectedAsync()
     {
-        if (_selectedIds.Count == 0 || _deleting)
+        if (SelectedCount == 0 || SelectionBusy)
             return;
 
-        var count = _selectedIds.Count;
+        var ids = SelectedKeys.Select(Guid.Parse).ToList();
+        var count = ids.Count;
         var result = await DialogService.ShowMessageBoxAsync(
             L["DeleteSelectedTitle"],
             string.Format(L["DeleteSelectedMessage"], count),
@@ -328,16 +287,18 @@ public partial class AdminNotificationsPanel : IAsyncDisposable
         if (result != true)
             return;
 
-        _deleting = true;
+        SelectionBusy = true;
         var failed = 0;
+        var deleted = new List<string>();
 
         try
         {
-            foreach (var id in _selectedIds.ToList())
+            foreach (var id in ids)
             {
                 try
                 {
                     await NotificationService.DeleteNotificationRuleAsync(id);
+                    deleted.Add(id.ToString());
                 }
                 catch
                 {
@@ -347,11 +308,11 @@ public partial class AdminNotificationsPanel : IAsyncDisposable
         }
         finally
         {
-            _deleting = false;
+            SelectionBusy = false;
         }
 
         ExitSelectionMode();
-        await LoadData();
+        await ReloadAfterDeleteAsync(deleted);
 
         if (failed == 0)
             Snackbar.Add(string.Format(L["DeleteSelectedSuccess"], count), K7Severity.Success);

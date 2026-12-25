@@ -1,24 +1,25 @@
 @page "/admin/notifications"
 @page "/admin/notifications/{RuleId:guid}"
 @layout AdminLayout
+@inherits PagedSheetPage<NotificationRuleDto, AdminNotificationsFilterState>
+@using K7.Clients.Shared.Models
 @using K7.Shared.Dtos.Notifications
 @inject IStringLocalizer<AdminNotificationsPanel> L
 @inject IStringLocalizer<SharedResource> S
-@implements IAsyncDisposable
 
 <PageTitle>@L["Title"]</PageTitle>
 
 @* List on the left, the selected rule's sheet on the right. Narrow screens and TV show the list,
    then the sheet as its own screen (same shell as the settings pages). *@
 <div class="notifications-page" aria-live="polite">
-    @if (_isLoading)
+    @if (IsLoading)
     {
         <div class="admin-page-intro">
             <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]" />
         </div>
         <K7ProgressBar Indeterminate="true" />
     }
-    else if (_rules.Count == 0)
+    else if (TotalCount == 0 && !HasActiveFilter && !LoadFailed)
     {
         <div class="admin-page-intro">
             <AdminPageHeader Title="@L["Title"]" Subtitle="@L["Subtitle"]">
@@ -34,38 +35,39 @@
     }
     else
     {
-        var selectedRule = SelectedRule;
+        var selectedRule = Detail;
 
         <K7SettingsSplit IndexLabel="@L["Title"]"
                          WideIndex="true"
                          DetailTitle="@(selectedRule?.Name ?? "")"
-                         BackHref="@BasePath"
-                         DetailOpen="IsRuleOpen">
+                         BackHref="@WithFilters(BasePath)"
+                         StickyDetail="true"
+                         DetailOpen="IsDetailOpen">
             <Header>
                 <div class="admin-page-intro">
-                    <AdminPageHeader Title="@(_selectionMode ? string.Format(L["SelectedCount"], SelectedCount) : L["Title"])"
+                    <AdminPageHeader Title="@(SelectionMode ? string.Format(L["SelectedCount"], SelectedCount) : L["Title"])"
                                      Subtitle="@L["Subtitle"]">
                         <Actions>
-                            @if (_selectionMode)
+                            @if (SelectionMode)
                             {
-                                <K7Button Variant="text" OnClick="ToggleSelectAll" Disabled="@_deleting">
+                                <K7Button Variant="text" OnClick="ToggleSelectAllAsync" Disabled="@(Selecting || SelectionBusy)">
                                     @(AllSelected ? L["DeselectAll"] : L["SelectAll"])
                                 </K7Button>
                                 <K7Button Variant="filled"
                                           Color="error"
                                           StartIcon="@Phosphor.Trash"
                                           OnClick="ConfirmDeleteSelectedAsync"
-                                          Disabled="@(SelectedCount == 0 || _deleting)"
+                                          Disabled="@(SelectedCount == 0 || Selecting || SelectionBusy)"
                                           AriaLabel="@L["DeleteSelected"]">
                                     @L["DeleteSelected"]
                                 </K7Button>
-                                <K7Button Variant="text" OnClick="ExitSelectionMode" Disabled="@_deleting" AriaLabel="@S["Cancel"]">
+                                <K7Button Variant="text" OnClick="ExitSelectionMode" Disabled="@SelectionBusy" AriaLabel="@S["Cancel"]">
                                     @S["Cancel"]
                                 </K7Button>
                             }
                             else
                             {
-                                <K7ResultCount Count="_rules.Count" />
+                                <K7ResultCount Count="TotalCount" />
                                 <K7IconButton Icon="@Phosphor.ListChecks"
                                               OnClick="EnterSelectionMode"
                                               AriaLabel="@L["Select"]" />
@@ -79,32 +81,56 @@
                 </div>
             </Header>
             <Index>
-                @foreach (var rule in _rules)
-                {
-                    <K7EntityRow @key="rule.Id"
-                                 Id="@($"rule-{rule.Id}")"
-                                 Title="@rule.Name"
-                                 Subtitle="@GetEventDisplayNames(rule.EventTypeNames)"
-                                 Href="@($"{BasePath}/{rule.Id}")"
-                                 OnClick="@(_selectionMode ? EventCallback.Factory.Create(this, () => ToggleSelection(rule.Id)) : default)"
-                                 Checked="@(_selectionMode ? IsSelected(rule.Id) : null)"
-                                 Active="@(!_selectionMode && rule.Id == selectedRule?.Id)"
-                                 Dimmed="@(!rule.IsEnabled)">
-                        <Leading>
-                            <K7Icon Icon="@GetProviderIcon(rule)" IconSize="@K7IconSize.Md" />
-                        </Leading>
-                        <Trailing>
-                            <K7Chip Size="sm" Color="default">@rule.ProviderType</K7Chip>
-                            @if (!rule.IsEnabled)
-                            {
-                                <K7Chip Size="sm" Color="default">@L["Disabled"]</K7Chip>
-                            }
-                        </Trailing>
-                    </K7EntityRow>
-                }
+                <K7ListFilterBar TestId="notifications"
+                                 SearchText="@SearchText"
+                                 SearchTextChanged="OnSearchChangedAsync"
+                                 SearchPlaceholder="@L["SearchPlaceholder"]"
+                                 HasActiveFilter="HasActiveFilter"
+                                 OnReset="ResetFiltersAsync">
+                    <div data-testid="notifications-filter-status">
+                        <K7Select TValue="string" Label="@S["FilterStatus"]" Value="@(Filters.IsEnabled?.ToString() ?? "")"
+                                  ValueChanged="@(value => ApplyFiltersAsync(Filters with { IsEnabled = ParseBool(value) }))">
+                            <K7SelectItem TValue="string" Value="@("")" Text="@S["AllStatuses"]" />
+                            <K7SelectItem TValue="string" Value="@bool.TrueString" Text="@L["HeaderEnabled"]" />
+                            <K7SelectItem TValue="string" Value="@bool.FalseString" Text="@L["Disabled"]" />
+                        </K7Select>
+                    </div>
+                </K7ListFilterBar>
+
+                <K7PagedEntityList @ref="List" TItem="NotificationRuleDto" TestId="notifications" Loader="Loader" Query="Filters" KeyOf="KeyOf"
+                                   LoadFailed="LoadFailed" OnRetry="ReloadAsync" EmptyText="@S["NoMatch"]">
+                    <ItemTemplate Context="rule">
+                        <K7EntityRow @key="rule.Id"
+                                     Title="@rule.Name"
+                                     Subtitle="@GetEventDisplayNames(rule.EventTypeNames)"
+                                     Href="@HrefOf(KeyOf(rule))"
+                                     OnClick="@OnRowClick(rule)"
+                                     Checked="@(SelectionMode ? IsSelected(rule) : null)"
+                                     Active="@(!SelectionMode && KeyOf(rule) == CurrentKey)"
+                                     Dimmed="@(!rule.IsEnabled)">
+                            <Leading>
+                                <K7Icon Icon="@GetProviderIcon(rule)" IconSize="@K7IconSize.Md" />
+                            </Leading>
+                            <Trailing>
+                                <K7Chip Size="sm" Color="default">@rule.ProviderType</K7Chip>
+                                @if (!rule.IsEnabled)
+                                {
+                                    <K7Chip Size="sm" Color="default">@L["Disabled"]</K7Chip>
+                                }
+                            </Trailing>
+                        </K7EntityRow>
+                    </ItemTemplate>
+                </K7PagedEntityList>
             </Index>
             <Detail>
-                @if (selectedRule is not null)
+                @if (selectedRule is null)
+                {
+                    @if (CurrentKey is not null && !DetailMissing)
+                    {
+                        <K7Spinner />
+                    }
+                }
+                else
                 {
                     var rule = selectedRule;
                     var destination = GetDestination(rule);

@@ -718,6 +718,7 @@ each set.
 
 ### Outgoing notifications (webhooks)
 
+The list under **Admin -> Notifications** loads as you scroll. Search a rule by name and keep the enabled or the disabled ones.
 Outbound HTTP webhooks only (event filters + payload templates). CRUD + test: `/api/notifications/rules`.
 Presets (Discord, Telegram, Slack, ntfy, Gotify, Signal) lock the message step to Raw JSON and prefill URL, method, headers, and payload.
 Each preset shows URL helper text for the placeholders to replace (`...`, `<token>`, `your-topic`, ...).
