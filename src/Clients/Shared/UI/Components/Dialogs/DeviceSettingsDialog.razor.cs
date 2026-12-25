@@ -54,7 +54,6 @@ public partial class DeviceSettingsDialog
         AddSwitch(PreferenceKeys.PAGE_SIDEBAR_COLLAPSED, L["SidebarCollapsed"]);
         AddRemembered(PreferenceKeys.DATA_TABLE_HIDDEN_COLUMNS, L["HiddenColumns"]);
         AddRemembered(PreferenceKeys.MY_REQUESTS_FILTERS, L["RequestFilters"]);
-        AddRemembered(PreferenceKeys.ADMIN_REQUESTS_FILTERS, L["AdminRequestFilters"]);
 
         AddGroup(LayoutL["Offline"], Phosphor.CloudArrowDown);
         AddNumber(PreferenceKeys.MAX_DOWNLOAD_STORAGE_BYTES, OfflineL["MaxDownloadStorage"], Size);

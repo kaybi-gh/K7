@@ -187,7 +187,4 @@ public static class PreferenceKeys
 
     /// <summary>The filters last left on the page "My requests" of this device: kind and state.</summary>
     public static readonly PreferenceKey<string> MY_REQUESTS_FILTERS = new("MyRequestsFilters");
-
-    /// <summary>The filters and the order last left on the requests page of the administrators, on this device.</summary>
-    public static readonly PreferenceKey<string> ADMIN_REQUESTS_FILTERS = new("AdminRequestsFilters");
 }

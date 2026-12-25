@@ -1,6 +1,7 @@
 using K7.Clients.Shared.Enums;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Diagnostics;
+using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Requests;
 
 namespace K7.Clients.Shared.Models;
@@ -79,6 +80,16 @@ public sealed record AdminNotificationsFilterState(bool? IsEnabled = null, strin
 public sealed record AdminRestrictionsFilterState(bool? InUse = null, string? Search = null);
 
 public sealed record ScrobblingFilterState(bool? IsEnabled = null, string? Search = null);
+
+public sealed record AdminRequestsFilterState(
+    RequestEntryKind? Kind = null,
+    MediaRequestStatus? Status = null,
+    MediaIssueStatus? IssueStatus = null,
+    MediaType? MediaType = null,
+    Guid? RequesterId = null,
+    int? PeriodDays = null,
+    MediaRequestsOrderingOption Sort = MediaRequestsOrderingOption.CreatedDesc,
+    string? Search = null);
 
 public sealed record LibraryGroupFilterState(
     int MediaType,

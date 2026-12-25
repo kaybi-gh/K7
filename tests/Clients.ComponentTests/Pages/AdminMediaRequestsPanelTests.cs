@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization.Metadata;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
@@ -8,14 +9,16 @@ using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Pages.Admin.Components;
 using K7.Clients.Shared.UI.Pages.Admin.Dialogs;
 using K7.Clients.Shared.UI.Pages.Admin.Panels;
+using K7.Server.Domain.Constants;
 using K7.Server.Domain.Enums;
-using K7.Shared;
 using K7.Shared.Dtos.Discovery;
+using K7.Shared.Dtos.Users;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute.Extensions;
 
 namespace K7.Clients.ComponentTests.Pages;
 
@@ -34,11 +37,16 @@ public class AdminMediaRequestsPanelTests
     private IDiagnosticReportSaver _saver = null!;
     private IK7DialogService _dialogs = null!;
     private IK7Snackbar _snackbar = null!;
-    private IDeviceStorageService _storage = null!;
-    private string? _rememberedFilters;
+    private IPageFilterStorage _storage = null!;
+    private AdminRequestsFilterState? _rememberedFilters;
+    private Dictionary<Guid, string> _accounts = [];
 
     [SetUp]
-    public void ForgetTheFilters() => _rememberedFilters = null;
+    public void ForgetTheFilters()
+    {
+        _rememberedFilters = null;
+        _accounts = [];
+    }
 
     private BunitContext CreateContext(AdminMediaRequestsDto data)
     {
@@ -46,7 +54,14 @@ public class AdminMediaRequestsPanelTests
 
         _discovery = Substitute.For<IDiscoveryService>();
         _discovery.GetAdminMediaRequestsAsync(Arg.Any<CancellationToken>()).Returns(data);
+        // The page of a server without paging: the whole list, which the page filters itself.
+        _discovery.GetAdminMediaRequestsPageAsync(default!, default, default, default)
+            .ReturnsForAnyArgs(async _ => MediaRequestList.FromWhole(await _discovery.GetAdminMediaRequestsAsync()));
         ctx.Services.AddSingleton(_discovery);
+
+        var users = Substitute.For<IUserAdminService>();
+        users.GetUsersAsync().ReturnsForAnyArgs([.. _accounts.Select(a => User(a.Key, a.Value))]);
+        ctx.Services.AddSingleton(users);
 
         _diagnostics = Substitute.For<IDiagnosticsService>();
         ctx.Services.AddSingleton(_diagnostics);
@@ -56,8 +71,8 @@ public class AdminMediaRequestsPanelTests
         _dialogs = Substitute.For<IK7DialogService>();
         ctx.Services.AddSingleton(_dialogs);
 
-        _storage = Substitute.For<IDeviceStorageService>();
-        _storage.Get(PreferenceKeys.ADMIN_REQUESTS_FILTERS).Returns(_ => _rememberedFilters);
+        _storage = Substitute.For<IPageFilterStorage>();
+        _storage.LoadAsync<AdminRequestsFilterState>(default!, default!, default).ReturnsForAnyArgs(_ => _rememberedFilters);
         ctx.Services.AddSingleton(_storage);
 
         _snackbar = Substitute.For<IK7Snackbar>();
@@ -86,6 +101,20 @@ public class AdminMediaRequestsPanelTests
             new LocalizedString(call.Arg<string>(), $"{call.Arg<string>()} {{0}}"));
         ctx.Services.AddSingleton(localizer);
     }
+
+    private static UserDto User(Guid id, string name) => new()
+    {
+        Id = id,
+        UserName = name,
+        Role = Roles.User,
+        Created = DateTimeOffset.UnixEpoch,
+        IsActive = true,
+        IsGuest = false,
+        HasPin = false,
+        CapabilityOverrides = [],
+        LibraryExclusions = [],
+        MediaExclusions = []
+    };
 
     private static MediaRequestDto Request(
         MediaRequestStatus status,
@@ -224,6 +253,7 @@ public class AdminMediaRequestsPanelTests
     public void Filter_ShouldKeepTheRequestsOfOneAccount_WhenTheAddressNamesIt()
     {
         var alice = Guid.NewGuid();
+        _accounts = new() { [alice] = "Alice" };
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
             RequestsEnabled = true,
@@ -240,6 +270,7 @@ public class AdminMediaRequestsPanelTests
         var cut = ctx.Render<AdminMediaRequestsPanel>();
 
         RowTitles(cut).Should().Equal("Dune (2021)");
+        cut.Find(FiltersToggle).Click();
         cut.Find("[data-testid='media-requests-filter-requester'] .k7-select-text").TextContent.Should().Contain("Alice");
     }
 
@@ -484,6 +515,7 @@ public class AdminMediaRequestsPanelTests
     public void Filter_ShouldKeepTheRequestsOfOneMember_WhenARequesterIsPicked()
     {
         var alice = Guid.NewGuid();
+        _accounts = new() { [alice] = "Alice", [Guid.NewGuid()] = "Bob" };
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
             RequestsEnabled = true,
@@ -497,10 +529,9 @@ public class AdminMediaRequestsPanelTests
         });
         var cut = ctx.Render<AdminMediaRequestsPanel>();
 
-        // One entry per member, however many requests they made.
         cut.Find(FiltersToggle).Click();
         cut.FindAll("[data-testid='media-requests-filter-requester'] .k7-select-option")
-            .Select(o => o.TextContent.Trim()).Should().Equal("AllRequesters {0}", "Alice", "Bob");
+            .Select(o => o.TextContent.Trim()).Should().Equal("AllUsers {0}", "Alice", "Bob");
 
         Pick(cut, "media-requests-filter-requester", "Alice");
 
@@ -542,7 +573,7 @@ public class AdminMediaRequestsPanelTests
         cut.FindAll("[data-testid='media-requests-filters-reset']").Should().BeEmpty();
         Pick(cut, "media-requests-filter-status", "StatusAvailable");
         cut.FindAll(Row).Should().BeEmpty();
-        cut.Find("[data-testid='media-requests-no-match']").TextContent.Should().Contain("NoMatch");
+        cut.Find("[data-testid='media-requests-list-empty']").TextContent.Should().Contain("NoMatch");
 
         cut.Find("[data-testid='media-requests-filters-reset']").Click();
 
@@ -565,10 +596,10 @@ public class AdminMediaRequestsPanelTests
         var cut = ctx.Render<AdminMediaRequestsPanel>();
 
         cut.Find("[data-testid='media-requests-search']").Input("sever");
-        RowTitles(cut).Should().Equal("Severance (2022)");
+        cut.WaitForAssertion(() => RowTitles(cut).Should().Equal("Severance (2022)"));
 
         cut.Find("[data-testid='media-requests-search']").Input("bob");
-        RowTitles(cut).Should().Equal("Tenet (2021)");
+        cut.WaitForAssertion(() => RowTitles(cut).Should().Equal("Tenet (2021)"));
     }
 
     [Test]
@@ -587,7 +618,7 @@ public class AdminMediaRequestsPanelTests
 
         cut.Find("[data-testid='media-requests-search']").Input("daft");
 
-        RowTitles(cut).Should().Equal("Discovery (2021)");
+        cut.WaitForAssertion(() => RowTitles(cut).Should().Equal("Discovery (2021)"));
     }
 
     [Test]
@@ -710,6 +741,7 @@ public class AdminMediaRequestsPanelTests
     {
         var bob = Guid.NewGuid();
         var alice = Guid.NewGuid();
+        _accounts = new() { [alice] = "Alice", [bob] = "Bob" };
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
             RequestsEnabled = true,
@@ -915,7 +947,7 @@ public class AdminMediaRequestsPanelTests
     [Test]
     public void Render_ShouldOpenOnTheFiltersAndTheOrderLastLeftOnTheDevice()
     {
-        _rememberedFilters = "problem||||title";
+        _rememberedFilters = new(RequestEntryKind.Problem, Sort: MediaRequestsOrderingOption.Title);
         using var ctx = CreateContext(new AdminMediaRequestsDto
         {
             RequestsEnabled = true,
@@ -926,7 +958,7 @@ public class AdminMediaRequestsPanelTests
         var cut = ctx.Render<AdminMediaRequestsPanel>();
 
         RowTitles(cut).Should().Equal("Arrival");
-        _storage.DidNotReceive().Set(PreferenceKeys.ADMIN_REQUESTS_FILTERS, Arg.Any<string>());
+        _storage.DidNotReceiveWithAnyArgs().SaveAsync<AdminRequestsFilterState>(default!, default!, default!, default);
     }
 
     [Test]
@@ -939,11 +971,59 @@ public class AdminMediaRequestsPanelTests
             Issues = [Issue()]
         });
         var cut = ctx.Render<AdminMediaRequestsPanel>();
-        _storage.DidNotReceive().Set(PreferenceKeys.ADMIN_REQUESTS_FILTERS, Arg.Any<string>());
+        _storage.DidNotReceiveWithAnyArgs().SaveAsync<AdminRequestsFilterState>(default!, default!, default!, default);
 
         Pick(cut, "media-requests-filter-kind", "KindProblem");
 
-        _storage.Received().Set(PreferenceKeys.ADMIN_REQUESTS_FILTERS, "problem|||0|newest");
+        _storage.Received().SaveAsync(
+            Arg.Any<string>(),
+            new AdminRequestsFilterState(RequestEntryKind.Problem),
+            Arg.Any<JsonTypeInfo<AdminRequestsFilterState>>(),
+            Arg.Any<CancellationToken>());
+        ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("?kind=problem");
+    }
+
+    [Test]
+    public void RequesterFilter_ShouldNotBeRemembered_WhenAnotherFilterChanges()
+    {
+        var alice = Guid.NewGuid();
+        using var ctx = CreateContext(new AdminMediaRequestsDto
+        {
+            RequestsEnabled = true,
+            Requests = [Request(MediaRequestStatus.Pending, userId: alice)]
+        });
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo(AdminMediaRequestsPanel.RequesterHref(alice));
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        Pick(cut, "media-requests-filter-status", "StatusPending");
+
+        _storage.Received().SaveAsync(
+            Arg.Any<string>(),
+            new AdminRequestsFilterState(Status: MediaRequestStatus.Pending),
+            Arg.Any<JsonTypeInfo<AdminRequestsFilterState>>(),
+            Arg.Any<CancellationToken>());
+        ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().Contain($"requester={alice:N}");
+    }
+
+    [Test]
+    public void Filter_ShouldBeSentToTheServer_WhenItHasPages()
+    {
+        using var ctx = CreateContext(new AdminMediaRequestsDto());
+        var request = Request(MediaRequestStatus.Pending);
+        _discovery.Configure().GetAdminMediaRequestsPageAsync(default!, default, default, default).ReturnsForAnyArgs(new MediaRequestsPageDto
+        {
+            Items = [MediaRequestList.ToEntry(request, demand: null)],
+            TotalCount = 1,
+            RequestsEnabled = true,
+            FilteredByServer = true
+        });
+        var cut = ctx.Render<AdminMediaRequestsPanel>();
+
+        Pick(cut, "media-requests-filter-status", "StatusDeclined");
+
+        _discovery.Received().GetAdminMediaRequestsPageAsync(
+            Arg.Is<MediaRequestsPageRequest>(r => r.Status == MediaRequestStatus.Declined), 1, Arg.Any<int>(), Arg.Any<CancellationToken>());
+        cut.FindAll(Row).Count.Should().Be(1, "the server already filtered");
     }
 
     [Test]
@@ -1156,7 +1236,7 @@ public class AdminMediaRequestsPanelTests
     public void Render_ShouldSayWhichSeasonsASeriesRequestAsks()
     {
         var seasons = Request(MediaRequestStatus.Pending, "Glass Orchard", mediaType: MediaType.Serie) with { Seasons = [2, 3] };
-        var whole = Request(MediaRequestStatus.Pending, "Severance", externalId: "95396", mediaType: MediaType.Serie) with { WholeSeries = true };
+        var whole = Request(MediaRequestStatus.Pending, "Severance", externalId: "95396", mediaType: MediaType.Serie) with { WholeSeries = true, Created = seasons.Created.AddDays(-1) };
         using var ctx = CreateContext(new AdminMediaRequestsDto { RequestsEnabled = true, Requests = [seasons, whole] });
 
         var cut = RenderOpen(ctx, Key(seasons));

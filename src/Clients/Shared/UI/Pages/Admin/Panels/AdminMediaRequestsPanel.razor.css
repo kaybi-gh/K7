@@ -4,31 +4,6 @@
     min-width: 0;
 }
 
-/* ---- Search, filters and sort above the list ---- */
-
-.media-requests-search {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin-bottom: var(--space-2);
-}
-
-.media-requests-search ::deep .k7-field {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.media-requests-filters {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
-    margin-bottom: var(--space-3);
-}
-
-.media-requests-filters__wide {
-    grid-column: 1 / -1;
-}
-
 .media-requests-list-empty {
     margin: 0;
     padding: var(--space-4) var(--space-3);
@@ -101,10 +76,6 @@
 }
 
 @media (max-width: 599.98px) {
-    .media-requests-filters {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
     .media-request-sheet__poster {
         width: 4.5rem;
     }

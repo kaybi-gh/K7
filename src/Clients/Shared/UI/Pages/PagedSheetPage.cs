@@ -109,6 +109,9 @@ public abstract class PagedSheetPage<TItem, TFilters> : ComponentBase, IAsyncDis
     /// <summary>The filters narrow the list, the sort aside.</summary>
     protected bool HasActiveFilter => !Equals(ClearFilters(Filters), Filters);
 
+    /// <summary>What the device remembers of the filters, for a page that leaves some out.</summary>
+    protected virtual TFilters ToRemember(TFilters filters) => filters;
+
     protected virtual bool CanSelect(TItem item) => true;
 
     /// <summary>What the page needs beside the list. Runs along with its first load.</summary>
@@ -273,7 +276,7 @@ public abstract class PagedSheetPage<TItem, TFilters> : ComponentBase, IAsyncDis
         PageFilterUrlSync.SetQuery(Navigation, ToQuery(filters));
         try
         {
-            await PageFilterStorage.SaveAsync(FilterStorageKey, filters, FilterTypeInfo, CancellationToken.None);
+            await PageFilterStorage.SaveAsync(FilterStorageKey, ToRemember(filters), FilterTypeInfo, CancellationToken.None);
         }
         catch
         {

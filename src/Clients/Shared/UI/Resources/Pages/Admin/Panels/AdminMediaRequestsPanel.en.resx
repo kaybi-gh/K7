@@ -8,8 +8,6 @@
   <data name="Empty" xml:space="preserve"><value>No requests</value></data>
   <data name="EmptyHint" xml:space="preserve"><value>User requests, the titles kept in wish collections and the reported problems will appear here.</value></data>
   <data name="SearchPlaceholder" xml:space="preserve"><value>Search a title, an artist or a user</value></data>
-  <data name="Filters" xml:space="preserve"><value>Filters and sort</value></data>
-  <data name="ResetFilters" xml:space="preserve"><value>Reset filters</value></data>
   <data name="NoMatch" xml:space="preserve"><value>No title matches.</value></data>
   <data name="FilterStatus" xml:space="preserve"><value>Status</value></data>
   <data name="FilterType" xml:space="preserve"><value>Type</value></data>
@@ -18,7 +16,6 @@
   <data name="Sort" xml:space="preserve"><value>Sort</value></data>
   <data name="AllStatuses" xml:space="preserve"><value>All statuses</value></data>
   <data name="AllTypes" xml:space="preserve"><value>Movies and series</value></data>
-  <data name="AllRequesters" xml:space="preserve"><value>All requesters</value></data>
   <data name="AllTime" xml:space="preserve"><value>Any date</value></data>
   <data name="PeriodDays" xml:space="preserve"><value>Last {0} days</value></data>
   <data name="SortNewest" xml:space="preserve"><value>Newest requests first</value></data>
