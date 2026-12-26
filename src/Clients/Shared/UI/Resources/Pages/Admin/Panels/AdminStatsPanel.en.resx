@@ -27,6 +27,10 @@
   <data name="Month" xml:space="preserve"><value>Month</value></data>
   <data name="Year" xml:space="preserve"><value>Year</value></data>
   <data name="AllTime" xml:space="preserve"><value>All time</value></data>
+  <data name="WeekShort" xml:space="preserve"><value>Wk</value></data>
+  <data name="MonthShort" xml:space="preserve"><value>Mo</value></data>
+  <data name="YearShort" xml:space="preserve"><value>Yr</value></data>
+  <data name="CustomShort" xml:space="preserve"><value>Custom</value></data>
   <data name="All" xml:space="preserve"><value>All</value></data>
   <data name="Music" xml:space="preserve"><value>Music</value></data>
   <data name="Movies" xml:space="preserve"><value>Movies</value></data>

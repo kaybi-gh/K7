@@ -72,22 +72,8 @@ public partial class AdminStatsPanel
     private readonly ApexChartOptions<ChartDataPoint> _donutChartOptionsDecision = CreateDonutChartOptions();
     private readonly ApexChartOptions<ChartDataPoint> _donutChartOptionsResolution = CreateDonutChartOptions();
 
-    private readonly List<ButtonGroupOption<string>> _periodOptions =
-    [
-        new("week", Label: "Sem."),
-        new("month", Label: "Mois"),
-        new("year", Label: "An"),
-        new("all", Label: "Tout"),
-        new("custom", Label: "Perso.")
-    ];
-
-    private readonly List<ButtonGroupOption<string>> _mediaTypeOptions =
-    [
-        new("", Label: "Tous"),
-        new("MusicTrack", Label: "Musique"),
-        new("Movie", Label: "Films"),
-        new("SerieEpisode", Label: "Series")
-    ];
+    private IReadOnlyList<ButtonGroupOption<string>> _periodOptions = [];
+    private IReadOnlyList<ButtonGroupOption<string>> _mediaTypeOptions = [];
 
     private string TopItemsLabel => _selectedMediaType switch
     {
@@ -108,6 +94,21 @@ public partial class AdminStatsPanel
     protected override void OnInitialized()
     {
         _isTv = DeviceService.CachedDeviceType == DeviceType.TV;
+        _periodOptions =
+        [
+            new("week", Label: L["WeekShort"]),
+            new("month", Label: L["MonthShort"]),
+            new("year", Label: L["YearShort"]),
+            new("all", Label: L["AllTime"]),
+            new("custom", Label: L["CustomShort"])
+        ];
+        _mediaTypeOptions =
+        [
+            new("", Label: L["All"]),
+            new("MusicTrack", Label: L["Music"]),
+            new("Movie", Label: L["Movies"]),
+            new("SerieEpisode", Label: L["TVShows"])
+        ];
     }
 
     protected override async Task OnInitializedAsync()
