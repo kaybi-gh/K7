@@ -515,4 +515,4 @@ tools/K7.Demo/demo-media/music/
 tools/K7.Demo/demo-media/*.zip
 tools/K7.Demo/.local/
 /.tools/node
-/screenshots/play
+/tools/K7.Demo/play/

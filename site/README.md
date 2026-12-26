@@ -67,8 +67,9 @@ Show the real app first: captures of K7 or a faithful copy of one of its compone
 - `src/github.html`, `src/languages.html`, `src/top.css`, `src/top.js`: the GitHub badge and the language menu of the top bar, shared with the docs. The browser asks api.github.com for the stars, once a day.
 - `src/banner.html`, `src/scenes/salon.svg`, `src/scene.js`: the banner, its drawing, and the story told with it (`view` frames it, `draw` places everything at a given second). `?at=4.5` stops on one moment.
 - `src/scenes/`: also the drawings of Requests (`request.svg`) and Federation (`house-you.svg`, `house-friends.svg`, `town.svg`).
-- `src/captures/`: every picture of the app, for the landing page and the documentation, French and English.
+- `src/captures/`: every picture of the app, for the landing page and the documentation, French and English. Never edited by hand: [`tools/K7.Demo`](../tools/K7.Demo/README.md#the-site) takes them again after a change to the interface.
   - `tv-*`, `phone-*`: Screens. `site.js` builds these names from the chosen tab, so a search for them finds nothing.
   - `look-*`: Layout. `discover-*`: Discover. `link-child-*`: Parents.
-- `src/img/`: made-up posters, wide pictures and album covers (`film-*`, `back-*`, `cover-*`).
+  - `devices.png`: only for the README of the repository.
+- `src/img/`: made-up posters, wide pictures and album covers (`film-*`, `back-*`, `cover-*`), from the same tool.
 - [DOCS-PLAN.md](DOCS-PLAN.md): shape of a page, and what is left to do.

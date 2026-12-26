@@ -386,7 +386,11 @@ void Copy(string from, string to)
 void CopyAssets()
 {
     foreach (var file in new[] { "img", "captures" }.SelectMany(folder => Directory.EnumerateFiles(Path.Combine(source, folder))))
-        Copy(file, $"assets/img/{Path.GetFileName(file)}");
+    {
+        // devices.png is only for the README.
+        if (file.EndsWith(".jpg"))
+            Copy(file, $"assets/img/{Path.GetFileName(file)}");
+    }
 
     Copy(Path.Combine(source, "icons.svg"), "assets/icons.svg");
 

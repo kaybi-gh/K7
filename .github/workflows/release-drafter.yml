@@ -6,7 +6,7 @@ on:
     paths-ignore:
       - '**.md'
       - branding/**
-      - screenshots/**
+      - site/**
       - LICENSE
       - .github/FUNDING.yml
 

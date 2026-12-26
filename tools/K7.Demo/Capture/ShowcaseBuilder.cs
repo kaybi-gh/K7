@@ -2,7 +2,7 @@ using Microsoft.Playwright;
 
 namespace K7.Demo.Capture;
 
-/// <summary>Builds movie-showcase-devices.png: a TV, a laptop and a phone around existing captures.</summary>
+/// <summary>Builds devices.png: a TV, a laptop and a phone around the pictures of the site.</summary>
 internal static class ShowcaseBuilder
 {
     public static async Task BuildAsync(IBrowser browser, string folder, string background, int padding)
@@ -28,17 +28,16 @@ internal static class ShowcaseBuilder
             ["padding"] = $"{padding}",
             ["background"] = backgroundCss
         };
-        foreach (var (device, file) in new[]
+        foreach (var (device, file, aspect) in new[]
                  {
-                     ("tv", "home-tv.png"),
-                     ("desktop", "movie-detail-sintel-desktop.png"),
-                     ("mobile", "movie-detail-sintel-mobile.png")
+                     ("tv", "tv-home-en.jpg", "16 / 9"),
+                     ("desktop", "look-movie-1-en.jpg", "16 / 9"),
+                     ("mobile", "phone-movies-en.jpg", "412 / 915")
                  })
         {
             var path = Path.Combine(folder, file);
-            values[device] = Browser.ToDataUrl(path, "image/png");
-            var size = Png.Read(path);
-            values[device + "Aspect"] = $"{size.Width} / {size.Height}";
+            values[device] = Browser.ToDataUrl(path, "image/jpeg");
+            values[device + "Aspect"] = aspect;
         }
 
         var page = await browser.NewCanvasAsync(2400, 900);
@@ -55,7 +54,7 @@ internal static class ShowcaseBuilder
               ];
             }
             """);
-        var output = Path.Combine(folder, "movie-showcase-devices.png");
+        var output = Path.Combine(folder, "devices.png");
         await page.ScreenshotAsync(new()
         {
             Path = output,

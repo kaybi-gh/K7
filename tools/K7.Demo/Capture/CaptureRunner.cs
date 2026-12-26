@@ -70,6 +70,28 @@ internal sealed class CaptureRunner
 
     private bool IsLocal => new Uri(_baseUrl).IsLoopback;
 
+    /// <summary>Gives a browser the platform and the language of a profile.</summary>
+    public static async Task SetUpAsync(IBrowserContext context, CaptureProfile profile, string baseUrl)
+    {
+        if (profile.Platform is not null)
+            await context.AddInitScriptAsync(PlatformScript.Replace("{{platform}}", profile.Platform));
+
+        // The app takes its language from this key and the server prerender from the cookie.
+        if (profile.Culture is not null)
+        {
+            await context.AddCookiesAsync(
+            [
+                new Cookie
+                {
+                    Name = ".AspNetCore.Culture",
+                    Value = $"c={profile.Culture}|uic={profile.Culture}",
+                    Url = baseUrl
+                }
+            ]);
+            await context.AddInitScriptAsync($"window.localStorage.setItem('BlazorCulture', '{profile.Culture}');");
+        }
+    }
+
     public async Task RunAsync(IBrowser browser, CancellationToken cancellationToken = default)
     {
         var groups = _config.Captures
@@ -113,24 +135,7 @@ internal sealed class CaptureRunner
             IgnoreHTTPSErrors = IsLocal
         });
 
-        if (profile.Platform is not null)
-            await context.AddInitScriptAsync(PlatformScript.Replace("{{platform}}", profile.Platform));
-
-        // The app takes its language from this key and the server prerender from the cookie.
-        if (profile.Culture is not null)
-        {
-            await context.AddCookiesAsync(
-            [
-                new Cookie
-                {
-                    Name = ".AspNetCore.Culture",
-                    Value = $"c={profile.Culture}|uic={profile.Culture}",
-                    Url = _baseUrl
-                }
-            ]);
-            await context.AddInitScriptAsync($"window.localStorage.setItem('BlazorCulture', '{profile.Culture}');");
-        }
-
+        await SetUpAsync(context, profile, _baseUrl);
         var page = await context.NewPageAsync();
         await SignInAsync(page);
 

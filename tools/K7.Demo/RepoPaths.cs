@@ -7,7 +7,11 @@ internal static class RepoPaths
 
     public static string Tool { get; } = Path.Combine(Root, "tools", "K7.Demo");
 
-    public static string Screenshots { get; } = Path.Combine(Root, "screenshots");
+    /// <summary>Pictures of the app, for the website, the documentation and the README.</summary>
+    public static string Captures { get; } = Path.Combine(Root, "site", "src", "captures");
+
+    /// <summary>Made-up posters and covers of the landing page.</summary>
+    public static string Drawings { get; } = Path.Combine(Root, "site", "src", "img");
 
     public static string Template(string name) => Path.Combine(Tool, "templates", name);
 

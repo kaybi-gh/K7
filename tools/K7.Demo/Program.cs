@@ -2,6 +2,7 @@ using System.CommandLine;
 using K7.Demo;
 using K7.Demo.Capture;
 using K7.Demo.Local;
+using K7.Demo.Site;
 using Microsoft.Playwright;
 
 var media = new Option<string>("--media")
@@ -20,15 +21,24 @@ var output = new Option<string?>("--output") { Description = "Folder to write to
 var files = new Option<string[]>("--files") { Description = "Only these captures.", AllowMultipleArgumentsPerToken = true };
 var profiles = new Option<string[]>("--profiles") { Description = "Only these profiles.", AllowMultipleArgumentsPerToken = true };
 
-var capture = new Command("capture", "Takes the captures of the README gallery.")
+var pictures = new Option<string[]>("--files") { Description = "Only these pictures, without their language.", AllowMultipleArgumentsPerToken = true };
+var onRunning = new Option<bool>("--running") { Description = "Use the server left open by the server command, to try one picture again quickly." };
+var site = new Command("site", "Takes the pictures of the website and the documentation, from a throwaway local server.")
 {
-    local, media, rebuild, url, user, output, files, profiles
+    media, rebuild, output, pictures, onRunning
 };
-capture.SetAction((parse, token) => RunAsync(async () =>
+site.SetAction((parse, token) => RunAsync(async () =>
 {
-    var config = LoadConfig("screenshots.config.json", parse);
-    await CaptureAsync(config, parse, token);
+    await using var running = parse.GetValue(onRunning) ? null : await StartServerAsync(parse, [], token);
+    var account = running?.Account ?? LocalServer.RunningAccount();
+    var folder = Path.GetFullPath(parse.GetValue(output) ?? RepoPaths.Captures);
+    Console.WriteLine($"SITE -> {folder}");
+    await Browser.UseAsync(browser => new SiteCapturer(browser, account, folder).RunAsync(parse.GetValue(pictures) ?? [], token));
 }));
+
+var drawings = new Command("drawings", "Turns the made-up posters and covers into the pictures of the landing page.") { output };
+drawings.SetAction((parse, _) => RunAsync(() => Browser.UseAsync(browser =>
+    SiteCapturer.DrawAsync(browser, Path.GetFullPath(parse.GetValue(output) ?? RepoPaths.Drawings)))));
 
 var only = new Option<string?>("--only") { Description = "Rebuild one image from the existing captures." };
 only.AcceptOnlyFromAmong("listing", "feature", "banner", "icon");
@@ -65,13 +75,13 @@ var background = new Option<string>("--background")
     DefaultValueFactory = _ => "transparent"
 };
 var padding = new Option<int>("--padding") { Description = "Margin around the devices.", DefaultValueFactory = _ => 32 };
-var showcase = new Command("showcase", "Builds the image of the three devices from the existing captures.")
+var showcase = new Command("showcase", "Builds devices.png, the picture of the README, from the pictures of the site.")
 {
     output, background, padding
 };
 showcase.SetAction((parse, _) => RunAsync(() => Browser.UseAsync(browser => ShowcaseBuilder.BuildAsync(
     browser,
-    Path.GetFullPath(parse.GetValue(output) ?? RepoPaths.Screenshots),
+    Path.GetFullPath(parse.GetValue(output) ?? RepoPaths.Captures),
     parse.GetValue(background)!,
     parse.GetValue(padding)))));
 
@@ -88,7 +98,7 @@ download.SetAction((parse, token) => RunAsync(() => DemoMedia.DownloadAsync(Medi
 
 return await new RootCommand("Demo media, local demo server and screenshots of K7.")
 {
-    capture, play, showcase, server, download
+    site, drawings, showcase, play, server, download
 }.Parse(args).InvokeAsync();
 
 CaptureConfig LoadConfig(string file, ParseResult parse)

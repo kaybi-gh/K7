@@ -1,6 +1,6 @@
 # Demo media, local demo server and screenshots
 
-One C# tool, run with `dotnet run`. It takes the captures of the README gallery and of the store listings, from the live demo or from a throwaway local server filled with free media.
+One C# tool, run with `dotnet run`. It takes the pictures of the website, of the documentation and of the store listings, from a throwaway local server filled with free media.
 
 ```bash
 dotnet run --project tools/K7.Demo -- --help
@@ -8,21 +8,48 @@ dotnet run --project tools/K7.Demo -- --help
 
 | Command | What it does |
 | --- | --- |
-| `capture` | Captures of the README gallery, in [`screenshots/`](../../screenshots/) |
-| `play` | Captures and images of the store listings, in `screenshots/play/` (not tracked) |
-| `showcase` | `movie-showcase-devices.png`, from the existing captures |
+| `site` | Pictures of the website and of the documentation, French and English, in [`site/src/captures/`](../../site/src/captures/) |
+| `drawings` | Made-up posters and covers of the landing page, in [`site/src/img/`](../../site/src/img/) |
+| `showcase` | `devices.png`, the picture of the README, from the pictures of the site |
+| `play` | Captures and images of the store listings, in `tools/K7.Demo/play/` (not tracked) |
 | `server` | The local demo server, to browse it by hand |
 | `media` | Only downloads the demo media |
 
 Playwright downloads its own Chromium the first time.
 
-## From a local server (recommended)
+## The site
 
 ```bash
-dotnet run --project tools/K7.Demo -- capture --local
+dotnet run --project tools/K7.Demo -- site
+dotnet run --project tools/K7.Demo -- showcase
 ```
 
-The captures then show the code of the working copy, signed in as an administrator: admin pages, history and requests included. No Docker and no Postgres: the server uses SQLite, on `https://localhost:7791` only.
+About 80 pictures in a few minutes, from the code of the working copy. Look at the result with `git diff` before a commit: a picture that did not change may still differ by a few pixels.
+
+To work on one picture, leave a server open and take only that one, in seconds:
+
+```bash
+dotnet run --project tools/K7.Demo -- server
+dotnet run --project tools/K7.Demo -- site --running --files look-home-1 request
+```
+
+- [`Site/SiteShots.cs`](Site/SiteShots.cs) lists the pictures: the page, the clicks to get there and the part to keep. The name is the one of the file, without its language.
+- [`Site/Fiction.cs`](Site/Fiction.cs) is the made-up library of the site. It answers in place of the server, in the browser of the captures only. Its drawings are in [`fiction/pictures/`](fiction/pictures/), with a `-fr` and an `-en` file when there are words on them.
+- A new title needs `poster-*.svg` and `back-*.svg`, then an entry in `Fiction.cs`.
+
+The titles of the drawings use Bahnschrift and Georgia, two fonts of Windows: take the pictures from there.
+
+## Device showcase
+
+```bash
+dotnet run --project tools/K7.Demo -- showcase
+```
+
+`--background` is `transparent` (default), `fade` or `solid`; `--padding` is the margin around the devices (32).
+
+## The local server
+
+It signs in as an administrator: admin pages, history and requests included. No Docker and no Postgres: the server uses SQLite, on `https://localhost:7791` only.
 
 It needs `ffmpeg` and `ffprobe`: in the `PATH`, in the folder of `Paths:FFMpegBinaryFolder` of your `appsettings.Development.json`, or in the one of `K7_FFMPEG_DIR`. The ASP.NET Core development certificate must exist (`dotnet dev-certs https`).
 
@@ -38,42 +65,6 @@ What a run does:
 
 `server` does the same and stays open. The account and its generated password are in `.local/run/account.json`.
 
-## From another server
-
-Without `--local`, the captures come from the live demo as a guest. Captures marked `"admin": true` are then left out.
-
-```bash
-dotnet run --project tools/K7.Demo -- capture --url https://k7.example.com --user alex
-```
-
-The password is read from `K7_DEMO_PASSWORD`. Without `--user`, the Guest account must be active on that server.
-
-## Choose what is captured
-
-[`screenshots.config.json`](screenshots.config.json) holds the profiles and the captures.
-
-```bash
-dotnet run --project tools/K7.Demo -- capture --local --profiles desktop mobile
-dotnet run --project tools/K7.Demo -- capture --local --files home-tv.png --output some/folder
-```
-
-| Field of a capture | Use |
-| --- | --- |
-| `path` | Address of the page |
-| `resolve` | Finds the page instead, since IDs change on each import: `{ "search": "Sintel", "kind": "movie" }` (`movie`, `series` or `album`) or `{ "category": "MOVIES" }` |
-| `waitFor` | CSS selector, or `text=...`, that must show first |
-| `clicks`, `keys` | Selectors clicked, then keys pressed as a remote would, for a state with no address |
-| `optional` | A failure skips this capture instead of stopping the run |
-| `admin` | Needs an account, skipped as a guest |
-
-| Profile | Viewport | Notes |
-| --- | --- | --- |
-| `desktop` | 1440x900 | Default layout |
-| `tv` | 1920x1080 | Couch layout (`platform: tv`) |
-| `mobile` | 412x915 at 2x | Pixel viewport, bottom navigation |
-
-`culture` on a profile sets the language of the UI. Use the short code (`fr`).
-
 ## Store listings
 
 ```bash
@@ -88,10 +79,32 @@ The settings are in [`playstore.config.json`](playstore.config.json). Phone capt
 
 Store captures avoid trademarked characters (no Superman series): Google Play can reject a listing on intellectual property grounds even for public-domain works. `hiddenSeries` hides them from the account of the local server; on another server, hide them from the account you capture with.
 
-## Device showcase
+### Choose what is captured
+
+[`playstore.config.json`](playstore.config.json) holds the profiles and the captures.
 
 ```bash
-dotnet run --project tools/K7.Demo -- showcase
+dotnet run --project tools/K7.Demo -- play --local --profiles play-phone
+dotnet run --project tools/K7.Demo -- play --local --files tv-home.png --output some/folder
 ```
 
-`--background` is `transparent` (default), `fade` or `solid`; `--padding` is the margin around the devices (32).
+| Field of a capture | Use |
+| --- | --- |
+| `path` | Address of the page |
+| `resolve` | Finds the page instead, since IDs change on each import: `{ "search": "Sintel", "kind": "movie" }` (`movie`, `series` or `album`) or `{ "category": "MOVIES" }` |
+| `waitFor` | CSS selector, or `text=...`, that must show first |
+| `clicks`, `keys` | Selectors clicked, then keys pressed as a remote would, for a state with no address |
+| `optional` | A failure skips this capture instead of stopping the run |
+| `admin` | Needs an account, skipped as a guest |
+
+`culture` on a profile sets the language of the UI. Use the short code (`fr`).
+
+### From another server
+
+Without `--local`, the captures come from the live demo as a guest. Captures marked `"admin": true` are then left out.
+
+```bash
+dotnet run --project tools/K7.Demo -- play --url https://k7.example.com --user alex
+```
+
+The password is read from `K7_DEMO_PASSWORD`. Without `--user`, the Guest account must be active on that server.

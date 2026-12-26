@@ -14,8 +14,7 @@ K7 is a self-hosted media server for movies, series and music, with built-in dis
 
 The name comes from the French pronunciation `/ka.sɛt/` *(cassette)*. The idea is to bring back that feeling of a shelf at home: audio tapes, VHS, everything yours and local.
 
-![K7 on TV, desktop, and mobile](screenshots/movie-showcase-devices.png)
-More screenshots: [`screenshots/README.md`](screenshots/README.md).
+![K7 on TV, desktop, and mobile](site/src/captures/devices.png)
 
 ## Demo
 

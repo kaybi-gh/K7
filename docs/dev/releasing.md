@@ -264,11 +264,11 @@ dotnet run --project tools/K7.Demo -- media --media /path/to/media
 
 ### Screenshots
 
-README gallery images live in [`screenshots/`](../../screenshots/). They are captured with the same tool, from a throwaway local server:
+The pictures of the app live in [`site/src/captures/`](../../site/src/captures/). The website, the documentation and the README share them. The same tool takes them all, in both languages, from a throwaway local server:
 
 ```bash
-dotnet run --project tools/K7.Demo -- capture --local
+dotnet run --project tools/K7.Demo -- site
 dotnet run --project tools/K7.Demo -- showcase
 ```
 
-Guide, store listings and captures of another server: [`tools/K7.Demo/README.md`](../../tools/K7.Demo/README.md).
+One picture at a time, new pictures and store listings: [`tools/K7.Demo/README.md`](../../tools/K7.Demo/README.md).

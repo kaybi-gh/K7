@@ -36,10 +36,14 @@ internal sealed class LocalServer : IAsyncDisposable
     /// <summary>The administrator the captures are taken with.</summary>
     public DemoAccount Account { get; }
 
+    /// <summary>The account of a server already started by the server command.</summary>
+    public static DemoAccount RunningAccount() =>
+        IsRunning() ? ReadAccount(_run) : throw new DemoException($"No local demo server on port {Port}. Start it with the server command.");
+
     public static async Task<LocalServer> StartAsync(
         string mediaFolder, bool rebuildSnapshot, IReadOnlyList<string> hiddenSeries, CancellationToken cancellationToken = default)
     {
-        if (IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(e => e.Port == Port))
+        if (IsRunning())
             throw new DemoException($"Port {Port} is taken: another local demo server may still be running.");
 
         await BuildAsync(cancellationToken);
@@ -83,6 +87,9 @@ internal sealed class LocalServer : IAsyncDisposable
             await _log.DisposeAsync();
         _log = null;
     }
+
+    private static bool IsRunning() =>
+        IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(e => e.Port == Port);
 
     private static async Task CreateSnapshotAsync(string mediaFolder, CancellationToken cancellationToken)
     {

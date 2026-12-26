@@ -1,6 +1,6 @@
 {
   "baseUrl": "https://k7.kaybi.dev",
-  "outputDir": "../../screenshots/play",
+  "outputDir": "play",
   "colorScheme": "dark",
   "hiddenSeries": ["Superman"],
   "settleMs": 4000,
