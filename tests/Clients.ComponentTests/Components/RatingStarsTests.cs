@@ -121,6 +121,27 @@ public class RatingStarsTests
         await cut.Find(".rating-stars").TriggerEventAsync("onpointerup", args);
     }
 
+    [Test]
+    public async Task PointerCancel_ShouldKeepTheRating_WhenTheStarsAreStillMeasured()
+    {
+        var mediaId = Guid.NewGuid();
+        var sync = new UserRatingSync([]);
+        using var ctx = CreateContext(sync, canRate: true);
+        var bounds = ctx.JSInterop.Setup<RatingPointerRect>("K7.getBoundingRect", _ => true);
+        var cut = ctx.Render<RatingStars>(p => p
+            .Add(x => x.MediaId, mediaId)
+            .Add(x => x.Value, 4)
+            .Add(x => x.Size, "md"));
+
+        var down = cut.Find(".rating-stars").TriggerEventAsync("onpointerdown", new PointerEventArgs { ClientX = 105 });
+        await cut.Find(".rating-stars").TriggerEventAsync("onpointercancel", new PointerEventArgs());
+        bounds.SetResult(new RatingPointerRect { Left = 0, Top = 0, Width = 110, Height = 20 });
+        await down;
+
+        cut.FindAll(".rating-star.star--filled").Should().HaveCount(2);
+        sync.TryGet(mediaId, out _).Should().BeFalse();
+    }
+
     private static void SetupBounds(BunitContext ctx, double width) =>
         ctx.JSInterop.Setup<RatingPointerRect>("K7.getBoundingRect", _ => true)
             .SetResult(new RatingPointerRect { Left = 0, Top = 0, Width = width, Height = 20 });

@@ -166,6 +166,14 @@ public partial class RatingStars : IAsyncDisposable
         _isDragging = true;
         _dragMoved = false;
         await EnsurePointerBoundsAsync();
+
+        // The gesture ended while the stars were measured, for example when it became a scroll.
+        if (!_isDragging)
+        {
+            _pointerBounds = null;
+            return;
+        }
+
         var value = ValueFromPointer(e.ClientX);
         _pointerDownValue = value;
         _hoveredValue = value;
