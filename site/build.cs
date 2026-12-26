@@ -313,6 +313,20 @@ void Serve()
 
     Rebuild(clean: true);
     var files = new PhysicalFileProvider(output);
+    // Same rules as nginx.conf.
+    app.Use((context, next) =>
+    {
+        var path = context.Request.Path.Value!;
+        if (Regex.Match(path, @"^((?:/[a-z0-9-]+)*/)(?:index|([a-z0-9-]+))\.html$") is { Success: true } old)
+        {
+            context.Response.Redirect(old.Groups[1].Value + old.Groups[2].Value + context.Request.QueryString);
+            return Task.CompletedTask;
+        }
+
+        if (files.GetFileInfo(path + ".html").Exists)
+            context.Request.Path = path + ".html";
+        return next(context);
+    });
     app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
     app.UseStaticFiles(new StaticFileOptions
     {
@@ -362,8 +376,12 @@ void Write(string path, string content)
 {
     var full = Path.Combine(output, path);
     Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-    File.WriteAllText(full, path.EndsWith(".html") ? Stamp(edge ? AsEdge(content) : content) : content);
+    File.WriteAllText(full, path.EndsWith(".html") ? Stamp(Shorten(edge ? AsEdge(content) : content)) : content);
 }
+
+// The addresses do without .html: nginx.conf and Serve find the file. Links to other sites stay as they are.
+string Shorten(string html) => Regex.Replace(html, $@"href=""((?:{Regex.Escape(Address)})?[^"":#?]*?)(index)?\.html(?=[""#?])", m =>
+    $"href=\"{(m.Groups[2].Success && m.Groups[1].Length == 0 ? "./" : m.Groups[1].Value)}");
 
 // The site of the main branch (tag edge) describes what no release has yet: it says so, and search engines skip it.
 string AsEdge(string html) => html
@@ -452,7 +470,7 @@ void BuildArrivals()
     foreach (var file in Directory.GetFiles(english, "*.html", SearchOption.AllDirectories))
     {
         var path = Path.GetRelativePath(english, file).Replace('\\', '/');
-        var page = path.EndsWith("index.html") ? path[..^"index.html".Length] : path;
+        var page = path.EndsWith("index.html") ? path[..^"index.html".Length] : path[..^".html".Length];
         Write(path, template
             .Replace("{{title}}", Regex.Match(File.ReadAllText(file), "<title>(.*?)</title>").Groups[1].Value)
             .Replace("{{alternates}}", Alternates(page))
@@ -755,7 +773,7 @@ void BuildDocs(string language, string folder, string prefix)
         return template.Replace("{{title}}", WebUtility.HtmlEncode(title)).Replace("{{tabs}}", tabs).Replace("{{drawer}}", drawer).Replace("{{nav}}", nav).Replace("{{contents}}", In(Spoken(space), "[[Sommaire||Contents]]")).Replace("{{menu-lang}}", Spoken(space)).Replace("{{toc}}", toc)
             .Replace("{{layout}}", layout)
             .Replace("{{other}}", $"{prefix}{(french ? "en" : "fr")}/docs/{slug}.html")
-            .Replace("{{alternates}}", Alternates(slug == "index" ? "docs/" : $"docs/{slug}.html")).Replace("{{text-lang}}", textLanguage)
+            .Replace("{{alternates}}", Alternates(slug == "index" ? "docs/" : $"docs/{slug}")).Replace("{{text-lang}}", textLanguage)
             .Replace("{{pager}}", pager).Replace("{{edit}}", edit).Replace("{{body}}", body);
     }
 
@@ -890,7 +908,7 @@ void BuildDocs(string language, string folder, string prefix)
         {
             // The section around folded questions comes back empty after each of them.
             if (text.Length > 0 || (id.Length > 0 && !found.Contains(id)))
-                search.Add(new { p = name, h = heading, u = $"{slug}.html{(id.Length > 0 ? $"#{id}" : "")}", t = Regex.Replace(text.ToString(), @"\s+", " ").Trim() });
+                search.Add(new { p = name, h = heading, u = $"{slug}{(id.Length > 0 ? $"#{id}" : "")}", t = Regex.Replace(text.ToString(), @"\s+", " ").Trim() });
             found.Add(id);
             text.Clear();
         }

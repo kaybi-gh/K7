@@ -1,6 +1,6 @@
 # Branding
 
-The logo, the symbol and the colors of K7 are on [Logo and brand](https://about.k7.kaybi.dev/docs/brand.html), with the files to download and how to use them.
+The logo, the symbol and the colors of K7 are on [Logo and brand](https://about.k7.kaybi.dev/docs/brand), with the files to download and how to use them.
 
 The site takes them from this folder. The apps and the releases also use `icon.png`: do not move or rename it.
 

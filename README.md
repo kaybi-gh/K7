@@ -14,7 +14,7 @@ K7 is a self-hosted media server for movies, series and music, with built-in dis
 
 The name comes from the French pronunciation `/ka.sɛt/` *(cassette)*. The idea is to bring back that feeling of a shelf at home: audio tapes, VHS, everything yours and local.
 
-**[Overview](https://about.k7.kaybi.dev)** | **[Documentation](https://about.k7.kaybi.dev/docs)** | **[Demo](https://k7.kaybi.dev)** (guest account only) | **[Screenshots](https://about.k7.kaybi.dev/docs/screenshots.html)**
+**[Overview](https://about.k7.kaybi.dev)** | **[Documentation](https://about.k7.kaybi.dev/docs)** | **[Demo](https://k7.kaybi.dev)** (guest account only) | **[Screenshots](https://about.k7.kaybi.dev/docs/screenshots)**
 
 ![K7 on TV, desktop, and mobile](site/src/captures/devices.png)
 
@@ -27,7 +27,7 @@ cp .env.example .env   # set POSTGRES_PASSWORD and SECURITY__APIKEYS__HASHSECRET
 docker compose up -d
 ```
 
-Open `http://localhost:7080`. The [install guide](https://about.k7.kaybi.dev/docs/quick-start.html) explains each step, and there is one for [Unraid and Kubernetes](https://about.k7.kaybi.dev/docs/platforms.html).
+Open `http://localhost:7080`. The [install guide](https://about.k7.kaybi.dev/docs/quick-start) explains each step, and there is one for [Unraid and Kubernetes](https://about.k7.kaybi.dev/docs/platforms).
 
 ## Community
 
@@ -69,4 +69,4 @@ K7 would not exist without the work of these projects and communities. The About
 
 ## License
 
-K7 is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). If you modify K7 and provide it over a network, you must share your changes under the same license. Please also give your version [another name and another logo](https://about.k7.kaybi.dev/docs/brand.html).
+K7 is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). If you modify K7 and provide it over a network, you must share your changes under the same license. Please also give your version [another name and another logo](https://about.k7.kaybi.dev/docs/brand).
