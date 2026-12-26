@@ -144,6 +144,18 @@ public partial class AppearanceSettingsPanel : IDisposable
     // A choice a device cannot show is not offered for it. "All devices" offers everything.
     private bool PhoneScope => _scope is DeviceType.Phone;
 
+    /// <summary>Side by side, the title is next to the cover: there is nothing to choose.</summary>
+    private bool AudioTitleApplies =>
+        PreviewDevice is DeviceType.Phone || Current.AudioLayout is AudioPlayerLayout.Centered;
+
+    private string? AudioTitleHint => (AudioTitleApplies, _scope) switch
+    {
+        (true, DeviceType.Unknown) => L["AudioTitleHint"].Value,
+        (true, _) => null,
+        (false, DeviceType.Unknown) => L["AudioTitleHint_SideBySideShared"].Value,
+        (false, _) => L["AudioTitleHint_SideBySide"].Value
+    };
+
     private bool TvScope => _scope is DeviceType.TV;
 
     /// <summary>
@@ -270,6 +282,12 @@ public partial class AppearanceSettingsPanel : IDisposable
     [
         new(AudioArtworkShape.Square, L["AudioArtwork_Square"]),
         new(AudioArtworkShape.Round, L["AudioArtwork_Round"])
+    ];
+
+    private IReadOnlyList<ButtonGroupOption<AudioTitlePosition>> AudioTitleOptions =>
+    [
+        new(AudioTitlePosition.Above, L["AudioTitle_Above"]),
+        new(AudioTitlePosition.Below, L["AudioTitle_Below"])
     ];
 
     private IReadOnlyList<ButtonGroupOption<AudioSeekStyle>> AudioSeekOptions =>

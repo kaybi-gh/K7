@@ -106,6 +106,12 @@
   <data name="AudioArtworkRingHint" xml:space="preserve"><value>Ronde avec un anneau.</value></data>
   <data name="AudioArtwork_Square" xml:space="preserve"><value>Carrée</value></data>
   <data name="AudioArtwork_Round" xml:space="preserve"><value>Ronde</value></data>
+  <data name="AudioTitle" xml:space="preserve"><value>Titre</value></data>
+  <data name="AudioTitleHint" xml:space="preserve"><value>Sur téléphone, et ailleurs avec la disposition centrée.</value></data>
+  <data name="AudioTitleHint_SideBySide" xml:space="preserve"><value>Avec la disposition centrée.</value></data>
+  <data name="AudioTitleHint_SideBySideShared" xml:space="preserve"><value>Avec la disposition centrée. Pour les téléphones, choisissez l'onglet Téléphone.</value></data>
+  <data name="AudioTitle_Above" xml:space="preserve"><value>Au-dessus de la pochette</value></data>
+  <data name="AudioTitle_Below" xml:space="preserve"><value>Sous la pochette</value></data>
   <data name="AudioAccent" xml:space="preserve"><value>Couleur des contrôles</value></data>
   <data name="AudioAccent_Auto" xml:space="preserve"><value>Pochette</value></data>
   <data name="Accent_Theme" xml:space="preserve"><value>Thème</value></data>

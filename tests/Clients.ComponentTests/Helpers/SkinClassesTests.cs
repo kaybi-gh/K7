@@ -163,12 +163,14 @@ public class SkinClassesTests
             AudioBackground = AudioPlayerBackground.Gradient,
             AudioLayout = AudioPlayerLayout.Centered,
             AudioArtwork = AudioArtworkShape.Round,
+            AudioTitle = AudioTitlePosition.Above,
             AudioAccent = PlayerAccent.Theme
         };
 
         SkinClasses.AudioPlayer(settings).Split(' ').Should().BeEquivalentTo(
             "fullscreen-player--bg-gradient",
             "fullscreen-player--centered",
+            "fullscreen-player--title-above",
             "fullscreen-player--round",
             "fullscreen-player--accent-theme");
     }

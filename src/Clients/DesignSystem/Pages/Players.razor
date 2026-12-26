@@ -86,6 +86,9 @@
             <K7SettingRow Label="Audio cover">
                 <K7ButtonGroup TValue="AudioArtworkShape" Options="_audioArtworks" Value="Skin.AudioArtwork" ValueChanged="@(v => ChangeSkin(s => s.AudioArtwork = v))" AriaLabel="Audio cover" />
             </K7SettingRow>
+            <K7SettingRow Label="Audio title (phones, centered)">
+                <K7ButtonGroup TValue="AudioTitlePosition" Options="_audioTitles" Value="Skin.AudioTitle" ValueChanged="@(v => ChangeSkin(s => s.AudioTitle = v))" AriaLabel="Audio title" />
+            </K7SettingRow>
             <K7SettingRow Label="Audio accent">
                 <K7ButtonGroup TValue="PlayerAccent" Options="_accents" Value="Skin.AudioAccent" ValueChanged="@(v => ChangeSkin(s => s.AudioAccent = v))" AriaLabel="Audio accent" />
             </K7SettingRow>
@@ -252,6 +255,8 @@
         [new(AudioSeekStyle.Waveform, "Waveform"), new(AudioSeekStyle.Bar, "Bar"), new(AudioSeekStyle.Ring, "Waveform ring"), new(AudioSeekStyle.PlainRing, "Ring")];
     private static readonly IReadOnlyList<ButtonGroupOption<AudioArtworkShape>> _audioArtworks =
         [new(AudioArtworkShape.Square, "Square"), new(AudioArtworkShape.Round, "Round")];
+    private static readonly IReadOnlyList<ButtonGroupOption<AudioTitlePosition>> _audioTitles =
+        [new(AudioTitlePosition.Below, "Below"), new(AudioTitlePosition.Above, "Above")];
     private static readonly IReadOnlyList<ButtonGroupOption<PlayerAccent>> _accents =
         [new(PlayerAccent.Auto, "Auto"), new(PlayerAccent.Theme, "Theme")];
     private static readonly IReadOnlyList<ButtonGroupOption<VideoControlsLayout>> _videoLayouts =

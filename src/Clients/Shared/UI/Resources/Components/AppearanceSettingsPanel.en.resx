@@ -106,6 +106,12 @@
   <data name="AudioArtworkRingHint" xml:space="preserve"><value>Round with a ring.</value></data>
   <data name="AudioArtwork_Square" xml:space="preserve"><value>Square</value></data>
   <data name="AudioArtwork_Round" xml:space="preserve"><value>Round</value></data>
+  <data name="AudioTitle" xml:space="preserve"><value>Title</value></data>
+  <data name="AudioTitleHint" xml:space="preserve"><value>On phones, and elsewhere with the centered layout.</value></data>
+  <data name="AudioTitleHint_SideBySide" xml:space="preserve"><value>With the centered layout.</value></data>
+  <data name="AudioTitleHint_SideBySideShared" xml:space="preserve"><value>With the centered layout. For phones, pick the Phone tab.</value></data>
+  <data name="AudioTitle_Above" xml:space="preserve"><value>Above the cover</value></data>
+  <data name="AudioTitle_Below" xml:space="preserve"><value>Below the cover</value></data>
   <data name="AudioAccent" xml:space="preserve"><value>Color of the controls</value></data>
   <data name="AudioAccent_Auto" xml:space="preserve"><value>Cover</value></data>
   <data name="Accent_Theme" xml:space="preserve"><value>Theme</value></data>

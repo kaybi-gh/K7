@@ -185,6 +185,7 @@ public class SettingOverridesTests
             AudioBackground = AudioPlayerBackground.Plain,
             AudioLayout = AudioPlayerLayout.Centered,
             AudioArtwork = AudioArtworkShape.Round,
+            AudioTitle = AudioTitlePosition.Above,
             AudioSeek = AudioSeekStyle.Ring,
             AudioAccent = PlayerAccent.Theme,
             MiniPlayer = MiniPlayerPlacement.Bottom,

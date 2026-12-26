@@ -190,7 +190,7 @@ public static class SettingsCatalog
     [
         .. Rows($"{interfacePath}/media-pages", typeof(AppearanceSettingsPanel), "MediaPageHero", "MediaPageHeroSize", "MediaPagePoster", "MediaPageLists", "MediaPageSimilar", "MediaPageSamePerson"),
         .. Rows($"{interfacePath}/cards", typeof(MediaCardStylePanel), "ShowTitle", "ShowSubtitle", "Details", "Placement", "Hover"),
-        .. Rows($"{interfacePath}/music-player", typeof(AppearanceSettingsPanel), "AudioBackground", "AudioLayout", "AudioSeek", "AudioArtwork", "AudioAccent", "MiniPlayer"),
+        .. Rows($"{interfacePath}/music-player", typeof(AppearanceSettingsPanel), "AudioBackground", "AudioLayout", "AudioSeek", "AudioArtwork", "AudioTitle", "AudioAccent", "MiniPlayer"),
         .. Rows($"{interfacePath}/video-player", typeof(AppearanceSettingsPanel), "VideoControls", "VideoCenterControls", "VideoPoster", "VideoLogo", "VideoAccent")
     ];
 

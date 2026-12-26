@@ -63,6 +63,10 @@ public sealed record AppearanceSettingsDto
     public AudioPlayerBackground AudioBackground { get; set; }
     public AudioPlayerLayout AudioLayout { get; set; }
     public AudioArtworkShape AudioArtwork { get; set; }
+
+    /// <summary>The title over or under the cover, on phones and in the centered layout.</summary>
+    public AudioTitlePosition AudioTitle { get; set; }
+
     public AudioSeekStyle AudioSeek { get; set; }
     public PlayerAccent AudioAccent { get; set; }
 
@@ -135,6 +139,7 @@ public sealed record AppearanceSettingsDto
         AudioBackground == AudioPlayerBackground.Blur
         && AudioLayout == AudioPlayerLayout.Side
         && AudioArtwork == AudioArtworkShape.Square
+        && AudioTitle == AudioTitlePosition.Below
         && AudioSeek == AudioSeekStyle.Waveform
         && AudioAccent == PlayerAccent.Auto
         && MiniPlayer == MiniPlayerPlacement.Auto;
@@ -205,6 +210,7 @@ public sealed record AppearanceSettingsDto
         AudioBackground = other.AudioBackground;
         AudioLayout = other.AudioLayout;
         AudioArtwork = other.AudioArtwork;
+        AudioTitle = other.AudioTitle;
         AudioSeek = other.AudioSeek;
         AudioAccent = other.AudioAccent;
         MiniPlayer = other.MiniPlayer;
@@ -258,6 +264,7 @@ public sealed record AppearanceSettingsDto
         AudioBackground = AudioPlayerBackground.Blur;
         AudioLayout = AudioPlayerLayout.Side;
         AudioArtwork = AudioArtworkShape.Square;
+        AudioTitle = AudioTitlePosition.Below;
         AudioSeek = AudioSeekStyle.Waveform;
         AudioAccent = PlayerAccent.Auto;
         MiniPlayer = MiniPlayerPlacement.Auto;

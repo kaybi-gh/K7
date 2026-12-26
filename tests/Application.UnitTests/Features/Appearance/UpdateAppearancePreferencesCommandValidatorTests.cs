@@ -234,6 +234,7 @@ public class UpdateAppearancePreferencesCommandValidatorTests
                 AudioBackground = AudioPlayerBackground.Gradient,
                 AudioLayout = AudioPlayerLayout.Centered,
                 AudioArtwork = AudioArtworkShape.Round,
+                AudioTitle = AudioTitlePosition.Above,
                 AudioSeek = AudioSeekStyle.Ring,
                 AudioAccent = PlayerAccent.Theme,
                 VideoControls = VideoControlsLayout.Stacked,
@@ -250,6 +251,8 @@ public class UpdateAppearancePreferencesCommandValidatorTests
         IsValid(new AppearancePreferencesDto { Default = { AudioBackground = (AudioPlayerBackground)99 } }).Should().BeFalse();
         IsValid(new AppearancePreferencesDto { Default = { AudioLayout = (AudioPlayerLayout)99 } }).Should().BeFalse();
         IsValid(new AppearancePreferencesDto { Default = { AudioArtwork = (AudioArtworkShape)99 } }).Should().BeFalse();
+        IsValid(new AppearancePreferencesDto { Default = { AudioTitle = (AudioTitlePosition)99 } }).Should().BeFalse();
+        new AppearanceSettingsDto { AudioTitle = AudioTitlePosition.Above }.IsAudioPlayerDefault.Should().BeFalse();
         IsValid(new AppearancePreferencesDto { Default = { AudioSeek = (AudioSeekStyle)99 } }).Should().BeFalse();
         IsValid(new AppearancePreferencesDto { Default = { AudioAccent = (PlayerAccent)99 } }).Should().BeFalse();
         IsValid(new AppearancePreferencesDto { Default = { VideoControls = (VideoControlsLayout)99 } }).Should().BeFalse();

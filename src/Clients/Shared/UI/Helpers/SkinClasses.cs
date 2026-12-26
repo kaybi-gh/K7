@@ -111,6 +111,7 @@ public static class SkinClasses
                 _ => null
             },
             settings.AudioLayout == AudioPlayerLayout.Centered ? "fullscreen-player--centered" : null,
+            settings.AudioTitle == AudioTitlePosition.Above ? "fullscreen-player--title-above" : null,
             RoundArtwork(settings) ? "fullscreen-player--round" : null,
             IsRing(settings) ? "fullscreen-player--ring" : null,
             settings.AudioSeek == AudioSeekStyle.PlainRing ? "fullscreen-player--ring-plain" : null,

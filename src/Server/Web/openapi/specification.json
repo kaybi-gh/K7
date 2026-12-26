@@ -16148,6 +16148,9 @@
           "audioArtwork": {
             "$ref": "#/components/schemas/AudioArtworkShape"
           },
+          "audioTitle": {
+            "$ref": "#/components/schemas/AudioTitlePosition"
+          },
           "audioSeek": {
             "$ref": "#/components/schemas/AudioSeekStyle"
           },
@@ -16496,6 +16499,9 @@
         }
       },
       "AudioSeekStyle": {
+        "type": "integer"
+      },
+      "AudioTitlePosition": {
         "type": "integer"
       },
       "AuthTraceReport": {

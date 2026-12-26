@@ -64,6 +64,7 @@ internal static class AppearanceDifferences
         SettingOverrideDetailDto.AddDifference(details, "AudioLayout", own.AudioLayout.ToString(), server.AudioLayout.ToString(), scopes);
         SettingOverrideDetailDto.AddDifference(details, "AudioSeek", own.AudioSeek.ToString(), server.AudioSeek.ToString(), scopes);
         SettingOverrideDetailDto.AddDifference(details, "AudioArtwork", own.AudioArtwork.ToString(), server.AudioArtwork.ToString(), scopes);
+        SettingOverrideDetailDto.AddDifference(details, "AudioTitle", own.AudioTitle.ToString(), server.AudioTitle.ToString(), scopes);
         SettingOverrideDetailDto.AddDifference(details, "AudioAccent", own.AudioAccent.ToString(), server.AudioAccent.ToString(), scopes);
         SettingOverrideDetailDto.AddDifference(details, "MiniPlayer", MiniPlayer(own), MiniPlayer(server), scopes);
         return details;

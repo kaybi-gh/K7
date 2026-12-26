@@ -22,6 +22,7 @@ public static class AppearanceSkins
         && Enum.IsDefined(settings.AudioBackground)
         && Enum.IsDefined(settings.AudioLayout)
         && Enum.IsDefined(settings.AudioArtwork)
+        && Enum.IsDefined(settings.AudioTitle)
         && Enum.IsDefined(settings.AudioSeek)
         && Enum.IsDefined(settings.AudioAccent)
         && Enum.IsDefined(settings.MiniPlayer)

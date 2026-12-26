@@ -171,6 +171,14 @@ else
                            ValueChanged="@(v => Change(s => s.AudioArtwork = v))"
                            AriaLabel="@L["AudioArtwork"]" />
         </K7SettingRow>
+        <K7SettingRow SettingId="AppearanceSettingsPanel.AudioTitle" Label="@L["AudioTitle"]" Hint="@AudioTitleHint">
+            <K7ButtonGroup TValue="AudioTitlePosition"
+                           Options="AudioTitleOptions"
+                           Value="Current.AudioTitle"
+                           ValueChanged="@(v => Change(s => s.AudioTitle = v))"
+                           Disabled="@(!AudioTitleApplies)"
+                           AriaLabel="@L["AudioTitle"]" />
+        </K7SettingRow>
         <K7SettingRow SettingId="AppearanceSettingsPanel.AudioAccent" Label="@L["AudioAccent"]">
             <K7ButtonGroup TValue="PlayerAccent"
                            Options="AudioAccentOptions"
