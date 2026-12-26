@@ -62,6 +62,8 @@ services:
       Database__Port: "5432"
       Database__Name: ${POSTGRES_DB:-K7}
       Security__ApiKeys__HashSecret: ${SECURITY__APIKEYS__HASHSECRET:?Set SECURITY__APIKEYS__HASHSECRET in .env}
+      # Optional: choose the first-run setup token. Empty = K7 generates one and logs it.
+      K7_SETUP_TOKEN: ${K7_SETUP_TOKEN:-}
       Paths__Config: /data/config
       Paths__Metadatas: /data/metadatas
       Paths__Logs: /data/logs
