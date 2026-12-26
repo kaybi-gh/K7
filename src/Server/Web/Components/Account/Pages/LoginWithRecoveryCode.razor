@@ -107,6 +107,11 @@
             Logger.LogWarning("User account locked out.");
             RedirectManager.RedirectTo("/sign-in/lockout");
         }
+        else if (result.IsNotAllowed)
+        {
+            Logger.LogWarning("Sign-in refused: the account of user with ID '{UserId}' is turned off.", userId);
+            RedirectManager.RedirectTo("/sign-in/disabled");
+        }
         else
         {
             Logger.LogWarning("Invalid recovery code entered for user with ID '{UserId}' ", userId);

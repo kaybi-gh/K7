@@ -156,6 +156,11 @@ public class LogInCallback : IEndpoint
                     return Results.Redirect("/sign-in/lockout");
                 }
 
+                if (signInResult.IsNotAllowed)
+                {
+                    return Results.Redirect("/sign-in/disabled");
+                }
+
                 throw new InvalidOperationException("Unable to sign in user after external login.");
             })
         .WithName(type.Name)

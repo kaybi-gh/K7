@@ -72,7 +72,7 @@ public static class DependencyInjection
             options.SignIn.RequireConfirmedEmail = false;
             options.User.RequireUniqueEmail = false;
         })
-        .AddSignInManager()
+        .AddSignInManager<K7SignInManager>()
         .AddRoles<IdentityRole>()
         .AddEntityFrameworkStores<ApplicationDbContext>()
         .AddDefaultTokenProviders();

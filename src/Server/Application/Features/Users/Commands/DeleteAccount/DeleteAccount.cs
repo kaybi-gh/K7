@@ -14,7 +14,8 @@ public record DeleteAccountCommand : IRequest
 public class DeleteAccountCommandHandler(
     IApplicationDbContext context,
     IUser currentUser,
-    IIdentityService identityService) : IRequestHandler<DeleteAccountCommand>
+    IIdentityService identityService,
+    IUserSessionService sessions) : IRequestHandler<DeleteAccountCommand>
 {
     public async Task Handle(DeleteAccountCommand request, CancellationToken cancellationToken)
     {
@@ -26,25 +27,32 @@ public class DeleteAccountCommandHandler(
 
         Guard.Against.NotFound(currentUser.Id.Value, user);
 
-        // Block guest account deletion
-        if (user.Role == Roles.Guest)
+        // Block guest account deletion. User.Role is not loaded from the database.
+        if (await identityService.IsInRoleAsync(currentUser.IdentityId, Roles.Guest))
             throw new ForbiddenAccessException();
 
-        // Verify password if user has one
-        if (user.IdentityUserId is not null && request.CurrentPassword is not null)
+        // Required when the account has one. External sign-in accounts may have none.
+        if (user.IdentityUserId is not null && await identityService.HasPasswordAsync(user.IdentityUserId))
         {
-            var hasPassword = await identityService.HasPasswordAsync(user.IdentityUserId);
-            if (hasPassword)
-            {
-                var passwordValid = await identityService.VerifyPasswordAsync(user.IdentityUserId, request.CurrentPassword);
-                if (!passwordValid)
-                    throw new ValidationException([new ValidationFailure("CurrentPassword", "Current password is incorrect.")]);
-            }
+            if (string.IsNullOrEmpty(request.CurrentPassword))
+                throw new ValidationException([new ValidationFailure("CurrentPassword", "Current password is required.")]);
+
+            if (!await identityService.VerifyPasswordAsync(user.IdentityUserId, request.CurrentPassword))
+                throw new ValidationException([new ValidationFailure("CurrentPassword", "Current password is incorrect.")]);
         }
 
         user.DeletedAt = DateTimeOffset.UtcNow;
         user.IsActive = false;
 
         await context.SaveChangesAsync(cancellationToken);
+
+        if (user.IdentityUserId is not null)
+        {
+            await sessions.RevokeUserSessionsAsync(
+                user.IdentityUserId,
+                keepAuthorizationId: null,
+                refreshCallerCookie: false,
+                cancellationToken);
+        }
     }
 }

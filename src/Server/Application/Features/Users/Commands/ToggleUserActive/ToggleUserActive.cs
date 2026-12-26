@@ -17,11 +17,16 @@ public class ToggleUserActiveCommandHandler : IRequestHandler<ToggleUserActiveCo
 {
     private readonly IApplicationDbContext _context;
     private readonly IUser _user;
+    private readonly IUserSessionService _sessions;
 
-    public ToggleUserActiveCommandHandler(IApplicationDbContext context, IUser user)
+    public ToggleUserActiveCommandHandler(
+        IApplicationDbContext context,
+        IUser user,
+        IUserSessionService sessions)
     {
         _context = context;
         _user = user;
+        _sessions = sessions;
     }
 
     public async Task Handle(ToggleUserActiveCommand request, CancellationToken cancellationToken)
@@ -38,6 +43,20 @@ public class ToggleUserActiveCommandHandler : IRequestHandler<ToggleUserActiveCo
             ]);
 
         domainUser.IsActive = request.IsActive;
+
+        // Also reopens an account its owner closed: the administration has no other switch for it.
+        if (request.IsActive)
+            domainUser.DeletedAt = null;
+
         await _context.SaveChangesAsync(cancellationToken);
+
+        if (!request.IsActive && domainUser.IdentityUserId is not null)
+        {
+            await _sessions.RevokeUserSessionsAsync(
+                domainUser.IdentityUserId,
+                keepAuthorizationId: null,
+                refreshCallerCookie: false,
+                cancellationToken);
+        }
     }
 }

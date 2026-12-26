@@ -188,7 +188,9 @@ public sealed class OpenSubsonicAuthenticator(
     {
         var domainUser = await dbContext.Users
             .AsNoTracking()
-            .FirstOrDefaultAsync(u => u.IdentityUserId == identityUserId, cancellationToken);
+            .FirstOrDefaultAsync(
+                u => u.IdentityUserId == identityUserId && u.IsActive && u.DeletedAt == null,
+                cancellationToken);
 
         if (domainUser is null)
             return false;

@@ -6,7 +6,6 @@ using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
@@ -64,7 +63,7 @@ public class Authorize : IEndpoint
             var user = await userManager.GetUserAsync(result.Principal) ??
                 throw new InvalidOperationException("The user details cannot be retrieved.");
 
-            if (await IsDeactivatedAsync(dbContext, user.Id, httpContext.RequestAborted))
+            if (!await signInManager.CanSignInAsync(user))
             {
                 return ForbidDeactivated();
             }
@@ -102,9 +101,6 @@ public class Authorize : IEndpoint
                         managedAccount.Id);
 
                     user = managedAccount;
-
-                    if (await IsDeactivatedAsync(dbContext, user.Id, httpContext.RequestAborted))
-                        return ForbidDeactivated();
                 }
             }
             else if (HttpMethods.IsGet(httpContext.Request.Method)
@@ -157,20 +153,6 @@ public class Authorize : IEndpoint
         .RequireRateLimiting(RateLimitingExtensions.PinVerifyPolicy)
         .WithName(type.Name)
         .WithTags(groupName);
-    }
-
-    private static async Task<bool> IsDeactivatedAsync(
-        IApplicationDbContext dbContext,
-        string identityUserId,
-        CancellationToken cancellationToken)
-    {
-        var active = await dbContext.Users
-            .AsNoTracking()
-            .Where(user => user.IdentityUserId == identityUserId)
-            .Select(user => (bool?)user.IsActive)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        return active == false;
     }
 
     private static IResult ForbidDeactivated() =>

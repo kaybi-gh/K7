@@ -110,19 +110,6 @@ public class Token : IEndpoint
                     }), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
                 }
 
-                var domainUser = await dbContext.Users
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(u => u.IdentityUserId == user.Id, context.RequestAborted);
-
-                if (domainUser is not null && !domainUser.IsActive)
-                {
-                    return Results.Forbid(new AuthenticationProperties(new Dictionary<string, string?>
-                    {
-                        [OpenIddictServerAspNetCoreConstants.Properties.Error] = Errors.InvalidGrant,
-                        [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = "The user account has been deactivated."
-                    }), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
-                }
-
                 // Crée une nouvelle identité avec les dernières informations utilisateur
                 var identity = new ClaimsIdentity(result.Principal.Claims, TokenValidationParameters.DefaultAuthenticationType,
                     Claims.Name, Claims.Role);

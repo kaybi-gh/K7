@@ -56,6 +56,12 @@ public class EphemeralStreamTokenAuthenticationHandler : AuthenticationHandler<A
                 : "Ephemeral stream token has expired.");
         }
 
+        // Only real accounts get these tokens, never the share visitor one (always inactive).
+        if (!ephemeralToken.User.IsActive || ephemeralToken.User.DeletedAt is not null)
+        {
+            return AuthenticateResult.Fail("The user account is turned off.");
+        }
+
         var identityUserId = ephemeralToken.User.IdentityUserId;
         if (string.IsNullOrEmpty(identityUserId))
         {

@@ -52,7 +52,7 @@ public class ApiKeyService : IApiKeyService
         var candidates = await (
             from key in _context.ApiKeys
             join user in _context.Users on key.CreatedByUserId equals user.Id
-            where key.KeyPrefix == prefix
+            where key.KeyPrefix == prefix && user.IsActive && user.DeletedAt == null
             select new { Key = key, user.IdentityUserId }
         ).AsNoTracking().ToListAsync(cancellationToken);
 

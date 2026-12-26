@@ -193,6 +193,13 @@
             Logger.LogWarning("User account locked out.");
             RedirectManager.RedirectTo("/sign-in/lockout");
         }
+        else if (result.IsNotAllowed
+            && SignInManager is K7SignInManager k7SignInManager
+            && await k7SignInManager.IsOwnerOfTurnedOffAccountAsync(userName, Input.Password))
+        {
+            Logger.LogWarning("Sign-in refused: the account is turned off.");
+            RedirectManager.RedirectTo("/sign-in/disabled");
+        }
         else
         {
             errorMessage = L["InvalidLogin"];
