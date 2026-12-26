@@ -21,6 +21,7 @@ public class CustomExceptionHandler : IExceptionHandler
             { typeof(ConcurrentStreamQuotaExceededException), HandleConcurrentStreamQuotaExceededException },
             { typeof(PeerServerUnavailableException), HandlePeerServerUnavailableException },
             { typeof(UnprocessableEntityException), HandleUnprocessableEntityException },
+            { typeof(VideoTranscodingDisabledException), HandleVideoTranscodingDisabledException },
             { typeof(BadHttpRequestException), HandleBadRequestException },
             { typeof(HttpRequestException), HandleBadGatewayException },
             { typeof(DbUpdateConcurrencyException), HandleConcurrencyException },
@@ -212,6 +213,19 @@ public class CustomExceptionHandler : IExceptionHandler
             Status = StatusCodes.Status422UnprocessableEntity,
             Type = "https://tools.ietf.org/html/rfc4918#section-11.2",
             Title = "Unprocessable entity",
+            Detail = ex.Message
+        }, cancellationToken);
+    }
+
+    private static Task HandleVideoTranscodingDisabledException(HttpContext httpContext, Exception ex, CancellationToken cancellationToken)
+    {
+        httpContext.Response.StatusCode = StatusCodes.Status415UnsupportedMediaType;
+
+        return httpContext.Response.WriteAsJsonAsync(new ProblemDetails
+        {
+            Status = StatusCodes.Status415UnsupportedMediaType,
+            Type = VideoTranscodingDisabledException.ProblemType,
+            Title = "Video transcoding is turned off.",
             Detail = ex.Message
         }, cancellationToken);
     }

@@ -212,7 +212,38 @@ public class PlayerServiceUxSettingsTests
         _sut.Source!.Url.Should().NotContain("Quality=");
     }
 
-    private async Task StartPlaybackAsync()
+    [Test]
+    public async Task PlayIndexedFileAsync_ShouldOfferOnlyOriginal_WhenServerDoesNotTranscode()
+    {
+        _preferences.GetEffectiveVideoPlayerSettingsAsync(Arg.Any<CancellationToken>())
+            .Returns(new VideoPlayerSettingsDto { NetworkQuality = PlaybackQualityPreference.P720 });
+        _sut.SetTranscodeAllowed(true);
+
+        await StartPlaybackAsync(videoTranscodingAllowed: false);
+
+        _sut.AvailableQualities.Should().ContainSingle(q => q.IsOriginal);
+        _sut.SelectedQuality!.IsOriginal.Should().BeTrue();
+        _sut.Source!.Url.Should().NotContain("Quality=");
+    }
+
+    [Test]
+    public async Task PlayIndexedFileAsync_ShouldCloseWithAMessage_WhenServerRefusesTheEncode()
+    {
+        _streamUri.GetOrCreateSessionAsync(
+                Arg.Any<Guid>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<double?>(), Arg.Any<CancellationToken>())
+            .Returns<StreamingSessionDto>(_ => throw new HttpRequestException(
+                "refused", inner: null, System.Net.HttpStatusCode.UnsupportedMediaType));
+        var failed = false;
+        _sut.PlaybackStartFailed += () => failed = true;
+
+        await _sut.PlayIndexedFileAsync(Guid.NewGuid(), Array.Empty<AudioFileTrackDto>());
+
+        failed.Should().BeTrue();
+        _sut.IsVisible.Should().BeFalse();
+        _sut.PlaybackStartFailureMessageKey.Should().Be("VideoTranscodingDisabled");
+    }
+
+    private async Task StartPlaybackAsync(bool videoTranscodingAllowed = true)
     {
         var sessionId = Guid.NewGuid();
         var fileId = Guid.NewGuid();
@@ -230,7 +261,8 @@ public class PlayerServiceUxSettingsTests
                 Source = new IndexedFileStreamUri
                 {
                     Uri = new Uri($"/api/indexed-files/{fileId}/hls-stream/manifest.m3u8?streamSessionId={sessionId}", UriKind.Relative),
-                    MimeType = "application/vnd.apple.mpegurl"
+                    MimeType = "application/vnd.apple.mpegurl",
+                    VideoTranscodingAllowed = videoTranscodingAllowed
                 }
             });
 

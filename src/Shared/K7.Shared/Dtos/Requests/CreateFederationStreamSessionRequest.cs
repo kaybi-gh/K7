@@ -18,4 +18,7 @@ public sealed record CreateFederationStreamSessionRequest
     public ClientType ClientType { get; init; }
 
     public OperatingSystem OperatingSystem { get; init; }
+
+    /// <summary>False when the account on the requesting server may not have the picture re-encoded.</summary>
+    public bool VideoTranscodingAllowed { get; init; } = true;
 }

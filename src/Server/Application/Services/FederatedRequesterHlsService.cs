@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using K7.Server.Application.Common;
+using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Models;
 using K7.Server.Application.Features.IndexedFiles.Queries.GetHlsAudioStreamSegment;
@@ -43,6 +44,7 @@ public sealed class FederatedRequesterHlsService(
     ITranscodeJobManager transcodeJobManager,
     IFfmpegCapabilitiesService ffmpegCapabilitiesService,
     IActiveStreamTracker activeStreamTracker,
+    IVideoTranscodingPolicy transcodingPolicy,
     ILogger<FederatedRequesterHlsService> logger) : IFederatedRequesterHlsService
 {
     public async Task<HttpContentResult?> TryServeAsync(
@@ -614,6 +616,9 @@ public sealed class FederatedRequesterHlsService(
             ?? throw new InvalidOperationException("Federated local media path is not ready.");
         var isVideoEncode = !string.IsNullOrEmpty(videoCodec)
             || burnIn is not null;
+        if (isVideoEncode && !await transcodingPolicy.IsAllowedForCurrentUserAsync(cancellationToken))
+            throw new VideoTranscodingDisabledException();
+
         var job = await transcodeJobManager.GetOrStartJobAsync(
             state.RemoteIndexedFileId,
             localPath,

@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Headers;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Federation.Queries.GetRemoteStreamContent;
 using K7.Server.Domain.Entities;
@@ -6,8 +8,6 @@ using K7.Server.Domain.Enums;
 using K7.Server.Infrastructure.Database.Context.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using System.Net;
-using System.Net.Http.Headers;
 
 namespace K7.Server.Application.UnitTests.Features.Federation.Queries;
 
@@ -60,7 +60,7 @@ public class GetRemoteStreamContentRangeTests
         _peerAuthorization.AuthenticateOutboundAsync(_peerId, Arg.Any<CancellationToken>())
             .Returns((_peer, "bearer-token"));
 
-        _handler = new GetRemoteStreamContentQueryHandler(_context, _peerAuthorization, _peerClient);
+        _handler = new GetRemoteStreamContentQueryHandler(_context, _peerAuthorization, _peerClient, Substitute.For<K7.Server.Application.Common.IVideoTranscodingPolicy>());
     }
 
     [TearDown]

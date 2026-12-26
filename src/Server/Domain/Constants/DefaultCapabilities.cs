@@ -32,14 +32,19 @@ public static class DefaultCapabilities
         Capability.CanShareMedia
     ];
 
-    // Share visitors only reach the share and stream endpoints. They hold no capability.
-    private static readonly HashSet<Capability> ShareVisitorCapabilities = [];
+    // Share visitors only reach the share and stream endpoints. Transcoding is on: many videos do not
+    // play in a browser without it.
+    private static readonly HashSet<Capability> ShareVisitorCapabilities =
+    [
+        Capability.CanTranscode
+    ];
 
     // Guest sessions are recorded for admin playback history / active streams only.
-    // Personal features (resume, history, stats) stay off.
+    // Personal features (resume, history, stats) stay off. Transcoding is on, as for share visitors.
     private static readonly HashSet<Capability> GuestCapabilities =
     [
-        Capability.CanReportPlaybackProgress
+        Capability.CanReportPlaybackProgress,
+        Capability.CanTranscode
     ];
 
     public static IReadOnlySet<Capability> ForRole(string role) => role switch

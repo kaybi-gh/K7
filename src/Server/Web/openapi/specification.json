@@ -17887,6 +17887,9 @@
           },
           "operatingSystem": {
             "$ref": "#/components/schemas/OperatingSystem"
+          },
+          "videoTranscodingAllowed": {
+            "type": "boolean"
           }
         }
       },

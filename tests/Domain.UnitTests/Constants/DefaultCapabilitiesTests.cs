@@ -7,13 +7,17 @@ namespace K7.Server.Domain.UnitTests.Constants;
 public class DefaultCapabilitiesTests
 {
     [Test]
-    public void ForRole_ShouldAllowGuestToReportPlaybackProgressOnly()
+    public void ForRole_ShouldLimitGuestToPlayback()
     {
         var caps = DefaultCapabilities.ForRole(Roles.Guest);
 
-        caps.Should().BeEquivalentTo([Capability.CanReportPlaybackProgress]);
+        caps.Should().BeEquivalentTo([Capability.CanReportPlaybackProgress, Capability.CanTranscode]);
         caps.Should().NotContain(Capability.CanScrobble);
     }
+
+    [Test]
+    public void ForRole_ShouldOnlyAllowShareVisitorToTranscode() =>
+        DefaultCapabilities.ForRole(Roles.ShareVisitor).Should().BeEquivalentTo([Capability.CanTranscode]);
 
     [Test]
     public void ForRole_ShouldKeepPersonalProgressCapabilitiesForUser()

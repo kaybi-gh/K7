@@ -1,3 +1,5 @@
+using K7.Server.Application.Common;
+using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Models;
 using K7.Server.Application.Features.IndexedFiles.Queries.GetHlsStreamManifest;
@@ -25,6 +27,7 @@ public class GetHlsStreamManifestQueryHandlerTests
     private ActiveStreamTracker _streamTracker = null!;
     private IFfmpegCapabilitiesService _ffmpegCapabilities = null!;
     private ISender _sender = null!;
+    private IVideoTranscodingPolicy _transcodingPolicy = null!;
     private GetHlsStreamManifestQueryHandler _handler = null!;
     private string _mediaFilePath = null!;
 
@@ -119,6 +122,8 @@ public class GetHlsStreamManifestQueryHandlerTests
         _streamTracker = new ActiveStreamTracker();
         _ffmpegCapabilities = Substitute.For<IFfmpegCapabilitiesService>();
         _sender = Substitute.For<ISender>();
+        _transcodingPolicy = Substitute.For<IVideoTranscodingPolicy>();
+        _transcodingPolicy.IsAllowedAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
 
         _handler = new GetHlsStreamManifestQueryHandler(
             _context,
@@ -126,6 +131,7 @@ public class GetHlsStreamManifestQueryHandlerTests
             _streamTracker,
             _ffmpegCapabilities,
             _sender,
+            _transcodingPolicy,
             NullLogger<GetHlsStreamManifestQueryHandler>.Instance);
     }
 
@@ -178,6 +184,20 @@ public class GetHlsStreamManifestQueryHandlerTests
         playlist.Should().Contain("CLOSED-CAPTIONS=NONE");
         playlist.Should().Contain("video/original/index.m3u8");
         CountStreamInf(playlist).Should().Be(1);
+    }
+
+    [Test]
+    public async Task Handle_ShouldAskToWait_WhenTranscodingIsDeniedAndSegmentsAreMissing()
+    {
+        _transcodingPolicy.IsAllowedAsync(_libraryId, Arg.Any<CancellationToken>()).Returns(false);
+
+        var act = () => _handler.Handle(new GetHlsStreamManifestQuery
+        {
+            Id = _indexedFileId,
+            StreamSessionId = Guid.NewGuid()
+        }, CancellationToken.None);
+
+        await act.Should().ThrowAsync<MediaNotReadyException>();
     }
 
     [Test]
@@ -254,6 +274,41 @@ public class GetHlsStreamManifestQueryHandlerTests
         CountAudioGroups(playlist).Should().Be(1);
         IndexOfStream(playlist, "video/original/index.m3u8")
             .Should().BeLessThan(IndexOfStream(playlist, "video/1080p/index.m3u8"));
+    }
+
+    [Test]
+    public async Task Handle_ShouldOfferOnlyTheCopy_WhenTranscodingIsDenied()
+    {
+        _transcodingPolicy.IsAllowedAsync(_libraryId, Arg.Any<CancellationToken>()).Returns(false);
+        var metadataId = await _context.IndexedFiles
+            .Where(file => file.Id == _indexedFileId)
+            .Select(file => file.FileMetadata!.Id)
+            .FirstAsync();
+        _context.HlsSegments.Add(new HlsSegment
+        {
+            IndexedFileId = _indexedFileId,
+            FileMetadataId = metadataId,
+            Number = 0,
+            StartTimestamp = 0,
+            Duration = 6000
+        });
+        await _context.SaveChangesAsync();
+
+        var result = await _handler.Handle(new GetHlsStreamManifestQuery
+        {
+            Id = _indexedFileId,
+            StreamSessionId = Guid.NewGuid(),
+            Quality = "720p",
+            LadderAll = true,
+            SubtitleBurnInStreamIndex = 2,
+            TranscodingVideoCodec = "h264"
+        }, CancellationToken.None);
+
+        var playlist = ((TextHttpContentResult)result).Content;
+        CountStreamInf(playlist).Should().Be(1);
+        playlist.Should().Contain("video/original/index.m3u8");
+        playlist.Should().NotContain("TranscodingVideoCodec");
+        playlist.Should().NotContain("SubtitleBurnInStreamIndex");
     }
 
     private static int CountStreamInf(string playlist) =>

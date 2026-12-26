@@ -1,4 +1,5 @@
 using System.Reflection;
+using K7.Server.Application.Common;
 using K7.Server.Application.Common.Behaviours;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Services;
@@ -167,6 +168,7 @@ public static class DependencyInjection
         services.AddScoped<ISharedProfilePlaybackResolver, SharedProfilePlaybackResolver>();
         services.AddScoped<ISyncPlayPlaybackContextResolver, SyncPlayPlaybackContextResolver>();
         services.AddScoped<IStreamPlaybackService, StreamPlaybackService>();
+        services.AddScoped<IVideoTranscodingPolicy, VideoTranscodingPolicy>();
         services.AddScoped<IPlaybackBoostService, PlaybackBoostService>();
         services.AddScoped<IMediaMetadataTagSyncService, MediaMetadataTagSyncService>();
         services.AddScoped<SerieSupplementalCastEnrichmentService>();

@@ -373,12 +373,14 @@ internal class PlayerService(
         await Task.Yield();
         await ShowAsync();
 
-        var session = await streamUriService.GetOrCreateSessionAsync(
+        var session = await CreateSessionOrAbortAsync(() => streamUriService.GetOrCreateSessionAsync(
             indexedFileId,
             audioTrackIndex,
             subtitleTrackIndex,
             startPosition,
-            cancellationToken);
+            cancellationToken));
+        if (session is null)
+            return;
 
         if (session.Source is null)
         {
@@ -397,6 +399,7 @@ internal class PlayerService(
             out _selectedAudioTrack,
             out _selectedSubtitleTrack);
 
+        RestrictQualitiesTo(session.Source);
         _hlsLadderReady = false;
         _baseManifestUrl = ApplyLadderPolicy(
             session.Source.Uri.OriginalString,
@@ -462,8 +465,8 @@ internal class PlayerService(
         await Task.Yield();
         await ShowAsync();
 
-        var session = await streamUriService.GetOrCreateRemoteSessionAsync(
-            remoteFileId, audioTrackIndex, subtitleTrackIndex, cancellationToken);
+        var session = await CreateSessionOrAbortAsync(() => streamUriService.GetOrCreateRemoteSessionAsync(
+            remoteFileId, audioTrackIndex, subtitleTrackIndex, cancellationToken));
 
         if (session?.Source is null)
         {
@@ -485,6 +488,7 @@ internal class PlayerService(
             out _selectedAudioTrack,
             out _selectedSubtitleTrack);
 
+        RestrictQualitiesTo(session.Source);
         _hlsLadderReady = false;
         _baseManifestUrl = ApplyLadderPolicy(
             session.Source.Uri.OriginalString,
@@ -1369,6 +1373,30 @@ internal class PlayerService(
             connectivityService?.IsCellular == true,
             canTranscode);
         return PlaybackQualitySelector.Select(availableQualities, preference);
+    }
+
+    /// <summary>Null when the library refuses the encode this device needs: the player closes with a message.</summary>
+    private async Task<TSession?> CreateSessionOrAbortAsync<TSession>(Func<Task<TSession>> create)
+        where TSession : class?
+    {
+        try
+        {
+            return await create();
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.UnsupportedMediaType)
+        {
+            await AbortPlaybackStartAsync("VideoTranscodingDisabled", CancellationToken.None);
+            return null;
+        }
+    }
+
+    private void RestrictQualitiesTo(IndexedFileStreamUri source)
+    {
+        if (source.VideoTranscodingAllowed)
+            return;
+
+        _availableQualities = VideoQualityOption.OriginalOnly(_availableQualities).ToList();
+        _selectedQuality = _availableQualities.FirstOrDefault();
     }
 
     private VideoQualityOption? GetNextLowerTranscodedQuality()

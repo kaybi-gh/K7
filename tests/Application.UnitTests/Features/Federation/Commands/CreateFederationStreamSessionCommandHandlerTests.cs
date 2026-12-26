@@ -1,3 +1,4 @@
+using K7.Server.Application.Common;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.BackgroundTasks.Commands.CreateBackgroundTask;
 using K7.Server.Application.Features.Federation.Commands.CreateFederationStreamSession;
@@ -29,6 +30,7 @@ public class CreateFederationStreamSessionCommandHandlerTests
     private ApplicationDbContext _context = null!;
     private PeerAuthorizationService _peerAuthorization = null!;
     private ISender _sender = null!;
+    private IVideoTranscodingPolicy _transcodingPolicy = null!;
     private ActiveStreamTracker _streamTracker = null!;
     private CreateFederationStreamSessionCommandHandler _handler = null!;
 
@@ -112,11 +114,14 @@ public class CreateFederationStreamSessionCommandHandlerTests
             Substitute.For<IPeerClient>());
         _sender = Substitute.For<ISender>();
         _streamTracker = new ActiveStreamTracker();
+        _transcodingPolicy = Substitute.For<IVideoTranscodingPolicy>();
+        _transcodingPolicy.IsAllowedByLibraryAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         _handler = new CreateFederationStreamSessionCommandHandler(
             _peerAuthorization,
             _context,
             _sender,
-            _streamTracker);
+            _streamTracker,
+            _transcodingPolicy);
     }
 
     [TearDown]

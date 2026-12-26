@@ -31,6 +31,7 @@ public sealed class StreamPlaybackService(
     ITranscodeJobManager transcodeJobManager,
     IFfmpegCapabilitiesService ffmpegCapabilitiesService,
     IPlaybackBoostService playbackBoostService,
+    IVideoTranscodingPolicy transcodingPolicy,
     ILogger<StreamPlaybackService> logger) : IStreamPlaybackService
 {
     public async Task<IndexedFileStreamUri> GetStreamUriAsync(
@@ -127,8 +128,10 @@ public sealed class StreamPlaybackService(
         if (query.StreamSessionId != Guid.Empty)
             await ApplySessionAudioPassthroughAsync(query, cancellationToken);
 
-        var (streamUri, streamDecision) = GetStreamUriQueryHandler.GetVideoFileStreamUri(
-            device, indexedFile, videoFileMetadata, query, hlsSegmentsAvailable, subtitleTrackIndex);
+        var transcodingAllowed = await transcodingPolicy.IsAllowedAsync(indexedFile.LibraryId, cancellationToken);
+        var (streamUri, streamDecision, keptSubtitleTrackIndex) = VideoTranscodingPolicy.Negotiate(
+            device, indexedFile, videoFileMetadata, query, hlsSegmentsAvailable, subtitleTrackIndex, transcodingAllowed);
+        query.SubtitleTrackIndex = keptSubtitleTrackIndex;
         streamDecision = await StreamDecisionEnrichment.EnrichEncodersAsync(
             streamDecision, ffmpegCapabilitiesService, cancellationToken);
         activeStreamTracker.UpdateStreamDecision(query.StreamSessionId, streamDecision);
@@ -217,6 +220,13 @@ public sealed class StreamPlaybackService(
             await HlsSegmentHelper.QueueSegmentComputationIfMissingAsync(sender, query.Id, logger, cancellationToken);
             isTransmuxing = false;
             effectiveTranscodingVideoCodec ??= HlsSegmentHelper.FallbackTranscodingVideoCodec;
+        }
+
+        // The quality and the codec come from the URL: check the policy here too, before ffmpeg starts.
+        if (!isTransmuxing
+            && !await transcodingPolicy.IsAllowedAsync(entity.LibraryId, cancellationToken))
+        {
+            throw new VideoTranscodingDisabledException();
         }
 
         List<HlsSegment> allSegments;

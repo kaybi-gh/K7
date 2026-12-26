@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -144,6 +145,9 @@ public class PeerClient(
         if (!response.IsSuccessStatusCode)
         {
             logger.LogWarning("Failed to create remote stream session on {BaseUrl}: {StatusCode}", baseUrl, (int)response.StatusCode);
+            if (response.StatusCode == HttpStatusCode.UnsupportedMediaType)
+                throw new VideoTranscodingDisabledException();
+
             return null;
         }
 

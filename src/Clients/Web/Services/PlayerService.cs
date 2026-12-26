@@ -239,6 +239,7 @@ public class PlayerService(
     /// </summary>
     private string? _baseManifestUrl;
     private bool _hlsLadderReady;
+    private bool _videoTranscodingAllowed = true;
 
     public bool HlsLadderReady => _hlsLadderReady;
 
@@ -326,6 +327,7 @@ public class PlayerService(
             SelectedAudioTrack = selectedAudio;
             SelectedSubtitleTrack = selectedSubtitle;
 
+            RestrictQualitiesTo(session.Source);
             _hlsLadderReady = false;
             _baseManifestUrl = HlsManifestUrl.WithLadderIfHls(
                 BuildManifestUrlWithQuality(session.Source.Uri.OriginalString, SelectedQuality),
@@ -359,6 +361,11 @@ public class PlayerService(
         }
         catch (OperationCanceledException) when (generation != _playGeneration)
         {
+        }
+        catch (HttpRequestException ex) when (generation == _playGeneration
+            && ex.StatusCode == System.Net.HttpStatusCode.UnsupportedMediaType)
+        {
+            await AbortPlaybackStartAsync("VideoTranscodingDisabled", CancellationToken.None);
         }
         catch (Exception) when (generation == _playGeneration)
         {
@@ -436,6 +443,7 @@ public class PlayerService(
             SelectedAudioTrack = selectedAudio;
             SelectedSubtitleTrack = selectedSubtitle;
 
+            RestrictQualitiesTo(session.Source);
             _hlsLadderReady = false;
             _baseManifestUrl = HlsManifestUrl.WithLadderIfHls(
                 BuildManifestUrlWithQuality(session.Source.Uri.OriginalString, SelectedQuality),
@@ -465,6 +473,11 @@ public class PlayerService(
         }
         catch (OperationCanceledException) when (generation != _playGeneration)
         {
+        }
+        catch (HttpRequestException ex) when (generation == _playGeneration
+            && ex.StatusCode == System.Net.HttpStatusCode.UnsupportedMediaType)
+        {
+            await AbortPlaybackStartAsync("VideoTranscodingDisabled", CancellationToken.None);
         }
         catch (Exception) when (generation == _playGeneration)
         {
@@ -975,6 +988,10 @@ public class PlayerService(
                 return true;
             }
 
+            // Every step below is an encode.
+            if (!_videoTranscodingAllowed)
+                return false;
+
             if (_playbackStartRecoveryAttempts >= MaxPlaybackStartRecoveryAttempts)
                 return false;
 
@@ -1001,6 +1018,16 @@ public class PlayerService(
         {
             _playbackStartRecoveryLock.Release();
         }
+    }
+
+    private void RestrictQualitiesTo(IndexedFileStreamUri source)
+    {
+        _videoTranscodingAllowed = source.VideoTranscodingAllowed;
+        if (_videoTranscodingAllowed)
+            return;
+
+        _availableQualities = VideoQualityOption.OriginalOnly(_availableQualities).ToList();
+        SelectedQuality = _availableQualities.FirstOrDefault();
     }
 
     private VideoQualityOption EnsureFallbackTranscodedQuality()

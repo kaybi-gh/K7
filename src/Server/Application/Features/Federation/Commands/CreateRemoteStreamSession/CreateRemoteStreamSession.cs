@@ -1,3 +1,4 @@
+using K7.Server.Application.Common;
 using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Mappings;
@@ -26,6 +27,7 @@ public class CreateRemoteStreamSessionCommandHandler(
     IFederatedPlaybackSessionStore federatedSessionStore,
     IFederatedMediaCache federatedMediaCache,
     IActiveStreamTracker activeStreamTracker,
+    IVideoTranscodingPolicy transcodingPolicy,
     ILogger<CreateRemoteStreamSessionCommandHandler> logger)
     : IRequestHandler<CreateRemoteStreamSessionCommand, CreateRemoteStreamSessionResult>
 {
@@ -62,6 +64,7 @@ public class CreateRemoteStreamSessionCommandHandler(
         var token = auth.Value.Token;
         var capabilitiesDto = device.PlaybackCapabilities.ToDevicePlaybackCapabilitiesDto();
 
+        var transcodingAllowed = await transcodingPolicy.IsAllowedForCurrentUserAsync(cancellationToken);
         var federationRequest = new CreateFederationStreamSessionRequest
         {
             IndexedFileId = remoteFile.RemoteFileId,
@@ -69,7 +72,8 @@ public class CreateRemoteStreamSessionCommandHandler(
             AudioTrackIndex = request.AudioTrackIndex,
             SubtitleTrackIndex = request.SubtitleTrackIndex,
             ClientType = device.ClientType,
-            OperatingSystem = device.OperatingSystem
+            OperatingSystem = device.OperatingSystem,
+            VideoTranscodingAllowed = transcodingAllowed
         };
 
         var remoteSession = await peerClient.CreateRemoteStreamSessionAsync(
@@ -77,6 +81,13 @@ public class CreateRemoteStreamSessionCommandHandler(
 
         if (remoteSession is null)
             throw new HttpRequestException("Failed to create stream session on peer.");
+
+        // A peer on an older version ignores VideoTranscodingAllowed.
+        if (!transcodingAllowed
+            && remoteSession.StreamDecision is { Mode: PlaybackMode.Transcode, SourceVideoCodec: not null })
+        {
+            throw new VideoTranscodingDisabledException();
+        }
 
         var assignedExecution = remoteSession.FederatedPlaybackExecution ?? FederatedPlaybackExecution.Origin;
 
@@ -120,7 +131,10 @@ public class CreateRemoteStreamSessionCommandHandler(
             federatedSessionStore.Set(playbackState);
             WarmFederatedMediaCache(playbackState);
 
-            localSource = BuildLocalHlsSource(localSession.Id, streamDecision);
+            localSource = BuildLocalHlsSource(localSession.Id, streamDecision) with
+            {
+                VideoTranscodingAllowed = transcodingAllowed
+            };
         }
         else if (remoteSession.Source is not null)
         {
@@ -145,7 +159,8 @@ public class CreateRemoteStreamSessionCommandHandler(
             {
                 Uri = new Uri(proxyPath, UriKind.Relative),
                 MimeType = remoteSession.Source.MimeType,
-                StreamDecision = streamDecision
+                StreamDecision = streamDecision,
+                VideoTranscodingAllowed = transcodingAllowed && remoteSession.Source.VideoTranscodingAllowed
             };
         }
 

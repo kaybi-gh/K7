@@ -138,6 +138,7 @@
   <data name="VisualizerUnavailableOnTv" xml:space="preserve"><value>Visualizer is not available on TV</value></data>
   <data name="VisualizerUnavailable" xml:space="preserve"><value>Visualizer is not available on this device</value></data>
   <data name="StreamNotReady" xml:space="preserve"><value>Playback could not start. The stream may still be indexing.</value></data>
+  <data name="VideoTranscodingDisabled" xml:space="preserve"><value>This device cannot play this video as it is, and the server does not convert it.</value></data>
   <data name="StreamPlaybackFailed" xml:space="preserve"><value>Playback could not start. Please try again.</value></data>
   <data name="TrackPlaybackFailed" xml:space="preserve"><value>Could not play "{0}".</value></data>
   <data name="MediaPlaybackUnplayable" xml:space="preserve"><value>This media cannot be played. Please contact your administrator.</value></data>

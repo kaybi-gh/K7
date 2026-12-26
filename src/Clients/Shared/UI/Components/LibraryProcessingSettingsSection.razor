@@ -73,10 +73,10 @@
 
                     @if (LibraryProcessingSettingsDto.ShowTranscodeOptions(MediaType))
                     {
-                        <K7SettingRow Label="@L["Transcoding"]">
+                        <K7SettingRow Label="@L["Transcoding"]" Hint="@L["TranscodingDescription"]">
                             <K7Switch AriaLabel="@L["Transcoding"]" Value="TranscodingEnabled" ValueChanged="TranscodingEnabledChanged" Disabled="Disabled" />
                         </K7SettingRow>
-                        <K7SettingRow Label="@L["Transmuxing"]">
+                        <K7SettingRow Label="@L["Transmuxing"]" Hint="@L["TransmuxingDescription"]">
                             <K7Switch AriaLabel="@L["Transmuxing"]" Value="TransmuxingEnabled" ValueChanged="TransmuxingEnabledChanged" Disabled="Disabled" />
                         </K7SettingRow>
                     }

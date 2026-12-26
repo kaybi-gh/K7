@@ -18,6 +18,19 @@ public class CustomExceptionHandlerTests
     }
 
     [Test]
+    public async Task TryHandleAsync_ShouldReturn415_WhenVideoTranscodingIsDisabled()
+    {
+        var context = new DefaultHttpContext();
+        context.Response.Body = new MemoryStream();
+
+        var handled = await new CustomExceptionHandler().TryHandleAsync(
+            context, new K7.Server.Application.Common.Exceptions.VideoTranscodingDisabledException(), CancellationToken.None);
+
+        handled.Should().BeTrue();
+        context.Response.StatusCode.Should().Be(StatusCodes.Status415UnsupportedMediaType);
+    }
+
+    [Test]
     public async Task TryHandleAsync_ShouldRedirectSignIn_WhenAntiforgeryFormAccessFails()
     {
         var context = new DefaultHttpContext();

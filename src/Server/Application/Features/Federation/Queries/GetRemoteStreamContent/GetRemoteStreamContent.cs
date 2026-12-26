@@ -1,3 +1,4 @@
+using K7.Server.Application.Common;
 using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Domain.Enums;
@@ -20,7 +21,8 @@ public record RemoteStreamProxyResult(
 public class GetRemoteStreamContentQueryHandler(
     IApplicationDbContext context,
     IPeerAuthorizationService peerAuthorization,
-    IPeerClient peerClient)
+    IPeerClient peerClient,
+    IVideoTranscodingPolicy transcodingPolicy)
     : IRequestHandler<GetRemoteStreamContentQuery, RemoteStreamProxyResult>
 {
     public async Task<RemoteStreamProxyResult> Handle(
@@ -36,6 +38,12 @@ public class GetRemoteStreamContentQueryHandler(
 
         if (session.PeerServer.Status != PeerStatus.Active)
             throw new PeerServerUnavailableException("Peer server is not active");
+
+        if (AsksForVideoEncode(request.Path, request.QueryString)
+            && !await transcodingPolicy.IsAllowedForCurrentUserAsync(cancellationToken))
+        {
+            throw new VideoTranscodingDisabledException();
+        }
 
         var auth = await peerAuthorization.AuthenticateOutboundAsync(session.PeerServerId!.Value, cancellationToken);
         if (auth is null)
@@ -87,5 +95,17 @@ public class GetRemoteStreamContentQueryHandler(
             response.Content.Headers.ContentType?.ToString(),
             response.Content.Headers.ContentLength,
             forwardHeaders);
+    }
+
+    /// <summary>True for a video playlist or segment that the source server would re-encode.</summary>
+    internal static bool AsksForVideoEncode(string path, string queryString)
+    {
+        const string videoPrefix = "hls-stream/video/";
+        if (!path.StartsWith(videoPrefix, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return !path.StartsWith(videoPrefix + "original/", StringComparison.OrdinalIgnoreCase)
+            || queryString.Contains("TranscodingVideoCodec=", StringComparison.OrdinalIgnoreCase)
+            || queryString.Contains("SubtitleBurnInStreamIndex=", StringComparison.OrdinalIgnoreCase);
     }
 }

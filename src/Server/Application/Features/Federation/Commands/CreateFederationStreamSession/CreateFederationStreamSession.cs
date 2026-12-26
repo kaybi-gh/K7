@@ -15,12 +15,12 @@ using K7.Server.Domain.Entities.Devices;
 using K7.Server.Domain.Entities.MediaFormats;
 using K7.Server.Domain.Entities.Metadatas.Files;
 using K7.Server.Domain.Enums;
-using OperatingSystem = K7.Server.Domain.Enums.OperatingSystem;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Devices;
 using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Dtos.Requests;
 using K7.Shared.QueryBuilders;
+using OperatingSystem = K7.Server.Domain.Enums.OperatingSystem;
 
 namespace K7.Server.Application.Features.Federation.Commands.CreateFederationStreamSession;
 
@@ -34,7 +34,8 @@ public class CreateFederationStreamSessionCommandHandler(
     IPeerAuthorizationService peerAuthorization,
     IApplicationDbContext context,
     ISender sender,
-    IActiveStreamTracker activeStreamTracker)
+    IActiveStreamTracker activeStreamTracker,
+    IVideoTranscodingPolicy transcodingPolicy)
     : IRequestHandler<CreateFederationStreamSessionCommand, CreateFederationStreamSessionResult>
 {
     public async Task<CreateFederationStreamSessionResult> Handle(
@@ -147,8 +148,12 @@ public class CreateFederationStreamSessionCommandHandler(
                 SubtitleTrackIndex = command.Request.SubtitleTrackIndex
             };
 
-            var (uri, decision) = GetStreamUriQueryHandler.GetVideoFileStreamUri(
-                virtualDevice, indexedFile, videoMeta, query, hlsSegmentsAvailable, command.Request.SubtitleTrackIndex);
+            // With peer execution the other server encodes: the library setting only protects this one.
+            var transcodingAllowed = command.Request.VideoTranscodingAllowed
+                && (assignedExecution == FederatedPlaybackExecution.Peer
+                    || await transcodingPolicy.IsAllowedByLibraryAsync(indexedFile.LibraryId, cancellationToken));
+            var (uri, decision, _) = VideoTranscodingPolicy.Negotiate(
+                virtualDevice, indexedFile, videoMeta, query, hlsSegmentsAvailable, command.Request.SubtitleTrackIndex, transcodingAllowed);
             streamUri = uri;
             streamDecision = decision;
             duration = videoMeta.Duration.TotalSeconds;

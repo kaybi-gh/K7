@@ -51,4 +51,8 @@ public sealed record VideoQualityOption
 
         return options;
     }
+
+    /// <summary>Keeps the only option left when the server does not re-encode the picture.</summary>
+    public static IReadOnlyList<VideoQualityOption> OriginalOnly(IEnumerable<VideoQualityOption> options) =>
+        [.. options.Where(option => option.IsOriginal)];
 }

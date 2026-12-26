@@ -1,5 +1,6 @@
 using System.Text;
 using K7.Server.Application.Common;
+using K7.Server.Application.Common.Exceptions;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Common.Models;
 using K7.Server.Application.Features.IndexedFiles.Queries.GetHlsAudioStreamIndex;
@@ -118,6 +119,7 @@ public class GetHlsStreamManifestQueryHandler : IRequestHandler<GetHlsStreamMani
     private readonly IActiveStreamTracker _activeStreamTracker;
     private readonly IFfmpegCapabilitiesService _ffmpegCapabilitiesService;
     private readonly ISender _sender;
+    private readonly IVideoTranscodingPolicy _transcodingPolicy;
     private readonly ILogger<GetHlsStreamManifestQueryHandler> _logger;
 
     public GetHlsStreamManifestQueryHandler(
@@ -126,6 +128,7 @@ public class GetHlsStreamManifestQueryHandler : IRequestHandler<GetHlsStreamMani
         IActiveStreamTracker activeStreamTracker,
         IFfmpegCapabilitiesService ffmpegCapabilitiesService,
         ISender sender,
+        IVideoTranscodingPolicy transcodingPolicy,
         ILogger<GetHlsStreamManifestQueryHandler> logger)
     {
         _context = context;
@@ -133,6 +136,7 @@ public class GetHlsStreamManifestQueryHandler : IRequestHandler<GetHlsStreamMani
         _activeStreamTracker = activeStreamTracker;
         _ffmpegCapabilitiesService = ffmpegCapabilitiesService;
         _sender = sender;
+        _transcodingPolicy = transcodingPolicy;
         _logger = logger;
     }
 
@@ -165,6 +169,19 @@ public class GetHlsStreamManifestQueryHandler : IRequestHandler<GetHlsStreamMani
                 query.Id,
                 _logger,
                 cancellationToken);
+        }
+
+        if (indexedFile.FileMetadata is VideoFileMetadata
+            && !await _transcodingPolicy.IsAllowedAsync(indexedFile.LibraryId, cancellationToken))
+        {
+            // Copy is the only variant left. Without the keyframe grid it is not possible yet.
+            if (!hlsSegmentsAvailable)
+                throw new MediaNotReadyException(indexedFile.Id);
+
+            query.Quality = "original";
+            query.LadderAll = false;
+            query.TranscodingVideoCodec = null;
+            query.SubtitleBurnInStreamIndex = null;
         }
 
         if (query.SubtitleBurnInStreamIndex is int burnInIndex
