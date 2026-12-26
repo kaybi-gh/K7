@@ -114,14 +114,14 @@
 
 /*
  * Side by side once the content area reaches about 52rem. The page sidebar takes 16.25rem open
- * and 56px folded, so the window width that gives that room differs. TV always stays in menu
- * mode, so each screen fits without scrolling. Container queries would say this directly, but
+ * and 56px folded, so the window width that gives that room differs. TV lays out at 1920px
+ * (tv-layout.js) and shows both panes too. :root outranks the menu mode rules above. Container queries would say this directly, but
  * engines that shipped them early also made the container the anchor of fixed-position
  * children (select dropdowns), so the thresholds are spelled out on the window instead.
  * Keep them in sync with the save bar rule in layout.css (settings-form-page--section-actions).
  */
 @media (min-width: 1100px) {
-    html:not(.platform-tv) .k7-settings-split__panes {
+    :root .k7-settings-split__panes {
         grid-template-columns: minmax(0, 22rem) minmax(0, 56rem);
         grid-template-rows: auto 1fr;
         grid-template-areas:
@@ -129,43 +129,43 @@
             "footer detail";
     }
 
-    html:not(.platform-tv) .k7-settings-split--wide-index .k7-settings-split__panes {
+    :root .k7-settings-split--wide-index .k7-settings-split__panes {
         grid-template-columns: minmax(0, 30rem) minmax(0, 56rem);
     }
 
-    html:not(.platform-tv) .k7-settings-split .k7-settings-split__intro {
+    :root .k7-settings-split .k7-settings-split__intro {
         display: block;
     }
 
-    html:not(.platform-tv) .k7-settings-split .k7-settings-split__index,
-    html:not(.platform-tv) .k7-settings-split .k7-settings-split__detail {
+    :root .k7-settings-split .k7-settings-split__index,
+    :root .k7-settings-split .k7-settings-split__detail {
         display: flex;
     }
 
-    html:not(.platform-tv) .k7-settings-split__detail {
+    :root .k7-settings-split__detail {
         gap: var(--space-4);
     }
 
-    html:not(.platform-tv) .k7-settings-split__panel {
+    :root .k7-settings-split__panel {
         padding: var(--space-4) var(--space-5);
         border: 1px solid var(--color-border-subtle);
     }
 
-    html:not(.platform-tv) .k7-settings-split__footer {
+    :root .k7-settings-split__footer {
         padding: 0 var(--space-3);
     }
 
-    html:not(.platform-tv) .k7-settings-split__back {
+    :root .k7-settings-split__back {
         display: none;
     }
 
     /* The open sub-page is marked in the index. */
-    html:not(.platform-tv) .k7-settings-split__index ::deep .k7-settings-nav-item--active {
+    :root .k7-settings-split__index ::deep .k7-settings-nav-item--active {
         background: var(--color-surface-2);
         border-color: var(--color-border);
     }
 
-    html:not(.platform-tv) .k7-settings-split--sticky-detail .k7-settings-split__detail {
+    :root .k7-settings-split--sticky-detail .k7-settings-split__detail {
         position: sticky;
         top: var(--space-4);
         align-self: start;
@@ -175,7 +175,7 @@
 }
 
 @media (min-width: 900px) {
-    html:not(.platform-tv) .page-with-sidebar--rail .k7-settings-split__panes {
+    :root .page-with-sidebar--rail .k7-settings-split__panes {
         grid-template-columns: minmax(0, 22rem) minmax(0, 56rem);
         grid-template-rows: auto 1fr;
         grid-template-areas:
@@ -183,43 +183,43 @@
             "footer detail";
     }
 
-    html:not(.platform-tv) .page-with-sidebar--rail .k7-settings-split--wide-index .k7-settings-split__panes {
+    :root .page-with-sidebar--rail .k7-settings-split--wide-index .k7-settings-split__panes {
         grid-template-columns: minmax(0, 30rem) minmax(0, 56rem);
     }
 
-    html:not(.platform-tv) .page-with-sidebar--rail .k7-settings-split .k7-settings-split__intro {
+    :root .page-with-sidebar--rail .k7-settings-split .k7-settings-split__intro {
         display: block;
     }
 
-    html:not(.platform-tv) .page-with-sidebar--rail .k7-settings-split .k7-settings-split__index,
-    html:not(.platform-tv) .page-with-sidebar--rail .k7-settings-split .k7-settings-split__detail {
+    :root .page-with-sidebar--rail .k7-settings-split .k7-settings-split__index,
+    :root .page-with-sidebar--rail .k7-settings-split .k7-settings-split__detail {
         display: flex;
     }
 
-    html:not(.platform-tv) .page-with-sidebar--rail .k7-settings-split__detail {
+    :root .page-with-sidebar--rail .k7-settings-split__detail {
         gap: var(--space-4);
     }
 
-    html:not(.platform-tv) .page-with-sidebar--rail .k7-settings-split__panel {
+    :root .page-with-sidebar--rail .k7-settings-split__panel {
         padding: var(--space-4) var(--space-5);
         border: 1px solid var(--color-border-subtle);
     }
 
-    html:not(.platform-tv) .page-with-sidebar--rail .k7-settings-split__footer {
+    :root .page-with-sidebar--rail .k7-settings-split__footer {
         padding: 0 var(--space-3);
     }
 
-    html:not(.platform-tv) .page-with-sidebar--rail .k7-settings-split__back {
+    :root .page-with-sidebar--rail .k7-settings-split__back {
         display: none;
     }
 
     /* The open sub-page is marked in the index. */
-    html:not(.platform-tv) .page-with-sidebar--rail .k7-settings-split__index ::deep .k7-settings-nav-item--active {
+    :root .page-with-sidebar--rail .k7-settings-split__index ::deep .k7-settings-nav-item--active {
         background: var(--color-surface-2);
         border-color: var(--color-border);
     }
 
-    html:not(.platform-tv) .page-with-sidebar--rail .k7-settings-split--sticky-detail .k7-settings-split__detail {
+    :root .page-with-sidebar--rail .k7-settings-split--sticky-detail .k7-settings-split__detail {
         position: sticky;
         top: var(--space-4);
         align-self: start;

@@ -784,10 +784,6 @@ html .app-nav-main .k7-btn.active {
     }
 }
 
-html.platform-tv .settings-form-page--section-actions:has(.k7-settings-split:not(.k7-settings-split--detail-open)) .k7-settings-action-bar {
-    display: none;
-}
-
 .k7-settings-action-bar__primary {
     display: flex;
     align-items: center;

@@ -6,6 +6,7 @@ using K7.Clients.Shared.UI.Components.Discovery;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -21,6 +22,8 @@ internal static class DiscoveryTestSetup
         var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddSingleton(discovery);
+        ctx.Services.AddSingleton(Substitute.For<AuthenticationStateProvider>());
+        ctx.Services.AddSingleton<SettingsPageMemory>();
         var featureAccess = Substitute.For<IFeatureAccessService>();
         featureAccess.HasCapabilityAsync(Capability.CanCreatePlaylist).Returns(wishes);
         ctx.Services.AddSingleton(featureAccess);

@@ -36,12 +36,12 @@
         </NavigationSettingsSplit>
     </div>
 
-    @if (!_isLoading && !_loadFailed)
+    @if (_isLoading || !_loadFailed)
     {
         <K7SettingsActionBar AutoSave="true"
                              SaveState="_autoSave.State"
                              IsSaving="_autoSave.IsBusy"
-                             ResetDisabled="@(!_autoSave.IsDirty && !HasOwnChoice)"
+                             ResetDisabled="@(_isLoading || !_autoSave.IsDirty && !HasOwnChoice)"
                              ResetLabel="@L["Reset"]"
                              OnResetToDefaults="ResetAsync" />
     }

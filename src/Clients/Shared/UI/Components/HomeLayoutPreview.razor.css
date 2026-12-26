@@ -40,6 +40,11 @@
     zoom: 0.6;
 }
 
+/* Nothing drawn yet: the frame holds some of its place. */
+.home-preview__frame--pending {
+    min-height: 480px;
+}
+
 /* Each row above the one before, like on the home page: a bleed banner slides behind the next row. */
 .home-preview__row {
     position: relative;

@@ -58,6 +58,7 @@ builder.Services.AddSingleton<IMediaShareService, MockMediaShareService>();
 builder.Services.AddSingleton<IPublicShareService, MockPublicShareService>();
 builder.Services.AddSingleton<IRetrospectiveService, MockRetrospectiveService>();
 builder.Services.AddSingleton<IDiscoveryService, MockDiscoveryService>();
+builder.Services.AddScoped<SettingsPageMemory>();
 builder.Services.AddSingleton<IClientErrorReporter, MockClientErrorReporter>();
 builder.Services.AddSingleton<IClientLogDurableStore, MemoryClientLogStore>();
 builder.Services.AddSingleton<ClientDiagnosticLog>();

@@ -115,6 +115,7 @@ builder.Services.AddSingleton<IStreamUriService>(sp => new ShareAwareStreamUriSe
     sp.GetRequiredService<ISharePlaybackScope>(),
     sp.GetRequiredService<IPublicShareService>()));
 builder.Services.AddScoped<IFeatureAccessService, FeatureAccessService>();
+builder.Services.AddScoped<SettingsPageMemory>();
 builder.Services.AddSingleton<IPlayerService>(sp => new PlayerService(
     sp.GetRequiredService<IStreamUriService>(),
     sp.GetRequiredService<IDeviceStorageService>(),

@@ -1,5 +1,6 @@
 using System.Globalization;
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Shared;
@@ -31,6 +32,8 @@ public partial class SettingsGeneralPage : IDisposable
     private bool _themeSongsSaving;
     private SettingOverrides? _overrides;
     private AppearanceSettingsPanel? _appearancePanel;
+
+    [Inject] private SettingsPageMemory Memory { get; set; } = default!;
 
     /// <summary>Media pages, with the theme songs that play on them. The former theme songs address lands here.</summary>
     private bool IsMediaPages => ActiveSection == InterfaceSettingsSections.MediaPages;
@@ -87,6 +90,12 @@ public partial class SettingsGeneralPage : IDisposable
 
     protected override async Task OnInitializedAsync()
     {
+        if ((await Memory.LoadAsync()).Language is { } language)
+        {
+            _serverDefaultLanguage = language.ServerDefault;
+            _hasLanguageOverride = language.IsOwn;
+        }
+
         try
         {
             var serverInfo = await ServerInfoService.GetServerInfoAsync();
@@ -97,6 +106,7 @@ public partial class SettingsGeneralPage : IDisposable
 
             var userLanguage = await UserService.GetUserLanguageAsync();
             _hasLanguageOverride = !string.IsNullOrEmpty(userLanguage);
+            await Memory.SaveLanguageAsync(new SettingsLanguageChoice(_serverDefaultLanguage, _hasLanguageOverride));
         }
         catch
         {
@@ -140,6 +150,7 @@ public partial class SettingsGeneralPage : IDisposable
         {
             await UserService.UpdateUserLanguageAsync(culture);
             _hasLanguageOverride = true;
+            await Memory.SaveLanguageAsync(new SettingsLanguageChoice(_serverDefaultLanguage, IsOwn: true));
         }
         catch
         {
@@ -163,6 +174,7 @@ public partial class SettingsGeneralPage : IDisposable
         }
 
         _hasLanguageOverride = false;
+        await Memory.SaveLanguageAsync(new SettingsLanguageChoice(_serverDefaultLanguage, IsOwn: false));
         if (_serverDefaultLanguage == _currentCulture)
         {
             StateHasChanged();

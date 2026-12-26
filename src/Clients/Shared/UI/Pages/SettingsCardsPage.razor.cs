@@ -40,7 +40,9 @@ public partial class SettingsCardsPage : IDisposable
     {
         try
         {
-            _preferences = await PreferencesService.GetAppearancePreferencesAsync();
+            _preferences = ThemeService.HasUserPreferences
+                ? ThemeService.CopyPreferences()
+                : await PreferencesService.GetAppearancePreferencesAsync();
         }
         catch (HttpRequestException)
         {

@@ -4,13 +4,13 @@ namespace K7.Clients.Shared.UI.Components;
 
 /// <summary>
 /// Settings page split into an index and one sub-page at a time. Wide screens show both side by
-/// side. Narrow screens and TV behave like a menu: the index alone, then the sub-page as its own
+/// side. Narrow screens behave like a menu: the index alone, then the sub-page as its own
 /// screen (page header hidden, back link on top) once <see cref="DetailOpen"/> is set, so no
 /// screen needs a long vertical scroll.
 /// </summary>
 public partial class K7SettingsSplit
 {
-    /// <summary>Page header. Hidden while a sub-page is open on narrow screens and TV.</summary>
+    /// <summary>Page header. Hidden while a sub-page is open on narrow screens.</summary>
     [Parameter] public RenderFragment? Header { get; set; }
 
     /// <summary>Index entries, usually <see cref="K7SettingsNavItem"/>.</summary>
@@ -58,8 +58,8 @@ public partial class K7SettingsSplit
     [Parameter, EditorRequired] public string BackHref { get; set; } = "";
 
     /// <summary>
-    /// True when the user picked a sub-page. False shows the index alone on narrow screens and
-    /// TV, while wide screens still show <see cref="Detail"/> as the default sub-page.
+    /// True when the user picked a sub-page. False shows the index alone on narrow screens,
+    /// while wide screens still show <see cref="Detail"/> as the default sub-page.
     /// </summary>
     [Parameter] public bool DetailOpen { get; set; }
 

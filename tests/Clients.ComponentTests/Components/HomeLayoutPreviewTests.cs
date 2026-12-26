@@ -33,7 +33,7 @@ public class HomeLayoutPreviewTests
         rows[1].IsVisible = false;
         rows[1].PageSize = 50;
 
-        var cut = ctx.Render<HomeLayoutPreview>(p => p.Add(c => c.Rows, rows));
+        var cut = RenderOnScreen(ctx, rows);
 
         cut.WaitForAssertion(() => cut.FindAll(".home-preview__row").Should().ContainSingle());
         media.Received(1).GetHomeFeedAsync(Arg.Any<GetHomeFeedQuery>(), Arg.Any<CancellationToken>());
@@ -45,7 +45,7 @@ public class HomeLayoutPreviewTests
         using var ctx = CreateContext(out var media);
         var rows = new List<HomeRowEditModel> { Row("Movies"), Row("Series", 1) };
         rows[1].PageSize = 50;
-        var cut = ctx.Render<HomeLayoutPreview>(p => p.Add(c => c.Rows, rows));
+        var cut = RenderOnScreen(ctx, rows);
         cut.WaitForAssertion(() =>
             media.Received(2).GetHomeFeedAsync(Arg.Any<GetHomeFeedQuery>(), Arg.Any<CancellationToken>()));
         media.ClearReceivedCalls();
@@ -62,7 +62,7 @@ public class HomeLayoutPreviewTests
     {
         using var ctx = CreateContext(out var media);
         var rows = new List<HomeRowEditModel> { Row("Movies") };
-        var cut = ctx.Render<HomeLayoutPreview>(p => p.Add(c => c.Rows, rows));
+        var cut = RenderOnScreen(ctx, rows);
         cut.WaitForAssertion(() =>
             media.Received(1).GetHomeFeedAsync(Arg.Any<GetHomeFeedQuery>(), Arg.Any<CancellationToken>()));
         media.ClearReceivedCalls();
@@ -79,16 +79,40 @@ public class HomeLayoutPreviewTests
     {
         using var ctx = CreateContext(out _);
 
-        var cut = ctx.Render<HomeLayoutPreview>(p => p.Add(c => c.Rows, new List<HomeRowEditModel> { Row("Movies") }));
+        var cut = RenderOnScreen(ctx, [Row("Movies")]);
 
         // inert: nothing in the preview takes the focus or a click.
         cut.Find(".home-preview__frame").HasAttribute("inert").Should().BeTrue();
+    }
+
+    [Test]
+    public void Render_ShouldFetchAndDrawNothing_UntilItComesOnScreen()
+    {
+        using var ctx = CreateContext(out var media);
+
+        var cut = ctx.Render<HomeLayoutPreview>(p => p.Add(c => c.Rows, [Row("Movies")]));
+
+        cut.FindAll(".home-preview__row").Should().BeEmpty();
+        media.DidNotReceive().GetHomeFeedAsync(Arg.Any<GetHomeFeedQuery>(), Arg.Any<CancellationToken>());
+
+        cut.InvokeAsync(cut.Instance.OnVisible);
+
+        cut.WaitForAssertion(() => cut.FindAll(".home-preview__row").Should().ContainSingle());
+    }
+
+    private static IRenderedComponent<HomeLayoutPreview> RenderOnScreen(BunitContext ctx, List<HomeRowEditModel> rows)
+    {
+        var cut = ctx.Render<HomeLayoutPreview>(p => p.Add(c => c.Rows, rows));
+        cut.InvokeAsync(cut.Instance.OnVisible);
+        return cut;
     }
 
     private static BunitContext CreateContext(out IMediaService media)
     {
         var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        // Rows still loading show placeholders of it; it has its own tests.
+        ctx.ComponentFactories.AddStub<Carousel>();
         media = Substitute.For<IMediaService>();
         media.GetHomeFeedAsync(Arg.Any<GetHomeFeedQuery>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<PaginatedListDto<HomeFeedItemDto>?>(null));

@@ -1,12 +1,11 @@
-using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Shared;
 using Microsoft.AspNetCore.Components.Authorization;
 
-namespace K7.Clients.Shared.UI.Helpers;
+namespace K7.Clients.Shared.Helpers;
 
 /// <summary>
-/// Whose page snapshot it is (My space, Explore). The device only remembers the last account
+/// Whose page snapshot it is (My space, Explore, the settings). The device only remembers the last account
 /// where accounts are picked from a list (the apps, the profile screen): a browser signed in
 /// with a password never wrote it, and nothing was ever kept there. The session says who is
 /// signed in.

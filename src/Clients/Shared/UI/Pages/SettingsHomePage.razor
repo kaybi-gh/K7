@@ -31,12 +31,9 @@
         </InterfaceSettingsSplit>
     </div>
 
-    @if (!_isLoading)
-    {
-        <K7SettingsActionBar AutoSave="true"
-                             SaveState="_autoSave.State"
-                             IsSaving="_autoSave.IsBusy"
-                             ResetDisabled="ResetDisabled"
-                             OnResetToDefaults="ResetLayoutAsync" />
-    }
+    <K7SettingsActionBar AutoSave="true"
+                         SaveState="_autoSave.State"
+                         IsSaving="_autoSave.IsBusy"
+                         ResetDisabled="@(_isLoading || ResetDisabled)"
+                         OnResetToDefaults="ResetLayoutAsync" />
 </div>

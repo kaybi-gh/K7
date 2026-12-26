@@ -396,6 +396,7 @@ public static partial class MauiProgram
         builder.Services.AddSingleton<ICustomAuthenticationStateProvider, CustomAuthenticationStateProvider>();
         builder.Services.AddSingleton(sp => (AuthenticationStateProvider)sp.GetRequiredService<ICustomAuthenticationStateProvider>());
         builder.Services.AddSingleton<IFeatureAccessService, FeatureAccessService>();
+        builder.Services.AddSingleton<SettingsPageMemory>();
 
 #if K7_DEVFLOW
         // -p:K7DevFlow=true only: lets `maui devflow` drive the app and reach the WebView over CDP.

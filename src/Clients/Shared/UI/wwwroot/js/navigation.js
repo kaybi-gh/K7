@@ -2065,19 +2065,23 @@ var SpatialNav = (function () {
     }
 
     // Zones of the pages with a sidebar (settings, administration): the sidebar, the index of a
-    // page and the content. Arrows stay in the zone of the focus. OK on an entry goes into what it
+    // page and the content. A page without a sidebar that shows an index has the last two.
+    // Arrows stay in the zone of the focus. OK on an entry goes into what it
     // opens, Escape comes back to the entry.
 
     var _zoneContext = null;
     // Asked several times per key press, on every page: a live collection, which the browser reads
     // again only after the page changed.
     var _sidebarPages = document.getElementsByClassName('page-with-sidebar');
+    var _splitPages = document.getElementsByClassName('k7-settings-split');
     var _zoneEntryGen = 0;
     var ZONE_ENTRY_POLL_MS = 100;
     var ZONE_ENTRY_ATTEMPTS = 40;
     // How long to wait for the content before the links of the page header will do.
     var ZONE_HEADER_ATTEMPTS = 28;
     var ZONE_SETTLE_ATTEMPTS = 10;
+    // How long to wait for the page of the entry to take the place of the one before.
+    var ZONE_ARRIVAL_ATTEMPTS = 20;
     var _zoneSideways = false;
     var _zoneUp = false;
     var _zoneKeyPressed = false;
@@ -2088,6 +2092,13 @@ var SpatialNav = (function () {
         return el && isElementVisible(el) ? el : null;
     }
 
+    // What holds the index and the detail: the content beside the sidebar, else the split itself.
+    function zoneBody() {
+        if (_sidebarPages.length > 0) return visibleZone(_sidebarPages[0], '.page-sidebar-body');
+        var split = _splitPages[0];
+        return split && isElementVisible(split) ? split : null;
+    }
+
     // Read once per key press: the filter below runs for every candidate.
     function getZoneContext() {
         var active = document.activeElement;
@@ -2095,13 +2106,13 @@ var SpatialNav = (function () {
 
         var root = _sidebarPages[0];
         var sidebar = visibleZone(root, '.page-sidebar');
-        var body = visibleZone(root, '.page-sidebar-body');
+        var body = zoneBody();
         var index = visibleZone(body, '.k7-settings-split__index');
         var detail = visibleZone(body, '.k7-settings-split__detail');
         _zoneContext = {
             active: active,
             sidebar: body ? sidebar : null,
-            body: sidebar ? body : null,
+            body: sidebar || !root ? body : null,
             index: detail ? index : null,
             detail: index ? detail : null
         };
@@ -2212,6 +2223,22 @@ var SpatialNav = (function () {
         return currentInZone(index, '[aria-current="page"]') || firstInZone(index);
     }
 
+    function isPageOf(address, path) {
+        return address === path || address.indexOf(path + '/') === 0;
+    }
+
+    function pageRoot() {
+        var body = zoneBody();
+        return body && (body.querySelector('.k7-settings-split') || body.querySelector('.page-content > *'));
+    }
+
+    // Whether the page of an address is the one on screen, and not still the one before.
+    function isPageShown(path, before, fromIndex) {
+        var current = fromIndex && document.querySelector('.k7-settings-split__index [aria-current="page"][href]');
+        if (current) return new URL(current.href, window.location.href).pathname === path;
+        return !before || !before.isConnected;
+    }
+
     // The page an entry opens loads on its own time: wait for something to focus in it, and
     // give up as soon as the user went elsewhere.
     function enterZoneOf(link) {
@@ -2220,6 +2247,9 @@ var SpatialNav = (function () {
         var fromIndex = !!link.closest('.k7-settings-split__index')
             || (_headerOfDetail && !!link.closest('.k7-settings-split__intro'));
         var path = new URL(link.href, window.location.href).pathname;
+        // The address changes before the page does: what the page before shows must not get the
+        // focus, which would be lost with it.
+        var before = isPageOf(window.location.pathname, path) ? null : pageRoot();
         var attempts = ZONE_ENTRY_ATTEMPTS;
         var entered = null;
         var settle = ZONE_SETTLE_ATTEMPTS;
@@ -2232,16 +2262,16 @@ var SpatialNav = (function () {
             if (moved) return;
 
             // The page may replace what just got the focus while it loads.
-            if (entered && active !== document.body) {
+            if (entered && active === entered) {
                 if (--settle > 0) setTimeout(attempt, ZONE_ENTRY_POLL_MS);
                 return;
             }
 
-            var arrived = window.location.pathname === path
-                || window.location.pathname.indexOf(path + '/') === 0;
+            var arrived = isPageOf(window.location.pathname, path)
+                && (attempts <= ZONE_ARRIVAL_ATTEMPTS || isPageShown(path, before, fromIndex));
             if (arrived && !peekLayer()) {
                 _zoneContext = null;
-                var body = visibleZone(document, '.page-sidebar-body');
+                var body = zoneBody();
                 var index = visibleZone(body, '.k7-settings-split__index');
                 var detail = visibleZone(body, '.k7-settings-split__detail');
                 var zone = fromIndex ? detail : index || body;
@@ -2313,7 +2343,7 @@ var SpatialNav = (function () {
         var link = zones.index && zones.index.contains(el) && el.closest('a[href]');
         if (!link || link.getAttribute('aria-current') === 'page') return null;
         // An entry may lead to another page of the menu: OK only.
-        var back = zones.body.querySelector('.k7-settings-split__back');
+        var back = link.closest('.k7-settings-split').querySelector('.k7-settings-split__back');
         var base = back && back.href && new URL(back.href, window.location.href).pathname + '/';
         return base && new URL(link.href, window.location.href).pathname.indexOf(base) === 0 ? link : null;
     }
@@ -2325,34 +2355,47 @@ var SpatialNav = (function () {
             if (document.activeElement !== e.target || peekLayer()) return;
             _zoneContext = null;
             var link = previewLink(e.target);
-            if (!link || document.querySelector('.page-sidebar-body [data-unsaved]')) return;
+            if (!link || document.querySelector('.page-sidebar-body [data-unsaved], .k7-settings-split [data-unsaved]')) return;
             keepPreviewFocus(new URL(link.href, window.location.href).pathname);
             window.Blazor.navigateTo(link.href, { replaceHistoryEntry: true });
         }, ZONE_PREVIEW_MS);
     });
 
     // A sub-page is often a page of its own, which draws the index again, maybe twice while it
-    // loads: the focus goes back to the entry each time.
+    // loads: the focus goes back to the entry each time, as soon as the page changed and before it
+    // is painted, so that the ring does not blink.
     var ZONE_PREVIEW_POLL_MS = 30;
     var ZONE_PREVIEW_KEEP_MS = 4000;
     var _zonePreviewKeeper = null;
+    var _zonePreviewObserver = null;
+
+    function stopPreviewKeeper() {
+        clearInterval(_zonePreviewKeeper);
+        _zonePreviewKeeper = null;
+        if (_zonePreviewObserver) _zonePreviewObserver.disconnect();
+        _zonePreviewObserver = null;
+    }
 
     function keepPreviewFocus(path) {
-        clearInterval(_zonePreviewKeeper);
+        stopPreviewKeeper();
         var until = Date.now() + ZONE_PREVIEW_KEEP_MS;
-        _zonePreviewKeeper = setInterval(function () {
+
+        function keep() {
             var active = document.activeElement;
             var lost = !active || active === document.body;
             if (Date.now() > until || peekLayer() || (!lost && !active.closest('.k7-settings-split__index'))) {
-                clearInterval(_zonePreviewKeeper);
-                _zonePreviewKeeper = null;
+                stopPreviewKeeper();
                 return;
             }
             if (!lost || window.location.pathname !== path) return;
-            var index = visibleZone(document, '.page-sidebar-body .k7-settings-split__index');
+            var index = visibleZone(document, '.k7-settings-split__index');
             var entry = index && currentInZone(index, '[aria-current="page"]');
             if (entry) focusInZone(index, entry);
-        }, ZONE_PREVIEW_POLL_MS);
+        }
+
+        _zonePreviewKeeper = setInterval(keep, ZONE_PREVIEW_POLL_MS);
+        _zonePreviewObserver = new MutationObserver(keep);
+        _zonePreviewObserver.observe(document.body, { childList: true, subtree: true });
     }
 
     // What had the focus is gone (a button that shows only while there is something to undo): stay
@@ -2379,7 +2422,7 @@ var SpatialNav = (function () {
         if (zones.index && zones.index.contains(active)) return 'index';
         if (inDetail(zones, active)) return 'detail';
         if (!zones.body || !zones.body.contains(active)) return null;
-        // Narrow windows and TV show the sub-page without its index: Escape leads to it all the same.
+        // Narrow windows show the sub-page without its index: Escape leads to it all the same.
         return !zones.index && visibleZone(zones.body, '.k7-settings-split--detail-open') ? 'detail' : 'body';
     }
 
@@ -2443,7 +2486,7 @@ var SpatialNav = (function () {
     // link to another menu) it takes the place of the sub-page, so that going back once more does
     // not return to it.
     function replaceWithIndex() {
-        var back = visibleZone(document, '.page-sidebar-body .k7-settings-split__back');
+        var back = visibleZone(document, '.k7-settings-split__back');
         if (!back || !back.href || !window.Blazor) return false;
         if (_openedFromIndex && _openedFromIndex.path === window.location.pathname
             && _openedFromIndex.position === historyPosition()) return false;
@@ -2486,10 +2529,10 @@ var SpatialNav = (function () {
         if (inDetail(zones, active))
             return focusInZone(zones.index, indexEntry(zones.index));
 
-        // A sub-page that hides its index (TV, narrow windows) goes back to it first. The sidebar
+        // A sub-page that hides its index (narrow windows) goes back to it first. The sidebar
         // may be hidden too.
         if (!zones.index && (!zones.sidebar || zones.body.contains(active))
-            && visibleZone(document, '.page-sidebar-body .k7-settings-split--detail-open')) {
+            && visibleZone(document, '.k7-settings-split--detail-open')) {
             focusIndexAfterBack(window.location.pathname);
             return replaceWithIndex();
         }

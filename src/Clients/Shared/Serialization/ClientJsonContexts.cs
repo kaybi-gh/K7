@@ -48,6 +48,7 @@ public sealed partial class ClientJsonContext : JsonSerializerContext
 [JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true)]
 [JsonSerializable(typeof(AppearanceCache.Entry))]
 [JsonSerializable(typeof(HomeFeedStore.SkeletonShape))]
+[JsonSerializable(typeof(SettingsPageMemory.Snapshot), TypeInfoPropertyName = "SettingsPagesSnapshot")]
 internal sealed partial class ClientInternalJsonContext : JsonSerializerContext
 {
 }

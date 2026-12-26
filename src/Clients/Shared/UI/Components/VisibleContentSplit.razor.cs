@@ -23,7 +23,7 @@ public partial class VisibleContentSplit : IDisposable
 
     private string ActiveTitle => Section == HiddenPath ? L["Hidden"] : L["Libraries"];
 
-    /// <summary>False on the bare index address, which shows the index alone on narrow screens and TV.</summary>
+    /// <summary>False on the bare index address, which shows the index alone on narrow screens.</summary>
     private bool DetailOpen =>
         !string.Equals(CustomNavPath.From(Navigation), BasePath, StringComparison.OrdinalIgnoreCase);
 

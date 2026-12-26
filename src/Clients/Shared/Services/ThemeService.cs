@@ -32,6 +32,12 @@ public class ThemeService
 
     public AppearancePreferencesDto Preferences { get; private set; } = new();
 
+    /// <summary>
+    /// True once <see cref="Preferences"/> are the ones of the signed-in account. The hub keeps
+    /// them up to date from then on, so a page that edits them does not have to load them.
+    /// </summary>
+    public bool HasUserPreferences { get; internal set; }
+
     public DeviceType DeviceType { get; private set; } = DeviceType.Unknown;
 
     /// <summary>
@@ -145,7 +151,17 @@ public class ThemeService
     }
 
     /// <summary>Shows the server default look, for a visitor with nothing saved yet.</summary>
-    public void ApplyServerDefault() => Apply(new AppearancePreferencesDto(), DeviceType);
+    public void ApplyServerDefault()
+    {
+        HasUserPreferences = false;
+        Apply(new AppearancePreferencesDto(), DeviceType);
+    }
+
+    /// <summary>The preferences on screen, as a copy to edit.</summary>
+    public AppearancePreferencesDto CopyPreferences() =>
+        JsonSerializer.Deserialize(
+            JsonSerializer.Serialize(Preferences, ClientJsonContext.Default.AppearancePreferencesDto),
+            ClientJsonContext.Default.AppearancePreferencesDto) ?? new AppearancePreferencesDto();
 
     public void Apply(AppearancePreferencesDto preferences, DeviceType deviceType)
     {

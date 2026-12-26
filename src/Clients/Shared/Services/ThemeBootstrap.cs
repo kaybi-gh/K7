@@ -41,6 +41,9 @@ public static class ThemeBootstrap
         IDeviceService deviceService,
         CancellationToken cancellationToken = default)
     {
+        // Maybe another account than before.
+        themeService.HasUserPreferences = false;
+
         var serverInfo = await serverInfoService.GetServerInfoAsync(cancellationToken);
         themeService.SetServerDefaultCards(serverInfo?.DefaultCards);
         themeService.SetServerSkins(serverInfo?.ToServerSkins());
@@ -51,6 +54,7 @@ public static class ThemeBootstrap
         preferences = await MigrateLegacyThemeAsync(themeService, js, preferencesService, preferences, cancellationToken);
 
         themeService.Apply(preferences, deviceType);
+        themeService.HasUserPreferences = true;
     }
 
     public static ValueTask ApplyToDocumentAsync(IJSRuntime js, ThemeCss css) =>

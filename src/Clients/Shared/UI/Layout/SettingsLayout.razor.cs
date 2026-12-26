@@ -1,4 +1,5 @@
 using K7.Clients.Shared.Interfaces;
+using K7.Clients.Shared.Services;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 
@@ -28,6 +29,8 @@ public partial class SettingsLayout
 
     [Inject] private IUserAdminService UserService { get; set; } = default!;
 
+    [Inject] private SettingsPageMemory Memory { get; set; } = default!;
+
     private bool _isGuest;
 
     protected override async Task OnInitializedAsync()
@@ -37,5 +40,9 @@ public partial class SettingsLayout
         {
             _isGuest = me.IsGuest;
         }
+
+        // Known by the time the display settings open: their index does not move.
+        if (!_isGuest && (await Memory.LoadAsync()).DiscoverAllowed is null)
+            await Memory.RefreshDiscoverAllowedAsync();
     }
 }

@@ -7,6 +7,7 @@ using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
@@ -41,6 +42,9 @@ public class AdminDiscoverRowsPanelTests
         ctx.Services.AddSingleton(Substitute.For<IK7ServerService>());
         ctx.Services.AddSingleton(Substitute.For<IUserAdminService>());
         ctx.Services.AddSingleton(Substitute.For<IFeatureAccessService>());
+        ctx.Services.AddSingleton(Substitute.For<AuthenticationStateProvider>());
+        ctx.Services.AddSingleton(Substitute.For<IDeviceStorageService>());
+        ctx.Services.AddSingleton<SettingsPageMemory>();
         _dialogs = Substitute.For<IK7DialogService>();
         ctx.Services.AddSingleton(_dialogs);
         ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());

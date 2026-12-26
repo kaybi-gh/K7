@@ -25,12 +25,9 @@
         </InterfaceSettingsSplit>
     </div>
 
-    @if (_loaded)
-    {
-        <K7SettingsActionBar AutoSave="true"
-                             SaveState="SaveState"
-                             IsSaving="IsBusy"
-                             ResetDisabled="@(_preferences.Cards is null)"
-                             OnResetToDefaults="ResetAsync" />
-    }
+    <K7SettingsActionBar AutoSave="true"
+                         SaveState="SaveState"
+                         IsSaving="IsBusy"
+                         ResetDisabled="@(!_loaded || _preferences.Cards is null)"
+                         OnResetToDefaults="ResetAsync" />
 </div>

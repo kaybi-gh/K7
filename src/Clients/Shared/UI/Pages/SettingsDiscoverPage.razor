@@ -35,12 +35,12 @@
         </InterfaceSettingsSplit>
     </div>
 
-    @if (_loaded && _allowed)
+    @if (!_loaded || _allowed)
     {
         <K7SettingsActionBar AutoSave="true"
                              SaveState="SaveState"
                              IsSaving="IsBusy"
-                             ResetDisabled="@(!_hasOwnChoice && _visibility.IsDefault)"
+                             ResetDisabled="@(!_loaded || !_hasOwnChoice && _visibility.IsDefault)"
                              OnResetToDefaults="ResetAsync" />
     }
 </div>

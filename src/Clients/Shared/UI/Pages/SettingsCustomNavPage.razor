@@ -32,13 +32,10 @@
         </NavigationSettingsSplit>
     </div>
 
-    @if (!_isLoading)
-    {
-        <K7SettingsActionBar AutoSave="true"
-                             SaveState="_autoSave.State"
-                             IsSaving="_autoSave.IsBusy"
-                             ResetDisabled="ResetDisabled"
-                             ResetLabel="@L["ResetShortcuts"]"
-                             OnResetToDefaults="ResetAsync" />
-    }
+    <K7SettingsActionBar AutoSave="true"
+                         SaveState="_autoSave.State"
+                         IsSaving="_autoSave.IsBusy"
+                         ResetDisabled="@(_isLoading || ResetDisabled)"
+                         ResetLabel="@L["ResetShortcuts"]"
+                         OnResetToDefaults="ResetAsync" />
 </div>

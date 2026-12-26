@@ -28,7 +28,7 @@ public partial class NavigationSettingsSplit
 
     private string BasePath => Admin ? NavigationSettingsSections.AdminBasePath : NavigationSettingsSections.SettingsBasePath;
 
-    /// <summary>False on the bare index address, which shows the index alone on narrow screens and TV.</summary>
+    /// <summary>False on the bare index address, which shows the index alone on narrow screens.</summary>
     private bool DetailOpen =>
         !string.Equals(CustomNavPath.From(Navigation), BasePath, StringComparison.OrdinalIgnoreCase);
 

@@ -1,7 +1,6 @@
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Constants;
-using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 
@@ -56,10 +55,10 @@ public partial class InterfaceSettingsSplit
         ? L["Theme"] // The language has its own panel.
         : L[TitleKey(Section)];
 
-    [Inject] private IDiscoveryService DiscoveryService { get; set; } = default!;
+    [Inject] private SettingsPageMemory Memory { get; set; } = default!;
     [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
 
-    /// <summary>False on the bare index address, which shows the index alone on narrow screens and TV.</summary>
+    /// <summary>False on the bare index address, which shows the index alone on narrow screens.</summary>
     private bool DetailOpen =>
         !string.Equals(CustomNavPath.From(Navigation), BasePath, StringComparison.OrdinalIgnoreCase);
 
@@ -83,15 +82,10 @@ public partial class InterfaceSettingsSplit
 
         _homeShown = true;
 
-        // A page the account may not see is not offered; one it hid is, to show it again.
-        try
-        {
-            _discoverShown = (await DiscoveryService.GetDiscoveryAvailabilityAsync()).DiscoverAllowed;
-        }
-        catch (HttpRequestException)
-        {
-            _discoverShown = false;
-        }
+        // A page the account may not see is not offered; one it hid is, to show it again. The
+        // page of Discover itself is on screen: its entry is there without waiting.
+        _discoverShown = (await Memory.LoadAsync()).DiscoverAllowed ?? Section == InterfaceSettingsSections.Discover;
+        _discoverShown = await Memory.RefreshDiscoverAllowedAsync();
     }
 
     private static string TitleKey(string section) => section switch
