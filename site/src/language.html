@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K7</title>
+<meta name="description" content="K7 is an open source media server you run at home, for your movies, series and music.">
+<meta property="og:title" content="K7">
+<meta property="og:description" content="Your movies, series and music, at home.">
+<meta name="theme-color" content="#0d0907">
+<link rel="icon" type="image/svg+xml" href="{{root}}assets/img/favicon.svg">
+{{alternates}}
+<script>
+// The language picked in the menu, or the first one of the browser that the site speaks, or English.
+(() => {
+    const spoken = ['en', 'fr'];
+    let picked;
+    try { picked = localStorage.getItem('k7-language'); } catch { /* Storage refused: ask the browser. */ }
+    const language = [picked, ...navigator.languages.map(l => l.slice(0, 2).toLowerCase())].find(l => spoken.includes(l)) ?? 'en';
+    location.replace(`{{root}}${language}/{{folder}}${location.search}${location.hash}`);
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url={{root}}en/{{folder}}"></noscript>
+</head>
+</html>

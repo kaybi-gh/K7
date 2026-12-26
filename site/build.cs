@@ -22,6 +22,7 @@ using Markdig.Syntax.Inlines;
 using Microsoft.Extensions.FileProviders;
 
 const string Repository = "https://github.com/kaybi-gh/K7";
+const string Address = "https://about.k7.kaybi.dev/";
 
 // The documentation: one space per reader, each with its own menu. A page of docs/pages has its French text
 // beside it (request.md, request.fr.md). The other guides are in English only.
@@ -287,8 +288,10 @@ bool Build(bool clean)
     version = Regex.Match(Read("Directory.Build.props"), "<Version>(.*?)</Version>").Groups[1].Value;
     CopyAssets();
     BuildLanding();
-    BuildDocs("fr", "docs/", "../");
     BuildDocs("en", "en/docs/", "../../");
+    BuildDocs("fr", "fr/docs/", "../../");
+    BuildArrival("", "");
+    BuildArrival("docs/", "../");
 
     foreach (var error in errors)
         Console.Error.WriteLine($"error: {error}");
@@ -367,7 +370,7 @@ void Write(string path, string content)
 string AsEdge(string html) => html
     .Replace("</head>", "<meta name=\"robots\" content=\"noindex\">\n</head>")
     .Replace("<body>", "<body>\n" + In(html.Contains("<html lang=\"fr\"") ? "fr" : "en",
-        "<p class=\"edge\">[[Vous lisez le site de la prochaine version de K7. <a href=\"https://about.k7.kaybi.dev/\">Voir la version actuelle</a>||You are reading the site of the next version of K7. <a href=\"https://about.k7.kaybi.dev/en/\">See the current version</a>]]</p>"));
+        "<p class=\"edge\">[[Vous lisez le site de la prochaine version de K7. <a href=\"https://about.k7.kaybi.dev/fr/\">Voir la version actuelle</a>||You are reading the site of the next version of K7. <a href=\"https://about.k7.kaybi.dev/en/\">See the current version</a>]]</p>"));
 
 // The address of a script or a style changes with its content: a browser never mixes a new page with an old script.
 string Stamp(string text) => Regex.Replace(text, @"(assets/)(\w+\.(?:css|js))""", m =>
@@ -438,8 +441,16 @@ void CopyAssets()
 
 void BuildLanding()
 {
-    BuildPage("index.html", [("fr", "", ""), ("en", "en/", "../")]);
+    BuildPage("index.html", [("en", "en/", "../"), ("fr", "fr/", "../")]);
 }
+
+// Every page has its language in its address. The two addresses without one send the visitor to theirs.
+void BuildArrival(string folder, string prefix) => Write($"{folder}index.html", File.ReadAllText(Path.Combine(source, "language.html"))
+    .Replace("{{alternates}}", Alternates(folder)).Replace("{{root}}", prefix).Replace("{{folder}}", folder));
+
+// Search engines offer each reader the page in the right language.
+string Alternates(string path) => string.Join('\n', new[] { "en", "fr" }.Select(l => $"<link rel=\"alternate\" hreflang=\"{l}\" href=\"{Address}{l}/{path}\">")
+    .Append($"<link rel=\"alternate\" hreflang=\"x-default\" href=\"{Address}{(path is "" or "docs/" ? "" : "en/")}{path}\">"));
 
 void BuildPage(string name, (string Language, string Folder, string Prefix)[] languages)
 {
@@ -462,7 +473,8 @@ void BuildPage(string name, (string Language, string Folder, string Prefix)[] la
         var html = In(language, template)
             .Replace("{{lang}}", language)
             .Replace("{{root}}", prefix)
-            .Replace("{{other}}", language == "fr" ? "en/" : "../");
+            .Replace("{{other}}", language == "fr" ? "../en/" : "../fr/")
+            .Replace("{{alternates}}", Alternates(""));
         Write($"{folder}{name}", html);
     }
 }
@@ -727,7 +739,8 @@ void BuildDocs(string language, string folder, string prefix)
 
         return template.Replace("{{title}}", WebUtility.HtmlEncode(title)).Replace("{{tabs}}", tabs).Replace("{{drawer}}", drawer).Replace("{{nav}}", nav).Replace("{{contents}}", In(Spoken(space), "[[Sommaire||Contents]]")).Replace("{{menu-lang}}", Spoken(space)).Replace("{{toc}}", toc)
             .Replace("{{layout}}", layout)
-            .Replace("{{other}}", $"{prefix}{(french ? "en/docs/" : "docs/")}{slug}.html").Replace("{{text-lang}}", textLanguage)
+            .Replace("{{other}}", $"{prefix}{(french ? "en" : "fr")}/docs/{slug}.html")
+            .Replace("{{alternates}}", Alternates(slug == "index" ? "docs/" : $"docs/{slug}.html")).Replace("{{text-lang}}", textLanguage)
             .Replace("{{pager}}", pager).Replace("{{edit}}", edit).Replace("{{body}}", body);
     }
 

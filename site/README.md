@@ -11,6 +11,8 @@ Aspire starts the second one with the rest of K7 (service `k7-site`).
 
 The output is `site/dist`. Every link is relative, so it can be served from the root of a domain or from a folder such as `/k7/`.
 
+Every page has its language in its address: `/en/` or `/fr/`. `/` and `/docs/` only send the visitor to theirs (`src/language.html`): the language picked in the menu, else the one of the browser, else English.
+
 ## Hosting
 
 [`site.yml`](../.github/workflows/site.yml) pushes `ghcr.io/kaybi-gh/k7-site` at each release, or by hand from `main`: the pages behind nginx, on port 8080, with nothing to configure. Tags: `latest`, the version, and `sha-...` to go back to a given build.
@@ -77,7 +79,7 @@ The titles inside a menu are in `groups`, under the list of pages in `build.cs`.
 
 Each page has an icon (`icons`), drawn in `src/icons.svg`: the build fails when one is missing. `openings` gives the picture a space opens with, and the pages the docs home links to.
 
-- Two files side by side: `request.md` in English, `request.fr.md` in French. The site puts French under `/docs/` and English under `/en/docs/`.
+- Two files side by side: `request.md` in English, `request.fr.md` in French. The site puts English under `/en/docs/` and French under `/fr/docs/`.
 - A page without a French file shows the English text on the French site, and says so.
 - The first line of a French file names the English text it translates. When the English changes, the build prints a warning with the new line to paste, and the page tells the reader until then.
 - Drawings are SVG files in `docs/pages/drawings` and `docs/dev/drawings`, placed like a picture. The build writes them into the page: their colors come from the classes in `docs.css`, so they follow the theme.

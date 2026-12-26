@@ -19,11 +19,14 @@
     } catch { /* Offline or refused: no number. */ }
 })();
 
-// The language menu closes like any menu, and keeps the section being read.
+// The language menu closes like any menu, keeps the section being read, and the choice is kept for the next visit.
 (() => {
     const menu = document.querySelector('.languages');
     if (!menu) return;
     addEventListener('click', e => { if (!menu.contains(e.target)) menu.open = false; });
     menu.addEventListener('keydown', e => { if (e.key === 'Escape') { menu.open = false; menu.querySelector('summary').focus(); } });
-    menu.querySelector('a:not([aria-current])').addEventListener('click', e => { e.currentTarget.hash = location.hash; });
+    menu.querySelector('a:not([aria-current])').addEventListener('click', e => {
+        e.currentTarget.hash = location.hash;
+        try { localStorage.setItem('k7-language', e.currentTarget.lang); } catch { /* Storage refused: the browser decides next time. */ }
+    });
 })();
