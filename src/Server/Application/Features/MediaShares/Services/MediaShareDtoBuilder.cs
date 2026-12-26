@@ -40,11 +40,11 @@ public static class MediaShareDtoBuilder
                 ? c.DisplayName
                 : c.IdentityUserId is not null ? userNames.GetValueOrDefault(c.IdentityUserId) : null);
 
+        var allowedCreators = await shareManager.GetUsersWhoCanShareAsync(creatorIds, cancellationToken);
         var now = DateTimeOffset.UtcNow;
         var result = new List<MediaShareDto>(shares.Count);
         foreach (var share in shares)
         {
-            var canShare = await shareManager.CanUserShareAsync(share.CreatedByUserId, cancellationToken);
             descriptions.TryGetValue(share.RootMediaId, out var description);
 
             result.Add(new MediaShareDto
@@ -63,7 +63,7 @@ public static class MediaShareDtoBuilder
                 AllowPlayback = share.AllowPlayback,
                 AllowDownload = share.AllowDownload,
                 CloseWhenConsumed = share.CloseWhenConsumed,
-                Status = MediaShareManager.ResolveStatus(share, canShare, now),
+                Status = MediaShareManager.ResolveStatus(share, allowedCreators.Contains(share.CreatedByUserId), now),
                 CreatedAt = share.Created,
                 ConsumedAt = share.ConsumedAt,
                 RevokedAt = share.RevokedAt,

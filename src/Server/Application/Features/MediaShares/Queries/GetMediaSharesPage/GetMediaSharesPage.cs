@@ -89,7 +89,7 @@ public class GetMediaSharesPageQueryHandler(
 
     /// <summary>
     /// <see cref="MediaShare.GetStatus"/> in SQL. Whether a creator may share is not in the database as
-    /// such: the few creators of the list are checked first.
+    /// such: the creators of the list are checked first, together.
     /// </summary>
     private async Task<Expression<Func<MediaShare, bool>>> HasStatusAsync(
         IQueryable<MediaShare> shares, MediaShareStatus status, CancellationToken cancellationToken)
@@ -108,12 +108,9 @@ public class GetMediaSharesPageQueryHandler(
                     && s.MaxAccessCount != null && s.AccessCount >= s.MaxAccessCount;
         }
 
-        var suspendedCreators = new List<Guid>();
-        foreach (var creatorId in await shares.Select(s => s.CreatedByUserId).Distinct().ToListAsync(cancellationToken))
-        {
-            if (!await shareManager.CanUserShareAsync(creatorId, cancellationToken))
-                suspendedCreators.Add(creatorId);
-        }
+        var creators = await shares.Select(s => s.CreatedByUserId).Distinct().ToListAsync(cancellationToken);
+        var allowedCreators = await shareManager.GetUsersWhoCanShareAsync(creators, cancellationToken);
+        var suspendedCreators = creators.Where(id => !allowedCreators.Contains(id)).ToList();
 
         var suspended = status == MediaShareStatus.Suspended;
         return s => s.RevokedAt == null && (s.ExpiresAt == null || s.ExpiresAt > now) && s.ConsumedAt == null

@@ -28,7 +28,7 @@ public class GetMediaSharesPageTests
 
         _manager = Substitute.For<IMediaShareManager>();
         _manager.RequireActorAsync(Arg.Any<CancellationToken>()).Returns(new ShareActor(_database.CreatorId, IsAdmin: true));
-        _manager.CanUserShareAsync(_database.CreatorId, Arg.Any<CancellationToken>()).Returns(true);
+        _manager.GetUsersWhoCanShareAsync(default!).ReturnsForAnyArgs(new HashSet<Guid> { _database.CreatorId });
         _identity = Substitute.For<IIdentityService>();
         _identity.GetUserNamesAsync(default!).ReturnsForAnyArgs(new Dictionary<string, string?>());
 

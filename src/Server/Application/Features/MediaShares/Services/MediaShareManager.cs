@@ -43,6 +43,11 @@ public interface IMediaShareManager
     Task<bool> CanUserShareAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// The accounts of <paramref name="userIds"/> that may share, read together whatever their number.
+    /// </summary>
+    Task<IReadOnlySet<Guid>> GetUsersWhoCanShareAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Loads a tracked share the actor may manage. Not found otherwise.
     /// </summary>
     Task<MediaShare> GetManagedShareAsync(Guid shareId, ShareActor actor, CancellationToken cancellationToken = default);
@@ -110,6 +115,25 @@ public class MediaShareManager(
 
         _canShareCache[userId] = allowed;
         return allowed;
+    }
+
+    public async Task<IReadOnlySet<Guid>> GetUsersWhoCanShareAsync(
+        IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default)
+    {
+        var unknown = userIds.Where(id => !_canShareCache.ContainsKey(id)).Distinct().ToList();
+        if (unknown.Count > 0)
+        {
+            var allowed = await UserCapabilityEvaluator.FilterAsync(
+                context,
+                identityService,
+                context.Users.Where(u => unknown.Contains(u.Id) && u.IsActive && u.DeletedAt == null),
+                Capability.CanShareMedia,
+                cancellationToken);
+            foreach (var id in unknown)
+                _canShareCache[id] = allowed.Contains(id);
+        }
+
+        return userIds.Where(id => _canShareCache[id]).ToHashSet();
     }
 
     public async Task<MediaShare> GetManagedShareAsync(Guid shareId, ShareActor actor, CancellationToken cancellationToken = default)
