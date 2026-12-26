@@ -11,7 +11,7 @@ Aspire starts the second one with the rest of K7 (service `k7-site`).
 
 The output is `site/dist`. Every link is relative, so it can be served from the root of a domain or from a folder such as `/k7/`.
 
-Every page has its language in its address: `/en/` or `/fr/`. `/` and `/docs/` only send the visitor to theirs (`src/language.html`): the language picked in the menu, else the one of the browser, else English.
+Every page has its language in its address: `/en/` or `/fr/`. The same address without it, such as `/docs/screenshots.html`, sends each visitor to theirs (`src/language.html`), for a link shared with readers of several languages: the language picked in the menu, else the one of the browser, else English.
 
 ## Hosting
 

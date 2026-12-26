@@ -290,8 +290,7 @@ bool Build(bool clean)
     BuildLanding();
     BuildDocs("en", "en/docs/", "../../");
     BuildDocs("fr", "fr/docs/", "../../");
-    BuildArrival("", "");
-    BuildArrival("docs/", "../");
+    BuildArrivals();
 
     foreach (var error in errors)
         Console.Error.WriteLine($"error: {error}");
@@ -444,13 +443,27 @@ void BuildLanding()
     BuildPage("index.html", [("en", "en/", "../"), ("fr", "fr/", "../")]);
 }
 
-// Every page has its language in its address. The two addresses without one send the visitor to theirs.
-void BuildArrival(string folder, string prefix) => Write($"{folder}index.html", File.ReadAllText(Path.Combine(source, "language.html"))
-    .Replace("{{alternates}}", Alternates(folder)).Replace("{{root}}", prefix).Replace("{{folder}}", folder));
+// Every page has its language in its address. The same address without it sends each visitor to theirs:
+// one link for readers of several languages.
+void BuildArrivals()
+{
+    var template = File.ReadAllText(Path.Combine(source, "language.html"));
+    var english = Path.Combine(output, "en");
+    foreach (var file in Directory.GetFiles(english, "*.html", SearchOption.AllDirectories))
+    {
+        var path = Path.GetRelativePath(english, file).Replace('\\', '/');
+        var page = path.EndsWith("index.html") ? path[..^"index.html".Length] : path;
+        Write(path, template
+            .Replace("{{title}}", Regex.Match(File.ReadAllText(file), "<title>(.*?)</title>").Groups[1].Value)
+            .Replace("{{alternates}}", Alternates(page))
+            .Replace("{{root}}", path.Contains('/') ? "../" : "")
+            .Replace("{{page}}", page));
+    }
+}
 
 // Search engines offer each reader the page in the right language.
 string Alternates(string path) => string.Join('\n', new[] { "en", "fr" }.Select(l => $"<link rel=\"alternate\" hreflang=\"{l}\" href=\"{Address}{l}/{path}\">")
-    .Append($"<link rel=\"alternate\" hreflang=\"x-default\" href=\"{Address}{(path is "" or "docs/" ? "" : "en/")}{path}\">"));
+    .Append($"<link rel=\"alternate\" hreflang=\"x-default\" href=\"{Address}{path}\">"));
 
 void BuildPage(string name, (string Language, string Folder, string Prefix)[] languages)
 {

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>K7</title>
+<title>{{title}}</title>
 <meta name="description" content="K7 is an open source media server you run at home, for your movies, series and music.">
-<meta property="og:title" content="K7">
+<meta property="og:title" content="{{title}}">
 <meta property="og:description" content="Your movies, series and music, at home.">
 <meta name="theme-color" content="#0d0907">
 <link rel="icon" type="image/svg+xml" href="{{root}}assets/img/favicon.svg">
@@ -17,9 +17,9 @@
     let picked;
     try { picked = localStorage.getItem('k7-language'); } catch { /* Storage refused: ask the browser. */ }
     const language = [picked, ...navigator.languages.map(l => l.slice(0, 2).toLowerCase())].find(l => spoken.includes(l)) ?? 'en';
-    location.replace(`{{root}}${language}/{{folder}}${location.search}${location.hash}`);
+    location.replace(`{{root}}${language}/{{page}}${location.search}${location.hash}`);
 })();
 </script>
-<noscript><meta http-equiv="refresh" content="0; url={{root}}en/{{folder}}"></noscript>
+<noscript><meta http-equiv="refresh" content="0; url={{root}}en/{{page}}"></noscript>
 </head>
 </html>
