@@ -404,7 +404,7 @@ void CopyAssets()
 
     Copy(Path.Combine(source, "icons.svg"), "assets/icons.svg");
 
-    foreach (var name in new[] { "site.css", "docs.css", "site.js", "scene.js", "docs.js", "top.js" })
+    foreach (var name in new[] { "site.css", "docs.css", "site.js", "docs.js", "top.js" })
         Copy(Path.Combine(source, name), $"assets/{name}");
 
     var ui = Path.Combine(root, "src/Clients/Shared/UI/wwwroot");
@@ -474,7 +474,9 @@ void BuildPage(string name, (string Language, string Folder, string Prefix)[] la
             .Replace("{{lang}}", language)
             .Replace("{{root}}", prefix)
             .Replace("{{other}}", language == "fr" ? "../en/" : "../fr/")
-            .Replace("{{alternates}}", Alternates(""));
+            .Replace("{{alternates}}", Alternates(""))
+            // In the page, right after its drawing: a file of its own comes too late for the first picture.
+            .Replace("{{story}}", File.ReadAllText(Path.Combine(source, "scene.js")));
         Write($"{folder}{name}", html);
     }
 }
