@@ -254,21 +254,21 @@ Contributors do not cut releases from a PR - focus on correct labels and commit 
 
 ### Demo media
 
-[`tools/K7.Demo/download-demo-media.sh`](../../tools/K7.Demo/download-demo-media.sh) downloads sample movies, series, and music into a library root (default `MEDIA_ROOT=/k7/media`). Useful for local demos and screenshot capture. Requires a Unix-like shell (`bash`, `curl`, etc.).
+[`tools/K7.Demo`](../../tools/K7.Demo/README.md) downloads sample movies, series, and music (free licenses, about 4.2 GB). Useful for local demos and screenshot capture.
 
 ```bash
-MEDIA_ROOT=/path/to/media ./tools/K7.Demo/download-demo-media.sh
+dotnet run --project tools/K7.Demo -- media --media /path/to/media
 ```
 
-Point a K7 library at that folder and scan.
+[`download-demo-media.sh`](../../tools/K7.Demo/download-demo-media.sh) does the same on a server without the .NET SDK (`bash`, `curl`, `jq`; default `MEDIA_ROOT=/k7/media`). Point a K7 library at that folder and scan.
 
 ### Screenshots
 
-README gallery images live in [`screenshots/`](../../screenshots/). They are captured with a C# tool, from the live demo:
+README gallery images live in [`screenshots/`](../../screenshots/). They are captured with the same tool, from a throwaway local server:
 
 ```bash
-dotnet run --project tools/K7.Demo -- capture
+dotnet run --project tools/K7.Demo -- capture --local
 dotnet run --project tools/K7.Demo -- showcase
 ```
 
-Guide, store listings, and captures of another server: [`tools/K7.Demo/README.md`](../../tools/K7.Demo/README.md).
+Guide, store listings and captures of another server: [`tools/K7.Demo/README.md`](../../tools/K7.Demo/README.md).

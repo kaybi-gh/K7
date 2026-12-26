@@ -26,6 +26,7 @@ audit/
 
 # Unused in Docker build
 src/Clients/MAUI/
+tools/K7.Demo/
 
 # Docker files (avoid recursive copies)
 Dockerfile

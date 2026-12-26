@@ -14,6 +14,9 @@ internal sealed record CaptureConfig
     public string DefaultProfile { get; init; } = "desktop";
     public Dictionary<string, CaptureProfile> Profiles { get; init; } = [];
 
+    /// <summary>Series the account of the local server does not see, such as the ones a store may refuse.</summary>
+    public List<string> HiddenSeries { get; init; } = [];
+
     public List<CaptureEntry> Captures { get; init; } = [];
     public ListingConfig? Listing { get; init; }
 

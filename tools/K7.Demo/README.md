@@ -1,6 +1,6 @@
-# Screenshots
+# Demo media, local demo server and screenshots
 
-One C# tool, run with `dotnet run`. It takes the captures of the README gallery and of the store listings, from the live demo or another server.
+One C# tool, run with `dotnet run`. It takes the captures of the README gallery and of the store listings, from the live demo or from a throwaway local server filled with free media.
 
 ```bash
 dotnet run --project tools/K7.Demo -- --help
@@ -11,12 +11,36 @@ dotnet run --project tools/K7.Demo -- --help
 | `capture` | Captures of the README gallery, in [`screenshots/`](../../screenshots/) |
 | `play` | Captures and images of the store listings, in `screenshots/play/` (not tracked) |
 | `showcase` | `movie-showcase-devices.png`, from the existing captures |
+| `server` | The local demo server, to browse it by hand |
+| `media` | Only downloads the demo media |
 
 Playwright downloads its own Chromium the first time.
 
-## Which server
+## From a local server (recommended)
 
-The captures come from the live demo as a guest. Captures marked `"admin": true` are then left out.
+```bash
+dotnet run --project tools/K7.Demo -- capture --local
+```
+
+The captures then show the code of the working copy, signed in as an administrator: admin pages, history and requests included. No Docker and no Postgres: the server uses SQLite, on `https://localhost:7791` only.
+
+It needs `ffmpeg` and `ffprobe`: in the `PATH`, in the folder of `Paths:FFMpegBinaryFolder` of your `appsettings.Development.json`, or in the one of `K7_FFMPEG_DIR`. The ASP.NET Core development certificate must exist (`dotnet dev-certs https`).
+
+What a run does:
+
+1. **Build** the server in `tools/K7.Demo/.local/build`, so a server open in the IDE is not in the way.
+2. **Snapshot**, the first time only: download the media (about 4.2 GB, in `demo-media/`), scan them for real and keep the database, the artwork and the account in `.local/snapshot`.
+3. **Restore** a copy of the snapshot in `.local/run` and start the server. New migrations apply to that copy.
+4. **Seed** the activity: two more accounts, devices, history, reviews and requests, with dates counted back from today. See [`Local/DemoSeeder.cs`](Local/DemoSeeder.cs).
+5. **Capture**, then stop the server.
+
+`--rebuild` scans again, for example after a change to [`demo-media.json`](demo-media.json) or to what a scan stores. `--media <folder>` uses another folder; the snapshot keeps the path, so pass `--rebuild` with it. The log of the server is `.local/server.log`.
+
+`server` does the same and stays open. The account and its generated password are in `.local/run/account.json`.
+
+## From another server
+
+Without `--local`, the captures come from the live demo as a guest. Captures marked `"admin": true` are then left out.
 
 ```bash
 dotnet run --project tools/K7.Demo -- capture --url https://k7.example.com --user alex
@@ -29,8 +53,8 @@ The password is read from `K7_DEMO_PASSWORD`. Without `--user`, the Guest accoun
 [`screenshots.config.json`](screenshots.config.json) holds the profiles and the captures.
 
 ```bash
-dotnet run --project tools/K7.Demo -- capture --profiles desktop mobile
-dotnet run --project tools/K7.Demo -- capture --files home-tv.png --output some/folder
+dotnet run --project tools/K7.Demo -- capture --local --profiles desktop mobile
+dotnet run --project tools/K7.Demo -- capture --local --files home-tv.png --output some/folder
 ```
 
 | Field of a capture | Use |
@@ -53,7 +77,7 @@ dotnet run --project tools/K7.Demo -- capture --files home-tv.png --output some/
 ## Store listings
 
 ```bash
-dotnet run --project tools/K7.Demo -- play
+dotnet run --project tools/K7.Demo -- play --local
 dotnet run --project tools/K7.Demo -- play --only listing   # listing, feature, banner or icon, from the existing captures
 ```
 
@@ -62,7 +86,7 @@ The settings are in [`playstore.config.json`](playstore.config.json). Phone capt
 - `listing/<locale>/phone-NN-*.jpg` and `tv-NN-*.jpg`, in their order. Captions and order are under `listing`; a locale's `tvCaptions` replaces a phone caption on TV;
 - `icon.png` (512x512), `feature-graphic.png` (1024x500) and `tv-banner.png` (1280x720).
 
-Store captures avoid trademarked characters (no Superman series): Google Play can reject a listing on intellectual property grounds even for public-domain works.
+Store captures avoid trademarked characters (no Superman series): Google Play can reject a listing on intellectual property grounds even for public-domain works. `hiddenSeries` hides them from the account of the local server; on another server, hide them from the account you capture with.
 
 ## Device showcase
 
