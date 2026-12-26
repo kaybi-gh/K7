@@ -31,8 +31,12 @@ K7 updates its database by itself at the first start.
 | `ghcr.io/kaybi-gh/k7:latest` | Each new version |
 | `ghcr.io/kaybi-gh/k7:1` | The versions that start with 1 |
 | `ghcr.io/kaybi-gh/k7:1.2.3` | This one only, until you change it |
+| `ghcr.io/kaybi-gh/k7:edge` | Each change, before it is released |
 
 An exact version is safer for a server other people rely on.
+
+> [!WARNING]
+> `edge` is for testing, on amd64 (Intel or AMD) only. It can break, and it can change the database in a way the current version cannot read. Back up first, or use a second server.
 
 ## Postgres does not start after the update
 

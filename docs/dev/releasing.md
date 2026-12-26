@@ -15,6 +15,13 @@
 7. **docker-release** builds and pushes `ghcr.io/kaybi-gh/k7` and `ghcr.io/kaybi-gh/k7-import` with semver tags and `latest`, passing `APP_VERSION` as a Docker build-arg.
 8. **site** builds the landing page and the documentation from the tag and pushes them as `ghcr.io/kaybi-gh/k7-site` (version and `latest`), except for a pre-release. To publish a correction in between: Actions -> Site -> Run workflow on `main`. On pull requests the workflow only builds, to catch broken links. Hosting: [site/README.md](../../site/README.md#hosting).
 
+Between two releases, the tag `edge` follows `main`. Each image moves on its own:
+
+| Image | A push to `main` updates it when |
+|---|---|
+| `ghcr.io/kaybi-gh/k7:edge` | a file it contains changed: the server, the web client it serves, or the code they share (`build.yml`, amd64 only). Its version reads `1.2.3-edge-abc1234`, after the last release |
+| `ghcr.io/kaybi-gh/k7-site:edge` | the built pages changed (`site.yml`) |
+
 Example:
 
 ```bash

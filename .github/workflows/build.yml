@@ -6,6 +6,7 @@ on:
     paths-ignore:
       - '**.md'
       - branding/**
+      - docs/**
       - site/**
       - LICENSE
       - .github/FUNDING.yml
@@ -15,6 +16,7 @@ on:
     paths-ignore:
       - '**.md'
       - branding/**
+      - docs/**
       - site/**
       - LICENSE
       - .github/FUNDING.yml
@@ -28,6 +30,7 @@ on:
     paths-ignore:
       - '**.md'
       - branding/**
+      - docs/**
       - site/**
       - LICENSE
       - .github/FUNDING.yml
@@ -354,6 +357,30 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # A push to main builds the image only when a file it contains changed: the server, the web
+      # client it serves, and the code they share. The comparison starts at the published edge, not at
+      # the previous push, whose run may have been cancelled. Anything uncertain builds.
+      - name: Detect image changes
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pattern='^(src/Server/|src/Shared/K7\.Shared/|src/Shared/Aspire/ServiceDefaults/|src/Clients/(Shared|Web)/|Directory\.[^/]+\.props$|global\.json$|NuGet\.config$|Dockerfile$|\.dockerignore$|entrypoint\.sh$)'
+          build=true
+          if [ "${GITHUB_EVENT_NAME}" = push ]; then
+            edge="$(docker buildx imagetools inspect "${IMAGE_NAME}:edge" --format '{{json .Image}}' \
+              | jq -r '(.config // ."linux/amd64".config).Labels["org.opencontainers.image.revision"] // empty' || true)"
+            if [ -n "${edge}" ] && files="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${edge}...${GITHUB_SHA}" --jq '.files[].filename')"; then
+              count="$(grep -c . <<< "${files}" || true)"
+              if [ "${count}" -lt 300 ] && ! grep -qE "${pattern}" <<< "${files}"; then
+                build=false
+              fi
+            fi
+          fi
+          echo "build=${build}" >> "${GITHUB_OUTPUT}"
+          echo "Build the image: ${build}"
+
       - name: Extract image metadata
         id: meta
         uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
@@ -362,9 +389,21 @@ jobs:
           tags: |
             type=ref,event=pr
             type=sha,prefix=sha-,format=short
+            type=raw,value=edge,enable=${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request_target' }}
+
+      # Main is ahead of the last release: 1.2.3-edge-abc1234. Pull requests keep 0.0.0.
+      - name: Resolve edge version
+        id: version
+        run: |
+          version=0.0.0
+          if [ "${GITHUB_REF}" = refs/heads/main ] && [ "${GITHUB_EVENT_NAME}" != pull_request_target ]; then
+            version="$(sed -n 's|.*<Version>\(.*\)</Version>.*|\1|p' Directory.Build.props)-edge-${GITHUB_SHA::7}"
+          fi
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
       - name: Build and push
         id: build
+        if: steps.changes.outputs.build == 'true'
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
@@ -379,9 +418,10 @@ jobs:
           cache-to: type=gha,mode=max
           build-args: |
             BUILD_CONFIGURATION=Release
+            APP_VERSION=${{ steps.version.outputs.version }}
 
       - name: Scan image with Trivy
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        if: steps.changes.outputs.build == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         continue-on-error: true
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:

@@ -1,4 +1,4 @@
-<!-- english: 198755e8 -->
+<!-- english: 11ea008d -->
 
 # Mettre K7 à jour
 
@@ -33,8 +33,12 @@ K7 met sa base de données à jour tout seul au premier démarrage.
 | `ghcr.io/kaybi-gh/k7:latest` | Chaque nouvelle version |
 | `ghcr.io/kaybi-gh/k7:1` | Les versions qui commencent par 1 |
 | `ghcr.io/kaybi-gh/k7:1.2.3` | Celle-ci seulement, jusqu'à ce que vous la changiez |
+| `ghcr.io/kaybi-gh/k7:edge` | Chaque changement, avant sa sortie |
 
 Une version exacte est plus sûre pour un serveur dont d'autres dépendent.
+
+> [!WARNING]
+> `edge` sert à tester, sur amd64 (Intel ou AMD) seulement. Elle peut mal fonctionner, et modifier la base de données d'une façon que la version actuelle ne sait pas lire. Sauvegardez d'abord, ou utilisez un second serveur.
 
 ## Postgres ne démarre plus après la mise à jour
 
