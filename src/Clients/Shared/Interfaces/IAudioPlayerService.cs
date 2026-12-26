@@ -60,6 +60,10 @@ public interface IAudioPlayerService
     RepeatMode Repeat { get; }
     bool Shuffle { get; }
     string? ActiveRadioTitle { get; }
+    /// <summary>
+    /// Name of a queue whose origin has no id (similar tracks, suggestions). Another queue clears it.
+    /// </summary>
+    string? QueueTitle { get; }
     Guid? ActivePlaylistId { get; }
     MusicSessionSourceKind SessionSource { get; }
     Guid? SessionSourceId { get; }
@@ -120,6 +124,7 @@ public interface IAudioPlayerService
     void CompleteRestoredPrepare();
     void ReplaceQueueFromSource(IReadOnlyList<AudioQueueItem> tracks, Guid currentMediaId, bool shuffle, int shuffleSeed);
     Task PlayRadioAsync(IEnumerable<AudioQueueItem> tracks, string radioTitle, int startIndex = 0, CancellationToken cancellationToken = default);
+    void SetQueueTitle(string? title);
     void AddToQueue(AudioQueueItem track);
     void AddToQueue(IReadOnlyList<AudioQueueItem> tracks);
     void AddToQueueNext(AudioQueueItem track);

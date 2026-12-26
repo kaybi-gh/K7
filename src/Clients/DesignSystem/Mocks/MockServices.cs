@@ -224,6 +224,7 @@ public sealed class MockAudioPlayerService : IAudioPlayerService, IDisposable
     public RepeatMode Repeat => RepeatMode.Off;
     public bool Shuffle => false;
     public string? ActiveRadioTitle { get; private set; }
+    public string? QueueTitle { get; private set; }
     public Guid? ActivePlaylistId { get; private set; }
     public MusicSessionSourceKind SessionSource { get; private set; }
     public Guid? SessionSourceId { get; private set; }
@@ -332,6 +333,7 @@ public sealed class MockAudioPlayerService : IAudioPlayerService, IDisposable
         CancellationToken cancellationToken = default)
     {
         ActiveRadioTitle = null;
+        QueueTitle = null;
         ActiveRadioChanged?.Invoke();
         SessionSource = playlistId is Guid ? MusicSessionSourceKind.Playlist : sourceKind;
         SessionSourceId = playlistId ?? sourceId;
@@ -364,6 +366,8 @@ public sealed class MockAudioPlayerService : IAudioPlayerService, IDisposable
         if (_queue.Count > 0) { SetCurrentTrack(_queue[CurrentIndex]); Play(); }
         return Task.CompletedTask;
     }
+
+    public void SetQueueTitle(string? title) { QueueTitle = title; QueueChanged?.Invoke(); }
 
     public void AddToQueue(AudioQueueItem track) => AddToQueue([track]);
     public void AddToQueue(IReadOnlyList<AudioQueueItem> tracks)

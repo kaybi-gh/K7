@@ -189,6 +189,7 @@ public class AudioPlayerService(
     public bool Shuffle { get; private set; }
 
     public string? ActiveRadioTitle { get; private set; }
+    public string? QueueTitle { get; private set; }
     public Guid? ActivePlaylistId { get; private set; }
     public event Action? ActivePlaylistChanged;
     public event Action? ActiveRadioChanged;
@@ -398,8 +399,15 @@ public class AudioPlayerService(
         await LoadQueueAsync(tracks, startIndex, cancellationToken);
     }
 
+    public void SetQueueTitle(string? title)
+    {
+        QueueTitle = title;
+        QueueChanged?.Invoke();
+    }
+
     private void ApplySessionSource(Guid? playlistId, MusicSessionSourceKind sourceKind, Guid? sourceId)
     {
+        QueueTitle = null;
         if (playlistId is Guid pid)
         {
             SessionSource = MusicSessionSourceKind.Playlist;

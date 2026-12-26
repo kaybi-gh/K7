@@ -178,6 +178,19 @@ public class AudioPlayerServiceRestoreTests
         started.Should().Be(1);
     }
 
+    [Test]
+    public async Task QueueTitle_ShouldBeForgotten_WhenAnotherQueueStarts()
+    {
+        AudioQueueItem[] tracks = [new() { IndexedFileId = Guid.NewGuid(), MediaId = Guid.NewGuid(), Title = "Song", Artist = "Artist", AlbumTitle = "Album" }];
+        await _sut.PlayTracksAsync(tracks);
+        _sut.SetQueueTitle("Similar");
+        _sut.QueueTitle.Should().Be("Similar");
+
+        await _sut.PlayTracksAsync(tracks);
+
+        _sut.QueueTitle.Should().BeNull();
+    }
+
     private static MusicSessionSnapshotDto Snapshot(Guid currentId, double positionSeconds) =>
         new()
         {
