@@ -9,15 +9,13 @@
 @inject IK7Snackbar Snackbar
 @inject NavigationManager Navigation
 @inject IServerPreferencesService ServerPreferences
-@inject IMusicIntelligenceClientService MusicIntelligence
-@inject IK7ServerService ApiClient
 
 @if (IsOpen)
 {
     <NavigationLock OnBeforeInternalNavigation="OnBeforeNavigationAsync" />
     <div class="fullscreen-player @SkinClasses.AudioPlayer(ThemeService.Settings)" @ref="_playerRef"
          id="fullscreen-music-player"
-         style="@DominantColorStyle"
+         style="@AccentStyle"
          data-sn-layer="overlay"
          data-sn-layer-close="self"
          @onclick="Close">
@@ -30,6 +28,9 @@
             {
                 <SyncPlayReactionOverlay />
             }
+            @* Phones: the player is a page of the screen height and the queue is the next one, a
+               scroll away. Elsewhere this wrapper has no box (display: contents). *@
+            <div class="fullscreen-player-page" @ref="_playerPageRef">
             <div class="fullscreen-player-header">
                 <K7IconButton Icon="@Phosphor.CaretDown" OnClick="Close" AriaLabel="@S["Close"]" />
                 @if (IsRemoteMode)
@@ -41,8 +42,9 @@
                 }
                 else
                 {
-                    <span class="fullscreen-player-header-title">@(Audio.ActiveRadioTitle ?? S["NowPlaying"])</span>
+                    <span class="fullscreen-player-header-title">@(_isPhoneLayout ? ContextTitle : Audio.ActiveRadioTitle ?? S["NowPlaying"])</span>
                 }
+                <div class="fullscreen-player-header-actions">
                 @if (SleepTimer.IsActive && !IsRemoteMode)
                 {
                     <span class="sleep-timer-badge"><K7Icon Icon="@Phosphor.Timer"  IconSize="@K7IconSize.Sm" /> @FormatRemaining(SleepTimer.Remaining)</span>
@@ -53,8 +55,11 @@
                     {
                         <PlayOnDevicePicker CastToDevice="CastToDeviceAsync" RemoteDeviceSelected="OnRemoteDeviceSelected" />
                     }
-                    <K7IconButton Icon="@Phosphor.MicrophoneStage" OnClick="ToggleLyrics" AriaLabel="Lyrics" Color="@(_view == FullScreenView.Lyrics ? "active" : "")" />
-                    <K7IconButton Icon="@Phosphor.Queue" OnClick="ToggleQueue" AriaLabel="Queue" Color="@(_view == FullScreenView.Queue ? "active" : "")" />
+                    @if (!_isPhoneLayout)
+                    {
+                        <K7IconButton Icon="@Phosphor.MicrophoneStage" OnClick="ToggleLyrics" AriaLabel="Lyrics" Color="@(_view == FullScreenView.Lyrics ? "active" : "")" />
+                        <K7IconButton Icon="@Phosphor.Queue" OnClick="ToggleQueue" AriaLabel="Queue" Color="@(_view == FullScreenView.Queue ? "active" : "")" />
+                    }
                     @if (IsSyncPlayMode)
                     {
                         <K7IconButton Icon="@Phosphor.UsersThree" OnClick="ToggleSyncPlayView" AriaLabel="@S["SyncPlay"]" Color="@(_view == FullScreenView.SyncPlay ? "active" : "")" />
@@ -113,6 +118,7 @@
                         </K7Menu>
                     }
                 }
+                </div>
             </div>
 
             @if (_view == FullScreenView.Player || IsRemoteMode)
@@ -153,7 +159,13 @@
                                      @onkeydown="OnSeekKeyDown"
                                      @onpointerdown="OnSeekPointerDown"
                                      @onpointermove="OnSeekPointerMove"
+                                     @onpointercancel="OnSeekPointerCancel"
                                      @onpointerup="OnSeekPointerUp"></div>
+                                @if (Skin.AudioSeek == AudioSeekStyle.PlainRing)
+                                {
+                                    <span class="artwork-ring-dot" style="@RingDotStyle"></span>
+                                }
+                                <span class="artwork-ring-times"><span>@FormatTime(_isScrubbing ? _scrubTime : DisplayPosition)</span><span>@FormatTime(DisplayDuration)</span></span>
                             }
                         </div>
                     </div>
@@ -176,50 +188,52 @@
                             }
                         </div>
 
-                        <div class="fullscreen-player-seek">
-                            @if (UseRing)
-                            {
-                            }
-                            else if (UseWaveform)
-                            {
-                                <div class="waveform-container focusable @(_isScrubbing ? "scrubbing" : "")" style="@_waveformMaskStyle"
-                                     tabindex="0" role="slider"
-                                     data-sn-activatable
-                                     aria-label="@S["SeekBar"]"
-                                     aria-valuemin="0" aria-valuemax="100"
-                                     aria-valuenow="@((int)DisplayPercent)"
-                                     @ref="_seekBarRef"
-                                     @onkeydown="OnSeekKeyDown"
-                                     @onpointerdown="OnSeekPointerDown"
-                                     @onpointermove="OnSeekPointerMove"
-                                     @onpointerup="OnSeekPointerUp">
-                                    <div class="waveform-bg"></div>
-                                    <div class="waveform-progress" style="width: @(DisplayPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
-                                    <div class="seek-cursor" style="left: @(DisplayPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
+                        @if (!UseRing)
+                        {
+                            <div class="fullscreen-player-seek">
+                                @if (UseWaveform)
+                                {
+                                    <div class="waveform-container focusable @(_isScrubbing ? "scrubbing" : "")" style="@_waveformMaskStyle"
+                                         tabindex="0" role="slider"
+                                         data-sn-activatable
+                                         aria-label="@S["SeekBar"]"
+                                         aria-valuemin="0" aria-valuemax="100"
+                                         aria-valuenow="@((int)DisplayPercent)"
+                                         @ref="_seekBarRef"
+                                         @onkeydown="OnSeekKeyDown"
+                                         @onpointerdown="OnSeekPointerDown"
+                                         @onpointermove="OnSeekPointerMove"
+                                         @onpointercancel="OnSeekPointerCancel"
+                                         @onpointerup="OnSeekPointerUp">
+                                        <div class="waveform-bg"></div>
+                                        <div class="waveform-progress" style="width: @(DisplayPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
+                                        <div class="seek-cursor" style="left: @(DisplayPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="seek-bar focusable @(_isScrubbing ? "scrubbing" : "")" @ref="_seekBarRef"
+                                         tabindex="0" role="slider"
+                                         data-sn-activatable
+                                         aria-label="@S["SeekBar"]"
+                                         aria-valuemin="0" aria-valuemax="100"
+                                         aria-valuenow="@((int)DisplayPercent)"
+                                         @onkeydown="OnSeekKeyDown"
+                                         @onpointerdown="OnSeekPointerDown"
+                                         @onpointermove="OnSeekPointerMove"
+                                         @onpointercancel="OnSeekPointerCancel"
+                                         @onpointerup="OnSeekPointerUp">
+                                        <div class="seek-buffered" style="width: @(BufferedPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
+                                        <div class="seek-current" style="width: @(DisplayPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
+                                        <div class="seek-thumb" style="left: @(DisplayPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
+                                    </div>
+                                }
+                                <div class="seek-times">
+                                    <span>@(_isScrubbing ? FormatTime(_scrubTime) : FormatTime(DisplayPosition))</span>
+                                    <span>@FormatTime(DisplayDuration)</span>
                                 </div>
-                            }
-                            else
-                            {
-                                <div class="seek-bar focusable @(_isScrubbing ? "scrubbing" : "")" @ref="_seekBarRef"
-                                     tabindex="0" role="slider"
-                                     data-sn-activatable
-                                     aria-label="@S["SeekBar"]"
-                                     aria-valuemin="0" aria-valuemax="100"
-                                     aria-valuenow="@((int)DisplayPercent)"
-                                     @onkeydown="OnSeekKeyDown"
-                                     @onpointerdown="OnSeekPointerDown"
-                                     @onpointermove="OnSeekPointerMove"
-                                     @onpointerup="OnSeekPointerUp">
-                                    <div class="seek-buffered" style="width: @(BufferedPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
-                                    <div class="seek-current" style="width: @(DisplayPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
-                                    <div class="seek-thumb" style="left: @(DisplayPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
-                                </div>
-                            }
-                            <div class="seek-times">
-                                <span>@(_isScrubbing ? FormatTime(_scrubTime) : FormatTime(DisplayPosition))</span>
-                                <span>@FormatTime(DisplayDuration)</span>
                             </div>
-                        </div>
+                        }
 
                         <div class="fullscreen-player-controls">
                             @if (IsRemoteMode)
@@ -233,11 +247,11 @@
                             else
                             {
                                 <K7IconButton Icon="@Phosphor.Shuffle" OnClick="Audio.ToggleShuffle" AriaLabel="Toggle shuffle" Color="@(Audio.Shuffle ? "active" : "")" Disabled="@(Audio.Queue.Count <= 1)" />
-                                <K7IconButton Icon="@Phosphor.SkipBack" OnClick="OnPrevious" AriaLabel="Previous" />
+                                <K7IconButton Icon="@(_isPhoneLayout ? Phosphor.Fill.SkipBack : Phosphor.SkipBack)" OnClick="OnPrevious" AriaLabel="Previous" />
                                 <div class="fullscreen-fab-wrap @(IsBuffering ? "buffering" : "")" @onpointerdown="OnFabPointerDown" @onpointerup="OnFabPointerUp" @onpointerleave="OnFabPointerUp" @onkeydown="OnFabKeyDown" @onkeyup="OnFabKeyUp">
                                     <K7FabButton Icon="@PlayPauseIcon" OnClick="TogglePlayPause" AriaLabel="Play pause" />
                                 </div>
-                                <K7IconButton Icon="@Phosphor.SkipForward" OnClick="OnNext" AriaLabel="Next" />
+                                <K7IconButton Icon="@(_isPhoneLayout ? Phosphor.Fill.SkipForward : Phosphor.SkipForward)" OnClick="OnNext" AriaLabel="Next" />
                                 <K7IconButton Icon="@RepeatIcon" OnClick="Audio.CycleRepeatMode" AriaLabel="Toggle repeat" Color="@(Audio.Repeat != RepeatMode.Off ? "active" : "")" />
                             }
                         </div>
@@ -259,6 +273,10 @@
             }
             else if (_view == FullScreenView.Lyrics)
             {
+                @if (_isPhoneLayout)
+                {
+                    @CompactBar(ShowPlayer)
+                }
                 <div class="fullscreen-player-lyrics">
                     <SyncedLyricsDisplay LyricsLrc="@_lyricsLrc"
                                          PlainTextLyrics="@_lyrics"
@@ -269,205 +287,8 @@
             }
             else if (_view == FullScreenView.Queue)
             {
-                <div class="fullscreen-player-queue">
-                    <K7Tabs TValue="QueueTab" Tabs="_queueTabOptions" Value="_queueTab" ValueChanged="OnQueueTabChanged" Class="queue-tabs" />
-
-                    @if (_queueTab == QueueTab.Previous)
-                    {
-                        <div class="queue-list">
-                            @if (Audio.PlayHistory.Count == 0)
-                            {
-                                <div class="queue-empty">@S["NoPreviousTracks"]</div>
-                            }
-                            else
-                            {
-                                @for (var i = Audio.PlayHistory.Count - 1; i >= 0; i--)
-                                {
-                                    var historyIndex = i;
-                                    var track = Audio.PlayHistory[i];
-                                    <div class="queue-item focusable"
-                                         tabindex="0" role="button"
-                                         @onclick="() => PlayFromHistory(historyIndex)"
-                                         @onkeydown="(e) => OnHistoryItemKeyDown(e, historyIndex)">
-                                        <div class="queue-item-index"><span>@(Audio.PlayHistory.Count - i)</span></div>
-                                        @if (!string.IsNullOrEmpty(track.CoverUrl))
-                                        {
-                                            <K7Image Src="@track.CoverUrl" Alt="Cover" Width="40" ObjectFit="cover" Class="queue-item-cover" loading="lazy" />
-                                        }
-                                        else
-                                        {
-                                            <K7Icon Icon="@Phosphor.MusicNote" Class="queue-item-cover-placeholder" />
-                                        }
-                                        <div class="queue-item-info">
-                                            <span class="queue-item-title">@track.Title</span>
-                                            <span class="queue-item-artist">@track.Artist</span>
-                                        </div>
-                                        <span class="queue-item-duration">@FormatTime(track.Duration ?? 0)</span>
-                                    </div>
-                                }
-                            }
-                        </div>
-                    }
-                    else if (_queueTab == QueueTab.Similar)
-                    {
-                        <div class="queue-list">
-                            @if (_similarLoading)
-                            {
-                                <div class="d-flex justify-center pa-8">
-                                    <K7Spinner />
-                                </div>
-                            }
-                            else if (_similarTracks.Count == 0)
-                            {
-                                <div class="queue-empty">@S["NoSimilarTracks"]</div>
-                            }
-                            else
-                            {
-                                @for (var i = 0; i < _similarTracks.Count; i++)
-                                {
-                                    var index = i;
-                                    var track = _similarTracks[i];
-                                    <div class="queue-item focusable"
-                                         tabindex="0" role="button"
-                                         @onclick="() => PlaySimilarFromIndex(index)"
-                                         @onkeydown="(e) => OnSimilarItemKeyDown(e, index)">
-                                        <div class="queue-item-index"><span>@(i + 1)</span></div>
-                                        @if (!string.IsNullOrEmpty(track.CoverUrl))
-                                        {
-                                            <K7Image Src="@track.CoverUrl" Alt="Cover" Width="40" ObjectFit="cover" Class="queue-item-cover" loading="lazy" />
-                                        }
-                                        else
-                                        {
-                                            <K7Icon Icon="@Phosphor.MusicNote" Class="queue-item-cover-placeholder" />
-                                        }
-                                        <div class="queue-item-info">
-                                            <span class="queue-item-title">@track.Title</span>
-                                            <span class="queue-item-artist">@track.Artist</span>
-                                        </div>
-                                        @{
-                                            var similarScore = MusicIntelligenceScoreFormatter.Format(track.IntelligenceScore, track.IntelligenceScoreMetric);
-                                        }
-                                        @if (similarScore is not null)
-                                        {
-                                            <span class="queue-item-score" title="@track.IntelligenceScoreMetric">@similarScore</span>
-                                        }
-                                        <span class="queue-item-duration">@FormatTime(track.Duration ?? 0)</span>
-                                    </div>
-                                }
-                            }
-                        </div>
-                    }
-                    else if (_queueTab == QueueTab.Suggestions)
-                    {
-                        <div class="queue-list">
-                            @if (_suggestionsLoading)
-                            {
-                                <div class="d-flex justify-center pa-8">
-                                    <K7Spinner />
-                                </div>
-                            }
-                            else if (_suggestionTracks.Count == 0)
-                            {
-                                <div class="queue-empty">@S["NoSuggestions"]</div>
-                            }
-                            else
-                            {
-                                @for (var i = 0; i < _suggestionTracks.Count; i++)
-                                {
-                                    var index = i;
-                                    var track = _suggestionTracks[i];
-                                    <div class="queue-item focusable"
-                                         tabindex="0" role="button"
-                                         @onclick="() => PlaySuggestionFromIndex(index)"
-                                         @onkeydown="(e) => OnSuggestionItemKeyDown(e, index)">
-                                        <div class="queue-item-index"><span>@(i + 1)</span></div>
-                                        @if (!string.IsNullOrEmpty(track.CoverUrl))
-                                        {
-                                            <K7Image Src="@track.CoverUrl" Alt="Cover" Width="40" ObjectFit="cover" Class="queue-item-cover" loading="lazy" />
-                                        }
-                                        else
-                                        {
-                                            <K7Icon Icon="@Phosphor.MusicNote" Class="queue-item-cover-placeholder" />
-                                        }
-                                        <div class="queue-item-info">
-                                            <span class="queue-item-title">@track.Title</span>
-                                            <span class="queue-item-artist">@track.Artist</span>
-                                        </div>
-                                        @{
-                                            var suggestionScore = MusicIntelligenceScoreFormatter.Format(track.IntelligenceScore, track.IntelligenceScoreMetric);
-                                        }
-                                        @if (suggestionScore is not null)
-                                        {
-                                            <span class="queue-item-score" title="@track.IntelligenceScoreMetric">@suggestionScore</span>
-                                        }
-                                        <span class="queue-item-duration">@FormatTime(track.Duration ?? 0)</span>
-                                    </div>
-                                }
-                            }
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="queue-list">
-                            @if (Audio.CurrentIndex < Audio.Queue.Count)
-                            {
-                                var currentTrack = Audio.Queue[Audio.CurrentIndex];
-                                <div class="queue-item queue-item-current">
-                                    <div class="queue-item-index">
-                                        <K7Icon Icon="@Phosphor.Equalizer"  IconSize="@K7IconSize.Sm" Color="primary" />
-                                    </div>
-                                    @if (!string.IsNullOrEmpty(currentTrack.CoverUrl))
-                                    {
-                                        <K7Image Src="@currentTrack.CoverUrl" Alt="Cover" Width="40" ObjectFit="cover" Class="queue-item-cover" loading="lazy" />
-                                    }
-                                    else
-                                    {
-                                        <K7Icon Icon="@Phosphor.MusicNote" Class="queue-item-cover-placeholder" />
-                                    }
-                                    <div class="queue-item-info">
-                                        <span class="queue-item-title">@currentTrack.Title</span>
-                                        <span class="queue-item-artist">@currentTrack.Artist</span>
-                                    </div>
-                                    <span class="queue-item-duration">@FormatTime(currentTrack.Duration ?? 0)</span>
-                                </div>
-                            }
-                            @for (var i = Audio.CurrentIndex + 1; i < Audio.Queue.Count; i++)
-                            {
-                                var index = i;
-                                var track = Audio.Queue[i];
-                                <div class="queue-item focusable"
-                                     tabindex="0" role="button"
-                                     @onclick="() => PlayFromQueue(index)"
-                                     @onkeydown="(e) => OnQueueItemKeyDown(e, index)">
-                                    <div class="queue-item-index"><span>@(i + 1)</span></div>
-                                    @if (!string.IsNullOrEmpty(track.CoverUrl))
-                                    {
-                                        <K7Image Src="@track.CoverUrl" Alt="Cover" Width="40" ObjectFit="cover" Class="queue-item-cover" loading="lazy" />
-                                    }
-                                    else
-                                    {
-                                        <K7Icon Icon="@Phosphor.MusicNote" Class="queue-item-cover-placeholder" />
-                                    }
-                                    <div class="queue-item-info">
-                                        <span class="queue-item-title">@track.Title</span>
-                                        <span class="queue-item-artist">@track.Artist</span>
-                                    </div>
-                                    <span class="queue-item-duration">@FormatTime(track.Duration ?? 0)</span>
-                                    <span @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
-                                        <K7IconButton Icon="@Phosphor.X"
-                                                       OnClick="() => Audio.RemoveFromQueue(index)"
-                                                       Class="queue-item-remove"
-                                                       AriaLabel="@S["Remove"]" />
-                                    </span>
-                                </div>
-                            }
-                            @if (Audio.CurrentIndex >= Audio.Queue.Count - 1)
-                            {
-                                <div class="queue-empty">@S["NoUpcomingTracks"]</div>
-                            }
-                        </div>
-                    }
-                </div>
+                <MusicPlayerQueue MusicIntelligenceAvailable="_musicIntelligenceAvailable"
+                                  @bind-Tab="_queueTab" />
             }
             else if (_view == FullScreenView.Info)
             {
@@ -596,6 +417,44 @@
                     <SyncPlayOverlay />
                 </div>
             }
+            @if (HasQueuePage)
+            {
+                <div class="fullscreen-player-bottom">
+                    <K7IconButton Icon="@Phosphor.MicrophoneStage" OnClick="ToggleLyrics" AriaLabel="Lyrics" Color="@(_view == FullScreenView.Lyrics ? "active" : "")" />
+                    <K7IconButton Icon="@Phosphor.CaretDown" OnClick="ScrollToQueueAsync" AriaLabel="@S["UpNext"]" Class="fullscreen-player-more" />
+                    <K7IconButton Icon="@Phosphor.Queue" OnClick="ScrollToQueueAsync" AriaLabel="Queue" />
+                </div>
+            }
+            </div>
+            @if (HasQueuePage)
+            {
+                <div class="fullscreen-player-queue-page" @ref="_queuePageRef">
+                    <K7IconButton Icon="@Phosphor.CaretUp" OnClick="ScrollToPlayerAsync" AriaLabel="@S["Back"]" Class="fullscreen-player-less" />
+                    @CompactBar(ScrollToPlayerAsync)
+                    <MusicPlayerQueue Compact="true"
+                                      MusicIntelligenceAvailable="_musicIntelligenceAvailable"
+                                      @bind-Tab="_queueTab" />
+                </div>
+            }
         </div>
     </div>
+}
+
+@code {
+    /// <summary>The track and its transport in one line, over the lyrics and the queue of phones.</summary>
+    private RenderFragment CompactBar(Func<Task> open) =>
+        @<div class="compact-bar">
+            <button type="button" class="compact-bar-track focusable" aria-label="@S["NowPlaying"]" @onclick="open">
+                @if (!string.IsNullOrEmpty(DisplayCoverUrl))
+                {
+                    <K7Image Src="@DisplayCoverUrl" Alt="" Width="44" ObjectFit="cover" Class="compact-bar-cover" />
+                }
+                <span class="compact-bar-text">
+                    <span class="compact-bar-title">@DisplayTitle</span>
+                    <span class="compact-bar-artist">@DisplayArtist</span>
+                </span>
+            </button>
+            <K7IconButton Icon="@PlayPauseIcon" OnClick="TogglePlayPause" AriaLabel="Play pause" />
+            <K7IconButton Icon="@Phosphor.Fill.SkipForward" OnClick="OnNext" AriaLabel="Next" />
+        </div>;
 }

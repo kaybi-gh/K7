@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
@@ -31,6 +32,8 @@ public enum QueueTab { UpNext, Previous, Similar, Suggestions }
 
 public partial class FullScreenMusicPlayer : IAsyncDisposable
 {
+    private const string PhoneQuery = "(max-width: 479.98px), (max-width: 768.98px) and (min-height: 500px)";
+
     [Inject] private IStringLocalizer<SharedResource> S { get; set; } = default!;
     [Inject] private ISharePlaybackScope SharePlaybackScope { get; set; } = default!;
 
@@ -45,6 +48,13 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     [Inject] private ISyncPlayMediaLoader MediaLoader { get; set; } = default!;
     private ElementReference _playerRef;
     private ElementReference _seekBarRef;
+    private ElementReference _playerPageRef;
+    private ElementReference _queuePageRef;
+    private bool _isPhoneLayout;
+    private int? _phoneLayoutObserverId;
+    private DotNetObjectReference<FullScreenMusicPlayer>? _phoneLayoutRef;
+    private Guid? _playlistTitleFor;
+    private string? _playlistTitle;
     private bool _watchingHistory;
     private bool _isDragging;
     private bool _showVolumeControls = true;
@@ -76,21 +86,11 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     private bool _sleepTimerSubmenuOpen;
     private bool _visualizerEnabled;
     private bool _musicIntelligenceAvailable;
-    private List<AudioQueueItem> _similarTracks = [];
-    private List<AudioQueueItem> _suggestionTracks = [];
-    private bool _similarLoading;
-    private bool _suggestionsLoading;
-    private Guid? _similarLoadedForTrackId;
-    private Guid? _suggestionsLoadedForTrackId;
     private ElementReference _visualizerCanvas;
     private MusicTrackDto? _trackDetails;
     private AudioFileMetadataDto? _audioMetadata;
     private long _fileSize;
     private QueueTab _queueTab;
-    private IReadOnlyList<TabOption<QueueTab>> _queueTabOptions => _musicIntelligenceAvailable
-        ? [new(QueueTab.UpNext, S["UpNext"]), new(QueueTab.Previous, S["Previous"]), new(QueueTab.Similar, S["Similar"]), new(QueueTab.Suggestions, S["Suggestions"])]
-        : [new(QueueTab.UpNext, S["UpNext"]), new(QueueTab.Previous, S["Previous"])];
-
     private double DisplayPercent => _isScrubbing && DisplayDuration > 0
         ? (_scrubTime / DisplayDuration) * 100
         : CurrentPercent;
@@ -143,7 +143,30 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     private bool UseWaveform => Skin.AudioSeek == AudioSeekStyle.Waveform && _waveformMaskStyle is not null && !IsRemoteMode;
 
     private string RingStyle =>
-        $"{RingMask} --ring-progress: {DisplayPercent.ToString(CultureInfo.InvariantCulture)}%;";
+        $"{RingMask} --ring-progress: {(DisplayPercent * (360 - WaveformRing.GapDegrees) / 360).ToString(CultureInfo.InvariantCulture)}%;";
+
+    private string RingDotStyle =>
+        $"transform: rotate({WaveformRing.AngleAt(DisplayPercent / 100).ToString("F2", CultureInfo.InvariantCulture)}deg)";
+
+    /// <summary>The queue is the second page of the player on phones. A remote session has no queue here.</summary>
+    private bool HasQueuePage => _isPhoneLayout && !IsRemoteMode;
+
+    /// <summary>What the track plays from: a radio, album, artist or playlist, when it is known.</summary>
+    private string ContextTitle
+    {
+        get
+        {
+            var title = Audio.ActiveRadioTitle ?? Audio.QueueTitle ?? Audio.SessionSource switch
+            {
+                MusicSessionSourceKind.Album when IsFromSource(DisplayedTrack?.AlbumId) => DisplayAlbumTitle,
+                MusicSessionSourceKind.Artist when IsFromSource(DisplayedTrack?.ArtistId) => DisplayArtist,
+                MusicSessionSourceKind.Playlist when _playlistTitleFor == Audio.SessionSourceId => _playlistTitle,
+                _ => null
+            };
+
+            return string.IsNullOrWhiteSpace(title) ? S["NowPlaying"] : title;
+        }
+    }
 
     private string RingMask
     {
@@ -163,26 +186,17 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         }
     }
 
-    private string? DominantColorStyle
+    /// <summary>Color of the cover on screen, committed with the title of the track.</summary>
+    private string? DominantColor
     {
-        get
-        {
-            if (IsRemoteMode)
-                return null;
-
-            var raw = _uiCommitted ? field : DisplayedTrack?.CoverDominantColor;
-            if (raw is null)
-                return null;
-
-            if (DominantColorCss.TryParseRgbComponents(raw, out var r, out var g, out var b))
-                return $"--dominant-color: {r},{g},{b}; --player-accent: rgb({r}, {g}, {b});";
-
-            var accent = DominantColorCss.ToVariableStyle("--player-accent", raw);
-            return string.IsNullOrEmpty(accent) ? null : accent;
-        }
-
+        get => _uiCommitted ? field : DisplayedTrack?.CoverDominantColor;
         set;
     }
+
+    private string AccentStyle => PlayerAccentCss.Style(
+        IsRemoteMode ? null : DominantColor,
+        Skin.AccentColor ?? ThemeService.Theme.Palette.Accent,
+        Skin.AudioAccent == PlayerAccent.Theme);
 
     private void CommitUiFromCurrentTrack(MusicTrackDto? details)
     {
@@ -191,7 +205,7 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         DisplayArtist = track?.Artist;
         DisplayAlbumTitle = track?.AlbumTitle;
         DisplayCoverUrl = track?.CoverUrl;
-        DominantColorStyle = details?.Pictures?
+        DominantColor = details?.Pictures?
                 .FirstOrDefault(p => p.Type == MetadataPictureType.Cover)?.DominantColor
             ?? details?.Pictures?
                 .FirstOrDefault(p => p.Type == MetadataPictureType.Poster)?.DominantColor
@@ -228,12 +242,15 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         return $"{path}?{string.Join('&', parts)}";
     }
 
+    private string PlayIcon => _isPhoneLayout ? Phosphor.Fill.Play : Phosphor.Play;
+    private string PauseIcon => _isPhoneLayout ? Phosphor.Fill.Pause : Phosphor.Pause;
+
     private string PlayPauseIcon => IsRemoteMode
-        ? RemoteControl.PlaybackState == RemotePlaybackState.Playing ? Phosphor.Pause : Phosphor.Play
+        ? RemoteControl.PlaybackState == RemotePlaybackState.Playing ? PauseIcon : PlayIcon
         : Audio.PlaybackState switch
         {
-            PlaybackState.Playing => Phosphor.Pause,
-            PlaybackState.Paused or PlaybackState.Idle or PlaybackState.Ended => Phosphor.Play,
+            PlaybackState.Playing => PauseIcon,
+            PlaybackState.Paused or PlaybackState.Idle or PlaybackState.Ended => PlayIcon,
             _ => Phosphor.CircleNotch
         };
 
@@ -297,6 +314,10 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await WatchHistoryWhileOpenAsync();
+        if (firstRender)
+            await ObservePhoneLayoutAsync();
+
+        await LoadPlaylistTitleAsync();
 
         var currentState = _waveformMaskStyle is not null ? "waveform" : "bar";
         if (firstRender || currentState != _prevWaveformState)
@@ -317,6 +338,97 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
                     _dotNetRef = null;
                 }
             }
+        }
+    }
+
+    private async Task ObservePhoneLayoutAsync()
+    {
+        if (_isTv)
+            return;
+
+        try
+        {
+            _phoneLayoutRef = DotNetObjectReference.Create(this);
+            _phoneLayoutObserverId = await JS.InvokeAsync<int>("K7.MiniPlayerSlot.observe", PhoneQuery, _phoneLayoutRef);
+            OnSlotVisibilityChanged(await JS.InvokeAsync<bool>("K7.MiniPlayerSlot.matches", PhoneQuery));
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+        {
+            // Without it, phones keep the lyrics and queue buttons in the header.
+        }
+    }
+
+    /// <summary>The screen went in or out of the phone layout (same width as in the stylesheet).</summary>
+    [JSInvokable]
+    public void OnSlotVisibilityChanged(bool matches)
+    {
+        if (_isPhoneLayout == matches)
+            return;
+
+        _isPhoneLayout = matches;
+
+        // On phones the queue is a page under the player, not a view that replaces it.
+        if (matches && _view == FullScreenView.Queue)
+            _view = FullScreenView.Player;
+
+        InvokeAsync(StateHasChanged).FireAndForget();
+    }
+
+    private bool IsFromSource(Guid? id) => id is null || Audio.SessionSourceId is null || id == Audio.SessionSourceId;
+
+    /// <summary>The queue only knows the id of its playlist: reads its name once, for the header of phones.</summary>
+    private async Task LoadPlaylistTitleAsync()
+    {
+        if (!_isPhoneLayout || !IsOpen || IsShareVisitor
+            || Audio.SessionSource != MusicSessionSourceKind.Playlist
+            || Audio.SessionSourceId is not Guid id || id == _playlistTitleFor)
+            return;
+
+        _playlistTitleFor = id;
+        _playlistTitle = null;
+
+        var title = await TryGetTitleAsync(async () => (await PlaylistService.GetPlaylistAsync(id))?.Title)
+            ?? await TryGetTitleAsync(async () => (await PlaylistService.GetDynamicPlaylistAsync(id))?.Title);
+
+        if (title is null || _playlistTitleFor != id)
+            return;
+
+        _playlistTitle = title;
+        StateHasChanged();
+    }
+
+    private static async Task<string?> TryGetTitleAsync(Func<Task<string?>> read)
+    {
+        try
+        {
+            return await read();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException)
+        {
+            // Offline, deleted, or the other kind of playlist: the header keeps its general title.
+            return null;
+        }
+    }
+
+    private Task ShowPlayer()
+    {
+        _view = FullScreenView.Player;
+        return Task.CompletedTask;
+    }
+
+    private Task ScrollToQueueAsync() => ScrollToPageAsync(_queuePageRef);
+
+    private Task ScrollToPlayerAsync() => ScrollToPageAsync(_playerPageRef);
+
+    private async Task ScrollToPageAsync(ElementReference page)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("K7.scrollToPage", page);
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+        {
+            // The page can still be reached with a swipe.
         }
     }
 
@@ -408,6 +520,14 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
             try { await JS.InvokeVoidAsync("K7.SeekBar.dispose", _seekBarRef); }
             catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException) { }
         }
+
+        if (_phoneLayoutObserverId is int observerId)
+        {
+            try { await JS.InvokeVoidAsync("K7.MiniPlayerSlot.unobserve", observerId); }
+            catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException) { }
+        }
+
+        _phoneLayoutRef?.Dispose();
 
         if (_visualizerEnabled)
         {
@@ -823,24 +943,6 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         _uiUserRating = value;
     }
 
-    private async Task PlayFromQueue(int index)
-    {
-        if (index == Audio.CurrentIndex) return;
-        await Audio.SkipToIndexAsync(index);
-    }
-
-    private async Task PlayFromHistory(int historyIndex)
-    {
-        if (historyIndex < 0 || historyIndex >= Audio.PlayHistory.Count) return;
-        await Audio.PlayTrackAsync(Audio.PlayHistory[historyIndex]);
-    }
-
-    private async Task OnHistoryItemKeyDown(KeyboardEventArgs e, int historyIndex)
-    {
-        if (e.Key is "Enter" or " ")
-            await PlayFromHistory(historyIndex);
-    }
-
     private async Task OnSeekPointerDown(PointerEventArgs e)
     {
         _isDragging = true;
@@ -855,9 +957,16 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         UpdateScrubFromPointer(e);
     }
 
-    private void OnSeekPointerUp(PointerEventArgs e)
+    private async Task OnSeekPointerUp(PointerEventArgs e)
     {
         if (!_isDragging) return;
+        if (_seekBarBounds is null)
+        {
+            // A quick click: released before the bounds asked on press came back.
+            _seekBarBounds = await JS.InvokeAsync<BoundingRect>("K7.getBoundingRect", _seekBarRef);
+            UpdateScrubFromPointer(e);
+        }
+
         if (_isScrubbing)
         {
             if (IsRemoteMode)
@@ -865,6 +974,15 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
             else
                 Audio.Seek(_scrubTime);
         }
+        _isDragging = false;
+        _isScrubbing = false;
+        _seekBarBounds = null;
+    }
+
+    // The browser took the gesture to scroll the page: the position stays.
+    private void OnSeekPointerCancel()
+    {
+        if (!_isDragging) return;
         _isDragging = false;
         _isScrubbing = false;
         _seekBarBounds = null;
@@ -946,14 +1064,6 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         InvokeAsync(StateHasChanged);
     }
 
-    private async Task OnQueueItemKeyDown(KeyboardEventArgs e, int index)
-    {
-        if (e.Code is "Enter" or "Space")
-        {
-            await PlayFromQueue(index);
-        }
-    }
-
     private void OnStateChanged(PlaybackState _) => QueueUiRefresh();
     private void OnDurationChanged(double _) => QueueUiRefresh();
     private void OnTimeChanged(double _)
@@ -981,8 +1091,6 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         InvokeAsync(async () =>
         {
             _detailsLoadedForMediaId = null;
-            _similarLoadedForTrackId = null;
-            _suggestionsLoadedForTrackId = null;
             if (Audio.IsFullScreenVisible)
             {
                 await MorphWaveformAsync(async () =>
@@ -1163,7 +1271,7 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         }
     }
 
-    private static string FormatTime(double seconds)
+    internal static string FormatTime(double seconds)
     {
         if (double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds < 0)
             return "0:00";
@@ -1205,130 +1313,5 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
             >= 1024 => $"{bytes / 1024.0:F0} KB",
             _ => $"{bytes} B"
         };
-    }
-
-    private async Task OnQueueTabChanged(QueueTab tab)
-    {
-        _queueTab = tab;
-        if (tab == QueueTab.Similar)
-            await LoadSimilarTracksAsync();
-        else if (tab == QueueTab.Suggestions)
-            await LoadSuggestionTracksAsync();
-    }
-
-    private async Task LoadSimilarTracksAsync()
-    {
-        if (Audio.CurrentTrack is null) return;
-
-        var currentId = Audio.CurrentTrack.MediaId;
-        if (currentId == _similarLoadedForTrackId) return;
-
-        _similarLoading = true;
-        _similarTracks = [];
-        StateHasChanged();
-
-        try
-        {
-            var matches = await MusicIntelligence.GetSimilarTracksAsync(currentId);
-            if (matches.Count == 0)
-            {
-                // Keep the spinner visible while AudioMuse finishes warming / indexing.
-                await Task.Delay(1500);
-                matches = await MusicIntelligence.GetSimilarTracksAsync(currentId);
-            }
-
-            _similarTracks = await HydrateMiTracksAsync(matches);
-
-            if (_similarTracks.Count > 0)
-                _similarLoadedForTrackId = currentId;
-        }
-        catch
-        {
-            _similarTracks = [];
-        }
-
-        _similarLoading = false;
-    }
-
-    private async Task LoadSuggestionTracksAsync()
-    {
-        if (Audio.CurrentTrack is null) return;
-
-        var currentId = Audio.CurrentTrack.MediaId;
-        if (currentId == _suggestionsLoadedForTrackId) return;
-
-        _suggestionsLoading = true;
-        _suggestionTracks = [];
-        StateHasChanged();
-
-        try
-        {
-            var recentIds = Audio.Queue
-                .Take(Audio.CurrentIndex + 1)
-                .Select(t => t.MediaId)
-                .Distinct()
-                .ToList();
-
-            var matches = await MusicIntelligence.GetSuggestionsAsync(recentIds);
-            if (matches.Count == 0)
-            {
-                await Task.Delay(1500);
-                matches = await MusicIntelligence.GetSuggestionsAsync(recentIds);
-            }
-
-            _suggestionTracks = await HydrateMiTracksAsync(matches);
-
-            if (_suggestionTracks.Count > 0)
-                _suggestionsLoadedForTrackId = currentId;
-        }
-        catch
-        {
-            _suggestionTracks = [];
-        }
-
-        _suggestionsLoading = false;
-    }
-
-    private async Task<List<AudioQueueItem>> HydrateMiTracksAsync(IReadOnlyList<MusicIntelligenceTrackMatchDto> matches)
-    {
-        if (matches.Count == 0)
-            return [];
-
-        var trackIds = matches.Select(m => m.ItemId).ToList();
-        var tracks = await IntelligentSearchHelper.LoadScopedTracksAsync(
-            Server,
-            trackIds,
-            libraryIds: null,
-            libraryGroupIds: null);
-
-        var matchMap = matches
-            .GroupBy(m => m.ItemId)
-            .ToDictionary(g => g.Key, g => g.First());
-
-        return MusicTrackQueueMapper.ToQueueItems(tracks, ApiClient, matchMap, S["Untitled"]);
-    }
-
-    private async Task PlaySuggestionFromIndex(int index)
-    {
-        if (index < 0 || index >= _suggestionTracks.Count) return;
-        await Audio.PlayTracksAsync(_suggestionTracks, index);
-    }
-
-    private async Task OnSuggestionItemKeyDown(KeyboardEventArgs e, int index)
-    {
-        if (e.Code is "Enter" or "Space")
-            await PlaySuggestionFromIndex(index);
-    }
-
-    private async Task PlaySimilarFromIndex(int index)
-    {
-        if (index < 0 || index >= _similarTracks.Count) return;
-        await Audio.PlayTracksAsync(_similarTracks, index);
-    }
-
-    private async Task OnSimilarItemKeyDown(KeyboardEventArgs e, int index)
-    {
-        if (e.Code is "Enter" or "Space")
-            await PlaySimilarFromIndex(index);
     }
 }

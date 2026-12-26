@@ -83,16 +83,37 @@
         case SkinPreviewKind.AudioPlayer:
             <div class="sp-audio-bg"></div>
             <div class="sp-audio-view">
+                @if (IsPhone)
+                {
+                    <div class="sp-audio-header">
+                        <span class="sp-dot"></span>
+                        <span class="sp-line"></span>
+                        <span class="sp-dot"></span>
+                        <span class="sp-dot"></span>
+                    </div>
+                }
                 <div class="sp-cover-wrap">
                     @if (SkinClasses.IsRing(Settings))
                     {
                         <span class="sp-ring"></span>
+                        <span class="sp-ring-times"></span>
                     }
                     <span class="sp-cover"></span>
                 </div>
                 <div class="sp-audio-details">
-                    <span class="sp-title">@SampleTitle</span>
-                    <span class="sp-line sp-line--short"></span>
+                    <div class="sp-audio-info">
+                        <span class="sp-title">@SampleTitle</span>
+                        <span class="sp-line sp-line--short"></span>
+                        @if (IsPhone)
+                        {
+                            <span class="sp-stars">
+                                @for (var i = 0; i < RatingStarValue.StarCount; i++)
+                                {
+                                    <span class="sp-star"></span>
+                                }
+                            </span>
+                        }
+                    </div>
                     @if (Settings.AudioSeek == AudioSeekStyle.Waveform)
                     {
                         <span class="sp-wave">
@@ -115,6 +136,14 @@
                         <span class="sp-dot"></span>
                     </span>
                 </div>
+                @if (IsPhone)
+                {
+                    <div class="sp-audio-bottom">
+                        <span class="sp-dot"></span>
+                        <span class="sp-dot"></span>
+                        <span class="sp-dot"></span>
+                    </div>
+                }
             </div>
             break;
 

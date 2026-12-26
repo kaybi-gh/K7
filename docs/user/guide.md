@@ -524,6 +524,12 @@ Optional. The admin connects a self-hosted [AudioMuse AI](https://github.com/Nep
 
 When on: similar radios and sonic paths in the **Radios** row of a music library (Explore), intelligent search in the library, similar tracks in the music player, and smart playlists from a text prompt. **Similar discovery** starts from your favorites (and most-played tracks if you have no favorites) and queues neighbors you have not rated yet (track, album, or artist). **Random discovery** hides tracks you already rated, including tracks whose album or artist you rated. Basic radios (random, time capsule, recently added) work without AudioMuse. Without AudioMuse, an artist page still shows **Similar artists** when the administrator configured Last.fm: the artists Last.fm lists as similar, for those that are in your catalog.
 
+### Full screen player on a phone
+
+A tablet held upright and a narrow window get the same player when they have no room for the cover next to the controls.
+
+The top of the screen names what you are playing: the album, artist, playlist or radio. Scroll down, or tap the arrow or the queue button at the bottom, to see the queue. The track, pause and next stay at the top of the queue and of the lyrics. The album of the track is in the menu (three dots), with **Go to album**.
+
 ### Lyrics
 
 The microphone button of the full screen music player shows the lyrics of the current track. Synced lyrics scroll with the music, and a click on a line jumps to it. Lyrics come from the tags of the file or from a `.lrc` file next to it. When a track has neither, K7 looks them up on [LRCLIB](https://lrclib.net) the first time you open its lyrics, which takes a second or two, then keeps them for everyone. The administrator can turn this lookup off for a library.

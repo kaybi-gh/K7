@@ -119,6 +119,21 @@
         }
     </section>
 
+    <section id="music-player-queue" class="ds-section">
+        <h2>MusicPlayerQueue</h2>
+        <p class="ds-description">Queue of the full screen player: up next, history, similar tracks and suggestions. <code>Compact</code> is the phone version, without the current track nor numbers.</p>
+        @if (MockAudio.CurrentTrack is not null)
+        {
+            <div class="ds-preview ds-preview--block ds-player-queue">
+                <MusicPlayerQueue Compact="true" />
+            </div>
+        }
+        else
+        {
+            <p class="ds-description">Play a track of the demo playlist to fill the queue.</p>
+        }
+    </section>
+
     <section id="video-player" class="ds-section">
         <h2>VideoPlayer</h2>
         <p class="ds-description">Video player via Video.js. Cliquer "Play" charge Big Buck Bunny - utiliser le bouton play de l'overlay K7 ou les controles Video.js pour lancer la lecture.</p>

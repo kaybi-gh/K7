@@ -435,6 +435,15 @@ section[id] {
 }
 
 /* SyncedLyricsDisplay inside a demo preview: reset the 40%-width padding */
+/* The queue is drawn on the dark backdrop of the player. */
+.ds-player-queue {
+    --player-accent: var(--color-accent);
+    display: flex;
+    height: 20rem;
+    background: #0a0a0a;
+    color: #fff;
+}
+
 .ds-preview--block .synced-lyrics {
     padding: 24px 16px !important;
 }

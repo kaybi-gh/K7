@@ -5790,6 +5790,12 @@ K7.scrollToElement = function (id) {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
 
+K7.scrollToPage = function (page) {
+    if (!page) return;
+    var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    page.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+};
+
 K7.scrollToTop = function (element) {
     if (element) element.scrollTop = 0;
 };

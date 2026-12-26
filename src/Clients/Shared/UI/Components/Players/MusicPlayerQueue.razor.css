@@ -1,0 +1,167 @@
+.fullscreen-player-queue {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+::deep .queue-tabs {
+    flex-shrink: 0;
+    margin-bottom: 12px;
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+::deep .queue-tabs .k7-tab {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+::deep .queue-tabs .k7-tab:hover {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+::deep .queue-tabs .k7-tab--active {
+    color: var(--player-accent);
+}
+
+.queue-empty {
+    padding: 32px 0;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.4);
+    font-size: var(--text-sm);
+}
+
+.queue-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.queue-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.queue-item:hover,
+.queue-item:focus-visible {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.queue-item:focus-visible {
+    outline: 2px solid var(--player-accent);
+    outline-offset: -2px;
+}
+
+.queue-item-current {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.queue-item-index {
+    width: 28px;
+    text-align: center;
+    font-size: var(--text-sm);
+    opacity: 0.5;
+    flex-shrink: 0;
+}
+
+.queue-item-current .queue-item-index {
+    opacity: 1;
+}
+
+::deep .queue-item-cover {
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+::deep .queue-item-cover-placeholder {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    flex-shrink: 0;
+}
+
+.queue-item-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.queue-item-title {
+    font-size: var(--text-sm);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.queue-item-current .queue-item-title {
+    color: var(--player-accent);
+}
+
+.queue-item-artist {
+    font-size: var(--text-xs);
+    opacity: 0.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.queue-item-duration {
+    font-size: var(--text-xs);
+    opacity: 0.5;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.queue-item-score {
+    font-size: 0.6875rem;
+    opacity: 0.65;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    min-width: 2.25rem;
+    text-align: end;
+}
+
+::deep .queue-item-remove {
+    opacity: 0;
+    flex-shrink: 0;
+}
+
+.queue-item:hover ::deep .queue-item-remove,
+.queue-item:focus-visible ::deep .queue-item-remove,
+::deep .queue-item-remove:focus-visible {
+    opacity: 0.5;
+}
+
+::deep .queue-item-remove:hover {
+    opacity: 1 !important;
+}
+
+/* Queue page of phones: no number and no remove button, which needs a pointer to show. */
+.fullscreen-player-queue--compact .queue-item-index,
+.fullscreen-player-queue--compact ::deep .queue-item-remove {
+    display: none;
+}
+
+.fullscreen-player-queue--compact .queue-item {
+    height: 56px;
+    flex-shrink: 0;
+    padding-inline: 0;
+}
+
+.fullscreen-player-queue--compact .queue-list {
+    gap: 0;
+}

@@ -658,6 +658,8 @@
             <SkinPreview Kind="SkinPreviewKind.MediaPage" PageKind="MediaPageKind.Artist" Settings="@(new AppearanceSettingsDto { MediaPageHeroSize = MediaHeroSize.Half })" SampleTitle="Artist name" AriaLabel="Artist page" />
             <SkinPreview Kind="SkinPreviewKind.MediaPage" Device="DeviceType.Phone" Settings="@(new AppearanceSettingsDto { MediaPageLists = MediaListStyle.Grid })" SampleTitle="Movie title" AriaLabel="Media page on a phone" />
             <SkinPreview Kind="SkinPreviewKind.AudioPlayer" Settings="@(new AppearanceSettingsDto { AudioSeek = AudioSeekStyle.Ring, AudioLayout = AudioPlayerLayout.Centered })" SampleTitle="Track title" AriaLabel="Centered music player" />
+            <SkinPreview Kind="SkinPreviewKind.AudioPlayer" Device="DeviceType.Phone" Settings="@(new AppearanceSettingsDto())" SampleTitle="Track title" AriaLabel="Music player on a phone" />
+            <SkinPreview Kind="SkinPreviewKind.AudioPlayer" Device="DeviceType.Phone" Settings="@(new AppearanceSettingsDto { AudioSeek = AudioSeekStyle.PlainRing, AudioBackground = AudioPlayerBackground.Gradient })" SampleTitle="Track title" AriaLabel="Music player on a phone, with a ring" />
             <SkinPreview Kind="SkinPreviewKind.VideoPlayer" Settings="@(new AppearanceSettingsDto { VideoControls = VideoControlsLayout.Stacked, VideoCenterControls = true })" SampleTitle="Movie title" AriaLabel="Stacked video controls" />
         </div>
     </section>

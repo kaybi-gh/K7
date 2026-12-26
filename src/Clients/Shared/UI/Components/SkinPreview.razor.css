@@ -390,23 +390,114 @@
     height: 34px;
 }
 
-/* The music player of a phone: the cover on top, the rest under it, whatever the layout.
-   These rules name the player too, so they win over the ones of the centered layout: its
-   height on top of the width set here stretched the cover. */
+/* The music player of a phone, drawn like the phone layout of FullScreenMusicPlayer whatever the
+   layout picked for the other devices. These rules name the player too, so they win over the
+   ones of the centered layout. */
+.skin-preview--phone.skin-preview--audio:not(.sp-audio--accent-theme) {
+    /* The player lightens the color of the cover on phones. */
+    --sp-accent: color-mix(in srgb, var(--sp-sample) 42%, #fff);
+}
+
 .skin-preview--phone.skin-preview--audio .sp-audio-view {
     flex-direction: column;
-    gap: var(--space-4);
-    width: 80%;
+    justify-content: space-between;
+    gap: 0;
+    width: 100%;
+    padding: 12px 16px;
+    box-sizing: border-box;
+}
+
+.sp-audio-header,
+.sp-audio-bottom {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    flex-shrink: 0;
+}
+
+.sp-audio-header .sp-dot,
+.sp-audio-bottom .sp-dot {
+    width: 7px;
+    height: 7px;
+    opacity: 0.45;
+}
+
+/* What plays, centered on the screen between one button and two. */
+.sp-audio-header {
+    position: relative;
+    gap: 6px;
+}
+
+.sp-audio-header .sp-line {
+    position: absolute;
+    left: 50%;
+    width: 28%;
+    transform: translateX(-50%);
+}
+
+.sp-audio-header .sp-dot:nth-child(3) {
+    margin-left: auto;
+}
+
+.sp-audio-bottom {
+    justify-content: space-between;
 }
 
 .skin-preview--phone.skin-preview--audio .sp-cover-wrap {
-    width: 78%;
+    width: 100%;
     height: auto;
 }
 
 .skin-preview--phone.skin-preview--audio .sp-audio-details {
     flex: 0 0 auto;
+    gap: 12px;
     width: 100%;
+}
+
+.skin-preview--phone .sp-audio-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+}
+
+.sp-stars {
+    display: flex;
+    gap: 4px;
+}
+
+.sp-star {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.4;
+}
+
+.skin-preview--phone.skin-preview--audio .sp-transport {
+    justify-content: space-between;
+    width: 100%;
+}
+
+.skin-preview--phone .sp-transport .sp-dot--main {
+    width: 30px;
+    height: 30px;
+}
+
+.skin-preview--phone .sp-transport .sp-dot:first-child,
+.skin-preview--phone .sp-transport .sp-dot:last-child {
+    opacity: 0.45;
+}
+
+/* The title over the cover. */
+.skin-preview--phone.sp-audio--title-above .sp-audio-details {
+    display: contents;
+}
+
+.skin-preview--phone.sp-audio--title-above .sp-audio-header,
+.skin-preview--phone.sp-audio--title-above .sp-audio-info {
+    order: -1;
 }
 
 /* ---------- Music player ---------- */
@@ -418,6 +509,11 @@
     justify-content: center;
     background: #0a0a0a;
     color: #fff;
+}
+
+/* Rings take the lighter accent of phones. */
+.sp-audio--ring {
+    --sp-accent: color-mix(in srgb, var(--sp-sample) 42%, #fff);
 }
 
 .sp-audio--accent-theme {
@@ -490,26 +586,48 @@
     inset: 12%;
 }
 
-/* Same idea as the real ring: a conic progress seen through radial bars. */
+/* Same idea as the real ring: a conic progress seen through radial bars, open at the top for
+   the times. */
 .sp-ring {
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    background: conic-gradient(from 0deg, var(--sp-accent) 40%, rgba(255, 255, 255, 0.3) 0);
-    -webkit-mask-image: repeating-conic-gradient(#000 0deg 1.4deg, transparent 1.4deg 4deg),
+    /* 40% of the 304 degrees the opening leaves. */
+    background: conic-gradient(from 28deg, var(--sp-accent) 33.8%, rgba(255, 255, 255, 0.3) 0);
+    -webkit-mask-image: conic-gradient(transparent 28deg, #000 0 332deg, transparent 0),
+        repeating-conic-gradient(#000 0deg 1.4deg, transparent 1.4deg 4deg),
         radial-gradient(circle, transparent 0 60%, #000 61% 70%, transparent 71%);
-    mask-image: repeating-conic-gradient(#000 0deg 1.4deg, transparent 1.4deg 4deg),
+    mask-image: conic-gradient(transparent 28deg, #000 0 332deg, transparent 0),
+        repeating-conic-gradient(#000 0deg 1.4deg, transparent 1.4deg 4deg),
         radial-gradient(circle, transparent 0 60%, #000 61% 70%, transparent 71%);
     -webkit-mask-composite: source-in;
     mask-composite: intersect;
 }
 
-/* Plain ring: the circle alone, no bars. */
+/* Plain ring: the line alone, no bars. */
 .sp-audio--ring-plain .sp-ring {
-    -webkit-mask-image: radial-gradient(circle, transparent 0 64%, #000 65% 69%, transparent 70%);
-    mask-image: radial-gradient(circle, transparent 0 64%, #000 65% 69%, transparent 70%);
-    -webkit-mask-composite: source-over;
-    mask-composite: add;
+    -webkit-mask-image: conic-gradient(transparent 28deg, #000 0 332deg, transparent 0),
+        radial-gradient(circle, transparent 0 67%, #000 68% 70%, transparent 71%);
+    mask-image: conic-gradient(transparent 28deg, #000 0 332deg, transparent 0),
+        radial-gradient(circle, transparent 0 67%, #000 68% 70%, transparent 71%);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+}
+
+.sp-audio--ring-plain .sp-cover {
+    inset: 8%;
+}
+
+.sp-ring-times {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 18%;
+    height: 3px;
+    border-radius: var(--radius-sm);
+    background: currentColor;
+    opacity: 0.45;
+    transform: translateX(-50%);
 }
 
 .sp-audio-details {
@@ -520,9 +638,33 @@
     min-width: 0;
 }
 
+/* Phones center the title block, and the centered layout when it stands over the cover (below). */
+.skin-preview:not(.skin-preview--phone) .sp-audio-info {
+    display: contents;
+}
+
 .sp-audio--centered .sp-audio-details {
     flex: 0 0 auto;
     width: 100%;
+    align-items: center;
+    text-align: center;
+}
+
+.skin-preview:not(.skin-preview--phone).sp-audio--centered.sp-audio--title-above .sp-audio-details {
+    display: contents;
+}
+
+.skin-preview:not(.skin-preview--phone).sp-audio--centered.sp-audio--title-above .sp-audio-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    order: -1;
+    width: 100%;
+}
+
+/* Next to a round cover, the title stands on the axis of the controls. */
+.sp-audio--round .sp-audio-details {
     align-items: center;
     text-align: center;
 }

@@ -236,6 +236,26 @@ public class SkinPreviewTests
     }
 
     [Test]
+    public void AudioPlayer_ShouldDrawTheHeaderTheStarsAndTheBottomRow_OnlyOnAPhone()
+    {
+        using var ctx = new BunitContext();
+        IRenderedComponent<SkinPreview> Draw(DeviceType device, AudioSeekStyle seek) => ctx.Render<SkinPreview>(p => p
+            .Add(x => x.Kind, SkinPreviewKind.AudioPlayer)
+            .Add(x => x.Settings, new AppearanceSettingsDto { AudioSeek = seek })
+            .Add(x => x.Device, device));
+        const string phoneOnly = ".sp-audio-header, .sp-stars, .sp-audio-bottom";
+
+        Draw(DeviceType.Phone, AudioSeekStyle.Waveform).FindAll(phoneOnly).Should().HaveCount(3);
+
+        foreach (var device in new[] { DeviceType.Desktop, DeviceType.Tablet, DeviceType.TV })
+        {
+            var sketch = Draw(device, AudioSeekStyle.PlainRing);
+            sketch.FindAll(phoneOnly).Should().BeEmpty();
+            sketch.FindAll(".sp-ring-times").Should().ContainSingle();
+        }
+    }
+
+    [Test]
     public void AudioPlayer_ShouldCarryTheSameSkinsAsThePlayer()
     {
         using var ctx = new BunitContext();

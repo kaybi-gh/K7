@@ -121,6 +121,7 @@ public static class DesignCatalog
             new DesignSection("mini-music-player", "MiniMusicPlayer"),
             new DesignSection("player-skins", "Player skins"),
             new DesignSection("audio-player", "FullScreenMusicPlayer"),
+            new DesignSection("music-player-queue", "MusicPlayerQueue"),
             new DesignSection("video-player", "VideoPlayer"),
             new DesignSection("playback-settings", "Playback settings"),
             new DesignSection("remote-control", "Remote control"),

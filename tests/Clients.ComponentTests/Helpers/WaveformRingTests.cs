@@ -6,13 +6,21 @@ namespace K7.Clients.ComponentTests.Helpers;
 public class WaveformRingTests
 {
     // A 200 x 200 ring whose top left corner is at (100, 50): its center is (200, 150).
-    [TestCase(200, 60, 0.0)]
-    [TestCase(290, 150, 0.25)]
     [TestCase(200, 240, 0.5)]
-    [TestCase(110, 150, 0.75)]
-    public void FractionAt_ShouldStartAtTheTopAndRunClockwise(double x, double y, double expected)
+    [TestCase(290, 150, 0.2039)]
+    [TestCase(210, 60, 0.0)]
+    [TestCase(190, 60, 1.0)]
+    public void FractionAt_ShouldRunClockwise_AndTakeTheNearestEndInTheOpening(double x, double y, double expected)
     {
         WaveformRing.FractionAt(x, y, 100, 50, 200, 200).Should().BeApproximately(expected, 0.001);
+    }
+
+    [TestCase(0, 28)]
+    [TestCase(0.5, 180)]
+    [TestCase(1, 332)]
+    public void AngleAt_ShouldRunFromOneEndOfTheOpeningToTheOther(double fraction, double expected)
+    {
+        WaveformRing.AngleAt(fraction).Should().BeApproximately(expected, 0.001);
     }
 
     [Test]
@@ -44,13 +52,13 @@ public class WaveformRingTests
     }
 
     [Test]
-    public void PlainMaskStyle_ShouldDrawOneCircle_AndNoBar()
+    public void PlainMaskStyle_ShouldDrawOneArc_AndNoBar()
     {
         var style = WaveformRing.PlainMaskStyle();
         var svg = Uri.UnescapeDataString(style);
 
         style.Should().StartWith("-webkit-mask-image: url(").And.Contain(" mask-image: url(");
-        svg.Should().Contain("<circle").And.NotContain("<path");
+        svg.Should().Contain(" A97.5,97.5 ").And.NotContain(" L");
     }
 
     [Test]
