@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-theme="default-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}} - K7 docs</title>
+<link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+<link rel="apple-touch-icon" href="../assets/img/icon.png">
+<script>
+(() => {
+    const light = matchMedia('(prefers-color-scheme: light)');
+    const apply = () => document.documentElement.dataset.theme = light.matches ? 'default-light' : 'default-dark';
+    light.addEventListener('change', apply);
+    apply();
+})();
+</script>
+<link rel="stylesheet" href="../assets/k7.css">
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+    <span class="brand" aria-hidden="true"><svg viewBox="0 0 38 28" width="28"><path d="m0 0 7.5 10H35l1.49-2C38.964 4.703 36.622-.002 32.5 0zM34.251 11h-12.5l-6.75 9 6.26 8.32z" fill="currentColor"/></svg></span>
+    <a href="../en/">Home</a>
+    <a href="index.html" aria-current="page">Docs</a>
+    <a class="demo" href="https://k7.kaybi.dev">Demo</a>
+    <div class="search" role="search">
+        <input id="search" type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" aria-controls="results">
+        <div id="results" hidden></div>
+    </div>
+    {{github}}
+</header>
+<div class="layout">
+    <details class="menu" open><summary>All guides</summary><nav aria-label="Guides">{{nav}}</nav></details>
+    <main id="content" tabindex="-1">
+        <article>{{body}}</article>
+        {{edit}}
+        <div class="pager">{{pager}}</div>
+    </main>
+    <nav class="toc" aria-label="On this page">{{toc}}</nav>
+</div>
+<script src="../assets/top.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

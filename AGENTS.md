@@ -99,7 +99,7 @@ Never amend a pushed commit.
 ## Common Commands
 
 ```bash
-dotnet run --project src/Shared/Aspire/AppHost   # Dev (Postgres, pgAdmin, DesignSystem, dashboard)
+dotnet run --project src/Shared/Aspire/AppHost   # Dev (Postgres, pgAdmin, DesignSystem, site, dashboard)
 dotnet build -tl
 dotnet test
 dotnet format

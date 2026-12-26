@@ -1,0 +1,14 @@
+<svg class="town" viewBox="0 0 320 260" aria-hidden="true">
+<g id="town">
+<path fill="#33434a" d="M-22 254v-118h46v118zM38 254v-164h48v164zM108 254v-132h52v132zM178 254v-188h48v188zM244 254v-140h52v140zM304 254v-112h44v112zM200 66v-22h4v22z"/>
+<path fill="#e6b45f" opacity=".5" d="M-9.5 203h7v9h-7zM51.5 119h7v9h-7zM65.5 119h7v9h-7zM51.5 138h7v9h-7zM65.5 157h7v9h-7zM116.5 132h7v9h-7zM130.5 132h7v9h-7zM116.5 151h7v9h-7zM130.5 151h7v9h-7zM144.5 151h7v9h-7zM116.5 170h7v9h-7zM205.5 95h7v9h-7zM191.5 152h7v9h-7zM205.5 152h7v9h-7zM191.5 171h7v9h-7zM205.5 171h7v9h-7zM266.5 124h7v9h-7zM266.5 143h7v9h-7zM280.5 143h7v9h-7zM252.5 181h7v9h-7zM266.5 181h7v9h-7zM266.5 200h7v9h-7zM280.5 200h7v9h-7zM315.5 152h7v9h-7zM329.5 171h7v9h-7zM315.5 190h7v9h-7zM329.5 190h7v9h-7z"/>
+<path d="M8 254v-46h60v46z" fill="#8b6a52"/><path d="M2 208L38 178L74 208z" fill="#5b3521"/><path d="M32 254v-22h12v22z" fill="#2a1f1a"/><path d="M16 220h11v12h-11zM49 220h11v12h-11z" fill="#f3c56f"/>
+<path d="M92 254v-104h72v104z" fill="#7a4a38"/><path d="M88 144h80v7h-80z" fill="#5b3521"/><path d="M92 254v-30h72v30z" fill="#3a2118"/><path d="M100 232h32v22h-32z" fill="#f3c56f"/><path d="M142 254v-22h14v22z" fill="#24150f"/><path d="M90 218h76l5 12H85z" fill="#d9b060"/><path fill="#f3c56f" d="M102.5 159h11v14h-11zM122.5 159h11v14h-11zM142.5 159h11v14h-11zM102.5 181h11v14h-11zM122.5 181h11v14h-11zM142.5 181h11v14h-11z"/>
+<path d="M188 254v-80h54v80z" fill="#4e6b6b"/><path d="M184 168h62v7h-62z" fill="#2f4f50"/><path d="M208 254v-20h14v20z" fill="#1f2f30"/><path fill="#f3c56f" d="M201 183h10v12h-10zM219 183h10v12h-10zM201 203h10v12h-10zM219 203h10v12h-10z"/>
+<path d="M262 254v-44h56v44z" fill="#a98a63"/><path d="M256 210L290 182L324 210z" fill="#7a3520"/><path d="M284 254v-22h12v22z" fill="#2a1f1a"/><path d="M270 222h11v12h-11zM299 222h11v12h-11z" fill="#f3c56f"/>
+<path d="M79 254v-17.6" stroke="#4a2f20" stroke-width="4.4"/><ellipse cx="79" cy="223.2" rx="13.2" ry="17.6" fill="#3f7d58"/>
+<path d="M176 254v-19.2" stroke="#4a2f20" stroke-width="4.8"/><ellipse cx="176" cy="220.4" rx="14.4" ry="19.2" fill="#35614a"/>
+<path d="M251 254v-16" stroke="#4a2f20" stroke-width="4"/><ellipse cx="251" cy="226" rx="12" ry="16" fill="#3f7d58"/>
+<path d="M-200 254h720v6h-720z" fill="#3a332f"/><path d="M-200 257h720" stroke="#d9c6a0" stroke-width="1" stroke-dasharray="9 8" opacity=".6"/>
+</g>
+</svg>

@@ -1,0 +1,55 @@
+<svg class="asking" id="asking" viewBox="0 0 760 500" data-step="0" aria-hidden="true">
+<!-- The room -->
+<rect width="760" height="430" fill="#2b636b"/><rect width="760" height="430" fill="url(#paper)"/>
+<rect y="418" width="760" height="12" fill="#e7d7b2"/><rect y="430" width="760" height="70" fill="#7a4327"/><path d="M0 454h760M120 430v24M420 430v24M640 430v24M260 454v46M560 454v46" stroke="#4a2616" stroke-width="2" opacity=".5"/>
+<ellipse cx="380" cy="466" rx="330" ry="22" fill="#b5432a"/><ellipse cx="380" cy="466" rx="306" ry="16" fill="none" stroke="#e6b45f" stroke-width="3"/>
+<circle cx="380" cy="120" r="230" fill="url(#lamp)" opacity=".7"/>
+<!-- The shelf: 1, 2, and a place for 3 -->
+<path d="M262 190v22M496 190v22" stroke="#4a2616" stroke-width="8"/><rect x="236" y="182" width="288" height="14" rx="3" fill="#a8683c"/><rect x="236" y="182" width="288" height="4" rx="2" fill="#d79a62"/>
+<g class="number" text-anchor="middle">
+  <g transform="translate(270 78)"><rect width="56" height="104" rx="4" fill="#d5512f"/><rect x="9" y="14" width="38" height="50" rx="3" fill="#f4ead2"/><text x="28" y="51">1</text><path d="M9 82h38" stroke="#96311b" stroke-width="6"/></g>
+  <g transform="translate(332 78)"><rect width="56" height="104" rx="4" fill="#d99a45"/><rect x="9" y="14" width="38" height="50" rx="3" fill="#f4ead2"/><text x="28" y="51">2</text><path d="M9 82h38" stroke="#a06f1c" stroke-width="6"/></g>
+  <g class="hole" transform="translate(394 78)"><rect x="2" y="2" width="52" height="100" rx="4" fill="#10292d" fill-opacity=".35" stroke="#f4ead2" stroke-width="3" stroke-dasharray="8 7"/><text x="28" y="51" fill="#f4ead2">3</text></g>
+  <g transform="translate(422 182)"><g class="third"><rect x="-28" y="-104" width="56" height="104" rx="4" fill="#3f918b"/><rect x="-19" y="-90" width="38" height="50" rx="3" fill="#f4ead2"/><text y="-53">3</text><path d="M-19-22h38" stroke="#235a62" stroke-width="6"/></g></g>
+</g>
+<g transform="translate(422 130)"><g class="puff" fill="#f4ead2"><circle cx="-34" cy="-30" r="24"/><circle cx="30" cy="-38" r="28"/><circle cx="-42" cy="22" r="26"/><circle cx="40" cy="20" r="25"/><circle cy="-6" r="36"/><circle cx="-4" cy="44" r="24"/></g>
+<path class="sparks" d="M0-84v-24M62-62l17-17M-62-62l-17-17M84 0h24M-84 0h-24" stroke="#f3cf7a" stroke-width="7" stroke-linecap="round"/></g>
+<!-- The television tells where the request stands -->
+<rect x="250" y="392" width="260" height="60" rx="5" fill="url(#wood)"/><rect x="262" y="404" width="236" height="36" fill="#3b1f13"/><path d="M274 452v12M486 452v12" stroke="#3d1f12" stroke-width="10"/>
+<path d="M380 236l-34-28M380 236l34-28" stroke="#cfc6b4" stroke-width="3" stroke-linecap="round"/>
+<rect x="258" y="232" width="244" height="160" rx="13" fill="#5b3420"/><rect x="268" y="242" width="224" height="140" rx="9" fill="#2a1f1a"/><rect x="276" y="250" width="208" height="124" rx="13" fill="#170d07"/>
+<g class="tell" text-anchor="middle">
+  <g class="t0"><circle cx="374" cy="286" r="16" fill="none" stroke="#e6b45f" stroke-width="6"/><path d="M386 298l14 14" stroke="#e6b45f" stroke-width="7" stroke-linecap="round"/><text x="380" y="342">[[Introuvable||Not here]]</text></g>
+  <g class="t1"><circle cx="380" cy="292" r="21" fill="none" stroke="#e6b45f" stroke-width="5"/><path d="M380 280v13l9 6" fill="none" stroke="#e6b45f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><text x="380" y="342">[[En attente||Pending]]</text></g>
+  <g class="t2"><path d="M362 292l12 13 25-27" fill="none" stroke="#e6b45f" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><text x="380" y="342">[[Acceptée||Approved]]</text></g>
+  <g class="t3"><path d="M380 270v30M366 288l14 14 14-14" fill="none" stroke="#e6b45f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><text x="380" y="342">[[En chemin||On its way]]</text></g>
+  <g class="t4"><path d="M368 270l30 19-30 19z" fill="#7ecb9a" stroke="#7ecb9a" stroke-width="5" stroke-linejoin="round"/><text x="380" y="342">[[Disponible||Available]]</text></g>
+</g>
+<rect x="300" y="355" width="160" height="6" rx="3" fill="#4a3020"/><rect class="bar" x="300" y="355" width="160" height="6" rx="3" fill="#e6b45f"/>
+<!-- The child -->
+<g transform="translate(118 462) scale(.62)"><ellipse cy="4" rx="78" ry="10" fill="#2d160c" opacity=".4"/><g class="kid-body">
+  <g transform="translate(20)"><path d="M0-124v94" stroke="#96311b" stroke-width="36" stroke-linecap="round"/><path d="M-20 0q0-26 18-26 32 2 36 26z" fill="#d5c8a8"/></g>
+  <g transform="translate(-14)"><path d="M0-124v94" stroke="#d5512f" stroke-width="38" stroke-linecap="round"/><path d="M-20 0q0-26 18-26 32 2 36 26z" fill="#f4ead2"/><path d="M-20 0h56" stroke="#2a1f1a" stroke-width="6"/></g>
+  <g class="cheer"><path d="M20-204L74-282" stroke="#c9882c" stroke-width="25" stroke-linecap="round"/><circle cx="83" cy="-296" r="14" fill="#e9b48c"/></g>
+  <path d="M-42-122c-4-74 6-112 42-114 38 0 46 42 42 114z" fill="url(#stripes)"/><path d="M-44-168h88l2 54q-46 18-92 0z" fill="#d5512f"/><path d="M-44-168h22v62q-14-2-24-8z" fill="#a83a20"/><path d="M-22-168l4-56M24-168l-6-58" stroke="#d5512f" stroke-width="15"/>
+  <g class="head"><rect x="-14" y="-248" width="28" height="26" fill="#d59a70"/><circle cx="4" cy="-288" r="48" fill="#e9b48c"/><circle cx="52" cy="-280" r="8" fill="#e9b48c"/><path d="M34-298v11" stroke="#3a2118" stroke-width="7" stroke-linecap="round"/><path class="smile" d="M19-259q8 8 16 0" fill="none" stroke="#a65a3a" stroke-width="4" stroke-linecap="round"/><path class="pout" d="M24-257h10" stroke="#a65a3a" stroke-width="4" stroke-linecap="round"/><ellipse cx="14" cy="-270" rx="8" ry="5.5" fill="#e58a68" opacity=".7"/><path d="M48-306c0-46-88-60-99 4-3 18 1 34 9 46 6 2 12 2 17-1-3-14-2-26 5-35 8-6 16-6 19 2 4-4 5-9 5-14 14-6 30-8 44-2z" fill="#3a2118"/><path d="M18-338q-50-14-60 36" fill="none" stroke="#704630" stroke-width="7" stroke-linecap="round"/><circle cx="-10" cy="-282" r="11" fill="#e9b48c"/><path d="M-5-287q-9-4-10 4 0 6 6 7" fill="none" stroke="#c98d64" stroke-width="4" stroke-linecap="round"/></g>
+  <g class="think"><path d="M-6-206Q-10-158 28-164L40-218" fill="none" stroke="#e2a33a" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="-234" r="14" fill="#e9b48c"/></g>
+  <g class="point"><path d="M-4-204L78-232" stroke="#e2a33a" stroke-width="26" stroke-linecap="round"/><circle cx="94" cy="-238" r="14" fill="#e9b48c"/><path d="M98-240l16-6" stroke="#e9b48c" stroke-width="10" stroke-linecap="round"/></g>
+  <g class="cheer"><path d="M-8-204L-52-276" stroke="#e2a33a" stroke-width="26" stroke-linecap="round"/><circle cx="-60" cy="-291" r="14" fill="#e9b48c"/></g>
+</g></g>
+<!-- A parent in the armchair -->
+<g transform="translate(628 462) scale(.66)"><ellipse cx="10" cy="4" rx="150" ry="12" fill="#2d160c" opacity=".4"/>
+  <path d="M-60-20v22M108-20v22" stroke="#3d1f12" stroke-width="20"/>
+  <path d="M40-14V-262q0-44 42-44t44 44V-14z" fill="#d39a35"/><path d="M96-300q30 6 30 38V-14h-26z" fill="#a8751f" opacity=".6"/><rect x="-84" y="-122" width="190" height="108" rx="12" fill="#b9832a"/>
+  <path d="M14-132H-104V-34" fill="none" stroke="#1c3248" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" transform="translate(10 -2)"/><path d="M14-128H-112V-32" fill="none" stroke="#2c4a66" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/><path d="M-152 0q-2-26 34-30h28V0z" fill="#f4ead2"/><path d="M-154 0h66" stroke="#2a1f1a" stroke-width="6"/>
+  <path d="M-42-112c-8-110-2-180 42-186 46 4 62 76 56 186z" fill="#c25b6a"/><path d="M30-284c24 28 30 96 26 172H28z" fill="#96404f"/>
+  <g class="mum-head"><circle cx="46" cy="-412" r="29" fill="#8a3f22"/><path d="M32-420q14-14 28 0" fill="none" stroke="#c4683c" stroke-width="6" stroke-linecap="round"/><g transform="translate(0 -78)"><rect x="-16" y="-246" width="30" height="32" fill="#c98d64"/><circle cx="-4" cy="-286" r="48" fill="#dca27a"/><circle cx="-52" cy="-280" r="8" fill="#dca27a"/><path d="M-34-296v11" stroke="#3a2118" stroke-width="7" stroke-linecap="round"/><path d="M-35-257q8 8 16 0" fill="none" stroke="#a0453a" stroke-width="4" stroke-linecap="round"/><ellipse cx="-14" cy="-268" rx="8" ry="5.5" fill="#d9775c" opacity=".7"/><path d="M-48-304c0-46 88-60 99 4 3 18-1 34-9 46-6 2-12 2-17-1 3-14 2-26-5-35-8-6-16-6-19 2-4-4-5-9-5-14-14-6-30-8-44-2z" fill="#8a3f22"/><path d="M-18-336q50-14 60 36" fill="none" stroke="#c4683c" stroke-width="7" stroke-linecap="round"/><circle cx="10" cy="-280" r="11" fill="#dca27a"/><path d="M5-285q9-4 10 4 0 6-6 7" fill="none" stroke="#b87d56" stroke-width="4" stroke-linecap="round"/></g></g>
+  <rect x="-66" y="-168" width="172" height="40" rx="20" fill="#efc063"/><path d="M-60-140h160v126H-60z" fill="#d39a35"/>
+  <g class="rest"><rect x="-108" y="-232" width="34" height="58" rx="6" fill="#1d1b1a" transform="rotate(-16 -91 -203)"/><rect x="-103" y="-226" width="24" height="44" rx="2" fill="#7fc4bd" transform="rotate(-16 -91 -203)"/><path d="M12-266Q26-190-6-188L-66-190" fill="none" stroke="#a94a5a" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-82" cy="-192" r="15" fill="#dca27a"/></g>
+  <g class="agree"><path d="M12-266Q22-196-10-196L-64-252" fill="none" stroke="#a94a5a" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="M-80-272v-28" stroke="#dca27a" stroke-width="13" stroke-linecap="round"/><rect x="-100" y="-282" width="36" height="32" rx="11" fill="#dca27a"/><path d="M-99-272h16M-99-262h16" stroke="#b87d56" stroke-width="3"/></g>
+</g>
+<!-- What they say -->
+<g transform="translate(118 222)"><g class="say wonder"><path d="M-58-150h116q18 0 18 18v72q0 18-18 18H18L0-18-14-42h-44q-18 0-18-18v-72q0-18 18-18z" fill="#fff6df"/><text class="mark" y="-70" text-anchor="middle">?</text></g>
+<g class="say want"><path d="M-58-150h116q18 0 18 18v72q0 18-18 18H18L0-18-14-42h-44q-18 0-18-18v-72q0-18 18-18z" fill="#fff6df"/><g class="number" text-anchor="middle"><rect x="-54" y="-138" width="46" height="84" rx="4" fill="#3f918b"/><rect x="-47" y="-127" width="32" height="42" rx="3" fill="#f4ead2"/><text x="-31" y="-95">3</text><path d="M-47-70h32" stroke="#235a62" stroke-width="5"/></g><path d="M31-74C-4-98 10-124 31-108 52-124 66-98 31-74z" fill="#d5512f"/></g></g>
+<g transform="translate(592 164)"><g class="say yes"><path d="M-44-108h76q16 0 16 16v48q0 16-16 16H14L16-6-10-28h-34q-16 0-16-16v-48q0-16 16-16z" fill="#fff6df"/><path d="M-28-68l16 17 30-33" fill="none" stroke="#2f7d55" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+</svg>

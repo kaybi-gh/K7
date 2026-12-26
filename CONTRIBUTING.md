@@ -56,7 +56,7 @@ Fine for non-ffmpeg-heavy flows; use Docker/DevContainer for full media processi
 dotnet run --project src/Shared/Aspire/AppHost
 ```
 
-Provides: Postgres (persistent, port `5432`), pgAdmin (http://localhost:5050), K7.Server.Web, DesignSystem (`k7-design-system`), Aspire dashboard. Database name: **`K7`**. Credentials: `postgres` / `postgres` (unless overridden by Aspire parameters).
+Provides: Postgres (persistent, port `5432`), pgAdmin (http://localhost:5050), K7.Server.Web, DesignSystem (`k7-design-system`), the website and its documentation (`k7-site`, http://localhost:4177), Aspire dashboard. Database name: **`K7`**. Credentials: `postgres` / `postgres` (unless overridden by Aspire parameters).
 
 EF migrations run at startup via `InitializeDatabaseAsync`.
 

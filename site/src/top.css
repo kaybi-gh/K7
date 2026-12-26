@@ -1,0 +1,9 @@
+
+/* The bar at the top, shared by the landing page and the docs. */
+header a.stars[href] { flex: none; display: inline-flex; align-items: center; height: 34px; padding: 0; overflow: hidden; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text); font-size: .875rem; letter-spacing: 0; text-decoration: none; }
+header a.stars[href]:hover { border-color: var(--color-accent); color: var(--color-text); }
+.stars > svg { box-sizing: content-box; padding: 0 9px; }
+.count { display: inline-flex; align-items: center; gap: 5px; height: 100%; padding: 0 10px; border-left: 1px solid var(--color-border); background: var(--color-surface-hover); }
+.count[hidden] { display: none; }
+.count svg { color: var(--color-accent); }
+.count b { font-weight: 700; font-variant-numeric: tabular-nums; }

@@ -35,4 +35,8 @@ var server = builder.AddDotnetProject("k7-server", "../../../Server/Web/K7.Serve
 
 builder.AddDotnetProject("k7-design-system", "../../../Clients/DesignSystem/K7.Clients.DesignSystem.csproj");
 
+// The website: landing page and documentation, built again when a text changes.
+builder.AddExecutable("k7-site", "dotnet", "../../../..", "run", "site/build.cs", "--", "--serve")
+    .WithHttpEndpoint(port: 4177, env: "PORT");
+
 builder.Build().Run();

@@ -1,0 +1,87 @@
+@font-face { font-family: Epilogue; font-weight: 700; src: url(fonts/epilogue-latin-700.woff2); font-display: swap; }
+@font-face { font-family: Manrope; font-weight: 400; src: url(fonts/manrope-latin-400.woff2); font-display: swap; }
+@font-face { font-family: Manrope; font-weight: 700; src: url(fonts/manrope-latin-700.woff2); font-display: swap; }
+
+* { box-sizing: border-box; min-width: 0; scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--color-bg); color: var(--color-text); font: 1rem/1.7 var(--font-body); }
+a { color: var(--color-accent-text); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 3px; }
+main:focus { outline: 0; }
+.skip { position: fixed; top: -60px; left: 16px; z-index: 9; padding: 10px 16px; background: var(--color-accent); color: var(--color-accent-fg); }
+.skip:focus { top: 8px; }
+
+header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 40px; height: 56px; padding: 0 40px 0 48px; border-bottom: 1px solid var(--color-border-subtle); background: color-mix(in srgb, var(--color-surface) 70%, transparent); backdrop-filter: blur(12px); }
+header > a { flex: none; color: var(--color-text); font-weight: 600; letter-spacing: 1px; text-decoration: none; }
+header > a:hover, header > [aria-current] { color: var(--color-accent-text); }
+header .brand { display: flex; margin-right: -8px; color: var(--color-accent); }
+#results a { color: var(--color-text); text-decoration: none; }
+/* The one part of the bar that gives way when the window gets narrow. */
+.search { position: relative; flex: 0 1 420px; min-width: 0; margin-left: auto; }
+.search input { width: 100%; height: 42px; padding: 0 14px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: inherit; font: inherit; }
+#results { position: absolute; top: 50px; right: 0; width: min(560px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto; padding: 8px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); box-shadow: var(--shadow-xl); }
+#results a { display: block; padding: 10px 12px; border-radius: 8px; font-weight: 400; line-height: 1.45; }
+#results a:hover, #results a:focus { background: var(--color-surface-2); }
+#results b { display: block; }
+#results small, #results span { color: var(--color-text-secondary); font-size: .875rem; }
+#results mark { background: none; color: var(--color-accent-text); font-weight: 700; }
+#results p { margin: 12px; }
+
+.layout { display: grid; grid-template-columns: 210px minmax(0, 760px) 210px; justify-content: center; gap: 56px; padding: 0 24px; }
+.menu, .toc { position: sticky; top: 56px; align-self: start; max-height: calc(100vh - 56px); overflow-y: auto; padding: 36px 0; font-size: .925rem; line-height: 1.4; }
+.menu summary { display: none; }
+.menu h2 { margin: 24px 0 6px; font-size: .925rem; }
+.menu h2:first-child { margin-top: 0; }
+.menu a, .toc a { display: block; padding: 6px 0; color: var(--color-text-secondary); text-decoration: none; }
+.menu a:hover, .toc a:hover { color: var(--color-text); }
+.menu a[aria-current], .toc a.on { color: var(--color-accent-text); font-weight: 700; }
+.toc .l3 { padding-left: 14px; }
+
+main { padding: 36px 0 96px; }
+h1, h2, h3, h4 { font-family: var(--font-heading); line-height: 1.2; }
+article h1 { margin: 0 0 24px; font-size: 2.5rem; }
+article h2 { margin: 56px 0 16px; font-size: 1.625rem; }
+article h3 { margin: 36px 0 12px; font-size: 1.2rem; }
+article li { margin: 6px 0; }
+article img { max-width: 100%; }
+code { padding: 2px 5px; border-radius: 4px; background: var(--color-surface-2); font-size: .875em; overflow-wrap: anywhere; }
+pre { position: relative; overflow-x: auto; padding: 18px 20px; border-radius: 10px; background: var(--color-surface-2); line-height: 1.55; }
+pre code { padding: 0; background: none; overflow-wrap: normal; }
+.copy { position: absolute; top: 8px; right: 8px; padding: 6px 12px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface); color: var(--color-text); font: 700 .8125rem var(--font-body); cursor: pointer; }
+.code { position: relative; }
+.wide { overflow-x: auto; margin: 24px 0; }
+table { width: 100%; border-collapse: collapse; font-size: .925rem; line-height: 1.5; }
+th, td { min-width: 130px; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--color-border-subtle); text-align: left; vertical-align: top; }
+blockquote { margin: 24px 0; padding: 4px 20px; border-radius: 10px; background: var(--color-surface); }
+.sequence { padding: 0; list-style: none; counter-reset: step; }
+.sequence li { display: grid; grid-template-columns: 1fr auto 1fr 1.4fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle); }
+.sequence i, .sequence span { color: var(--color-text-secondary); font-style: normal; }
+
+.edit { display: inline-block; margin-top: 48px; }
+.pager { display: flex; justify-content: space-between; margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--color-border); }
+.pager a { font-weight: 700; text-decoration: none; }
+.pager small { display: block; color: var(--color-text-secondary); font-weight: 400; }
+.pager .next { text-align: right; }
+.index h2 { margin-top: 40px; }
+.index a { display: grid; grid-template-columns: 190px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--color-border-subtle); color: inherit; text-decoration: none; }
+.index a:hover b { color: var(--color-accent-text); }
+.index span { color: var(--color-text-secondary); font-size: .925rem; }
+
+@media (max-width: 1180px) {
+    .layout { grid-template-columns: 200px minmax(0, 760px); gap: 40px; }
+    .toc { display: none; }
+}
+
+@media (max-width: 800px) {
+    header { gap: 16px; padding: 0 16px; }
+    header a.stars[href], .demo { display: none; }
+    header > a, header .brand { flex: none; margin: 0; letter-spacing: .5px; }
+    .search { min-width: 0; }
+    .layout { display: block; padding: 0 16px; }
+    .menu { position: static; max-height: none; padding: 16px 0 0; }
+    .menu summary { display: block; padding: 10px 0; font-weight: 700; cursor: pointer; }
+    article h1 { font-size: 2rem; }
+    .index a { grid-template-columns: 1fr; gap: 2px; }
+    .sequence li { grid-template-columns: 1fr auto 1fr; }
+    .sequence span { grid-column: 1 / -1; }
+}
