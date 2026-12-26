@@ -32,7 +32,7 @@
   <data name="RematchDialogTitle" xml:space="preserve"><value>Réidentifier les fichiers</value></data>
   <data name="RematchDialogMessage" xml:space="preserve"><value>Tous les médias de « {0} » seront réidentifiés avec l'algorithme actuel. Les identifications automatiques et manuelles seront refaites. Les données utilisateur (lectures, statistiques, historique, playlists, collections, etc.) ne sont pas perdues : elles sont transférées vers les médias correctement identifiés. Les fichiers restent sur le disque et gardent leurs probes. L'identification tourne en arrière-plan et peut prendre du temps sur une grande bibliothèque.</value></data>
   <data name="RematchConfirm" xml:space="preserve"><value>Réidentifier</value></data>
-  <data name="RematchStarted" xml:space="preserve"><value>Re-identification de « {0} » lancee.</value></data>
+  <data name="RematchStarted" xml:space="preserve"><value>Ré-identification de « {0} » lancée.</value></data>
   <data name="RefreshMetadataDialogTitle" xml:space="preserve"><value>Rafraîchir les métadonnées</value></data>
   <data name="RefreshMetadataDialogMessage" xml:space="preserve"><value>Les fiches de « {0} » seront mises à jour depuis le fournisseur. Les champs verrouillés restent en place. L'identification des fichiers n'est pas refaite.</value></data>
   <data name="RefreshMetadataConfirm" xml:space="preserve"><value>Rafraîchir</value></data>
@@ -48,9 +48,9 @@
   <data name="IssueCount" xml:space="preserve"><value>{0} problème(s)</value></data>
   <data name="StatFiles" xml:space="preserve"><value>fichier(s)</value></data>
   <data name="StatMovies" xml:space="preserve"><value>film(s)</value></data>
-  <data name="StatSeries" xml:space="preserve"><value>serie(s)</value></data>
+  <data name="StatSeries" xml:space="preserve"><value>série(s)</value></data>
   <data name="StatSeasons" xml:space="preserve"><value>saison(s)</value></data>
-  <data name="StatEpisodes" xml:space="preserve"><value>episode(s)</value></data>
+  <data name="StatEpisodes" xml:space="preserve"><value>épisode(s)</value></data>
   <data name="StatArtists" xml:space="preserve"><value>artiste(s)</value></data>
   <data name="StatAlbums" xml:space="preserve"><value>album(s)</value></data>
   <data name="StatTracks" xml:space="preserve"><value>piste(s)</value></data>

@@ -26,5 +26,5 @@
   <data name="OpenInCatalog" xml:space="preserve"><value>Voir sa fiche sur le serveur</value></data>
   <data name="Filmography" xml:space="preserve"><value>Filmographie</value></data>
   <data name="DisabledTitle" xml:space="preserve"><value>Découverte désactivée</value></data>
-  <data name="DisabledSubtitle" xml:space="preserve"><value>Cette page fait partie de Découvrir, désactivé pour les films et les séries sur ce serveur ou pour votre compte.</value></data>
+  <data name="DisabledSubtitle" xml:space="preserve"><value>Cette page fait partie de Découverte, désactivée pour les films et les séries sur ce serveur ou pour votre compte.</value></data>
 </root>

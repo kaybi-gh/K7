@@ -24,7 +24,7 @@
   <data name="LoudnessNormalization" xml:space="preserve"><value>Normalisation du volume</value></data>
   <data name="EnableLoudness" xml:space="preserve"><value>Activer la normalisation du volume</value></data>
   <data name="TargetLoudness" xml:space="preserve"><value>Volume cible (LUFS)</value></data>
-  <data name="PreAmp" xml:space="preserve"><value>Pre-ampli (dB)</value></data>
+  <data name="PreAmp" xml:space="preserve"><value>Pré-ampli (dB)</value></data>
   <data name="EnableLimiter" xml:space="preserve"><value>Activer le limiteur (empêche la saturation)</value></data>
   <data name="OnThisDeviceOnly" xml:space="preserve"><value>Sur cet appareil uniquement.</value></data>
   <data name="DeviceStartingPoint" xml:space="preserve"><value>Point de départ : chaque appareil peut ensuite avoir le sien.</value></data>

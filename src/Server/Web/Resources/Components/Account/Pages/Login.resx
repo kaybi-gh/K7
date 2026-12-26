@@ -69,7 +69,7 @@
     <value>S'inscrire</value>
   </data>
   <data name="BackToSignIn" xml:space="preserve">
-    <value>Retour a la connexion</value>
+    <value>Retour à la connexion</value>
   </data>
   <data name="BackToWelcome" xml:space="preserve">
     <value>Retour</value>
@@ -84,10 +84,10 @@
     <value>Erreur : tentative de connexion invalide.</value>
   </data>
   <data name="OidcAutoProvisioningDisabled" xml:space="preserve">
-    <value>Aucun compte local n'est associe a cette connexion OIDC. Demandez a un administrateur de creer votre compte.</value>
+    <value>Aucun compte local n'est associé à cette connexion OIDC. Demandez à un administrateur de créer votre compte.</value>
   </data>
   <data name="OidcAccountExists" xml:space="preserve">
-    <value>Un compte local existe deja avec cet identifiant ou cet e-mail. La connexion OIDC ne reprend pas automatiquement un compte existant.</value>
+    <value>Un compte local existe déjà avec cet identifiant ou cet e-mail. La connexion OIDC ne reprend pas automatiquement un compte existant.</value>
   </data>
   <data name="ShowPassword" xml:space="preserve">
     <value>Afficher le mot de passe</value>

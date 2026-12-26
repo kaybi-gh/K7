@@ -21,11 +21,11 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="TitleLabel" xml:space="preserve"><value>Titre</value></data>
   <data name="DescriptionLabel" xml:space="preserve"><value>Description</value></data>
-  <data name="IconLabel" xml:space="preserve"><value>Icone</value></data>
-  <data name="IconHelper" xml:space="preserve"><value>Nom d'icone Phosphor (ex: MusicNote, FilmSlate)</value></data>
+  <data name="IconLabel" xml:space="preserve"><value>Icône</value></data>
+  <data name="IconHelper" xml:space="preserve"><value>Nom d'icône Phosphor (ex: MusicNote, FilmSlate)</value></data>
   <data name="IconNone" xml:space="preserve"><value>Aucune</value></data>
   <data name="IconChange" xml:space="preserve"><value>Choisir</value></data>
-  <data name="IconSearch" xml:space="preserve"><value>Rechercher une icone...</value></data>
+  <data name="IconSearch" xml:space="preserve"><value>Rechercher une icône...</value></data>
   <data name="CoverLabel" xml:space="preserve"><value>Image de couverture</value></data>
   <data name="CoverNone" xml:space="preserve"><value>Aucune</value></data>
   <data name="CoverUpload" xml:space="preserve"><value>Importer</value></data>

@@ -39,9 +39,9 @@
   <data name="HardwareEncoders" xml:space="preserve"><value>Encodeurs mat&#233;riels d&#233;tect&#233;s</value></data>
   <data name="NoHardwareEncoders" xml:space="preserve"><value>Aucun encodeur mat&#233;riel d&#233;tect&#233;</value></data>
   <data name="TestSuccess" xml:space="preserve"><value>Test r&#233;ussi :</value></data>
-  <data name="TestFailed" xml:space="preserve"><value>Echec du test</value></data>
+  <data name="TestFailed" xml:space="preserve"><value>Échec du test</value></data>
   <data name="Hardware" xml:space="preserve"><value>mat&#233;riel</value></data>
   <data name="Software" xml:space="preserve"><value>logiciel</value></data>
-  <data name="SaveSuccess" xml:space="preserve"><value>Configuration sauvegardee</value></data>
+  <data name="SaveSuccess" xml:space="preserve"><value>Configuration sauvegardée</value></data>
   <data name="SaveError" xml:space="preserve"><value>Erreur lors de la sauvegarde</value></data>
 </root>

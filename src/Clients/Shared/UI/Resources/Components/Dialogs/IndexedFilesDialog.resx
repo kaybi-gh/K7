@@ -19,7 +19,7 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="VideoTracks" xml:space="preserve"><value>Pistes video</value></data>
+  <data name="VideoTracks" xml:space="preserve"><value>Pistes vidéo</value></data>
   <data name="AudioTracks" xml:space="preserve"><value>Pistes audio</value></data>
   <data name="SubtitleTracks" xml:space="preserve"><value>Sous-titres</value></data>
   <data name="Codec" xml:space="preserve"><value>Codec</value></data>
@@ -29,11 +29,11 @@
   <data name="BitDepth" xml:space="preserve"><value>Profondeur</value></data>
   <data name="Language" xml:space="preserve"><value>Langue</value></data>
   <data name="Channels" xml:space="preserve"><value>Canaux</value></data>
-  <data name="SampleRate" xml:space="preserve"><value>Echantillonnage</value></data>
-  <data name="Default" xml:space="preserve"><value>Defaut</value></data>
-  <data name="Forced" xml:space="preserve"><value>Force</value></data>
-  <data name="Federated" xml:space="preserve"><value>Federe</value></data>
-  <data name="FederatedFromPeer" xml:space="preserve"><value>Federation: {0}</value></data>
+  <data name="SampleRate" xml:space="preserve"><value>Échantillonnage</value></data>
+  <data name="Default" xml:space="preserve"><value>Défaut</value></data>
+  <data name="Forced" xml:space="preserve"><value>Forcé</value></data>
+  <data name="Federated" xml:space="preserve"><value>Fédéré</value></data>
+  <data name="FederatedFromPeer" xml:space="preserve"><value>Fédération: {0}</value></data>
   <data name="UnknownPeer" xml:space="preserve"><value>pair inconnu</value></data>
   <data name="LoadingDetails" xml:space="preserve"><value>Chargement des détails...</value></data>
   <data name="ReIdentifyFile" xml:space="preserve"><value>Ré-identifier ce fichier</value></data>

@@ -20,7 +20,7 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="WorkerCountLabel" xml:space="preserve"><value>Nombre de workers</value></data>
-  <data name="WorkerCountHint" xml:space="preserve"><value>0 a 32 (0 = pause de tous les traitements en arriere-plan).</value></data>
+  <data name="WorkerCountHint" xml:space="preserve"><value>0 à 32 (0 = pause de tous les traitements en arrière-plan).</value></data>
   <data name="LanesTitle" xml:space="preserve"><value>Files d'exécution</value></data>
   <data name="LaneLimitHint" xml:space="preserve"><value>Limite de parallélisme par file (0 à 32, 0 = file en pause). Pour Metadata: nombre max de providers externes en parallèle.</value></data>
   <data name="LaneLimit" xml:space="preserve"><value>Limite</value></data>

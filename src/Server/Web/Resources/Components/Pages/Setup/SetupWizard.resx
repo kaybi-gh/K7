@@ -60,7 +60,7 @@
     <value>Afficher le mot de passe</value>
   </data>
   <data name="CompleteSetup" xml:space="preserve">
-    <value>Creer le compte admin localement</value>
+    <value>Créer le compte admin localement</value>
   </data>
   <data name="SetupToken" xml:space="preserve">
     <value>Jeton de configuration</value>
@@ -81,7 +81,7 @@
     <value>Les mots de passe ne correspondent pas.</value>
   </data>
   <data name="CreateAdminWith" xml:space="preserve">
-    <value>Creer le compte admin avec {0}</value>
+    <value>Créer le compte admin avec {0}</value>
   </data>
   <data name="Or" xml:space="preserve">
     <value>ou</value>

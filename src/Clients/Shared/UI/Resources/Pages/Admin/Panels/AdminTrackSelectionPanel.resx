@@ -29,7 +29,7 @@
   <data name="SubtitleWhenOtherAudio" xml:space="preserve"><value>Sous-titres quand autre audio</value></data>
   <data name="SubtitleLanguageWhenOtherAudio" xml:space="preserve"><value>Langue des sous-titres (autre audio)</value></data>
   <data name="SubOff" xml:space="preserve"><value>Désactivés</value></data>
-  <data name="SubForcedOnly" xml:space="preserve"><value>Forces uniquement</value></data>
+  <data name="SubForcedOnly" xml:space="preserve"><value>Forcés uniquement</value></data>
   <data name="SubFull" xml:space="preserve"><value>Complets</value></data>
   <data name="SubHearingImpaired" xml:space="preserve"><value>SDH (sourds et malentendants)</value></data>
   <data name="Scope" xml:space="preserve"><value>Portée</value></data>

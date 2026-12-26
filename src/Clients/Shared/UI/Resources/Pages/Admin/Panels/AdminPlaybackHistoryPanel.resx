@@ -65,8 +65,8 @@
   <data name="UserDevice" xml:space="preserve"><value>Utilisateur et appareil</value></data>
   <data name="Client" xml:space="preserve"><value>Client</value></data>
   <data name="StreamDetails" xml:space="preserve"><value>Détails du flux</value></data>
-  <data name="VideoDecision" xml:space="preserve"><value>Decision video</value></data>
-  <data name="AudioDecision" xml:space="preserve"><value>Decision audio</value></data>
+  <data name="VideoDecision" xml:space="preserve"><value>Décision vidéo</value></data>
+  <data name="AudioDecision" xml:space="preserve"><value>Décision audio</value></data>
   <data name="TranscodeReason" xml:space="preserve"><value>Raison</value></data>
   <data name="Source" xml:space="preserve"><value>Source</value></data>
   <data name="Stream" xml:space="preserve"><value>Flux</value></data>

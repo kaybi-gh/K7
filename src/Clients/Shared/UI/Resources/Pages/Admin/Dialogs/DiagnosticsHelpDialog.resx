@@ -24,50 +24,50 @@
   <data name="ViewIssue" xml:space="preserve"><value>Voir</value></data>
   <data name="MetaWorkClass" xml:space="preserve"><value>Classe</value></data>
   <data name="MetaSeverity" xml:space="preserve"><value>Sévérité</value></data>
-  <data name="MetaAppliesTo" xml:space="preserve"><value>S'applique a</value></data>
+  <data name="MetaAppliesTo" xml:space="preserve"><value>S'applique à</value></data>
   <data name="MetaRemediation" xml:space="preserve"><value>Correction :</value></data>
-  <data name="ScrollRegionAria" xml:space="preserve"><value>Contenu de l'aide diagnostics, utilisez les fleches pour defiler</value></data>
+  <data name="ScrollRegionAria" xml:space="preserve"><value>Contenu de l'aide diagnostics, utilisez les flèches pour défiler</value></data>
   <data name="ExpandHint" xml:space="preserve"><value>Ouvrez un problème pour voir la définition et la correction.</value></data>
   <data name="SeverityOrphanShort" xml:space="preserve"><value>Erreur</value></data>
   <data name="SeverityError" xml:space="preserve"><value>Erreur</value></data>
   <data name="SeverityWarning" xml:space="preserve"><value>Avertissement</value></data>
   <data name="SeverityInfo" xml:space="preserve"><value>Info</value></data>
-  <data name="SeverityOrphanDynamic" xml:space="preserve"><value>Erreur (identifie ou non)</value></data>
+  <data name="SeverityOrphanDynamic" xml:space="preserve"><value>Erreur (identifié ou non)</value></data>
 
-  <data name="Def_OrphanFile" xml:space="preserve"><value>Fichier indexe present sur le disque mais non rattache a un media navigable, y compris les fichiers dont le nom n'a pas pu etre parse. Apres une re-identification reussie, le fichier disparait meme sans identification par nom de fichier.</value></data>
-  <data name="Def_MissingFileMetadata" xml:space="preserve"><value>Le fichier n'a pas encore ete analyse (ffprobe) : codecs, duree et chapitres embarques manquent pour la lecture.</value></data>
-  <data name="Def_InaccessiblePath" xml:space="preserve"><value>Le chemin configure de la bibliotheque est inaccessible (montage, permissions, volume deconnecte).</value></data>
-  <data name="Def_DuplicateExternalId" xml:space="preserve"><value>Deux medias locaux, ou deux personnes, du meme pair partagent le meme identifiant fournisseur. Les pistes d'un meme enregistrement sur des albums differents ne sont pas comptees.</value></data>
-  <data name="Def_SuspectedDuplicateMedia" xml:space="preserve"><value>Films et series : titre normalise et annee dans une bibliotheque. Albums avec fichiers : meme titre, meme annee et meme artiste. Artistes et personnes : nom normalise seulement s'ils ne sont pas deja des identites fournisseur distinctes. Une coquille sans fichier, y compris "Album (imported)", est listee tant qu'un titre est deja sur l'album lisible du meme artiste, ou tant qu'elle n'a plus de titre. La fusion copie l'ecoute sur la piste deja presente et supprime ce titre de la coquille.</value></data>
-  <data name="Def_MissingExternalId" xml:space="preserve"><value>Le media n'a pas d'identifiant fournisseur (TMDb, TVDB, MusicBrainz...). L'identification a probablement echoue.</value></data>
-  <data name="Def_MusicIdentificationReview" xml:space="preserve"><value>Un album de musique dont l'identification attend une verification : aucun album trouve chez le fournisseur, plusieurs albums possibles, une correspondance plausible a confirmer, ou des tags et un dossier qui decrivent des albums differents.</value></data>
-  <data name="Def_MissingMetadata" xml:space="preserve"><value>Genres absents sur un film, une serie, un album ou une piste. Un artiste sans date de formation est aussi concerne. Les episodes et les saisons ne le sont pas.</value></data>
-  <data name="Def_MissingPictures" xml:space="preserve"><value>Affiches, pochettes ou illustrations attendues manquent pour ce media.</value></data>
-  <data name="Def_StaleMetadata" xml:space="preserve"><value>Les metadonnees n'ont pas ete rafraichies depuis plus longtemps que le seuil configure.</value></data>
-  <data name="Def_MissingMembers" xml:space="preserve"><value>Un artiste musical n'a pas encore de credits / membres (PersonRoles).</value></data>
-  <data name="Def_MissingHlsSegments" xml:space="preserve"><value>Les segments HLS (keyframes) pour le transmux n'ont pas encore ete calcules pour ce fichier.</value></data>
-  <data name="Def_MissingChapters" xml:space="preserve"><value>Les chapitres embarques du fichier n'ont pas ete extraits alors que l'extraction est activee sur la bibliotheque.</value></data>
-  <data name="Def_MissingThemeSong" xml:space="preserve"><value>Serie eligibile a la generation de theme musical sans fichier theme disponible (sidecar ou extrait).</value></data>
-  <data name="Def_MissingIntroOutro" xml:space="preserve"><value>Episode eligible a la detection auquel il manque un segment Intro et/ou Outro (y compris outro seule). La liste precise le segment manquant. Verrouiller IntroOutro sur la serie pour masquer.</value></data>
+  <data name="Def_OrphanFile" xml:space="preserve"><value>Fichier indexé présent sur le disque mais non rattaché à un média navigable, y compris les fichiers dont le nom n'a pas pu être parsé. Après une ré-identification réussie, le fichier disparaît même sans identification par nom de fichier.</value></data>
+  <data name="Def_MissingFileMetadata" xml:space="preserve"><value>Le fichier n'a pas encore été analysé (ffprobe) : codecs, durée et chapitres embarqués manquent pour la lecture.</value></data>
+  <data name="Def_InaccessiblePath" xml:space="preserve"><value>Le chemin configuré de la bibliothèque est inaccessible (montage, permissions, volume déconnecté).</value></data>
+  <data name="Def_DuplicateExternalId" xml:space="preserve"><value>Deux médias locaux, ou deux personnes, du même pair partagent le même identifiant fournisseur. Les pistes d'un même enregistrement sur des albums différents ne sont pas comptées.</value></data>
+  <data name="Def_SuspectedDuplicateMedia" xml:space="preserve"><value>Films et séries : titre normalisé et année dans une bibliothèque. Albums avec fichiers : même titre, même année et même artiste. Artistes et personnes : nom normalisé seulement s'ils ne sont pas déjà des identités fournisseur distinctes. Une coquille sans fichier, y compris "Album (imported)", est listée tant qu'un titre est déjà sur l'album lisible du même artiste, ou tant qu'elle n'a plus de titre. La fusion copie l'écoute sur la piste déjà présente et supprime ce titre de la coquille.</value></data>
+  <data name="Def_MissingExternalId" xml:space="preserve"><value>Le média n'a pas d'identifiant fournisseur (TMDb, TVDB, MusicBrainz...). L'identification a probablement échoué.</value></data>
+  <data name="Def_MusicIdentificationReview" xml:space="preserve"><value>Un album de musique dont l'identification attend une vérification : aucun album trouvé chez le fournisseur, plusieurs albums possibles, une correspondance plausible à confirmer, ou des tags et un dossier qui décrivent des albums différents.</value></data>
+  <data name="Def_MissingMetadata" xml:space="preserve"><value>Genres absents sur un film, une série, un album ou une piste. Un artiste sans date de formation est aussi concerné. Les épisodes et les saisons ne le sont pas.</value></data>
+  <data name="Def_MissingPictures" xml:space="preserve"><value>Affiches, pochettes ou illustrations attendues manquent pour ce média.</value></data>
+  <data name="Def_StaleMetadata" xml:space="preserve"><value>Les métadonnées n'ont pas été rafraîchies depuis plus longtemps que le seuil configuré.</value></data>
+  <data name="Def_MissingMembers" xml:space="preserve"><value>Un artiste musical n'a pas encore de crédits / membres (PersonRoles).</value></data>
+  <data name="Def_MissingHlsSegments" xml:space="preserve"><value>Les segments HLS (keyframes) pour le transmux n'ont pas encore été calculés pour ce fichier.</value></data>
+  <data name="Def_MissingChapters" xml:space="preserve"><value>Les chapitres embarqués du fichier n'ont pas été extraits alors que l'extraction est activée sur la bibliothèque.</value></data>
+  <data name="Def_MissingThemeSong" xml:space="preserve"><value>Série éligible à la génération de thème musical sans fichier thème disponible (sidecar ou extrait).</value></data>
+  <data name="Def_MissingIntroOutro" xml:space="preserve"><value>Épisode éligible à la détection auquel il manque un segment Intro et/ou Outro (y compris outro seule). La liste précise le segment manquant. Verrouiller IntroOutro sur la série pour masquer.</value></data>
   <data name="Def_MissingAudioAnalysis" xml:space="preserve"><value>Analyse audio (AudioMuse) absente pour un morceau musical.</value></data>
 
-  <data name="Bulk_OrphanFile" xml:space="preserve"><value>Relance la creation de media (RetryCreateMedia) pour rattacher les fichiers identifies. Les non identifies restent a re-identifier manuellement.</value></data>
-  <data name="Bulk_MissingFileMetadata" xml:space="preserve"><value>File l'extraction des metadonnees fichier (CreateFileMetadatas / ffprobe).</value></data>
-  <data name="Bulk_MissingExternalId" xml:space="preserve"><value>Lance une re-identification automatique des metadonnees.</value></data>
-  <data name="Bulk_MissingMetadata" xml:space="preserve"><value>File un rafraichissement des metadonnees depuis les fournisseurs.</value></data>
-  <data name="Bulk_MissingPictures" xml:space="preserve"><value>File un rafraichissement des metadonnees pour retelecharger les images manquantes.</value></data>
-  <data name="Bulk_StaleMetadata" xml:space="preserve"><value>File un rafraichissement des metadonnees obsoletes.</value></data>
-  <data name="Bulk_MissingMembers" xml:space="preserve"><value>File un rafraichissement pour completer les membres/credits artiste manquants.</value></data>
+  <data name="Bulk_OrphanFile" xml:space="preserve"><value>Relance la création de média (RetryCreateMedia) pour rattacher les fichiers identifiés. Les non identifiés restent à ré-identifier manuellement.</value></data>
+  <data name="Bulk_MissingFileMetadata" xml:space="preserve"><value>File l'extraction des métadonnées fichier (CreateFileMetadatas / ffprobe).</value></data>
+  <data name="Bulk_MissingExternalId" xml:space="preserve"><value>Lance une ré-identification automatique des métadonnées.</value></data>
+  <data name="Bulk_MissingMetadata" xml:space="preserve"><value>File un rafraîchissement des métadonnées depuis les fournisseurs.</value></data>
+  <data name="Bulk_MissingPictures" xml:space="preserve"><value>File un rafraîchissement des métadonnées pour retélécharger les images manquantes.</value></data>
+  <data name="Bulk_StaleMetadata" xml:space="preserve"><value>File un rafraîchissement des métadonnées obsolètes.</value></data>
+  <data name="Bulk_MissingMembers" xml:space="preserve"><value>File un rafraîchissement pour compléter les membres/crédits artiste manquants.</value></data>
   <data name="Bulk_MissingHlsSegments" xml:space="preserve"><value>File le calcul des segments HLS (ComputeHlsSegments).</value></data>
-  <data name="Bulk_MissingChapters" xml:space="preserve"><value>File l'extraction des chapitres embarques (ExtractChapters).</value></data>
-  <data name="Bulk_MissingThemeSong" xml:space="preserve"><value>File la generation du theme (ExtractSerieThemeSong), ou la detection d'intro si besoin.</value></data>
-  <data name="Bulk_MissingIntroOutro" xml:space="preserve"><value>File la detection d'intros/outros au niveau saison (DetectMediaSegments).</value></data>
+  <data name="Bulk_MissingChapters" xml:space="preserve"><value>File l'extraction des chapitres embarqués (ExtractChapters).</value></data>
+  <data name="Bulk_MissingThemeSong" xml:space="preserve"><value>File la génération du thème (ExtractSerieThemeSong), ou la détection d'intro si besoin.</value></data>
+  <data name="Bulk_MissingIntroOutro" xml:space="preserve"><value>File la détection d'intros/outros au niveau saison (DetectMediaSegments).</value></data>
   <data name="Bulk_MissingAudioAnalysis" xml:space="preserve"><value>File l'analyse audio du morceau (AnalyzeMusicTrackAudio).</value></data>
-  <data name="Bulk_DuplicateExternalId" xml:space="preserve"><value>Fusionne les medias et les personnes qui partagent un identifiant fournisseur. La fiche qui a le plus d'episodes, de pistes, de fichiers ou de roles est conservee, et l'etat utilisateur est deplace. Les pistes d'un meme morceau sur des albums differents ne sont pas fusionnees.</value></data>
-  <data name="Bulk_SuspectedDuplicateMedia" xml:space="preserve"><value>Fusionne les artistes, les personnes, et les titres deja presents sur l'album lisible. Ces titres sont supprimes de la coquille. Films, series et albums qui ont des fichiers restent affiches pour relecture.</value></data>
+  <data name="Bulk_DuplicateExternalId" xml:space="preserve"><value>Fusionne les médias et les personnes qui partagent un identifiant fournisseur. La fiche qui a le plus d'épisodes, de pistes, de fichiers ou de rôles est conservée, et l'état utilisateur est déplacé. Les pistes d'un même morceau sur des albums différents ne sont pas fusionnées.</value></data>
+  <data name="Bulk_SuspectedDuplicateMedia" xml:space="preserve"><value>Fusionne les artistes, les personnes, et les titres déjà présents sur l'album lisible. Ces titres sont supprimés de la coquille. Films, séries et albums qui ont des fichiers restent affichés pour relecture.</value></data>
 
-  <data name="Manual_InaccessiblePath" xml:space="preserve"><value>Action manuelle : donner a K7 les droits de lecture sur le dossier de la bibliotheque (permissions OS, montage, volume reconnecte).</value></data>
-  <data name="Manual_DuplicateExternalId" xml:space="preserve"><value>Utiliser Tout corriger pour fusionner les medias qui partagent un identifiant. Les pistes d'un meme morceau sur des albums differents restent separees.</value></data>
-  <data name="Manual_SuspectedDuplicateMedia" xml:space="preserve"><value>Utiliser Tout corriger pour fusionner les artistes, les personnes, et reprendre les titres deja presents sur l'album lisible. Films, series et albums qui ont des fichiers restent affiches pour relecture.</value></data>
-  <data name="Manual_MusicIdentificationReview" xml:space="preserve"><value>Action manuelle : ouvrir la verification sur la ligne de l'album, puis choisir l'album propose qui correspond ou ne pas l'associer (il reste decrit par les tags et dossiers de ses fichiers, aucun fichier n'est ecrit). Pas de correction en masse.</value></data>
+  <data name="Manual_InaccessiblePath" xml:space="preserve"><value>Action manuelle : donner à K7 les droits de lecture sur le dossier de la bibliothèque (permissions OS, montage, volume reconnecté).</value></data>
+  <data name="Manual_DuplicateExternalId" xml:space="preserve"><value>Utiliser Tout corriger pour fusionner les médias qui partagent un identifiant. Les pistes d'un même morceau sur des albums différents restent séparées.</value></data>
+  <data name="Manual_SuspectedDuplicateMedia" xml:space="preserve"><value>Utiliser Tout corriger pour fusionner les artistes, les personnes, et reprendre les titres déjà présents sur l'album lisible. Films, séries et albums qui ont des fichiers restent affichés pour relecture.</value></data>
+  <data name="Manual_MusicIdentificationReview" xml:space="preserve"><value>Action manuelle : ouvrir la vérification sur la ligne de l'album, puis choisir l'album proposé qui correspond ou ne pas l'associer (il reste décrit par les tags et dossiers de ses fichiers, aucun fichier n'est écrit). Pas de correction en masse.</value></data>
 </root>

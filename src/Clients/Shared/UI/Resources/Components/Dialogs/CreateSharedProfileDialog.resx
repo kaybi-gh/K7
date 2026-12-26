@@ -27,10 +27,10 @@
   <data name="Host" xml:space="preserve"><value>Hôte</value></data>
   <data name="PinSectionTitle" xml:space="preserve"><value>PIN du profil partagé</value></data>
   <data name="GroupPinHelper" xml:space="preserve"><value>Protège l'accès au profil partagé sur la sélection de profil.</value></data>
-  <data name="SetPin" xml:space="preserve"><value>Definir un PIN</value></data>
+  <data name="SetPin" xml:space="preserve"><value>Définir un PIN</value></data>
   <data name="ChangePin" xml:space="preserve"><value>Changer le PIN</value></data>
   <data name="RemovePin" xml:space="preserve"><value>Retirer le PIN</value></data>
-  <data name="SetPinDialogTitle" xml:space="preserve"><value>Definir un PIN</value></data>
+  <data name="SetPinDialogTitle" xml:space="preserve"><value>Définir un PIN</value></data>
   <data name="NewPinDialogTitle" xml:space="preserve"><value>Nouveau PIN</value></data>
   <data name="ConfirmPinDialogTitle" xml:space="preserve"><value>Confirmer le PIN</value></data>
   <data name="RemovePinDialogTitle" xml:space="preserve"><value>Retirer le PIN</value></data>

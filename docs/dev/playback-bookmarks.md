@@ -23,7 +23,7 @@ Ownership is either `UserId` or `SharedProfileId`, never both.
 
 `UserMediaState` / `SharedProfileMediaState` keep: `IsCompleted`, `PlayCount`, `SkipCount`, `LastInteractedAt`.
 
-`SeriesPlaybackBookmark` fields that drive Keep Watching age:
+`SeriesPlaybackBookmark` fields that drive Continue watching age:
 
 | Field | Role |
 |---|---|
@@ -38,7 +38,7 @@ Ownership is either `UserId` or `SharedProfileId`, never both.
 |---|---|
 | `UpsertItemBookmarkAsync` | Save resume position during playback |
 | `RemoveItemBookmarkAsync` | Clear item bookmark (completed episode or manual clear) |
-| `OnEpisodeCompletedAsync` | Upsert series bookmark, resolve next playable episode, keep a dormant row (`NextEpisodeId` null) when caught up so a later scan can restore Keep Watching |
+| `OnEpisodeCompletedAsync` | Upsert series bookmark, resolve next playable episode, keep a dormant row (`NextEpisodeId` null) when caught up so a later scan can restore Continue watching |
 | `RefreshSeriesBookmarksForSerieAsync` | After library scan / new episode, recalc `NextEpisodeId` for existing series bookmarks (including dormant), recreate missing bookmarks when a newly playable episode is that viewer's next-up (dismiss is unchanged) |
 | `BackfillMissingNextEpisodesAsync` | Fill `NextEpisodeId` for series bookmarks left empty by migration |
 | `ResolveNextPlayableEpisodeIdAsync` | Walk season/episode order, skip completed, require indexed or remote file |
@@ -50,7 +50,7 @@ Registered in `Application/DependencyInjection.cs`.
 
 ## Eligibility (`ContinueWatchingEligibility`)
 
-**Item bookmark** appears in Keep Watching when:
+**Item bookmark** appears in Continue watching when:
 
 - `UpdatedAt` is within `ContinueWatchingMaxAgeDays` (if configured)
 - Position meets `MinResumePercent` / `MinResumeDurationSeconds`
@@ -64,8 +64,8 @@ Registered in `Application/DependencyInjection.cs`.
 
 ### Product rules
 
-- Caught up on season 1, then season 2 appears a year later: series returns to Keep Watching. The clock for ageing is `NextEpisodeAvailableAt`, not the old finish date. Caught-up state is a dormant series bookmark (`NextEpisodeId` null), not a deleted row.
-- Season 2 appears but the user never starts it within the configured window: series leaves Keep Watching. Watch history and `IsCompleted` stay unchanged.
+- Caught up on season 1, then season 2 appears a year later: series returns to Continue watching. The clock for ageing is `NextEpisodeAvailableAt`, not the old finish date. Caught-up state is a dormant series bookmark (`NextEpisodeId` null), not a deleted row.
+- Season 2 appears but the user never starts it within the configured window: series leaves Continue watching. Watch history and `IsCompleted` stay unchanged.
 - Several new episodes arrive in one scan: only the first playable episode after the cursor is next-up.
 - Mid-episode resume always beats series next-up for the same show. A library scan must not restart the in-progress episode from 00:00.
 
@@ -104,7 +104,7 @@ Series and season list items do not store their own `IsCompleted`. `LiteMediaPro
 3. Copies latest completed episode per user/serie (or shared profile/serie) to series bookmarks
 4. Drops progress/exclusion columns from media state tables
 
-Series bookmarks migrated without `NextEpisodeId` are filled on the next Keep Watching load via `BackfillMissingNextEpisodesAsync`, or on the next library scan via `RefreshSeriesBookmarksForSerieAsync`. Backfill leaves dormant rows in place when there is still no next playable episode.
+Series bookmarks migrated without `NextEpisodeId` are filled on the next Continue watching load via `BackfillMissingNextEpisodesAsync`, or on the next library scan via `RefreshSeriesBookmarksForSerieAsync`. Backfill leaves dormant rows in place when there is still no next playable episode.
 
 ## Tests
 

@@ -19,7 +19,7 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="Video" xml:space="preserve"><value>Video</value></data>
+  <data name="Video" xml:space="preserve"><value>Vidéo</value></data>
   <data name="Audio" xml:space="preserve"><value>Audio</value></data>
   <data name="Subtitles" xml:space="preserve"><value>Sous-titres</value></data>
   <data name="BurnIn" xml:space="preserve"><value>Incrustation</value></data>
@@ -41,7 +41,7 @@
   <data name="ClientExternal" xml:space="preserve"><value>Externe</value></data>
   <data name="ClientNative" xml:space="preserve"><value>Native</value></data>
   <data name="ClientWeb" xml:space="preserve"><value>Navigateur</value></data>
-  <data name="Federation" xml:space="preserve"><value>Federation</value></data>
+  <data name="Federation" xml:space="preserve"><value>Fédération</value></data>
   <data name="Peer" xml:space="preserve"><value>pair</value></data>
   <data name="ExecutionHere" xml:space="preserve"><value>Calcul: ici</value></data>
   <data name="ExecutionOnPeer" xml:space="preserve"><value>Calcul: {0}</value></data>

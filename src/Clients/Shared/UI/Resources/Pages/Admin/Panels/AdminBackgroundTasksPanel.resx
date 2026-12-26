@@ -103,7 +103,7 @@
   <data name="TaskType_MergeDuplicateExternalIdsCommand" xml:space="preserve"><value>Fusion des doublons</value></data>
   <data name="FilterByType" xml:space="preserve"><value>Filtrer par type</value></data>
   <data name="AllTypes" xml:space="preserve"><value>Tous les types</value></data>
-  <data name="TimeJustNow" xml:space="preserve"><value>A l'instant</value></data>
+  <data name="TimeJustNow" xml:space="preserve"><value>À l'instant</value></data>
   <data name="TimeMinutesAgo" xml:space="preserve"><value>Il y a {0} min</value></data>
   <data name="TimeHoursAgo" xml:space="preserve"><value>Il y a {0}h</value></data>
   <data name="TimeDaysAgo" xml:space="preserve"><value>Il y a {0}j</value></data>

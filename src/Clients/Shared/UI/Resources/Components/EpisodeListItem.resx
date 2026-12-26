@@ -19,7 +19,7 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="Download" xml:space="preserve"><value>Telecharger</value></data>
+  <data name="Download" xml:space="preserve"><value>Télécharger</value></data>
   <data name="GoToSeries" xml:space="preserve"><value>Aller à la série</value></data>
   <data name="GoToSeason" xml:space="preserve"><value>Aller à la saison</value></data>
   <data name="GoToAlbum" xml:space="preserve"><value>Aller à l'album</value></data>

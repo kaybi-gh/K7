@@ -27,20 +27,20 @@
   <data name="FormationDate" xml:space="preserve"><value>Date de formation</value></data>
   <data name="Overview" xml:space="preserve"><value>Synopsis</value></data>
   <data name="Genres" xml:space="preserve"><value>Genres</value></data>
-  <data name="GenresHelper" xml:space="preserve"><value>Separes par des virgules</value></data>
+  <data name="GenresHelper" xml:space="preserve"><value>Séparés par des virgules</value></data>
   <data name="Tagline" xml:space="preserve"><value>Slogan</value></data>
   <data name="OriginalLanguage" xml:space="preserve"><value>Langue originale</value></data>
   <data name="ContentRating" xml:space="preserve"><value>Classification</value></data>
   <data name="Budget" xml:space="preserve"><value>Budget</value></data>
   <data name="Revenue" xml:space="preserve"><value>Recettes</value></data>
   <data name="Status" xml:space="preserve"><value>Statut</value></data>
-  <data name="Network" xml:space="preserve"><value>Chaine</value></data>
+  <data name="Network" xml:space="preserve"><value>Chaîne</value></data>
   <data name="AirDate" xml:space="preserve"><value>Date de diffusion</value></data>
   <data name="Runtime" xml:space="preserve"><value>Durée (min)</value></data>
   <data name="Biography" xml:space="preserve"><value>Biographie</value></data>
   <data name="Country" xml:space="preserve"><value>Pays</value></data>
   <data name="Birthday" xml:space="preserve"><value>Date de naissance</value></data>
-  <data name="Deathday" xml:space="preserve"><value>Date de deces</value></data>
+  <data name="Deathday" xml:space="preserve"><value>Date de décès</value></data>
   <data name="BirthPlace" xml:space="preserve"><value>Lieu de naissance</value></data>
   <data name="TrackNumber" xml:space="preserve"><value>Numéro de piste</value></data>
   <data name="DiscNumber" xml:space="preserve"><value>Numéro de disque</value></data>
@@ -50,10 +50,10 @@
   <data name="LyricsLrcHint" xml:space="preserve"><value>Format LRC, une ligne par vers : [mm:ss.cc] texte. Videz un champ et enregistrez pour supprimer ses paroles. Verrouillez-le pour qu'elles ne soient pas téléchargées à nouveau.</value></data>
   <data name="LyricsPriorityHint" xml:space="preserve"><value>Le lecteur affiche les paroles synchronisées en priorité. Les paroles simples ne sont affichées que si le champ synchronisé est vide.</value></data>
   <data name="LyricsSyncedShownHint" xml:space="preserve"><value>Cette piste a des paroles synchronisées : c'est elles que le lecteur affiche. Les paroles simples ne sont pas affichées tant que le champ synchronisé n'est pas vide.</value></data>
-  <data name="Pictures" xml:space="preserve"><value>Images (verrouiller empêche l'écrasement au rafraichissement)</value></data>
+  <data name="Pictures" xml:space="preserve"><value>Images (verrouiller empêche l'écrasement au rafraîchissement)</value></data>
   <data name="PicturesAll" xml:space="preserve"><value>Toutes les images</value></data>
-  <data name="LockField" xml:space="preserve"><value>Verrouiller le champ (empêcher le rafraichissement de l'écraser)</value></data>
-  <data name="UnlockField" xml:space="preserve"><value>Déverrouiller le champ (autoriser la mise a jour au rafraichissement)</value></data>
+  <data name="LockField" xml:space="preserve"><value>Verrouiller le champ (empêcher le rafraîchissement de l'écraser)</value></data>
+  <data name="UnlockField" xml:space="preserve"><value>Déverrouiller le champ (autoriser la mise à jour au rafraîchissement)</value></data>
   <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
   <data name="Save" xml:space="preserve"><value>Enregistrer</value></data>
   <data name="DialogTitle" xml:space="preserve"><value>Modifier les métadonnées</value></data>

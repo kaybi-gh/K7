@@ -6,7 +6,7 @@
   <data name="ReviewText" xml:space="preserve"><value>Votre avis</value></data>
   <data name="EmojiOptional" xml:space="preserve"><value>Emoji (optionnel)</value></data>
   <data name="SaveReview" xml:space="preserve"><value>Publier l'avis</value></data>
-  <data name="SpoilerNotice" xml:space="preserve"><value>Contenu potentiellement spoilant - media non vu.</value></data>
+  <data name="SpoilerNotice" xml:space="preserve"><value>Contenu potentiellement spoilant - média non vu.</value></data>
   <data name="RevealSpoilers" xml:space="preserve"><value>Afficher les spoilers</value></data>
   <data name="Anonymous" xml:space="preserve"><value>Anonyme</value></data>
   <data name="OpenReview" xml:space="preserve"><value>Ouvrir l'avis</value></data>

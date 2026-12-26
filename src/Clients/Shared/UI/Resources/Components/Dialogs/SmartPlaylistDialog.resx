@@ -19,7 +19,7 @@
   </xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="Prompt" xml:space="preserve"><value>Decrivez votre playlist</value></data>
+  <data name="Prompt" xml:space="preserve"><value>Décrivez votre playlist</value></data>
   <data name="PromptPlaceholder" xml:space="preserve"><value>Ex: Jazz chill pour un dimanche pluvieux</value></data>
   <data name="PromptHint" xml:space="preserve"><value>Intention en langage naturel (ambiance, style, usage). L'anglais fonctionne souvent mieux.</value></data>
   <data name="ModeLabel" xml:space="preserve"><value>Mode</value></data>
@@ -28,11 +28,11 @@
   <data name="ModeLyrics" xml:space="preserve"><value>Recherche paroles</value></data>
   <data name="SonicPlaceholder" xml:space="preserve"><value>piano calme, indie pop dynamique...</value></data>
   <data name="LyricsPlaceholder" xml:space="preserve"><value>amour perdu, danser sous la pluie...</value></data>
-  <data name="SonicHint" xml:space="preserve"><value>Decrivez le son en anglais (genre, instruments, ambiance).</value></data>
-  <data name="LyricsHint" xml:space="preserve"><value>Theme ou extrait de paroles, toute langue.</value></data>
+  <data name="SonicHint" xml:space="preserve"><value>Décrivez le son en anglais (genre, instruments, ambiance).</value></data>
+  <data name="LyricsHint" xml:space="preserve"><value>Thème ou extrait de paroles, toute langue.</value></data>
   <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
-  <data name="Generate" xml:space="preserve"><value>Generer</value></data>
-  <data name="NoResults" xml:space="preserve"><value>Aucun resultat trouve</value></data>
+  <data name="Generate" xml:space="preserve"><value>Générer</value></data>
+  <data name="NoResults" xml:space="preserve"><value>Aucun résultat trouvé</value></data>
   <data name="Playing" xml:space="preserve"><value>{0} titres en lecture</value></data>
-  <data name="Error" xml:space="preserve"><value>Erreur lors de la generation</value></data>
+  <data name="Error" xml:space="preserve"><value>Erreur lors de la génération</value></data>
 </root>
