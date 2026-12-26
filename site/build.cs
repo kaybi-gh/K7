@@ -266,6 +266,7 @@ var root = Path.GetDirectoryName(site)!;
 var source = Path.Combine(site, "src");
 var output = Path.Combine(site, "dist");
 var errors = new List<string>();
+var edge = Environment.GetEnvironmentVariable("K7_SITE_EDGE") == "true";
 
 var version = "";
 
@@ -359,8 +360,14 @@ void Write(string path, string content)
 {
     var full = Path.Combine(output, path);
     Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-    File.WriteAllText(full, path.EndsWith(".html") ? Stamp(content) : content);
+    File.WriteAllText(full, path.EndsWith(".html") ? Stamp(edge ? AsEdge(content) : content) : content);
 }
+
+// The site of the main branch (tag edge) describes what no release has yet: it says so, and search engines skip it.
+string AsEdge(string html) => html
+    .Replace("</head>", "<meta name=\"robots\" content=\"noindex\">\n</head>")
+    .Replace("<body>", "<body>\n" + In(html.Contains("<html lang=\"fr\"") ? "fr" : "en",
+        "<p class=\"edge\">[[Vous lisez le site de la prochaine version de K7. <a href=\"https://about.k7.kaybi.dev/\">Voir la version actuelle</a>||You are reading the site of the next version of K7. <a href=\"https://about.k7.kaybi.dev/en/\">See the current version</a>]]</p>"));
 
 // The address of a script or a style changes with its content: a browser never mixes a new page with an old script.
 string Stamp(string text) => Regex.Replace(text, @"(assets/)(\w+\.(?:css|js))""", m =>

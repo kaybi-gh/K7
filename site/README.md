@@ -11,6 +11,42 @@ Aspire starts the second one with the rest of K7 (service `k7-site`).
 
 The output is `site/dist`. Every link is relative, so it can be served from the root of a domain or from a folder such as `/k7/`.
 
+## Hosting
+
+[`site.yml`](../.github/workflows/site.yml) pushes `ghcr.io/kaybi-gh/k7-site` at each release, or by hand from `main`: the pages behind nginx, on port 8080, with nothing to configure. Tags: `latest`, the version, and `sha-...` to go back to a given build.
+
+A push to `main` that changes the pages updates the tag `edge`: the site of the next version, with a line at the top that says so and kept out of search engines. To host it too, add the same service with this tag and an address of its own, such as `edge.k7.kaybi.dev`. To see it here: `K7_SITE_EDGE=true dotnet run site/build.cs`.
+
+Behind Traefik, with `docs.k7.kaybi.dev` as a shortcut to the documentation. The network, the entry point and the certificate resolver are the names of your own setup:
+
+```yaml
+services:
+  k7-site:
+    image: ghcr.io/kaybi-gh/k7-site:latest
+    restart: unless-stopped
+    networks: [traefik]
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.k7-site.loadbalancer.server.port=8080
+
+      - traefik.http.routers.k7-site.rule=Host(`about.k7.kaybi.dev`)
+      - traefik.http.routers.k7-site.entrypoints=websecure
+      - traefik.http.routers.k7-site.tls.certresolver=letsencrypt
+      - traefik.http.routers.k7-site.service=k7-site
+
+      - traefik.http.routers.k7-docs.rule=Host(`docs.k7.kaybi.dev`)
+      - traefik.http.routers.k7-docs.entrypoints=websecure
+      - traefik.http.routers.k7-docs.tls.certresolver=letsencrypt
+      - traefik.http.routers.k7-docs.service=k7-site
+      - traefik.http.routers.k7-docs.middlewares=k7-docs
+      - traefik.http.middlewares.k7-docs.redirectregex.regex=.*
+      - traefik.http.middlewares.k7-docs.redirectregex.replacement=https://about.k7.kaybi.dev/docs/
+
+networks:
+  traefik:
+    external: true
+```
+
 ## What comes from the rest of the repository
 
 | On the site | Source |

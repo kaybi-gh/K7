@@ -10,9 +10,10 @@
    - `K7-{version}-win-x64.zip` - self-contained unpackaged Windows. Extract the whole folder and run `K7.exe` (needs matching `K7.pri` sidecars, not a single-file exe). Requires WebView2 Runtime and a recent Windows App Runtime on the machine.
    - `K7-{version}-ios-sideload.ipa` - ad-hoc-signed iOS client for AltStore / SideStore / Sideloadly, plus AltStore source `apps.json`
    - `K7-{version}-linux-x64.flatpak` - Flatpak bundle (`flatpak install --user ./K7-...-linux-x64.flatpak`), the only Linux package. GNOME Platform 49 provides GTK4 / WebKitGTK / GStreamer, libvlc 4 is inside the app (see [Linux libvlc bundle](#linux-libvlc-bundle)). Installs the desktop entry and the `k7://` scheme handler. See [Linux Flatpak](#linux-flatpak).
-5. Maintainers **publish the draft** (human / non-`GITHUB_TOKEN`). That triggers **sync-version**, **docker-release** and **store-release** (see [Store submission](#store-submission)).
+5. Maintainers **publish the draft** (human / non-`GITHUB_TOKEN`). That triggers **sync-version**, **docker-release**, **site** and **store-release** (see [Store submission](#store-submission)).
 6. **sync-version** rewrites `<Version>` in `Directory.Build.props` to match the tag and commits `chore: sync version to ...`.
 7. **docker-release** builds and pushes `ghcr.io/kaybi-gh/k7` and `ghcr.io/kaybi-gh/k7-import` with semver tags and `latest`, passing `APP_VERSION` as a Docker build-arg.
+8. **site** builds the landing page and the documentation from the tag and pushes them as `ghcr.io/kaybi-gh/k7-site` (version and `latest`), except for a pre-release. To publish a correction in between: Actions -> Site -> Run workflow on `main`. On pull requests the workflow only builds, to catch broken links. Hosting: [site/README.md](../../site/README.md#hosting).
 
 Example:
 

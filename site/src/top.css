@@ -29,3 +29,7 @@ header .languages div a { display: flex; color: var(--color-text); text-decorati
 .languages div a:hover { background: var(--color-surface-hover); }
 header .languages div a[aria-current] { color: var(--color-accent-text); }
 .flag { width: 20px; height: 15px; border-radius: 2px; }
+
+/* Above every page of the edge site. */
+.edge { margin: 0; padding: 8px 16px; background: var(--color-surface); color: var(--color-text-secondary); font-size: .875rem; text-align: center; }
+.edge a { color: var(--color-accent-text); }
