@@ -1,12 +1,7 @@
 {
   "baseUrl": "https://k7.kaybi.dev",
-  "outputDir": "../../../screenshots",
-  "viewport": {
-    "width": 1440,
-    "height": 900
-  },
+  "outputDir": "../../screenshots",
   "colorScheme": "dark",
-  "guestLogin": true,
   "settleMs": 4000,
   "defaultProfile": "desktop",
   "profiles": {
@@ -140,6 +135,30 @@
       "profile": "mobile",
       "optional": true,
       "waitFor": "button:has-text(\"Play\"), button:has-text(\"Lecture\"), h1"
+    },
+    {
+      "file": "admin-users-desktop.png",
+      "path": "/admin/users",
+      "profile": "desktop",
+      "admin": true
+    },
+    {
+      "file": "admin-devices-desktop.png",
+      "path": "/admin/devices",
+      "profile": "desktop",
+      "admin": true
+    },
+    {
+      "file": "admin-requests-desktop.png",
+      "path": "/admin/requests",
+      "profile": "desktop",
+      "admin": true
+    },
+    {
+      "file": "admin-stats-desktop.png",
+      "path": "/admin/stats",
+      "profile": "desktop",
+      "admin": true
     }
   ]
 }

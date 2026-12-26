@@ -6,6 +6,7 @@
       "src\\Clients\\Web\\K7.Clients.Web.csproj",
       "src\\Clients\\Shared\\UI\\K7.Clients.Shared.UI.csproj",
       "src\\Clients\\DesignSystem\\K7.Clients.DesignSystem.csproj",
+      "tools\\K7.Demo\\K7.Demo.csproj",
       "tools\\K7.Import\\K7.Import.csproj",
       "tests\\Application.UnitTests\\Application.UnitTests.csproj",
       "tests\\Application.FunctionalTests\\Application.FunctionalTests.csproj",

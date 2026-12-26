@@ -1,8 +1,7 @@
 {
   "baseUrl": "https://k7.kaybi.dev",
-  "outputDir": "../../../screenshots/play",
+  "outputDir": "../../screenshots/play",
   "colorScheme": "dark",
-  "guestLogin": true,
   "settleMs": 4000,
   "defaultProfile": "play-phone",
   "profiles": {
@@ -160,13 +159,7 @@
       "file": "tv-home.png",
       "path": "/",
       "profile": "play-tv",
-      "waitFor": ".home-tv-hero, .home-page--tv",
-      "keys": [
-        "ArrowRight",
-        "ArrowRight",
-        "ArrowRight",
-        "ArrowRight"
-      ]
+      "waitFor": ".home-tv-hero, .home-page--tv"
     },
     {
       "file": "tv-explore.png",
@@ -221,13 +214,7 @@
       "file": "fr-FR/tv-home.png",
       "path": "/",
       "profile": "play-tv-fr",
-      "waitFor": ".home-tv-hero, .home-page--tv",
-      "keys": [
-        "ArrowRight",
-        "ArrowRight",
-        "ArrowRight",
-        "ArrowRight"
-      ]
+      "waitFor": ".home-tv-hero, .home-page--tv"
     },
     {
       "file": "fr-FR/tv-movie.png",

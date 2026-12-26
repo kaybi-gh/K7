@@ -264,10 +264,11 @@ Point a K7 library at that folder and scan.
 
 ### Screenshots
 
-README gallery images live in [`screenshots/`](../../screenshots/). Capture tooling:
+README gallery images live in [`screenshots/`](../../screenshots/). They are captured with a C# tool, from the live demo:
 
-- Guide: [`tools/K7.Demo/generate-screenshots/README.md`](../../tools/K7.Demo/generate-screenshots/README.md)
-- Default target: live demo `https://k7.kaybi.dev`
-- Commands: `npm run capture`, `npm run composite:movie`
+```bash
+dotnet run --project tools/K7.Demo -- capture
+dotnet run --project tools/K7.Demo -- showcase
+```
 
-Requires Node.js, Playwright browsers, and a reachable demo (or reconfigured URL in `screenshots.config.json`).
+Guide, store listings, and captures of another server: [`tools/K7.Demo/README.md`](../../tools/K7.Demo/README.md).

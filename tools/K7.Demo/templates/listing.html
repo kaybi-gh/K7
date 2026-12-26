@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    {{fonts}}
+    html, body { margin: 0; width: {{width}}px; height: {{height}}px; overflow: hidden; }
+    body {
+      background: radial-gradient(ellipse 90% 40% at 50% 0%, rgba(217, 176, 96, 0.22), transparent 70%), #0d0907;
+      font-family: 'Manrope', 'Helvetica Neue', Arial, sans-serif;
+      color: #f3ecde;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: {{padTop}}px;
+      box-sizing: border-box;
+    }
+    .caption {
+      height: {{captionHeight}}px;
+      padding: 0 {{captionPad}}px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+    }
+    .caption h1, .caption p { text-wrap: balance; }
+    .symbol {
+      width: {{symbolWidth}}px;
+      height: {{symbolHeight}}px;
+      display: block;
+      margin: 0 auto {{symbolGap}}px;
+    }
+    h1 {
+      margin: 0;
+      font-family: 'Epilogue', 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 900;
+      font-size: {{titleSize}}px;
+      line-height: 1.08;
+      letter-spacing: -0.01em;
+    }
+    p {
+      margin: {{subtitleGap}}px 0 0;
+      font-size: {{subtitleSize}}px;
+      line-height: 1.3;
+      color: rgba(243, 236, 222, 0.72);
+    }
+    .screen {
+      flex-shrink: 0;
+      margin-top: {{screenGap}}px;
+      width: {{screenWidth}}px;
+      height: {{screenHeight}}px;
+      border-radius: {{radius}}px;
+      border: {{border}}px solid #1d1814;
+      box-shadow: 0 0 0 2px rgba(243, 236, 222, 0.16), 0 40px 90px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+      background: #000;
+    }
+    .screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: {{position}};
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="caption">
+    <img class="symbol" src="{{symbol}}" alt="" />
+    <h1>{{title}}</h1>
+    <p>{{subtitle}}</p>
+  </div>
+  <div class="screen"><img src="{{source}}" alt="" /></div>
+</body>
+</html>
