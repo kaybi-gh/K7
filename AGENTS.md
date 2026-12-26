@@ -65,7 +65,7 @@ No `Result<T>` wrapper pattern.
 - **Endpoints**: Minimal API in `Server/Web/Endpoints/`, thin; delegate to `ISender`.
 - **Database**: EF Core multi-provider (Postgres + Sqlite). Never call `BuildServiceProvider()` during DI registration.
 - **Domain entities**: Inherit `BaseEntity`, raise events via `AddDomainEvent()`.
-- **Changes**: update tests and docs (`docs/user`, `docs/admin`, `docs/dev`) when behavior or public surfaces change. New shared UI components need a DesignSystem demo - [docs/dev/developing.md](docs/dev/developing.md#designsystem).
+- **Changes**: update tests and docs (`docs/pages` in English and French, `docs/dev`) when behavior or public surfaces change. New shared UI components need a DesignSystem demo - [docs/dev/developing.md](docs/dev/developing.md#designsystem).
 
 ## Domain / Application / Infrastructure
 

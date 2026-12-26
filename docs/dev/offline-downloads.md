@@ -1,0 +1,15 @@
+# Offline downloads
+
+What the installed apps keep on the device, and how it goes back to the server.
+
+Offline transfers run in-process via `DownloadManager` (`HttpClient` streaming). The queue is in-memory: force-stop or process death still loses in-progress transfers (completed files persist in SQLite + `AppData/downloads`)). The SQLite file is `k7-offline.db`, read and written with raw `Microsoft.Data.Sqlite` (`OfflineDatabase`, no EF Core, for NativeAOT); its schema is the one EF created before, so existing devices keep their downloads. The OpenIddict client tokens live in `k7-openiddict-tokens.db` (`K7TokenStore`); the former `k7-openiddict.db` held only short-lived flow tokens (the refresh token is in SecureStorage) and is deleted on first start.
+
+`ConnectivityService.IsOnline` is false only for `NetworkAccess.None`. A self-hosted server is often reached over a LAN with no upstream Internet, which the system reports as `Local` or `ConstrainedInternet`; treating those as offline kept progress in the local journal while the server was reachable. A call that fails while online still falls back to the journal.
+
+Offline playback progress and ratings are queued in `PendingPlaybackEvents` with `IdentityUserId`. `PlaybackSyncService` flushes them after first Blazor paint (past select-profile / splash), or immediately after a headless Android Auto session restore, for the currently **online** authenticated user. Rows without a user id are dropped and never sent.
+
+On Android, a `dataSync` foreground service (`DownloadForegroundService`) with an ongoing notification keeps the process alive while **user** downloads are queued, preparing, or transferring. Music-cache lookahead does not start that service (playback already has a media foreground service). Other MAUI platforms have no equivalent keep-alive yet.
+
+Music-cache lookahead (`MusicCacheService`, rules in `MusicCachePolicy`) queues the next tracks as cache items once the current track has played 10 s. Cache downloads yield to the stream only while it is short of data: they pause when the player is buffering or has less than 15 s ahead, and resume from 30 s ahead or once the current track is fully loaded. A head that does not report its buffer keeps them paused during playback. The number of tracks comes from the per-network lookahead setting (3 on Wi-Fi, 2 on mobile data until the user picks a value), not from the download network switches, which only gate downloads the user asks for. At the size limit (500 MB by default), the oldest cached tracks are deleted down to 80 % of it, except the previous, current and next tracks. Returning online starts the lookahead again for the current track. On Android, `CachedTrackResolver` picks the cached file or the stream when ExoPlayer opens a track, because an Android Auto playlist fixes its URLs before the cache has fetched the next tracks. The choice stays the same for that URL: the two sources may not have the same bytes.
+
+When a radio refill fails, `MusicRadioPlaybackService` retries after 15 s, or as soon as the device reports a network again or the hub reconnects.

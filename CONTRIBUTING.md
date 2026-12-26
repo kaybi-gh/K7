@@ -12,7 +12,7 @@ Diagrams and layer detail: [docs/dev/architecture.md](docs/dev/architecture.md).
 
 ## Prerequisites
 
-- **.NET SDK 10.0+** - `dotnet --version`
+- **.NET SDK 11.0+** - `dotnet --version`
 - **Docker** - for Aspire (Postgres, pgAdmin), the Docker launch profile, and functional/integration tests (Testcontainers)
 - **ffmpeg** - media processing (installed automatically in DevContainer/Docker)
 
@@ -62,7 +62,7 @@ EF migrations run at startup via `InitializeDatabaseAsync`.
 
 ### Production (Docker)
 
-[docs/admin/install.md](docs/admin/install.md):
+[Install K7](docs/pages/admin/quick-start.md):
 
 ```bash
 cp .env.example .env
@@ -138,7 +138,7 @@ Throw `NotFoundException`, `ValidationException`, or `ForbiddenAccessException` 
 Also:
 
 - **Tests** for the new behavior (unit / bUnit / functional as appropriate).
-- **Docs** if users or operators are affected (`docs/user`, `docs/admin`) or if developers need new guidance (`docs/dev`).
+- **Docs** if users or operators are affected (`docs/pages`, the English page and its French `.fr.md`) or if developers need new guidance (`docs/dev`).
 - **Shared UI components**: add or update a demo in DesignSystem - [developing.md](docs/dev/developing.md#designsystem).
 
 ## Pull requests

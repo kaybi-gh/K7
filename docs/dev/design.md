@@ -1,6 +1,6 @@
 # Design
 
-UI constraints for shared Blazor clients. Code layout: [architecture.md - UI layout](architecture.md#ui-layout).
+UI constraints for shared Blazor clients. Code layout: [Client code layout](ui-layout.md).
 
 ## Audience
 

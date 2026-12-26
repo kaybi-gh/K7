@@ -10,7 +10,7 @@ namespace K7.Server.Application.Services;
 /// </summary>
 /// <remarks>
 /// Counts are held per process. K7 is expected to run as a single instance against a given database;
-/// see docs/admin/operating.md. Supporting several instances would require moving these counters to the
+/// see docs/dev/background-tasks.md. Supporting several instances would require moving these counters to the
 /// database (Postgres advisory locks would do; SQLite has no equivalent).
 /// </remarks>
 internal static class BackgroundTaskConcurrencyGate

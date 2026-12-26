@@ -35,7 +35,7 @@ There is **no undo / rollback** for a finished or partial import. The tool write
 
 Before a real import:
 
-1. Back up the database (and ideally `Paths:Config`) - see [Backup and troubleshooting](../../docs/admin/backup-and-troubleshooting.md)
+1. Back up the database (and ideally `Paths:Config`) - see [Back up and restore](../../docs/pages/admin/backup.md)
 2. Optionally run with `--dry-run` to preview matching without writing
 3. Prefer `--only-match-existing` on a first pass if you want to avoid creating virtual media
 

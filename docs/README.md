@@ -1,37 +1,14 @@
 # K7 documentation
 
-Guides for people who **use**, **operate**, or **develop** K7.
+Read it on the website of K7, in English or in French. These files are its source: how to build it is in [site/README.md](../site/README.md).
 
-## Users
-
-| Guide | Description |
+| You want to | Folder |
 |---|---|
-| [Using K7](user/guide.md) | Accounts, clients, playback, customization, privacy, public share links, retrospective, discover and requests, offline, casting, shared profiles, AudioMuse, External clients |
+| **Use** K7 | [pages/use](pages/use), starting with [First steps](pages/use/first-steps.md) |
+| **Run** a server | [pages/admin](pages/admin), starting with [Install K7](pages/admin/quick-start.md) |
+| Know what a **feature** does, its rules and its limits | [pages/features](pages/features) |
+| **Develop** K7 | [Contributing](../CONTRIBUTING.md), then [dev](dev), starting with [Architecture](dev/architecture.md) |
 
-## Administrators
+A page and its French text sit side by side: `request.md` and `request.fr.md`. Change both.
 
-| Guide | Description |
-|---|---|
-| [Install and run](admin/install.md) | Docker, volumes, first-run, upgrades |
-| [Configuration](admin/configuration.md) | Settings, OIDC, reverse proxy, security |
-| [Operating](admin/operating.md) | Libraries, memory sizing, transcoding, federation, admin UI |
-| [Backup and troubleshooting](admin/backup-and-troubleshooting.md) | Backups, logs, common failures |
-| [Import tool](../tools/K7.Import/README.md) | Migrate from Plex / Jellyfin / Spotify / etc. |
-
-## Developers
-
-Start with **[Contributing](../CONTRIBUTING.md)** (setup, style, PRs). Then:
-
-| Guide | Description |
-|---|---|
-| [Architecture](dev/architecture.md) | Layers, request flow, UI layout |
-| [Video playback](dev/video-playback.md) | MAUI native overlay, ExoPlayer on Android, LibVLC Direct / Video.js HLS on Windows, Video.js on Web |
-| [Playback bookmarks](dev/playback-bookmarks.md) | Keep Watching, resume position, series next-up |
-| [Recommendations](dev/recommendations.md) | Sources, merging, taste profile |
-| [Public share links](dev/public-shares.md) | Anonymous access to one media: scope, visitor authentication, containment |
-| [Discovery](dev/discovery.md) | Titles outside the catalog: wish collections, requests, Radarr, Sonarr and Lidarr |
-| [Retrospective](dev/retrospective.md) | Review of a year of plays: computation, readers, redaction, public links |
-| [Design](dev/design.md) | UI constraints, tokens, anti-patterns |
-| [Developing](dev/developing.md) | Clients, DesignSystem, localization, API, testing, Renovate |
-| [Releasing](dev/releasing.md) | Tags, Docker image, demo media, screenshots |
-| [AGENTS.md](../AGENTS.md) | Agent / Copilot instructions |
+`user/` and `admin/` only hold links to the new pages, for the addresses already in use.

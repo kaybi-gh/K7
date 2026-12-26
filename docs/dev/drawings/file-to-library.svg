@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 760 224">
+  <marker id="file-to-library-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker>
+  <text class="label " x="5" y="28" text-anchor="start">Most urgent work first, each kind in its own lane</text>
+  <g class="node "><rect x="5" y="60" width="136" height="84" rx="10"/><text x="73" y="88">Scan</text><text class="sub" x="73" y="108">Lists the files</text><text class="sub" x="73" y="126">LibraryScan</text></g>
+  <path class="line " d="M141 102h16" marker-end="url(#file-to-library-arrow)"/>
+  <path class="line" d="M73 144v26"/>
+  <text class="label strong" x="73" y="190" text-anchor="middle">Known</text>
+  <text class="label sub" x="73" y="209" text-anchor="middle">to K7</text>
+  <g class="node key"><rect x="157" y="60" width="136" height="84" rx="10"/><text x="225" y="88">Probe</text><text class="sub" x="225" y="108">Reads the codecs</text><text class="sub" x="225" y="126">Probe</text></g>
+  <path class="line " d="M293 102h16" marker-end="url(#file-to-library-arrow)"/>
+  <path class="line" d="M225 144v26"/>
+  <text class="label strong" x="225" y="190" text-anchor="middle">Playable</text>
+  <text class="label sub" x="225" y="209" text-anchor="middle">ready to stream</text>
+  <g class="node key"><rect x="309" y="60" width="136" height="84" rx="10"/><text x="377" y="88">Link</text><text class="sub" x="377" y="108">Creates the media</text><text class="sub" x="377" y="126">Metadata</text></g>
+  <path class="line " d="M445 102h16" marker-end="url(#file-to-library-arrow)"/>
+  <path class="line" d="M377 144v26"/>
+  <text class="label strong" x="377" y="190" text-anchor="middle">Visible</text>
+  <text class="label sub" x="377" y="209" text-anchor="middle">in the library</text>
+  <g class="node "><rect x="461" y="60" width="136" height="84" rx="10"/><text x="529" y="88">Enrich</text><text class="sub" x="529" y="108">Texts and poster</text><text class="sub" x="529" y="126">Metadata</text></g>
+  <path class="line " d="M597 102h16" marker-end="url(#file-to-library-arrow)"/>
+  <path class="line" d="M529 144v26"/>
+  <text class="label strong" x="529" y="190" text-anchor="middle">Presentable</text>
+  <text class="label sub" x="529" y="209" text-anchor="middle">title, pictures</text>
+  <g class="node "><rect x="613" y="60" width="136" height="84" rx="10"/><text x="681" y="88">Polish</text><text class="sub" x="681" y="108">Keyframes, previews</text><text class="sub" x="681" y="126">3 other lanes</text></g>
+  <path class="line" d="M681 144v26"/>
+  <text class="label strong" x="681" y="190" text-anchor="middle">Comfortable</text>
+  <text class="label sub" x="681" y="209" text-anchor="middle">fast seek, intros</text>
+</svg>

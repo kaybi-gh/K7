@@ -234,7 +234,7 @@ Replays are safe:
 
 Post-push Trivy scan (`docker-release`) is best-effort: the step uses `continue-on-error` so a flaky Trivy binary install does not fail the release after the image is already on GHCR. Treat scan failures as advisory and re-run or scan locally if needed.
 
-Operator upgrade notes: [Install - Upgrades](../admin/install.md#upgrades).
+Operator upgrade notes: [Install - Upgrades](../pages/admin/upgrade.md).
 
 ### Unraid template
 

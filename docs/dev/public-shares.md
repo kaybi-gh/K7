@@ -1,6 +1,6 @@
 # Public share links
 
-A public share is a temporary link that lets an anonymous visitor browse, play and download one media and everything below it. This page explains how the feature stays contained. User and admin views: [user guide](../user/guide.md#public-share-links), [operating](../admin/operating.md#public-share-links).
+A public share is a temporary link that lets an anonymous visitor browse, play and download one media and everything below it. This page explains how the feature stays contained. User and admin views: [user guide](../pages/features/public-links.md), [operating](../pages/admin/public-sharing.md).
 
 ## Scope
 

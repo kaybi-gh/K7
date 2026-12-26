@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 760 410">
+  <marker id="federation-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker>
+  <g class="node "><rect x="7" y="10" width="156" height="56" rx="10"/><text x="85" y="33.5">Admin A</text><text class="sub" x="85" y="53.5">asks</text></g>
+  <path class="life" d="M85 66v330"/>
+  <g class="node key"><rect x="204" y="10" width="156" height="56" rx="10"/><text x="282" y="33.5">K7 A</text><text class="sub" x="282" y="53.5">server A</text></g>
+  <path class="life" d="M282 66v330"/>
+  <g class="node key"><rect x="400" y="10" width="156" height="56" rx="10"/><text x="478" y="33.5">K7 B</text><text class="sub" x="478" y="53.5">server B</text></g>
+  <path class="life" d="M478 66v330"/>
+  <g class="node "><rect x="597" y="10" width="156" height="56" rx="10"/><text x="675" y="33.5">Admin B</text><text class="sub" x="675" y="53.5">decides</text></g>
+  <path class="life" d="M675 66v330"/>
+  <path class="line " d="M85 110H276" marker-end="url(#federation-arrow)"/>
+  <text class="label " x="183.5" y="101" text-anchor="middle">Link this address</text>
+  <path class="line " d="M282 160H472" marker-end="url(#federation-arrow)"/>
+  <text class="label " x="380.0" y="151" text-anchor="middle">Peer request, with a token</text>
+  <path class="line " d="M675 214H484" marker-end="url(#federation-arrow)"/>
+  <text class="label " x="576.5" y="205" text-anchor="middle">Checks the address, accepts</text>
+  <path class="line " d="M478 268H288" marker-end="url(#federation-arrow)"/>
+  <text class="label " x="380.0" y="259" text-anchor="middle">Credentials, shared libraries</text>
+  <path class="line " d="M282 322H472" marker-end="url(#federation-arrow)"/>
+  <text class="label " x="380.0" y="313" text-anchor="middle">Lists the libraries</text>
+  <path class="line" d="M282 372H472" marker-start="url(#federation-arrow)" marker-end="url(#federation-arrow)"/>
+  <text class="label " x="380" y="363" text-anchor="middle">Browse and play</text>
+</svg>

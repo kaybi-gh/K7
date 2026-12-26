@@ -19,4 +19,4 @@ Reach the server:
   open http://localhost:7080
 {{- end }}
 
-Then complete first-run setup (see docs/admin/install.md#first-run-setup).
+Then complete first-run setup (see docs/pages/admin/platforms.md#kubernetes).

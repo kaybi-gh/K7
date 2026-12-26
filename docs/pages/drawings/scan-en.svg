@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 760 254">
+  <marker id="scan-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker>
+  <text class="label" x="5" y="28" text-anchor="start">Most useful work first, each kind in its execution lane</text>
+  <g class="node"><rect x="5" y="52" width="136" height="122" rx="10"/><path class="life" d="M19 120h108"/><text x="73" y="80">Scan</text><text class="sub" x="73" y="102">Lists the files</text><text class="sub" x="73" y="151">Library scan</text></g>
+  <path class="line" d="M141 113h16" marker-end="url(#scan-arrow)"/>
+  <path class="line" d="M73 174v26"/>
+  <text class="label strong" x="73" y="220" text-anchor="middle">Found</text>
+  <text class="label sub" x="73" y="239" text-anchor="middle">known to K7</text>
+  <g class="node key"><rect x="157" y="52" width="136" height="122" rx="10"/><path class="life" d="M171 120h108"/><text x="225" y="80">Probe</text><text class="sub" x="225" y="102">Reads the formats</text><text class="sub" x="225" y="151">Container probe</text></g>
+  <path class="line" d="M293 113h16" marker-end="url(#scan-arrow)"/>
+  <path class="line" d="M225 174v26"/>
+  <text class="label strong" x="225" y="220" text-anchor="middle">Playable</text>
+  <text class="label sub" x="225" y="239" text-anchor="middle">playback works</text>
+  <g class="node key"><rect x="309" y="52" width="136" height="122" rx="10"/><path class="life" d="M323 120h108"/><text x="377" y="80">Creation</text><text class="sub" x="377" y="102">Creates the title</text><text class="sub" x="377" y="151">Metadata</text></g>
+  <path class="line" d="M445 113h16" marker-end="url(#scan-arrow)"/>
+  <path class="line" d="M377 174v26"/>
+  <text class="label strong" x="377" y="220" text-anchor="middle">Visible</text>
+  <text class="label sub" x="377" y="239" text-anchor="middle">in the library</text>
+  <g class="node"><rect x="461" y="52" width="136" height="122" rx="10"/><path class="life" d="M475 120h108"/><text x="529" y="80">Enrichment</text><text class="sub" x="529" y="102">Texts and poster</text><text class="sub" x="529" y="151">Metadata</text></g>
+  <path class="line" d="M597 113h16" marker-end="url(#scan-arrow)"/>
+  <path class="line" d="M529 174v26"/>
+  <text class="label strong" x="529" y="220" text-anchor="middle">Complete</text>
+  <text class="label sub" x="529" y="239" text-anchor="middle">with its poster</text>
+  <g class="node"><rect x="613" y="52" width="136" height="122" rx="10"/><path class="life" d="M627 120h108"/><text x="681" y="80">Polish</text><text class="sub" x="681" y="102">Prepares, analyzes</text><text class="sub" x="681" y="142">Three other</text><text class="sub" x="681" y="159">lanes</text></g>
+  <path class="line" d="M681 174v26"/>
+  <text class="label strong" x="681" y="220" text-anchor="middle">Comfortable</text>
+  <text class="label sub" x="681" y="239" text-anchor="middle">thumbnails, openings</text>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 760 400">
+  <marker id="playback-decision-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker>
+  <g class="node "><rect x="270" y="10" width="220" height="56" rx="10"/><text x="380" y="43">The player asks for a file</text></g>
+  <g class="node "><rect x="230" y="106" width="300" height="66" rx="10"/><text x="380" y="134.5">Can it read the file as it is?</text><text class="sub" x="380" y="154.5">Container, video and sound</text></g>
+  <g class="node "><rect x="230" y="232" width="300" height="66" rx="10"/><text x="380" y="260.5">Can it read the picture?</text><text class="sub" x="380" y="280.5">And no picture subtitles to burn in</text></g>
+  <g class="node key"><rect x="600" y="104" width="150" height="70" rx="10"/><text x="675" y="134.5">Direct</text><text class="sub" x="675" y="154.5">The file, untouched</text></g>
+  <g class="node key"><rect x="600" y="230" width="150" height="70" rx="10"/><text x="675" y="260.5">Transmux</text><text class="sub" x="675" y="280.5">Picture copied</text></g>
+  <g class="node key"><rect x="290" y="336" width="180" height="56" rx="10"/><text x="380" y="359.5">Transcode</text><text class="sub" x="380" y="379.5">Picture encoded again</text></g>
+  <path class="line " d="M380 66v40" marker-end="url(#playback-decision-arrow)"/>
+  <path class="line " d="M530 139h70" marker-end="url(#playback-decision-arrow)"/>
+  <path class="line " d="M530 265h70" marker-end="url(#playback-decision-arrow)"/>
+  <path class="line " d="M380 172v60" marker-end="url(#playback-decision-arrow)"/>
+  <path class="line " d="M380 298v38" marker-end="url(#playback-decision-arrow)"/>
+  <text class="label " x="565" y="130" text-anchor="middle">yes</text>
+  <text class="label " x="565" y="256" text-anchor="middle">yes</text>
+  <text class="label " x="394" y="208" text-anchor="start">no</text>
+  <text class="label " x="394" y="322" text-anchor="start">no</text>
+  <text class="label sub" x="10" y="125" text-anchor="start">A browser always skips this</text>
+  <text class="label sub" x="10" y="143" text-anchor="start">step: it cannot change track</text>
+  <text class="label sub" x="10" y="161" text-anchor="start">inside a file.</text>
+  <text class="label sub" x="10" y="251" text-anchor="start">Also no: the keyframes are not</text>
+  <text class="label sub" x="10" y="269" text-anchor="start">known yet, or the Windows app</text>
+  <text class="label sub" x="10" y="287" text-anchor="start">needs HLS.</text>
+  <text class="label sub" x="675" y="320" text-anchor="middle">Sound encoded if needed</text>
+</svg>

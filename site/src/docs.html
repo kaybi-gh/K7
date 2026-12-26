@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en" data-theme="default-dark">
+<html lang="{{lang}}" data-theme="default-dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{title}} - K7 docs</title>
-<link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
-<link rel="apple-touch-icon" href="../assets/img/icon.png">
+<title>{{title}} - [[Documentation K7||K7 docs]]</title>
+<link rel="icon" type="image/svg+xml" href="{{root}}assets/img/favicon.svg">
+<link rel="apple-touch-icon" href="{{root}}assets/img/icon.png">
 <script>
 (() => {
     const light = matchMedia('(prefers-color-scheme: light)');
@@ -14,32 +14,38 @@
     apply();
 })();
 </script>
-<link rel="stylesheet" href="../assets/k7.css">
-<link rel="stylesheet" href="../assets/docs.css">
+<link rel="stylesheet" href="{{root}}assets/k7.css">
+<link rel="stylesheet" href="{{root}}assets/docs.css">
 </head>
 <body>
-<a class="skip" href="#content">Skip to content</a>
-<header>
-    <span class="brand" aria-hidden="true"><svg viewBox="0 0 38 28" width="28"><path d="m0 0 7.5 10H35l1.49-2C38.964 4.703 36.622-.002 32.5 0zM34.251 11h-12.5l-6.75 9 6.26 8.32z" fill="currentColor"/></svg></span>
-    <a href="../en/">Home</a>
-    <a href="index.html" aria-current="page">Docs</a>
-    <a class="demo" href="https://k7.kaybi.dev">Demo</a>
+<a class="skip" href="#content">[[Aller au contenu||Skip to content]]</a>
+<header class="top">
+    <button type="button" class="burger" id="burger" aria-expanded="false" aria-controls="drawer" aria-label="Menu"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M224 128Q224 131 222 134Q219 136 216 136H40Q37 136 34 134Q32 131 32 128Q32 125 34 122Q37 120 40 120H216Q219 120 222 122Q224 125 224 128ZM40 72H216Q219 72 222 70Q224 67 224 64Q224 61 222 58Q219 56 216 56H40Q37 56 34 58Q32 61 32 64Q32 67 34 70Q37 72 40 72ZM216 184H40Q37 184 34 186Q32 189 32 192Q32 195 34 198Q37 200 40 200H216Q219 200 222 198Q224 195 224 192Q224 189 222 186Q219 184 216 184Z"/></svg></button>
+    <span class="brand" aria-hidden="true"><svg viewBox="0 0 38 28" width="32"><path d="m0 0 7.5 10H35l1.49-2C38.964 4.703 36.622-.002 32.5 0zM34.251 11h-12.5l-6.75 9 6.26 8.32z" fill="currentColor"/></svg></span>
+    <nav class="top-links" aria-label="Navigation">
+        <a href="{{home}}">[[Accueil||Home]]</a>
+        <a href="index.html" aria-current="page">Docs</a>
+        <a href="https://k7.kaybi.dev">[[Démo||Demo]]</a>
+    </nav>
     <div class="search" role="search">
-        <input id="search" type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" aria-controls="results">
+        <input id="search" type="search" placeholder="[[Rechercher dans la doc||Search the docs]]" aria-label="[[Rechercher dans la doc||Search the docs]]" autocomplete="off" aria-controls="results">
         <div id="results" hidden></div>
     </div>
     {{github}}
+    {{languages}}
 </header>
-<div class="layout">
-    <details class="menu" open><summary>All guides</summary><nav aria-label="Guides">{{nav}}</nav></details>
+<nav class="drawer" id="drawer" aria-label="Menu">{{drawer}}</nav>
+<nav class="spaces" aria-label="[[Espaces||Spaces]]">{{tabs}}</nav>
+<div class="{{layout}}">
+    <details class="menu" lang="{{menu-lang}}" open><summary>{{contents}}</summary><nav aria-label="[[Pages||Pages]]">{{nav}}</nav></details>
     <main id="content" tabindex="-1">
-        <article>{{body}}</article>
+        <article lang="{{text-lang}}">{{body}}</article>
         {{edit}}
         <div class="pager">{{pager}}</div>
     </main>
-    <nav class="toc" aria-label="On this page">{{toc}}</nav>
+    <nav class="toc" aria-label="[[Sur cette page||On this page]]">{{toc}}</nav>
 </div>
-<script src="../assets/top.js"></script>
-<script src="../assets/docs.js"></script>
+<script src="{{root}}assets/top.js"></script>
+<script src="{{root}}assets/docs.js"></script>
 </body>
 </html>

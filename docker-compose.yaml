@@ -39,10 +39,10 @@ services:
         condition: service_healthy
     ports:
       - "7080:7080/tcp"
-    # Optional: size for peak scan/transcode, not idle floor. See docs/admin/operating.md#memory-and-container-sizing
+    # Optional: size for peak scan/transcode, not idle floor. See docs/pages/admin/maintenance.md#memory
     # mem_limit: 2g
     # Hardware transcoding (optional). Stock image falls back to libx264/libx265.
-    # Intel/AMD VAAPI - see docs/admin/operating.md#hardware-acceleration
+    # Intel/AMD VAAPI - see docs/pages/admin/transcoding.md
     # devices:
     #   - /dev/dri:/dev/dri
     # NVIDIA NVENC (requires nvidia-container-toolkit) - /dev/dri alone is not enough
@@ -70,7 +70,7 @@ services:
       PGID: ${PGID:-911}
       # Sample stack is plain HTTP on :7080. Secure cookies (ForceHttps=true) break
       # antiforgery on /setup over HTTP. For a TLS reverse proxy, set true; private
-      # Docker/LAN proxies are trusted by default - see docs/admin/configuration.md#reverse-proxy.
+      # Docker/LAN proxies are trusted by default - see docs/pages/admin/reverse-proxy.md.
       Security__ForceHttps: ${SECURITY__FORCEHTTPS:-false}
       # Public URL of this instance (required for OIDC redirects and federation).
       # BaseUrl: https://k7.example.com

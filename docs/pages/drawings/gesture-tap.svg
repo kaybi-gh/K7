@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <clipPath id="gesture-tap-screen"><rect x="14" y="10" width="292" height="160" rx="12"/></clipPath>
+  <rect class="phone" x="4" y="2" width="312" height="176" rx="20"/>
+  <g clip-path="url(#gesture-tap-screen)">
+    <path fill="#16324a" d="M14 10h292v160H14z"/>
+    <circle cx="222" cy="52" r="17" fill="#f3e6c4"/>
+    <path fill="#1f4a5c" d="M14 104c42-34 82-30 122-6s98 14 170-20v92H14z"/>
+    <path fill="#0f2535" d="M14 136c60-22 104-14 150-2s96 8 142-10v46H14z"/>
+    <path fill="#e8a24a" d="M84 112h16v14H84z"/><path fill="#0b1a27" d="M78 112l14-12 14 12zM80 126h24v3H80z"/>
+    <g class="controls"><path fill="#000" fill-opacity=".45" d="M14 10h292v160H14z"/>
+      <path fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M36 26h-9m4-4-4 4 4 4"/>
+      <path fill="#fff" d="M28 146h3v11h-3zM34 146h3v11h-3z"/>
+      <rect x="48" y="150" width="214" height="4" rx="2" fill="#fff" fill-opacity=".3"/><rect x="48" y="150" width="120" height="4" rx="2" fill="#e5191f"/>
+      <circle cx="286" cy="152" r="5" fill="none" stroke="#fff" stroke-width="2.5"/></g>
+    <g transform="translate(160 88)"><g class="tap"><circle class="ring" r="17"/><circle class="finger" r="10"/></g></g>
+  </g>
+</svg>

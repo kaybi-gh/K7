@@ -22,13 +22,6 @@ html.loaded { scroll-behavior: smooth; }
 .skip { position: fixed; top: -80px; left: 16px; z-index: 20; padding: 12px 18px; background: var(--color-accent); color: var(--color-accent-fg); }
 .skip:focus { top: 12px; }
 
-/* Same bar as AppNav: the symbol, the links beside it, the rest on the right. */
-.top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 20px; height: 56px; padding: 0 40px 0 48px; border-bottom: 1px solid var(--color-border-subtle); background: color-mix(in srgb, var(--color-surface) 70%, transparent); backdrop-filter: blur(12px); }
-.brand { display: flex; color: var(--color-accent); }
-.top nav { flex: 1; display: flex; align-items: center; gap: 16px; }
-.top nav a { padding: 10px 12px; border-radius: var(--radius-md); font-weight: 600; letter-spacing: 1px; text-decoration: none; }
-.top nav a:hover, .top nav [aria-current] { color: var(--color-accent-text); }
-.spacer { flex: 1; }
 .logo { display: block; width: 116px; margin-bottom: 26px; }
 .seven { fill: var(--color-accent); }
 
@@ -58,15 +51,6 @@ html.loaded { scroll-behavior: smooth; }
 @keyframes crawl { to { transform: translateY(5px); } }
 @keyframes flicker { 0%, 34%, 52%, 78% { opacity: 1; } 31%, 50% { opacity: .93; } 75% { opacity: .96; } }
 
-.languages { position: relative; }
-.languages summary { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: 8px; font-size: .875rem; font-weight: 700; cursor: pointer; list-style: none; }
-.languages summary::-webkit-details-marker { display: none; }
-.languages summary:hover, .languages[open] summary { border-color: var(--color-accent); }
-.languages[open] .chevron { transform: rotate(180deg); }
-.languages div { position: absolute; right: 0; top: calc(100% + 8px); min-width: 160px; padding: 6px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); box-shadow: 0 12px 32px rgb(0 0 0 / .4); }
-.top .languages div a { display: flex; align-items: center; gap: 10px; padding: 10px; font-size: .9375rem; letter-spacing: 0; }
-.languages div a:hover { background: var(--color-surface-hover); }
-.flag { width: 20px; height: 15px; border-radius: 2px; }
 
 .hello { position: relative; padding: 40px var(--gutter) clamp(52px, 6vw, 88px) var(--left); }
 .hello .logo { margin-bottom: 0; }
@@ -415,7 +399,6 @@ footer p a:hover { color: var(--color-accent-text); }
 }
 
 @media (max-width: 900px) {
-    .top nav { gap: 4px; }
     .taste { grid-template-columns: 1fr 1.15fr; }
     .taste > :last-child { grid-column: 1 / -1; }
     .picks { max-width: 400px; }
@@ -430,16 +413,14 @@ footer p a:hover { color: var(--color-accent-text); }
     #looks .tabs { display: flex; flex: 0 0 100%; }
     #looks .tabs button { flex: 1 1 auto; padding: 0 5px; font-size: .9375rem; white-space: nowrap; }
     #looks .styles button { padding: 0 3px; font-size: .875rem; }
-    .top { gap: 8px; padding: 0 8px 0 16px; }
-    .top nav { gap: 0; }
+    header.top { gap: 8px; padding: 0 16px; }
+    .top .brand { margin-right: auto; }
     /* The symbol is enough for the page one is on. */
-    .top nav > a:not(.stars), .languages summary span { display: none; }
+    .top-links, .languages summary span { display: none; }
     .toc a.site { display: flex; }
     .toc b.site { display: block; padding: 10px 16px 4px; color: var(--color-text-muted); font-size: .8125rem; font-weight: 500; }
     .toc a + b.site { margin-top: 4px; border-top: 1px solid var(--color-border-subtle); }
     .toc a { min-height: 38px; }
-    .languages { margin: 0 8px; }
-    .top nav a { padding: 10px 9px; letter-spacing: .5px; }
     .logo { width: 92px; margin-bottom: 18px; }
     /* Two streets, one above the other. Each house has its half of the town next to it. */
     .shelves { isolation: isolate; grid-template-columns: minmax(0, 1fr); gap: 30px; margin-top: 28px; }

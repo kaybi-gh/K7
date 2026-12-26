@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <clipPath id="gesture-brightness-screen"><rect x="14" y="10" width="292" height="160" rx="12"/></clipPath>
+  <rect class="phone" x="4" y="2" width="312" height="176" rx="20"/>
+  <g clip-path="url(#gesture-brightness-screen)">
+    <path fill="#16324a" d="M14 10h292v160H14z"/>
+    <circle cx="222" cy="52" r="17" fill="#f3e6c4"/>
+    <path fill="#1f4a5c" d="M14 104c42-34 82-30 122-6s98 14 170-20v92H14z"/>
+    <path fill="#0f2535" d="M14 136c60-22 104-14 150-2s96 8 142-10v46H14z"/>
+    <path fill="#e8a24a" d="M84 112h16v14H84z"/><path fill="#0b1a27" d="M78 112l14-12 14 12zM80 126h24v3H80z"/>
+    <path fill="#fff" fill-opacity=".07" d="M14 10h146v160H14z"/>
+    <path class="dim" fill="#000" d="M14 10h292v160H14z"/>
+    <g transform="translate(28 42)"><rect width="34" height="96" rx="10" fill="#000" fill-opacity=".55"/>
+      <g stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="17" cy="18" r="4" fill="none"/><path d="M17 9v1M17 26v1M8 18h1M25 18h1M10.6 11.6l.7.7M22.7 23.7l.7.7M10.6 24.4l.7-.7M22.7 12.3l.7-.7"/></g>
+      <rect x="14" y="34" width="6" height="52" rx="3" fill="#fff" fill-opacity=".25"/><rect class="level" x="14" y="34" width="6" height="52" rx="3" fill="#fff"/></g>
+    <g transform="translate(110 92)"><g class="slide"><circle class="ring" r="17"/><circle class="finger" r="10"/></g></g>
+  </g>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 760 254">
+  <marker id="scan-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker>
+  <text class="label" x="5" y="28" text-anchor="start">Le plus utile d'abord, chaque travail dans sa file d'exécution</text>
+  <g class="node"><rect x="5" y="52" width="136" height="122" rx="10"/><path class="life" d="M19 120h108"/><text x="73" y="80">Scan</text><text class="sub" x="73" y="102">Liste les fichiers</text><text class="sub" x="73" y="142">Analyse de</text><text class="sub" x="73" y="159">bibliothèque</text></g>
+  <path class="line" d="M141 113h16" marker-end="url(#scan-arrow)"/>
+  <path class="line" d="M73 174v26"/>
+  <text class="label strong" x="73" y="220" text-anchor="middle">Trouvé</text>
+  <text class="label sub" x="73" y="239" text-anchor="middle">connu de K7</text>
+  <g class="node key"><rect x="157" y="52" width="136" height="122" rx="10"/><path class="life" d="M171 120h108"/><text x="225" y="80">Analyse</text><text class="sub" x="225" y="102">Relève les formats</text><text class="sub" x="225" y="142">Analyse de</text><text class="sub" x="225" y="159">conteneur</text></g>
+  <path class="line" d="M293 113h16" marker-end="url(#scan-arrow)"/>
+  <path class="line" d="M225 174v26"/>
+  <text class="label strong" x="225" y="220" text-anchor="middle">Lisible</text>
+  <text class="label sub" x="225" y="239" text-anchor="middle">la lecture marche</text>
+  <g class="node key"><rect x="309" y="52" width="136" height="122" rx="10"/><path class="life" d="M323 120h108"/><text x="377" y="80">Création</text><text class="sub" x="377" y="102">Crée le titre</text><text class="sub" x="377" y="151">Métadonnées</text></g>
+  <path class="line" d="M445 113h16" marker-end="url(#scan-arrow)"/>
+  <path class="line" d="M377 174v26"/>
+  <text class="label strong" x="377" y="220" text-anchor="middle">Visible</text>
+  <text class="label sub" x="377" y="239" text-anchor="middle">dans la bibliothèque</text>
+  <g class="node"><rect x="461" y="52" width="136" height="122" rx="10"/><path class="life" d="M475 120h108"/><text x="529" y="80">Enrichissement</text><text class="sub" x="529" y="102">Textes et affiche</text><text class="sub" x="529" y="151">Métadonnées</text></g>
+  <path class="line" d="M597 113h16" marker-end="url(#scan-arrow)"/>
+  <path class="line" d="M529 174v26"/>
+  <text class="label strong" x="529" y="220" text-anchor="middle">Complet</text>
+  <text class="label sub" x="529" y="239" text-anchor="middle">avec son affiche</text>
+  <g class="node"><rect x="613" y="52" width="136" height="122" rx="10"/><path class="life" d="M627 120h108"/><text x="681" y="80">Finition</text><text class="sub" x="681" y="102">Prépare, analyse</text><text class="sub" x="681" y="142">Trois autres</text><text class="sub" x="681" y="159">files</text></g>
+  <path class="line" d="M681 174v26"/>
+  <text class="label strong" x="681" y="220" text-anchor="middle">Confortable</text>
+  <text class="label sub" x="681" y="239" text-anchor="middle">miniatures, génériques</text>
+</svg>

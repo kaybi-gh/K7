@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <clipPath id="gesture-skip-screen"><rect x="14" y="10" width="292" height="160" rx="12"/></clipPath>
+  <rect class="phone" x="4" y="2" width="312" height="176" rx="20"/>
+  <g clip-path="url(#gesture-skip-screen)">
+    <path fill="#16324a" d="M14 10h292v160H14z"/>
+    <circle cx="222" cy="52" r="17" fill="#f3e6c4"/>
+    <path fill="#1f4a5c" d="M14 104c42-34 82-30 122-6s98 14 170-20v92H14z"/>
+    <path fill="#0f2535" d="M14 136c60-22 104-14 150-2s96 8 142-10v46H14z"/>
+    <path fill="#e8a24a" d="M84 112h16v14H84z"/><path fill="#0b1a27" d="M78 112l14-12 14 12zM80 126h24v3H80z"/>
+    <path fill="#fff" fill-opacity=".07" d="M160 10h146v160H160z"/>
+    <g class="hud"><circle cx="248" cy="90" r="34" fill="#fff" fill-opacity=".16"/><path fill="#fff" transform="translate(248 80)" d="M-9-7 0 0l-9 7zM1-7l9 7-9 7z"/><text x="248" y="110" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">10 s</text></g>
+    <g transform="translate(248 132)"><g class="double"><circle class="ring" r="17"/><circle class="finger" r="10"/></g></g>
+  </g>
+</svg>

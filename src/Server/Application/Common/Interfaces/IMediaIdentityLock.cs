@@ -11,7 +11,7 @@ namespace K7.Server.Application.Common.Interfaces;
 /// cleanup. This lock provides the missing mutual exclusion.
 /// <para>
 /// Held in-process, consistent with the concurrency gate and the cancellation registry: K7 runs as a
-/// single instance against a given database (see docs/admin/operating.md).
+/// single instance against a given database (see docs/dev/background-tasks.md).
 /// </para>
 /// </remarks>
 public interface IMediaIdentityLock

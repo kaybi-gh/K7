@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 760 540">
+  <marker id="layers-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker>
+  <text class="label " x="180" y="22" text-anchor="middle">Server</text>
+  <text class="label " x="580" y="22" text-anchor="middle">Clients</text>
+  <g class="node "><rect x="20" y="40" width="320" height="70" rx="10"/><text x="180" y="70.5">Web</text><text class="sub" x="180" y="90.5">Host, Minimal APIs, SignalR</text></g>
+  <g class="node "><rect x="20" y="150" width="320" height="70" rx="10"/><text x="180" y="180.5">Infrastructure</text><text class="sub" x="180" y="200.5">EF Core, files, ffmpeg, external services</text></g>
+  <g class="node "><rect x="20" y="260" width="320" height="70" rx="10"/><text x="180" y="290.5">Application</text><text class="sub" x="180" y="310.5">Commands, queries, validators</text></g>
+  <g class="node "><rect x="420" y="40" width="320" height="70" rx="10"/><text x="580" y="70.5">Web, MAUI, DesignSystem</text><text class="sub" x="580" y="90.5">The hosts</text></g>
+  <g class="node "><rect x="420" y="150" width="320" height="70" rx="10"/><text x="580" y="180.5">Shared/UI</text><text class="sub" x="580" y="200.5">Pages, layouts, components</text></g>
+  <g class="node "><rect x="420" y="260" width="320" height="70" rx="10"/><text x="580" y="290.5">Clients/Shared</text><text class="sub" x="580" y="310.5">Services, models</text></g>
+  <g class="node "><rect x="420" y="370" width="320" height="60" rx="10"/><text x="580" y="395.5">K7.Shared</text><text class="sub" x="580" y="415.5">DTOs and constants</text></g>
+  <g class="node key"><rect x="20" y="470" width="720" height="60" rx="10"/><text x="380" y="495.5">Domain</text><text class="sub" x="380" y="515.5">Entities, events, interfaces. Depends on nothing</text></g>
+  <path class="line " d="M180 110v40" marker-end="url(#layers-arrow)"/>
+  <path class="line " d="M180 220v40" marker-end="url(#layers-arrow)"/>
+  <path class="line " d="M180 330v140" marker-end="url(#layers-arrow)"/>
+  <path class="line " d="M580 110v40" marker-end="url(#layers-arrow)"/>
+  <path class="line " d="M580 220v40" marker-end="url(#layers-arrow)"/>
+  <path class="line " d="M580 330v40" marker-end="url(#layers-arrow)"/>
+  <path class="line " d="M580 430v40" marker-end="url(#layers-arrow)"/>
+  <path class="line " d="M340 295h40v105h40" marker-end="url(#layers-arrow)"/>
+  <path class="line dash" d="M340 75h80" marker-end="url(#layers-arrow)"/>
+  <text class="label " x="380" y="64" text-anchor="middle">serves</text>
+</svg>

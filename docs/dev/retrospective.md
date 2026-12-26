@@ -1,6 +1,6 @@
 # Retrospective
 
-A retrospective is the review of a period of plays of one user, told as slides. This page explains how it is computed and how it stays private. User and admin views: [user guide](../user/guide.md#retrospective), [operating](../admin/operating.md#retrospectives).
+A retrospective is the review of a period of plays of one user, told as slides. This page explains how it is computed and how it stays private. User and admin views: [user guide](../pages/features/retrospective.md), [operating](../pages/admin/public-sharing.md).
 
 ## Not stored
 

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 760 330">
+  <marker id="request-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker>
+  <g class="node "><rect x="10" y="60" width="110" height="70" rx="10"/><text x="65" y="90.5">Client</text><text class="sub" x="65" y="110.5">HTTP</text></g>
+  <g class="node "><rect x="160" y="60" width="130" height="70" rx="10"/><text x="225" y="90.5">Endpoint</text><text class="sub" x="225" y="110.5">Minimal API</text></g>
+  <g class="node key"><rect x="330" y="20" width="210" height="190" rx="10"/><text x="435" y="46">ISender pipeline</text><text class="sub" x="435" y="70">1. Unhandled exception</text><text class="sub" x="435" y="90">2. Authorization</text><text class="sub" x="435" y="110">3. Media access</text><text class="sub" x="435" y="130">4. Validation</text><text class="sub" x="435" y="150">5. Admin request queue</text><text class="sub" x="435" y="170">6. Transaction</text><text class="sub" x="435" y="190">7. Performance</text></g>
+  <g class="node "><rect x="580" y="60" width="170" height="70" rx="10"/><text x="665" y="90.5">Handler</text><text class="sub" x="665" y="110.5">Command or query</text></g>
+  <g class="node "><rect x="580" y="180" width="170" height="60" rx="10"/><text x="665" y="205.5">Database</text><text class="sub" x="665" y="225.5">IApplicationDbContext</text></g>
+  <path class="line " d="M120 95h40" marker-end="url(#request-arrow)"/>
+  <path class="line " d="M290 95h40" marker-end="url(#request-arrow)"/>
+  <path class="line " d="M540 95h40" marker-end="url(#request-arrow)"/>
+  <path class="line" d="M665 130v50" marker-start="url(#request-arrow)" marker-end="url(#request-arrow)"/>
+  <path class="line back" d="M435 210v65H65V130" marker-end="url(#request-arrow)"/>
+  <text class="label " x="250" y="266" text-anchor="middle">JSON, or ProblemDetails (400, 403, 404)</text>
+  <text class="label sub" x="250" y="298" text-anchor="middle">CustomExceptionHandler turns exceptions into ProblemDetails</text>
+</svg>
