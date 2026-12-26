@@ -101,7 +101,7 @@ public class GetPlaylistItemsWithPaginationQueryHandler(IApplicationDbContext co
             }
         }
 
-        var page = await query.AsSplitQuery().PaginatedListAsync(request.PageNumber, request.PageSize);
+        var page = await query.AsSplitQuery().PaginatedListAsync(request.PageNumber, request.PageSize, cancellationToken);
 
         // The DTO shows the first user rating it finds: keep only the caller's own.
         MediaRatingScope.ScopeToUser(page.Items.Select(item => item.Media), userId.Value);

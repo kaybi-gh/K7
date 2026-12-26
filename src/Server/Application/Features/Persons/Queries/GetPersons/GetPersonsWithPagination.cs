@@ -51,7 +51,7 @@ public class GetPersonsQueryHandler(IApplicationDbContext context, IUser current
             .OrderBy(p => p.Name)
             .ThenBy(p => p.Id)
             .AsSplitQuery()
-            .PaginatedListAsync(request.PageNumber, request.PageSize);
+            .PaginatedListAsync(request.PageNumber, request.PageSize, cancellationToken);
     }
 
     private static IQueryable<Person> ApplyFilters(GetPersonsWithPaginationQuery request, IQueryable<Person> query)

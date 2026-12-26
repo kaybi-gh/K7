@@ -31,6 +31,6 @@ public class GetIndexedFilesQueryHandler : IRequestHandler<GetIndexedFilesWithPa
         }
 
         return await query.OrderBy(x => x.Path)
-            .PaginatedListAsync(request.PageNumber, request.PageSize);
+            .PaginatedListAsync(request.PageNumber, request.PageSize, cancellationToken);
     }
 }

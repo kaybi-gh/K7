@@ -36,7 +36,7 @@ public class GetBackgroundTasksWithPaginationQueryHandler : IRequestHandler<GetB
 
         query = ApplyFilters(request, query);
         var orderedQuery = ApplySorting(request, query);
-        return await orderedQuery.PaginatedListAsync(request.PageNumber, request.PageSize);
+        return await orderedQuery.PaginatedListAsync(request.PageNumber, request.PageSize, cancellationToken);
     }
 
     private static IQueryable<BackgroundTask> ApplyFilters(GetBackgroundTasksWithPaginationQuery request, IQueryable<BackgroundTask> query)

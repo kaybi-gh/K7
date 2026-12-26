@@ -83,7 +83,7 @@ public class GetCollectionItemsWithPaginationQueryHandler(
             ? query.Where(i => i.ExternalId != null || i.MediaId != null).Where(OrTitle(visible))
             : query.Where(i => i.MediaId != null).Where(visible);
 
-        var page = await query.PaginatedListAsync(request.PageNumber, request.PageSize);
+        var page = await query.PaginatedListAsync(request.PageNumber, request.PageSize, cancellationToken);
 
         var externalTitles = withTitles
             ? await ResolveExternalTitlesAsync(page.Items, visible, userId!.Value, cancellationToken)

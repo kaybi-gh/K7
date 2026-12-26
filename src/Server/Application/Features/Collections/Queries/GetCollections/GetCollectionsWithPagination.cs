@@ -68,6 +68,6 @@ public class GetCollectionsWithPaginationQueryHandler(IApplicationDbContext cont
             .AsSplitQuery()
             .AsNoTracking();
 
-        return await query.PaginatedListAsync(request.PageNumber, request.PageSize);
+        return await query.PaginatedListAsync(request.PageNumber, request.PageSize, cancellationToken);
     }
 }
