@@ -60,3 +60,12 @@
         transition: none;
     }
 }
+
+.k7-button-group--disabled {
+    opacity: 0.45;
+}
+
+.k7-button-group--disabled .k7-button-group-item {
+    cursor: not-allowed;
+    pointer-events: none;
+}

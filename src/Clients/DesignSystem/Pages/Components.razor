@@ -42,10 +42,11 @@
 
     <section id="k7-button-group" class="ds-section">
         <h2>K7ButtonGroup</h2>
-        <p class="ds-description">Single choice shown as adjacent buttons. One remote press selects an option.</p>
+        <p class="ds-description">Single choice shown as adjacent buttons. One remote press selects an option. <code>Disabled</code> greys a choice that has no effect for now: say why in the hint of its row.</p>
         <div class="ds-preview ds-preview--column">
             <K7ButtonGroup TValue="string" AriaLabel="Artwork shape" Options="_shapes" @bind-Value="_shape" />
             <p class="ds-meta">Selected: @_shape</p>
+            <K7ButtonGroup TValue="string" AriaLabel="Artwork shape, disabled" Options="_shapes" Value="_shape" Disabled="true" />
         </div>
     </section>
 

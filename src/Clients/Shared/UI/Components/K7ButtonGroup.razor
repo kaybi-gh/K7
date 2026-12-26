@@ -1,7 +1,7 @@
 @namespace K7.Clients.Shared.UI.Components
 @typeparam TValue
 
-<div class="k7-button-group @Class" role="radiogroup" aria-label="@AriaLabel">
+<div class="k7-button-group @(Disabled ? "k7-button-group--disabled" : "") @Class" role="radiogroup" aria-label="@AriaLabel" aria-disabled="@(Disabled ? "true" : null)">
     @foreach (var option in Options)
     {
         var opt = option;
@@ -10,6 +10,7 @@
                 class="k7-button-group-item focusable @(isActive ? "k7-button-group-item--active" : "")"
                 role="radio"
                 aria-checked="@isActive"
+                disabled="@Disabled"
                 @onclick="() => OnOptionClicked(opt.Value)">
             @if (opt.Icon is not null)
             {
