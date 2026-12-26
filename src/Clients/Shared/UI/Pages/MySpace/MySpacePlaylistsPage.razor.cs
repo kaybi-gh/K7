@@ -16,7 +16,7 @@ namespace K7.Clients.Shared.UI.Pages.MySpace;
 
 public partial class MySpacePlaylistsPage : IAsyncDisposable
 {
-    private const string FilterStorageKey = "my-space-playlists";
+    private const string FilterStorageKey = ListFilterKeys.MyPlaylists;
     private const int PageSize = 500;
 
     private List<MySpacePlaylistBrowseItem> _items = [];

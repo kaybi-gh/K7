@@ -12,7 +12,7 @@ namespace K7.Clients.Shared.UI.Pages.Stats;
 
 public partial class PlaybackHistory : IAsyncDisposable
 {
-    private const string FilterStorageKey = "my-space.history";
+    private const string FilterStorageKey = ListFilterKeys.MyHistory;
     private const int SelectAllPageSize = 100;
 
     [Inject] private IPageFilterStorage PageFilterStorage { get; set; } = default!;

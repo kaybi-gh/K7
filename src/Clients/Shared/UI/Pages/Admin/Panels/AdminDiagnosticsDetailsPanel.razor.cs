@@ -16,7 +16,7 @@ namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
 public partial class AdminDiagnosticsDetailsPanel : IDisposable
 {
-    private const string FilterStorageKey = "admin.diagnostics.details";
+    private const string FilterStorageKey = ListFilterKeys.AdminDiagnosticsDetails;
 
     [Inject] private IDiagnosticsService DiagnosticsService { get; set; } = default!;
     [Inject] private IK7DialogService DialogService { get; set; } = default!;

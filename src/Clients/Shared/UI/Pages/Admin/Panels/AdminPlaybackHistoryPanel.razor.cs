@@ -14,7 +14,7 @@ namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
 public partial class AdminPlaybackHistoryPanel : IAsyncDisposable
 {
-    private const string FilterStorageKey = "admin.playback-history";
+    private const string FilterStorageKey = ListFilterKeys.AdminPlaybackHistory;
     private const int SelectAllPageSize = 100;
 
     [Inject] private NavigationManager NavigationManager { get; set; } = default!;

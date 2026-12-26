@@ -15,7 +15,7 @@ namespace K7.Clients.Shared.UI.Pages.MySpace;
 
 public partial class MySpaceReviewsPage
 {
-    private const string FilterStorageKey = "my-space-reviews";
+    private const string FilterStorageKey = ListFilterKeys.MyReviews;
 
     [Inject] private IReviewService ReviewService { get; set; } = default!;
     [Inject] private IK7DialogService DialogService { get; set; } = default!;

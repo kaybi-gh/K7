@@ -14,7 +14,7 @@ namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
 public partial class AdminBackgroundTasksPanel : IDisposable
 {
-    private const string FilterStorageKey = "admin.background-tasks";
+    private const string FilterStorageKey = ListFilterKeys.AdminBackgroundTasks;
     private static readonly TimeSpan DesktopDebounceDelay = TimeSpan.FromMilliseconds(1200);
     private static readonly TimeSpan TvDebounceDelay = TimeSpan.FromSeconds(10);
     private static readonly BackgroundTaskStatus[] _allStatuses =

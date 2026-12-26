@@ -14,7 +14,7 @@ namespace K7.Clients.Shared.UI.Pages.Admin.Panels;
 
 public partial class AdminStatsPanel
 {
-    private const string FilterStorageKey = "admin.stats";
+    private const string FilterStorageKey = ListFilterKeys.AdminStats;
 
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IPageFilterStorage PageFilterStorage { get; set; } = default!;

@@ -13,7 +13,7 @@ namespace K7.Clients.Shared.UI.Pages.Stats;
 
 public partial class WatchStats : IDisposable
 {
-    private const string FilterStorageKey = "my-space.stats";
+    private const string FilterStorageKey = ListFilterKeys.MyStats;
 
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IPageFilterStorage PageFilterStorage { get; set; } = default!;

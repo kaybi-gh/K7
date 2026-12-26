@@ -182,7 +182,7 @@ public partial class LibraryGroupView : IDisposable
             ? MetadataPictureSize.Medium
             : MetadataPictureDisplayHelper.SizeForBrowsePoster(_isTv);
 
-    private string FilterStorageKey => $"library-group.{Id}";
+    private string FilterStorageKey => ListFilterKeys.LibraryGroup(Id);
 
     private FeedHubKey? PageKey =>
         Guid.TryParse(Id, out var groupId) ? FeedHubKey.ForLibraryGroup(groupId) : null;
