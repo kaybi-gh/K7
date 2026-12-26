@@ -67,7 +67,7 @@ public class GetDevicesQueryHandler : IRequestHandler<GetDevicesQuery, Paginated
 
         // The id settles ties: without it a device could show on two pages, or on none.
         var orderedQuery = ApplyOrdering(request.OrderBy, query).ThenByDescending(x => x.Id);
-        return await orderedQuery.PaginatedListAsync(request.PageNumber, request.PageSize);
+        return await orderedQuery.PaginatedListAsync(request.PageNumber, request.PageSize, cancellationToken);
     }
 
     /// <summary>Versions do not compare in SQL: the few distinct ones are read and sorted out here.</summary>

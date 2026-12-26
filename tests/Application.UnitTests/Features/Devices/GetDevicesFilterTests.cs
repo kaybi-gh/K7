@@ -122,6 +122,15 @@ public class GetDevicesFilterTests
         seen.Should().Equal(_alice.Id);
     }
 
+    [Test]
+    public async Task Handle_ShouldStop_WhenTheCallerLeft()
+    {
+        using var left = new CancellationTokenSource();
+        await left.CancelAsync();
+
+        await Handler().Invoking(h => h.Handle(Query(), left.Token)).Should().ThrowAsync<OperationCanceledException>();
+    }
+
     private static GetDevicesQuery Query() => new()
     {
         PageNumber = 1,
