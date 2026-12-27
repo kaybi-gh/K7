@@ -42,6 +42,12 @@ public partial class BlazorPage
     /// which is too early for async Ended callbacks (reopens next-episode on the successor).
     /// </summary>
     private bool _suppressExoEndedUntilReady;
+    /// <summary>
+    /// Set when <see cref="ReleaseExoCodecsBeforeOpen"/> stops the player, until the new source
+    /// leaves Idle. That Idle is not a user stop and must not reach the progress report. The
+    /// bridge publishes it again on attach, so covering the Stop call alone is not enough.
+    /// </summary>
+    private bool _suppressExoIdleUntilPrepared;
     private DefaultHttpDataSource.Factory? _exoHttpDataSourceFactory;
     private Dictionary<string, string>? _exoHttpRequestHeaders;
     private ExoPlaybackBridge? _exoPlaybackBridge;
@@ -765,6 +771,7 @@ public partial class BlazorPage
             || NativePlayer.Handler?.PlatformView is null;
 
         NativePlayer.Stop();
+        ReleaseExoCodecsBeforeOpen();
         NativeVideoDebug.Log(
             "OpenNativePlayerSource local=" + LocalPlaybackUrl.IsLocalFile(url)
             + " host=exo toolkitSource=" + needToolkitSource
@@ -784,6 +791,34 @@ public partial class BlazorPage
 
         if (!TrySetAndroidVideoPlayWhenReady(true))
             NativePlayer.Play();
+    }
+
+    /// <summary>
+    /// SetMediaSource on a player that is not idle keeps its MediaCodec and only flushes it.
+    /// Some TV decoders do not survive that after end of stream: the next episode drops frames
+    /// or freezes while the audio goes on. MediaElement.Stop does nothing here because HTTP
+    /// playback never sets MediaElement.Source, so stop Exo itself to release the codecs.
+    /// Must run before the surface is reattached.
+    /// </summary>
+    private void ReleaseExoCodecsBeforeOpen()
+    {
+        _suppressExoIdleUntilPrepared = false;
+        try
+        {
+            if (UnwrapPlayer(GetPlayer(NativePlayer)) is not IExoPlayer exo
+                || exo.PlaybackState == ExoPlaybackStateMapping.StateIdle)
+            {
+                return;
+            }
+
+            _suppressExoIdleUntilPrepared = true;
+            exo.Stop();
+            NativeVideoDebug.Log("ReleaseExoCodecs before open");
+        }
+        catch (Exception ex)
+        {
+            NativeVideoDebug.Log("ReleaseExoCodecs failed " + ex.GetType().Name + " " + ex.Message);
+        }
     }
 
     internal bool TrySetAndroidVideoPlayWhenReady(bool play)
@@ -1685,6 +1720,11 @@ public partial class BlazorPage
                 SuppressAndroidPlayerViewPlaceholder();
             return;
         }
+
+        if (exoState != ExoPlaybackStateMapping.StateIdle)
+            _suppressExoIdleUntilPrepared = false;
+        else if (_suppressExoIdleUntilPrepared)
+            return;
 
         if (exoState == ExoPlaybackStateMapping.StateEnded
             && (_openingNativeSource || _suppressExoEndedUntilReady))

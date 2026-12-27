@@ -106,6 +106,11 @@ reopen cures, is an audio output position problem and not a stream problem. Read
 first: two `AudioTrack init` at the start of one playback, an underrun, or an `internal`
 discontinuity is the lead.
 
+Opening a title stops ExoPlayer first (`ReleaseExoCodecs before open`), so each title gets new
+decoders. Without that stop, `SetMediaSource` flushes and reuses the decoder of the previous
+title, and some TV decoders then drop frames or freeze on the next episode. In the heartbeat, a
+`draw` count that stays still while `pos` moves is a stuck video decoder.
+
 ## Related
 
 - Client hosts: [developing.md](clients.md#maui-blazor-hybrid)
