@@ -406,10 +406,10 @@ public partial class AudioPlayer : IAsyncDisposable
                 else AudioPlayerService.Mute();
                 break;
             case "VolumeUp":
-                AudioPlayerService.SetVolume(Math.Min(AudioPlayerService.Volume + 0.05, 1.0));
+                AudioPlayerService.SetUserVolume(Math.Min(AudioPlayerService.Volume + 0.05, 1.0));
                 break;
             case "VolumeDown":
-                AudioPlayerService.SetVolume(Math.Max(AudioPlayerService.Volume - 0.05, 0.0));
+                AudioPlayerService.SetUserVolume(Math.Max(AudioPlayerService.Volume - 0.05, 0.0));
                 break;
         }
     }

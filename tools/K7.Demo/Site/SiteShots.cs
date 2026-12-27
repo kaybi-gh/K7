@@ -271,7 +271,7 @@ internal static partial class SiteShots
     {
         await stage.GoToMediaAsync("MusicAlbum", "Goldberg", "/music/albums/");
         await stage.ClickAsync(stage.Page.Locator("button", new() { HasText = stage.In("Tout lire", "Play all") }).First, 3000);
-        await stage.ClickAsync(stage.Page.Locator(".mini-player-track-info").First, 4500);
+        await stage.ClickAsync(stage.Page.Locator(".mini-player-title").First, 4500);
     }
 
     private static async Task<LocatorBoundingBoxResult> BoxAsync(Stage stage, string selector) =>

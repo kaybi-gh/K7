@@ -231,12 +231,10 @@ public class AudioPlayerService(
         _queueExhausted = false;
         if (_awaitingRestoredPlay)
         {
+            // Nothing is loaded yet: Play opens the track from here. It stays armed at the very
+            // start too, or Play would find no source.
             _restoredPosition = Math.Max(0, time);
-            if (_restoredPosition <= 1)
-            {
-                _awaitingRestoredPlay = false;
-                _restoredMediaId = null;
-            }
+            CurrentTime = _restoredPosition;
         }
 
         SeekRequested?.Invoke(time);

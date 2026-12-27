@@ -87,9 +87,49 @@ public class FullScreenMusicPlayerTests
         var player = ctx.Render<FullScreenMusicPlayer>();
 
         player.FindAll(".artwork-ring-times").Should().ContainSingle();
-        player.FindAll(".artwork-ring-dot").Should().ContainSingle();
+        player.FindAll(".artwork-ring-handle").Should().BeEmpty("the handle waits for a change of the position");
         player.FindAll("[aria-label=SeekBar]").Should().ContainSingle();
         player.FindAll(".fullscreen-player-seek").Should().BeEmpty();
+    }
+
+    [Test]
+    public void Ring_ShouldBeWiredToTheKeyboard_WhenThePlayerOpensAfterItsFirstRender()
+    {
+        var audio = CreateAudioService();
+        audio.IsFullScreenVisible.Returns(false);
+        using var ctx = CreateContext(audio, isHistoryBack: false);
+        ctx.Services.GetRequiredService<ThemeService>().Apply(
+            new AppearancePreferencesDto { Default = { AudioSeek = AudioSeekStyle.PlainRing } },
+            DeviceType.Desktop);
+        var player = ctx.Render<FullScreenMusicPlayer>();
+        ctx.JSInterop.Invocations["K7.SeekBar.init"].Should().BeEmpty();
+
+        audio.IsFullScreenVisible.Returns(true);
+        player.Render();
+
+        player.WaitForAssertion(() => ctx.JSInterop.Invocations["K7.SeekBar.init"].Should().ContainSingle());
+    }
+
+    [Test]
+    public void SeekBar_ShouldStayWhereItWasLeft_UntilThePlayerGetsThere()
+    {
+        var audio = CreateAudioService();
+        audio.Duration.Returns(200);
+        audio.CurrentTime.Returns(10);
+        audio.SkipForwardSeconds.Returns(30);
+        using var ctx = CreateContext(audio, isHistoryBack: false);
+        var player = ctx.Render<FullScreenMusicPlayer>();
+
+        player.Instance.OnEditStart();
+        player.Find("[aria-label=SeekBar]").KeyDown(new KeyboardEventArgs { Code = "ArrowRight" });
+        player.Instance.OnEditCommit();
+        player.Render();
+
+        const string expected = "20";
+        player.Find("[aria-label=SeekBar]").GetAttribute("aria-valuenow").Should().Be(expected);
+
+        audio.CurrentTrackChanged += Raise.Event<Action<AudioQueueItem?>>(audio.CurrentTrack);
+        player.WaitForAssertion(() => player.Find("[aria-label=SeekBar]").GetAttribute("aria-valuenow").Should().Be("5"));
     }
 
     [Test]
@@ -104,10 +144,10 @@ public class FullScreenMusicPlayerTests
         player.Find(".fullscreen-player-header-title").TextContent.Should().Be("NowPlaying");
     }
 
-    [TestCase(MusicSessionSourceKind.Album, "Test Album")]
-    [TestCase(MusicSessionSourceKind.Artist, "Test Artist")]
+    [TestCase(MusicSessionSourceKind.Album, "NowPlaying")]
+    [TestCase(MusicSessionSourceKind.Artist, "NowPlaying")]
     [TestCase(MusicSessionSourceKind.AdHoc, "NowPlaying")]
-    public void HeaderTitle_ShouldNameTheSource_WhenOnAPhone(MusicSessionSourceKind source, string expected)
+    public void HeaderTitle_ShouldNameTheSource_UnlessItStandsUnderTheTitle(MusicSessionSourceKind source, string expected)
     {
         var audio = CreateAudioService();
         audio.SessionSource.Returns(source);
@@ -118,27 +158,26 @@ public class FullScreenMusicPlayerTests
         player.Find(".fullscreen-player-header-title").TextContent.Should().Be(expected);
     }
 
-    [Test]
-    public void HeaderTitle_ShouldStayGeneral_WhenTheTrackLeftTheAlbumOfTheQueue()
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Root_ShouldCarryThePhoneClass_OnlyWithThePhoneLayout(bool isPhone)
     {
-        var audio = CreateAudioService(albumId: Guid.NewGuid());
-        audio.SessionSource.Returns(MusicSessionSourceKind.Album);
-        audio.SessionSourceId.Returns(Guid.NewGuid());
-        using var ctx = CreateContext(audio, isHistoryBack: false, isPhone: true);
+        using var ctx = CreateContext(CreateAudioService(), isHistoryBack: false, isPhone: isPhone);
 
         var player = ctx.Render<FullScreenMusicPlayer>();
 
-        player.Find(".fullscreen-player-header-title").TextContent.Should().Be("NowPlaying");
+        player.Find(".fullscreen-player").ClassList.Contains("fullscreen-player--phone").Should().Be(isPhone);
     }
 
-    [Test]
-    public void HeaderTitle_ShouldReadTheNameOfThePlaylist_WhenOnAPhone()
+    [TestCase(true)]
+    [TestCase(false)]
+    public void HeaderTitle_ShouldReadTheNameOfThePlaylist_OnEveryLayout(bool isPhone)
     {
         var playlistId = Guid.NewGuid();
         var audio = CreateAudioService();
         audio.SessionSource.Returns(MusicSessionSourceKind.Playlist);
         audio.SessionSourceId.Returns(playlistId);
-        using var ctx = CreateContext(audio, isHistoryBack: false, isPhone: true, isVisitor: false);
+        using var ctx = CreateContext(audio, isHistoryBack: false, isPhone: isPhone, isVisitor: false);
         ctx.Services.GetRequiredService<IPlaylistService>()
             .GetDynamicPlaylistAsync(playlistId, Arg.Any<CancellationToken>())
             .Returns(new DynamicPlaylistDto { Id = playlistId, Title = "Road trip" });
@@ -147,6 +186,32 @@ public class FullScreenMusicPlayerTests
 
         player.WaitForAssertion(() =>
             player.Find(".fullscreen-player-header-title").TextContent.Should().Be("Road trip"));
+    }
+
+    [Test]
+    public void AlbumName_ShouldOpenItsPage_AndCloseThePlayer()
+    {
+        var albumId = Guid.NewGuid();
+        var audio = CreateAudioService(albumId);
+        using var ctx = CreateContext(audio, isHistoryBack: false, isVisitor: false);
+        var player = ctx.Render<FullScreenMusicPlayer>();
+        player.FindAll("a.fullscreen-player-artist").Should().BeEmpty("the track does not know its artist");
+
+        player.Find("a.fullscreen-player-album").Click();
+
+        ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith($"/music/albums/{albumId}");
+        audio.Received(1).ToggleFullScreen();
+    }
+
+    [Test]
+    public void AlbumName_ShouldBePlainText_OnASharedLink()
+    {
+        using var ctx = CreateContext(CreateAudioService(Guid.NewGuid()), isHistoryBack: false);
+
+        var player = ctx.Render<FullScreenMusicPlayer>();
+
+        player.FindAll("a.fullscreen-player-album").Should().BeEmpty();
+        player.FindAll("span.fullscreen-player-album").Should().ContainSingle();
     }
 
     [Test]

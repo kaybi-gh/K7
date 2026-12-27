@@ -90,6 +90,38 @@ public class AudioPlayerServiceRestoreTests
         (await _sut.ResolveRestoredSourceAsync()).Should().BeNull();
     }
 
+    [TestCase(120)]
+    [TestCase(0)]
+    public async Task Seek_ShouldMoveThePosition_AndPlayFromThere_WhenTheTrackIsNotLoadedYet(double position)
+    {
+        _streamUri.GetOrCreateSessionAsync(default).ReturnsForAnyArgs(new StreamingSessionDto
+        {
+            Id = Guid.NewGuid(),
+            IndexedFileId = Guid.NewGuid(),
+            PlaybackSettings = new PlaybackSettingsDto(),
+            Source = new IndexedFileStreamUri
+            {
+                Uri = new Uri("https://k7.example/stream/restored"),
+                MimeType = "audio/mpeg"
+            }
+        });
+        _sut.RestorePaused(Snapshot(Guid.NewGuid(), positionSeconds: 42));
+
+        _sut.Seek(position);
+
+        _sut.CurrentTime.Should().Be(position);
+        _sut.PlaybackState.Should().Be(PlaybackState.Paused);
+        _sut.IsAwaitingRestoredPlay.Should().BeTrue("Play still has to open the track");
+
+        PlayerSource? opened = null;
+        _sut.SourceChanged += source => opened = source;
+        _sut.Play();
+        await Task.Yield();
+
+        opened.Should().NotBeNull();
+        opened!.PendingSeekTime.Should().Be(position > 1 ? position : null);
+    }
+
     [Test]
     public async Task RestorePaused_ShouldKeepTheExistingQueue_WhenOneIsAlreadyLoaded()
     {

@@ -13,7 +13,7 @@
 @if (IsOpen)
 {
     <NavigationLock OnBeforeInternalNavigation="OnBeforeNavigationAsync" />
-    <div class="fullscreen-player @SkinClasses.AudioPlayer(ThemeService.Settings)" @ref="_playerRef"
+    <div class="fullscreen-player @SkinClasses.AudioPlayer(ThemeService.Settings) @(_isPhoneLayout ? "fullscreen-player--phone" : null)" @ref="_playerRef"
          id="fullscreen-music-player"
          style="@AccentStyle"
          data-sn-layer="overlay"
@@ -42,7 +42,7 @@
                 }
                 else
                 {
-                    <span class="fullscreen-player-header-title">@(_isPhoneLayout ? ContextTitle : Audio.ActiveRadioTitle ?? S["NowPlaying"])</span>
+                    <span class="fullscreen-player-header-title">@ContextTitle</span>
                 }
                 <div class="fullscreen-player-header-actions">
                 @if (SleepTimer.IsActive && !IsRemoteMode)
@@ -67,53 +67,47 @@
                     @* Playlists, sharing and catalog links need an account. *@
                     @if (!IsShareVisitor)
                     {
-                        <K7Menu Open="_menuOpen" OpenChanged="v => { _menuOpen = v; _sleepTimerSubmenuOpen = false; StateHasChanged(); }">
+                        <K7Menu Open="_menuOpen" OpenChanged="v => { _menuOpen = v; StateHasChanged(); }">
                             <ActivatorContent>
                                 <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="More" Focusable="true" />
                             </ActivatorContent>
                             <ChildContent>
-                                @if (_sleepTimerSubmenuOpen)
-                                {
-                                    <K7MenuItem Icon="@Phosphor.CaretLeft" PreventClose="true" OnClick="() => _sleepTimerSubmenuOpen = false">@S["Back"]</K7MenuItem>
-                                    <K7MenuItem Icon="@Phosphor.Timer" OnClick="() => StartSleepTimer(15)">15 min</K7MenuItem>
-                                    <K7MenuItem Icon="@Phosphor.Timer" OnClick="() => StartSleepTimer(30)">30 min</K7MenuItem>
-                                    <K7MenuItem Icon="@Phosphor.Timer" OnClick="() => StartSleepTimer(45)">45 min</K7MenuItem>
-                                    <K7MenuItem Icon="@Phosphor.Timer" OnClick="() => StartSleepTimer(60)">1h</K7MenuItem>
-                                    <K7MenuItem Icon="@Phosphor.Timer" OnClick="() => StartSleepTimer(90)">1h30</K7MenuItem>
-                                    <K7MenuItem Icon="@Phosphor.Timer" OnClick="StartSleepTimerEndOfTrack">@S["EndOfTrack"]</K7MenuItem>
-                                }
-                                else
-                                {
-                                    @* Sections in the fixed menu order: organize, go to, player options, admin. *@
+                                @* Sections in the fixed menu order: organize, go to, player options, admin. *@
+                                <K7MenuSection>
+                                    <K7MenuItem Icon="@Phosphor.Playlist" OnClick="AddToPlaylist">@S["AddToPlaylist"]</K7MenuItem>
+                                    <K7MenuItem Icon="@Phosphor.FloppyDisk" OnClick="SaveQueueAsPlaylist">@S["SaveQueueAsPlaylist"]</K7MenuItem>
+                                    <K7MenuItem Icon="@Phosphor.ShareNetwork" OnClick="ShareTrack">@S["Share"]</K7MenuItem>
+                                </K7MenuSection>
+                                <K7MenuSection>
+                                    <K7MenuItem Icon="@Phosphor.VinylRecord" OnClick="GoToAlbum">@S["GoToAlbum"]</K7MenuItem>
+                                    <K7MenuItem Icon="@Phosphor.User" OnClick="GoToArtist">@S["GoToArtist"]</K7MenuItem>
+                                </K7MenuSection>
+                                <K7MenuSection>
+                                    @if (SleepTimer.IsActive)
+                                    {
+                                        <K7MenuItem Icon="@Phosphor.Timer" OnClick="CancelSleepTimer">@S["CancelSleepTimer"] (@FormatRemaining(SleepTimer.Remaining))</K7MenuItem>
+                                    }
+                                    else
+                                    {
+                                        <K7SubMenu Icon="@Phosphor.Timer" Title="@S["SleepTimer"]">
+                                            <K7MenuItem OnClick="() => StartSleepTimer(15)">15 min</K7MenuItem>
+                                            <K7MenuItem OnClick="() => StartSleepTimer(30)">30 min</K7MenuItem>
+                                            <K7MenuItem OnClick="() => StartSleepTimer(45)">45 min</K7MenuItem>
+                                            <K7MenuItem OnClick="() => StartSleepTimer(60)">1h</K7MenuItem>
+                                            <K7MenuItem OnClick="() => StartSleepTimer(90)">1h30</K7MenuItem>
+                                            <K7MenuItem OnClick="StartSleepTimerEndOfTrack">@S["EndOfTrack"]</K7MenuItem>
+                                        </K7SubMenu>
+                                    }
+                                    @if (_visualizerAvailable)
+                                    {
+                                        <K7MenuItem Icon="@Phosphor.Waveform" OnClick="ToggleVisualizer">@(_visualizerEnabled ? S["DisableVisualizer"] : S["Visualizer"])</K7MenuItem>
+                                    }
+                                </K7MenuSection>
+                                <AuthorizeView Roles="Administrator">
                                     <K7MenuSection>
-                                        <K7MenuItem Icon="@Phosphor.Playlist" OnClick="AddToPlaylist">@S["AddToPlaylist"]</K7MenuItem>
-                                        <K7MenuItem Icon="@Phosphor.FloppyDisk" OnClick="SaveQueueAsPlaylist">@S["SaveQueueAsPlaylist"]</K7MenuItem>
-                                        <K7MenuItem Icon="@Phosphor.ShareNetwork" OnClick="ShareTrack">@S["Share"]</K7MenuItem>
+                                        <K7MenuItem Icon="@Phosphor.Info" OnClick="ShowTrackInfo">@S["TrackInfo"]</K7MenuItem>
                                     </K7MenuSection>
-                                    <K7MenuSection>
-                                        <K7MenuItem Icon="@Phosphor.VinylRecord" OnClick="GoToAlbum">@S["GoToAlbum"]</K7MenuItem>
-                                        <K7MenuItem Icon="@Phosphor.User" OnClick="GoToArtist">@S["GoToArtist"]</K7MenuItem>
-                                    </K7MenuSection>
-                                    <K7MenuSection>
-                                        @if (SleepTimer.IsActive)
-                                        {
-                                            <K7MenuItem Icon="@Phosphor.Timer" OnClick="CancelSleepTimer">@S["CancelSleepTimer"] (@FormatRemaining(SleepTimer.Remaining))</K7MenuItem>
-                                        }
-                                        else
-                                        {
-                                            <K7MenuItem Icon="@Phosphor.Timer" PreventClose="true" OnClick="() => _sleepTimerSubmenuOpen = true">@S["SleepTimer"]</K7MenuItem>
-                                        }
-                                        @if (_visualizerAvailable)
-                                        {
-                                            <K7MenuItem Icon="@Phosphor.Waveform" OnClick="ToggleVisualizer">@(_visualizerEnabled ? S["DisableVisualizer"] : S["Visualizer"])</K7MenuItem>
-                                        }
-                                    </K7MenuSection>
-                                    <AuthorizeView Roles="Administrator">
-                                        <K7MenuSection>
-                                            <K7MenuItem Icon="@Phosphor.Info" OnClick="ShowTrackInfo">@S["TrackInfo"]</K7MenuItem>
-                                        </K7MenuSection>
-                                    </AuthorizeView>
-                                }
+                                </AuthorizeView>
                             </ChildContent>
                         </K7Menu>
                     }
@@ -149,7 +143,7 @@
                             {
                                 @* The waveform as a ring around the cover: the seek bar of this skin. *@
                                 <div class="artwork-ring focusable @(_isScrubbing ? "scrubbing" : "")"
-                                     style="@RingStyle"
+                                     style="@RingAngleStyle"
                                      tabindex="0" role="slider"
                                      data-sn-activatable
                                      aria-label="@S["SeekBar"]"
@@ -160,12 +154,31 @@
                                      @onpointerdown="OnSeekPointerDown"
                                      @onpointermove="OnSeekPointerMove"
                                      @onpointercancel="OnSeekPointerCancel"
-                                     @onpointerup="OnSeekPointerUp"></div>
-                                @if (Skin.AudioSeek == AudioSeekStyle.PlainRing)
-                                {
-                                    <span class="artwork-ring-dot" style="@RingDotStyle"></span>
-                                }
-                                <span class="artwork-ring-times"><span>@FormatTime(_isScrubbing ? _scrubTime : DisplayPosition)</span><span>@FormatTime(DisplayDuration)</span></span>
+                                     @onpointerup="OnSeekPointerUp">
+                                    @if (IsPlainRing)
+                                    {
+                                        var (played, rest) = WaveformRing.PlainArcs(DisplayPercent / 100, _isScrubbing, RingOpening);
+                                        <svg class="artwork-ring-line" viewBox="0 0 200 200" aria-hidden="true">
+                                            <path class="artwork-ring-rest" d="@rest" />
+                                            <path class="artwork-ring-played" d="@played" />
+                                        </svg>
+                                    }
+                                    else
+                                    {
+                                        <span class="artwork-ring-cut"><span class="artwork-ring-shape" style="@RingMask"></span></span>
+                                    }
+                                    <svg class="artwork-ring-outline" viewBox="0 0 200 200" aria-hidden="true">
+                                        <path d="@WaveformRing.OutlinePath(IsPlainRing, RingOpening)" />
+                                    </svg>
+                                    @if (_isScrubbing)
+                                    {
+                                        <span class="artwork-ring-handle"></span>
+                                    }
+                                </div>
+                                <svg class="@RingTimesClass" viewBox="0 0 200 200">
+                                    <path id="@_ringTimesId" d="@WaveformRing.OpeningPath(RingTimesRadius, RingOpening)" fill="none" />
+                                    <text><textPath href="@($"#{_ringTimesId}")" startOffset="50%">@FormatTime(_isScrubbing ? _scrubTime : DisplayPosition) / @FormatTime(DisplayDuration)</textPath></text>
+                                </svg>
                             }
                         </div>
                     </div>
@@ -173,10 +186,25 @@
                     <div class="fullscreen-player-details">
                         <div class="fullscreen-player-info">
                             <span class="fullscreen-player-title">@DisplayTitle</span>
-                            <span class="fullscreen-player-artist">@DisplayArtist</span>
+                            @if (ArtistHref is { } artistHref)
+                            {
+                                <a class="fullscreen-player-artist focusable" href="@artistHref" @onclick="GoToArtist" @onclick:preventDefault="true">@DisplayArtist</a>
+                            }
+                            else
+                            {
+                                <span class="fullscreen-player-artist">@DisplayArtist</span>
+                            }
                             @if (!string.IsNullOrEmpty(DisplayAlbumTitle))
                             {
-                                <span class="fullscreen-player-album">@DisplayAlbumTitle@if (DisplayReleaseDate is { } date) { <text> (@date.Year)</text> }</span>
+                                var album = DisplayReleaseDate is { } date ? $"{DisplayAlbumTitle} ({date.Year})" : DisplayAlbumTitle;
+                                @if (AlbumHref is { } albumHref)
+                                {
+                                    <a class="fullscreen-player-album focusable" href="@albumHref" @onclick="GoToAlbum" @onclick:preventDefault="true">@album</a>
+                                }
+                                else
+                                {
+                                    <span class="fullscreen-player-album">@album</span>
+                                }
                             }
                             @if (!IsRemoteMode && _uiMediaId is Guid mediaId)
                             {
@@ -193,7 +221,7 @@
                             <div class="fullscreen-player-seek">
                                 @if (UseWaveform)
                                 {
-                                    <div class="waveform-container focusable @(_isScrubbing ? "scrubbing" : "")" style="@_waveformMaskStyle"
+                                    <div class="waveform-container focusable @(_isScrubbing ? "scrubbing" : "")" style="@SeekStyle"
                                          tabindex="0" role="slider"
                                          data-sn-activatable
                                          aria-label="@S["SeekBar"]"
@@ -205,14 +233,18 @@
                                          @onpointermove="OnSeekPointerMove"
                                          @onpointercancel="OnSeekPointerCancel"
                                          @onpointerup="OnSeekPointerUp">
-                                        <div class="waveform-bg"></div>
-                                        <div class="waveform-progress" style="width: @(DisplayPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
-                                        <div class="seek-cursor" style="left: @(DisplayPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
+                                        <div class="waveform-cut">
+                                            <div class="waveform-shape" style="@WaveformStyle">
+                                                <div class="waveform-bg"></div>
+                                                <div class="waveform-progress"></div>
+                                            </div>
+                                        </div>
+                                        <div class="seek-handle"></div>
                                     </div>
                                 }
                                 else
                                 {
-                                    <div class="seek-bar focusable @(_isScrubbing ? "scrubbing" : "")" @ref="_seekBarRef"
+                                    <div class="seek-bar focusable @(_isScrubbing ? "scrubbing" : "")" style="@SeekStyle" @ref="_seekBarRef"
                                          tabindex="0" role="slider"
                                          data-sn-activatable
                                          aria-label="@S["SeekBar"]"
@@ -223,9 +255,10 @@
                                          @onpointermove="OnSeekPointerMove"
                                          @onpointercancel="OnSeekPointerCancel"
                                          @onpointerup="OnSeekPointerUp">
-                                        <div class="seek-buffered" style="width: @(BufferedPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
-                                        <div class="seek-current" style="width: @(DisplayPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
-                                        <div class="seek-thumb" style="left: @(DisplayPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
+                                        <div class="seek-current"></div>
+                                        <div class="seek-rest"></div>
+                                        <div class="seek-buffered"></div>
+                                        <div class="seek-handle"></div>
                                     </div>
                                 }
                                 <div class="seek-times">
@@ -247,11 +280,11 @@
                             else
                             {
                                 <K7IconButton Icon="@Phosphor.Shuffle" OnClick="Audio.ToggleShuffle" AriaLabel="Toggle shuffle" Color="@(Audio.Shuffle ? "active" : "")" Disabled="@(Audio.Queue.Count <= 1)" />
-                                <K7IconButton Icon="@(_isPhoneLayout ? Phosphor.Fill.SkipBack : Phosphor.SkipBack)" OnClick="OnPrevious" AriaLabel="Previous" />
+                                <K7IconButton Icon="@Phosphor.Fill.SkipBack" OnClick="OnPrevious" AriaLabel="Previous" />
                                 <div class="fullscreen-fab-wrap @(IsBuffering ? "buffering" : "")" @onpointerdown="OnFabPointerDown" @onpointerup="OnFabPointerUp" @onpointerleave="OnFabPointerUp" @onkeydown="OnFabKeyDown" @onkeyup="OnFabKeyUp">
                                     <K7FabButton Icon="@PlayPauseIcon" OnClick="TogglePlayPause" AriaLabel="Play pause" />
                                 </div>
-                                <K7IconButton Icon="@(_isPhoneLayout ? Phosphor.Fill.SkipForward : Phosphor.SkipForward)" OnClick="OnNext" AriaLabel="Next" />
+                                <K7IconButton Icon="@Phosphor.Fill.SkipForward" OnClick="OnNext" AriaLabel="Next" />
                                 <K7IconButton Icon="@RepeatIcon" OnClick="Audio.CycleRepeatMode" AriaLabel="Toggle repeat" Color="@(Audio.Repeat != RepeatMode.Off ? "active" : "")" />
                             }
                         </div>
@@ -264,6 +297,7 @@
                                            Value="DisplayVolume"
                                            Min="0" Max="1"
                                            Immediate="true"
+                                           Muted="@(!IsRemoteMode && Audio.IsMuted)"
                                            ValueChanged="OnVolumeChanged" Step="0.01"
                                            Class="fullscreen-volume-slider" />
                             </div>

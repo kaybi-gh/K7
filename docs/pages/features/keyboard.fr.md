@@ -1,4 +1,4 @@
-<!-- english: 9521e90e -->
+<!-- english: 3c598547 -->
 
 # Clavier et télécommande
 
@@ -17,6 +17,7 @@ K7 s'utilise sans souris ni écran tactile, avec le clavier d'un ordinateur ou l
 - De retour dans une rangée ou une zone déjà visitée, la sélection reprend le dernier élément utilisé.
 - Quand un menu ou une fenêtre est ouvert, les flèches y restent.
 - On entre dans un champ de texte avec <kbd>Entrée</kbd>, et on en sort avec <kbd>Échap</kbd>.
+- Un curseur se règle après <kbd>Entrée</kbd>, avec les flèches. <kbd>Entrée</kbd> garde la nouvelle valeur, <kbd>Échap</kbd> remet l'ancienne.
 
 ## Paramètres et administration
 

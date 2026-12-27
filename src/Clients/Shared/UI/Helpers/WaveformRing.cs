@@ -228,22 +228,4 @@ public static class WaveformRing
         var degrees = angle * 180 / Math.PI;
         return Math.Clamp((degrees - opening / 2) / (360 - opening), 0, 1);
     }
-
-    public static string PlainMaskStyle()
-    {
-        const double radius = 97.5;
-        var half = GapDegrees / 2 * Math.PI / 180;
-        var dx = radius * Math.Sin(half);
-        var y = Center - radius * Math.Cos(half);
-        var svg = string.Format(
-            CultureInfo.InvariantCulture,
-            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'>"
-            + "<path d='M{0:F2},{2:F2} A{3},{3} 0 1 1 {1:F2},{2:F2}' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'/></svg>",
-            Center + dx,
-            Center - dx,
-            y,
-            radius);
-        var encoded = Uri.EscapeDataString(svg);
-        return $"-webkit-mask-image: url(\"data:image/svg+xml,{encoded}\"); mask-image: url(\"data:image/svg+xml,{encoded}\");";
-    }
 }

@@ -4,6 +4,7 @@ using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI;
 using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Entities.Medias;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Localization;
@@ -18,6 +19,8 @@ public partial class MiniMusicPlayer : IAsyncDisposable
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private IDeviceService DeviceService { get; set; } = default!;
     [Inject] private ISpatialNavService SpatialNav { get; set; } = default!;
+    [Inject] private ISharePlaybackScope SharePlaybackScope { get; set; } = default!;
+    [Inject] private K7.Shared.Interfaces.IMediaService MediaService { get; set; } = default!;
 
     /// <summary>
     /// CSS media query under which this copy is displayed. The layout mounts one copy in the
@@ -35,8 +38,14 @@ public partial class MiniMusicPlayer : IAsyncDisposable
     private bool _isDragging;
     private bool _showVolumeControls = true;
     private bool _seekbarFocusable = true;
+    private bool _linksFocusable = true;
+    private Guid? _fetchedLinksFor;
+    private (Guid? ArtistId, Guid? AlbumId) _fetchedLinks;
     private bool _isScrubbing;
     private double _scrubTime;
+    private double? _seekTarget;
+    private long _seekTargetUntil;
+    private string? _wiredProgressBarId;
     private BoundingRect? _progressBarBounds;
     private DotNetObjectReference<MiniMusicPlayer>? _dotNetRef;
     private bool _needsRender = true;
@@ -50,17 +59,41 @@ public partial class MiniMusicPlayer : IAsyncDisposable
 
     private AudioQueueItem? DisplayedTrack => Audio.CurrentDisplayedTrack ?? Audio.CurrentPlayingTrack;
 
+    // A shared link opens no page of the catalog.
+    private string? ArtistHref => !SharePlaybackScope.IsVisitorPage && (DisplayedTrack?.ArtistId ?? FetchedLinks.ArtistId) is { } id ? $"/music/artists/{id}" : null;
+
+    private string? AlbumHref => !SharePlaybackScope.IsVisitorPage && (DisplayedTrack?.AlbumId ?? FetchedLinks.AlbumId) is { } id ? $"/music/albums/{id}" : null;
+
+    private (Guid? ArtistId, Guid? AlbumId) FetchedLinks =>
+        _fetchedLinksFor is not null && _fetchedLinksFor == DisplayedTrack?.MediaId ? _fetchedLinks : default;
+
+    // With a remote, two more stops in the bar would only be in the way: the full screen player has
+    // the same links.
+    private int LinkTabIndex => _linksFocusable ? 0 : -1;
+
+    private string? LinkFocusClass => _linksFocusable ? "focusable" : null;
+
     private double DisplayPercent => _isScrubbing && Audio.Duration > 0
         ? (_scrubTime / Audio.Duration) * 100
         : CurrentPercent;
 
-    private double CurrentPercent => Audio.Duration > 0 ? (Audio.CurrentTime / Audio.Duration) * 100 : 0;
+    private double CurrentPercent => Audio.Duration > 0 ? (DisplayPosition / Audio.Duration) * 100 : 0;
+
+    // The place just picked, until the playback reports it: the bar does not jump back meanwhile.
+    private double DisplayPosition => _seekTarget is { } target && Environment.TickCount64 < _seekTargetUntil
+        ? target
+        : Audio.CurrentTime;
+
+    // Where the handle and the cut around it are, for the styles.
+    private string SeekStyle => string.Create(
+        System.Globalization.CultureInfo.InvariantCulture, $"--seek-at: {DisplayPercent:F3}%; --seek-buffered: {BufferedPercent:F3}%;");
+
     private double BufferedPercent => Audio.Duration > 0 ? (Audio.BufferedTime / Audio.Duration) * 100 : 0;
 
     private string PlayPauseIcon => Audio.PlaybackState switch
     {
-        PlaybackState.Playing => Phosphor.Pause,
-        PlaybackState.Paused or PlaybackState.Idle or PlaybackState.Ended => Phosphor.Play,
+        PlaybackState.Playing => Phosphor.Fill.Pause,
+        PlaybackState.Paused or PlaybackState.Idle or PlaybackState.Ended => Phosphor.Fill.Play,
         _ => Phosphor.CircleNotch
     };
 
@@ -96,6 +129,7 @@ public partial class MiniMusicPlayer : IAsyncDisposable
         var deviceType = await DeviceService.GetDeviceTypeAsync();
         _showVolumeControls = deviceType is not (DeviceType.TV or DeviceType.Phone);
         _seekbarFocusable = deviceType is DeviceType.Desktop;
+        _linksFocusable = deviceType is not DeviceType.TV;
     }
 
     protected override bool ShouldRender()
@@ -109,21 +143,56 @@ public partial class MiniMusicPlayer : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        // The bar is only there while something plays, and is a new element each time it comes back.
+        if (_progressBarRef.Id is { } barId && barId != _wiredProgressBarId)
         {
+            _wiredProgressBarId = barId;
             try
             {
-                _dotNetRef = DotNetObjectReference.Create(this);
+                _dotNetRef ??= DotNetObjectReference.Create(this);
                 await JS.InvokeVoidAsync("K7.SeekBar.init", _progressBarRef, _dotNetRef);
             }
             catch (Exception ex) when (ex is JSException or InvalidOperationException)
             {
-                _dotNetRef?.Dispose();
-                _dotNetRef = null;
+                _wiredProgressBarId = null;
             }
+        }
 
+        if (firstRender)
+        {
             await ObserveSlotAsync();
             _slotObserved = true;
+        }
+
+        await FetchLinksAsync();
+    }
+
+    /// <summary>
+    /// The queue of a playlist or of a restored session does not name the album of its tracks:
+    /// reads it once per track, for the links.
+    /// </summary>
+    private async Task FetchLinksAsync()
+    {
+        if (!_slotVisible || SharePlaybackScope.IsVisitorPage
+            || DisplayedTrack is not { } track
+            || (track.ArtistId is not null && track.AlbumId is not null)
+            || track.MediaId == _fetchedLinksFor)
+            return;
+
+        _fetchedLinksFor = track.MediaId;
+        _fetchedLinks = default;
+
+        try
+        {
+            if (await MediaService.GetMediaAsync(track.MediaId) is not MusicTrackDto details || _fetchedLinksFor != track.MediaId)
+                return;
+
+            _fetchedLinks = (details.ArtistId, details.AlbumId);
+            RequestRender();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+        {
+            // Offline: the cover and the artist open the player, like the rest of the block.
         }
     }
 
@@ -291,7 +360,7 @@ public partial class MiniMusicPlayer : IAsyncDisposable
             Audio.Mute();
     }
 
-    private void OnVolumeChanged(double value) => Audio.SetVolume(value);
+    private void OnVolumeChanged(double value) => Audio.SetUserVolume(value);
 
     private void OnRatingChanged(int? value)
     {
@@ -303,6 +372,8 @@ public partial class MiniMusicPlayer : IAsyncDisposable
     {
         _isDragging = true;
         _isScrubbing = true;
+        // Until the bounds come back: not the position of the previous drag.
+        _scrubTime = DisplayPosition;
         _progressBarBounds = await JS.InvokeAsync<BoundingRect>("K7.getBoundingRect", _progressBarRef);
         UpdateScrubFromPointer(e);
         RequestRender();
@@ -315,11 +386,36 @@ public partial class MiniMusicPlayer : IAsyncDisposable
         RequestRender();
     }
 
-    private void OnProgressPointerUp(PointerEventArgs e)
+    private async Task OnProgressPointerUp(PointerEventArgs e)
     {
         if (!_isDragging) return;
+        if (_progressBarBounds is null)
+        {
+            // A quick click: released before the bounds asked on press came back.
+            _progressBarBounds = await JS.InvokeAsync<BoundingRect>("K7.getBoundingRect", _progressBarRef);
+            UpdateScrubFromPointer(e);
+        }
+
         if (_isScrubbing)
-            Audio.Seek(_scrubTime);
+            CommitScrub();
+        EndDrag();
+    }
+
+    private void OnProgressPointerCancel()
+    {
+        if (_isDragging)
+            EndDrag();
+    }
+
+    private void CommitScrub()
+    {
+        _seekTarget = _scrubTime;
+        _seekTargetUntil = Environment.TickCount64 + 2000;
+        Audio.Seek(_scrubTime);
+    }
+
+    private void EndDrag()
+    {
         _isDragging = false;
         _isScrubbing = false;
         _progressBarBounds = null;
@@ -335,8 +431,20 @@ public partial class MiniMusicPlayer : IAsyncDisposable
 
     private void OnStateChanged(PlaybackState _) => RequestRender();
     private void OnStateChanged(double _) => RequestRender();
-    private void OnTimeChanged(double _) => RequestProgressRender();
-    private void OnTrackChanged(AudioQueueItem? _) => RequestRender();
+    private void OnTimeChanged(double _)
+    {
+        if (_seekTarget is { } target && Math.Abs(Audio.CurrentTime - target) < 2)
+            _seekTarget = null;
+
+        RequestProgressRender();
+    }
+
+    private void OnTrackChanged(AudioQueueItem? _)
+    {
+        _seekTarget = null;
+        RequestRender();
+    }
+
     private void OnQueueChanged() => RequestRender();
     private void OnShuffleChanged(bool _) => RequestRender();
     private void OnRepeatChanged(RepeatMode _) => RequestRender();
@@ -446,7 +554,7 @@ public partial class MiniMusicPlayer : IAsyncDisposable
     public void OnEditStart()
     {
         _isScrubbing = true;
-        _scrubTime = Audio.CurrentTime;
+        _scrubTime = DisplayPosition;
         RequestRender();
     }
 
@@ -454,7 +562,7 @@ public partial class MiniMusicPlayer : IAsyncDisposable
     public void OnEditCommit()
     {
         if (_isScrubbing)
-            Audio.Seek(_scrubTime);
+            CommitScrub();
         _isScrubbing = false;
         RequestRender();
     }

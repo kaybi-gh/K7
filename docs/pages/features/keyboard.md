@@ -15,6 +15,7 @@ K7 can be used without a mouse or a touch screen, with the keyboard of a compute
 - Back in a row or an area already visited, the selection returns to the last element used.
 - While a menu or a window is open, the arrows stay inside it.
 - A text field is entered with <kbd>Enter</kbd> and left with <kbd>Escape</kbd>.
+- A slider is changed after <kbd>Enter</kbd>, with the arrows. <kbd>Enter</kbd> keeps the new value, <kbd>Escape</kbd> puts the previous one back.
 
 ## Settings and administration
 

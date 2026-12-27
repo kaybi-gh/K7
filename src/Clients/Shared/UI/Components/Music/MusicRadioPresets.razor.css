@@ -3,6 +3,8 @@
     flex-direction: column;
     width: 200px;
     min-width: 0;
+    /* Room for the ring, like a media card: the carousel cuts what goes past its edge. */
+    padding: 4px;
 }
 
 .music-radio-presets__container {
@@ -54,22 +56,16 @@
     color: rgba(255, 255, 255, 0.95);
 }
 
-.music-radio-presets__overlay {
-    position: absolute;
-    inset: 0;
-    border: 2px solid var(--color-accent);
-    border-radius: var(--radius-lg);
-    display: none;
-    pointer-events: none;
-}
-
-.music-radio-presets__item:focus-within .music-radio-presets__overlay {
-    display: block;
+/* The ring of a media card: around the picture, with some air. */
+.music-radio-presets__item:focus-within .music-radio-presets__container {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .music-radio-presets__item:hover .music-radio-presets__overlay {
-        display: block;
+    .music-radio-presets__item:hover .music-radio-presets__container {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
     }
 }
 

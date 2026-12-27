@@ -7,44 +7,85 @@
     overflow: hidden;
 }
 
+/* Same bar as in the full screen player: a fixed height, the played part against the rest, and
+   the line handle with some room around it only while the position is being changed. */
 .mini-player-progress {
+    --seek-gap: 0px;
+    --seek-cut-radius: 0px;
+    --seek-end-radius: 0px;
     position: relative;
     height: 4px;
-    background: var(--color-border);
     cursor: pointer;
     flex-shrink: 0;
     touch-action: none;
-    transform-origin: top center;
-    transition: transform 150ms ease;
 }
 
-.mini-player-progress:hover {
-    transform: scaleY(1.5);
+.mini-player-progress.scrubbing {
+    --seek-gap: 4px;
+    --seek-cut-radius: 3px;
+}
+
+.mini-player-progress-line {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
 }
 
 .mini-player-progress:focus-visible {
-    transform: scaleY(1.5);
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
 }
 
-.progress-buffered,
-.progress-current {
+.mini-player-progress.scrubbing:focus-visible {
+    outline: none;
+}
+
+.progress-current,
+.progress-rest,
+.progress-buffered {
     position: absolute;
-    top: 0;
-    left: 0;
-    height: 100%;
+    inset-block: 0;
     pointer-events: none;
-    transition: width 0.1s linear;
+}
+
+.progress-current {
+    left: 0;
+    width: max(0px, calc(var(--seek-at) - var(--seek-gap)));
+    border-radius: var(--seek-end-radius) var(--seek-cut-radius) var(--seek-cut-radius) var(--seek-end-radius);
+    background: var(--color-accent);
+}
+
+.progress-rest,
+.progress-buffered {
+    left: calc(var(--seek-at) + var(--seek-gap));
+    border-radius: var(--seek-cut-radius) var(--seek-end-radius) var(--seek-end-radius) var(--seek-cut-radius);
+}
+
+.progress-rest {
+    right: 0;
+    background: var(--color-border);
 }
 
 .progress-buffered {
+    width: max(0px, calc(var(--seek-buffered) - var(--seek-at) - var(--seek-gap)));
     background: var(--color-text-disabled);
     opacity: 0.3;
 }
 
-.progress-current {
-    background: var(--color-accent);
+.progress-handle {
+    position: absolute;
+    left: var(--seek-at);
+    inset-block: -6px;
+    width: 4px;
+    border-radius: 2px;
+    background: var(--color-text);
+    transform: translateX(-50%);
+    pointer-events: none;
+    display: none;
+}
+
+.scrubbing > .progress-handle {
+    display: block;
 }
 
 .mini-player-content {
@@ -82,7 +123,13 @@
     align-items: center;
     gap: 12px;
     min-width: 0;
-    overflow: hidden;
+    cursor: pointer;
+}
+
+.mini-player-album-link {
+    display: flex;
+    flex-shrink: 0;
+    border-radius: var(--radius-md);
 }
 
 ::deep .mini-player-cover {
@@ -101,11 +148,27 @@
     flex-shrink: 0;
 }
 
+/* As wide as their text: the room beside the artist opens the player. */
 .mini-player-text {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     min-width: 0;
-    overflow: hidden;
+}
+
+.mini-player-title,
+.mini-player-artist {
+    max-width: 100%;
+    border-radius: var(--radius-sm);
+}
+
+a.mini-player-artist {
+    text-decoration: none;
+}
+
+a.mini-player-artist:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 .mini-player-title {
@@ -183,88 +246,150 @@
     position: relative;
 }
 
-.volume-popup {
-    position: absolute;
-    bottom: calc(100% + 6px);
-    left: 50%;
-    width: 36px;
-    height: 100px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-md);
-    overflow: hidden;
-    z-index: 10;
-    opacity: 0;
-    pointer-events: none;
-    transform: translateX(-50%) translateY(4px);
-    transition: opacity 150ms ease, transform 150ms ease;
+/* On the line of the bar: a popup over it would be cut by its edges. */
+.mini-player-volume-slider {
+    display: flex;
+    align-items: center;
+    width: 96px;
+    margin-inline: var(--space-1) var(--space-2);
 }
 
-.mini-player-volume:hover .volume-popup,
-.mini-player-volume:focus-within .volume-popup {
-    opacity: 1;
-    pointer-events: auto;
-    transform: translateX(-50%) translateY(0);
+/* What only the bottom card shows, as its width allows. */
+.mini-player-previous,
+.mini-player-extra,
+.mini-player-time,
+.mini-player-volume,
+.mini-player-rating {
+    display: none;
 }
 
-::deep .mini-player-volume-slider .k7-slider-wrap {
-    position: absolute;
-    inset: 0;
-}
-
-::deep .mini-player-volume-slider .k7-range {
-    -webkit-appearance: none;
-    appearance: none;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 84px;
-    height: 4px;
-    margin: 0;
-    padding: 0;
-    transform: translate(-50%, -50%) rotate(-90deg);
-    background: var(--color-surface-2);
-    border-radius: var(--radius-full);
-    cursor: pointer;
-}
-
-::deep .mini-player-volume-slider .k7-range::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--color-accent);
-    cursor: pointer;
-}
-
-::deep .mini-player-volume-slider .k7-range::-moz-range-thumb {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--color-accent);
-    cursor: pointer;
-    border: none;
-}
-
-/* Palier 1 — < 1280px : rating masque */
-/* Extra controls of the bottom bar. */
-.mini-player-extra {
-    display: inline-flex;
-}
-
-/* Bottom bar (appearance setting, wide screens): a playback bar edge to edge, not a card. */
+/* At the bottom of a wide screen (appearance setting): the floating card of the phone. The cover is
+   at the same distance from the three edges around it, so its corners follow those of the card, and
+   the position runs along the lower edge, rounded by the same corners. */
 @container (min-width: 600px) {
     .music-mini-player--bar {
-        border: 0;
-        border-radius: 0;
-        box-shadow: 0 -1px 0 var(--color-border);
+        position: relative;
+        /* The handle and the ring of the position go over the edge. */
+        overflow: visible;
+        border-color: rgba(255, 255, 255, 0.08);
+        box-shadow: var(--shadow-lg);
+        background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+        -webkit-backdrop-filter: blur(24px) saturate(1.4);
+        backdrop-filter: blur(24px) saturate(1.4);
+    }
+
+    .music-mini-player--bar .mini-player-progress {
+        position: absolute;
+        inset: auto 0 0;
+    }
+
+    /* As high as the corners, for them to round the line at its bottom. */
+    .music-mini-player--bar .mini-player-progress-line {
+        inset: auto 0 0;
+        height: calc(var(--radius-xl) - 1px);
+        border-radius: 0 0 calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px);
+        overflow: hidden;
+    }
+
+    .music-mini-player--bar .mini-player-progress-line > * {
+        inset-block: auto 0;
+        height: 4px;
+    }
+
+    /* Easier to aim at than the line is high. */
+    .music-mini-player--bar .mini-player-progress::before {
+        content: '';
+        position: absolute;
+        inset: -6px 0 -8px;
+    }
+
+    /* The line is an edge of the card: the ring goes around the card. */
+    .music-mini-player--bar .mini-player-progress:focus-visible {
+        outline: none;
+    }
+
+    .music-mini-player--bar:has(> .mini-player-progress:focus-visible:not(.scrubbing)) {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
     }
 
     .music-mini-player--bar .mini-player-content {
-        min-height: 60px;
-        padding-block: 0;
-        padding-inline: var(--space-4);
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: var(--space-3);
+        min-height: 0;
+        padding: 8px var(--space-3) 12px 8px;
+    }
+
+    .music-mini-player--bar ::deep .mini-player-cover,
+    .music-mini-player--bar ::deep .mini-player-cover-placeholder {
+        width: 46px !important;
+        height: 46px !important;
+    }
+
+    /* The look of the full screen player: solid skips, quiet ends. */
+    .music-mini-player--bar .mini-player-controls ::deep .k7-icon-btn .k7-icon {
+        font-size: 22px;
+    }
+
+    .music-mini-player--bar .mini-player-extra ::deep .k7-icon-btn .k7-icon,
+    .music-mini-player--bar .mini-player-controls ::deep .k7-fab .k7-icon {
+        font-size: 20px;
+    }
+
+    .music-mini-player--bar .mini-player-extra ::deep .k7-icon-btn:not(.k7-icon-btn--active, :hover, :focus-visible) {
+        opacity: 0.6;
+    }
+
+    .music-mini-player--bar .mini-player-previous {
+        display: inline-flex;
+    }
+}
+
+/* The larger text and buttons make the card higher: the cover keeps the same distance to its edges. */
+@container (min-width: 600px) {
+    html.platform-tv .music-mini-player--bar ::deep .mini-player-cover,
+    html.platform-tv .music-mini-player--bar ::deep .mini-player-cover-placeholder {
+        width: 58px !important;
+        height: 58px !important;
+    }
+}
+
+/* The time ends the left side and balances the volume and the stars of the right one. The controls
+   stand on the right, and more of them come as the room grows. */
+@container (min-width: 600px) {
+    .music-mini-player--bar .mini-player-left {
+        gap: var(--space-3);
+    }
+
+    .music-mini-player--bar .mini-player-track-info {
+        flex: 1;
+    }
+
+    .music-mini-player--bar .mini-player-time {
+        display: flex;
+    }
+
+    .music-mini-player--bar .mini-player-extra {
+        display: inline-flex;
+    }
+}
+
+@container (min-width: 740px) {
+    .music-mini-player--bar .mini-player-volume {
+        display: flex;
+    }
+}
+
+@container (min-width: 880px) {
+    .music-mini-player--bar .mini-player-rating {
+        display: block;
+    }
+}
+
+/* Room on both sides: the controls take the middle. */
+@container (min-width: 960px) {
+    .music-mini-player--bar .mini-player-content {
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     }
 
     .music-mini-player--bar .mini-player-controls {
@@ -272,30 +397,11 @@
     }
 }
 
-/* Not enough room for a full playback bar: back to play and next. */
-@container (max-width: 768px) {
-    .mini-player-extra {
-        display: none;
-    }
-}
-
-@container (max-width: 1280px) {
-    .mini-player-rating {
-        display: none;
-    }
-}
-
-/* Palier 3 — < 768px : secondary controls + time + volume entier caches */
-@container (max-width: 768px) {
-    .mini-player-secondary-controls,
-    .mini-player-time,
-    .mini-player-volume {
-        display: none;
-    }
-
-    .mini-player-content {
-        padding: 6px 8px;
-    }
+/* Nothing runs behind it there. */
+html.platform-tv .music-mini-player--bar {
+    background: var(--color-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 
 @container (max-width: 599.98px) {
@@ -315,7 +421,8 @@
     /* Switch back to flex for the card */
     .mini-player-content {
         display: flex;
-        padding: 6px 10px;
+        /* Same distance around the cover: its corners follow those of the card. */
+        padding: 6px 10px 6px 6px;
         gap: 8px;
     }
 
@@ -338,29 +445,42 @@
         flex: 1;
     }
 
-    .mini-player-controls .k7-icon-btn {
-        width: 25px;
-        height: 25px;
-        min-width: 25px;
-        min-height: 25px;
-        font-size: var(--text-base);
+    /* An icon sizes itself: said on the icon, or it fills the small round button. */
+    ::deep .mini-player-controls .k7-icon-btn {
+        width: 36px;
+        height: 36px;
     }
 
-    /* Smaller play/pause fab */
+    ::deep .mini-player-controls .k7-icon-btn .k7-icon {
+        font-size: 20px;
+    }
+
     ::deep .mini-player-controls .k7-fab {
-        width: 32px;
-        height: 32px;
-        min-width: 32px;
-        min-height: 32px;
-        font-size: var(--text-base);
+        width: 36px;
+        height: 36px;
+    }
+
+    ::deep .mini-player-controls .k7-fab .k7-icon {
+        font-size: 18px;
     }
 
     /* Thin progress bar — not interactive on mobile */
-    .mini-player-progress,
-    .mini-player-progress:hover,
-    .mini-player-progress:focus-visible {
+    .mini-player-progress {
         height: 3px;
         cursor: default;
         pointer-events: none;
+    }
+}
+
+/* The ring says where a click goes, as on the other sliders. */
+@media (hover: hover) {
+    .music-mini-player:not(.music-mini-player--bar) .mini-player-progress:hover:not(.scrubbing) {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+    }
+
+    /* Around the whole card, a ring would be a lot for a pointer passing by. */
+    .music-mini-player--bar .mini-player-progress:hover .progress-rest {
+        background: color-mix(in srgb, var(--color-text) 34%, transparent);
     }
 }

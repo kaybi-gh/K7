@@ -11,6 +11,14 @@
     --player-accent: var(--color-accent);
     --player-accent-source: var(--color-accent);
     --player-on-accent: var(--color-text-on-accent);
+    /* Shared by the phone and the wide layouts, and without a step in between: nothing jumps when
+       the window goes from one to the other. */
+    --player-top: calc(clamp(4px, calc(3.2vw - 9px), 16px) + var(--k7-safe-top));
+    --player-side: clamp(14px, calc(2.7vw + 3px), 24px);
+    --player-view-gap: clamp(14px, calc(5vh - 18px), 28px);
+    --player-gap: clamp(12px, calc(8vh - 40px), 34px);
+    /* Between the transport and the row at the bottom: volume, or the buttons of a phone. */
+    --player-bottom-gap: clamp(6px, calc(26vh - 160px), 64px);
 }
 
 .fullscreen-player-bg {
@@ -43,7 +51,7 @@
     align-items: center;
     width: 100%;
     height: 100%;
-    padding: calc(16px + var(--k7-safe-top)) 24px calc(16px + var(--k7-safe-bottom));
+    padding: var(--player-top) var(--player-side) calc(8px + var(--k7-safe-bottom));
     color: var(--player-text-color, #fff);
     overflow-y: auto;
 }
@@ -68,20 +76,37 @@
     gap: var(--space-4);
 }
 
+/* The title is centered on the screen, over the cover, as long as it leaves room for the buttons. */
 .fullscreen-player-header {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
     align-items: center;
+    gap: var(--space-2);
     width: 100%;
-    padding-bottom: 16px;
+    padding-bottom: clamp(4px, calc(5vh - 28px), 16px);
     flex-shrink: 0;
 }
 
+.fullscreen-player-header ::deep .k7-icon-btn:not(:hover, :focus-visible) {
+    opacity: 0.75;
+}
+
+.fullscreen-player-header > ::deep .k7-icon-btn {
+    justify-self: start;
+}
+
+.fullscreen-player-header-actions {
+    display: flex;
+    align-items: center;
+    justify-self: end;
+}
+
 .fullscreen-player-header-title {
-    flex: 1;
     text-align: center;
     font-size: var(--text-sm);
-    text-transform: uppercase;
-    letter-spacing: 1px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     opacity: 0.7;
 }
 
@@ -110,7 +135,7 @@
     width: min(280px, 100%);
     aspect-ratio: 1 / 1;
     flex-shrink: 0;
-    border-radius: 8px;
+    border-radius: 14px;
     box-shadow: var(--media-artwork-shadow, 0 8px 32px rgba(0, 0, 0, 0.5));
     overflow: hidden;
 }
@@ -167,10 +192,21 @@
 
 .fullscreen-player-info ::deep .rating-stars {
     margin-top: var(--space-3);
+    gap: 6px;
+}
+
+/* The rating has the color of the controls, from the cover or from the theme. */
+.fullscreen-player-info ::deep .rating-star-empty {
+    color: rgba(255, 255, 255, 0.35);
+}
+
+.fullscreen-player-info ::deep .rating-star-fill {
+    color: var(--player-accent);
 }
 
 .fullscreen-player-title {
     font-size: var(--text-xl);
+    line-height: 1.25;
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
@@ -179,8 +215,8 @@
 }
 
 .fullscreen-player-artist {
-    font-size: var(--text-sm);
-    opacity: 0.7;
+    font-size: var(--text-base);
+    opacity: 0.65;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -196,6 +232,22 @@
     max-width: 100%;
 }
 
+a.fullscreen-player-artist,
+a.fullscreen-player-album {
+    color: inherit;
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+}
+
+a:is(.fullscreen-player-artist, .fullscreen-player-album):is(:hover, :focus-visible) {
+    opacity: 1;
+}
+
+a:is(.fullscreen-player-artist, .fullscreen-player-album):hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
 .fullscreen-player-seek {
     width: 100%;
     flex-shrink: 0;
@@ -207,26 +259,36 @@
     cursor: pointer;
     touch-action: none;
     border-radius: var(--radius-sm);
+}
+
+/* Masked apart from its container, or the mask would also cut the ring and the handle. */
+.waveform-shape {
+    position: absolute;
+    inset: 0;
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
     -webkit-mask-repeat: no-repeat;
     mask-repeat: no-repeat;
     transform: scaleY(var(--waveform-scale, 1));
     transform-origin: center;
-    transition: filter 0.15s, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
     opacity: var(--waveform-opacity, 1);
 }
 
-.waveform-container:hover,
-.waveform-container:focus-visible {
-    filter: drop-shadow(0 0 4px var(--player-accent)) drop-shadow(0 0 1px var(--player-accent));
+/* Room around the handle, and none at rest. */
+.scrubbing > .waveform-cut {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(var(--seek-at) - 4px), transparent 0 calc(var(--seek-at) + 4px), #000 0);
+    mask-image: linear-gradient(to right, #000 calc(var(--seek-at) - 4px), transparent 0 calc(var(--seek-at) + 4px), #000 0);
+}
+
+.waveform-cut {
+    position: absolute;
+    inset: 0;
 }
 
 .waveform-container:focus-visible {
     outline: 2px solid var(--player-accent);
-    outline-offset: 4px;
-}
-
-.waveform-container.scrubbing {
-    filter: drop-shadow(0 0 4px var(--player-accent)) drop-shadow(0 0 1px var(--player-accent));
+    outline-offset: 2px;
 }
 
 .waveform-bg {
@@ -239,39 +301,29 @@
     position: absolute;
     top: 0;
     left: 0;
+    width: var(--seek-at);
     height: 100%;
     background: var(--player-accent);
     transition: width 0.1s linear;
 }
 
-.seek-cursor {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    background: #fff;
-    transform: translateX(-50%);
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.15s;
-}
-
-.waveform-container:hover .seek-cursor,
-.waveform-container:focus-visible .seek-cursor,
-.waveform-container.scrubbing .seek-cursor {
-    opacity: 1;
-}
-
+/* One height, hovered or not: the page must not move under the pointer. */
 .seek-bar {
+    --seek-gap: 0px;
+    --seek-cut-radius: 0px;
     position: relative;
-    height: 6px;
-    background: rgba(255, 255, 255, 0.15);
-    border-radius: 3px;
+    height: 8px;
+    border-radius: 4px;
     cursor: pointer;
     touch-action: none;
 }
 
-.seek-bar:hover,
+/* Like the sliders: the bar opens around the handle, with rounded ends. */
+.seek-bar.scrubbing {
+    --seek-gap: 4px;
+    --seek-cut-radius: 3px;
+}
+
 .seek-bar:focus-visible {
     height: 8px;
 }
@@ -281,42 +333,59 @@
     outline-offset: 2px;
 }
 
-.seek-buffered,
-.seek-current {
+/* The played part and the rest touch each other: only the handle opens the bar. */
+.seek-current,
+.seek-rest,
+.seek-buffered {
     position: absolute;
-    top: 0;
-    left: 0;
-    height: 100%;
-    border-radius: 3px;
+    inset-block: 0;
     pointer-events: none;
-    transition: width 0.1s linear;
 }
 
+.seek-current {
+    left: 0;
+    width: max(0px, calc(var(--seek-at) - var(--seek-gap)));
+    border-radius: 4px var(--seek-cut-radius) var(--seek-cut-radius) 4px;
+    background: var(--player-accent);
+}
+
+.seek-rest,
 .seek-buffered {
+    left: calc(var(--seek-at) + var(--seek-gap));
+    border-radius: var(--seek-cut-radius) 4px 4px var(--seek-cut-radius);
     background: rgba(255, 255, 255, 0.15);
 }
 
-.seek-current {
-    background: var(--player-accent);
+.seek-rest {
+    right: 0;
 }
 
-.seek-thumb {
+.seek-buffered {
+    width: max(0px, calc(var(--seek-buffered) - var(--seek-at) - var(--seek-gap)));
+}
+
+/* Only while the position is being changed (dragged, or OK on the bar), like the sliders: then
+   the ring goes. */
+.seek-handle {
     position: absolute;
-    top: 50%;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--player-accent);
-    transform: translate(-50%, -50%);
+    left: var(--seek-at);
+    inset-block: -6px;
+    width: 4px;
+    border-radius: 2px;
+    background: #fff;
+    transform: translateX(-50%);
     pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.15s;
+    display: none;
 }
 
-.seek-bar:hover .seek-thumb,
-.seek-bar:focus-visible .seek-thumb,
-.seek-bar.scrubbing .seek-thumb {
-    opacity: 1;
+.scrubbing > .seek-handle {
+    display: block;
+}
+
+.waveform-container.scrubbing:focus-visible,
+.seek-bar.scrubbing:focus-visible,
+.artwork-ring.scrubbing:focus-visible {
+    outline: none;
 }
 
 .seek-times {
@@ -331,10 +400,31 @@
 .fullscreen-player-controls {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 16px;
+    justify-content: space-between;
+    width: min(100%, 374px);
+    margin-inline: auto;
     padding: var(--space-4) 0 var(--space-4);
     flex-shrink: 0;
+}
+
+/* One look of the controls on every device: large play, solid skips, quiet ends. */
+.fullscreen-player-controls ::deep .k7-icon-btn {
+    width: 48px;
+    height: 48px;
+}
+
+.fullscreen-player-controls > ::deep .k7-icon-btn:first-child:not(.k7-icon-btn--active, :hover, :focus-visible),
+.fullscreen-player-controls > ::deep .k7-icon-btn:last-child:not(.k7-icon-btn--active, :hover, :focus-visible) {
+    opacity: 0.6;
+}
+
+.fullscreen-player-controls > ::deep .k7-icon-btn:not(:first-child):not(:last-child) {
+    font-size: 28px;
+}
+
+.fullscreen-player-controls ::deep .k7-fab {
+    width: 68px;
+    height: 68px;
 }
 
 .fullscreen-fab-wrap {
@@ -359,6 +449,7 @@
     max-width: 280px;
     padding-bottom: 16px;
     flex-shrink: 0;
+    --slider-accent: var(--player-accent);
 }
 
 ::deep .fullscreen-volume-slider {
@@ -374,377 +465,297 @@
     overflow: hidden;
 }
 
-/* Phones split the player in pages, see below. Elsewhere these wrappers have no box. */
-.fullscreen-player-page,
-.fullscreen-player-header-actions {
+/* Phones split the player in pages, see below. Elsewhere this wrapper has no box. */
+.fullscreen-player-page {
     display: contents;
 }
 
-/* Phone, and any upright screen or window too narrow for the side by side layout (the same query
-   as PhoneQuery): two pages of the height of the screen, the player then the queue. The cover takes the
+/* Phone, and any upright screen or window too narrow for the side by side layout (the class
+   follows PhoneQuery): two pages of the height of the screen, the player then the queue. The cover takes the
    height the rest leaves. The gaps grow with the screen, so the controls stay near the thumb
    on tall phones and nothing is cut on short ones. */
-@media (max-width: 479.98px), (max-width: 768.98px) and (min-height: 500px) {
-    /* Lighter than the cover color: a dark cover gave dull controls. */
-    .fullscreen-player:not(.fullscreen-player--accent-theme) .fullscreen-player-content {
-        --player-accent: color-mix(in srgb, var(--player-accent-source) 42%, #fff);
-        --player-on-accent: #141214;
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-content {
+    display: block;
+    padding: 0;
+    max-width: 100%;
+    overscroll-behavior: contain;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+}
 
-    .fullscreen-player-content {
-        display: block;
-        padding: 0;
-        max-width: 100%;
-        overscroll-behavior: contain;
-        scroll-snap-type: y mandatory;
-        scrollbar-width: none;
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-content::-webkit-scrollbar {
+    display: none;
+}
 
-    .fullscreen-player-content::-webkit-scrollbar {
-        display: none;
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-page,
+:where(.fullscreen-player--phone) .fullscreen-player-queue-page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+}
 
-    .fullscreen-player-page,
-    .fullscreen-player-queue-page {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        width: 100%;
-        height: 100%;
-        scroll-snap-align: start;
-        scroll-snap-stop: always;
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-page {
+    padding: var(--player-top) max(32px, calc(50% - 320px)) calc(8px + var(--k7-safe-bottom));
+}
 
-    .fullscreen-player-page {
-        padding: calc(4px + var(--k7-safe-top)) max(32px, calc(50% - 240px)) calc(8px + var(--k7-safe-bottom));
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-queue-page {
+    padding: var(--player-top) max(24px, calc(50% - 300px)) var(--k7-safe-bottom);
+}
 
-    .fullscreen-player-queue-page {
-        padding: calc(4px + var(--k7-safe-top)) max(24px, calc(50% - 300px)) var(--k7-safe-bottom);
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-header {
+    width: calc(100vw - 2 * var(--player-side));
+}
 
-    /* Header: the title is centered on the screen as long as it leaves room for the buttons. */
-    .fullscreen-player-header {
-        display: grid;
-        grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
-        gap: var(--space-2);
-        width: calc(100vw - 28px);
-        padding-bottom: clamp(4px, calc(5vh - 28px), 16px);
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-view {
+    flex: 1;
+    justify-content: center;
+    gap: var(--player-view-gap);
+    min-height: 0;
+}
 
-    .fullscreen-player-header > ::deep .k7-icon-btn {
-        justify-self: start;
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-artwork {
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 0;
+    container-type: size;
+}
 
-    .fullscreen-player-header-actions {
-        display: flex;
-        align-items: center;
-        justify-self: end;
-    }
+:where(.fullscreen-player--phone) .artwork-canvas-wrap {
+    width: min(100cqw, 100cqh, 480px);
+}
 
-    .fullscreen-player-header ::deep .k7-icon-btn {
-        opacity: 0.75;
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-details {
+    flex: 0 0 auto;
+    gap: var(--player-gap);
+}
 
-    .fullscreen-player-header-title {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        text-transform: none;
-        letter-spacing: 0;
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-info {
+    padding: 0;
+}
 
-    .fullscreen-player-view {
-        flex: 1;
-        justify-content: center;
-        gap: clamp(14px, calc(5vh - 18px), 28px);
-        min-height: 0;
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-info ::deep .rating-stars {
+    margin-top: var(--space-1);
+}
 
-    .fullscreen-player-artwork {
-        flex: 1 1 0;
-        min-height: 0;
-        padding: 0;
-        container-type: size;
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-controls {
+    width: min(calc(100% + 26px), 374px);
+    /* Wider than its column: centered by the column, where auto margins would start it at the left. */
+    margin-inline: 0;
+    padding: 0;
+}
 
-    .artwork-canvas-wrap {
-        width: min(100cqw, 100cqh, 480px);
-        border-radius: 14px;
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-volume {
+    display: none;
+}
 
-    .fullscreen-player-details {
-        flex: 0 0 auto;
-        gap: clamp(12px, calc(8vh - 40px), 34px);
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-bottom {
+    display: flex;
+    justify-content: space-between;
+    flex-shrink: 0;
+    width: calc(100% + 26px);
+    padding-top: var(--player-bottom-gap);
+}
 
-    .fullscreen-player-info {
-        padding: 0;
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-bottom ::deep .k7-icon-btn {
+    width: 48px;
+    height: 48px;
+}
 
-    .fullscreen-player-title {
-        line-height: 1.25;
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-bottom ::deep .k7-icon-btn:not(.k7-icon-btn--active) {
+    opacity: 0.6;
+}
 
-    .fullscreen-player-artist {
-        font-size: var(--text-base);
-        opacity: 0.65;
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-bottom ::deep .fullscreen-player-more,
+:where(.fullscreen-player--phone) .fullscreen-player-queue-page > ::deep .fullscreen-player-less {
+    font-size: var(--text-base);
+    opacity: 0.45;
+}
 
-    /* In the header when it is what plays, and in the menu. */
-    .fullscreen-player-album {
-        display: none;
-    }
+:where(.fullscreen-player--phone) .fullscreen-player-queue-page > ::deep .fullscreen-player-less {
+    height: 28px;
+    flex-shrink: 0;
+}
 
-    .fullscreen-player-info ::deep .rating-stars {
-        margin-top: var(--space-1);
-        gap: 6px;
-    }
+/* The lyrics take the place of the player: no room to leave above the buttons. */
+:where(.fullscreen-player--phone) .fullscreen-player-lyrics + .fullscreen-player-bottom {
+    padding-top: 6px;
+}
 
-    .fullscreen-player-info ::deep .rating-star-empty {
-        color: rgba(255, 255, 255, 0.35);
-    }
+:where(.fullscreen-player--phone) .compact-bar {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    width: 100%;
+    padding-bottom: var(--space-3);
+}
 
-    .fullscreen-player-info ::deep .rating-star-fill {
-        color: rgba(255, 255, 255, 0.85);
-    }
+:where(.fullscreen-player--phone) .compact-bar-track {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    gap: 12px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+}
 
-    .fullscreen-player-controls {
-        justify-content: space-between;
-        gap: 0;
-        width: calc(100% + 26px);
-        padding: 0;
-    }
+:where(.fullscreen-player--phone) .compact-bar ::deep .compact-bar-cover {
+    flex-shrink: 0;
+    border-radius: 8px;
+}
 
-    .fullscreen-player-controls ::deep .k7-icon-btn {
-        width: 48px;
-        height: 48px;
-    }
+:where(.fullscreen-player--phone) .compact-bar-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
 
-    .fullscreen-player-controls > ::deep .k7-icon-btn:first-child:not(.k7-icon-btn--active),
-    .fullscreen-player-controls > ::deep .k7-icon-btn:last-child:not(.k7-icon-btn--active) {
-        opacity: 0.6;
-    }
+:where(.fullscreen-player--phone) .compact-bar-title,
+:where(.fullscreen-player--phone) .compact-bar-artist {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
-    .fullscreen-player-controls > ::deep .k7-icon-btn:not(:first-child):not(:last-child) {
-        font-size: 28px;
-    }
+:where(.fullscreen-player--phone) .compact-bar-title {
+    font-weight: 600;
+}
 
-    .fullscreen-player-controls ::deep .k7-fab {
-        width: 68px;
-        height: 68px;
-    }
+:where(.fullscreen-player--phone) .compact-bar-artist {
+    font-size: var(--text-sm);
+    opacity: 0.6;
+}
 
-    .fullscreen-player-volume {
-        display: none;
-    }
+:where(.fullscreen-player--phone) .compact-bar > ::deep .k7-icon-btn {
+    width: 44px;
+    height: 44px;
+    font-size: 24px;
+}
 
-    .fullscreen-player-bottom {
-        display: flex;
-        justify-content: space-between;
-        flex-shrink: 0;
-        width: calc(100% + 26px);
-        padding-top: clamp(6px, calc(26vh - 160px), 64px);
-    }
+/* A vertical swipe from here goes to the queue: it must not seek nor rate. */
+:where(.fullscreen-player--phone) .waveform-container,
+:where(.fullscreen-player--phone) .seek-bar,
+:where(.fullscreen-player--phone) .fullscreen-player-info ::deep .rating-stars {
+    touch-action: pan-y;
+}
 
-    .fullscreen-player-bottom ::deep .k7-icon-btn {
-        width: 48px;
-        height: 48px;
-    }
+/* A thin bar to look at, with room for the finger around it. */
+:where(.fullscreen-player--phone) .seek-bar::before {
+    content: '';
+    position: absolute;
+    inset: -14px 0;
+}
 
-    .fullscreen-player-bottom ::deep .k7-icon-btn:not(.k7-icon-btn--active) {
-        opacity: 0.6;
-    }
+/* As high as the waveform, so the title does not move from one style to the other. */
+:where(.fullscreen-player--phone) .seek-bar,
+.fullscreen-player--centered .seek-bar {
+    margin-block: 12px;
+}
 
-    .fullscreen-player-bottom ::deep .fullscreen-player-more,
-    .fullscreen-player-queue-page > ::deep .fullscreen-player-less {
-        font-size: var(--text-base);
-        opacity: 0.45;
-    }
-
-    .fullscreen-player-queue-page > ::deep .fullscreen-player-less {
-        height: 28px;
-        flex-shrink: 0;
-    }
-
-    /* The lyrics take the place of the player: no room to leave above the buttons. */
-    .fullscreen-player-lyrics + .fullscreen-player-bottom {
-        padding-top: 6px;
-    }
-
-    .compact-bar {
-        display: flex;
-        align-items: center;
-        flex-shrink: 0;
-        width: 100%;
-        padding-bottom: var(--space-3);
-    }
-
-    .compact-bar-track {
-        display: flex;
-        align-items: center;
-        flex: 1;
-        gap: 12px;
-        min-width: 0;
-        padding: 0;
-        border: 0;
-        background: none;
-        color: inherit;
-        font: inherit;
-        text-align: start;
-    }
-
-    .compact-bar ::deep .compact-bar-cover {
-        flex-shrink: 0;
-        border-radius: 8px;
-    }
-
-    .compact-bar-text {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-    }
-
-    .compact-bar-title,
-    .compact-bar-artist {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .compact-bar-title {
-        font-weight: 600;
-    }
-
-    .compact-bar-artist {
-        font-size: var(--text-sm);
-        opacity: 0.6;
-    }
-
-    .compact-bar > ::deep .k7-icon-btn {
-        width: 44px;
-        height: 44px;
-        font-size: 24px;
-    }
-
-    /* A vertical swipe from here goes to the queue: it must not seek nor rate. */
-    .waveform-container,
-    .seek-bar,
-    .fullscreen-player-info ::deep .rating-stars {
-        touch-action: pan-y;
-    }
-
-    /* A thin bar to look at, with room for the finger around it. */
-    .seek-bar::before {
-        content: '';
-        position: absolute;
-        inset: -14px 0;
-    }
-
-    /* As high as the waveform, so the title does not move from one style to the other. */
-    .seek-bar {
-        margin-block: 13px;
-    }
-
-    .seek-times {
-        padding-top: 6px;
-    }
+:where(.fullscreen-player--phone) .seek-times,
+.fullscreen-player--centered .seek-times {
+    padding-top: 6px;
 }
 
 /* Side by side: wide screens, and phones on their side, too low for the pages above. */
-@media (min-width: 769px), (min-width: 480px) and (max-height: 499.98px) {
-    .fullscreen-player-content {
-        overflow: hidden;
-    }
+:where(.fullscreen-player:not(.fullscreen-player--phone)) .fullscreen-player-content {
+    overflow: hidden;
+}
 
-    .fullscreen-player-view {
-        flex-direction: row;
-        align-items: center;
-        justify-content: center;
-        gap: 48px;
-        width: 100%;
-        max-width: 1000px;
-        margin-inline: auto;
-    }
+:where(.fullscreen-player:not(.fullscreen-player--phone)) .fullscreen-player-view {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 48px;
+    width: 100%;
+    max-width: 1000px;
+    margin-inline: auto;
+}
 
-    /* Min 280px = tablet cover; max 400px. Definite width required (absolute children). */
-    .fullscreen-player-artwork {
-        flex: 0 0 auto;
-        width: clamp(280px, 38%, 400px);
-        max-width: 400px;
-        padding: 0;
-    }
+/* Min 280px = tablet cover; max 400px. Definite width required (absolute children). */
+:where(.fullscreen-player:not(.fullscreen-player--phone)) .fullscreen-player-artwork {
+    flex: 0 0 auto;
+    width: clamp(280px, 38%, 400px);
+    max-width: 400px;
+    padding: 0;
+}
 
-    .artwork-canvas-wrap {
-        width: 100%;
-    }
+:where(.fullscreen-player:not(.fullscreen-player--phone)) .artwork-canvas-wrap {
+    width: 100%;
+}
 
-    .fullscreen-player-details {
-        flex: 1;
-        min-width: 0;
-        align-items: stretch;
-        justify-content: center;
-        gap: var(--space-5);
-    }
+:where(.fullscreen-player:not(.fullscreen-player--phone)) .fullscreen-player-details {
+    flex: 1;
+    min-width: 0;
+    align-items: stretch;
+    justify-content: center;
+    gap: var(--space-5);
+}
 
-    .fullscreen-player-info {
-        align-items: flex-start;
-        text-align: left;
-        gap: var(--space-2);
-    }
+:where(.fullscreen-player:not(.fullscreen-player--phone)) .fullscreen-player-info {
+    align-items: flex-start;
+    text-align: left;
+    gap: var(--space-2);
+}
 
-    .fullscreen-player-info ::deep .rating-stars {
-        margin-top: var(--space-4);
-    }
+:where(.fullscreen-player:not(.fullscreen-player--phone)) .fullscreen-player-info ::deep .rating-stars {
+    margin-top: var(--space-4);
+}
 
-    .fullscreen-player-volume {
-        max-width: 100%;
-        display: flex;
-    }
+:where(.fullscreen-player:not(.fullscreen-player--phone)) .fullscreen-player-volume {
+    max-width: 100%;
+    display: flex;
+}
 
-    .fullscreen-player-controls {
-        padding-top: 0;
-    }
+:where(.fullscreen-player:not(.fullscreen-player--phone)) .fullscreen-player-controls {
+    padding-top: 0;
 }
 
 /* A phone on its side: everything fits in the height. */
-@media (min-width: 480px) and (max-height: 499.98px) {
-    /* Lighter accent, like on the upright phone. */
-    .fullscreen-player:not(.fullscreen-player--accent-theme) .fullscreen-player-content {
-        --player-accent: color-mix(in srgb, var(--player-accent-source) 42%, #fff);
-        --player-on-accent: #141214;
-    }
-
-    .fullscreen-player-content {
+@media (max-height: 499.98px) {
+    :where(.fullscreen-player:not(.fullscreen-player--phone)) .fullscreen-player-content {
         padding-block: calc(4px + var(--k7-safe-top)) calc(8px + var(--k7-safe-bottom));
     }
 
-    .fullscreen-player-view {
+    :where(.fullscreen-player:not(.fullscreen-player--phone)) .fullscreen-player-view {
         flex: 1;
         gap: var(--space-6);
         min-height: 0;
     }
 
-    .fullscreen-player-artwork {
+    :where(.fullscreen-player:not(.fullscreen-player--phone)) .fullscreen-player-artwork {
         width: min(38%, calc(100vh - 84px - var(--k7-safe-top) - var(--k7-safe-bottom)));
     }
 
-    .fullscreen-player-details {
+    :where(.fullscreen-player:not(.fullscreen-player--phone)) .fullscreen-player-details {
         gap: var(--space-3);
     }
 
-    .fullscreen-player-info {
+    :where(.fullscreen-player:not(.fullscreen-player--phone)) .fullscreen-player-info {
         gap: var(--space-1);
         padding: 0;
     }
 
-    .fullscreen-player-info ::deep .rating-stars {
+    :where(.fullscreen-player:not(.fullscreen-player--phone)) .fullscreen-player-info ::deep .rating-stars {
         margin-top: var(--space-1);
     }
 
-    .fullscreen-player-album,
-    .fullscreen-player-volume {
+    :where(.fullscreen-player:not(.fullscreen-player--phone)) .fullscreen-player-album,
+    :where(.fullscreen-player:not(.fullscreen-player--phone)) .fullscreen-player-volume {
         display: none;
+    }
+
+    :where(.fullscreen-player:not(.fullscreen-player--phone)) .fullscreen-player-controls ::deep .k7-fab {
+        width: 56px;
+        height: 56px;
     }
 }
 
@@ -915,9 +926,9 @@
 .fullscreen-player--ring ::deep .artwork-image,
 .fullscreen-player--ring .artwork-placeholder,
 .fullscreen-player--ring .visualizer-canvas {
-    inset: 12%;
-    width: 76%;
-    height: 76%;
+    inset: 11%;
+    width: 78%;
+    height: 78%;
     border-radius: 50%;
     overflow: hidden;
     z-index: 1;
@@ -927,8 +938,8 @@
     box-shadow: var(--media-artwork-shadow, 0 8px 32px rgba(0, 0, 0, 0.5));
 }
 
-/* A thin line needs the lighter accent of the phone on every device. */
-.fullscreen-player--ring:not(.fullscreen-player--accent-theme) .fullscreen-player-content {
+/* Lighter than the cover color, on every device: a dark cover gave dull controls. */
+.fullscreen-player:not(.fullscreen-player--accent-theme) .fullscreen-player-content {
     --player-accent: color-mix(in srgb, var(--player-accent-source) 42%, #fff);
     --player-on-accent: #141214;
 }
@@ -939,9 +950,17 @@
     border-radius: 50%;
     cursor: pointer;
     touch-action: none;
+}
+
+/* Masked apart from the ring, or the mask would also cut the focus outline and the handle. The
+   color starts in the opening, before the round end of the first line. */
+.artwork-ring-shape {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
     background: conic-gradient(
-        from 28deg,
-        var(--player-accent) var(--ring-progress, 0%),
+        from 10deg,
+        var(--player-accent) calc(var(--seek-angle) - 10deg),
         rgba(255, 255, 255, 0.28) 0
     );
     -webkit-mask-size: 100% 100%;
@@ -950,155 +969,223 @@
     mask-repeat: no-repeat;
 }
 
-/* The times stand in the opening of the ring. */
+.artwork-ring-cut {
+    position: absolute;
+    inset: 0;
+}
+
+/* Room around the handle. The arcs of the plain ring leave it themselves, with rounded ends. */
+.scrubbing > .artwork-ring-cut {
+    -webkit-mask-image: conic-gradient(#000 calc(var(--seek-angle) - 1.4deg), transparent 0 calc(var(--seek-angle) + 1.4deg), #000 0);
+    mask-image: conic-gradient(#000 calc(var(--seek-angle) - 1.4deg), transparent 0 calc(var(--seek-angle) + 1.4deg), #000 0);
+}
+
+/* Turned to the position: the line always points to the center. */
+.artwork-ring-handle {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    transform: rotate(var(--seek-angle));
+}
+
+.artwork-ring-handle::before {
+    content: '';
+    position: absolute;
+    top: calc(1% - 6px);
+    left: 50%;
+    width: 4px;
+    height: calc(7.5% + 12px);
+    border-radius: 2px;
+    background: #fff;
+    transform: translateX(-50%);
+}
+
+.fullscreen-player--ring-plain .artwork-ring-handle::before {
+    top: calc(0.6% - 6px);
+    height: calc(1.3% + 12px);
+}
+
+/* The times stand in the opening of the ring and follow its curve. Sizes are in the units of the
+   drawing: they grow with the ring. */
 .artwork-ring-times {
     position: absolute;
-    top: 0;
-    left: 50%;
-    font-size: var(--text-xs);
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    fill: currentColor;
+    font-size: 7px;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    text-anchor: middle;
     opacity: 0.75;
-    transform: translate(-50%, -50%);
 }
 
-.artwork-ring-times span + span::before {
-    content: '/';
-    margin-inline: var(--space-2);
+.artwork-ring-times--long {
+    font-size: 5.5px;
 }
 
-/* Plain ring: a thinner line, a larger cover, a dot at the position. */
+/* Plain ring: a thinner line, a larger cover. */
 .fullscreen-player--ring-plain ::deep .artwork-image,
 .fullscreen-player--ring-plain .artwork-placeholder,
 .fullscreen-player--ring-plain .visualizer-canvas {
-    inset: 8%;
-    width: 84%;
-    height: 84%;
+    inset: 5.5%;
+    width: 89%;
+    height: 89%;
 }
 
-.artwork-ring-dot {
+.artwork-ring-line,
+.artwork-ring-outline {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
     pointer-events: none;
 }
 
-.artwork-ring-dot::before {
-    content: '';
-    position: absolute;
-    top: 1.25%;
-    left: 50%;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--player-accent);
-    transform: translate(-50%, -50%);
+.artwork-ring-line {
+    stroke-width: 2.6;
+    stroke-linecap: round;
+}
+
+.artwork-ring-rest {
+    stroke: rgba(255, 255, 255, 0.28);
+}
+
+.artwork-ring-played {
+    stroke: var(--player-accent);
+}
+
+/* The outline follows the ring and its opening, where the one of the browser made a full turn. */
+.artwork-ring-outline {
+    display: none;
+    stroke: var(--player-accent);
+    stroke-width: 2px;
+}
+
+.artwork-ring-outline > path {
+    vector-effect: non-scaling-stroke;
 }
 
 .artwork-ring:focus-visible {
-    outline: 2px solid var(--player-accent);
-    outline-offset: 4px;
+    outline: none;
+}
+
+.artwork-ring:focus-visible:not(.scrubbing) > .artwork-ring-outline {
+    display: block;
+}
+
+/* Under the pointer, like the sliders. */
+@media (hover: hover) {
+    .artwork-ring:hover:not(.scrubbing) > .artwork-ring-outline {
+        display: block;
+    }
+
+    .waveform-container:hover:not(.scrubbing),
+    .seek-bar:hover:not(.scrubbing) {
+        outline: 2px solid var(--player-accent);
+        outline-offset: 2px;
+    }
 }
 
 /* Centered layout: a large cover above the controls, where the default puts them side by side. */
-@media (min-width: 769px) and (min-height: 500px) {
-    .fullscreen-player--centered .fullscreen-player-view {
+@media (min-height: 500px) {
+    :where(.fullscreen-player:not(.fullscreen-player--phone)).fullscreen-player--centered .fullscreen-player-view {
         flex-direction: column;
-        gap: var(--space-5);
+        gap: var(--player-view-gap);
         max-width: 640px;
     }
 
     /* The cover takes the height the rest leaves, so nothing goes under the header. */
-    .fullscreen-player--centered .fullscreen-player-artwork {
+    :where(.fullscreen-player:not(.fullscreen-player--phone)).fullscreen-player--centered .fullscreen-player-artwork {
         flex: 1 1 0;
         width: 100%;
         max-width: none;
-        max-height: min(48vh, 480px);
         container-type: size;
     }
 
-    .fullscreen-player--centered .artwork-canvas-wrap {
-        width: min(100cqw, 100cqh);
+    :where(.fullscreen-player:not(.fullscreen-player--phone)).fullscreen-player--centered .artwork-canvas-wrap {
+        width: min(100cqw, 100cqh, 480px);
     }
 
-    .fullscreen-player--centered .fullscreen-player-details {
+    :where(.fullscreen-player:not(.fullscreen-player--phone)).fullscreen-player--centered .fullscreen-player-details {
         flex: 0 0 auto;
+        align-items: center;
+        gap: var(--player-gap);
         width: 100%;
     }
 
-    .fullscreen-player--centered .fullscreen-player-info {
+    :where(.fullscreen-player:not(.fullscreen-player--phone)).fullscreen-player--centered .fullscreen-player-info {
         align-items: center;
+        gap: var(--space-1);
+        padding: 0;
         text-align: center;
     }
 
-    .fullscreen-player--centered.fullscreen-player--title-above .fullscreen-player-details {
-        display: contents;
+    :where(.fullscreen-player:not(.fullscreen-player--phone)).fullscreen-player--centered .fullscreen-player-info ::deep .rating-stars {
+        margin-top: var(--space-1);
     }
 
-    .fullscreen-player--centered.fullscreen-player--title-above .fullscreen-player-info {
-        order: -1;
-    }
-
-    /* Room for the times over the ring. */
-    .fullscreen-player--centered.fullscreen-player--ring .fullscreen-player-artwork {
-        margin-top: 10px;
-    }
-}
-
-/* Centered on a low window: tighter, to leave more to the cover. */
-@media (min-width: 769px) and (min-height: 500px) and (max-height: 899.98px) {
-    .fullscreen-player--centered .fullscreen-player-view,
-    .fullscreen-player--centered .fullscreen-player-details {
-        gap: var(--space-3);
-    }
-
-    .fullscreen-player--centered .fullscreen-player-info {
+    :where(.fullscreen-player:not(.fullscreen-player--phone)).fullscreen-player--centered .fullscreen-player-controls {
         padding: 0;
     }
 
-    .fullscreen-player--centered .fullscreen-player-info ::deep .rating-stars {
-        margin-top: var(--space-2);
+    /* The transport stands at the height it has on a phone, over the volume instead of the buttons. */
+    :where(.fullscreen-player:not(.fullscreen-player--phone)).fullscreen-player--centered .fullscreen-player-volume {
+        height: 48px;
+        margin-top: calc(var(--player-bottom-gap) - var(--player-gap));
+        padding: 0;
     }
 
-    .fullscreen-player--centered .fullscreen-player-volume {
-        padding-bottom: 0;
-    }
-}
-
-@media (min-width: 769px) and (min-height: 500px) and (max-height: 619.98px) {
-    .fullscreen-player--centered .fullscreen-player-controls {
-        padding-block: 0;
+    :where(.fullscreen-player:not(.fullscreen-player--phone)).fullscreen-player--centered .fullscreen-player-controls:last-child {
+        margin-bottom: calc(var(--player-bottom-gap) + 48px);
     }
 
-    .fullscreen-player--centered .fullscreen-player-album,
-    .fullscreen-player--centered .fullscreen-player-volume {
-        display: none;
+    :where(.fullscreen-player:not(.fullscreen-player--phone)).fullscreen-player--centered.fullscreen-player--title-above .fullscreen-player-view {
+        gap: var(--player-gap);
+    }
+
+    :where(.fullscreen-player:not(.fullscreen-player--phone)).fullscreen-player--centered.fullscreen-player--ring .fullscreen-player-controls {
+        margin-top: clamp(0px, calc(20vh - 139px), 44px);
+    }
+
+    :where(.fullscreen-player:not(.fullscreen-player--phone)).fullscreen-player--centered.fullscreen-player--title-above .fullscreen-player-details {
+        display: contents;
+    }
+
+    :where(.fullscreen-player:not(.fullscreen-player--phone)).fullscreen-player--centered.fullscreen-player--title-above .fullscreen-player-info {
+        order: -1;
+    }
+
+    /* Room for the focus outline of the ring. */
+    :where(.fullscreen-player:not(.fullscreen-player--phone)).fullscreen-player--centered.fullscreen-player--ring .fullscreen-player-artwork {
+        margin-top: 6px;
     }
 }
 
 /* Title above the cover, on phones. */
-@media (max-width: 479.98px), (max-width: 768.98px) and (min-height: 500px) {
-    .fullscreen-player--title-above .fullscreen-player-view {
-        gap: clamp(12px, calc(8vh - 40px), 34px);
-    }
+:where(.fullscreen-player--phone).fullscreen-player--title-above .fullscreen-player-view {
+    gap: var(--player-gap);
+}
 
-    .fullscreen-player--title-above .fullscreen-player-details {
-        display: contents;
-    }
+:where(.fullscreen-player--phone).fullscreen-player--title-above .fullscreen-player-details {
+    display: contents;
+}
 
-    .fullscreen-player--title-above .fullscreen-player-info {
-        order: -1;
-    }
+:where(.fullscreen-player--phone).fullscreen-player--title-above .fullscreen-player-info {
+    order: -1;
 }
 
 /* Ring on phones. */
-@media (max-width: 479.98px), (max-width: 768.98px) and (min-height: 500px) {
-    /* Room for the times over the ring, under the header. */
-    .fullscreen-player--ring .fullscreen-player-artwork {
-        margin-top: 10px;
-    }
+/* Room for the focus outline of the ring, under the header. */
+:where(.fullscreen-player--phone).fullscreen-player--ring .fullscreen-player-artwork {
+    margin-top: 6px;
+}
 
-    /* Tall screens: half of the room the seek bar leaves goes here, the rest around the disc. */
-    .fullscreen-player--ring .fullscreen-player-controls {
-        margin-top: clamp(0px, calc(20vh - 139px), 44px);
-    }
+/* Tall screens: half of the room the seek bar leaves goes here, the rest around the disc. */
+:where(.fullscreen-player--phone).fullscreen-player--ring .fullscreen-player-controls {
+    margin-top: clamp(0px, calc(20vh - 139px), 44px);
 }

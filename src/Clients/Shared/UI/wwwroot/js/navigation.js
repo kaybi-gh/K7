@@ -6629,6 +6629,7 @@ K7.SeekBar = {
             el.removeEventListener('sn:editstart', existing.handlers.start);
             el.removeEventListener('sn:editcommit', existing.handlers.commit);
             el.removeEventListener('sn:editcancel', existing.handlers.cancel);
+            el.removeEventListener('pointerdown', existing.handlers.pointerDown);
             K7.SeekBar._instances.delete(el);
         }
         var handlers = {
@@ -6636,6 +6637,11 @@ K7.SeekBar = {
                 K7.SeekBar.notify(dotNetRef, 'OnEditStart');
             },
             commit: function () {
+                // The music bars keep the position on the .NET side: only the video scrubs here.
+                if (!el.classList.contains('seekbar-container')) {
+                    dotNetRef.invokeMethodAsync('OnEditCommit');
+                    return;
+                }
                 if (K7.SeekBar._commitLock) return;
                 var scrubTime = K7.SeekBar.getScrubTime(el);
                 K7.SeekBar.clearLocalScrub(el);
@@ -6651,8 +6657,14 @@ K7.SeekBar = {
             cancel: function () {
                 K7.SeekBar.clearLocalScrub(el);
                 dotNetRef.invokeMethodAsync('OnEditCancel');
+            },
+            // A drag goes on outside the bar, and over the cover inside a ring.
+            pointerDown: function (e) {
+                if (el.classList.contains('seekbar-container') || window.K7_LINUX_GTK) return;
+                try { el.setPointerCapture(e.pointerId); } catch (ex) { }
             }
         };
+        el.addEventListener('pointerdown', handlers.pointerDown);
         el.addEventListener('sn:editstart', handlers.start);
         el.addEventListener('sn:editcommit', handlers.commit);
         el.addEventListener('sn:editcancel', handlers.cancel);
@@ -6665,6 +6677,7 @@ K7.SeekBar = {
             el.removeEventListener('sn:editstart', inst.handlers.start);
             el.removeEventListener('sn:editcommit', inst.handlers.commit);
             el.removeEventListener('sn:editcancel', inst.handlers.cancel);
+            el.removeEventListener('pointerdown', inst.handlers.pointerDown);
             K7.SeekBar._instances.delete(el);
         }
         K7.SeekBar.clearLocalScrub(el);
@@ -6724,6 +6737,7 @@ K7.SeekBar = {
     },
     removeScrubPreviewChildren: function (el) {
         if (!el || !el.children) return;
+        el.style.removeProperty('--seek-at');
         for (var i = el.children.length - 1; i >= 0; i--) {
             var child = el.children[i];
             if (!child || !child.classList) continue;
@@ -6903,15 +6917,7 @@ K7.SeekBar = {
             thumb.setAttribute('data-scrub-preview', 'true');
             el.appendChild(thumb);
         }
-        thumb.style.position = 'absolute';
-        thumb.style.top = '50%';
-        thumb.style.width = '16px';
-        thumb.style.height = '16px';
-        thumb.style.backgroundColor = '#fff';
-        thumb.style.borderRadius = '50%';
-        thumb.style.transform = 'translate(-50%, -50%)';
-        thumb.style.zIndex = '4';
-        thumb.style.pointerEvents = 'none';
+        // Its look is in SeekBar.razor.css, like the one Blazor renders.
         thumb.style.display = '';
         thumb.style.visibility = '';
 
@@ -6942,6 +6948,8 @@ K7.SeekBar = {
         var thumb = K7.SeekBar.directScrubChild(el, 'thumb');
         var thumbnail = K7.SeekBar.directScrubChild(el, 'thumbnail');
         if (thumb) thumb.style.left = pctStr;
+        // Where the bar opens, for the mask of SeekBar.razor.css.
+        el.style.setProperty('--seek-at', pctStr);
         if (thumbnail) {
             thumbnail.style.left = pctStr;
             var timeEl = thumbnail.querySelector('.thumbnail-time');

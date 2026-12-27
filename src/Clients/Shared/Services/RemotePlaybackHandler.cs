@@ -377,9 +377,9 @@ public class RemotePlaybackHandler : IDisposable
                 if (command.Value is double volume)
                 {
                     if (isVideoActive)
-                        _playerService.SetVolume(volume);
+                        _playerService.SetUserVolume(volume);
                     else
-                        _audioPlayerService.SetVolume(volume);
+                        _audioPlayerService.SetUserVolume(volume);
                 }
                 break;
 

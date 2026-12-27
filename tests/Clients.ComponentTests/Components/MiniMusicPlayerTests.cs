@@ -6,6 +6,7 @@ using K7.Clients.Shared.UI;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Components.Players;
 using K7.Server.Domain.Enums;
+using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,6 +17,9 @@ namespace K7.Clients.ComponentTests.Components;
 [TestFixture]
 public class MiniMusicPlayerTests
 {
+    private static readonly Guid _artistId = Guid.NewGuid();
+    private static readonly Guid _albumId = Guid.NewGuid();
+
     [SetUp]
     public void SetUp() => AppLifecycleGate.SetForeground(true);
 
@@ -140,7 +144,100 @@ public class MiniMusicPlayerTests
         ctx.JSInterop.VerifyInvoke("K7.MiniPlayerSlot.unobserve");
     }
 
-    [TestCase(true, 3)]
+    [Test]
+    public void Links_ShouldLeadToTheAlbumAndTheArtist_WithoutOpeningThePlayer()
+    {
+        var audio = CreateAudioService();
+        audio.IsVisible.Returns(true);
+        StubTracks(audio, CreateTrack());
+
+        using var ctx = CreateContext(audio);
+        var cut = ctx.Render<MiniMusicPlayer>();
+
+        cut.Find("a.mini-player-album-link").GetAttribute("href").Should().Be($"/music/albums/{_albumId}");
+        cut.Find("a.mini-player-artist").GetAttribute("href").Should().Be($"/music/artists/{_artistId}");
+        cut.Find(".mini-player-track-info").Click();
+        audio.Received(1).ToggleFullScreen();
+    }
+
+    [Test]
+    public void AlbumLink_ShouldBeReadFromTheTrack_WhenTheQueueDoesNotNameIt()
+    {
+        var audio = CreateAudioService();
+        var track = new AudioQueueItem
+        {
+            IndexedFileId = Guid.NewGuid(),
+            MediaId = Guid.NewGuid(),
+            Title = "From a playlist",
+            Artist = "Test Artist",
+            AlbumTitle = "Test Album",
+            ArtistId = _artistId
+        };
+        audio.IsVisible.Returns(true);
+        StubTracks(audio, track);
+        var media = Substitute.For<IMediaService>();
+        media.GetMediaAsync(track.MediaId).Returns(new MusicTrackDto { Id = track.MediaId, ArtistId = _artistId, AlbumId = _albumId });
+
+        using var ctx = CreateContext(audio, mediaService: media);
+        var cut = ctx.Render<MiniMusicPlayer>();
+
+        cut.WaitForAssertion(() =>
+            cut.Find("a.mini-player-album-link").GetAttribute("href").Should().Be($"/music/albums/{_albumId}"));
+        media.Received(1).GetMediaAsync(track.MediaId);
+    }
+
+    [Test]
+    public void Links_ShouldBeAbsent_OnASharedPage()
+    {
+        var audio = CreateAudioService();
+        audio.IsVisible.Returns(true);
+        StubTracks(audio, CreateTrack());
+
+        using var ctx = CreateContext(audio, visitor: true);
+
+        ctx.Render<MiniMusicPlayer>().FindAll("a").Should().BeEmpty();
+    }
+
+    [TestCase(DeviceType.Desktop, "0")]
+    [TestCase(DeviceType.TV, "-1")]
+    public void Links_ShouldNotBeFocusStops_OnTv(DeviceType device, string expected)
+    {
+        var audio = CreateAudioService();
+        audio.IsVisible.Returns(true);
+        StubTracks(audio, CreateTrack());
+
+        using var ctx = CreateContext(audio, device: device);
+        var cut = ctx.Render<MiniMusicPlayer>();
+
+        cut.Find("a.mini-player-artist").GetAttribute("tabindex").Should().Be(expected);
+    }
+
+    [Test]
+    public void Seek_ShouldShowThePickedPlace_UntilThePlaybackReportsIt()
+    {
+        var audio = CreateAudioService();
+        audio.IsVisible.Returns(true);
+        StubTracks(audio, CreateTrack());
+        audio.CurrentTime = 20;
+        audio.Duration = 200;
+
+        using var ctx = CreateContext(audio);
+        var cut = ctx.Render<MiniMusicPlayer>();
+        cut.InvokeAsync(cut.Instance.OnEditStart);
+        cut.WaitForAssertion(() => cut.Find(".mini-player-progress").ClassList.Should().Contain("scrubbing"));
+        cut.Find(".mini-player-progress").KeyDown(new KeyboardEventArgs { Code = "ArrowRight" });
+        cut.InvokeAsync(cut.Instance.OnEditCommit);
+
+        audio.Received(1).Seek(25);
+        cut.WaitForAssertion(() =>
+        {
+            var bar = cut.Find(".mini-player-progress");
+            bar.ClassList.Should().NotContain("scrubbing");
+            bar.GetAttribute("style").Should().Contain("--seek-at: 12.500%");
+        });
+    }
+
+    [TestCase(true, 2)]
     [TestCase(false, 0)]
     public void Render_ShouldAddShufflePreviousAndRepeat_OnlyAsABar(bool bar, int expectedExtras)
     {
@@ -153,7 +250,23 @@ public class MiniMusicPlayerTests
         var cut = ctx.Render<MiniMusicPlayer>(p => p.Add(x => x.Bar, bar));
 
         cut.FindAll(".mini-player-extra").Should().HaveCount(expectedExtras);
+        cut.FindAll(".mini-player-previous").Should().HaveCount(bar ? 1 : 0);
         cut.Find(".music-mini-player").ClassList.Contains("music-mini-player--bar").Should().Be(bar);
+    }
+
+    [Test]
+    public void Render_ShouldPutTheTimeOnTheSideOfTheTrack()
+    {
+        var audio = CreateAudioService();
+        audio.IsVisible.Returns(true);
+        StubTracks(audio, CreateTrack());
+        audio.PlaybackState = PlaybackState.Playing;
+
+        using var ctx = CreateContext(audio);
+        var cut = ctx.Render<MiniMusicPlayer>(p => p.Add(x => x.Bar, true));
+
+        cut.FindAll(".mini-player-left > .mini-player-time").Should().HaveCount(1);
+        cut.FindAll(".mini-player-right .mini-player-time").Should().BeEmpty();
     }
 
     [Test]
@@ -257,7 +370,9 @@ public class MiniMusicPlayerTests
         MediaId = Guid.NewGuid(),
         Title = title,
         Artist = artist,
-        AlbumTitle = "Test Album"
+        AlbumTitle = "Test Album",
+        ArtistId = _artistId,
+        AlbumId = _albumId
     };
 
     private static BunitContext CreateContext(
@@ -265,14 +380,21 @@ public class MiniMusicPlayerTests
         bool canRate = false,
         IRatingService? ratingService = null,
         IConnectivityService? connectivity = null,
-        ISpatialNavService? spatialNav = null)
+        ISpatialNavService? spatialNav = null,
+        bool visitor = false,
+        DeviceType device = DeviceType.Desktop,
+        IMediaService? mediaService = null)
     {
         var ctx = new BunitContext();
+        var shareScope = Substitute.For<ISharePlaybackScope>();
+        shareScope.IsVisitorPage.Returns(visitor);
+        ctx.Services.AddSingleton(shareScope);
+        ctx.Services.AddSingleton(mediaService ?? Substitute.For<IMediaService>());
         ctx.Services.AddSingleton(audio);
         ctx.Services.AddSingleton(spatialNav ?? Substitute.For<ISpatialNavService>());
 
         var deviceService = Substitute.For<IDeviceService>();
-        deviceService.GetDeviceTypeAsync().Returns(DeviceType.Desktop);
+        deviceService.GetDeviceTypeAsync().Returns(device);
         ctx.Services.AddSingleton(deviceService);
 
         var featureAccess = Substitute.For<IFeatureAccessService>();

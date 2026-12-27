@@ -1,7 +1,8 @@
 @if (Audio.IsVisible && DisplayedTrack is not null)
 {
     <div class="music-mini-player @(Bar ? "music-mini-player--bar" : null)">
-        <div class="mini-player-progress @(_seekbarFocusable ? "focusable" : "")" @ref="_progressBarRef"
+        <div class="mini-player-progress @(_seekbarFocusable ? "focusable" : "") @(_isScrubbing ? "scrubbing" : "")" style="@SeekStyle" @ref="_progressBarRef"
+             data-sn-activatable
              tabindex="@(_seekbarFocusable ? 0 : -1)"
              role="slider"
              aria-label="@S["SeekBar"]"
@@ -10,51 +11,70 @@
              @onkeydown="OnProgressKeyDown"
              @onpointerdown="OnProgressPointerDown"
              @onpointermove="OnProgressPointerMove"
+             @onpointercancel="OnProgressPointerCancel"
              @onpointerup="OnProgressPointerUp">
-            <div class="progress-buffered" style="width: @(BufferedPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
-            <div class="progress-current" style="width: @(DisplayPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div>
+            @* Apart from the handle: the bottom card rounds the line with its own corners. *@
+            <div class="mini-player-progress-line">
+                <div class="progress-current"></div>
+                <div class="progress-rest"></div>
+                <div class="progress-buffered"></div>
+            </div>
+            <div class="progress-handle"></div>
         </div>
 
         <div class="mini-player-content">
             <div class="mini-player-left">
-                <div class="mini-player-track-info" tabindex="0" role="button" @onclick="Audio.ToggleFullScreen" @onkeydown="OnTrackInfoKeyDown" style="cursor: pointer;">
-                    @if (!string.IsNullOrEmpty(DisplayedTrack.CoverUrl))
+                @* The whole block opens the player, except the cover (album) and the artist, which are
+                   links: a click on them stops here. *@
+                <div class="mini-player-track-info" @onclick="Audio.ToggleFullScreen">
+                    @if (AlbumHref is { } albumHref)
                     {
-                        <K7Image Src="@DisplayedTrack.CoverUrl"
-                                  Alt="@($"{DisplayedTrack.Title} - {DisplayedTrack.Artist}")"
-                                  Width="48"
-                                  ObjectFit="cover"
-                                  Class="mini-player-cover" />
+                        <a class="mini-player-album-link @LinkFocusClass" href="@albumHref" tabindex="@LinkTabIndex"
+                           aria-label="@DisplayedTrack.AlbumTitle" title="@DisplayedTrack.AlbumTitle" @onclick:stopPropagation="true">
+                            @CoverContent
+                        </a>
                     }
                     else
                     {
-                        <K7Icon Icon="@Phosphor.MusicNote"
-                                 Class="mini-player-cover-placeholder" />
+                        @CoverContent
                     }
                     <div class="mini-player-text">
-                        <span class="mini-player-title">@DisplayedTrack.Title</span>
-                        <span class="mini-player-artist">@DisplayedTrack.Artist</span>
+                        <span class="mini-player-title" tabindex="0" role="button" @onkeydown="OnTrackInfoKeyDown">@DisplayedTrack.Title</span>
+                        @if (ArtistHref is { } artistHref)
+                        {
+                            <a class="mini-player-artist @LinkFocusClass" href="@artistHref" tabindex="@LinkTabIndex" @onclick:stopPropagation="true">@DisplayedTrack.Artist</a>
+                        }
+                        else
+                        {
+                            <span class="mini-player-artist">@DisplayedTrack.Artist</span>
+                        }
                     </div>
+                </div>
+
+                <div class="mini-player-time">
+                    <span>@FormatTime(_isScrubbing ? _scrubTime : DisplayPosition)</span>
+                    <span class="time-separator">/</span>
+                    <span>@FormatTime(Audio.Duration)</span>
                 </div>
             </div>
 
             <div class="mini-player-center">
                 <div class="mini-player-controls">
-                    @* The bottom bar has the room of a full playback bar: shuffle and previous before
-                       play, repeat after next. They hide again where the bar gets narrow. *@
+                    @* The bottom bar gets the controls of the full screen player, in the same order, as
+                       its width allows (see the styles). *@
                     @if (Bar)
                     {
                         <span class="mini-player-extra">
                             <K7IconButton Icon="@Phosphor.Shuffle" OnClick="Audio.ToggleShuffle" AriaLabel="Toggle shuffle" Color="@(Audio.Shuffle ? "active" : "")" Disabled="@(Audio.Queue.Count <= 1)" />
                         </span>
-                        <span class="mini-player-extra">
-                            <K7IconButton Icon="@Phosphor.SkipBack" OnClick="OnPrevious" AriaLabel="Previous" />
+                        <span class="mini-player-previous">
+                            <K7IconButton Icon="@Phosphor.Fill.SkipBack" OnClick="OnPrevious" AriaLabel="Previous" />
                         </span>
                     }
                     <div class="mini-player-fab-wrap @(IsBuffering ? "buffering" : "")" @onpointerdown="OnFabPointerDown" @onpointerup="OnFabPointerUp" @onpointerleave="OnFabPointerUp" @onkeydown="OnFabKeyDown" @onkeyup="OnFabKeyUp">
                         <K7FabButton Icon="@PlayPauseIcon" Size="@(Bar ? "sm" : "")" OnClick="TogglePlayPause" AriaLabel="Play pause" />
                     </div>
-                    <K7IconButton Icon="@Phosphor.SkipForward" OnClick="OnNext" AriaLabel="Next" />
+                    <K7IconButton Icon="@Phosphor.Fill.SkipForward" OnClick="OnNext" AriaLabel="Next" />
                     @if (Bar)
                     {
                         <span class="mini-player-extra">
@@ -72,24 +92,18 @@
                         ValueChanged="OnRatingChanged" />
                 </div>
 
-                <div class="mini-player-time">
-                    <span>@FormatTime(Audio.CurrentTime)</span>
-                    <span class="time-separator">/</span>
-                    <span>@FormatTime(Audio.Duration)</span>
-                </div>
-
                 <div class="mini-player-secondary-controls">
                     @if (_showVolumeControls)
                     {
                         <div class="mini-player-volume">
                             <K7IconButton Icon="@VolumeIcon" OnClick="ToggleMute" AriaLabel="Toggle mute" />
-                            <div class="volume-popup">
+                            <div class="mini-player-volume-slider">
                                 <K7Slider TValue="double"
                                            Value="Audio.Volume"
                                            Min="0" Max="1"
                                            Immediate="true"
-                                           ValueChanged="OnVolumeChanged" Step="0.01"
-                                           Class="mini-player-volume-slider" />
+                                           Muted="Audio.IsMuted"
+                                           ValueChanged="OnVolumeChanged" Step="0.01" />
                             </div>
                         </div>
                     }
@@ -98,4 +112,22 @@
             </div>
         </div>
     </div>
+}
+
+@code {
+    private RenderFragment CoverContent => @<text>
+        @if (!string.IsNullOrEmpty(DisplayedTrack?.CoverUrl))
+        {
+            <K7Image Src="@DisplayedTrack.CoverUrl"
+                      Alt="@($"{DisplayedTrack.Title} - {DisplayedTrack.Artist}")"
+                      Width="48"
+                      ObjectFit="cover"
+                      Class="mini-player-cover" />
+        }
+        else
+        {
+            <K7Icon Icon="@Phosphor.MusicNote"
+                     Class="mini-player-cover-placeholder" />
+        }
+    </text>;
 }

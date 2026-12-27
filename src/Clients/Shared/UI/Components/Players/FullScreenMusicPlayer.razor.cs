@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
@@ -62,6 +61,8 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     private bool _visualizerAvailable;
     private bool _isScrubbing;
     private double _scrubTime;
+    private double? _seekTarget;
+    private long _seekTargetUntil;
     private BoundingRect? _seekBarBounds;
     private FullScreenView _view;
     private string? _lyricsLrc;
@@ -69,12 +70,12 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     private Guid? _lyricsFetchedForMediaId;
     private Guid? _lyricsLoadingForMediaId;
     private float[]? _waveformPeaks;
-    private float[]? _ringPeaks;
     private string? _ringMask;
-    private bool _ringMaskBuilt;
-    private readonly string _plainRingMask = WaveformRing.PlainMaskStyle();
-    private string? _waveformMaskStyle;
-    private string? _prevWaveformState;
+    private (float[]? Peaks, AudioWaveformStyle Style, double Opening) _ringMaskOf;
+    private string? _barMask;
+    private (float[]? Peaks, AudioWaveformStyle Style) _barMaskOf;
+    private readonly string _ringTimesId = $"ring-times-{Guid.NewGuid():N}";
+    private string? _wiredSeekBarId;
     private double _waveformScale = 1;
     private double _waveformOpacity = 1;
     private Guid? _uiMediaId;
@@ -83,7 +84,6 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     private Guid? _detailsLoadedForMediaId;
     private DotNetObjectReference<FullScreenMusicPlayer>? _dotNetRef;
     private bool _menuOpen;
-    private bool _sleepTimerSubmenuOpen;
     private bool _visualizerEnabled;
     private bool _musicIntelligenceAvailable;
     private ElementReference _visualizerCanvas;
@@ -131,7 +131,12 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
             : _uiCommitted ? field : DisplayedTrack?.CoverUrl); set;
     }
     private DateOnly? DisplayReleaseDate { get => IsRemoteMode ? null : field; set; }
-    private double DisplayPosition => IsRemoteMode ? RemoteControl.Position : Audio.CurrentTime;
+    // Right after a change of the position, the player still gives the old one for a moment.
+    private double DisplayPosition => _seekTarget is { } target && Environment.TickCount64 < _seekTargetUntil
+        ? target
+        : PlayedPosition;
+
+    private double PlayedPosition => IsRemoteMode ? RemoteControl.Position : Audio.CurrentTime;
     private double DisplayDuration => IsRemoteMode ? RemoteControl.Duration : Audio.Duration;
     private double DisplayVolume => IsRemoteMode ? RemoteControl.Volume : Audio.Volume;
 
@@ -140,26 +145,46 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     /// <summary>The waveform ring around the cover replaces the seek bar. A remote session keeps the bar.</summary>
     private bool UseRing => SkinClasses.IsRing(Skin) && !IsRemoteMode;
 
-    private bool UseWaveform => Skin.AudioSeek == AudioSeekStyle.Waveform && _waveformMaskStyle is not null && !IsRemoteMode;
+    private bool UseWaveform => Skin.AudioSeek == AudioSeekStyle.Waveform && HasWaveform && !IsRemoteMode;
 
-    private string RingStyle =>
-        $"{RingMask} --ring-progress: {(DisplayPercent * (360 - WaveformRing.GapDegrees) / 360).ToString(CultureInfo.InvariantCulture)}%;";
+    private bool HasWaveform => _waveformPeaks is { Length: > 0 };
 
-    private string RingDotStyle =>
-        $"transform: rotate({WaveformRing.AngleAt(DisplayPercent / 100).ToString("F2", CultureInfo.InvariantCulture)}deg)";
+    private string WaveformStyle => string.Create(
+        CultureInfo.InvariantCulture,
+        $"{BarMask} --waveform-scale: {_waveformScale}; --waveform-opacity: {_waveformOpacity};");
+
+    private bool IsPlainRing => Skin.AudioSeek == AudioSeekStyle.PlainRing;
+
+    private double RingOpening => WaveformRing.OpeningFor(DisplayDuration, IsPlainRing);
+
+    // Where the handle and the cut around it are, for the styles.
+    private string RingAngleStyle => string.Create(
+        CultureInfo.InvariantCulture, $"--seek-angle: {WaveformRing.AngleAt(DisplayPercent / 100, RingOpening):F2}deg;");
+
+    private string SeekStyle => string.Create(
+        CultureInfo.InvariantCulture, $"--seek-at: {DisplayPercent:F3}%; --seek-buffered: {BufferedPercent:F3}%;");
+
+    /// <summary>A shared link opens no page of the catalog, and a remote session plays elsewhere.</summary>
+    private bool HasCatalogLinks => !IsRemoteMode && !IsShareVisitor;
+
+    private string? ArtistHref => HasCatalogLinks && CurrentArtistId is { } id ? $"/music/artists/{id}" : null;
+
+    private string? AlbumHref => HasCatalogLinks && CurrentAlbumId is { } id ? $"/music/albums/{id}" : null;
+
+    private Guid? CurrentArtistId => Audio.CurrentTrack?.ArtistId ?? _trackDetails?.ArtistId;
+
+    private Guid? CurrentAlbumId => Audio.CurrentTrack?.AlbumId ?? _trackDetails?.AlbumId;
 
     /// <summary>The queue is the second page of the player on phones. A remote session has no queue here.</summary>
     private bool HasQueuePage => _isPhoneLayout && !IsRemoteMode;
 
-    /// <summary>What the track plays from: a radio, album, artist or playlist, when it is known.</summary>
+    /// <summary>What the track plays from, a radio or a playlist. The album and the artist stand under the title.</summary>
     private string ContextTitle
     {
         get
         {
             var title = Audio.ActiveRadioTitle ?? Audio.QueueTitle ?? Audio.SessionSource switch
             {
-                MusicSessionSourceKind.Album when IsFromSource(DisplayedTrack?.AlbumId) => DisplayAlbumTitle,
-                MusicSessionSourceKind.Artist when IsFromSource(DisplayedTrack?.ArtistId) => DisplayArtist,
                 MusicSessionSourceKind.Playlist when _playlistTitleFor == Audio.SessionSourceId => _playlistTitle,
                 _ => null
             };
@@ -172,19 +197,37 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     {
         get
         {
-            if (Skin.AudioSeek == AudioSeekStyle.PlainRing)
-                return _plainRingMask;
-
-            if (!_ringMaskBuilt || !ReferenceEquals(_ringPeaks, _waveformPeaks))
+            if (_ringMask is null || _ringMaskOf != (_waveformPeaks, Skin.AudioWaveform, RingOpening))
             {
-                _ringPeaks = _waveformPeaks;
-                _ringMask = WaveformRing.MaskStyle(_waveformPeaks is { Length: > 0 } peaks ? SmoothPeaks(peaks) : null);
-                _ringMaskBuilt = true;
+                _ringMaskOf = (_waveformPeaks, Skin.AudioWaveform, RingOpening);
+                _ringMask = WaveformRing.MaskStyle(_waveformPeaks is { Length: > 0 } peaks ? SmoothPeaks(peaks) : null, Skin.AudioWaveform, RingOpening);
             }
 
-            return _ringMask!;
+            return _ringMask;
         }
     }
+
+    private string? BarMask
+    {
+        get
+        {
+            if (_waveformPeaks is not { Length: > 0 } peaks)
+                return null;
+
+            if (_barMask is null || _barMaskOf != (peaks, Skin.AudioWaveform))
+            {
+                _barMaskOf = (peaks, Skin.AudioWaveform);
+                _barMask = WaveformBar.MaskStyle(SmoothPeaks(peaks), Skin.AudioWaveform);
+            }
+
+            return _barMask;
+        }
+    }
+
+    /// <summary>The times in the opening of the ring, smaller when they count hours: the opening does not grow.</summary>
+    private string RingTimesClass => DisplayDuration >= 3600 ? "artwork-ring-times artwork-ring-times--long" : "artwork-ring-times";
+
+    private double RingTimesRadius => WaveformRing.TimesRadius(IsPlainRing, DisplayDuration >= 3600 ? 5.5 : 7);
 
     /// <summary>Color of the cover on screen, committed with the title of the track.</summary>
     private string? DominantColor
@@ -242,15 +285,12 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         return $"{path}?{string.Join('&', parts)}";
     }
 
-    private string PlayIcon => _isPhoneLayout ? Phosphor.Fill.Play : Phosphor.Play;
-    private string PauseIcon => _isPhoneLayout ? Phosphor.Fill.Pause : Phosphor.Pause;
-
     private string PlayPauseIcon => IsRemoteMode
-        ? RemoteControl.PlaybackState == RemotePlaybackState.Playing ? PauseIcon : PlayIcon
+        ? RemoteControl.PlaybackState == RemotePlaybackState.Playing ? Phosphor.Fill.Pause : Phosphor.Fill.Play
         : Audio.PlaybackState switch
         {
-            PlaybackState.Playing => PauseIcon,
-            PlaybackState.Paused or PlaybackState.Idle or PlaybackState.Ended => PlayIcon,
+            PlaybackState.Playing => Phosphor.Fill.Pause,
+            PlaybackState.Paused or PlaybackState.Idle or PlaybackState.Ended => Phosphor.Fill.Play,
             _ => Phosphor.CircleNotch
         };
 
@@ -319,10 +359,10 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
 
         await LoadPlaylistTitleAsync();
 
-        var currentState = _waveformMaskStyle is not null ? "waveform" : "bar";
-        if (firstRender || currentState != _prevWaveformState)
+        // The bar is another element after each opening, change of style or return from the lyrics.
+        if (_seekBarRef.Id is { } seekBarId && seekBarId != _wiredSeekBarId)
         {
-            _prevWaveformState = currentState;
+            _wiredSeekBarId = seekBarId;
             try
             {
                 _dotNetRef ??= DotNetObjectReference.Create(this);
@@ -354,7 +394,7 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
         {
-            // Without it, phones keep the lyrics and queue buttons in the header.
+            // Without it, phones keep the layout of wide screens.
         }
     }
 
@@ -374,12 +414,10 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         InvokeAsync(StateHasChanged).FireAndForget();
     }
 
-    private bool IsFromSource(Guid? id) => id is null || Audio.SessionSourceId is null || id == Audio.SessionSourceId;
-
-    /// <summary>The queue only knows the id of its playlist: reads its name once, for the header of phones.</summary>
+    /// <summary>The queue only knows the id of its playlist: reads its name once, for the header.</summary>
     private async Task LoadPlaylistTitleAsync()
     {
-        if (!_isPhoneLayout || !IsOpen || IsShareVisitor
+        if (!IsOpen || IsShareVisitor
             || Audio.SessionSource != MusicSessionSourceKind.Playlist
             || Audio.SessionSourceId is not Guid id || id == _playlistTitleFor)
             return;
@@ -678,7 +716,6 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
             _lyricsLrc = track.LyricsLrc;
             _lyrics = track.Lyrics;
             _waveformPeaks = track.WaveformPeaks;
-            BuildWaveformMask();
 
             var indexedFile = track.IndexedFiles?.FirstOrDefault();
             if (indexedFile is not null)
@@ -698,78 +735,9 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
             _lyricsLrc = null;
             _lyrics = null;
             _waveformPeaks = null;
-            _waveformMaskStyle = null;
             _audioMetadata = null;
             _fileSize = 0;
         }
-    }
-
-    private void BuildWaveformMask()
-    {
-        if (_waveformPeaks is not { Length: > 0 })
-        {
-            _waveformMaskStyle = null;
-            return;
-        }
-
-        var peaks = SmoothPeaks(_waveformPeaks);
-        var count = peaks.Length;
-        const float w = 1000f;
-        const float h = 100f;
-        const float mid = h / 2;
-        var step = w / Math.Max(count - 1, 1);
-
-        var sb = new StringBuilder(count * 80);
-        sb.Append("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 100' preserveAspectRatio='none'>");
-        sb.Append("<path d='");
-
-        // Top half: left to right with smooth cubic Béziers
-        for (var i = 0; i < count; i++)
-        {
-            var x = i * step;
-            var amplitude = Math.Max(peaks[i], 0.005f) * mid;
-            var y = mid - amplitude;
-
-            if (i == 0)
-            {
-                sb.AppendFormat(CultureInfo.InvariantCulture, "M{0:F1},{1:F1}", x, y);
-            }
-            else
-            {
-                var prevX = (i - 1) * step;
-                var cpX = (prevX + x) / 2;
-                var prevY = mid - Math.Max(peaks[i - 1], 0.005f) * mid;
-                sb.AppendFormat(CultureInfo.InvariantCulture, " C{0:F1},{1:F1} {2:F1},{3:F1} {4:F1},{5:F1}",
-                    cpX, prevY, cpX, y, x, y);
-            }
-        }
-
-        // Bottom half: right to left (mirror) with smooth cubic Béziers
-        for (var i = count - 1; i >= 0; i--)
-        {
-            var x = i * step;
-            var amplitude = Math.Max(peaks[i], 0.005f) * mid;
-            var y = mid + amplitude;
-
-            if (i == count - 1)
-            {
-                sb.AppendFormat(CultureInfo.InvariantCulture, " L{0:F1},{1:F1}", x, y);
-            }
-            else
-            {
-                var nextX = (i + 1) * step;
-                var cpX = (nextX + x) / 2;
-                var nextY = mid + Math.Max(peaks[i + 1], 0.005f) * mid;
-                sb.AppendFormat(CultureInfo.InvariantCulture, " C{0:F1},{1:F1} {2:F1},{3:F1} {4:F1},{5:F1}",
-                    cpX, nextY, cpX, y, x, y);
-            }
-        }
-
-        sb.Append(" Z' fill='white'/>");
-        sb.Append("</svg>");
-
-        var encoded = Uri.EscapeDataString(sb.ToString());
-        _waveformMaskStyle = $"-webkit-mask-image: url(\"data:image/svg+xml,{encoded}\"); mask-image: url(\"data:image/svg+xml,{encoded}\"); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; --waveform-scale: {_waveformScale.ToString(CultureInfo.InvariantCulture)}; --waveform-opacity: {_waveformOpacity.ToString(CultureInfo.InvariantCulture)};";
     }
 
     private async Task MorphWaveformAsync(Func<Task> rebuildAsync)
@@ -778,8 +746,6 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         // so title / album / year / cover swap in one paint with the new waveform.
         _waveformScale = 0.04;
         _waveformOpacity = 0.35;
-        if (_waveformMaskStyle is not null)
-            BuildWaveformMask();
         await InvokeAsync(StateHasChanged);
         await Task.Delay(420);
 
@@ -787,16 +753,12 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
 
         _waveformScale = 0.04;
         _waveformOpacity = 0.35;
-        if (_waveformMaskStyle is not null)
-            BuildWaveformMask();
         await InvokeAsync(StateHasChanged);
         // Let the browser paint the new flat mask before growing.
         await Task.Delay(48);
 
         _waveformScale = 1;
         _waveformOpacity = 1;
-        if (_waveformMaskStyle is not null)
-            BuildWaveformMask();
 
         if (_visualizerEnabled && _waveformPeaks is not null)
         {
@@ -933,7 +895,7 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         if (IsRemoteMode)
             _ = RemoteControl.SendVolumeAsync(value);
         else
-            Audio.SetVolume(value);
+            Audio.SetUserVolume(value);
     }
 
     private void OnRatingChanged(int? value)
@@ -947,6 +909,8 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     {
         _isDragging = true;
         _isScrubbing = true;
+        // Until the bounds come back: not the position of the previous drag.
+        _scrubTime = DisplayPosition;
         _seekBarBounds = await JS.InvokeAsync<BoundingRect>("K7.getBoundingRect", _seekBarRef);
         UpdateScrubFromPointer(e);
     }
@@ -969,10 +933,7 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
 
         if (_isScrubbing)
         {
-            if (IsRemoteMode)
-                _ = RemoteControl.SendSeekAsync(_scrubTime);
-            else
-                Audio.Seek(_scrubTime);
+            CommitScrub();
         }
         _isDragging = false;
         _isScrubbing = false;
@@ -992,7 +953,7 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     {
         if (_seekBarBounds is not { Width: > 0 } bounds || DisplayDuration <= 0) return;
         var percent = UseRing
-            ? WaveformRing.FractionAt(e.ClientX, e.ClientY, bounds.Left, bounds.Top, bounds.Width, bounds.Height)
+            ? WaveformRing.FractionAt(e.ClientX, e.ClientY, bounds.Left, bounds.Top, bounds.Width, bounds.Height, RingOpening)
             : Math.Clamp((e.ClientX - bounds.Left) / bounds.Width, 0, 1);
         _scrubTime = percent * DisplayDuration;
     }
@@ -1035,6 +996,16 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
         }
     }
 
+    private void CommitScrub()
+    {
+        _seekTarget = _scrubTime;
+        _seekTargetUntil = Environment.TickCount64 + 2000;
+        if (IsRemoteMode)
+            _ = RemoteControl.SendSeekAsync(_scrubTime);
+        else
+            Audio.Seek(_scrubTime);
+    }
+
     [JSInvokable("OnEditStart")]
     public void OnEditStart()
     {
@@ -1048,10 +1019,7 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     {
         if (_isScrubbing)
         {
-            if (IsRemoteMode)
-                _ = RemoteControl.SendSeekAsync(_scrubTime);
-            else
-                Audio.Seek(_scrubTime);
+            CommitScrub();
         }
         _isScrubbing = false;
         InvokeAsync(StateHasChanged);
@@ -1068,6 +1036,9 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     private void OnDurationChanged(double _) => QueueUiRefresh();
     private void OnTimeChanged(double _)
     {
+        if (_seekTarget is { } target && Math.Abs(PlayedPosition - target) < 2)
+            _seekTarget = null;
+
         if (!AppLifecycleGate.IsForeground)
             return;
 
@@ -1085,6 +1056,7 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     }
     private void OnTrackChanged(AudioQueueItem? _)
     {
+        _seekTarget = null;
         if (!AppLifecycleGate.IsForeground)
             return;
 
@@ -1154,14 +1126,12 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     private void StartSleepTimer(int minutes)
     {
         SleepTimer.Start(SleepTimerMode.Duration, TimeSpan.FromMinutes(minutes));
-        _sleepTimerSubmenuOpen = false;
         _menuOpen = false;
     }
 
     private void StartSleepTimerEndOfTrack()
     {
         SleepTimer.Start(SleepTimerMode.EndOfTrack);
-        _sleepTimerSubmenuOpen = false;
         _menuOpen = false;
     }
 
@@ -1195,8 +1165,7 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     private void GoToArtist()
     {
         _menuOpen = false;
-        var artistId = Audio.CurrentTrack?.ArtistId ?? _trackDetails?.ArtistId;
-        if (artistId is null) return;
+        if (CurrentArtistId is not { } artistId) return;
         Audio.ToggleFullScreen();
         Navigation.NavigateTo($"/music/artists/{artistId}");
     }
@@ -1204,8 +1173,7 @@ public partial class FullScreenMusicPlayer : IAsyncDisposable
     private void GoToAlbum()
     {
         _menuOpen = false;
-        var albumId = _trackDetails?.AlbumId;
-        if (albumId is null) return;
+        if (CurrentAlbumId is not { } albumId) return;
         Audio.ToggleFullScreen();
         Navigation.NavigateTo($"/music/albums/{albumId}");
     }
