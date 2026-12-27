@@ -16,7 +16,16 @@ public partial class K7Menu : IAsyncDisposable
 
     /// <summary>Second line of the header, under <see cref="Title"/>: what the menu acts on.</summary>
     [Parameter] public string? Subtitle { get; set; }
+
+    /// <summary>Icon buttons at the end of the header (<see cref="K7MenuAction"/>). The focus still starts on the first line.</summary>
+    [Parameter] public RenderFragment? HeaderActions { get; set; }
     [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>
+    /// Renders the content only while the menu is open. Required in the lines of a virtualized
+    /// list: Virtualize measures them with a DOM range, which counts the text of closed menus.
+    /// </summary>
+    [Parameter] public bool Lazy { get; set; }
     [Parameter] public bool Open { get; set; }
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
     [Parameter] public ElementReference PositionAnchor { get; set; }
@@ -35,6 +44,14 @@ public partial class K7Menu : IAsyncDisposable
     private ElementReference _backdrop;
     private DotNetObjectReference<LayerCloseCallback>? _closeCallbackRef;
 
+    /// <summary>The menu closed: its submenus go back to their line.</summary>
+    internal event Action? Closed;
+
+    /// <summary>A submenu opened: any other one of this menu closes.</summary>
+    internal event Action<K7SubMenu>? SubMenuOpened;
+
+    internal void NotifySubMenuOpened(K7SubMenu subMenu) => SubMenuOpened?.Invoke(subMenu);
+
     internal void Close() => CloseAsync().FireAndForget();
 
     private async Task CloseAsync()
@@ -51,13 +68,16 @@ public partial class K7Menu : IAsyncDisposable
         if (Disabled)
             return;
 
-        _open = !_open;
-        await OpenChanged.InvokeAsync(_open);
-
+        // Closed first: the way out is a picture of the menu, taken before its content goes.
         if (_open)
-            await OpenMenuInternalAsync();
-        else
-            await CloseMenuInternalAsync();
+        {
+            await CloseAsync();
+            return;
+        }
+
+        _open = true;
+        await OpenChanged.InvokeAsync(true);
+        await OpenMenuInternalAsync();
     }
 
     protected override async Task OnParametersSetAsync()
@@ -225,12 +245,12 @@ public partial class K7Menu : IAsyncDisposable
         _dropdownChromeReady = false;
         _dropdownPlaced = false;
         _placementPending = false;
+        _mobileMenuAttached = false;
+        Closed?.Invoke();
         try
         {
-            await JS.InvokeVoidAsync("K7.clearMenuPositionAnchor");
-            await JS.InvokeVoidAsync("K7.resetDropdown", _root);
-            if (_mobileMenuAttached)
-                await DetachMobileMenuAsync();
+            // One call, before the next render: the menu must not be seen losing its content.
+            await JS.InvokeVoidAsync("K7.closeMenuDropdown", _root, _dropdown, _backdrop);
             await SpatialNav.PopLayerAsync(_dropdown);
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException)

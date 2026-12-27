@@ -1,6 +1,6 @@
 @namespace K7.Clients.Shared.UI.Components
 
-<button type="button" class="k7-menu-item focusable @(Primary ? "k7-menu-item--primary" : "") @(Danger ? "k7-menu-item--error" : "") @Class" role="menuitem" disabled="@Disabled" @onclick="OnItemClick">
+<button type="button" class="k7-menu-item focusable @(Primary ? "k7-menu-item--primary" : "") @(Danger ? "k7-menu-item--error" : "") @Class" role="@Role" aria-checked="@(Checked is { } isChecked ? (isChecked ? "true" : "false") : null)" disabled="@Disabled" @onclick="OnItemClick">
     <span class="k7-menu-item-icon">
         @if (!string.IsNullOrEmpty(Icon))
         {
@@ -11,5 +11,18 @@
     @if (!string.IsNullOrEmpty(Hint))
     {
         <span class="k7-menu-item-hint">@Hint</span>
+    }
+    @if (Checked is { } on)
+    {
+        <span class="k7-menu-item-check" aria-hidden="true">
+            @if (!Radio && !Tick)
+            {
+                <K7Icon Icon="@(on ? Phosphor.Fill.CheckSquare : Phosphor.Square)" />
+            }
+            else if (on)
+            {
+                <K7Icon Icon="@Phosphor.Check" />
+            }
+        </span>
     }
 </button>

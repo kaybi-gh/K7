@@ -28,6 +28,12 @@ public partial class K7Select<TValue> : IAsyncDisposable
     /// <summary>What the list chooses, for a screen reader, when it has no visible <see cref="Label"/>.</summary>
     [Parameter] public string? AriaLabel { get; set; }
     [Parameter] public string Placeholder { get; set; } = "";
+
+    /// <summary>
+    /// Icon in front of the value, instead of the caret: for a toolbar button that says what it
+    /// chooses (sort). Lists in forms keep the caret.
+    /// </summary>
+    [Parameter] public string? Icon { get; set; }
     [Parameter] public string? HelperText { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public bool Clearable { get; set; }

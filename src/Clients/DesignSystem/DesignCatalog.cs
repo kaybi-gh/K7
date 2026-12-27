@@ -88,7 +88,7 @@ public static class DesignCatalog
             new DesignSection("k7-grouped-list", "K7GroupedList", "K7GroupedList`1"),
             new DesignSection("k7-expansion", "K7ExpansionPanel", "K7ExpansionPanel"),
             new DesignSection("k7-table", "K7Table", "K7Table`1"),
-            new DesignSection("k7-menu", "K7Menu", "K7Menu", "K7MenuSection", "K7MenuItem"),
+            new DesignSection("k7-menu", "K7Menu", "K7Menu", "K7MenuSection", "K7MenuItem", "K7SubMenu", "K7MenuAction"),
             new DesignSection("k7-filter-menu", "K7FilterMenu", "K7FilterMenu", "K7FilterMenuRoot", "K7FilterMenuSection", "K7FilterMenuPick", "K7FilterMenuGroup", "K7FilterMenuNav", "K7FilterMenuBack"),
             new DesignSection("k7-data-table", "K7DataTable", "K7DataTable`1", "K7DataColumn`1"),
             new DesignSection("k7-virtual-list", "K7VirtualList", "K7VirtualList`1"),

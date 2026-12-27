@@ -1161,11 +1161,14 @@ details.k7-expansion[open] .k7-expansion-icon { transform: rotate(90deg); }
   position: fixed;
   z-index: var(--z-dropdown, 1000);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg, 0 10px 25px -5px rgba(0,0,0,.4));
   min-width: 180px;
-  padding: var(--space-1) 0;
+  max-width: min(26rem, calc(100vw - 16px));
+  --menu-pad-top: var(--space-1);
+  --menu-pad-bottom: var(--space-1);
+  padding: var(--menu-pad-top) 0 var(--menu-pad-bottom);
   opacity: 0;
   visibility: hidden;
   transform: translateY(-4px);
@@ -1206,6 +1209,44 @@ details.k7-expansion[open] .k7-expansion-icon { transform: rotate(90deg); }
   max-height: calc(100vh - 16px);
   overflow-y: auto;
 }
+/* Too high for the screen: the menu scrolls (wheel, finger, focus). An end that hides entries fades
+   out under an arrow (attributes set by navigation.js); a pointer on the arrow scrolls the menu. */
+.k7-menu-dropdown[data-more-above],
+.k7-menu-dropdown[data-more-below] {
+  overscroll-behavior: contain;
+  scroll-padding-block: 36px;
+  scrollbar-width: none;
+}
+.k7-menu-dropdown[data-more-above]::-webkit-scrollbar,
+.k7-menu-dropdown[data-more-below]::-webkit-scrollbar { display: none; }
+.k7-menu-dropdown[data-more-above]::before,
+.k7-menu-dropdown[data-more-below]::after {
+  content: '';
+  position: sticky;
+  z-index: 2;
+  display: block;
+  height: 36px;
+  background:
+    var(--menu-more-arrow) no-repeat,
+    linear-gradient(var(--menu-more-to), var(--color-surface) 55%, transparent);
+  background-size: 12px 6px, auto;
+  cursor: default;
+}
+.k7-menu-dropdown[data-more-above]::before {
+  --menu-more-to: to bottom;
+  --menu-more-arrow: conic-gradient(from 135deg at 50% 0, var(--color-text-secondary) 90deg, transparent 0);
+  background-position: 50% 7px, 0 0;
+  /* Over the padding of the menu, which holds a sticky element back. */
+  top: calc(-1 * var(--menu-pad-top));
+  margin-bottom: -36px;
+}
+.k7-menu-dropdown[data-more-below]::after {
+  --menu-more-to: to top;
+  --menu-more-arrow: conic-gradient(from -45deg at 50% 100%, var(--color-text-secondary) 90deg, transparent 0);
+  background-position: 50% calc(100% - 7px), 0 0;
+  bottom: calc(-1 * var(--menu-pad-bottom));
+  margin-top: -36px;
+}
 .k7-menu-dropdown--card-corner {
   --k7-media-card-menu-width: 17.5rem;
   box-shadow: var(--shadow-lg, 0 10px 25px -5px rgba(0, 0, 0, 0.55));
@@ -1239,9 +1280,10 @@ details.k7-expansion[open] .k7-expansion-icon { transform: rotate(90deg); }
   width: calc(100% - var(--space-1) * 2);
   text-align: left;
   white-space: nowrap;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   transition: background var(--transition-fast);
 }
+.k7-menu-item[aria-expanded="true"],
 .k7-menu-item:hover { background: var(--color-surface-hover); }
 .k7-menu-item:focus,
 .k7-menu-item:focus-visible {
@@ -1269,14 +1311,43 @@ details.k7-expansion[open] .k7-expansion-icon { transform: rotate(90deg); }
 .k7-menu-item-hint {
   flex-shrink: 0;
   margin-left: var(--space-3);
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
+.k7-menu-item-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+.k7-menu-item-stars .k7-icon { color: var(--color-accent-text); font-size: 1em; }
+/* An option: its state on the right. The text keeps its weight, only the marks change. */
+.k7-menu-item-check {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 1.25rem;
+  /* Taller than the text: without this the line would grow when its tick appears. */
+  margin: -0.25rem 0 -0.25rem var(--space-3);
+  color: var(--color-text-muted);
+  font-size: 1.25rem;
+}
+.k7-menu-item[aria-checked="true"] .k7-menu-item-check,
+.k7-menu-item[aria-checked="true"] .k7-menu-item-icon i { color: var(--color-accent-text); }
 /* Sections: a long menu reads as a few short blocks, with a separator between two of them. */
-.k7-menu-section + .k7-menu-section {
+.k7-menu-dropdown,
+.k7-menu-section {
+  --k7-menu-hairline: linear-gradient(to right, transparent, var(--color-border-subtle) 10%, var(--color-border-subtle) 90%, transparent);
+}
+/* A section whose lines are all hidden for the account takes no room and no separator. */
+.k7-menu-section:not(:has(*)) { display: none; }
+.k7-menu-section:has(> *) ~ .k7-menu-section {
   margin-top: var(--space-1);
   padding-top: var(--space-1);
-  border-top: 1px solid var(--color-border-subtle);
+  background: var(--k7-menu-hairline) top / 100% 1px no-repeat;
 }
 .k7-menu-section__title {
   display: block;
@@ -1295,8 +1366,8 @@ details.k7-expansion[open] .k7-expansion-icon { transform: rotate(90deg); }
   font-size: var(--text-sm);
   color: var(--color-text);
 }
-.k7-menu-item-chevron { display: inline-flex; align-items: center; margin-left: auto; opacity: 0.6; }
-hr.k7-menu-divider { border: none; border-top: 1px solid var(--color-border); margin: var(--space-1) 0; }
+.k7-menu-item-chevron { display: inline-flex; align-items: center; margin-left: var(--space-2); opacity: 0.6; }
+hr.k7-menu-divider { height: 1px; border: none; background: var(--k7-menu-hairline); margin: var(--space-1) 0; }
 
 .k7-menu-header {
   display: flex;
@@ -1304,7 +1375,7 @@ hr.k7-menu-divider { border: none; border-top: 1px solid var(--color-border); ma
   justify-content: space-between;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--color-border);
+  background: linear-gradient(to right, transparent, var(--color-border-subtle) 10%, var(--color-border-subtle) 90%, transparent) bottom / 100% 1px no-repeat;
   margin-bottom: var(--space-1);
 }
 .k7-menu-header-text {
@@ -1356,31 +1427,119 @@ hr.k7-menu-divider { border: none; border-top: 1px solid var(--color-border); ma
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
 }
+/* A submenu opens beside its menu, level with its line (placed by navigation.js). A phone has no room
+   for two: there it takes the place of the menu, under a header that goes back, and everything of the
+   menu that does not hold the open panel is hidden. */
+@media (min-width: 600px) {
+  .k7-menu-panel {
+    position: fixed;
+    z-index: 3;
+    box-sizing: border-box;
+    min-width: 12.5rem;
+    max-width: min(22rem, calc(100vw - 16px));
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg, 0 10px 25px -5px rgba(0, 0, 0, 0.4));
+  }
+  .k7-menu-panel:not([data-side]) { visibility: hidden; }
+  .k7-menu-panel > .k7-menu-back { display: none; }
+  .k7-menu-panel .k7-menu-item-text { overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 599.98px) {
+  .k7-menu-dropdown:has(.k7-menu-panel) *:not(:has(.k7-menu-panel)):not(.k7-menu-panel):not(.k7-menu-panel *) {
+    display: none;
+  }
+  .k7-menu-dropdown .k7-menu-section.k7-menu-section:has(.k7-menu-panel) {
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+}
 .k7-menu-back {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: calc(100% - var(--space-1) * 2);
+  margin: 0 var(--space-1) var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.k7-menu-back .k7-icon { color: var(--color-text-muted); }
+.k7-menu-back-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.k7-menu-back:hover { background: var(--color-surface-hover); }
+.k7-menu-back:focus,
+.k7-menu-back:focus-visible {
+  background: var(--color-surface-hover);
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.k7-menu-panel-body { padding: var(--space-1) 0; }
+@media (max-width: 599.98px) {
+  .k7-menu-panel-body {
+    padding-bottom: 0;
+    background: var(--k7-menu-hairline) top / 100% 1px no-repeat;
+  }
+}
+
+/* A small square button without text: in the header, or at the end of a line. */
+.k7-menu-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2rem;
+  height: 2rem;
   padding: 0;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text-muted);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-text) 5%, transparent);
+  color: var(--color-text-secondary);
   cursor: pointer;
   transition: background var(--transition-fast), color var(--transition-fast);
 }
-.k7-menu-back:hover {
+.k7-menu-action:hover,
+.k7-menu-action:focus {
   background: var(--color-surface-hover);
   color: var(--color-text);
 }
-.k7-menu-back:focus,
-.k7-menu-back:focus-visible {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
+.k7-menu-action:focus,
+.k7-menu-action:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
+}
+.k7-menu-split {
+  display: flex;
+  align-items: center;
+}
+.k7-menu-split:has(> .k7-menu-action) { padding-right: var(--space-3); }
+.k7-menu-split .k7-menu-item { flex: 1; min-width: 0; width: auto; }
+
+/* No line of the panel has an icon: no empty column for it. */
+.k7-menu-panel:not(:has(.k7-menu-item-icon i)) .k7-menu-item-icon { display: none; }
+
+/* The stars alone in their panel: large, in the middle. */
+.k7-menu-stars {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-3) var(--space-4);
 }
 
 /* Teleported menus in the video player need a high z-index (outside scoped CSS) */
@@ -1399,7 +1558,7 @@ hr.k7-menu-divider { border: none; border-top: 1px solid var(--color-border); ma
   visibility: visible;
 }
 
-/* Video player root menus: bottom sheet on mobile (e.g. PlayOnDevicePicker) */
+/* Video player root menus: floating card on mobile (e.g. PlayOnDevicePicker) */
 @media (max-width: 599.98px) {
   .video-controls-overlay .k7-backdrop {
     position: fixed;
@@ -1412,22 +1571,21 @@ hr.k7-menu-divider { border: none; border-top: 1px solid var(--color-border); ma
 
   .video-controls-overlay .k7-menu > .k7-menu-dropdown {
     position: fixed;
-    inset: auto 0 var(--k7-safe-bottom) 0;
-    width: 100%;
-    max-width: 100%;
+    inset: auto var(--k7-sheet-gap) calc(var(--k7-safe-bottom) + var(--k7-sheet-gap)) var(--k7-sheet-gap);
+    width: auto;
+    max-width: none;
     min-width: unset;
-    max-height: 85dvh;
+    max-height: min(85dvh, calc(100dvh - var(--nav-height) - var(--k7-safe-top) - var(--k7-safe-bottom) - 2 * var(--k7-sheet-gap)));
     overflow-y: auto;
     z-index: 100013;
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    border: none;
-    border-top: 1px solid var(--color-border);
-    padding: var(--space-2) 0 calc(var(--space-4) + var(--k7-safe-bottom));
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--color-border-subtle);
+    padding: var(--space-2) 0;
     background: var(--color-surface);
-    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
     opacity: 0;
     visibility: hidden;
-    transform: translateY(100%);
+    transform: translateY(calc(100% + var(--k7-sheet-gap)));
     transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), visibility 0.25s ease;
   }
 
@@ -1439,17 +1597,15 @@ hr.k7-menu-divider { border: none; border-top: 1px solid var(--color-border); ma
   }
 }
 
-/* ── Mobile bottom sheet mode ──────────────────────────────────────────────── */
+/* ── Mobile: menus as floating cards ──────────────────────────────────────────────── */
 @media (max-width: 599.98px) {
   .fullscreen-player .k7-menu-dropdown {
-    inset: auto 0 var(--k7-safe-bottom) 0;
-    padding-bottom: calc(var(--space-4) + var(--k7-safe-bottom));
+    inset: auto var(--k7-sheet-gap) calc(var(--k7-safe-bottom) + var(--k7-sheet-gap)) var(--k7-sheet-gap);
   }
 
   .k7-menu-dropdown--video-player,
   .k7-menu-portal.k7-menu-dropdown--video-player {
-    inset: auto 0 var(--k7-safe-bottom) 0;
-    padding-bottom: calc(var(--space-4) + var(--k7-safe-bottom));
+    inset: auto var(--k7-sheet-gap) calc(var(--k7-safe-bottom) + var(--k7-sheet-gap)) var(--k7-sheet-gap);
   }
 
   .k7-backdrop--video-player,
@@ -1482,21 +1638,22 @@ hr.k7-menu-divider { border: none; border-top: 1px solid var(--color-border); ma
   }
   .k7-menu-dropdown {
     position: fixed;
-    inset: auto 0 calc(var(--nav-height) + var(--k7-safe-bottom)) 0;
-    width: 100%;
-    max-width: 100%;
+    inset: auto var(--k7-sheet-gap) calc(var(--nav-height) + var(--k7-safe-bottom) + var(--k7-sheet-gap)) var(--k7-sheet-gap);
+    width: auto;
+    max-width: none;
     min-width: unset;
-    max-height: 85dvh;
+    max-height: min(85dvh, calc(100dvh - var(--nav-height) - var(--k7-safe-top) - var(--k7-safe-bottom) - 2 * var(--k7-sheet-gap)));
     overflow-y: auto;
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    border: none;
-    border-top: 1px solid var(--color-border);
-    padding: var(--space-2) 0 calc(var(--space-4) + var(--k7-safe-bottom));
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--color-border-subtle);
+    --menu-pad-top: var(--space-2);
+    --menu-pad-bottom: var(--space-2);
+    padding: var(--menu-pad-top) 0 var(--menu-pad-bottom);
     background: var(--color-surface);
-    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
     opacity: 0;
     visibility: hidden;
-    transform: translateY(100%);
+    transform: translateY(calc(100% + var(--k7-sheet-gap)));
     transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), visibility 0.25s ease;
   }
   .k7-menu-dropdown.k7-menu-dropdown--open,
@@ -1533,21 +1690,20 @@ hr.k7-menu-divider { border: none; border-top: 1px solid var(--color-border); ma
 
   .k7-select-dropdown--teleported {
     position: fixed;
-    inset: auto 0 calc(var(--nav-height) + var(--k7-safe-bottom)) 0;
-    width: 100%;
-    max-width: 100%;
+    inset: auto var(--k7-sheet-gap) calc(var(--nav-height) + var(--k7-safe-bottom) + var(--k7-sheet-gap)) var(--k7-sheet-gap);
+    width: auto;
+    max-width: none;
     min-width: unset;
-    max-height: 85dvh;
+    max-height: min(85dvh, calc(100dvh - var(--nav-height) - var(--k7-safe-top) - var(--k7-safe-bottom) - 2 * var(--k7-sheet-gap)));
     overflow-y: auto;
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    border: none;
-    border-top: 1px solid var(--color-border);
-    padding: var(--space-2) 0 calc(var(--space-4) + var(--k7-safe-bottom));
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--color-border-subtle);
+    padding: var(--space-2) 0;
     background: var(--color-surface);
-    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
     opacity: 0;
     visibility: hidden;
-    transform: translateY(100%);
+    transform: translateY(calc(100% + var(--k7-sheet-gap)));
     transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), visibility 0.25s ease;
   }
 
@@ -1559,12 +1715,12 @@ hr.k7-menu-divider { border: none; border-top: 1px solid var(--color-border); ma
   }
 
   .k7-select-dropdown--teleported .k7-select-option {
-    padding: var(--space-3) var(--space-5);
-    margin: 0;
-    width: 100%;
+    padding: var(--space-3) calc(var(--space-5) - var(--space-1));
+    margin: 0 var(--space-1);
+    width: calc(100% - var(--space-1) * 2);
     min-height: 48px;
     font-size: var(--text-base, 1rem);
-    border-radius: 0;
+    border-radius: var(--radius-md);
   }
   .k7-menu-header {
     padding: var(--space-2) var(--space-5) var(--space-3);
@@ -1572,23 +1728,37 @@ hr.k7-menu-divider { border: none; border-top: 1px solid var(--color-border); ma
     text-align: left;
   }
   .k7-menu-header-title {
-    font-size: var(--text-base);
+    font-size: var(--text-lg);
+  }
+  /* Three sizes in a sheet: its title, the name of a section, the entries. All start on one line. */
+  .k7-menu-section__title {
+    padding: var(--space-3) var(--space-5) var(--space-1);
+    font-size: var(--text-sm);
   }
   .k7-menu-header + .k7-menu-item,
   .k7-menu-header ~ .k7-menu > .k7-menu-activator > .k7-menu-activator-inner > .k7-btn {
-    border-top: 1px solid var(--color-border);
+    border-top: 1px solid var(--color-border-subtle);
   }
   .k7-menu-item {
-    padding: var(--space-3) var(--space-5);
-    margin: 0;
-    width: 100%;
+    padding: var(--space-3) calc(var(--space-5) - var(--space-1));
+    margin: 0 var(--space-1);
+    width: calc(100% - var(--space-1) * 2);
     min-height: 48px;
     font-size: var(--text-base, 1rem);
-    border-radius: 0;
+    border-radius: var(--radius-md);
     gap: var(--space-3);
   }
   .k7-menu-item-icon {
     width: 1.5rem;
+  }
+  .k7-menu-back {
+    min-height: 48px;
+    font-size: var(--text-base, 1rem);
+    border-radius: var(--radius-md);
+  }
+  .k7-menu-action {
+    width: 2.5rem;
+    height: 2.5rem;
   }
   .k7-menu-row {
     padding: var(--space-3) var(--space-5);
@@ -1599,16 +1769,14 @@ hr.k7-menu-divider { border: none; border-top: 1px solid var(--color-border); ma
   }
   hr.k7-menu-divider {
     margin: var(--space-2) var(--space-4);
-    border-top-color: var(--color-border);
-    opacity: 1;
   }
   .k7-menu-dropdown > .k7-menu > .k7-menu-activator > .k7-menu-activator-inner > .k7-btn {
-    padding: var(--space-3) var(--space-5);
-    margin: 0;
-    width: 100%;
+    padding: var(--space-3) calc(var(--space-5) - var(--space-1));
+    margin: 0 var(--space-1);
+    width: calc(100% - var(--space-1) * 2);
     min-height: 48px;
     font-size: var(--text-base, 1rem);
-    border-radius: 0;
+    border-radius: var(--radius-md);
     gap: var(--space-3);
   }
   .k7-menu-dropdown--obscured {

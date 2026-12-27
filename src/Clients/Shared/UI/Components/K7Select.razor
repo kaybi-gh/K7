@@ -26,7 +26,7 @@
             </CascadingValue>
         </div>
         <button type="button"
-                class="k7-select focusable"
+                class="k7-select focusable @(Icon is null ? null : "k7-select--icon")"
                 disabled="@Disabled"
                 aria-haspopup="listbox"
                 aria-label="@(string.IsNullOrEmpty(AriaLabel) ? null : AriaLabel)"
@@ -34,6 +34,10 @@
                 @ref="_button"
                 @onclick="Toggle"
                 @onclick:stopPropagation="true">
+            @if (Icon is not null)
+            {
+                <K7Icon Icon="@Icon" IconSize="@K7IconSize.Sm" Class="k7-select-lead" />
+            }
             @if (SelectedContent is null && TickedTexts is { Count: > 0 } ticked)
             {
                 @* Several values: one segment each, joined like a button group, on one line. Past
@@ -77,7 +81,10 @@
                     <K7Icon Icon="@Phosphor.X"  IconSize="@K7IconSize.Xs"></K7Icon>
                 </button>
             }
-            <K7Icon Icon="@Phosphor.CaretDown" Class="k7-select-icon"></K7Icon>
+            @if (Icon is null)
+            {
+                <K7Icon Icon="@Phosphor.CaretDown" Class="k7-select-icon"></K7Icon>
+            }
         </button>
     </div>
     @if (!string.IsNullOrEmpty(HelperText))

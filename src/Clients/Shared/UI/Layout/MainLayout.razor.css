@@ -23,13 +23,18 @@
     }
 }
 
-/* Mini player at the bottom on wide screens: a playback bar across the whole screen, flush with
-   its edges. */
+/* Mini player at the bottom on wide screens: a floating card, as on the phone. */
 @media (min-width: 600px) {
     .app-shell--player-bottom .mini-player-dock {
         display: block;
         inset-inline: 0;
         bottom: 0;
-        padding: 0;
+        padding: 0 var(--space-3) var(--space-2);
+        /* What is around the card stays in hand: the end of the page, its scrollbars. */
+        pointer-events: none;
+    }
+
+    .app-shell--player-bottom .mini-player-dock ::deep > * {
+        pointer-events: auto;
     }
 }

@@ -102,23 +102,46 @@
 
     <section id="k7-menu" class="ds-section">
         <h2>K7Menu</h2>
-        <p class="ds-description"><code>K7MenuSection</code> groups entries. <code>K7MenuItem</code> is one action. A separator is drawn between sections. Danger entries go last.</p>
+        <p class="ds-description"><code>K7MenuSection</code> groups entries. <code>K7MenuItem</code> is one action. A separator is drawn between sections. Danger entries go last. <code>Checked</code> turns an entry into an option: a box, a tick with <code>Radio</code>, or a tick for several choices with <code>Tick</code>. <code>K7SubMenu</code> opens more lines beside the menu (in place of it on a phone), with the current value on its line; Back returns to that line. <code>K7MenuAction</code> is a small square button in the header (<code>HeaderActions</code>) or at the end of a line (<code>k7-menu-split</code>).</p>
         <div class="ds-preview">
             <K7Menu Title="Blade Runner" Subtitle="1982">
+                <HeaderActions>
+                    <K7MenuAction Icon="@Phosphor.ShareNetwork" Label="Share" />
+                </HeaderActions>
                 <ActivatorContent>
                     <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="Options" />
                 </ActivatorContent>
                 <ChildContent>
                     <K7MenuSection>
-                        <K7MenuItem Icon="play" Primary="true" Hint="42 min">Resume playback</K7MenuItem>
-                        <K7MenuItem Icon="arrow-counter-clockwise">Play from the beginning</K7MenuItem>
+                        <div class="k7-menu-split">
+                            <K7MenuItem Icon="play" Primary="true" Hint="42 min">Resume playback</K7MenuItem>
+                            <K7MenuAction Icon="@Phosphor.ArrowCounterClockwise" Label="Play from the beginning" />
+                        </div>
                     </K7MenuSection>
                     <K7MenuSection>
                         <K7MenuItem Icon="check-circle">Mark as watched</K7MenuItem>
                     </K7MenuSection>
                     <K7MenuSection>
-                        <K7MenuItem Icon="playlist">Add to a playlist</K7MenuItem>
-                        <K7MenuItem Icon="folders">Add to a collection</K7MenuItem>
+                        <K7SubMenu Icon="plus" Title="Add to">
+                            <Value>2 lists</Value>
+                            <ChildContent>
+                                <K7MenuSection Title="Wishes">
+                                    <K7MenuItem Icon="shooting-star" Checked="true" Tick="true" PreventClose="true">My wishes</K7MenuItem>
+                                    <K7MenuItem Icon="shooting-star" Checked="false" Tick="true" PreventClose="true">Christmas</K7MenuItem>
+                                </K7MenuSection>
+                                <K7MenuSection>
+                                    <K7MenuItem Icon="playlist">A playlist...</K7MenuItem>
+                                </K7MenuSection>
+                            </ChildContent>
+                        </K7SubMenu>
+                    </K7MenuSection>
+                    <K7MenuSection>
+                        <K7MenuItem Icon="squares-four" Checked="true" Radio="true" PreventClose="true">Grid</K7MenuItem>
+                        <K7MenuItem Icon="list" Checked="false" Radio="true" PreventClose="true">List</K7MenuItem>
+                    </K7MenuSection>
+                    <K7MenuSection>
+                        <K7MenuItem Icon="users" Checked="true" PreventClose="true">Shared with me</K7MenuItem>
+                        <K7MenuItem Icon="eye-slash" Checked="false" PreventClose="true">Hidden</K7MenuItem>
                     </K7MenuSection>
                     <K7MenuSection>
                         <K7MenuItem Icon="trash" Danger="true">Delete</K7MenuItem>

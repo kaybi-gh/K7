@@ -55,6 +55,24 @@ public class K7MenuTests
         cut.Find(".k7-menu-header").TextContent.Trim().Should().Be("Actions on Movie");
     }
 
+    [TestCase(false, 0)]
+    [TestCase(true, 1)]
+    public void Render_ShouldKeepTheContentOutOfThePage_WhenLazyAndClosed(bool open, int expected)
+    {
+        using var ctx = CreateContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = ctx.Render<K7Menu>(p => p
+            .Add(m => m.ActivatorContent, "Open")
+            .Add(m => m.Title, "Actions")
+            .Add(m => m.Lazy, true)
+            .Add(m => m.Open, open)
+            .AddChildContent("<p class=\"content\">Delete</p>"));
+
+        cut.FindAll(".content").Should().HaveCount(expected);
+        cut.FindAll(".k7-menu-header").Should().HaveCount(expected);
+    }
+
     [Test]
     public async Task Open_ShouldPositionDropdownOnce_WhenRerenderedWhileOpen()
     {

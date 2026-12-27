@@ -1,5 +1,3 @@
-@inject IStringLocalizer<SharedResource> S
-
 @namespace K7.Clients.Shared.UI.Components
 @implements IAsyncDisposable
 
@@ -20,23 +18,27 @@
     </div>
     <div class="k7-menu-dropdown @(_open ? "k7-menu-dropdown--open" : "") @(_dropdownPlaced ? "k7-menu-dropdown--placed" : "")" role="menu" @ref="_dropdown" @onclick:stopPropagation="true"
          data-sn-layer="@(_open ? "popover" : null)">
-        @if (!string.IsNullOrEmpty(Title))
+        @if (!string.IsNullOrEmpty(Title) && (_open || !Lazy))
         {
             <div class="k7-menu-header">
-                <span class="k7-menu-header-text">
+                <span class="k7-menu-header-text" data-initial-focus="@(_open && HeaderActions is not null ? ".k7-menu-item" : null)">
                     <span class="k7-menu-header-title">@Title</span>
                     @if (!string.IsNullOrEmpty(Subtitle))
                     {
                         <span class="k7-menu-header-subtitle">@Subtitle</span>
                     }
                 </span>
-                <button type="button" class="k7-menu-close focusable" aria-label="@S["Close"]" @onclick="Close">
-                    <K7Icon Icon="@Phosphor.X"  IconSize="@K7IconSize.Sm" />
-                </button>
+                @if (HeaderActions is not null)
+                {
+                    <CascadingValue Value="this" IsFixed="true">@HeaderActions</CascadingValue>
+                }
             </div>
         }
         <CascadingValue Value="this" IsFixed="true">
-            @ChildContent
+            @if (_open || !Lazy)
+            {
+                @ChildContent
+            }
         </CascadingValue>
     </div>
 </div>

@@ -1,0 +1,21 @@
+@namespace K7.Clients.Shared.UI.Components
+
+<button type="button" class="k7-menu-action focusable @Class" aria-label="@Label" title="@Label" @onclick="OnActionClick">
+    <K7Icon Icon="@Icon" />
+</button>
+
+@code {
+    /// <summary>A small square button without text, in the header of a menu or at the end of one of its lines.</summary>
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public EventCallback OnClick { get; set; }
+    [Parameter] public string Class { get; set; } = "";
+
+    [CascadingParameter] private K7Menu? ParentMenu { get; set; }
+
+    private async Task OnActionClick()
+    {
+        ParentMenu?.Close();
+        await OnClick.InvokeAsync();
+    }
+}

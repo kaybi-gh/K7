@@ -1,0 +1,39 @@
+@namespace K7.Clients.Shared.UI.Components
+@implements IDisposable
+@inject IStringLocalizer<SharedResource> S
+
+@* The panel stays where the line is in the tree. Beside the menu, navigation.js places it. On a phone the
+   style sheet hides everything else of the menu while it shows, so the lines and what they loaded are
+   still there on the way back. *@
+<button @ref="_row"
+        type="button"
+        class="k7-menu-item k7-menu-item--sub focusable @Class"
+        role="menuitem"
+        aria-haspopup="menu"
+        aria-expanded="@(_open ? "true" : "false")"
+        @onclick="TogglePanel">
+    <span class="k7-menu-item-icon">
+        @if (!string.IsNullOrEmpty(Icon))
+        {
+            <i class="ph ph-@Icon k7-icon k7-icon--md" aria-hidden="true"></i>
+        }
+    </span>
+    <span class="k7-menu-item-text">@Title</span>
+    @if (Value is not null)
+    {
+        <span class="k7-menu-item-hint">@Value</span>
+    }
+    <span class="k7-menu-item-chevron" aria-hidden="true"><K7Icon Icon="@Phosphor.CaretRight" IconSize="@K7IconSize.Sm" /></span>
+</button>
+@if (_open)
+{
+    <div class="k7-menu-panel" role="menu" aria-label="@Title" @ref="_panel">
+        <button type="button" class="k7-menu-back focusable" aria-label="@($"{S["Back"]}, {Title}")" @onclick="HidePanel">
+            <K7Icon Icon="@Phosphor.CaretLeft" IconSize="@K7IconSize.Sm" />
+            <span class="k7-menu-back-title">@Title</span>
+        </button>
+        <div class="k7-menu-panel-body">
+            @ChildContent
+        </div>
+    </div>
+}

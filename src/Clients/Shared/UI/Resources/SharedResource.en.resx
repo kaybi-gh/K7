@@ -71,6 +71,7 @@
   <data name="Disc" xml:space="preserve"><value>Disc</value></data>
   <data name="Save" xml:space="preserve"><value>Save</value></data>
   <data name="Create" xml:space="preserve"><value>Create</value></data>
+  <data name="MoreActions" xml:space="preserve"><value>More actions</value></data>
   <data name="Yes" xml:space="preserve"><value>Yes</value></data>
   <data name="No" xml:space="preserve"><value>No</value></data>
   <data name="Ok" xml:space="preserve"><value>OK</value></data>
@@ -243,4 +244,12 @@
   <data name="SortOldest" xml:space="preserve"><value>Oldest first</value></data>
   <data name="NoMatch" xml:space="preserve"><value>Nothing matches these filters.</value></data>
   <data name="SortName" xml:space="preserve"><value>Name</value></data>
+  <data name="MoreOptions" xml:space="preserve"><value>More options</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="TopTracks" xml:space="preserve"><value>Top tracks</value></data>
+  <data name="PlayCountOne" xml:space="preserve"><value>1 play</value></data>
+  <data name="PlayCountMany" xml:space="preserve"><value>{0} plays</value></data>
+  <data name="Hide" xml:space="preserve"><value>Hide</value></data>
+  <data name="ManagePage" xml:space="preserve"><value>Manage the page</value></data>
 </root>

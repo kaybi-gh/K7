@@ -1940,6 +1940,14 @@ var SpatialNav = (function () {
         return null;
     }
 
+    // Back closes the submenu first and returns to the line it came from.
+    function leaveOpenMenuPanel() {
+        var back = document.querySelector('.k7-menu-dropdown--open .k7-menu-panel > .k7-menu-back');
+        if (!back) return false;
+        back.click();
+        return true;
+    }
+
     function closeOpenK7MenuDropdowns() {
         var menus = document.querySelectorAll('.k7-menu-dropdown.k7-menu-dropdown--open');
         if (!menus.length) return false;
@@ -1977,12 +1985,6 @@ var SpatialNav = (function () {
                 invokeCallback(staleCallback, 'OnLayerClosed');
                 return true;
             }
-        }
-
-        var closeBtn = openMenu.querySelector('.k7-menu-close');
-        if (closeBtn) {
-            closeBtn.click();
-            return true;
         }
 
         var backdrops = document.body.querySelectorAll('.k7-backdrop');
@@ -2042,7 +2044,7 @@ var SpatialNav = (function () {
             return;
         }
 
-        if (closeOpenK7MenuDropdowns()) {
+        if (leaveOpenMenuPanel() || closeOpenK7MenuDropdowns()) {
             e.preventDefault();
             e.stopImmediatePropagation();
             return;
@@ -3911,9 +3913,15 @@ var SpatialNav = (function () {
             }
         }, true);
 
+        // A left press asks for the menu of a button, not for one at the pointer.
+        document.addEventListener('pointerdown', function (e) {
+            if (e.button === 0) window.K7._pointerMenuRequest = null;
+        }, true);
+
         document.addEventListener('contextmenu', function (e) {
             var target = e.target;
             if (!target || !target.closest) return;
+            window.K7._rememberMenuPoint(e);
 
             // An open menu covers the page with its backdrop, which would swallow the right
             // click. Hand it to the element underneath, so a second right click opens that
@@ -3938,11 +3946,22 @@ var SpatialNav = (function () {
                 // The shared card menu swaps its content by itself; any other menu is closed.
                 var sharedMenuOpen = !!document.querySelector('.media-card-context-menu-host__menu.k7-menu--open');
                 if (!handled || !sharedMenuOpen) target.click();
+                else window.K7._moveOpenCardMenu();
                 return;
             }
 
             if (target.closest('[data-longpress]')) {
                 e.preventDefault();
+                return;
+            }
+
+            // Anywhere on a line of a list: the menu of its three dots.
+            var line = target.closest('.media-list-row, .library-browse-list-row, .k7-data-table-row');
+            var dots = line && line.querySelector(
+                '.track-context-menu__trigger, .library-browse-row-actions__menu-trigger, .media-card-menu-trigger, .k7-menu-activator-inner');
+            if (dots) {
+                e.preventDefault();
+                dots.click();
             }
         }, true);
 
@@ -4411,7 +4430,7 @@ K7.isKeyboardNavMode = function () {
 // :hover are never on two different items (that stacked outset rings and
 // changed the dropdown height).
 (function focusMenuItemOnHover() {
-    var MENU_ITEM = '.k7-menu-item, .k7-menu-close, .k7-menu-back,'
+    var MENU_ITEM = '.k7-menu-item, .k7-menu-close, .k7-menu-back, .k7-menu-action,'
         + ' .playback-settings-nav-item, .playback-settings-close, .playback-settings-back,'
         + ' .k7-filter-menu__option, .k7-select-option,'
         + ' .k7-menu-dropdown .k7-btn, .app-nav-popover .k7-menu-item';
@@ -4651,6 +4670,7 @@ K7.detachSearchSelectPortal = function (root, dropdown) {
 K7.positionSearchSelectDropdown = function (root, dropdown) {
     if (!root || !dropdown) return;
 
+    dropdown._k7SearchSelectRoot = root;
     // Escape dialog/rule-row stacking so hints paint above later controls.
     K7.attachSearchSelectPortal(root, dropdown);
 
@@ -4950,6 +4970,11 @@ K7.positionDropdown = function (root, dropdown) {
     } else {
         root.classList.remove('k7-menu--upward');
         var mediaCard = resolveMediaCardFromMenuRoot(root, positionAnchor);
+        if (dropdown._k7MenuPoint) {
+            dropdown.classList.toggle('k7-menu-dropdown--card-corner', !!mediaCard);
+            K7._positionAtPoint(dropdown, dropdown._k7MenuPoint, cbOffset, vw, vh);
+            return;
+        }
         if (mediaCard) {
             dropdown.classList.add('k7-menu-dropdown--card-corner');
             var cardEl = mediaCard.querySelector('.media-card-container') || anchor;
@@ -4972,12 +4997,12 @@ K7.positionDropdown = function (root, dropdown) {
         var spaceAbove = anchorRect.top - gap;
         var placeAbove = spaceBelow < ddRect.height && spaceAbove > spaceBelow;
 
-        if (placeAbove) {
-            root.classList.add('k7-menu--upward');
-            dropdown.style.bottom = (vh - anchorRect.top + gap - cbOffset.top) + 'px';
-        } else {
-            dropdown.style.top = (anchorRect.bottom + gap - cbOffset.top) + 'px';
-        }
+        if (placeAbove) root.classList.add('k7-menu--upward');
+        // Room on neither side: the menu slides over its button rather than out of the screen.
+        K7._clampMenuVertically(
+            dropdown,
+            placeAbove ? anchorRect.top - gap - ddRect.height : anchorRect.bottom + gap,
+            ddRect.height, vh, 8, cbOffset);
 
         // Horizontal: align right edge to anchor right, shift if overflows
         var left = anchorRect.right - ddRect.width;
@@ -4989,6 +5014,57 @@ K7.positionDropdown = function (root, dropdown) {
         }
         dropdown.style.left = (left - cbOffset.left) + 'px';
     }
+};
+
+// Right click with a mouse: the menu opens at the pointer, on the side that has room.
+K7._pointerMenuRequest = null;
+
+K7._rememberMenuPoint = function (e) {
+    // A long press and the menu key fire the same event: their menu stays on the element.
+    var mouse = e.button === 2 && (!e.pointerType || e.pointerType === 'mouse');
+    K7._pointerMenuRequest = mouse && !K7._isTvUi()
+        ? { x: e.clientX, y: e.clientY, at: performance.now() }
+        : null;
+};
+
+K7._takeMenuPoint = function () {
+    var request = K7._pointerMenuRequest;
+    K7._pointerMenuRequest = null;
+    return request && performance.now() - request.at < 2000 ? request : null;
+};
+
+// Second right click on the card whose menu is open: the menu is not opened again, so it
+// has to be moved. Another card opens it anew and takes the point by itself.
+K7._moveOpenCardMenu = function () {
+    setTimeout(function () {
+        var dropdown = document.querySelector('.k7-menu-dropdown--open');
+        if (!K7._pointerMenuRequest || !dropdown || !dropdown._k7MenuRoot || K7.isNarrowViewport()) return;
+        dropdown._k7MenuPoint = K7._takeMenuPoint();
+        K7._anchorMenuPoint(dropdown);
+        K7.positionDropdown(dropdown._k7MenuRoot, dropdown);
+    }, 150);
+};
+
+K7._positionAtPoint = function (dropdown, point, cbOffset, vw, vh) {
+    var margin = 8;
+    dropdown.style.transform = 'none';
+    dropdown.style.zIndex = '100014';
+    dropdown.style.maxHeight = 'none';
+
+    dropdown.style.visibility = 'hidden';
+    dropdown.style.display = 'block';
+    var width = dropdown.offsetWidth;
+    var height = dropdown.offsetHeight;
+    dropdown.style.visibility = '';
+    dropdown.style.display = '';
+
+    var top = point.y + height <= vh - margin || point.y - height < margin
+        ? point.y
+        : point.y - height;
+    K7._clampMenuVertically(dropdown, top, height, vh, margin, cbOffset);
+
+    var left = point.x + width <= vw - margin ? point.x : point.x - width;
+    dropdown.style.left = (Math.max(margin, left) - cbOffset.left) + 'px';
 };
 
 function resolveMediaCardFromMenuRoot(root, positionAnchor) {
@@ -5074,7 +5150,7 @@ K7._clampMenuVertically = function (dropdown, preferredTop, menuHeight, vh, marg
     if (top + height > vh - margin) {
         top = vh - margin - height;
     }
-    if (top < margin) {
+    if (top < margin || menuHeight > maxBox) {
         top = margin;
         height = Math.min(height, vh - margin - top);
         dropdown.style.maxHeight = Math.max(80, height) + 'px';
@@ -5219,8 +5295,242 @@ K7.clearMenuPositionAnchor = function () {
 // K7Menu open: anchor, portal and position in one interop call.
 K7.placeMenuDropdown = function (root, dropdown, backdrop, anchor) {
     K7._menuPositionAnchor = anchor || null;
+    dropdown._k7MenuPoint = K7._takeMenuPoint();
+    dropdown._k7MenuRoot = root;
+    dropdown._k7MenuBackdrop = backdrop;
+    dropdown._k7MenuPlacedOn = anchor || null;
+    K7._anchorMenuPoint(dropdown);
     K7.attachMobileMenu(root, dropdown, backdrop);
     K7.positionDropdownDeferred(root, dropdown);
+    K7._followMenuSize(root, dropdown);
+    K7._followMenuScroll(dropdown);
+};
+
+// What an open menu hangs on: its button, its card or its line.
+K7._menuAnchorRect = function (dropdown) {
+    var el = dropdown._k7MenuPlacedOn || K7._resolveMenuAnchor(dropdown._k7MenuRoot);
+    var rect = el && el.isConnected ? el.getBoundingClientRect() : null;
+    return rect && (rect.width || rect.height) ? rect : null;
+};
+
+// Where the right click fell on the card or the line, to find the place again when they move.
+K7._anchorMenuPoint = function (dropdown) {
+    var point = dropdown._k7MenuPoint;
+    var rect = point && K7._menuAnchorRect(dropdown);
+    if (rect) point.from = { x: point.x - rect.left, y: point.y - rect.top };
+};
+
+// The window changed size: an open menu goes back to its button, or becomes the card of the phones
+// (and the other way round). The style sheet does nothing against the place written on the element.
+K7._replaceOpenMenu = function (dropdown) {
+    var root = dropdown._k7MenuRoot;
+    if (!root || !root.isConnected) return;
+
+    var focused = dropdown.contains(document.activeElement) ? document.activeElement : null;
+    var scrolled = dropdown.scrollTop;
+    var shared = K7._menuPositionAnchor;
+    K7._menuPositionAnchor = dropdown._k7MenuPlacedOn;
+    try {
+        if (K7.isNarrowViewport()) {
+            K7.attachMobileMenu(root, dropdown, dropdown._k7MenuBackdrop);
+            K7._resetMenuInlineLayout(dropdown);
+        } else {
+            // It stays in the portal: only what belongs to the phones goes.
+            dropdown.classList.remove('k7-menu-dropdown--teleported');
+            K7._releaseMobileOverlayLock(root);
+
+            var rect = K7._menuAnchorRect(dropdown);
+            var point = dropdown._k7MenuPoint;
+            if (rect && point && point.from) {
+                point.x = Math.min(rect.left + point.from.x, window.innerWidth - 8);
+                point.y = Math.min(rect.top + point.from.y, window.innerHeight - 8);
+            }
+            // A button that this width does not show gives no place: the menu keeps its own.
+            if (rect || point) K7.positionDropdown(root, dropdown);
+        }
+    } finally {
+        K7._menuPositionAnchor = shared;
+    }
+    dropdown.scrollTop = scrolled;
+    // Moving the menu in the page takes the focus away from it.
+    if (focused && document.activeElement !== focused) focused.focus({ preventScroll: true });
+    K7._markMenuEnds(dropdown);
+    K7._placeMenuPanel(dropdown.querySelector('.k7-menu-panel'));
+};
+
+K7._replaceOpenOverlays = function () {
+    document.querySelectorAll('.k7-menu-dropdown--open.k7-menu-dropdown--placed').forEach(K7._replaceOpenMenu);
+
+    document.querySelectorAll('.k7-select-dropdown--open.k7-select-dropdown--placed').forEach(function (dropdown) {
+        var button = dropdown._k7SelectButton;
+        if (!button || !button.isConnected) return;
+        if (K7.isNarrowViewport()) K7._acquireMobileOverlayLock(dropdown._k7SelectRoot);
+        else K7._releaseMobileOverlayLock(dropdown._k7SelectRoot);
+        K7.positionSelectDropdown(button, dropdown);
+    });
+
+    document.querySelectorAll('.k7-search-select-dropdown--teleported').forEach(function (dropdown) {
+        var root = dropdown._k7SearchSelectRoot;
+        if (root && root.isConnected) K7.positionSearchSelectDropdown(root, dropdown);
+    });
+
+    document.querySelectorAll('.playback-settings-stack').forEach(function (stack) {
+        if (stack._k7Detail && stack._k7Detail.isConnected) K7.positionPlaybackSettingsDetail(stack, stack._k7Detail);
+    });
+};
+
+(function () {
+    var frame = 0;
+    var settled = 0;
+    window.addEventListener('resize', function () {
+        if (!frame) {
+            frame = requestAnimationFrame(function () {
+                frame = 0;
+                K7._replaceOpenOverlays();
+            });
+        }
+        // Pages change layout after the event, once Blazor has rendered: the button moves again.
+        clearTimeout(settled);
+        settled = setTimeout(K7._replaceOpenOverlays, 250);
+    }, { passive: true });
+})();
+
+// Height of the arrow at an end of a menu that scrolls (components.css).
+K7._menuEdge = 36;
+
+// Says which ends of a menu hide entries, for the fade and the arrow of the style sheet.
+K7._markMenuEnds = function (dropdown) {
+    var max = dropdown.scrollHeight - dropdown.clientHeight;
+    var scrolls = max > 1 && getComputedStyle(dropdown).overflowY !== 'visible';
+    dropdown.toggleAttribute('data-more-above', scrolls && dropdown.scrollTop > 1);
+    dropdown.toggleAttribute('data-more-below', scrolls && dropdown.scrollTop < max - 1);
+};
+
+// A menu too high for the screen: its arrows scroll it, as long as the mouse stays on them, or by
+// most of a page on a click or a tap. The arrows are drawn by the menu itself, hence the target.
+K7._followMenuScroll = function (dropdown) {
+    if (!dropdown) return;
+    dropdown.scrollTop = 0;
+    if (dropdown._k7ScrollFollowed) return;
+    dropdown._k7ScrollFollowed = true;
+
+    var direction = 0;
+    var frame = 0;
+
+    function endAt(e) {
+        if (e.target !== dropdown) return 0;
+        var box = dropdown.getBoundingClientRect();
+        if (dropdown.hasAttribute('data-more-above') && e.clientY < box.top + K7._menuEdge) return -1;
+        if (dropdown.hasAttribute('data-more-below') && e.clientY > box.bottom - K7._menuEdge) return 1;
+        return 0;
+    }
+
+    function step() {
+        frame = 0;
+        if (!direction || !dropdown.isConnected) return;
+        var before = dropdown.scrollTop;
+        dropdown.scrollTop = before + direction * 5;
+        if (dropdown.scrollTop === before) direction = 0;
+        else frame = requestAnimationFrame(step);
+    }
+
+    dropdown.addEventListener('scroll', function () {
+        K7._markMenuEnds(dropdown);
+        K7._placeMenuPanel(dropdown.querySelector('.k7-menu-panel'));
+    }, { passive: true });
+    dropdown.addEventListener('pointermove', function (e) {
+        direction = e.pointerType === 'mouse' ? endAt(e) : 0;
+        if (direction && !frame) frame = requestAnimationFrame(step);
+    }, { passive: true });
+    dropdown.addEventListener('pointerleave', function () { direction = 0; }, { passive: true });
+    dropdown.addEventListener('click', function (e) {
+        var end = endAt(e);
+        if (end) dropdown.scrollBy({ top: end * dropdown.clientHeight * 0.7, behavior: 'smooth' });
+    });
+};
+
+// A submenu beside its menu: on the right when there is room, its first line level with the line that
+// opened it. The side is kept on the panel, for the style sheet (shown once placed) and the arrows.
+K7._placeMenuPanel = function (panel) {
+    var dropdown = panel && panel.closest ? panel.closest('.k7-menu-dropdown') : null;
+    var row = panel && panel.previousElementSibling;
+    if (!dropdown || !row) return;
+
+    if (K7.isNarrowViewport()) {
+        panel.style.left = '';
+        panel.style.top = '';
+        panel.removeAttribute('data-side');
+        return;
+    }
+
+    var gap = 4, margin = 8;
+    var menu = dropdown.getBoundingClientRect();
+    var line = row.getBoundingClientRect();
+    var width = panel.offsetWidth, height = panel.offsetHeight;
+    var room = window.innerWidth - margin - menu.right - gap;
+    var right = room >= width || room >= menu.left - gap - margin;
+    var left = right ? menu.right + gap : menu.left - gap - width;
+    left = Math.max(margin, Math.min(left, window.innerWidth - margin - width));
+
+    var first = panel.querySelector('.k7-menu-panel-body .focusable');
+    var inset = first ? first.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop : 0;
+    // A heading or stars come first: their panel starts at the line, not above it.
+    var top = line.top - (inset < 16 ? inset : 0);
+    top = Math.max(margin, Math.min(top, window.innerHeight - margin - height));
+
+    var block = K7._getFixedContainingBlockOffset(panel);
+    panel.style.left = Math.round(left - block.left) + 'px';
+    panel.style.top = Math.round(top - block.top) + 'px';
+    panel.dataset.side = right ? 'right' : 'left';
+};
+
+// A submenu opened. The focus goes to its first line, except under a mouse, which stays on its own.
+K7.enterMenuPanel = function (panel, focus) {
+    var dropdown = panel && panel.closest ? panel.closest('.k7-menu-dropdown') : null;
+    if (!dropdown) return;
+    if (K7.isNarrowViewport()) dropdown.scrollTop = 0;
+    K7._placeMenuPanel(panel);
+    // Some lines come later (the lists of the account): the panel must still fit the screen.
+    if (window.ResizeObserver && !panel._k7SizeFollowed) {
+        panel._k7SizeFollowed = true;
+        new ResizeObserver(function () {
+            if (panel.isConnected) K7._placeMenuPanel(panel);
+        }).observe(panel);
+    }
+    if (!focus && !K7.isNarrowViewport()) return;
+    var first = panel.querySelector('.k7-menu-panel-body .focusable:not([disabled])')
+        || panel.querySelector('.k7-menu-back');
+    if (first) first.focus({ preventScroll: true });
+};
+
+K7.leaveMenuPanel = function (row) {
+    if (row && row.isConnected) row.focus();
+};
+
+// Some entries come after the menu is shown (sharing, reports): it is placed again when it
+// grows, or its end would leave the screen.
+K7._followMenuSize = function (root, dropdown) {
+    if (!window.ResizeObserver || !dropdown) return;
+    if (dropdown._k7SizeObserver) dropdown._k7SizeObserver.disconnect();
+
+    var content = dropdown.scrollHeight;
+    var observer = new ResizeObserver(function () {
+        if (!dropdown.isConnected || !dropdown.classList.contains('k7-menu-dropdown--open')) {
+            observer.disconnect();
+            return;
+        }
+        if (dropdown.scrollHeight !== content) {
+            content = dropdown.scrollHeight;
+            // Measured without its height limit, the menu would go back to its top.
+            var scrolled = dropdown.scrollTop;
+            if (!K7.isNarrowViewport()) K7.positionDropdown(root, dropdown);
+            dropdown.scrollTop = scrolled;
+            K7._placeMenuPanel(dropdown.querySelector('.k7-menu-panel'));
+        }
+        K7._markMenuEnds(dropdown);
+    });
+    dropdown._k7SizeObserver = observer;
+    observer.observe(dropdown);
 };
 
 K7.suppressEnterUntilKeyUp = function (callback) {
@@ -5304,6 +5614,7 @@ K7.revealDropdown = function (dropdown) {
             dropdown.classList.add('k7-menu-dropdown--teleported');
     }
     dropdown.classList.add('k7-menu-dropdown--placed');
+    K7._markMenuEnds(dropdown);
 };
 
 K7.positionDropdownDeferred = function (root, dropdown) {
@@ -5343,8 +5654,8 @@ K7._resolveMenuAnchor = function (root) {
             || mediaCard.querySelector('[data-longpress]');
         if (cardContainer) return cardContainer;
     }
-    var episodeCard = root.closest('.episode-card');
-    if (episodeCard) return episodeCard;
+    var episodeRow = root.closest('.episode-row');
+    if (episodeRow) return episodeRow;
     var activatorEl = root.querySelector('.k7-menu-activator');
     return (activatorEl && activatorEl.firstElementChild) || root;
 };
@@ -5368,9 +5679,6 @@ K7.resetDropdown = function (root) {
     root.classList.remove('k7-menu--open', 'k7-menu--upward');
     var dropdown = root.querySelector && root.querySelector('.k7-menu-dropdown');
     if (dropdown) dropdown.classList.remove('k7-menu-dropdown--placed');
-    // Keep inline position styles intact during the CSS close transition (0.15s)
-    // to prevent the dropdown from snapping to its default position before fading out.
-    // They will be overwritten by positionDropdown on next open.
 };
 
 K7._teleportMenuElement = function (el, root) {
@@ -5504,11 +5812,13 @@ K7.attachMobileMenu = function (root, dropdown, backdrop) {
 };
 
 K7.positionPlaybackSettingsDetail = function (stack, detail) {
-    if (!stack || !detail || window.innerWidth < 600) return;
+    if (!stack || !detail) return;
+    stack._k7Detail = detail;
 
     detail.style.top = '';
     detail.style.maxHeight = '';
     detail.style.overflowY = '';
+    if (K7.isNarrowViewport()) return;
 
     var pad = 8;
     var vh = window.innerHeight;
@@ -5539,6 +5849,62 @@ K7.positionPlaybackSettingsDetail = function (stack, detail) {
     detail.style.top = Math.round(top - stackRect.top) + 'px';
 };
 
+// The way out of a menu is a picture of it that fades (or slides down on a phone). The menu itself is
+// gone at once: it moves back in the page and loses its lines, which must not be seen.
+K7._leaveMenuPicture = function (dropdown, backdrop) {
+    // Read before anything changes: a menu that never showed leaves nothing.
+    var shown = getComputedStyle(dropdown);
+    if (shown.visibility === 'hidden' || shown.opacity === '0') return;
+
+    var narrow = K7.isNarrowViewport();
+    var fade = [{ opacity: 1 }, { opacity: 0 }];
+    var leave = function (el, frames, duration) {
+        var picture = el.cloneNode(true);
+        picture.removeAttribute('data-sn-layer');
+        picture.removeAttribute('data-sn-layer-uid');
+        picture.removeAttribute('role');
+        picture.setAttribute('aria-hidden', 'true');
+        picture.inert = true;
+        picture.classList.remove('k7-menu-dropdown--open', 'k7-menu-portal');
+        [picture].concat(Array.from(picture.querySelectorAll('*'))).forEach(function (node) {
+            node.classList.remove('focusable');
+            // Blazor finds an element by this mark: on the picture, it would take one for the other.
+            Array.from(node.attributes).forEach(function (mark) {
+                if (mark.name.indexOf('_bl_') === 0) node.removeAttribute(mark.name);
+            });
+        });
+        picture.style.visibility = 'visible';
+        picture.style.opacity = '1';
+        picture.style.transform = 'none';
+        picture.style.transition = 'none';
+        picture.style.pointerEvents = 'none';
+        picture.style.zIndex = getComputedStyle(el).zIndex;
+        el.parentNode.insertBefore(picture, el.nextSibling);
+        picture.scrollTop = el.scrollTop;
+        var remove = function () { picture.remove(); };
+        picture.animate(frames, { duration: duration, easing: 'ease-out', fill: 'forwards' });
+        setTimeout(remove, duration);
+    };
+    if (narrow) {
+        if (backdrop && backdrop.isConnected) leave(backdrop, fade, 200);
+        leave(dropdown, [{ transform: 'none' }, { transform: 'translateY(calc(100% + 6rem))' }], 220);
+    } else {
+        leave(dropdown, fade, 120);
+    }
+};
+
+// K7Menu close, in one interop call.
+K7.closeMenuDropdown = function (root, dropdown, backdrop) {
+    K7.clearMenuPositionAnchor();
+    if (dropdown && dropdown.isConnected) {
+        if (!K7._isTvUi()) K7._leaveMenuPicture(dropdown, backdrop);
+        dropdown.style.transition = 'none';
+        setTimeout(function () { dropdown.style.transition = ''; }, 200);
+    }
+    K7.resetDropdown(root);
+    K7.detachMobileMenu(root, dropdown, backdrop);
+};
+
 K7.detachMobileMenu = function (root, dropdown, backdrop) {
     if (root) K7._releaseMobileOverlayLock(root);
     if (dropdown && dropdown.classList) {
@@ -5567,6 +5933,7 @@ K7.attachSelectPortal = function (root, dropdown, backdrop) {
         backdrop.classList.add('k7-backdrop--teleported');
     }
     dropdown.classList.add('k7-select-dropdown--teleported');
+    dropdown._k7SelectRoot = root;
     K7._acquireMobileOverlayLock(root);
 };
 
@@ -5583,6 +5950,7 @@ K7.detachSelectPortal = function (root, dropdown, backdrop) {
 
 K7.positionSelectDropdown = function (button, dropdown) {
     if (!button || !dropdown) return;
+    dropdown._k7SelectButton = button;
 
     var reveal = function () {
         dropdown.classList.add('k7-select-dropdown--placed');

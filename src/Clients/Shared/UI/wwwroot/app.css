@@ -537,9 +537,8 @@ html.platform-tv .k7-menu-item .ph {
     font-size: var(--text-xl);
 }
 
-/* -- Profile popover (avatar menu) --------------------------------------- */
-
-html.platform-tv .app-nav-popover .nav-link {
+html.platform-tv .k7-menu-back {
+    padding: var(--space-3) var(--space-4);
     font-size: var(--text-base);
 }
 
