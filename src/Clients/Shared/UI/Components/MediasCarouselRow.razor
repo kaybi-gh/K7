@@ -35,7 +35,6 @@ else if (_items.Count > 0)
                            WatchStateMenuEnabled="_canSetWatchState"
                            IsAdmin="_isAdmin"
                            OnExcludeForSelf="() => ExcludeForSelf(item.Model)"
-                           OnExcludeForOthers="() => ExcludeForOthers(item.Model)"
                            OnFocused="@CreateSilentCardFocusCallback(item.Model)" />
             </CarouselItem>
         }

@@ -735,6 +735,146 @@ var SpatialNav = (function () {
         return true;
     }
 
+    // A line of a list (MediaListRow) takes focus as a whole and holds its stars and its menu.
+    // They are inside its box, where spatial navigation does not look for a next element.
+    function listRowControls(row) {
+        return Array.from(row.querySelectorAll('.media-list-row__rating .focusable, .media-list-row__actions .focusable'))
+            .filter(function (el) { return !el.disabled && el.offsetWidth > 0; });
+    }
+
+    // The closest line on this side, among those of the same list.
+    function neighborListRow(row, direction) {
+        var from = row.getBoundingClientRect();
+        var sideways = direction === 'ArrowLeft' || direction === 'ArrowRight';
+        var best = null;
+        var bestGap = Infinity;
+        Array.from(row.parentElement.querySelectorAll('.media-list-row')).forEach(function (other) {
+            if (other === row) return;
+            var to = other.getBoundingClientRect();
+            var aligned = sideways
+                ? to.top < from.bottom - 1 && to.bottom > from.top + 1
+                : to.left < from.right - 1 && to.right > from.left + 1;
+            var gap = direction === 'ArrowLeft' ? from.left - to.right
+                : direction === 'ArrowRight' ? to.left - from.right
+                    : direction === 'ArrowUp' ? from.top - to.bottom
+                        : to.top - from.bottom;
+            if (aligned && gap > -2 && gap < bestGap) {
+                best = other;
+                bestGap = gap;
+            }
+        });
+        return best;
+    }
+
+    function handleListRowNav(active, direction) {
+        var row = active.closest('.media-list-row');
+        if (!row || isEditing(active)) return false;
+
+        var controls = listRowControls(row);
+        var index = controls.indexOf(active);
+        var target = null;
+        if (direction === 'ArrowRight') {
+            target = controls[index + 1] || neighborListRow(row, direction);
+            // Nothing further: stay, rather than jump to a button elsewhere on the page.
+            if (!target) return index >= 0;
+        } else if (direction === 'ArrowLeft') {
+            target = index > 0 ? controls[index - 1] : index === 0 ? row : neighborListRow(row, direction);
+            // A ranking fills the width: what lies further left is not next to it.
+            if (!target && row.closest('.top-tracks')) return true;
+        } else if (index < 0) {
+            // A ranking in a feed is one shelf: its lines come before the next shelf.
+            target = row.closest('.top-tracks') ? neighborListRow(row, direction) : null;
+        } else {
+            // Down a column of menus or of stars, to act on several lines in a row.
+            var next = neighborListRow(row, direction);
+            var place = active.closest('.media-list-row__rating') ? '.media-list-row__rating' : '.media-list-row__actions';
+            target = next && (listRowControls(next).filter(function (el) { return el.closest(place); }).pop() || next);
+            // Out of the list: leave from the line, or the search would find that same line first.
+            if (!target) row.focus({ preventScroll: true });
+        }
+        if (!target) return false;
+        target.focus({ preventScroll: true });
+        return true;
+    }
+
+    // What is on the left of a table in the page: the open entry of a menu, or the closest one.
+    function besideTable(row) {
+        var page = row.closest('.page-content');
+        if (!page) return null;
+        var line = row.getBoundingClientRect();
+        var center = line.top + line.height / 2;
+        var best = null, bestDistance = Infinity;
+        page.querySelectorAll('.focusable').forEach(function (el) {
+            if (el.disabled || el.offsetWidth === 0) return;
+            var box = el.getBoundingClientRect();
+            if (box.right > line.left + 1) return;
+            var distance = el.getAttribute('aria-current') === 'true' ? -1 : Math.abs(box.top + box.height / 2 - center);
+            if (distance < bestDistance) {
+                best = el;
+                bestDistance = distance;
+            }
+        });
+        return best;
+    }
+
+    // A submenu beside its menu: Right opens it, Up and Down stay in it, and the arrow that points to
+    // the menu goes back to its line. On a phone it takes the place of the menu, nothing to do.
+    function handleMenuPanelNav(active, direction) {
+        var menu = active.closest('.k7-menu-dropdown--open');
+        if (!menu || isEditing(active) || K7.isNarrowViewport()) return false;
+
+        var panel = active.closest('.k7-menu-panel');
+        if (!panel) {
+            if (direction !== 'ArrowRight' || !active.classList.contains('k7-menu-item--sub')) return false;
+            if (active.getAttribute('aria-expanded') === 'true') K7.enterMenuPanel(active.nextElementSibling, true);
+            else active.click();
+            return true;
+        }
+
+        var from = active.getBoundingClientRect();
+        var sideways = direction === 'ArrowLeft' || direction === 'ArrowRight';
+        var forward = direction === 'ArrowRight' || direction === 'ArrowDown';
+        var target = null, best = Infinity;
+        panel.querySelectorAll('.focusable').forEach(function (el) {
+            if (el === active || el.disabled || el.offsetWidth === 0) return;
+            var to = el.getBoundingClientRect();
+            var sameLine = to.top < from.bottom - 1 && to.bottom > from.top + 1;
+            if (sameLine !== sideways) return;
+            var gap = sideways
+                ? (forward ? to.left - from.right : from.left - to.right)
+                : (forward ? to.top - from.bottom : from.top - to.bottom);
+            var distance = gap + (sideways ? 0 : Math.abs(to.left - from.left) / 1000);
+            if (gap > -2 && distance < best) {
+                target = el;
+                best = distance;
+            }
+        });
+        if (target) target.focus();
+        else if (direction === (panel.dataset.side === 'left' ? 'ArrowRight' : 'ArrowLeft')) leaveOpenMenuPanel();
+        return true;
+    }
+
+    // The links and the menu of a line of a table are reached sideways, and left comes back to the
+    // line: spatial navigation does not find an element around the one that has focus.
+    function handleTableRowNav(active, direction) {
+        var row = active.closest('tr.k7-data-table-row');
+        if (!row || isEditing(active)) return false;
+
+        var controls = Array.from(row.querySelectorAll('.focusable'))
+            .filter(function (el) { return !el.disabled && el.offsetWidth > 0; });
+        var index = controls.indexOf(active);
+        // Past the last one lies the jump index, and before the line what is beside the table.
+        var target = direction === 'ArrowRight' ? controls[index + 1]
+            : index > 0 ? controls[index - 1]
+                : index === 0 ? row : besideTable(row);
+        // Nothing beside: stay, spatial navigation would step into the line.
+        if (!target) return direction === 'ArrowLeft' && controls.length > 0;
+
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        return true;
+    }
+
     function editActionButtons(row) {
         return Array.from(row.querySelectorAll(FOCUSABLE)).filter(function (el) {
             return !el.disabled;
@@ -3509,6 +3649,8 @@ var SpatialNav = (function () {
         if (_layers.length > 0) return;
         if (document.querySelector('[data-sn-editing]')) return;
         if (window.K7 && K7.PagePosition && K7.PagePosition.holdsFocus()) return;
+        // The row a held key reached is mounting behind its stand-in (browseView.js) and takes focus.
+        if (document.querySelector('.k7-grid-glide')) return;
         if (!shouldRefocusPage(document.activeElement)) return;
 
         if (isStandaloneAuthPage()) {
@@ -3690,6 +3832,10 @@ var SpatialNav = (function () {
                 navigableFilter: function (el) {
                     var layer = peekLayer();
                     if (layer && layer.el && !layer.el.contains(el)) return false;
+                    // The controls of a line are reached sideways (handleListRowNav). Going up
+                    // from a tall card, its own menu would be the closest target, for ever.
+                    var line = document.activeElement && document.activeElement.closest('.media-list-row');
+                    if (line && line.contains(el)) return false;
                     // select-profile can stay painted over a page that was not unmounted
                     // after a TV activity recreate. Do not move onto that page.
                     if (!layer) {
@@ -4086,6 +4232,9 @@ var SpatialNav = (function () {
                     if (handleCarouselNav(active, arrowKey, !!repeat))
                         return true;
                 }
+
+                if (active && active.closest && active.closest('.media-list-row') && handleListRowNav(active, arrowKey))
+                    return true;
 
                 var dir = arrowKey === 'ArrowLeft' ? 'left'
                     : arrowKey === 'ArrowRight' ? 'right'
@@ -6337,7 +6486,8 @@ K7.focusById = function (id, preventScroll) {
     if (!el) return false;
     if (el.closest && (el.closest('[inert]') || el.closest('.feed-hub-page:not(.feed-hub-page--active)')))
         return false;
-    var target = el.querySelector('.focusable') || el;
+    // A line of a list is what gets the focus, not the stars in it.
+    var target = el.classList.contains('focusable') ? el : el.querySelector('.focusable') || el;
     target.focus({ preventScroll: !!preventScroll });
     return true;
 };

@@ -1072,6 +1072,7 @@ public sealed class HomeFeedStore : IHomeFeedStore, IDisposable
     private static bool HasCatalogVisualChanges(MediaCardViewModel existing, MediaCardViewModel next) =>
         !MediaPictureUrlHelper.SameResourceUrl(existing.PictureUrl, next.PictureUrl)
         || !MediaPictureUrlHelper.SameResourceUrl(existing.BackdropUrl, next.BackdropUrl)
+        || existing.BackdropColor != next.BackdropColor
         || existing.Title != next.Title
         || existing.AdditionalInformations != next.AdditionalInformations
         || existing.SubtitleHref != next.SubtitleHref

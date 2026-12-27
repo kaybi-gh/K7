@@ -9,8 +9,14 @@ public partial class TableMediaThumb
     [Parameter] public string? MediaType { get; set; }
     [Parameter] public TableMediaThumbHelper.Size Size { get; set; } = TableMediaThumbHelper.Size.Standard;
 
+    /// <summary>The picture is a backdrop, whatever the type of the media.</summary>
+    [Parameter] public bool Wide { get; set; }
+
+    private bool IsWide =>
+        Wide || TableMediaThumbHelper.ParseMediaType(MediaType) is K7.Server.Domain.Enums.MediaType.SerieEpisode;
+
     private string ThumbStyle =>
-        TableMediaThumbHelper.BuildStyle(TableMediaThumbHelper.ParseMediaType(MediaType), Size);
+        TableMediaThumbHelper.BuildStyle(TableMediaThumbHelper.ParseMediaType(MediaType), Size, Wide);
 
     private string PlaceholderIcon
     {

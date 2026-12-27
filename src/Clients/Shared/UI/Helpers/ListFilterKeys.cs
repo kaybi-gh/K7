@@ -31,6 +31,7 @@ public static class ListFilterKeys
     public const string MyShares = "my-space.shares";
     public const string MyStats = "my-space.stats";
     public const string Scrobbling = "settings.scrobbling";
+    public const string UserProfile = "user-profile";
 
     /// <summary>All but the library groups, which have a key each.</summary>
     public static IReadOnlyList<string> All { get; } =
@@ -38,7 +39,7 @@ public static class ListFilterKeys
         AdminBackgroundTasks, AdminDevices, AdminDiagnosticsDetails, AdminLibraries, AdminLibraryGroups,
         AdminNotifications, AdminPlaybackHistory, AdminReports, AdminRequests, AdminRestrictions,
         AdminRetrospectives, AdminShares, AdminStats, AdminUsers, MyCollections, MyHistory, MyPlaylists,
-        MyRequests, MyReviews, MyShares, MyStats, Scrobbling
+        MyRequests, MyReviews, MyShares, MyStats, Scrobbling, UserProfile
     ];
 
     public static string LibraryGroup(string id) => $"library-group.{id}";

@@ -162,7 +162,4 @@ public partial class SearchPage
         if (await MediaCardExcludeActions.ExcludeForSelfAsync(item, UserAdminService, Snackbar, S))
             RemoveSearchResult(item);
     }
-
-    private Task ExcludeForOthers(MediaCardViewModel item) =>
-        MediaCardExcludeActions.ExcludeForOthersAsync(item, DialogService, Snackbar, S);
 }

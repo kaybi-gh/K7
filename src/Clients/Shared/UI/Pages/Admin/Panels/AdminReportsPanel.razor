@@ -62,7 +62,7 @@
                          ValueChanged="OnSearchTextChangedAsync" Placeholder="@L["SearchPlaceholder"]"
                          Variant="outlined" Clearable="true" DebounceInterval="300"
                          OnDebounceIntervalElapsed="OnSearchDebouncedAsync" />
-            <K7Select TValue="ClientDiagnosticReportsOrderingOption" Class="data-toolbar-sort" FullWidth="false"
+            <K7Select TValue="ClientDiagnosticReportsOrderingOption" Class="data-toolbar-sort" Icon="@Phosphor.SortAscending" FullWidth="false"
                       Value="_filters.Sort" ValueChanged="@(value => ApplyFiltersAsync(_filters with { Sort = value }))">
                 <K7SelectItem TValue="ClientDiagnosticReportsOrderingOption" Value="ClientDiagnosticReportsOrderingOption.CreatedDesc" Text="@S["SortNewest"]" />
                 <K7SelectItem TValue="ClientDiagnosticReportsOrderingOption" Value="ClientDiagnosticReportsOrderingOption.CreatedAsc" Text="@S["SortOldest"]" />
@@ -101,7 +101,7 @@
         }
         else
         {
-            <K7DataTable @key="_loader" TItem="ClientDiagnosticReportListItemDto" ServerData="ReadRowsAsync" RowHeight="56"
+            <K7DataTable @key="_loader" TItem="ClientDiagnosticReportListItemDto" ServerData="ReadRowsAsync" GlideItemLabel="@(report => GlideTileLabel.For(SystemUserLabel.ForName(report.UserName, S), null))" RowHeight="48"
                          ShowToolbar="false" Surface="false" Height="100%"
                          RowId="@(report => report.Id.ToString())">
                 <K7DataColumn TItem="ClientDiagnosticReportListItemDto" Title="@L["User"]" Hideable="false">

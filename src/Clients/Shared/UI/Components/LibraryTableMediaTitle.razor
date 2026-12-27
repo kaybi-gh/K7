@@ -1,8 +1,24 @@
 @namespace K7.Clients.Shared.UI.Components
 @using K7.Clients.Shared.UI.Helpers
+@inject IStringLocalizer<MediaCardContextMenu> MenuText
 
-<div class="library-table-title">
-    <TableMediaThumb ImageUrl="@ImageUrl" MediaType="@MediaType" Size="@ThumbSize" />
+<div class="library-table-title @(AlignThumbs ? "library-table-title--aligned" : null)">
+    <span class="library-table-title__thumb">
+        @if (Parent is { } parent)
+        {
+            <a class="library-table-title__parent focusable"
+               href="@parent.Href"
+               aria-label="@MenuText[MediaCardRelatedMenu.LabelKey(parent.Kind)]"
+               title="@MenuText[MediaCardRelatedMenu.LabelKey(parent.Kind)]"
+               @onclick:stopPropagation="true">
+                <TableMediaThumb ImageUrl="@(WideImageUrl ?? ImageUrl)" MediaType="@MediaType" Size="@ThumbSize" Wide="@(WideImageUrl is not null)" />
+            </a>
+        }
+        else
+        {
+            <TableMediaThumb ImageUrl="@(WideImageUrl ?? ImageUrl)" MediaType="@MediaType" Size="@ThumbSize" Wide="@(WideImageUrl is not null)" />
+        }
+    </span>
     <div class="library-table-title__content">
         @if (Href is not null)
         {
@@ -13,6 +29,19 @@
         else
         {
             <p class="@TextClass">@Title</p>
+        }
+        @if (!string.IsNullOrEmpty(Subtitle))
+        {
+            @if (SubtitleHref is not null)
+            {
+                <a class="library-table-title__subtitle focusable"
+                   href="@SubtitleHref"
+                   @onclick:stopPropagation="true">@Subtitle</a>
+            }
+            else
+            {
+                <span class="library-table-title__subtitle">@Subtitle</span>
+            }
         }
         @if (ChildContent is not null)
         {

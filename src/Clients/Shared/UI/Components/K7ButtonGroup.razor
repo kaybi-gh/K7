@@ -9,7 +9,9 @@
         <button type="button"
                 class="k7-button-group-item focusable @(isActive ? "k7-button-group-item--active" : "")"
                 role="radio"
-                aria-checked="@isActive"
+                aria-checked="@(isActive ? "true" : "false")"
+                aria-label="@opt.Title"
+                title="@opt.Title"
                 disabled="@Disabled"
                 @onclick="() => OnOptionClicked(opt.Value)">
             @if (opt.Icon is not null)

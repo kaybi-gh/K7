@@ -126,6 +126,8 @@
   <data name="BackToTop" xml:space="preserve"><value>Retour en haut</value></data>
   <data name="NoResults" xml:space="preserve"><value>Aucun résultat</value></data>
   <data name="JumpIndex" xml:space="preserve"><value>Index de navigation</value></data>
+  <data name="ListOptions" xml:space="preserve"><value>Options de la liste</value></data>
+  <data name="Show" xml:space="preserve"><value>Afficher</value></data>
   <data name="ViewMode" xml:space="preserve"><value>Mode d'affichage</value></data>
   <data name="EditMetadata" xml:space="preserve"><value>Modifier les métadonnées</value></data>
   <data name="SleepTimer" xml:space="preserve"><value>Minuterie</value></data>
@@ -244,6 +246,12 @@
   <data name="SortOldest" xml:space="preserve"><value>Plus anciens d'abord</value></data>
   <data name="NoMatch" xml:space="preserve"><value>Aucun résultat pour ces filtres.</value></data>
   <data name="SortName" xml:space="preserve"><value>Nom</value></data>
+  <data name="ViewModeGrid" xml:space="preserve"><value>Grille</value></data>
+  <data name="ViewModeTable" xml:space="preserve"><value>Tableau</value></data>
+  <data name="ViewModeList" xml:space="preserve"><value>Liste</value></data>
+  <data name="GridPictures" xml:space="preserve"><value>Images de la grille</value></data>
+  <data name="GridPicturesPosters" xml:space="preserve"><value>Affiches</value></data>
+  <data name="GridPicturesWide" xml:space="preserve"><value>Paysage</value></data>
   <data name="MoreOptions" xml:space="preserve"><value>Plus d'options</value></data>
   <data name="Unavailable" xml:space="preserve"><value>Indisponible</value></data>
   <data name="Edit" xml:space="preserve"><value>Modifier</value></data>

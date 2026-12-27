@@ -4,6 +4,7 @@
     position: relative;
     width: var(--carousel-slide-width, 100%);
     min-width: 0;
+    container-type: inline-size;
 }
 
 /* Above the artwork, out of the way of the title under the card. Every state chip (on the
@@ -45,4 +46,16 @@ html.platform-tv .external-title-card__badge ::deep .k7-chip {
 
 html.platform-tv .external-title-card__badge ::deep .k7-chip .k7-icon {
     font-size: var(--text-sm);
+}
+
+/* Too narrow for the words (a carousel on a phone): the crossed cloud stays, and the words are
+   left to screen readers. */
+@container (max-width: 159.98px) {
+    .external-title-card__badge-text {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
 }

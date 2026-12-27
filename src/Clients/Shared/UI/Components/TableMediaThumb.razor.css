@@ -27,6 +27,11 @@
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
+    border-radius: var(--radius-md);
+}
+
+.table-media-thumb--wide ::deep .k7-img {
+    object-fit: cover;
 }
 
 .table-media-thumb--placeholder {
@@ -37,7 +42,7 @@
     height: var(--table-media-thumb-height, var(--table-media-thumb-max-height, 40px));
     background: var(--color-bg-gray);
     color: var(--color-text-muted);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
 }
 
 .table-media-thumb--placeholder ::deep .k7-icon {

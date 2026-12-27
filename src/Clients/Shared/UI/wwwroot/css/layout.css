@@ -824,6 +824,26 @@ html .app-nav-main .k7-btn.active {
     overflow: hidden;
 }
 
+/* What the lines of a table keep on each side: with the padding of a cell, the text starts under
+   the toolbar and the background of a line goes past it. */
+.data-page-body {
+    --data-page-table-inset: var(--space-1);
+}
+
+.admin-page-intro ~ .data-page-body {
+    --data-page-table-inset: calc(var(--space-6) + var(--space-4) - var(--space-3));
+}
+
+@media (max-width: 599.98px) {
+    .data-page-body {
+        --data-page-table-inset: var(--space-2);
+    }
+
+    .admin-page-intro ~ .data-page-body {
+        --data-page-table-inset: calc(var(--space-3) + var(--space-2));
+    }
+}
+
 .admin-data-page__body,
 .data-page-body {
     flex: 1;

@@ -24,6 +24,26 @@ public class K7VirtualGridTests
     }
 
     [Test]
+    public async Task Render_ShouldShowTheShapeOfTheTiles_UntilTheProviderAnswers()
+    {
+        using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        var answer = new TaskCompletionSource<ItemsProviderResult<string>>();
+
+        var cut = ctx.Render<K7VirtualGrid<string>>(p => p
+            .Add(c => c.ItemsProvider, _ => new ValueTask<ItemsProviderResult<string>>(answer.Task))
+            .Add<string>(c => c.ItemTemplate, item => item));
+        var measured = cut.InvokeAsync(() => cut.Instance.OnContainerWidthChanged(1200, 700));
+
+        cut.WaitForAssertion(() => cut.FindAll(".k7-virtual-grid-first-rows .k7-virtual-grid-placeholder-focus").Should().NotBeEmpty());
+
+        answer.SetResult(new ItemsProviderResult<string>(["a"], 1));
+        await measured;
+
+        cut.WaitForAssertion(() => cut.FindAll(".k7-virtual-grid-first-rows").Should().BeEmpty());
+    }
+
+    [Test]
     public void Render_ShouldUseBackdropRatio_WhenPlaceholderVariantIsBackdrop()
     {
         using var ctx = new BunitContext();

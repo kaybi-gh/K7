@@ -37,6 +37,7 @@ public class AdminReportsPanelTests
         ctx.Services.AddSingleton(_storage);
         ctx.Services.AddSingleton(Substitute.For<IDiagnosticReportSaver>());
         ctx.Services.AddSingleton(Substitute.For<IDeviceStorageService>());
+        ctx.Services.AddSingleton(Substitute.For<IDeviceService>());
         ctx.Services.AddSingleton(Substitute.For<IFeatureAccessService>());
         ctx.Services.AddSingleton(Substitute.For<IK7DialogService>());
         ctx.Services.AddSingleton(Substitute.For<IK7Snackbar>());

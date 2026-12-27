@@ -1,21 +1,42 @@
-@using K7.Clients.Shared.UI.Helpers
-@using K7.Shared.Dtos.Entities.Medias
+@using K7.Clients.Shared.UI.Components.Players
 
 <LibraryBrowseListRow Actions="Actions">
-    <a id="@ElementId" href="@Href" class="@RootClass" @onfocusin="OnFocused">
-        @ThumbnailContent
-        <div class="library-list-item-info">
-            <p class="library-list-item-title">@PrimaryTitle</p>
-            @if (SecondaryText is not null)
-            {
-                <span class="library-list-item-secondary">@SecondaryText</span>
-            }
-        </div>
-        @if (Actions is null)
+    <ChildContent>
+        <a id="@ElementId" href="@Href" class="@RootClass" @onfocusin="OnFocused">
+            <span class="media-list-row__picture">
+                @if (ThumbnailUrl is { } url)
+                {
+                    <K7Image Src="@url" Alt="" ObjectFit="@(_pictureIsPoster ? "contain" : "cover")" Fluid="true" LoadingMode="K7ImageLoadingMode.Css" />
+                }
+                else
+                {
+                    <K7Icon Icon="@PlaceholderIcon" IconSize="@K7IconSize.Sm" />
+                }
+                @if (!IsMusic && IsWatched)
+                {
+                    <span class="media-list-row__watched"><K7Icon Icon="@Phosphor.Fill.CheckCircle" IconSize="@K7IconSize.Md" Color="success" /></span>
+                }
+                else if (!IsMusic && Progress is > 0 and < 100)
+                {
+                    <span class="media-list-row__progress"><K7ProgressBar Value="Progress" /></span>
+                }
+            </span>
+            <span class="library-list-item-info">
+                <span class="library-list-item-title">@(Item.Title ?? S["Untitled"])</span>
+                @if (SecondaryText is { } secondary)
+                {
+                    <span class="library-list-item-secondary">@secondary</span>
+                }
+            </span>
+        </a>
+    </ChildContent>
+    <EndContent>
+        <span class="media-list-row__rating @(_rating is > 0 ? "media-list-row__rating--set" : null)">
+            <RatingStars MediaId="Item.Id" Value="_rating" ValueChanged="OnRatingChanged" Size="sm" />
+        </span>
+        @if (Duration is > 0)
         {
-            <div class="library-list-item-end">
-                @EndContent
-            </div>
+            <span class="media-list-row__duration">@FullScreenMusicPlayer.FormatTime(Duration.Value)</span>
         }
-    </a>
+    </EndContent>
 </LibraryBrowseListRow>

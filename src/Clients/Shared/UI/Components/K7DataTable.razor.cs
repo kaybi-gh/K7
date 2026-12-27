@@ -18,6 +18,7 @@ public partial class K7DataTable<TItem> : IAsyncDisposable
     [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
     [Inject] private ILogger<K7DataTable<TItem>> Logger { get; set; } = default!;
     [Inject] private IDeviceStorageService DeviceStorage { get; set; } = default!;
+    [Inject] private IDeviceService DeviceService { get; set; } = default!;
     [Parameter] public IList<TItem>? Items { get; set; }
     [Parameter] public Func<K7DataTableState<TItem>, CancellationToken, Task<K7DataTableResult<TItem>>>? ServerData { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -25,11 +26,17 @@ public partial class K7DataTable<TItem> : IAsyncDisposable
     [Parameter] public K7SortDirection ActiveSortDirection { get; set; } = K7SortDirection.Ascending;
     [Parameter] public EventCallback<SortChangedEventArgs> OnSortChanged { get; set; }
     [Parameter] public EventCallback<TItem> OnRowClick { get; set; }
+    /// <summary>
+    /// Height of every line, in pixels: Virtualize and the glide count on it, so the cells must
+    /// fit in it. A TV draws its text and buttons larger, see <see cref="TvRowHeight"/>.
+    /// </summary>
     [Parameter] public float RowHeight { get; set; } = 48;
+
+    /// <summary>Height of the lines on a TV, 64 or <see cref="RowHeight"/> when not set.</summary>
+    [Parameter] public float? TvRowHeight { get; set; }
     [Parameter] public int OverscanCount { get; set; } = 10;
     [Parameter] public bool ShowToolbar { get; set; } = true;
     [Parameter] public bool Surface { get; set; } = true;
-    [Parameter] public bool Striped { get; set; } = true;
     [Parameter] public string? Height { get; set; }
 
     /// <summary>
@@ -47,8 +54,24 @@ public partial class K7DataTable<TItem> : IAsyncDisposable
     [Parameter] public Func<TItem, string?>? RowId { get; set; }
     [Parameter] public Func<TItem, string?>? RowClass { get; set; }
 
+    /// <summary>
+    /// Title of a line for the glide of a held D-pad key (see K7VirtualGrid). Without it, a held
+    /// key moves line by line.
+    /// </summary>
+    [Parameter] public Func<TItem, GlideTileLabel?>? GlideItemLabel { get; set; }
+
+    /// <summary>The glide lights the initial of the line on the jump index (sorted by title).</summary>
+    [Parameter] public bool GlideLetters { get; set; }
+
+    /// <summary>
+    /// Width in pixels of the picture at the start of a line, for the lines not loaded yet: they
+    /// are drawn with one. None when not set.
+    /// </summary>
+    [Parameter] public int? PictureWidth { get; set; }
+
     private readonly record struct IndexedRow(TItem Item, int Index);
 
+    private const double TvColumnScale = 1.3;
     private static readonly IndexComparer RowComparer = new();
 
     private sealed class IndexComparer : IEqualityComparer<IndexedRow>
@@ -78,7 +101,14 @@ public partial class K7DataTable<TItem> : IAsyncDisposable
     private string? _prevSortKey;
     private K7SortDirection _prevSortDirection;
     private IList<TItem>? _prevItems;
-    private readonly Dictionary<string, ItemsProviderResult<IndexedRow>> _serverDataCache = new();
+    // Lines read from ServerData for the current sort, by position.
+    private readonly Dictionary<int, TItem> _loadedRows = [];
+    private int? _loadedTotal;
+    private int _loadedVersion;
+    private (string? Key, K7SortDirection Direction) _loadedSort;
+    private bool _glideFetching;
+    private DotNetObjectReference<K7DataTable<TItem>>? _selfRef;
+    private (int Total, bool Letters, float RowHeight)? _syncedExtent;
 
     protected override void OnParametersSet()
     {
@@ -126,9 +156,9 @@ public partial class K7DataTable<TItem> : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && ServerData is not null)
-            _pendingVirtualizeRefresh = true;
-
+        // Not on the first render with ServerData: Virtualize asks for its lines by itself, and a refresh
+        // then makes it skip the request for the real height. Rows answered at once (already read by
+        // the page) stopped at the first ten, over skeleton lines that never loaded.
         if (_pendingVirtualizeRefresh && _virtualizeRef is not null)
         {
             _pendingVirtualizeRefresh = false;
@@ -139,9 +169,13 @@ public partial class K7DataTable<TItem> : IAsyncDisposable
         {
             _browseViewModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>(
                 "import", "./_content/K7.Clients.Shared.UI/js/browseView.js");
-            await _browseViewModule.InvokeVoidAsync("initTableKeyNav", _scrollRef, RowHeight);
+            if (GlideItemLabel is not null)
+                _selfRef ??= DotNetObjectReference.Create(this);
+            await _browseViewModule.InvokeVoidAsync("initTableKeyNav", _scrollRef, EffectiveRowHeight, _selfRef);
             _keyNavInitialized = true;
         }
+
+        await SyncKeyNavExtentAsync();
 
         if (!_columnPickerOpen || ShowToolbar || _columnPickerLayerPushed)
         {
@@ -230,6 +264,7 @@ public partial class K7DataTable<TItem> : IAsyncDisposable
         }
 
         _columnPickerCloseRef?.Dispose();
+        _selfRef?.Dispose();
 
         if (_browseViewModule is not null)
         {
@@ -315,27 +350,12 @@ public partial class K7DataTable<TItem> : IAsyncDisposable
     {
         if (ServerData is null) return default;
 
-        var state = new K7DataTableState<TItem>(
-            request.StartIndex,
-            request.Count,
-            ActiveSortKey,
-            ActiveSortDirection);
-
-        var cacheKey = BuildServerDataCacheKey(state);
-        if (_serverDataCache.TryGetValue(cacheKey, out var cached))
-        {
-            return cached;
-        }
+        if (GetLoadedRange(request.StartIndex, request.Count) is { } loaded)
+            return loaded;
 
         try
         {
-            var result = await ServerData(state, request.CancellationToken);
-            var rows = result.Items
-                .Select((item, offset) => new IndexedRow(item, request.StartIndex + offset))
-                .ToList();
-            var providerResult = new ItemsProviderResult<IndexedRow>(rows, result.TotalItemCount);
-            _serverDataCache[cacheKey] = providerResult;
-            return providerResult;
+            return await LoadRangeAsync(request.StartIndex, request.Count, request.CancellationToken);
         }
         catch (OperationCanceledException) when (request.CancellationToken.IsCancellationRequested)
         {
@@ -343,8 +363,144 @@ public partial class K7DataTable<TItem> : IAsyncDisposable
         }
     }
 
+    private async Task<ItemsProviderResult<IndexedRow>> LoadRangeAsync(
+        int startIndex, int count, CancellationToken cancellationToken)
+    {
+        var version = _loadedVersion;
+        var state = new K7DataTableState<TItem>(startIndex, count, ActiveSortKey, ActiveSortDirection);
+        var result = await ServerData!(state, cancellationToken);
+        var rows = result.Items
+            .Select((item, offset) => new IndexedRow(item, startIndex + offset))
+            .ToList();
+
+        // Another sort or a refresh came in the meantime: these lines are not kept.
+        if (version == _loadedVersion)
+        {
+            foreach (var row in rows)
+                _loadedRows[row.Index] = row.Item;
+            _loadedTotal = result.TotalItemCount;
+            await SyncKeyNavExtentAsync();
+        }
+
+        return new ItemsProviderResult<IndexedRow>(rows, result.TotalItemCount);
+    }
+
+    private ItemsProviderResult<IndexedRow>? GetLoadedRange(int startIndex, int count)
+    {
+        if (_loadedSort != (ActiveSortKey, ActiveSortDirection))
+        {
+            InvalidateServerDataCache();
+            return null;
+        }
+
+        if (_loadedTotal is not { } total)
+            return null;
+
+        var end = Math.Min(total, startIndex + count);
+        var rows = new List<IndexedRow>(Math.Max(0, end - startIndex));
+        for (var index = startIndex; index < end; index++)
+        {
+            if (!_loadedRows.TryGetValue(index, out var item))
+                return null;
+
+            rows.Add(new IndexedRow(item, index));
+        }
+
+        return new ItemsProviderResult<IndexedRow>(rows, total);
+    }
+
+    /// <summary>
+    /// Titles of the lines in range for the glide (held D-pad key), null where not loaded yet.
+    /// Reads the missing ones for the next call.
+    /// </summary>
+    [JSInvokable]
+    public IReadOnlyList<GlideTileLabel?> OnGlideRangeAsync(int firstIndex, int count)
+    {
+        if (_disposed || GlideItemLabel is null || firstIndex < 0 || count <= 0)
+            return [];
+
+        var total = _indexedItems?.Count ?? _loadedTotal ?? 0;
+        var end = Math.Min(total, firstIndex + count);
+        var labels = new List<GlideTileLabel?>(Math.Max(0, end - firstIndex));
+        var firstMissing = -1;
+        for (var index = firstIndex; index < end; index++)
+        {
+            if (_indexedItems is not null)
+            {
+                labels.Add(GlideItemLabel(_indexedItems[index].Item));
+            }
+            else if (_loadedRows.TryGetValue(index, out var item))
+            {
+                labels.Add(GlideItemLabel(item));
+            }
+            else
+            {
+                labels.Add(null);
+                if (firstMissing < 0)
+                    firstMissing = index;
+            }
+        }
+
+        // One read at a time: the glide asks again, further on, before a slow one ends.
+        if (firstMissing >= 0 && !_glideFetching && ServerData is not null)
+            FetchForGlideAsync(firstMissing, count).FireAndForget(Logger);
+
+        return labels;
+    }
+
+    private async Task FetchForGlideAsync(int firstIndex, int count)
+    {
+        _glideFetching = true;
+        try
+        {
+            await LoadRangeAsync(firstIndex, count, CancellationToken.None);
+        }
+        finally
+        {
+            _glideFetching = false;
+        }
+    }
+
+    /// <summary>Puts a line right under the titles of the columns, loaded or not.</summary>
+    public async Task ScrollToItemIndexAsync(int itemIndex)
+    {
+        if (_disposed || _browseViewModule is null)
+            return;
+
+        try
+        {
+            await _browseViewModule.InvokeVoidAsync("scrollTo", _scrollRef, itemIndex * EffectiveRowHeight);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException)
+        {
+        }
+    }
+
+    private async Task SyncKeyNavExtentAsync()
+    {
+        if (_disposed || !_keyNavInitialized || _browseViewModule is null)
+            return;
+
+        var extent = (_indexedItems?.Count ?? _loadedTotal ?? 0, GlideLetters, EffectiveRowHeight);
+        if (_syncedExtent == extent)
+            return;
+
+        _syncedExtent = extent;
+        try
+        {
+            await _browseViewModule.InvokeVoidAsync("setVirtualKeyNavExtent", _scrollRef, EffectiveRowHeight, extent.Item1, GlideLetters);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException)
+        {
+        }
+    }
+
+    /// <summary>Jump index initial of a line, read by browseView.js to light its letter.</summary>
+    private string? GetRowInitial(TItem item) =>
+        GlideLetters && GlideItemLabel is not null ? GlideItemLabel(item)?.Initial : null;
+
     private string GetRowClass(IndexedRow row) =>
-        $"{RowClass?.Invoke(row.Item)} {(Striped && row.Index % 2 == 1 ? "k7-data-table-row--alt" : "")}".Trim();
+        RowClass?.Invoke(row.Item) ?? "";
 
     // Virtualize is position-based; business RowId keys collide when the same item
     // appears twice (overlapping page fetches / live list shifts during fast scroll).
@@ -467,8 +623,14 @@ public partial class K7DataTable<TItem> : IAsyncDisposable
         {
             var parts = new List<string>
             {
-                FormattableString.Invariant($"--k7-data-table-row-height: {RowHeight}px")
+                FormattableString.Invariant($"--k7-data-table-row-height: {EffectiveRowHeight}px")
             };
+
+            if (PictureWidth is { } pictureWidth)
+            {
+                parts.Add(FormattableString.Invariant($"--k7-data-table-picture-width: {pictureWidth}px"));
+                parts.Add(FormattableString.Invariant($"--k7-data-table-picture-room: {pictureWidth + 12}px"));
+            }
 
             if (Height is not null)
             {
@@ -490,22 +652,40 @@ public partial class K7DataTable<TItem> : IAsyncDisposable
             var minWidth = 0d;
             foreach (var column in _visibleColumns)
             {
-                minWidth += column.Width is { } width
-                    && width.EndsWith("px", StringComparison.Ordinal)
-                    && double.TryParse(width.AsSpan(0, width.Length - 2), System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture, out var pixels)
-                    ? pixels
-                    : flexMinWidth;
+                minWidth += TryReadPixels(ColumnWidth(column), out var pixels) ? pixels : flexMinWidth;
             }
 
             return FormattableString.Invariant($"min-width: {minWidth}px");
         }
     }
 
-    private string RowStyle => FormattableString.Invariant($"height: {RowHeight}px; max-height: {RowHeight}px");
+    // The text of a television is larger: a width in pixels follows it, or the headers touch.
+    private string? ColumnWidth(K7DataColumn<TItem> column) =>
+        DeviceService.CachedDeviceType is DeviceType.TV && TryReadPixels(column.Width, out var pixels)
+            ? FormattableString.Invariant($"{Math.Round(pixels * TvColumnScale)}px")
+            : column.Width;
 
-    private static string BuildServerDataCacheKey(K7DataTableState<TItem> state) =>
-        FormattableString.Invariant($"{state.SortKey}:{state.SortDirection}:{state.StartIndex}:{state.Count}");
+    private static bool TryReadPixels(string? width, out double pixels)
+    {
+        pixels = 0;
+        return width is not null
+            && width.EndsWith("px", StringComparison.Ordinal)
+            && double.TryParse(width.AsSpan(0, width.Length - 2), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out pixels);
+    }
 
-    private void InvalidateServerDataCache() => _serverDataCache.Clear();
+    private float EffectiveRowHeight =>
+        DeviceService.CachedDeviceType is DeviceType.TV
+            ? TvRowHeight ?? Math.Max(RowHeight, 64)
+            : RowHeight;
+
+    private string RowStyle => FormattableString.Invariant($"height: {EffectiveRowHeight}px; max-height: {EffectiveRowHeight}px");
+
+    private void InvalidateServerDataCache()
+    {
+        _loadedRows.Clear();
+        _loadedTotal = null;
+        _loadedVersion++;
+        _loadedSort = (ActiveSortKey, ActiveSortDirection);
+    }
 }

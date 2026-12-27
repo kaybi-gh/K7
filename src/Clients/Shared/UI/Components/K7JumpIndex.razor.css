@@ -3,7 +3,7 @@
     right: var(--space-2);
     top: 0;
     bottom: 0;
-    margin-bottom: var(--space-3);
+    margin-bottom: calc(var(--space-3) + var(--k7-mini-player-clearance, 0px));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -11,19 +11,45 @@
     padding: var(--space-1);
     background: color-mix(in srgb, var(--color-text) 8%, transparent);
     border-radius: var(--radius-md);
-    overflow: hidden;
+    /* Too short for every letter: the index scrolls (wheel, focus, or the finger that drags it,
+       see jumpIndex.js) instead of squeezing the letters. */
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
     user-select: none;
     touch-action: none;
     box-sizing: border-box;
+    --jump-fade-top: 0px;
+    --jump-fade-bottom: 0px;
+}
+
+.k7-jump-index::-webkit-scrollbar {
+    display: none;
+}
+
+/* Letters left above or below: that end fades out (attributes set by jumpIndex.js). */
+.k7-jump-index[data-more-above] {
+    --jump-fade-top: 28px;
+}
+
+.k7-jump-index[data-more-below] {
+    --jump-fade-bottom: 28px;
+}
+
+.k7-jump-index[data-more-above],
+.k7-jump-index[data-more-below] {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, black var(--jump-fade-top), black calc(100% - var(--jump-fade-bottom)), transparent);
+    mask-image: linear-gradient(to bottom, transparent, black var(--jump-fade-top), black calc(100% - var(--jump-fade-bottom)), transparent);
 }
 
 .k7-jump-index-item {
     display: flex;
     align-items: center;
     justify-content: center;
-    flex: 1 1 0;
+    flex: 1 0 20px;
     width: 20px;
-    min-height: 0;
+    min-height: 20px;
+    scroll-margin-block: 28px;
     font-size: var(--text-xs);
     line-height: 1;
     font-weight: 600;

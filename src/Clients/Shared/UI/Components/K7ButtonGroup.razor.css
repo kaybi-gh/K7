@@ -34,6 +34,13 @@
     transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
+/* An icon on its own: at 16px its thin lines fall between two pixels of an ordinary screen and
+   look blurred. The padding gives the size back, so the group keeps its width. */
+.k7-button-group-item > ::deep .k7-icon:only-child {
+    margin-inline: -2px;
+    font-size: 1.25rem;
+}
+
 .k7-button-group-item:hover {
     background: color-mix(in srgb, var(--color-text) 10%, transparent);
     color: var(--color-text);

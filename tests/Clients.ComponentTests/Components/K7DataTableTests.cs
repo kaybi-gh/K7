@@ -1,6 +1,8 @@
+using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.UI;
 using K7.Clients.Shared.UI.Components;
+using K7.Server.Domain.Enums;
 using K7.Shared;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -80,6 +82,76 @@ public class K7DataTableTests
         storage.Received(1).Set(PreferenceKeys.DATA_TABLE_HIDDEN_COLUMNS, """{"tracks":["artist"]}""");
     }
 
+    [Test]
+    public void Render_ShouldNumberTheLines_WhenItemsAreGiven()
+    {
+        using var ctx = CreateContext();
+
+        var cut = RenderTable(ctx);
+
+        cut.Find("tr.k7-data-table-row").GetAttribute("data-grid-row").Should().Be("0");
+    }
+
+    [TestCase(DeviceType.TV, "64px")]
+    [TestCase(DeviceType.Desktop, "48px")]
+    public void Render_ShouldGiveTallerLines_WhenOnTv(DeviceType device, string height)
+    {
+        using var ctx = CreateContext();
+        ctx.Services.GetRequiredService<IDeviceService>().CachedDeviceType.Returns(device);
+
+        var cut = RenderTable(ctx);
+
+        cut.Find("tr.k7-data-table-row").GetAttribute("style").Should().StartWith($"height: {height}");
+    }
+
+    [TestCase(DeviceType.TV, "width: 130px")]
+    [TestCase(DeviceType.Desktop, "width: 100px")]
+    public void Render_ShouldWidenTheColumns_WhenOnTv(DeviceType device, string width)
+    {
+        using var ctx = CreateContext();
+        ctx.Services.GetRequiredService<IDeviceService>().CachedDeviceType.Returns(device);
+
+        var cut = ctx.Render<K7DataTable<string>>(p => p
+            .Add(t => t.Items, new List<string> { "row" })
+            .Add(t => t.ChildContent, (RenderFragment)(builder =>
+            {
+                builder.OpenComponent<K7DataColumn<string>>(0);
+                builder.AddComponentParameter(1, nameof(K7DataColumn<string>.Title), "Year");
+                builder.AddComponentParameter(2, nameof(K7DataColumn<string>.Width), "100px");
+                builder.CloseComponent();
+            })));
+
+        cut.Find("th").GetAttribute("style").Should().Be(width);
+    }
+
+    [Test]
+    public void OnGlideRangeAsync_ShouldReturnTheTitles_WhenItemsAreGiven()
+    {
+        using var ctx = CreateContext();
+        var cut = ctx.Render<K7DataTable<string>>(p => p
+            .Add(t => t.Items, new List<string> { "alpha", "beta", "gamma" })
+            .Add(t => t.GlideItemLabel, item => GlideTileLabel.For(item, null)));
+
+        cut.Instance.OnGlideRangeAsync(1, 10).Select(label => label?.Title).Should().Equal("beta", "gamma");
+    }
+
+    [Test]
+    public async Task OnGlideRangeAsync_ShouldReadTheMissingLines_WhenTheyComeFromTheServer()
+    {
+        using var ctx = CreateContext();
+        var cut = ctx.Render<K7DataTable<string>>(p => p
+            .Add(t => t.ServerData, (state, _) => Task.FromResult(new K7DataTableResult<string>(
+                [.. Enumerable.Range(state.StartIndex, Math.Min(state.Count, 500 - state.StartIndex)).Select(i => $"row {i}")], 500)))
+            .Add(t => t.GlideItemLabel, item => GlideTileLabel.For(item, null)));
+        IReadOnlyList<GlideTileLabel?> Ask() => cut.Instance.OnGlideRangeAsync(300, 2);
+
+        await cut.InvokeAsync(() => cut.Instance.OnGlideRangeAsync(0, 1));
+        await cut.InvokeAsync(Ask);
+        var labels = await cut.InvokeAsync(Ask);
+
+        labels.Select(label => label?.Title).Should().Equal("row 300", "row 301");
+    }
+
     private static IRenderedComponent<K7DataTable<string>> RenderTable(BunitContext ctx, string? persistenceKey = null) =>
         ctx.Render<K7DataTable<string>>(p => p
             .Add(t => t.Items, new List<string> { "row" })
@@ -101,6 +173,7 @@ public class K7DataTableTests
         var ctx = new BunitContext();
         ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
         ctx.Services.AddSingleton(Substitute.For<IDeviceStorageService>());
+        ctx.Services.AddSingleton(Substitute.For<IDeviceService>());
         ctx.Services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.JSInterop.SetupModule("./_content/K7.Clients.Shared.UI/js/browseView.js").Mode = JSRuntimeMode.Loose;

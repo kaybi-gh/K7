@@ -31,7 +31,7 @@ public class VirtualGridLayoutTests
     }
 
     [Test]
-    public void CalculateColumnCount_ShouldKeepTwoCompactColumns_WhenStillMatchesPosterHeight()
+    public void CalculateColumnCount_ShouldKeepTwoCompactColumns_ForTheStillsOfABrowsePage()
     {
         var cols = VirtualGridLayout.CalculateColumnCount(
             328, MediaCardLayout.GridItemWidth(MediaCardVariant.Backdrop), 24, 9f / 16f);
@@ -53,6 +53,16 @@ public class VirtualGridLayoutTests
         var cols = VirtualGridLayout.CalculateColumnCount(720, 427, 24, 9f / 16f);
 
         cols.Should().Be(2);
+    }
+
+    // Around the 320px of a wide card in a carousel.
+    [TestCase(844, 3)]
+    [TestCase(1296, 4)]
+    [TestCase(1840, 6)]
+    public void CalculateColumnCount_ShouldKeepWideCardsAtTheSizeOfACarousel(int width, int columns)
+    {
+        VirtualGridLayout.CalculateColumnCount(
+            width, MediaCardLayout.GridItemWidth(MediaCardVariant.Backdrop), 24, 9f / 16f).Should().Be(columns);
     }
 
     [Test]
@@ -100,6 +110,17 @@ public class VirtualGridLayoutTests
         var cols = VirtualGridLayout.CalculateColumnCount(800, 160, 24, 1.5f, containerHeight: 220);
 
         cols.Should().BeGreaterThan(4);
+    }
+
+    [TestCase(1300, 372)]
+    [TestCase(1640, 200)]
+    [TestCase(1640, 550)]
+    [TestCase(900, 450)]
+    public void CalculateColumnCount_ShouldKeepTheAskedWidth_WhenADesktopWindowIsLow(int width, int height)
+    {
+        var cols = VirtualGridLayout.CalculateColumnCount(width, 160, 24, 1.5f, containerHeight: height);
+
+        ((width - (cols - 1) * 24) / cols).Should().BeGreaterThanOrEqualTo(160);
     }
 
     [Test]

@@ -1,7 +1,10 @@
+@* A line of a library, of a collection or of My space: the link, what comes after it, the
+   buttons. Its look is the one of the lines of a playlist (wwwroot/css/list-page.css). *@
 <div class="library-browse-list-row">
     <div class="library-browse-list-row__main">
         @ChildContent
     </div>
+    @EndContent
     @if (Actions is not null)
     {
         <div class="library-browse-list-row__actions" @onclick:stopPropagation="true">

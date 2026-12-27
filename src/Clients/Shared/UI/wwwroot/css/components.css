@@ -1050,23 +1050,60 @@ input.k7-range[data-sn-editing="true"] { outline: none !important; box-shadow: n
 .k7-table-wrap { width: 100%; overflow-x: auto; }
 .k7-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: var(--text-sm);
 }
-.k7-table thead { border-bottom: 2px solid var(--color-border); }
 .k7-table th {
   padding: var(--space-2) var(--space-3);
   text-align: left;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-muted);
   white-space: nowrap;
 }
 .k7-table td {
   padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--color-border);
   color: var(--color-text);
 }
-.k7-table tbody tr:hover { background: var(--color-surface-hover); }
+.k7-table tbody tr:hover > td { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+
+/* Lines of a table: the hairline of the lists (list-page.css), and none over or under the line
+   in hand, whose background or ring is enough. Drawn from the first cell and placed on the row: a
+   row that has its own ::before gets one more cell. */
+.k7-table tbody tr {
+  position: relative;
+  border-radius: var(--radius-md);
+}
+.k7-table tbody tr > td:first-child {
+  border-start-start-radius: var(--radius-md);
+  border-end-start-radius: var(--radius-md);
+}
+.k7-table tbody tr > td:last-child {
+  border-start-end-radius: var(--radius-md);
+  border-end-end-radius: var(--radius-md);
+}
+.k7-table tbody tr + tr > td:first-child::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--color-border-subtle) 20%,
+    var(--color-border-subtle) 80%,
+    transparent
+  );
+}
+.k7-table tbody tr:is(:hover, :focus) > td:first-child::before,
+.k7-table tbody tr:is(:hover, :focus) + tr > td:first-child::before {
+  content: none;
+}
+
+/* The title of a line stands out: the other cells step back. */
+.k7-data-table .text-muted { color: var(--color-text-muted); }
+
 .k7-table--dense th, .k7-table--dense td { padding: var(--space-1) var(--space-2); }
 
 /* ── Expansion panels ────────────────────────────────────────────────────────── */
@@ -2502,31 +2539,110 @@ html[data-theme="default-light"] .k7-category-card.k7-category-card--has-image .
     height: 48px;
 }
 
-.library-list-item--poster .library-list-item-thumb,
-.library-list-item--poster .library-list-item-thumb.k7-img-wrap,
-.library-list-item--poster .library-list-item-thumb-placeholder {
-    width: 32px;
-    height: 48px;
+/* The lines of a library, of a collection and of My space (LibraryBrowseListRow): the look of the
+   lines of a playlist (list-page.css), around a link. Global: some pages build their own link. */
+.library-browse-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  width: 100%;
+  height: 64px;
+  min-width: 0;
+  padding-inline-end: var(--space-3);
+  border-radius: var(--radius-md);
+}
+/* Both heights are the ones the virtual list counts with (LibraryListItem). */
+.library-browse-list-row:has(.library-list-item--widescreen, .library-list-item--poster) { height: 84px; }
+.library-browse-list-row:is(:hover, :focus-within) {
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+.library-browse-list-row:has(.library-list-item:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.library-browse-list-row__main {
+  display: flex;
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 0;
+}
+.library-browse-list-row__actions {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+/* The line draws its own background: no stripes under it. */
+.k7-virtual-list-item.k7-virtual-list-item.k7-virtual-list-item:has(.library-browse-list-row, .media-review-card) {
+  background: none;
 }
 
-.library-list-item-thumb-placeholder {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--color-bg-gray);
+.library-list-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding-inline-start: var(--space-3);
+  color: inherit;
+  text-decoration: none;
+}
+.library-list-item:focus-visible { outline: none; }
+
+.library-list-item--widescreen .media-list-row__picture {
+  flex-basis: 120px;
+  width: 120px;
+  height: 68px;
+}
+.library-list-item--poster .media-list-row__picture {
+  flex-basis: 46px;
+  width: 46px;
+  height: 68px;
 }
 
 .library-list-item-info {
-    flex: 1;
-    min-width: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.library-list-item-title,
+.library-list-item-secondary {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.library-list-item-title {
+  font-size: var(--text-base);
+  font-weight: 500;
+}
+.library-list-item-secondary {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+.library-list-item-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
-.library-list-item-title {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    margin: 0;
-    font-size: var(--text-sm);
+@media (max-width: 767.98px) {
+  .library-browse-list-row {
+    gap: var(--space-3);
+    padding-inline-end: var(--space-1);
+  }
+  .library-list-item {
+    gap: var(--space-3);
+    padding-inline-start: var(--space-1);
+  }
+  .library-list-item--widescreen .media-list-row__picture {
+    flex-basis: 104px;
+    width: 104px;
+    height: 58px;
+  }
 }
 
 .library-list-item-secondary {

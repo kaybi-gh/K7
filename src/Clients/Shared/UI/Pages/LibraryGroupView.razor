@@ -26,6 +26,7 @@
             Class="library-group-browse"
             GridItemAspectRatio="GridAspectRatio"
             GridCardVariant="GridCardVariant"
+            ListItemHeight="@(GridCardVariant is MediaCardVariant.Cover ? LibraryListItem.MusicHeight : LibraryListItem.VideoHeight)"
             OverscanCount="_overscanCount"
             MaxColumnCount="TvMaxColumnCount"
             JumpIndexLabels="JumpLabels"
@@ -33,7 +34,26 @@
             GridGlideItemLabel="GetGlideItemLabel"
             GridGlideLetters="@(JumpLabels is not null)"
             OnJumpRequested="OnJumpRequested"
-            OnColumnPickerRequested="OnColumnPickerRequested">
+            ScrollTableTo="ScrollTableToAsync"
+            OnColumnPickerRequested="OnColumnPickerRequested"
+            GalleryTemplate="@(GalleryAvailable ? GalleryCard : null)"
+            MobileMenuEnabled="true"
+            MobileMenuTitle="@L["DisplayMenu"]">
+    <MobileMenuContent>
+        @if (_showMusicPlaybackActions)
+        {
+            <K7MenuSection>
+                <K7MenuItem Icon="shuffle" Disabled="!_canPlayMusic" OnClick="ShuffleAllAsync">@S["Shuffle"]</K7MenuItem>
+            </K7MenuSection>
+        }
+        @if (_showCreateDynamicPlaylist)
+        {
+            <K7MenuSection>
+                <K7MenuItem Icon="bookmark-simple" OnClick="CreateDynamicCollectionFromBrowseAsync">@L["CreateDynamicCollection"]</K7MenuItem>
+                <K7MenuItem Icon="sparkle" OnClick="CreateDynamicPlaylistFromBrowseAsync">@L["CreateDynamicPlaylist"]</K7MenuItem>
+            </K7MenuSection>
+        }
+    </MobileMenuContent>
     <ToolbarContent>
         <div class="library-toolbar-filters">
             @if (_availableMediaTypes.Count > 1)
@@ -47,7 +67,7 @@
                 </div>
             }
             <div class="library-toolbar-selects">
-                <K7Select TValue="MediaOrderingOption" Class="library-toolbar-sort" Value="_selectedSort" ValueChanged="OnSortChanged">
+                <K7Select TValue="MediaOrderingOption" Class="library-toolbar-sort" Icon="@Phosphor.SortAscending" AriaLabel="@S["Sort"]" Value="_selectedSort" ValueChanged="OnSortChanged">
                     @foreach (var opt in SortOptions)
                     {
                         <K7SelectItem Value="@opt" Text="@GetSortLabel(opt)">@GetSortLabel(opt)</K7SelectItem>
@@ -81,7 +101,7 @@
                                           OnClick="PlayAllAsync"
                                           AriaLabel="@S["PlayAll"]" />
                             <K7IconButton Icon="@Phosphor.Shuffle"
-                                          Class="library-toolbar-playback__btn"
+                                          Class="library-toolbar-playback__btn library-toolbar-desktop-only"
                                           Disabled="!_canPlayMusic"
                                           OnClick="ShuffleAllAsync"
                                           AriaLabel="@S["Shuffle"]" />
@@ -89,7 +109,7 @@
                     }
                     @if (_showCreateDynamicPlaylist)
                     {
-                        <K7Menu>
+                        <K7Menu Class="library-toolbar-desktop-only">
                             <ActivatorContent>
                                 <K7IconButton Icon="@Phosphor.Sparkle"
                                               Class="library-toolbar-smart-playlist"
@@ -134,7 +154,6 @@
                        ImageLoading="lazy"
                        PlaceholderIcon="@GetGridPlaceholderIcon(item)"
                        OnExcludeForSelf="() => ExcludeForSelf(vm)"
-                       OnExcludeForOthers="() => ExcludeForOthers(vm)"
                        OnWatchStateChanged="() => OnWatchStateChangedAsync(vm)"
                        OnFocused="@CreateSilentCardFocusCallback(item)" />
         }
@@ -147,22 +166,28 @@
                      ActiveSortDirection="@_activeSortDirection"
                      OnSortChanged="OnTableSortChanged"
                      OnRowClick="NavigateToItem"
-                     RowHeight="56"
+                     RowHeight="64"
+                     PictureWidth="@(_selectedMediaType is MediaType.Movie or MediaType.Serie or MediaType.SerieEpisode ? 85 : 48)"
+                     GlideItemLabel="GetGlideItemLabel"
+                     GlideLetters="@(JumpLabels is not null)"
                      ShowToolbar="false"
                      Surface="false"
                      @ref="_dataTable">
             <K7DataColumn TItem="LiteMediaDto" Title="@L["Title"]" SortKey="title" Hideable="false">
                 <CellTemplate Context="item">
                     <LibraryTableMediaTitle ImageUrl="@GetTableThumbUrl(item)"
+                                            WideImageUrl="@GetTableWideThumbUrl(item)"
+                                            AlignThumbs="@(_selectedMediaType is MediaType.Movie or MediaType.Serie or MediaType.SerieEpisode)"
+                                            ThumbSize="TableMediaThumbHelper.Size.Large"
                                             MediaType="@_selectedMediaType.ToString()"
                                             Title="@item.Title" />
                 </CellTemplate>
             </K7DataColumn>
-            <K7DataColumn TItem="LiteMediaDto" Title="@L["Year"]" SortKey="releaseDate" Width="80px" VisibleOnMobile="false" Property="item => item.ReleaseDate?.Year" />
-            <K7DataColumn TItem="LiteMediaDto" Title="@L["Rating"]" SortKey="localRating" Width="120px" VisibleOnMobile="false">
+            <K7DataColumn TItem="LiteMediaDto" Title="@L["Year"]" SortKey="releaseDate" Width="96px" VisibleOnMobile="false" Property="item => item.ReleaseDate?.Year" />
+            <K7DataColumn TItem="LiteMediaDto" Title="@L["Rating"]" SortKey="localRating" Width="156px" VisibleOnMobile="false">
                 <CellTemplate Context="item">
                     <div class="library-table-stars" @onclick:stopPropagation="true">
-                        <RatingStars MediaId="item.Id" Value="item.UserRating" Size="xs" ReadOnly="true" />
+                        <RatingStars MediaId="item.Id" Value="item.UserRating" Size="sm" />
                     </div>
                 </CellTemplate>
             </K7DataColumn>
@@ -175,10 +200,6 @@
                     else if (item.UserState?.IsCompleted ?? false)
                     {
                         <K7Icon Icon="@Phosphor.CheckCircle" Color="success"  IconSize="@K7IconSize.Sm" />
-                    }
-                    else
-                    {
-                        <span class="text-muted">-</span>
                     }
                 </CellTemplate>
             </K7DataColumn>
@@ -207,7 +228,6 @@
                                                       WatchStateMenuEnabled="_canSetWatchState"
                                                       IsAdmin="_isAdmin"
                                                       OnExcludeForSelf="() => ExcludeForSelf(vm)"
-                                                      OnExcludeForOthers="() => ExcludeForOthers(vm)"
                                                       OnWatchStateChanged="() => OnWatchStateChangedAsync(vm)" />
                         </div>
                     }
@@ -219,14 +239,12 @@
         @if (item is UnloadedBrowseItem unloaded)
         {
             <LibraryBrowseListRow>
-                <div class="library-list-item library-list-item--loading focusable"
+                <div class="library-list-item library-list-item--loading @(GridCardVariant is MediaCardVariant.Cover ? "library-list-item--square" : "library-list-item--widescreen") focusable"
                      tabindex="0"
                      role="presentation"
                      aria-busy="true"
                      @onfocus="@CreateUnloadedSlotFocusCallback(unloaded.SlotIndex)">
-                    <div class="library-list-item-thumb-placeholder library-list-item-thumb-placeholder--loading rounded" aria-hidden="true">
-                        <K7Spinner Size="sm" />
-                    </div>
+                    <span class="media-list-row__picture" aria-hidden="true"><K7Spinner Size="sm" /></span>
                     <div class="library-list-item-info">
                         <K7Skeleton Shape="text" Width="40%" Height="14px" />
                         <K7Skeleton Shape="text" Width="24%" Height="12px" />
@@ -248,7 +266,6 @@
                                                   WatchStateMenuEnabled="_canSetWatchState"
                                                   IsAdmin="_isAdmin"
                                                   OnExcludeForSelf="() => ExcludeForSelf(vm)"
-                                                  OnExcludeForOthers="() => ExcludeForOthers(vm)"
                                                   OnWatchStateChanged="() => OnWatchStateChangedAsync(vm)" />
                     }
                 </Actions>
@@ -256,3 +273,38 @@
         }
     </ListTemplate>
 </BrowseView>
+
+@code {
+    /// <summary>Grid with wide pictures: the wide picture of the title, or its poster when it has none.</summary>
+    private RenderFragment<LiteMediaDto> GalleryCard => item => @<text>
+        @{
+            var vm = GetGridCardViewModel(item);
+        }
+        @if (item is UnloadedBrowseItem unloaded)
+        {
+            <div class="k7-virtual-grid-placeholder-focus focusable"
+                 tabindex="0"
+                 role="presentation"
+                 aria-busy="true"
+                 @onfocus="@CreateUnloadedSlotFocusCallback(unloaded.SlotIndex)"></div>
+        }
+        else if (vm is not null)
+        {
+            <MediaCard Model="vm"
+                       ElementId="@GetCardElementId(item)"
+                       Variant="MediaCardVariant.Backdrop"
+                       Href="@GetItemHref(item)"
+                       OverlayEnabled="true"
+                       ProgressEnabled="true"
+                       WatchedStatusEnabled="true"
+                       ExcludeMenuEnabled="_canExclude"
+                       WatchStateMenuEnabled="_canSetWatchState"
+                       IsAdmin="_isAdmin"
+                       FooterVisible="true"
+                       ImageLoading="lazy"
+                       OnExcludeForSelf="() => ExcludeForSelf(vm)"
+                       OnWatchStateChanged="() => OnWatchStateChangedAsync(vm)"
+                       OnFocused="@CreateSilentCardFocusCallback(item)" />
+        }
+    </text>;
+}

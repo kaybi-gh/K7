@@ -1,5 +1,6 @@
 using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Helpers;
+using K7.Clients.Shared.UI.Helpers;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web.Virtualization;
 using Microsoft.Extensions.Logging;
@@ -26,6 +27,11 @@ public partial class BrowseView<TItem> : IAsyncDisposable
     /// <summary>The glide of the grid shows the initial of the focused row (sorted by title).</summary>
     [Parameter] public bool GridGlideLetters { get; set; }
     [Parameter] public bool GridEnabled { get; set; } = true;
+    /// <summary>
+    /// Card of the grid with wide pictures: 16:9, with the title on them. Null hides the choice
+    /// between posters and wide pictures. Both use the same surface, so they share the loaded items.
+    /// </summary>
+    [Parameter] public RenderFragment<TItem>? GalleryTemplate { get; set; }
     [Parameter] public RenderFragment<TItem>? ListTemplate { get; set; }
     [Parameter] public RenderFragment? TableHeaderContent { get; set; }
     [Parameter] public RenderFragment? TableColgroupContent { get; set; }
@@ -33,12 +39,29 @@ public partial class BrowseView<TItem> : IAsyncDisposable
     [Parameter] public RenderFragment? TableContent { get; set; }
     [Parameter] public RenderFragment? ToolbarContent { get; set; }
     [Parameter] public RenderFragment? ToolbarSecondaryContent { get; set; }
+    /// <summary>
+    /// Phones: the view modes move from the toolbar to a "more" menu, so the toolbar holds on
+    /// one line. <see cref="MobileMenuContent"/> adds entries under them.
+    /// </summary>
+    [Parameter] public bool MobileMenuEnabled { get; set; }
+    [Parameter] public string? MobileMenuTitle { get; set; }
+    [Parameter] public RenderFragment? MobileMenuContent { get; set; }
+    /// <summary>
+    /// What the list shows, as <see cref="K7MenuItem"/> entries with a <see cref="K7MenuItem.Checked"/>
+    /// state: a menu next to the view modes, or a section of the "more" menu on phones.
+    /// </summary>
+    [Parameter] public RenderFragment? OptionsContent { get; set; }
     [Parameter] public RenderFragment? LoadingContent { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
     [Parameter] public EventCallback OnColumnPickerRequested { get; set; }
 
     [Parameter] public IReadOnlyList<string>? JumpIndexLabels { get; set; }
     [Parameter] public EventCallback<string> OnJumpRequested { get; set; }
+
+    /// <summary>
+    /// Brings a line of <see cref="TableContent"/> up. The table shows the jump index when set.
+    /// </summary>
+    [Parameter] public Func<int, Task>? ScrollTableTo { get; set; }
 
     [Parameter] public string PersistenceKey { get; set; } = "default";
     [Parameter] public string Class { get; set; } = "";
@@ -65,6 +88,10 @@ public partial class BrowseView<TItem> : IAsyncDisposable
     private DotNetObjectReference<BrowseView<TItem>>? _dotnetRef;
 
     private BrowseViewMode _currentMode;
+    private BrowseViewMode _followedMode;
+    private bool _modeChosen;
+    private bool _widePictures;
+    private List<ButtonGroupOption<bool>> _pictureOptions = [];
     private List<BrowseViewMode> _availableModes = [];
     private List<ButtonGroupOption<BrowseViewMode>> _modeOptions = [];
     private bool _hasColumnPicker;
@@ -82,10 +109,12 @@ public partial class BrowseView<TItem> : IAsyncDisposable
     protected override void OnInitialized()
     {
         _currentMode = DefaultMode;
+        _followedMode = DefaultMode;
         _itemWidth = DefaultItemWidth;
         _spacing = DefaultSpacing;
         _availableModes = BuildAvailableModes();
         _modeOptions = BuildModeOptions();
+        _pictureOptions = [new(false, S["GridPicturesPosters"]), new(true, S["GridPicturesWide"])];
         _hasColumnPicker = OnColumnPickerRequested.HasDelegate;
     }
 
@@ -102,7 +131,10 @@ public partial class BrowseView<TItem> : IAsyncDisposable
             if (!DisableViewModePersistence && saved is not null)
             {
                 _currentMode = saved.Mode;
+                _modeChosen = true;
             }
+
+            _widePictures = _currentMode is BrowseViewMode.Gallery || saved is { WidePictures: true };
 
             _isMobileViewport = await _module.InvokeAsync<bool>("observeViewport", _dotnetRef);
             ApplyMobileModeRestrictions();
@@ -113,7 +145,7 @@ public partial class BrowseView<TItem> : IAsyncDisposable
         }
 
         if (!_sentinelObserving && HasMore && OnLoadMore is not null && !Loading && Items is { Count: > 0 }
-            && (_currentMode is not BrowseViewMode.Grid || GridItemAspectRatio is null))
+            && (!IsGridSurface || GridItemAspectRatio is null))
         {
             _sentinelObserving = true;
             await StartObservingSentinel();
@@ -138,6 +170,17 @@ public partial class BrowseView<TItem> : IAsyncDisposable
     {
         if (DisableViewModePersistence)
             _currentMode = DefaultMode;
+        else if (DefaultMode != _followedMode && !_modeChosen)
+        {
+            // The setting behind the default changed while the page is open.
+            _currentMode = DefaultMode;
+            _widePictures = false;
+        }
+
+        _followedMode = DefaultMode;
+
+        // A page that keeps the mode itself may restore it after the first render.
+        _widePictures |= _currentMode is BrowseViewMode.Gallery;
 
         _tableRows = Items?.Select((item, index) => new BrowseViewTableRowContext<TItem>
         {
@@ -161,7 +204,23 @@ public partial class BrowseView<TItem> : IAsyncDisposable
 
     private async Task SetViewModeAsync(BrowseViewMode mode)
     {
+        // Back to the grid: with the pictures it had.
+        if (mode is BrowseViewMode.Grid && _widePictures && GalleryAvailable)
+            mode = BrowseViewMode.Gallery;
+
+        await ApplyViewModeAsync(mode);
+    }
+
+    private Task SetWidePicturesAsync(bool wide)
+    {
+        _widePictures = wide;
+        return ApplyViewModeAsync(wide ? BrowseViewMode.Gallery : BrowseViewMode.Grid);
+    }
+
+    private async Task ApplyViewModeAsync(BrowseViewMode mode)
+    {
         if (mode == _currentMode) return;
+        _modeChosen = true;
 
         if (_tableKeyNavInitialized && _module is not null && _currentMode is BrowseViewMode.Table)
         {
@@ -180,11 +239,42 @@ public partial class BrowseView<TItem> : IAsyncDisposable
         if (ViewModeChanged.HasDelegate)
             await ViewModeChanged.InvokeAsync(mode);
 
-        if (!DisableViewModePersistence)
-            await SaveSettingsAsync();
+        // Also when the page keeps the mode itself: it does not know the pictures of a grid it left.
+        await SaveSettingsAsync();
     }
 
     private bool IsMode(BrowseViewMode mode) => _currentMode == mode;
+
+    private bool GalleryAvailable =>
+        GridEnabled && GridTemplate is not null && GalleryTemplate is not null && GridItemAspectRatio is not null;
+
+    // Falls back to the posters without forgetting the choice: the titles may still be loading.
+    private bool IsGallery => _currentMode is BrowseViewMode.Gallery && GalleryAvailable;
+
+    /// <summary>The mode the buttons show: the grid is one mode, whatever its pictures.</summary>
+    private BrowseViewMode ShownMode => IsGridSurface ? BrowseViewMode.Grid : _currentMode;
+
+    private bool ShowPictureChoice => IsGridSurface && GalleryAvailable;
+
+    /// <summary>Posters and wide pictures are the same surface, with other cards and columns.</summary>
+    private bool IsGridSurface => _currentMode is BrowseViewMode.Grid or BrowseViewMode.Gallery;
+
+    private bool ShowMobileMenu =>
+        MobileMenuEnabled && _isMobileViewport && (_availableModes.Count > 1 || ShowPictureChoice || MobileMenuHasMore);
+
+    private bool MobileMenuHasMore => MobileMenuContent is not null || OptionsContent is not null;
+
+    private RenderFragment<TItem> TileTemplate => IsGallery ? GalleryTemplate! : GridTemplate!;
+
+    // The columns and the row height come from the first measure of the grid: another shape is another grid.
+    private (bool, MediaCardVariant) TileKey => (IsGallery, GridCardVariant);
+
+    private MediaCardVariant TileVariant => IsGallery ? MediaCardVariant.Backdrop : GridCardVariant;
+
+    private float TileAspectRatio =>
+        IsGallery ? MediaCardLayout.GridAspectRatio(MediaCardVariant.Backdrop) : GridItemAspectRatio!.Value;
+
+    private int TileWidth => IsGallery ? MediaCardLayout.GridItemWidth(MediaCardVariant.Backdrop) : _itemWidth;
 
     public void PatchGridSlots(Func<int, TItem> itemAtIndex) =>
         _gridComponentRef?.PatchLoadedSlots(itemAtIndex);
@@ -204,7 +294,7 @@ public partial class BrowseView<TItem> : IAsyncDisposable
     {
         switch (_currentMode)
         {
-            case BrowseViewMode.Grid when _gridComponentRef is not null:
+            case BrowseViewMode.Grid or BrowseViewMode.Gallery when _gridComponentRef is not null:
                 await _gridComponentRef.RefreshAsync();
                 break;
             case BrowseViewMode.List when _listComponentRef is not null:
@@ -217,11 +307,14 @@ public partial class BrowseView<TItem> : IAsyncDisposable
     {
         switch (_currentMode)
         {
-            case BrowseViewMode.Grid when _gridComponentRef is not null:
+            case BrowseViewMode.Grid or BrowseViewMode.Gallery when _gridComponentRef is not null:
                 _gridComponentRef.ScrollToItemIndex(itemIndex);
                 break;
             case BrowseViewMode.List when _listComponentRef is not null:
                 _ = _listComponentRef.ScrollToItemIndex(itemIndex);
+                break;
+            case BrowseViewMode.Table when ScrollTableTo is not null:
+                _ = ScrollTableTo(itemIndex);
                 break;
         }
     }
@@ -234,7 +327,8 @@ public partial class BrowseView<TItem> : IAsyncDisposable
 
     // A class, not ".browse-view:has(.k7-jump-index)": that :has() made every DOM change in
     // the app re-check the browse view's cells (about 20 ms a frame on a TV box).
-    private bool ShowJumpIndex => JumpIndexLabels is { Count: > 0 } && _currentMode is not BrowseViewMode.Table;
+    private bool ShowJumpIndex => JumpIndexLabels is { Count: > 0 }
+        && (_currentMode is not BrowseViewMode.Table || ScrollTableTo is not null);
 
     private async ValueTask<ItemsProviderResult<TItem>> WrappedItemsProvider(ItemsProviderRequest request)
     {
@@ -297,7 +391,8 @@ public partial class BrowseView<TItem> : IAsyncDisposable
         if (_module is null) return;
         var settings = new BrowseViewSettings
         {
-            Mode = _currentMode
+            Mode = _currentMode,
+            WidePictures = _widePictures
         };
         await _module.InvokeVoidAsync("saveSettings", PersistenceKey, settings);
     }
@@ -314,7 +409,7 @@ public partial class BrowseView<TItem> : IAsyncDisposable
                 : _availableModes.Count > 0 ? _availableModes[0] : DefaultMode;
             SaveSettingsAsync().FireAndForget(Logger);
         }
-        else if (!_availableModes.Contains(_currentMode) && _availableModes.Count > 0)
+        else if (!_availableModes.Contains(ShownMode) && _availableModes.Count > 0)
         {
             _currentMode = _availableModes[0];
         }
@@ -354,6 +449,13 @@ public partial class BrowseView<TItem> : IAsyncDisposable
         _ => Phosphor.SquaresFour
     };
 
+    private string GetModeLabel(BrowseViewMode mode) => mode switch
+    {
+        BrowseViewMode.Table => S["ViewModeTable"],
+        BrowseViewMode.List => S["ViewModeList"],
+        _ => S["ViewModeGrid"]
+    };
+
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
@@ -391,5 +493,6 @@ public partial class BrowseView<TItem> : IAsyncDisposable
     private sealed class BrowseViewSettings
     {
         public BrowseViewMode Mode { get; set; }
+        public bool WidePictures { get; set; }
     }
 }

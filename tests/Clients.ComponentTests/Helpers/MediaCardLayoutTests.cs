@@ -46,10 +46,10 @@ public class MediaCardLayoutTests
     }
 
     [Test]
-    public void GridItemWidth_ShouldMatchPosterHeight_ForStills()
+    public void GridItemWidth_ShouldBeWider_ForStills()
     {
         MediaCardLayout.GridItemWidth(MediaCardVariant.Poster).Should().Be(160);
         MediaCardLayout.GridItemWidth(MediaCardVariant.Cover).Should().Be(160);
-        MediaCardLayout.GridItemWidth(MediaCardVariant.Backdrop).Should().Be(427);
+        MediaCardLayout.GridItemWidth(MediaCardVariant.Backdrop).Should().Be(MediaCardLayout.BrowseBackdropWidth);
     }
 }

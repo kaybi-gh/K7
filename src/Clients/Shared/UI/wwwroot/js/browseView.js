@@ -66,13 +66,23 @@ export function saveSettings(key, settings) {
     }
 }
 
+const ReducedBarPx = 72;
+
+// The height tells a short screen, which gets smaller tiles. Under the header of a collection the
+// grid is short on any screen, and grows once the header is reduced: count the height it has then,
+// so the tiles have the size of the library and the columns do not change while scrolling.
+function gridHeight(element, height) {
+    const shell = element.closest(".list-page-shell");
+    return Math.floor(shell ? Math.max(height, shell.clientHeight - ReducedBarPx) : height);
+}
+
 export function observeContainerWidth(element, dotnetRef) {
     if (!(element instanceof Element) || _observers.has(element)) return 0;
 
     const observer = new ResizeObserver(entries => {
         for (const entry of entries) {
             const width = Math.floor(entry.contentRect.width);
-            const height = Math.floor(entry.contentRect.height);
+            const height = gridHeight(element, entry.contentRect.height);
             invokeDotNet(dotnetRef, "OnContainerWidthChanged", width, height);
         }
     });
@@ -181,6 +191,8 @@ const GLIDE_SLOW_MS = 1000;
 const GLIDE_FAST_MS = 3000;
 // The grid behind the glide gets this long to mount and focus the row reached.
 const GLIDE_REVEAL_TIMEOUT_MS = 2000;
+// Time left to a row that is already mounted to take the focus by itself.
+const GLIDE_MOUNTED_MS = 200;
 // A page whose header folds on scroll (collections, playlists) hides the jump index until it
 // has folded, and the grid does not scroll during a glide: the held key first moves row by
 // row until the index shows, for this long at most.
@@ -238,6 +250,12 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
         ? options.getColumns
         : () => 1;
     const focusableSelector = options.focusableSelector || '.focusable';
+    // A table: lines instead of tiles, under a header that stays at the top of the scroller.
+    const lines = options.lines === true;
+    const headHeight = () => {
+        const head = lines ? scrollRoot.querySelector('thead') : null;
+        return head ? head.offsetHeight : 0;
+    };
 
     let itemHeightPx = itemHeight;
     let _colCount = 0;
@@ -437,7 +455,7 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
 
     function scrollToLogicalRow(index, direction) {
         const rowTop = Math.max(0, index * itemHeightPx);
-        const viewH = scrollRoot.clientHeight;
+        const viewH = scrollRoot.clientHeight - headHeight();
         const maxScroll = Math.max(0, scrollRoot.scrollHeight - viewH);
         let scrollTop = scrollRoot.scrollTop;
         const mounted = !!findRowByLogical(index);
@@ -620,12 +638,50 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
             if (item.textContent.trim() === letter) {
                 item.setAttribute('aria-current', 'true');
                 _jumpLetterEl = item;
+                // An index too short for every letter follows the focused title. While the index
+                // itself is in use, it keeps its place.
+                if (index.scrollHeight > index.clientHeight && !index.matches(':active, :focus-within'))
+                    index.scrollTop = item.offsetTop - (index.clientHeight - item.offsetHeight) / 2;
                 break;
             }
         }
     }
 
+    // Lines of a table: one cell as wide as the table, the title where the table has it.
+    function readLineGeometry() {
+        const row = scrollRoot.querySelector('tr.k7-data-table-row[data-grid-row]');
+        if (!row) return null;
+        const root = scrollRoot.getBoundingClientRect();
+        const head = headHeight();
+        const rect = { left: root.left, top: root.top + head, width: root.width, height: root.height - head };
+        const line = row.getBoundingClientRect();
+        const cell = row.firstElementChild.getBoundingClientRect();
+        const content = row.querySelector('.library-table-title__content');
+        const jump = jumpIndexElement();
+        const jumpRect = jump ? jump.getBoundingClientRect() : null;
+        const scrollbar = Math.max(6, scrollRoot.offsetWidth - scrollRoot.clientWidth);
+        // Up to the jump index: the lines stop short of it, and the ring of the real one, still
+        // there underneath, would show past a narrower stand-in.
+        const paneWidth = jumpRect && jumpRect.width > 0
+            ? Math.max(0, jumpRect.left - rect.left)
+            : rect.width - scrollbar;
+        const left = Math.max(0, line.left - rect.left);
+        return {
+            rect,
+            paneWidth,
+            scrollbar,
+            cols: 1,
+            cellWidth: Math.min(line.width, paneWidth - left),
+            cellLeft: () => left,
+            titleLeft: (content ? content.getBoundingClientRect().left : cell.left + 12) - line.left,
+            hasThumb: !!content,
+            origin: line.top - rect.top + scrollRoot.scrollTop - readLogicalRow(row) * itemHeightPx,
+            ratio: '1'
+        };
+    }
+
     function readGlideGeometry() {
+        if (lines) return readLineGeometry();
         const rows = getRows().filter(row => row.hasAttribute('data-grid-row'));
         if (rows.length === 0) return null;
         const full = rows.reduce((best, row) =>
@@ -668,7 +724,7 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
 
     function buildGlideLayer(geometry) {
         const layer = document.createElement('div');
-        layer.className = 'k7-grid-glide';
+        layer.className = lines ? 'k7-grid-glide k7-grid-glide--lines' : 'k7-grid-glide';
         layer.setAttribute('aria-hidden', 'true');
         const shadow = layer.attachShadow({ mode: 'open' });
         const rect = geometry.rect;
@@ -694,6 +750,14 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
                 cell.style.width = geometry.cellWidth + 'px';
                 const tile = glidePart('div', 'tile');
                 const title = glidePart('div', 'title');
+                if (lines) {
+                    title.style.paddingInlineStart = geometry.titleLeft + 'px';
+                    if (geometry.hasThumb) {
+                        const thumb = glidePart('div', 'line-thumb');
+                        thumb.style.width = Math.max(0, geometry.titleLeft - 24) + 'px';
+                        cell.append(thumb);
+                    }
+                }
                 cell.append(tile, title);
                 rowEl.appendChild(cell);
                 cells.push({ tile, title, text: '', focused: false });
@@ -836,6 +900,8 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
     }
 
     function startGlide(focused) {
+        // Everything is on screen already: the real rows take each step.
+        if (scrollRoot.scrollHeight <= scrollRoot.clientHeight + 1) return false;
         const jump = jumpIndexElement();
         if (_glideLetters && jump && jump.getBoundingClientRect().width === 0) {
             const now = performance.now();
@@ -857,6 +923,8 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
             geometry,
             row: _logicalRow,
             col: Math.min(col, geometry.cols - 1),
+            // The menu button of a line stays the one in hand once landed.
+            landCol: lines ? col : Math.min(col, geometry.cols - 1),
             scroll: scrollRoot.scrollTop,
             // Screen offset of the focused row: the glide keeps it there.
             slot: geometry.origin + _logicalRow * itemHeightPx - scrollRoot.scrollTop,
@@ -907,7 +975,7 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
                 return;
             }
             _logicalRow = g.row;
-            _lastCol = g.col;
+            _lastCol = g.landCol;
             _pendingDir = 'down';
             _waitingForRow = true;
             _waitingSince = performance.now();
@@ -921,7 +989,17 @@ export function initVirtualKeyNav(scrollRoot, itemHeight, options = {}) {
             if (_glide !== g || !g.landing) return;
             const row = findRowByLogical(g.row);
             const active = document.activeElement;
-            const ready = row && active && row.contains(active);
+            let ready = row && active && row.contains(active);
+            // The row was already there: no mount will come to give it the focus.
+            if (row && !ready && performance.now() - g.landedAt > GLIDE_MOUNTED_MS) {
+                const cells = getRowFocusables(row);
+                const cell = cells[Math.min(g.landCol, cells.length - 1)];
+                if (cell) {
+                    _waitingForRow = false;
+                    cell.focus({ preventScroll: true });
+                    ready = row.contains(document.activeElement);
+                }
+            }
             if (!ready && performance.now() - g.landedAt < GLIDE_REVEAL_TIMEOUT_MS) {
                 requestAnimationFrame(revealWhenReady);
                 return;
@@ -1225,9 +1303,14 @@ export function initListKeyNav(listElement, itemHeight) {
     initVirtualKeyNav(listElement, itemHeight);
 }
 
-export function initTableKeyNav(scrollElement, rowHeight) {
+export function initTableKeyNav(scrollElement, rowHeight, dotnetRef) {
     initVirtualKeyNav(scrollElement, rowHeight, {
-        focusableSelector: 'tbody .focusable'
+        focusableSelector: 'tbody .focusable',
+        lines: true,
+        glide: !!dotnetRef,
+        onGlide: dotnetRef
+            ? (firstIndex, count) => invokeDotNet(dotnetRef, "OnGlideRangeAsync", firstIndex, count)
+            : null
     });
 }
 

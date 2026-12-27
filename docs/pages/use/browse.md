@@ -18,7 +18,7 @@ Look for a title, narrow down a library and act on a card without opening it.
   - **Retrospective**: [your year in pictures](../features/retrospective.md), if the administrator turned it on.
   - **Shares**: the [public links](share-link.md) you created, if the server allows them.
   - **Downloads**: what you keep to [watch offline](offline.md), in the installed app.
-- **Your avatar**: your profile, your requests, your playback sessions, synced playback, the settings and signing out. The installed app also lets you switch user there.
+- **Your avatar**: your profile, your requests, your playback sessions, synced playback, the settings and signing out. In the installed app, **Switch profile** goes back to the choice of a profile, and **Quit** asks whether to close K7 or to sign out. Closing keeps you signed in; signing out removes your profile from the device.
 
 ![The menu of the avatar, at the top right](../../../site/src/captures/avatar-menu-{lang}.jpg)
 
@@ -51,14 +51,18 @@ On a computer, the arrows move from one title to the next, <kbd>Enter</kbd> open
 
 ## Use the menu of a card
 
-Right click on a poster, or hold your finger or the OK button on it.
+Right click on a poster, or hold your finger or the OK button on it. With a mouse, the menu opens where you clicked.
 
 ![The menu opened on a poster](../../../site/src/captures/card-menu-{lang}.jpg)
 
-- **Play from the beginning**: ignores the place where you stopped.
+- **Resume playback**, or **Continue the series**: starts where you stopped. The round arrow at the end of the line plays from the beginning.
 - **Mark as watched**, **Mark as unwatched**: changes your progress without playing. On a season or a series, it covers every episode.
 - **Remove from Continue watching**: takes the title out of this row of the home page.
-- **Add to playlist**, **Add to collection**: files it in [one of your lists](playlists.md).
-- **Hide for me**: removes it from your K7, not from the server.
+- **Go to**: opens the page of the episode, the season, the series, the album or the artist.
+- **My rating and review**: your rating shows on the line. Open it to change it or to write a review.
+- **Add to**: ticks your [wish lists](playlists.md) on the spot, or files the title in a playlist or a collection.
+- **More > Hide**: removes it from your K7, not from the server. An administrator also chooses for whom.
+
+A line with an arrow opens its choices in place of the menu. <kbd>Escape</kbd> or Back returns to the menu.
 
 To bring a hidden title back, open **Settings > Experience > Visible media**.

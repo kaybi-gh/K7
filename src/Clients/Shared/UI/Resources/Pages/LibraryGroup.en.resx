@@ -56,5 +56,7 @@
   <data name="ContentSourceFilter" xml:space="preserve"><value>Source</value></data>
   <data name="ContentSourceAll" xml:space="preserve"><value>All sources</value></data>
   <data name="ContentSourceLocal" xml:space="preserve"><value>Local</value></data>
+  <data name="DisplayMenu" xml:space="preserve"><value>List options</value></data>
+  <data name="Genre" xml:space="preserve"><value>Genre</value></data>
 </root>
 

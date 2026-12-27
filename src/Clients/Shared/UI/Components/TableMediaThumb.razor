@@ -4,10 +4,10 @@
 
 @if (!string.IsNullOrEmpty(ImageUrl))
 {
-    <div class="table-media-thumb" style="@ThumbStyle">
+    <div class="table-media-thumb @(IsWide ? "table-media-thumb--wide" : null)" style="@ThumbStyle">
         <K7Image Src="@ImageUrl"
                  Alt=""
-                 ObjectFit="contain"
+                 ObjectFit="@(IsWide ? "cover" : "contain")"
                  Class="table-media-thumb__image rounded"
                  LoadingMode="K7ImageLoadingMode.Css"
                  loading="lazy"

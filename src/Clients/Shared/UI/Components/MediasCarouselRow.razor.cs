@@ -268,9 +268,6 @@ public partial class MediasCarouselRow : IDisposable
         }
     }
 
-    private Task ExcludeForOthers(MediaCardViewModel item) =>
-        MediaCardExcludeActions.ExcludeForOthersAsync(item, DialogService, Snackbar, S);
-
     private sealed record CarouselCardItem(
         Guid Id,
         MediaCardViewModel Model,

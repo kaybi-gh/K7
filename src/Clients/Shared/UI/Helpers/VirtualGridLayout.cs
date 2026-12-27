@@ -7,7 +7,13 @@ namespace K7.Clients.Shared.UI.Helpers;
 public static class VirtualGridLayout
 {
     public const int CompactBreakpoint = 600;
-    public const int ShortViewportHeight = 600;
+
+    /// <summary>
+    /// A phone held sideways: this short and no wider than <see cref="ShortViewportMaxWidth"/>.
+    /// A low window on a computer is neither, and keeps tiles of the asked width.
+    /// </summary>
+    public const int ShortViewportHeight = 400;
+    public const int ShortViewportMaxWidth = 1000;
     public const int CompactSpacing = 12;
     public const int DesktopMinSpacing = 24;
 
@@ -26,7 +32,10 @@ public static class VirtualGridLayout
 
     public static bool IsCompact(int containerWidth, int containerHeight = 0) =>
         (containerWidth > 0 && containerWidth < CompactBreakpoint)
-        || (containerHeight > 0 && containerHeight < ShortViewportHeight);
+        || IsShortPhone(containerWidth, containerHeight);
+
+    private static bool IsShortPhone(int containerWidth, int containerHeight) =>
+        containerWidth < ShortViewportMaxWidth && containerHeight is > 0 and < ShortViewportHeight;
 
     public static int GetEffectiveSpacing(int containerWidth, int spacing, int containerHeight = 0) =>
         IsCompact(containerWidth, containerHeight)
@@ -81,7 +90,8 @@ public static class VirtualGridLayout
         int spacing,
         float aspectRatio)
     {
-        if (containerHeight <= 0 || aspectRatio <= 0)
+        // Smaller tiles so a whole row shows: only where the screen itself is short.
+        if (aspectRatio <= 0 || !IsShortPhone(containerWidth, containerHeight))
             return cols;
 
         var minW = aspectRatio < 1f ? CompactBackdropColumnMin : FitMinPosterWidth;

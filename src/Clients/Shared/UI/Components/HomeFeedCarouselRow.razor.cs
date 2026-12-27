@@ -260,9 +260,6 @@ public partial class HomeFeedCarouselRow : IDisposable
             _items.RemoveAll(x => x.Id == item.Id || x.ParentId == item.Id);
     }
 
-    private Task ExcludeForOthers(MediaCardViewModel item) =>
-        MediaCardExcludeActions.ExcludeForOthersAsync(item, DialogService, Snackbar, S);
-
     private async Task RefreshAfterWatchStateChangeAsync()
     {
         _loadKey = null;

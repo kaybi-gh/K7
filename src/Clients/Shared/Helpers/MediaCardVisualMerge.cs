@@ -20,6 +20,7 @@ public static class MediaCardVisualMerge
 
         if (samePicture
             && sameBackdrop
+            && existing.BackdropColor == next.BackdropColor
             && existing.Title == next.Title
             && existing.AdditionalInformations == next.AdditionalInformations
             && existing.SubtitleHref == next.SubtitleHref

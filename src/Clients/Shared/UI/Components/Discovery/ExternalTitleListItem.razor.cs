@@ -16,14 +16,12 @@ public partial class ExternalTitleListItem
 
     private string Href => ExternalTitleRoutes.Href(Title);
 
-    private string RootClass => $"library-list-item focusable {(IsMusic ? "library-list-item--square" : "library-list-item--poster")}";
+    private string RootClass => $"library-list-item focusable {(IsMusic ? "library-list-item--square" : "library-list-item--widescreen")}";
 
-    private LiteMediaThumbnailHelper.ThumbShape Shape =>
-        IsMusic ? LiteMediaThumbnailHelper.ThumbShape.Square : LiteMediaThumbnailHelper.ThumbShape.Poster;
+    private bool HasBackdrop => !IsMusic && !string.IsNullOrEmpty(Title.BackdropUrl);
 
-    private int ThumbWidth => LiteMediaThumbnailHelper.GetThumbSize(Shape).Width;
-
-    private int ThumbHeight => LiteMediaThumbnailHelper.GetThumbSize(Shape).Height;
+    // The provider sends the picture of a page: a line needs its small size.
+    private string? PictureUrl => HasBackdrop ? Title.BackdropUrl!.Replace("/t/p/w1280/", "/t/p/w300/", StringComparison.Ordinal) : string.IsNullOrEmpty(Title.PosterUrl) ? null : Title.PosterUrl;
 
     private string PlaceholderIcon => Title.MediaType switch
     {

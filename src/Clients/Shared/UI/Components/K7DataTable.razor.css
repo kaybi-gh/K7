@@ -48,7 +48,8 @@
 
 .k7-data-table-el {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     table-layout: fixed;
 }
 
@@ -56,12 +57,53 @@
     position: sticky;
     top: 0;
     z-index: 1;
-    background: var(--color-surface);
+}
+
+.k7-data-table--surface .k7-data-table-el thead {
+    --k7-data-table-head-bg: var(--color-surface);
+    --k7-data-table-head-image: none;
+}
+
+/* No band of its own: the background of the page itself (.app-main in layout.css), under which the
+   lines fade. A page with a background of its own says so with the variables. Placed on the head
+   from its first cell, and past its edges. */
+.k7-data-table-el thead th:first-child::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(-1 * var(--space-3)) -12px;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--k7-data-table-head-bg, var(--color-bg));
+    background-image: var(--k7-data-table-head-image, radial-gradient(circle at 0% 0%, rgba(214, 155, 83, 0.08) 0%, transparent 50%));
+    background-attachment: fixed;
+    -webkit-backdrop-filter: var(--k7-data-table-head-filter, none);
+    backdrop-filter: var(--k7-data-table-head-filter, none);
+    -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent);
+    mask-image: linear-gradient(to bottom, #000 65%, transparent);
+}
+
+/* Only once lines pass under it. */
+@supports (animation-timeline: scroll()) {
+    .k7-data-table-el thead th:first-child::before {
+        animation: k7-data-table-head linear both;
+        animation-timeline: scroll(nearest block);
+        animation-range: 0 16px;
+    }
+}
+
+@keyframes k7-data-table-head {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
 
 .k7-data-table-el th,
 .k7-data-table-el td {
-    padding: 8px 12px;
+    padding: 4px 12px;
     text-align: left;
     white-space: nowrap;
 }
@@ -72,12 +114,37 @@
     height: var(--k7-data-table-row-height, 48px);
     max-height: var(--k7-data-table-row-height, 48px);
     overflow: hidden;
+    position: relative;
+    border-radius: var(--radius-md);
+}
+
+/* The hairline of the lists (list-page.css): nothing over or under the line in hand. Drawn from
+   the first cell and placed on the row: a row that has its own ::before gets one more cell. */
+.k7-data-table-el tbody tr.k7-data-table-row + tr.k7-data-table-row > td:first-child::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+        to right,
+        transparent,
+        var(--color-border-subtle) 20%,
+        var(--color-border-subtle) 80%,
+        transparent
+    );
+}
+
+.k7-data-table-el tbody tr.k7-data-table-row.k7-data-table-row:is(:hover, :focus, .is-selected) > td:first-child::before,
+.k7-data-table-el tbody tr.k7-data-table-row:is(:hover, :focus, .is-selected) + tr.k7-data-table-row > td:first-child::before {
+    content: none;
 }
 
 .k7-data-table-el tbody tr.k7-data-table-row td,
 .k7-data-table-el tbody tr.k7-data-table-placeholder td {
     overflow: hidden;
     vertical-align: middle;
+    font-size: var(--text-sm);
 }
 
 .k7-data-table-el input[type="checkbox"] {
@@ -90,9 +157,11 @@
 }
 
 .k7-data-table-el th {
-    font-weight: 600;
-    font-size: var(--text-sm);
-    color: var(--color-text-secondary, inherit);
+    height: 40px;
+    font-weight: 500;
+    font-size: var(--text-xs);
+    letter-spacing: 0.02em;
+    color: var(--color-text-muted);
     user-select: none;
 }
 
@@ -104,14 +173,14 @@
     border: none;
     color: inherit;
     font: inherit;
-    font-weight: 600;
     cursor: pointer;
     padding: 4px 2px;
     border-radius: 4px;
 }
 
-.k7-data-table-sort-btn:hover {
-    background: var(--color-surface-hover);
+.k7-data-table-sort-btn:hover,
+.k7-data-table-sort-btn--active {
+    color: var(--color-text);
 }
 
 .k7-data-table-sort-btn:focus-visible {
@@ -123,13 +192,24 @@
     cursor: pointer;
 }
 
-.k7-data-table-el tbody tr.k7-data-table-row--alt {
-    background: var(--color-surface-variant, color-mix(in srgb, var(--color-text) 3%, transparent));
+/* The same as a line of a list (list-page.css). On the cells: a row does not round its own
+   background. */
+.k7-data-table-el tbody tr.k7-data-table-row:is(:hover, :focus-visible) > td {
+    background: color-mix(in srgb, var(--color-text) 8%, transparent);
 }
 
-.k7-data-table-el tbody tr.k7-data-table-row:hover,
-.k7-data-table-el tbody tr.k7-data-table-row--alt:hover {
-    background: var(--color-surface-hover);
+.k7-data-table-el tbody tr.k7-data-table-row.is-selected > td {
+    background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+
+.k7-data-table-el tbody tr.k7-data-table-row > td:first-child {
+    border-start-start-radius: var(--radius-md);
+    border-end-start-radius: var(--radius-md);
+}
+
+.k7-data-table-el tbody tr.k7-data-table-row > td:last-child {
+    border-start-end-radius: var(--radius-md);
+    border-end-end-radius: var(--radius-md);
 }
 
 .k7-data-table-el tbody tr.k7-data-table-row:focus-visible {
@@ -137,9 +217,41 @@
     outline-offset: -2px;
 }
 
-.k7-data-table-el tbody > tr:not(:has(td)) {
+.k7-data-table-el ::deep tbody > tr:not(:has(td)) {
+    position: relative;
     pointer-events: none;
     background: transparent !important;
+}
+
+/* Lines that are not there yet, one by one or as the room Virtualize keeps for them: a picture
+   when the table has some, a title and two values. A fast scroll never shows an empty table. */
+.k7-data-table-el ::deep tbody > tr:not(:has(td))::before,
+.k7-data-table-el tbody > tr.k7-data-table-placeholder > td:first-child::before {
+    --ghost: color-mix(in srgb, var(--color-text) 7%, transparent);
+    --ghost-bar: linear-gradient(transparent calc(50% - 5px), var(--ghost) 0 calc(50% + 5px), transparent 0);
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        linear-gradient(var(--color-border-subtle) 1px, transparent 0),
+        linear-gradient(transparent 8px, var(--ghost) 0 calc(100% - 8px), transparent 0),
+        var(--ghost-bar),
+        var(--ghost-bar),
+        var(--ghost-bar);
+    background-repeat: repeat-y;
+    background-position:
+        0 0,
+        12px 0,
+        calc(12px + var(--k7-data-table-picture-room, 0px)) 0,
+        62% 0,
+        84% 0;
+    background-size:
+        100% var(--k7-data-table-row-height, 48px),
+        var(--k7-data-table-picture-width, 0px) var(--k7-data-table-row-height, 48px),
+        min(200px, 34%) var(--k7-data-table-row-height, 48px),
+        9% var(--k7-data-table-row-height, 48px),
+        7% var(--k7-data-table-row-height, 48px);
 }
 
 .k7-data-table-placeholder {
@@ -158,10 +270,9 @@
 }
 
 @media (max-width: 599.98px) {
-    .k7-data-table-el th[data-mobile-hide="True"],
-    .k7-data-table-el th[data-mobile-hide="true"],
-    .k7-data-table-el td[data-mobile-hide="True"],
-    .k7-data-table-el td[data-mobile-hide="true"] {
+    /* A true attribute is written without a value, a false one is not written. */
+    .k7-data-table-el th[data-mobile-hide],
+    .k7-data-table-el td[data-mobile-hide] {
         display: none !important;
     }
 
@@ -172,6 +283,6 @@
 
     .k7-data-table-el th,
     .k7-data-table-el td {
-        padding: var(--space-2);
+        padding: var(--space-1) var(--space-2);
     }
 }

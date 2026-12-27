@@ -2,5 +2,5 @@
     overflow-x: auto;
     overflow-y: auto;
     scrollbar-gutter: auto;
-    padding: 0;
+    padding: 0 var(--data-page-table-inset);
 }

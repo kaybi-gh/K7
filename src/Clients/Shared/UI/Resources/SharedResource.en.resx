@@ -126,6 +126,8 @@
   <data name="BackToTop" xml:space="preserve"><value>Back to top</value></data>
   <data name="NoResults" xml:space="preserve"><value>No results</value></data>
   <data name="JumpIndex" xml:space="preserve"><value>Jump index</value></data>
+  <data name="ListOptions" xml:space="preserve"><value>List options</value></data>
+  <data name="Show" xml:space="preserve"><value>Show</value></data>
   <data name="ViewMode" xml:space="preserve"><value>View mode</value></data>
   <data name="EditMetadata" xml:space="preserve"><value>Edit metadata</value></data>
   <data name="SleepTimer" xml:space="preserve"><value>Sleep timer</value></data>
@@ -244,6 +246,12 @@
   <data name="SortOldest" xml:space="preserve"><value>Oldest first</value></data>
   <data name="NoMatch" xml:space="preserve"><value>Nothing matches these filters.</value></data>
   <data name="SortName" xml:space="preserve"><value>Name</value></data>
+  <data name="ViewModeGrid" xml:space="preserve"><value>Grid</value></data>
+  <data name="ViewModeTable" xml:space="preserve"><value>Table</value></data>
+  <data name="ViewModeList" xml:space="preserve"><value>List</value></data>
+  <data name="GridPictures" xml:space="preserve"><value>Pictures of the grid</value></data>
+  <data name="GridPicturesPosters" xml:space="preserve"><value>Posters</value></data>
+  <data name="GridPicturesWide" xml:space="preserve"><value>Landscape</value></data>
   <data name="MoreOptions" xml:space="preserve"><value>More options</value></data>
   <data name="Unavailable" xml:space="preserve"><value>Unavailable</value></data>
   <data name="Edit" xml:space="preserve"><value>Edit</value></data>

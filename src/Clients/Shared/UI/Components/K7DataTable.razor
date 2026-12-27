@@ -71,11 +71,11 @@
                     @foreach (var col in _visibleColumns)
                     {
                         var c = col;
-                        <th @key="c" style="@(c.Width is not null ? $"width: {c.Width}" : "")"
+                        <th @key="c" style="@(ColumnWidth(c) is { } width ? $"width: {width}" : "")"
                             data-mobile-hide="@(!c.VisibleOnMobile)">
                             @if (c.SortKey is not null)
                             {
-                                <button class="k7-data-table-sort-btn focusable"
+                                <button class="k7-data-table-sort-btn focusable @(c.SortKey == ActiveSortKey ? "k7-data-table-sort-btn--active" : null)"
                                         @onclick="() => OnHeaderClick(c)">
                                     <span>@c.Title</span>
                                     <K7Icon Icon="@GetSortIcon(c)"  IconSize="@K7IconSize.Sm" />
@@ -97,9 +97,9 @@
             <tbody>
                 @if (_indexedItems is not null)
                 {
-                    <Virtualize TItem="IndexedRow" Items="_indexedItems" Context="row" ItemSize="RowHeight"
+                    <Virtualize TItem="IndexedRow" Items="_indexedItems" Context="row" ItemSize="EffectiveRowHeight"
                                 OverscanCount="OverscanCount" SpacerElement="tr" @ref="_virtualizeRef">
-                        <tr @key="GetRowKey(row)" id="@(RowId?.Invoke(row.Item))" class="k7-data-table-row focusable @GetRowClass(row)" style="@RowStyle" tabindex="0" role="row"
+                        <tr @key="GetRowKey(row)" id="@(RowId?.Invoke(row.Item))" class="k7-data-table-row focusable @GetRowClass(row)" style="@RowStyle" tabindex="0" role="row" data-grid-row="@row.Index" data-initial="@GetRowInitial(row.Item)"
                             @onclick="() => OnRowClicked(row.Item)"
                             @onkeydown="e => OnRowKeyDown(e, row.Item)">
                             @foreach (var col in _visibleColumns)
@@ -114,10 +114,10 @@
                 }
                 else if (ServerData is not null)
                 {
-                    <Virtualize TItem="IndexedRow" ItemsProvider="ProvideItemsAsync" Context="row" ItemSize="RowHeight"
+                    <Virtualize TItem="IndexedRow" ItemsProvider="ProvideItemsAsync" Context="row" ItemSize="EffectiveRowHeight"
                                 ItemComparer="RowComparer" OverscanCount="OverscanCount" SpacerElement="tr" @ref="_virtualizeRef">
                         <ItemContent>
-                            <tr @key="GetRowKey(row)" id="@(RowId?.Invoke(row.Item))" class="k7-data-table-row focusable @GetRowClass(row)" style="@RowStyle" tabindex="0" role="row"
+                            <tr @key="GetRowKey(row)" id="@(RowId?.Invoke(row.Item))" class="k7-data-table-row focusable @GetRowClass(row)" style="@RowStyle" tabindex="0" role="row" data-grid-row="@row.Index" data-initial="@GetRowInitial(row.Item)"
                                 @onclick="() => OnRowClicked(row.Item)"
                                 @onkeydown="e => OnRowKeyDown(e, row.Item)">
                                 @foreach (var col in _visibleColumns)
@@ -129,8 +129,8 @@
                                 }
                             </tr>
                         </ItemContent>
-                        <Placeholder>
-                            <tr class="k7-data-table-placeholder focusable" style="@RowStyle" tabindex="0" role="row" aria-hidden="true">
+                        <Placeholder Context="slot">
+                            <tr class="k7-data-table-placeholder focusable" style="@RowStyle" tabindex="0" role="row" data-grid-row="@slot.Index" aria-hidden="true">
                                 @foreach (var col in _visibleColumns)
                                 {
                                     <td @key="col" data-mobile-hide="@(!col.VisibleOnMobile)"></td>

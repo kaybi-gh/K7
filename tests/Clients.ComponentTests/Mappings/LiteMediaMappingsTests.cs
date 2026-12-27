@@ -404,6 +404,7 @@ public class LiteMediaMappingsTests
                     Id = Guid.NewGuid(),
                     Type = MetadataPictureType.Backdrop,
                     Uri = backdropUri,
+                    DominantColor = "120,40,20",
                     OriginalWidth = 3840,
                     OriginalHeight = 2160
                 }
@@ -416,6 +417,7 @@ public class LiteMediaMappingsTests
         var result = item.ToCardViewModel(apiClient);
 
         result.BackdropUrl.Should().Be("https://localhost/api/metadata-pictures/backdrop.jpg?size=Medium");
+        result.BackdropColor.Should().Be("120,40,20");
         result.BackdropUrl.Should().NotContain("v=");
     }
 

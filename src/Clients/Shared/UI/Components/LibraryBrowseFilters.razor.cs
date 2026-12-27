@@ -65,6 +65,12 @@ public partial class LibraryBrowseFilters
         || ActiveIntelligentSearch is not null
         || HasActiveContentSource;
 
+    /// <summary>Number on the funnel, where there is no room for the names of the filters (phones).</summary>
+    private int ActiveFilterCount =>
+        Filter.Items.Count
+        + (ActiveIntelligentSearch is not null ? 1 : 0)
+        + (HasActiveContentSource ? 1 : 0);
+
     private bool ShowIntelligentSearchFilters =>
         _musicIntelligenceAvailable
         && MediaType is MediaType.MusicTrack or MediaType.MusicAlbum or MediaType.MusicArtist;

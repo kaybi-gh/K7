@@ -57,29 +57,14 @@
     padding-right: calc(16px + var(--browse-jump-index-inset));
 }
 
-/* Tables span the whole browse view: the gutter moves from the scroll container to the
-   first and last cells, so row backgrounds reach both edges (and run under the A-Z jump
-   index, which only pushes the last cell content away). */
+/* The background of a line keeps clear of the edges, and stops before the A-Z jump index. */
 .browse-view ::deep .k7-data-table-scroll {
-    padding-inline: 0;
+    padding-inline: var(--space-3);
     scrollbar-gutter: auto;
 }
 
-@media (min-width: 600px) {
-    .browse-view ::deep .k7-data-table-el th:first-child,
-    .browse-view ::deep .k7-data-table-el td:first-child {
-        padding-inline-start: var(--space-4);
-    }
-
-    .browse-view ::deep .k7-data-table-el th:last-child,
-    .browse-view ::deep .k7-data-table-el td:last-child {
-        padding-inline-end: var(--space-4);
-    }
-
-    .browse-view.browse-view--jump-index ::deep .k7-data-table-el th:last-child,
-    .browse-view.browse-view--jump-index ::deep .k7-data-table-el td:last-child {
-        padding-inline-end: calc(var(--space-4) + var(--browse-jump-index-inset));
-    }
+.browse-view.browse-view--jump-index ::deep .k7-data-table-scroll {
+    padding-inline-end: var(--browse-jump-index-inset);
 }
 
 .browse-view-toolbar {
@@ -116,6 +101,16 @@
     align-items: center;
     gap: var(--space-2);
     flex-shrink: 0;
+}
+
+.browse-view-toolbar-actions ::deep .browse-view-more .k7-btn,
+.browse-view-toolbar-actions ::deep .browse-view-more .k7-icon-btn {
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text-secondary);
 }
 
 /* Library group toolbar */
@@ -174,7 +169,7 @@
     padding: 0;
     gap: 0;
     justify-content: center;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     border: 1px solid var(--color-border);
     background: var(--color-surface);
     color: var(--color-text-secondary);
@@ -240,7 +235,7 @@
     }
 
     .library-group-browse ::deep .library-toolbar-selects > .library-toolbar-sort {
-        width: 12rem;
+        width: auto;
         max-width: min(280px, 100%);
         flex-shrink: 0;
     }
@@ -319,23 +314,27 @@
     }
 }
 
-/* Mobile: media type row, 50/50 selects row, meta row */
+/* Phones: one line (sort, count, play, filters, "more" menu), under the media types of the
+   libraries that have several. */
 @media (max-width: 599.98px) {
     .library-group-browse .browse-view-toolbar {
-        display: grid;
-        grid-template-columns: 1fr auto;
+        display: flex;
+        flex-wrap: wrap;
         align-items: center;
         padding: var(--space-2) var(--space-3);
     }
 
-    .library-group-browse ::deep .library-toolbar-filters {
-        grid-column: 1 / -1;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2);
+    .library-group-browse ::deep .library-toolbar-filters,
+    .library-group-browse ::deep .library-toolbar-selects,
+    .library-group-browse ::deep .library-toolbar-meta {
+        display: contents;
     }
 
-    .library-group-browse ::deep .library-toolbar-media-type,
+    .library-group-browse ::deep .library-toolbar-media-type {
+        order: 0;
+        flex: 1 1 100%;
+    }
+
     .library-group-browse ::deep .library-toolbar-media-type > .k7-button-group {
         width: 100%;
     }
@@ -347,34 +346,37 @@
         font-size: var(--text-xs);
     }
 
-    .library-group-browse ::deep .library-toolbar-selects {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: var(--space-2);
+    .library-group-browse ::deep .library-toolbar-selects > .library-toolbar-sort {
+        order: 1;
+        flex: 0 1 auto;
+        width: auto;
     }
 
-    .library-group-browse ::deep .library-toolbar-selects > .library-toolbar-sort .k7-select-wrap,
-    .library-group-browse ::deep .library-toolbar-selects > .library-toolbar-sort .k7-select {
-        height: 40px;
-        min-height: 40px;
-    }
-
-    .library-group-browse ::deep .library-toolbar-meta {
-        grid-column: 1;
-        display: flex;
-        align-items: center;
-        gap: var(--space-2);
+    .library-group-browse ::deep .library-toolbar-meta > .k7-result-count {
+        order: 2;
+        flex: 1 1 0;
         min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .library-group-browse ::deep .library-toolbar-trailing {
+        order: 3;
+    }
+
+    .library-group-browse ::deep .library-toolbar-trailing:not(:has(> :not(.library-toolbar-desktop-only))),
+    .library-group-browse ::deep .library-toolbar-desktop-only {
+        display: none;
+    }
+
+    .library-group-browse ::deep .library-toolbar-selects > .library-browse-filters {
+        order: 4;
+        flex: 0 0 auto;
+        width: auto;
     }
 
     .library-group-browse ::deep .browse-view-toolbar-actions {
-        grid-column: 2;
-        justify-self: end;
-    }
-
-    .library-group-browse ::deep .browse-view-toolbar-actions > .k7-button-group .k7-button-group-item {
-        padding: 0 var(--space-2);
-        font-size: var(--text-xs);
+        order: 5;
     }
 }
 
@@ -557,7 +559,7 @@
     position: sticky;
     top: 0;
     z-index: 1;
-    background: var(--color-surface);
+    background: var(--color-bg);
 }
 
 .browse-view-table-el th,
@@ -580,7 +582,7 @@
 .browse-view-table-el tbody tr.browse-view-table-row--alt:hover,
 .browse-view-table-el tbody tr.browse-view-table-row:focus-visible,
 .browse-view-table-el tbody tr.browse-view-table-row--alt:focus-visible {
-    background: var(--color-surface-hover);
+    background: color-mix(in srgb, var(--color-text) 8%, transparent);
 }
 
 .browse-view-table-el tbody > tr:not(:has(td)) {
@@ -643,11 +645,6 @@
     .browse-view.browse-view--jump-index .browse-view-simple-grid,
     .browse-view.browse-view--jump-index .browse-view-list {
         padding-right: calc(var(--space-3) + var(--browse-jump-index-inset));
-    }
-
-    .browse-view.browse-view--jump-index ::deep .k7-data-table-el th:last-child,
-    .browse-view.browse-view--jump-index ::deep .k7-data-table-el td:last-child {
-        padding-inline-end: calc(var(--space-2) + var(--browse-jump-index-inset));
     }
 
     .browse-view-toolbar-end {

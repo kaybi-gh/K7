@@ -1,4 +1,4 @@
-<!-- english: 06552f56 -->
+<!-- english: 94d3a359 -->
 
 # Trouver quoi regarder
 
@@ -20,7 +20,7 @@ Cherchez un titre, filtrez une bibliothèque et agissez sur une carte sans l'ouv
   - **Rétrospective** : [votre année en images](../features/retrospective.md), si l'administrateur l'a activée.
   - **Partages** : les [liens publics](share-link.md) que vous avez créés, si le serveur les autorise.
   - **Téléchargements** : ce que vous gardez pour [regarder hors ligne](offline.md), dans l'application installée.
-- **Votre avatar** : votre profil, vos demandes, vos sessions de lecture, la lecture synchronisée, les paramètres et la déconnexion. L'application installée permet aussi d'y changer d'utilisateur.
+- **Votre avatar** : votre profil, vos demandes, vos sessions de lecture, la lecture synchronisée, les paramètres et la déconnexion. Dans l'application installée, **Changer de profil** ramène au choix du profil, et **Quitter** demande s'il faut fermer K7 ou vous déconnecter. Fermer vous laisse connecté ; vous déconnecter retire votre profil de l'appareil.
 
 ![Le menu de l'avatar, en haut à droite](../../../site/src/captures/avatar-menu-{lang}.jpg)
 
@@ -53,14 +53,18 @@ Sur un ordinateur, les flèches vont d'un titre à l'autre, <kbd>Entrée</kbd> o
 
 ## Utiliser le menu d'une carte
 
-Faites un clic droit sur une affiche, ou un appui long avec le doigt ou la touche OK.
+Faites un clic droit sur une affiche, ou un appui long avec le doigt ou la touche OK. À la souris, le menu s'ouvre à l'endroit du clic.
 
 ![Le menu ouvert sur une affiche](../../../site/src/captures/card-menu-{lang}.jpg)
 
-- **Lire depuis le début** : ignore l'endroit où vous vous étiez arrêté.
+- **Reprendre la lecture**, ou **Continuer la série** : repart de l'endroit où vous vous étiez arrêté. La flèche ronde au bout de la ligne lit depuis le début.
 - **Marquer comme vu**, **Marquer comme non vu** : change votre progression sans rien lancer. Sur une saison ou une série, cela vaut pour tous ses épisodes.
 - **Retirer de Continuer à regarder** : enlève le titre de cette ligne de l'accueil.
-- **Ajouter à une playlist**, **Ajouter à une collection** : le range dans [une de vos listes](playlists.md).
-- **Masquer pour moi** : le retire de votre K7, pas du serveur.
+- **Aller à** : ouvre la page de l'épisode, de la saison, de la série, de l'album ou de l'artiste.
+- **Ma note et mon avis** : votre note se lit sur la ligne. Ouvrez-la pour la changer ou écrire un avis.
+- **Ajouter à** : coche vos [listes d'envies](playlists.md) sur place, ou range le titre dans une playlist ou une collection.
+- **Plus > Masquer** : le retire de votre K7, pas du serveur. Un administrateur choisit aussi pour qui.
+
+Une ligne avec une flèche ouvre ses choix à la place du menu. <kbd>Échap</kbd> ou Retour revient au menu.
 
 Pour retrouver un titre masqué, ouvrez **Paramètres > Expérience > Médias visibles**.

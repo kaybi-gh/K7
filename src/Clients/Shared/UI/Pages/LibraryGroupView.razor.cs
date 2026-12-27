@@ -162,6 +162,9 @@ public partial class LibraryGroupView : IDisposable
     private MediaCardVariant GridCardVariant =>
         MediaCardLayout.VariantForBrowseMediaType(_selectedMediaType);
 
+    /// <summary>Movies and series have wide pictures. Music has none, and episodes already show theirs in the grid.</summary>
+    private bool GalleryAvailable => _selectedMediaType is MediaType.Movie or MediaType.Serie;
+
     private float GridAspectRatio => MediaCardLayout.GridAspectRatio(GridCardVariant);
 
     private int GridItemWidth => MediaCardLayout.GridItemWidth(GridCardVariant);
@@ -434,6 +437,8 @@ public partial class LibraryGroupView : IDisposable
             return;
 
         _browseViewMode = mode;
+        // Same items in another view: the address that changes below must not clear them.
+        RememberAppliedBrowseQuery();
         await PersistFiltersAsync();
     }
 
@@ -531,6 +536,10 @@ public partial class LibraryGroupView : IDisposable
         {
             if (_pageCache.TryGetValue((fingerprint, page), out var cached))
             {
+                // Nothing is fetched here, so nothing else would show the count again.
+                if (!_totalCountKnown || _totalCount != cached.TotalCount)
+                    InvokeAsync(StateHasChanged).FireAndForget();
+
                 _totalCount = cached.TotalCount;
                 _totalCountKnown = true;
                 continue;
@@ -1518,6 +1527,11 @@ public partial class LibraryGroupView : IDisposable
         return picture?.GetUri(MetadataPictureSize.Small)?.OriginalString;
     }
 
+    private static string? GetTableWideThumbUrl(LiteMediaDto item) =>
+        LiteMediaThumbnailHelper.ResolveRowPicture(item) is { Type: MetadataPictureType.Backdrop } picture
+            ? picture.GetUri(MetadataPictureSize.Small)?.OriginalString
+            : null;
+
     private static string GetItemHref(LiteMediaDto item) => item switch
     {
         LiteMusicArtistDto artist => $"/music/artists/{artist.Id}",
@@ -1625,12 +1639,6 @@ public partial class LibraryGroupView : IDisposable
         };
     }
 
-    private async Task ExcludeForOthers(MediaCardViewModel item)
-    {
-        await MediaCardExcludeActions.ExcludeForOthersAsync(item, DialogService, Snackbar, S);
-        await RefreshBrowseAsync();
-    }
-
     private async Task RefreshBrowseAsync()
     {
         InvalidateBrowseCaches();
@@ -1702,6 +1710,9 @@ public partial class LibraryGroupView : IDisposable
     private IReadOnlyList<string>? JumpLabels => _selectedSort is MediaOrderingOption.TitleAsc or MediaOrderingOption.TitleDesc
         ? BrowseAlphabetJump.Labels
         : null;
+
+    private Task ScrollTableToAsync(int itemIndex) =>
+        _dataTable?.ScrollToItemIndexAsync(itemIndex) ?? Task.CompletedTask;
 
     private async Task OnJumpRequested(string label)
     {

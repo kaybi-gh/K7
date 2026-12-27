@@ -10,7 +10,15 @@
         Open="_menuOpen"
         OpenChanged="OnMenuOpenChanged">
     <ActivatorContent>
-        <div class="library-browse-filters__activator focusable" tabindex="0" role="button" aria-label="@L["Filters"]">
+        <div class="library-browse-filters__activator @(HasActiveFilters ? "library-browse-filters__activator--active" : null) focusable" tabindex="0" role="button" aria-label="@L["Filters"]">
+            <span class="library-browse-filters__icon">
+                <K7Icon Icon="@Phosphor.Funnel" IconSize="@K7IconSize.Sm" />
+                @if (ActiveFilterCount > 0)
+                {
+                    <span class="library-browse-filters__count" aria-hidden="true">@ActiveFilterCount</span>
+                }
+            </span>
+            <span class="library-browse-filters__label">@ActiveFiltersLabel</span>
             @if (HasActiveFilters)
             {
                 <button type="button"
@@ -18,11 +26,9 @@
                         aria-label="@L["ClearFilters"]"
                         @onclick="ClearFiltersAsync"
                         @onclick:stopPropagation="true">
-                    <K7Icon Icon="@Phosphor.XCircle"  IconSize="@K7IconSize.Sm" />
+                    <K7Icon Icon="@Phosphor.X" IconSize="@K7IconSize.Sm" />
                 </button>
             }
-            <span class="library-browse-filters__label">@ActiveFiltersLabel</span>
-            <K7Icon Icon="@Phosphor.CaretDown"  IconSize="@K7IconSize.Sm" Class="library-browse-filters__caret" />
         </div>
     </ActivatorContent>
     <ChildContent>

@@ -17,6 +17,9 @@ public record MediaCardViewModel
     public string? PictureUrl { get; init; }
     public string? BackdropUrl { get; init; }
 
+    /// <summary>Dominant color of the backdrop: a banner tints its veil with it, like the page of the media.</summary>
+    public string? BackdropColor { get; init; }
+
     /// <summary>Card-sized wide picture (backdrop, or still for an episode) for landscape cards.</summary>
     public string? LandscapeUrl { get; init; }
     public bool SoftHeroBackdrop { get; init; }

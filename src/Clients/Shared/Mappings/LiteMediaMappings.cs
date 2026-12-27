@@ -85,6 +85,10 @@ public static class LiteMediaMappings
             PictureUrl = apiClient.GetAbsoluteUri(bestPicture?.GetUri(pictureSize)?.OriginalString)?.AbsoluteUri,
             BackdropUrl = apiClient.GetAbsoluteUri(
                 backdropPicture?.GetUri(MetadataPictureDisplayHelper.SizeFor(ImageDisplayRole.Hero))?.OriginalString)?.AbsoluteUri,
+            BackdropColor = backdropPicture?.DominantColor,
+            LandscapeUrl = item is LiteMovieDto or LiteSerieDto
+                ? ResolveLandscapeCardUrl(backdropPicture, apiClient)
+                : null,
             SoftHeroBackdrop = MetadataPictureDisplayHelper.ShouldSoftenTvHeroBackdrop(
                 GetMediaType(item),
                 backdropPicture),
@@ -207,6 +211,7 @@ public static class LiteMediaMappings
             RelatedLinks = relatedLinks,
             PictureUrl = ResolveCardPictureUrl(bestPicture, apiClient, pictureSize),
             BackdropUrl = ResolveHeroPictureUrl(backdropPicture, apiClient),
+            BackdropColor = backdropPicture?.DominantColor,
             LandscapeUrl = ResolveLandscapeCardUrl(backdropPicture, apiClient),
             LogoUrl = ResolveCardPictureUrl(
                 item.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Logo),
@@ -287,6 +292,7 @@ public static class LiteMediaMappings
             Rating = GetBestRating(media.Ratings),
             ReleaseYear = source.ReleaseYear ?? media.ReleaseDate?.Year,
             BackdropUrl = backdropUrl ?? source.BackdropUrl,
+            BackdropColor = backdropUrl is not null && backdropPicture is not null ? backdropPicture.DominantColor : source.BackdropColor,
             SoftHeroBackdrop = softHeroBackdrop,
             AdditionalInformations = heroSubtitle ?? source.AdditionalInformations,
             SubtitleHref = heroSubtitle is not null

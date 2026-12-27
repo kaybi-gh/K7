@@ -255,15 +255,6 @@ html.platform-tv .k7-field-helper {
     font-size: var(--text-sm);
 }
 
-html.platform-tv .library-list-item-title {
-    font-size: var(--text-base);
-}
-
-html.platform-tv .library-list-item-secondary,
-html.platform-tv .library-list-item-rating {
-    font-size: var(--text-sm);
-}
-
 /* -- Top navbar ---------------------------------------------------------- */
 
 html.platform-tv .app-nav-link {
@@ -438,6 +429,51 @@ html.platform-tv .k7-dialog-paper {
 
 .k7-grid-glide::part(title-focus) {
     color: var(--color-text);
+}
+
+/* Lines of a table (K7DataTable): the title where the table has it, the hairline between
+   lines, and the ring of the line in hand. */
+.k7-grid-glide--lines::part(cell) {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: 0;
+    background: linear-gradient(to right, transparent, var(--color-border-subtle) 10%, var(--color-border-subtle) 90%, transparent) bottom / 100% 1px no-repeat;
+}
+
+.k7-grid-glide--lines::part(tile) {
+    position: absolute;
+    inset: 2px;
+    width: auto;
+    aspect-ratio: auto;
+    border: none;
+    border-radius: var(--radius-md);
+    background: transparent;
+}
+
+.k7-grid-glide--lines::part(tile-focus) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+    background: var(--color-surface-2);
+}
+
+.k7-grid-glide--lines::part(line-thumb) {
+    position: absolute;
+    top: var(--space-2);
+    bottom: var(--space-2);
+    left: var(--space-3);
+    z-index: 1;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-2);
+}
+
+.k7-grid-glide--lines::part(title) {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding-inline-end: var(--space-3);
+    text-align: start;
 }
 
 .k7-virtual-grid-placeholder-focus::before {

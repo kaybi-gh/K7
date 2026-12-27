@@ -7,7 +7,8 @@ public static class TableMediaThumbHelper
     public enum Size
     {
         Standard,
-        Compact
+        Compact,
+        Large
     }
 
     public static MediaType? ParseMediaType(string? value) =>
@@ -15,7 +16,12 @@ public static class TableMediaThumbHelper
 
     public static (int MaxWidth, int MaxHeight) GetMaxSize(MediaType? mediaType, Size size)
     {
-        var maxHeight = size == Size.Compact ? 32 : 40;
+        var maxHeight = size switch
+        {
+            Size.Compact => 32,
+            Size.Large => 48,
+            _ => 40
+        };
 
         return mediaType switch
         {
@@ -27,9 +33,10 @@ public static class TableMediaThumbHelper
         };
     }
 
-    public static string BuildStyle(MediaType? mediaType, Size size)
+    /// <param name="wide">The picture is a backdrop, whatever the type of the media.</param>
+    public static string BuildStyle(MediaType? mediaType, Size size, bool wide = false)
     {
-        var (width, height) = GetMaxSize(mediaType, size);
+        var (width, height) = GetMaxSize(wide ? MediaType.SerieEpisode : mediaType, size);
         return FormattableString.Invariant(
             $"--table-media-thumb-width:{width}px;--table-media-thumb-height:{height}px;--table-media-thumb-max-width:{width}px;--table-media-thumb-max-height:{height}px");
     }

@@ -17,13 +17,80 @@
                 {
                     <K7IconButton OnClick="OnColumnPickerClicked" AriaLabel="@S["ToggleColumns"]" Icon="@Phosphor.Columns" />
                 }
-                @if (_availableModes.Count > 1)
+                @if (ShowMobileMenu)
                 {
-                    <K7ButtonGroup TValue="BrowseViewMode"
-                                   Options="_modeOptions"
-                                   Value="_currentMode"
-                                   ValueChanged="SetViewModeAsync"
-                                   AriaLabel="@S["ViewMode"]" />
+                    <K7Menu Title="@(MobileMenuTitle ?? S["ViewMode"])" Class="browse-view-more">
+                        <ActivatorContent>
+                            @* The view on screen, when the menu holds nothing else: a page can have three dots
+                               of its own. *@
+                            <K7IconButton Icon="@(MobileMenuHasMore ? Phosphor.DotsThreeVertical : GetModeIcon(ShownMode))"
+                                          AriaLabel="@(MobileMenuHasMore ? S["MoreOptions"] : MobileMenuTitle ?? S["ViewMode"])" />
+                        </ActivatorContent>
+                        <ChildContent>
+                            @if (_availableModes.Count > 1)
+                            {
+                                <K7MenuSection Title="@S["ViewMode"]">
+                                    @foreach (var mode in _availableModes)
+                                    {
+                                        <K7MenuItem @key="mode"
+                                                    Icon="@GetModeIcon(mode).Replace("ph ph-", "")"
+                                                    Checked="mode == ShownMode"
+                                                    Radio="true"
+                                                    OnClick="() => SetViewModeAsync(mode)">@GetModeLabel(mode)</K7MenuItem>
+                                    }
+                                </K7MenuSection>
+                            }
+                            @if (ShowPictureChoice)
+                            {
+                                <K7MenuSection Title="@S["GridPictures"]">
+                                    @foreach (var option in _pictureOptions)
+                                    {
+                                        <K7MenuItem @key="option.Value"
+                                                    Icon="@(option.Value ? "rectangle" : "cards")"
+                                                    Checked="option.Value == IsGallery"
+                                                    Radio="true"
+                                                    OnClick="() => SetWidePicturesAsync(option.Value)">@option.Label</K7MenuItem>
+                                    }
+                                </K7MenuSection>
+                            }
+                            @if (OptionsContent is not null)
+                            {
+                                <K7MenuSection Title="@S["Show"]">@OptionsContent</K7MenuSection>
+                            }
+                            @MobileMenuContent
+                        </ChildContent>
+                    </K7Menu>
+                }
+                else
+                {
+                    @if (OptionsContent is not null)
+                    {
+                        <K7Menu Title="@S["ListOptions"]" Class="browse-view-more browse-view-options">
+                            <ActivatorContent>
+                                <K7IconButton Icon="@Phosphor.SlidersHorizontal" AriaLabel="@S["ListOptions"]" />
+                            </ActivatorContent>
+                            <ChildContent>
+                                <K7MenuSection Title="@S["Show"]">@OptionsContent</K7MenuSection>
+                            </ChildContent>
+                        </K7Menu>
+                    }
+                    @if (ShowPictureChoice)
+                    {
+                        <K7ButtonGroup TValue="bool"
+                                       Class="browse-view-pictures"
+                                       Options="_pictureOptions"
+                                       Value="IsGallery"
+                                       ValueChanged="SetWidePicturesAsync"
+                                       AriaLabel="@S["GridPictures"]" />
+                    }
+                    @if (_availableModes.Count > 1)
+                    {
+                        <K7ButtonGroup TValue="BrowseViewMode"
+                                       Options="_modeOptions"
+                                       Value="ShownMode"
+                                       ValueChanged="SetViewModeAsync"
+                                       AriaLabel="@S["ViewMode"]" />
+                    }
                 }
             </div>
         </div>
@@ -63,20 +130,20 @@
                leaves ItemsProvider stuck (height 0 / cancelled first fetch). *@
             @if (GridEnabled && GridTemplate is not null && GridItemAspectRatio is not null)
             {
-                <div class="browse-view-surface @(IsMode(BrowseViewMode.Grid) ? "is-active" : "is-inactive")"
-                     aria-hidden="@(!IsMode(BrowseViewMode.Grid))"
-                     inert="@(!IsMode(BrowseViewMode.Grid) ? "" : null)">
+                <div class="browse-view-surface @(IsGridSurface ? "is-active" : "is-inactive") @(IsGallery ? "browse-view-surface--gallery" : null)"
+                     aria-hidden="@(!IsGridSurface)"
+                     inert="@(!IsGridSurface ? "" : null)">
                     @if (UseProvider)
                     {
                         <K7VirtualGrid TItem="TItem"
-                                       @key="GridCardVariant"
+                                       @key="TileKey"
                                        ItemsProvider="WrappedItemsProvider"
                                        GlideLabels="GridGlideLabels"
                                        GlideItemLabel="GridGlideItemLabel"
-                                       ItemWidth="_itemWidth"
+                                       ItemWidth="TileWidth"
                                        Spacing="_spacing"
-                                       AspectRatio="GridItemAspectRatio.Value"
-                                       PlaceholderVariant="GridCardVariant"
+                                       AspectRatio="TileAspectRatio"
+                                       PlaceholderVariant="TileVariant"
                                        FooterHeight="GridFooterHeight"
                                        OverscanCount="OverscanCount"
                                        SingleColumnOnMobile="SingleColumnOnMobile"
@@ -84,19 +151,19 @@
                                        GlideLetters="GridGlideLetters"
                                        OnNearEnd="OnSentinelVisible"
                                        @ref="_gridComponentRef">
-                            <ItemTemplate>@GridTemplate(context)</ItemTemplate>
+                            <ItemTemplate>@TileTemplate(context)</ItemTemplate>
                         </K7VirtualGrid>
                     }
                     else
                     {
                         <K7VirtualGrid TItem="TItem"
-                                       @key="GridCardVariant"
+                                       @key="TileKey"
                                        Items="Items"
                                        GlideItemLabel="GridGlideItemLabel"
-                                       ItemWidth="_itemWidth"
+                                       ItemWidth="TileWidth"
                                        Spacing="_spacing"
-                                       AspectRatio="GridItemAspectRatio.Value"
-                                       PlaceholderVariant="GridCardVariant"
+                                       AspectRatio="TileAspectRatio"
+                                       PlaceholderVariant="TileVariant"
                                        FooterHeight="GridFooterHeight"
                                        OverscanCount="OverscanCount"
                                        SingleColumnOnMobile="SingleColumnOnMobile"
@@ -104,7 +171,7 @@
                                        GlideLetters="GridGlideLetters"
                                        OnNearEnd="OnSentinelVisible"
                                        @ref="_gridComponentRef">
-                            <ItemTemplate>@GridTemplate(context)</ItemTemplate>
+                            <ItemTemplate>@TileTemplate(context)</ItemTemplate>
                         </K7VirtualGrid>
                     }
                 </div>
@@ -197,7 +264,7 @@
         </div>
 
         @if (!UseProvider && HasMore && OnLoadMore is not null
-             && (_currentMode is not BrowseViewMode.Grid || GridItemAspectRatio is null))
+             && (!IsGridSurface || GridItemAspectRatio is null))
         {
             <div class="browse-view-sentinel" @ref="_sentinelRef">
                 <K7Spinner />

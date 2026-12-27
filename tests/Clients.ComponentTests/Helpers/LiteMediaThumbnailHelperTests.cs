@@ -67,11 +67,22 @@ public class LiteMediaThumbnailHelperTests
     }
 
     [Test]
-    public void GetThumbShape_ShouldUsePoster_ForMovies()
+    public void GetThumbShape_ShouldUseWidescreen_ForMovies()
     {
         var movie = new LiteMovieDto { Id = Guid.NewGuid(), Title = "Inception" };
 
-        LiteMediaThumbnailHelper.GetThumbShape(movie).Should().Be(LiteMediaThumbnailHelper.ThumbShape.Poster);
+        LiteMediaThumbnailHelper.GetThumbShape(movie).Should().Be(LiteMediaThumbnailHelper.ThumbShape.Widescreen);
+    }
+
+    [Test]
+    public void ResolveRowPicture_ShouldPreferTheBackdrop_ForMovies()
+    {
+        var poster = CreatePicture(MetadataPictureType.Poster);
+        var backdrop = CreatePicture(MetadataPictureType.Backdrop);
+        var movie = new LiteMovieDto { Id = Guid.NewGuid(), Title = "Inception", Pictures = [poster, backdrop] };
+
+        LiteMediaThumbnailHelper.ResolveRowPicture(movie).Should().BeSameAs(backdrop);
+        LiteMediaThumbnailHelper.ResolveRowPicture(movie with { Pictures = [poster] }).Should().BeSameAs(poster);
     }
 
     private static MetadataPictureDto CreatePicture(MetadataPictureType type) => new()

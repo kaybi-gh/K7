@@ -409,7 +409,7 @@ public partial class K7VirtualGrid<TItem> : IAsyncDisposable
         if (IsCompactGrid)
         {
             const int compactRowGap = 8;
-            var compactFooterHeight = Math.Max(FooterHeight, 56);
+            var compactFooterHeight = FooterHeight == 0 ? 0 : Math.Max(FooterHeight, 56);
             _estimatedRowHeight = MathF.Floor(actualItemWidth * AspectRatio) + compactFooterHeight + compactRowGap;
             return;
         }

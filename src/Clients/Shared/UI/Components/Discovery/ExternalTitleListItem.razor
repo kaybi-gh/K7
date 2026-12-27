@@ -6,24 +6,23 @@
    the picture of the provider and a badge for what the server knows of it. *@
 <LibraryBrowseListRow Actions="Actions">
     <a href="@Href" class="@RootClass" data-testid="external-title-list-item">
-        @if (!string.IsNullOrEmpty(Title.PosterUrl))
-        {
-            <K7Image Src="@Title.PosterUrl" Alt="" Width="ThumbWidth" Height="ThumbHeight" ObjectFit="cover"
-                     Class="library-list-item-thumb rounded" loading="lazy" LoadingMode="K7ImageLoadingMode.Css" />
-        }
-        else
-        {
-            <div class="library-list-item-thumb-placeholder rounded" aria-hidden="true">
+        <span class="media-list-row__picture">
+            @if (PictureUrl is { } url)
+            {
+                <K7Image Src="@url" Alt="" ObjectFit="@(IsMusic || HasBackdrop ? "cover" : "contain")" Fluid="true" LoadingMode="K7ImageLoadingMode.Css" />
+            }
+            else
+            {
                 <K7Icon Icon="@PlaceholderIcon" IconSize="K7IconSize.Sm" />
-            </div>
-        }
-        <div class="library-list-item-info">
-            <p class="library-list-item-title">@Title.Title</p>
+            }
+        </span>
+        <span class="library-list-item-info">
+            <span class="library-list-item-title">@Title.Title</span>
             @if (SecondaryText is not null)
             {
                 <span class="library-list-item-secondary">@SecondaryText</span>
             }
-        </div>
+        </span>
         @if (Actions is null)
         {
             <div class="library-list-item-end">

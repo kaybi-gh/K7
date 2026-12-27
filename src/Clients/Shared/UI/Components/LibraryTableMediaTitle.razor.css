@@ -10,21 +10,96 @@
     flex: 0 0 auto;
 }
 
-.library-table-title__content {
+.library-table-title__thumb {
     display: flex;
-    flex-direction: row;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    min-width: 0;
-    flex: 1;
+    flex: 0 0 auto;
+    justify-content: center;
 }
 
-.library-table-title__content > a,
-.library-table-title__content > p {
-    margin: 0;
+/* 16:9 at the height of a large picture. */
+.library-table-title--aligned .library-table-title__thumb {
+    width: 85px;
+}
+
+.library-table-title__content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-width: 0;
+    flex: 1;
+    line-height: 1.35;
+}
+
+.library-table-title__subtitle {
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+a.library-table-title__subtitle {
+    font-weight: 400;
+}
+
+/* As the other pictures that open a page: a veil says it can be clicked. */
+.library-table-title__parent {
+    position: relative;
+    display: flex;
+    border-radius: var(--radius-md);
+}
+
+.library-table-title__parent::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: rgba(255, 255, 255, 0.18);
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+    pointer-events: none;
+}
+
+.library-table-title__parent:is(:hover, :focus-visible)::after {
+    opacity: 1;
+}
+
+.library-table-title__parent:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+.library-table-title__content > a:not(.library-table-title__subtitle),
+.library-table-title__content > p {
+    margin: 0;
+    max-width: 100%;
+    overflow: hidden;
+    font-weight: 500;
+    color: var(--color-text);
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     min-width: 0;
+}
+
+.library-table-title__content > a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 599.98px) {
+    .library-table-title--aligned .library-table-title__thumb {
+        width: 72px;
+    }
+
+    /* No wider than the room the titles leave: one would show through the edge of the screen. */
+    .library-table-title--aligned ::deep .table-media-thumb {
+        max-width: 72px;
+        max-height: 44px;
+    }
+
+    .library-table-title--aligned ::deep .table-media-thumb--wide {
+        height: 44px;
+    }
 }
