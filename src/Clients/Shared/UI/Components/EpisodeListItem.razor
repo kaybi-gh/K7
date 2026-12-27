@@ -4,7 +4,7 @@
 @implements IDisposable
 @inject IStringLocalizer<SharedResource> S
 
-<div class="episode-card @(_menuOpen ? "episode-card--menu-open" : null)"
+<div class="episode-row @(_menuOpen ? "episode-row--menu-open" : null) @(IsUnavailable ? "episode-row--unavailable" : null)"
      data-longpress="true"
      @ontouchstart="OnTouchStart"
      @ontouchmove="OnTouchMove"
@@ -13,7 +13,17 @@
      @ontouchcancel="OnTouchCancel"
      @oncontextmenu="OnContextMenu"
      @oncontextmenu:preventDefault="true">
-    <a class="episode-card-link focusable"
+    @* A shortcut for the mouse: the menu of the line plays the episode too. *@
+    <button type="button"
+            class="episode-row__lead"
+            tabindex="-1"
+            disabled="@(IsUnavailable || !OnPlay.HasDelegate)"
+            aria-label="@($"{SharedStrings["Play"]}, {Episode.Title ?? Episode.EpisodeNumber.ToString()}")"
+            @onclick="PlayAsync">
+        <span class="episode-row__number">@Episode.EpisodeNumber</span>
+        <K7Icon Icon="@Phosphor.Fill.Play" Class="episode-row__play" />
+    </button>
+    <a class="episode-row__link focusable"
        href="@Href"
        data-episode-anchor="ep-@Episode.EpisodeNumber"
        @onclick="OnLinkClick"
@@ -21,70 +31,62 @@
        @onfocusin="OnLinkFocusIn"
        @onkeydown="OnKeyDown"
        @onkeyup="OnKeyUp">
-        <div class="episode-card-still">
+        <span class="episode-row__still">
             @if (!string.IsNullOrEmpty(StillUrl))
             {
                 <K7Image Src="@StillUrl"
-                          Alt="@Episode.Title"
-                          Class="rounded-lg"
-                          Style="width: 100%; height: 100%;"
-                          ObjectFit="cover"
-                          LoadingMode="K7ImageLoadingMode.Css"
-                          loading="lazy" />
+                         Alt=""
+                         ObjectFit="cover"
+                         Fluid="true"
+                         LoadingMode="K7ImageLoadingMode.Css"
+                         loading="lazy" />
             }
             else
             {
-                <div class="episode-card-still-placeholder">
-                    <K7Icon Icon="@Phosphor.FilmSlate" IconSize="@K7IconSize.Md" Style="opacity: 0.3;" />
-                </div>
-            }
-            @if (Episode.UserState is { ProgressPercentage: >= 1 and < 100 })
-            {
-                <div class="episode-card-progress">
-                    <K7ProgressBar Value="@Episode.UserState.ProgressPercentage" />
-                </div>
+                <K7Icon Icon="@Phosphor.FilmSlate" IconSize="@K7IconSize.Md" />
             }
             @if (Episode.UserState?.IsCompleted == true)
             {
-                <div class="episode-card-watched">
-                    <K7Icon  IconSize="@K7IconSize.Lg" Color="success" Icon="@Phosphor.Fill.CheckCircle" />
-                </div>
+                <span class="media-list-row__watched"><K7Icon Icon="@Phosphor.Fill.CheckCircle" IconSize="@K7IconSize.Md" Color="success" /></span>
             }
-        </div>
-
-        <div class="episode-card-info">
-            <div class="episode-card-meta">
-                <span class="episode-card-number">E@(Episode.EpisodeNumber)</span>
-                @if (DurationLabel is not null)
-                {
-                    <span class="episode-card-meta-separator">&bull;</span>
-                    <span class="episode-card-duration">@DurationLabel</span>
-                }
-            </div>
-            <p class="episode-card-title @(IsUnavailable ? "episode-card-title--unavailable" : null)">@(Episode.Title ?? S["Untitled"])</p>
+            else if (Episode.UserState is { ProgressPercentage: >= 1 and < 100 })
+            {
+                <span class="media-list-row__progress"><K7ProgressBar Value="@Episode.UserState.ProgressPercentage" /></span>
+            }
+        </span>
+        <span class="episode-row__text">
+            <span class="episode-row__title"><span class="episode-row__title-number">@Episode.EpisodeNumber. </span>@(Episode.Title ?? S["Untitled"])</span>
             @if (IsUnavailable)
             {
-                <span class="episode-card-unavailable text-muted text-xs">@S["MediaUnavailable"]</span>
+                <span class="episode-row__facts">@S["MediaUnavailable"]</span>
             }
-            @if (AirDateLabel is not null)
+            else if (AirDateLabel is not null || DurationLabel is not null)
             {
-                <span class="episode-card-date">@AirDateLabel</span>
+                <span class="episode-row__facts">
+                    @AirDateLabel<span class="episode-row__facts-duration">@(AirDateLabel is not null && DurationLabel is not null ? ", " : null)@DurationLabel</span>
+                </span>
             }
             @if (!string.IsNullOrEmpty(Episode.Overview))
             {
-                <p class="episode-card-synopsis">@Episode.Overview</p>
+                <span class="episode-row__synopsis">@Episode.Overview</span>
             }
-        </div>
+        </span>
     </a>
 
-    <div class="episode-card-menu @(_menuOpen ? "episode-card-menu--open" : null)" data-longpress-target @onclick:stopPropagation="true">
+    @if (Rateable)
+    {
+        <span class="media-list-row__rating @(_rating is > 0 ? "media-list-row__rating--set" : null)">
+            <RatingStars MediaId="Episode.Id" Value="_rating" ValueChanged="OnRatingChanged" Size="sm" />
+        </span>
+    }
+    <span class="media-list-row__duration episode-row__duration">@DurationLabel</span>
+
+    <div class="episode-row__menu" data-longpress-target @onclick:stopPropagation="true">
         <div @ref="_menuTriggerRef">
             <K7IconButton Icon="@Phosphor.DotsThreeVertical"
-                           Size="sm"
-                           Class="episode-card-menu-trigger"
-                           AriaLabel="more-actions"
-                           Focusable="false"
-                           OnClick="OpenSharedMenuAsync" />
+                          Size="sm"
+                          AriaLabel="more-actions"
+                          OnClick="OpenSharedMenuAsync" />
         </div>
     </div>
 </div>

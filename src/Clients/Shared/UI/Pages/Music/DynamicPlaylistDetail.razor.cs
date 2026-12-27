@@ -22,26 +22,51 @@ public partial class DynamicPlaylistDetail
     [Inject] private IAudioPlayerService Audio { get; set; } = default!;
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
+    [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
     [Inject] private NavigationManager NavigationManager { get; set; } = default!;
 
     private DynamicPlaylistDto? _dynamicPlaylist;
-    private List<DynamicPlaylistItemViewModel> _items = [];
+    private List<PlaylistRowViewModel> _items = [];
     private IReadOnlyList<string> _headerPreviewUrls = [];
     private string? _rulesDescription;
     private bool _loading = true;
     private bool _loadingItems = true;
     private bool _itemsComplete;
     private bool _evaluating;
-    private K7DataTable<DynamicPlaylistItemViewModel>? _dataTable;
+    private bool _canTrackProgress;
+    private bool _canSetWatchState;
     private CancellationTokenSource? _loadCts;
     private Task? _itemsLoadTask;
 
-    private bool _showHeaderPlaceholder => _items.Count == 0;
+
+    private bool IsMusic => _dynamicPlaylist?.MediaType is MediaType.MusicTrack;
+
+    private bool CanPlay => !_loadingItems && _items.Any(i => !i.IsUnavailable);
+
+    /// <summary>The chosen cover, or the first picture of the mosaic.</summary>
+    private string? ArtUrl =>
+        ApiClient.GetAbsoluteUri(_dynamicPlaylist?.CoverPicture?.GetUri(MetadataPictureSize.Small)?.OriginalString)?.AbsoluteUri
+            ?? _headerPreviewUrls.FirstOrDefault();
+
+    private string? DominantColor => _dynamicPlaylist?.CoverPicture?.DominantColor;
+
+    private string CountText => _dynamicPlaylist is null ? "" : $"{_dynamicPlaylist.ItemCount} {GetItemLabel(_dynamicPlaylist.MediaType)}";
+
+    private double TotalDuration => _items.Sum(i => i.Duration);
+
+    private string FactsText => string.Join(", ", new[]
+    {
+        CountText,
+        TotalDuration > 0 ? FormatTotalDuration(TotalDuration) : null,
+        _dynamicPlaylist?.LastEvaluatedAt is { } evaluated ? string.Format(L["EvaluatedRelative"], FormatRelativeTime(evaluated)) : null
+    }.Where(fact => fact is not null));
 
     protected override async Task OnParametersSetAsync()
     {
+        _canTrackProgress = await FeatureAccess.HasCapabilityAsync(Capability.CanResumePlayback);
+        _canSetWatchState = await WatchStateActions.CanSetWatchStateAsync(FeatureAccess);
         _loading = true;
-        _dynamicPlaylist = await K7ServerService.GetDynamicPlaylistAsync(Guid.Parse(Id));
+        _dynamicPlaylist = await K7ServerService.GetDynamicPlaylistAsync(PlaylistId);
         _loading = false;
         if (_dynamicPlaylist is not null)
         {
@@ -49,8 +74,6 @@ public partial class DynamicPlaylistDetail
             await LoadItemsAsync();
         }
     }
-
-    private void ToggleColumnPicker() => _dataTable?.ToggleColumnPicker();
 
     private Task LoadItemsAsync()
     {
@@ -68,7 +91,7 @@ public partial class DynamicPlaylistDetail
         _items = [];
         StateHasChanged();
 
-        var playlistId = Guid.Parse(Id);
+        var playlistId = PlaylistId;
         var pageNumber = 1;
 
         try
@@ -81,7 +104,7 @@ public partial class DynamicPlaylistDetail
                 if (result?.Items is null || result.Items.Count == 0)
                     break;
 
-                _items.AddRange(result.Items.Select(ToViewModel));
+                _items.AddRange(result.Items.Select(item => PlaylistRowViewModel.From(item, _dynamicPlaylist!.MediaType, ApiClient, S["Untitled"])));
 
                 if (pageNumber == 1)
                 {
@@ -89,10 +112,7 @@ public partial class DynamicPlaylistDetail
                     _loadingItems = false;
                 }
 
-                if (_dataTable is not null)
-                    await _dataTable.RefreshAsync();
-                else
-                    StateHasChanged();
+                StateHasChanged();
 
                 if (!result.HasNextPage)
                     break;
@@ -111,10 +131,7 @@ public partial class DynamicPlaylistDetail
         RefreshHeaderPreviews();
         _loadingItems = false;
         _itemsComplete = true;
-        if (_dataTable is not null)
-            await _dataTable.RefreshAsync();
-        else
-            StateHasChanged();
+        StateHasChanged();
     }
 
     private void RefreshHeaderPreviews()
@@ -136,48 +153,13 @@ public partial class DynamicPlaylistDetail
             await _itemsLoadTask;
     }
 
-    private Task<K7DataTableResult<DynamicPlaylistItemViewModel>> LoadTableDataAsync(
-        K7DataTableState<DynamicPlaylistItemViewModel> state,
-        CancellationToken cancellationToken)
-    {
-        if (state.Count <= 0)
-            return Task.FromResult(new K7DataTableResult<DynamicPlaylistItemViewModel>([], 0));
-
-        var items = _items
-            .Skip(state.StartIndex)
-            .Take(state.Count)
-            .ToList();
-
-        return Task.FromResult(new K7DataTableResult<DynamicPlaylistItemViewModel>(items, _items.Count));
-    }
-
-    private DynamicPlaylistItemViewModel ToViewModel(PlaylistItemDto item) => new()
-    {
-        Id = item.Id,
-        MediaId = item.MediaId,
-        Order = item.Order,
-        Title = item.MediaTitle ?? S["Untitled"],
-        ArtistName = item.ArtistName,
-        ArtistId = item.ArtistId,
-        AlbumTitle = item.AlbumTitle,
-        Genre = item.Genre,
-        IndexedFileId = item.IndexedFileId,
-        CoverUrl = ApiClient.GetAbsoluteUri(
-            (item.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Cover)
-                ?? item.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Poster))?
-                .GetUri(MetadataPictureSize.Small)?.OriginalString)?.AbsoluteUri,
-        CoverDominantColor = (item.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Cover)
-            ?? item.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Poster))?.DominantColor,
-        Duration = item.Duration ?? 0,
-        UserRating = item.UserRating,
-        IsPlaying = Audio.CurrentTrack?.MediaId == item.MediaId
-    };
+    private Guid PlaylistId => Guid.Parse(Id);
 
     private async Task RecordPlaybackAsync()
     {
         try
         {
-            await K7ServerService.RecordPlaylistPlaybackAsync(Guid.Parse(Id));
+            await K7ServerService.RecordPlaylistPlaybackAsync(PlaylistId);
         }
         catch
         {
@@ -192,7 +174,7 @@ public partial class DynamicPlaylistDetail
         if (queue.Count > 0)
         {
             await RecordPlaybackAsync();
-            await Audio.PlayTracksAsync(queue, 0, Guid.Parse(Id));
+            await Audio.PlayTracksAsync(queue, 0, PlaylistId);
         }
     }
 
@@ -203,47 +185,45 @@ public partial class DynamicPlaylistDetail
         if (queue.Count > 0)
         {
             await RecordPlaybackAsync();
-            await Audio.PlayShuffledAsync(queue, Guid.Parse(Id));
+            await Audio.PlayShuffledAsync(queue, PlaylistId);
         }
     }
 
-    private async Task OnTrackClick(DynamicPlaylistItemViewModel track)
+    private async Task OnItemActivated(PlaylistRowViewModel item)
     {
-        await EnsureItemsLoadedAsync();
-        var queue = BuildQueueItems();
-        var index = queue.FindIndex(q => q.MediaId == track.MediaId);
+        if (item.IsUnavailable)
+            return;
+
+        if (item.IsMusic)
+        {
+            await EnsureItemsLoadedAsync();
+            var queue = BuildQueueItems();
+            var index = queue.FindIndex(q => q.MediaId == item.MediaId);
+            await RecordPlaybackAsync();
+            await Audio.PlayTracksAsync(queue, index >= 0 ? index : 0, PlaylistId);
+            return;
+        }
+
+        if (item.Href is not { } href)
+            return;
+
         await RecordPlaybackAsync();
-        await Audio.PlayTracksAsync(queue, index >= 0 ? index : 0, Guid.Parse(Id));
+        NavigationManager.NavigateTo(href);
     }
 
     private List<AudioQueueItem> BuildQueueItems() =>
         _items
-            .Where(i => i.IndexedFileId.HasValue)
-            .Select(BuildQueueItem)
+            .Select(item => item.ToQueueItem())
+            .OfType<AudioQueueItem>()
             .ToList();
-
-    private static AudioQueueItem BuildQueueItem(DynamicPlaylistItemViewModel i) => new()
-    {
-        IndexedFileId = i.IndexedFileId!.Value,
-        MediaId = i.MediaId,
-        Title = i.Title,
-        Artist = i.ArtistName,
-        ArtistId = i.ArtistId,
-        AlbumTitle = i.AlbumTitle,
-        Genre = i.Genre,
-        CoverUrl = i.CoverUrl,
-        CoverDominantColor = i.CoverDominantColor,
-        Duration = i.Duration,
-        UserRating = i.UserRating
-    };
 
     private async Task EvaluateAsync()
     {
         _evaluating = true;
         try
         {
-            await K7ServerService.EvaluateDynamicPlaylistAsync(Guid.Parse(Id));
-            _dynamicPlaylist = await K7ServerService.GetDynamicPlaylistAsync(Guid.Parse(Id));
+            await K7ServerService.EvaluateDynamicPlaylistAsync(PlaylistId);
+            _dynamicPlaylist = await K7ServerService.GetDynamicPlaylistAsync(PlaylistId);
             await LoadItemsAsync();
             Snackbar.Add(L["ReevaluateSuccess"], K7Severity.Success);
         }
@@ -317,7 +297,7 @@ public partial class DynamicPlaylistDetail
         {
             try
             {
-                await K7ServerService.DeleteDynamicPlaylistAsync(Guid.Parse(Id));
+                await K7ServerService.DeleteDynamicPlaylistAsync(PlaylistId);
                 Snackbar.Add(L["DeleteSuccess"], K7Severity.Success);
                 NavigationManager.NavigateTo("/my-space/playlists");
             }
@@ -366,14 +346,19 @@ public partial class DynamicPlaylistDetail
         _ => op.ToString()
     };
 
-    private static string FormatTime(double seconds)
+    private static string FormatTotalDuration(double totalSeconds)
     {
-        if (seconds <= 0) return "";
-        var ts = TimeSpan.FromSeconds(seconds);
-        return ts.Hours > 0
-            ? $"{ts.Hours:0}:{ts.Minutes:00}:{ts.Seconds:00}"
-            : $"{ts.Minutes:0}:{ts.Seconds:00}";
+        var ts = TimeSpan.FromSeconds(totalSeconds);
+        return ts.TotalHours >= 1 ? $"{(int)ts.TotalHours} h {ts.Minutes:00} min" : $"{ts.Minutes} min";
     }
+
+    private string GetItemLabel(MediaType mediaType) => mediaType switch
+    {
+        MediaType.MusicTrack => S["Tracks"],
+        MediaType.Movie => L["Movies"],
+        MediaType.SerieEpisode => L["Episodes"],
+        _ => L["Items"]
+    };
 
     private string FormatRelativeTime(DateTimeOffset dateTime)
     {
@@ -382,23 +367,5 @@ public partial class DynamicPlaylistDetail
         if (diff.TotalMinutes < 60) return string.Format(L["RelativeMinutes"], (int)diff.TotalMinutes);
         if (diff.TotalHours < 24) return string.Format(L["RelativeHours"], (int)diff.TotalHours);
         return string.Format(L["RelativeDays"], (int)diff.TotalDays);
-    }
-
-    internal sealed record DynamicPlaylistItemViewModel
-    {
-        public Guid Id { get; init; }
-        public Guid MediaId { get; init; }
-        public int Order { get; init; }
-        public required string Title { get; init; }
-        public string? ArtistName { get; init; }
-        public Guid? ArtistId { get; init; }
-        public string? AlbumTitle { get; init; }
-        public string? Genre { get; init; }
-        public Guid? IndexedFileId { get; init; }
-        public string? CoverUrl { get; init; }
-        public string? CoverDominantColor { get; init; }
-        public double Duration { get; init; }
-        public int? UserRating { get; init; }
-        public bool IsPlaying { get; init; }
     }
 }

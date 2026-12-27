@@ -1,0 +1,39 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.UI.Components.Players
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+@inject IStringLocalizer<SharedResource> S
+
+@* The lines of a playlist, standard or dynamic. They scroll with the page: only the ones near
+   the screen are drawn. *@
+<div role="list" class="media-list media-list--positions" style="--media-list-row-height: @(RowHeight)px">
+    <Virtualize Items="Items" Context="item" ItemSize="RowHeight" OverscanCount="8">
+        <MediaListRow @key="item.Id"
+                      Lead="@((Items.IndexOf(item) + 1).ToString())"
+                      Picture="@(item.IsMusic ? MediaListRowPicture.Square : MediaListRowPicture.Wide)"
+                      ImageUrl="@item.RowImageUrl"
+                      ContainPicture="item.RowImageIsPoster"
+                      Title="@item.Title"
+                      Subtitle="@SubtitleOf(item)"
+                      MediaId="item.MediaId"
+                      Rating="item.UserRating"
+                      Duration="@(item.Duration > 0 ? FullScreenMusicPlayer.FormatTime(item.Duration) : null)"
+                      Unavailable="item.IsUnavailable"
+                      Watched="@(ProgressEnabled && !item.IsMusic && item.Watched)"
+                      Progress="@(ProgressEnabled && !item.IsMusic ? item.Progress : 0)"
+                      OnActivated="() => OnActivated.InvokeAsync(item)">
+            <Actions>
+                @{ var card = item.IsMusic ? null : CardOf(item); }
+                <PlaylistItemRowActions IsMusic="item.IsMusic"
+                                         Track="@(item.IsMusic ? item.ToQueueItem() : null)"
+                                         Model="card"
+                                         Href="@item.Href"
+                                         OverlayEnabled="true"
+                                         ProgressEnabled="ProgressEnabled"
+                                         WatchedStatusEnabled="ProgressEnabled"
+                                         WatchStateMenuEnabled="WatchStateMenuEnabled"
+                                         OnWatchStateChanged="() => OnWatchStateChanged(item, card)"
+                                         OnRemove="@(OnRemove.HasDelegate ? EventCallback.Factory.Create(this, () => OnRemove.InvokeAsync(item)) : default)" />
+            </Actions>
+        </MediaListRow>
+    </Virtualize>
+</div>

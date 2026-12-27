@@ -32,5 +32,13 @@
   <data name="RemoveCover" xml:space="preserve"><value>Retirer</value></data>
   <data name="ResetCoverMosaic" xml:space="preserve"><value>Revenir à la mosaïque</value></data>
   <data name="CoverMosaic" xml:space="preserve"><value>Mosaïque automatique</value></data>
+  <data name="OrderTitle" xml:space="preserve"><value>Ordre de la playlist</value></data>
+  <data name="SortBy" xml:space="preserve"><value>Trier par</value></data>
+  <data name="SortTitle" xml:space="preserve"><value>Titre</value></data>
+  <data name="SortArtist" xml:space="preserve"><value>Artiste</value></data>
+  <data name="SortAlbum" xml:space="preserve"><value>Album</value></data>
+  <data name="SortSerie" xml:space="preserve"><value>Série et épisode</value></data>
+  <data name="SortYear" xml:space="preserve"><value>Année</value></data>
+  <data name="SortReverse" xml:space="preserve"><value>Inverser l'ordre</value></data>
 </root>
 

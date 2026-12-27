@@ -237,55 +237,40 @@
                 </Actions>
             </MediaHeroPageView>
         </div>
-        <h3 class="ds-sub-heading">AlbumPageView</h3>
-        <p class="ds-description">The frame of the page of an album: the cover, the name and the buttons on top, the tracks under them. The page of an album of the catalog and the page of an album the server does not have fill it; its styles are in <code>css/album-detail.css</code>. The header folds to one line once the tracks scroll under it, and the labels inside <code>playlist-action-label</code> fold to their icon where room is short.</p>
+        <h3 class="ds-sub-heading">ListPageView</h3>
+        <p class="ds-description">The frame of the pages that show a list under a cover: album, playlist, collection. The header follows the settings of the kind of page (simple, faded, cut, banner, or a fixed cover beside the list); its styles are in <code>css/list-page.css</code>. A reduced bar takes over once the header is out of sight.</p>
         <div class="ds-page-frame">
-            <AlbumPageView CoverUrl="https://picsum.photos/seed/album-cover/400/400"
-                           TypeLabel="Album"
-                           Title="Long Takes"
-                           Year="2019">
-                <Artists>
-                    <a class="album-artist-link focusable" href="media#media-hero">Nightfall</a>
-                </Artists>
-                <Facts>
-                    <span>2019</span>
-                    <span>&bull;</span>
-                    <span>3 tracks</span>
-                    <span>&bull;</span>
-                    <span>14 min</span>
-                </Facts>
-                <Details>
-                    <div class="album-genres">
-                        <K7Chip Variant="text" Size="sm">Electronic</K7Chip>
-                        <K7Chip Variant="text" Size="sm">Ambient</K7Chip>
-                    </div>
-                </Details>
-                <Actions>
-                    <div class="album-actions-primary">
-                        <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Play" Size="lg">
-                            <span class="playlist-action-label">Play all</span>
-                        </K7Button>
-                        <K7Button Variant="outlined" Color="primary" StartIcon="@Phosphor.Shuffle">
-                            <span class="playlist-action-label">Shuffle</span>
-                        </K7Button>
-                        <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="More" />
-                    </div>
-                </Actions>
+            <ListPageView Kind="MediaPageKind.Album"
+                          ArtUrl="https://picsum.photos/seed/album-cover/400/400"
+                          Title="Long Takes"
+                          BarSubtitle="Nightfall">
+                <Cover><ListPageCover Url="https://picsum.photos/seed/album-cover/400/400" Alt="Long Takes" /></Cover>
+                <Subtitle><a class="focusable" href="media#media-hero">Nightfall</a></Subtitle>
+                <Facts>Electronic, 2019, 3 tracks, 14 min</Facts>
+                <PrimaryActions>
+                    <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Fill.Play">Play all</K7Button>
+                    <K7Button Variant="outlined" StartIcon="@Phosphor.Shuffle">Shuffle</K7Button>
+                </PrimaryActions>
+                <SecondaryActions><K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="More" /></SecondaryActions>
+                <BarActions><ListPageBarPlay /></BarActions>
                 <ChildContent>
-                    <K7Table Items="_albumViewTracks" TItem="AlbumViewTrack">
-                        <HeaderContent>
-                            <th class="col-track-number">#</th>
-                            <th>Title</th>
-                            <th class="col-duration"><K7Icon Icon="@Phosphor.Clock" IconSize="@K7IconSize.Sm" /></th>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <td><span class="track-number">@context.Number</span></td>
-                            <td><span>@context.Title</span></td>
-                            <td class="col-duration"><span class="track-duration">@context.Duration</span></td>
-                        </RowTemplate>
-                    </K7Table>
+                    <div role="list">
+                        @foreach (var track in _albumViewTracks)
+                        {
+                            <MediaListRow @key="track.Number" Lead="@track.Number.ToString()" Title="@track.Title" Duration="@track.Duration" />
+                        }
+                    </div>
                 </ChildContent>
-            </AlbumPageView>
+            </ListPageView>
+        </div>
+        <h3 class="ds-sub-heading">MediaListRow</h3>
+        <p class="ds-description">A line of tracks or of videos. The stars show on rated lines and on the one being pointed at.</p>
+        <div class="ds-preview ds-preview--column" role="list">
+            <MediaListRow Lead="1" Title="A number" Duration="4:12" MediaId="@Guid.NewGuid()" Rating="8" />
+            <MediaListRow Lead="2" Title="Playing" Playing="true" Duration="3:40" />
+            <MediaListRow Picture="MediaListRowPicture.Square" ImageUrl="https://picsum.photos/seed/row-cover/96/96" Title="A cover" Subtitle="Nightfall, Long Takes" Duration="5:02" />
+            <MediaListRow Picture="MediaListRowPicture.Wide" ImageUrl="https://picsum.photos/seed/row-still/240/136" Title="A video" Subtitle="2019" Progress="40" />
+            <MediaListRow Picture="MediaListRowPicture.Square" Title="Unavailable" Unavailable="true" />
         </div>
     </section>
 
@@ -326,10 +311,11 @@
 
     <section id="episode-list-item" class="ds-section">
         <h2>EpisodeListItem</h2>
+        <p class="ds-description">A line of the page of a season. The number becomes a play button under the pointer. <code>Rateable</code> shows the stars on the lines that have a rating and on the one being pointed at. A phone leaves out the synopsis and the stars.</p>
         <div class="ds-preview ds-preview--block">
             @foreach (var episode in _episodes)
             {
-                <EpisodeListItem Episode="episode" StillUrl="@($"https://picsum.photos/seed/{episode.Id}/320/180")" />
+                <EpisodeListItem Episode="episode" StillUrl="@($"https://picsum.photos/seed/{episode.Id}/320/180")" Rateable="true" OnPlay="_ => { }" />
             }
         </div>
     </section>

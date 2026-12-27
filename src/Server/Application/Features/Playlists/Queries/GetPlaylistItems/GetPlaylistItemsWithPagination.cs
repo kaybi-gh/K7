@@ -57,6 +57,8 @@ public class GetPlaylistItemsWithPaginationQueryHandler(IApplicationDbContext co
                 .ThenInclude(a => a!.Pictures)
                     .ThenInclude(p => p.Variants)
             .Include(i => (i.Media as MusicTrack)!.AudioAnalysis)
+            .Include(i => (i.Media as SerieEpisode)!.Serie)
+            .Include(i => (i.Media as SerieEpisode)!.Season)
             .Where(i => i.PlaylistId == request.PlaylistId)
             .OrderBy(i => i.Order)
             .AsNoTracking();

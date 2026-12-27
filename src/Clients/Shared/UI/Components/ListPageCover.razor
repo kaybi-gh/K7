@@ -1,0 +1,16 @@
+@namespace K7.Clients.Shared.UI.Components
+
+@* The cover of an album in a ListPageView. *@
+@if (!string.IsNullOrEmpty(Url))
+{
+    <K7Image @key="Url" Src="@Url" Alt="@Alt" ObjectFit="cover" Fluid="true" />
+}
+else
+{
+    <div class="list-page-cover-placeholder"><K7Icon Icon="@Phosphor.VinylRecord" /></div>
+}
+
+@code {
+    [Parameter] public string? Url { get; set; }
+    [Parameter] public string? Alt { get; set; }
+}

@@ -1,5 +1,6 @@
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Entities;
+using K7.Shared.Dtos.Entities.Playlists;
 using K7.Shared.Dtos.Requests;
 using Microsoft.AspNetCore.Components;
 
@@ -28,6 +29,27 @@ public partial class EditPlaylistDialog
     private bool _isSubmitting;
     private List<LibraryPictureDto> _itemPictures = [];
     private IReadOnlyList<string> _itemPreviewUrls = [];
+
+    // The items in the order to save, the unavailable ones included: they keep a place too.
+    private List<PlaylistItemDto> _order = [];
+    private bool _orderChanged;
+
+    internal enum OrderSort
+    {
+        Title,
+        Artist,
+        Album,
+        Serie,
+        Year,
+        Reverse
+    }
+
+    private IReadOnlyList<OrderSort> SortChoices => MediaType switch
+    {
+        MediaType.MusicTrack => [OrderSort.Title, OrderSort.Artist, OrderSort.Album, OrderSort.Reverse],
+        MediaType.SerieEpisode => [OrderSort.Serie, OrderSort.Title, OrderSort.Reverse],
+        _ => [OrderSort.Title, OrderSort.Year, OrderSort.Reverse]
+    };
 
     private bool UsesMosaicPreview =>
         _removeCover || (!_currentCoverPictureId.HasValue && _pendingCover is null);
@@ -61,10 +83,18 @@ public partial class EditPlaylistDialog
 
     private async Task LoadItemPicturesAsync()
     {
-        var page = await K7ServerService.GetPlaylistItemsAsync(PlaylistId, pageSize: 100);
         var seen = new HashSet<Guid>();
+        var pageNumber = 1;
+        while (await K7ServerService.GetPlaylistItemsAsync(PlaylistId, pageNumber, pageSize: 100, includeUnavailable: true) is { Items.Count: > 0 } page)
+        {
+            _order.AddRange(page.Items);
+            if (!page.HasNextPage)
+                break;
 
-        foreach (var item in page?.Items ?? [])
+            pageNumber++;
+        }
+
+        foreach (var item in _order)
         {
             foreach (var picture in item.Pictures ?? [])
             {
@@ -86,6 +116,27 @@ public partial class EditPlaylistDialog
             .Select(p => $"/api/metadata-pictures/{p.Id}?size=Medium")
             .ToList();
     }
+
+    private void OnReordered() => _orderChanged = true;
+
+    private void SortBy(OrderSort sort)
+    {
+        var text = StringComparer.CurrentCultureIgnoreCase;
+        IEnumerable<PlaylistItemDto> sorted = sort switch
+        {
+            OrderSort.Title => _order.OrderBy(i => i.MediaTitle, text),
+            OrderSort.Artist => _order.OrderBy(i => i.ArtistName, text).ThenBy(i => i.AlbumTitle, text),
+            OrderSort.Album => _order.OrderBy(i => i.AlbumTitle, text),
+            OrderSort.Serie => _order.OrderBy(i => i.SerieTitle, text).ThenBy(i => i.SeasonNumber).ThenBy(i => i.EpisodeNumber),
+            OrderSort.Year => _order.OrderBy(i => i.ReleaseYear ?? int.MaxValue),
+            _ => _order.AsEnumerable().Reverse()
+        };
+        _order = sorted.ToList();
+        _orderChanged = true;
+    }
+
+    private static string? DetailOf(PlaylistItemDto item) =>
+        item.ArtistName ?? item.SerieTitle ?? item.ReleaseYear?.ToString();
 
     private async Task OpenCoverPickerAsync()
     {
@@ -127,6 +178,9 @@ public partial class EditPlaylistDialog
                 MediaType = MediaType,
                 VisibilityScope = _visibilityScope
             });
+
+            if (_orderChanged)
+                await K7ServerService.SetPlaylistOrderAsync(PlaylistId, _order.Select(i => i.Id).ToList());
 
             if (_removeCover)
                 await K7ServerService.RemovePlaylistCoverAsync(PlaylistId);

@@ -5350,7 +5350,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdatePlaylistCommand"
+                "$ref": "#/components/schemas/UpdatePlaylistRequest"
               }
             }
           },
@@ -5451,6 +5451,40 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ReorderPlaylistItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/playlists/{playlistId}/items/order": {
+      "put": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "SetPlaylistOrder",
+        "parameters": [
+          {
+            "name": "playlistId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPlaylistOrderRequest"
               }
             }
           },
@@ -28075,6 +28109,46 @@
             "items": {
               "$ref": "#/components/schemas/MetadataPictureDto"
             }
+          },
+          "releaseYear": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "serieId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "serieTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seasonNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "episodeNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -29066,6 +29140,21 @@
         "properties": {
           "newPassword": {
             "type": "string"
+          }
+        }
+      },
+      "SetPlaylistOrderRequest": {
+        "required": [
+          "itemIds"
+        ],
+        "type": "object",
+        "properties": {
+          "itemIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -31047,18 +31136,13 @@
           }
         }
       },
-      "UpdatePlaylistCommand": {
+      "UpdatePlaylistRequest": {
         "required": [
-          "id",
           "title",
           "mediaType"
         ],
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "title": {
             "type": "string"
           },

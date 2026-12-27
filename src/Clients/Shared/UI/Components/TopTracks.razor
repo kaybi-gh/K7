@@ -1,0 +1,57 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.UI.Components.Players
+@inject IStringLocalizer<SharedResource> S
+
+@* The most played tracks: the first three as cards, the others in two columns under them. A
+   phone shows one list. Its styles are in wwwroot/css/list-page.css. *@
+@if (_shown.Count > 0)
+{
+    <section class="top-tracks @(Shelf ? "top-tracks--shelf" : null) @Class" aria-label="@S["TopTracks"]" data-testid="top-tracks">
+        @if (!Whole)
+        {
+            <div class="top-tracks__head">
+                <h2 class="top-tracks__title">@S["TopTracks"]</h2>
+                @if (!Shelf)
+                {
+                    <K7Button Class="top-tracks__play" Variant="text" Color="secondary" Size="sm" StartIcon="@Phosphor.Fill.Play" OnClick="() => OnPlay.InvokeAsync(_shown[0])">@S["PlayAll"]</K7Button>
+                }
+            </div>
+        }
+        <div class="top-tracks__list" role="list">
+            @foreach (var (item, index) in _shown.Select((item, index) => (item, index)))
+            {
+                <MediaListRow @key="item.Track.MediaId"
+                              RowId="@($"top-track-{item.Track.MediaId}")"
+                              Class="@(index < CardCount ? "top-tracks__card" : null)"
+                              Lead="@((index + 1).ToString())"
+                              Picture="MediaListRowPicture.Square"
+                              ImageUrl="@item.Track.CoverUrl"
+                              Title="@item.Track.Title"
+                              SubtitleContent="Subtitle(item)"
+                              MediaId="item.Track.MediaId"
+                              Rating="item.Track.UserRating"
+                              Duration="@(item.Track.Duration is { } seconds and > 0 ? FullScreenMusicPlayer.FormatTime(seconds) : null)"
+                              OnActivated="() => OnPlay.InvokeAsync(item)">
+                    <Actions>
+                        <TrackContextMenu Track="item.Track" UserRating="item.Track.UserRating" />
+                    </Actions>
+                </MediaListRow>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    private RenderFragment Subtitle(TopTrackViewModel item) => __builder =>
+    {
+        var name = AlbumNames ? item.Track.AlbumTitle : item.Track.Artist;
+        @if (!string.IsNullOrEmpty(name))
+        {
+            <span class="top-tracks__name">@name</span>
+        }
+        @if (item.Plays is { } plays)
+        {
+            <span class="top-tracks__plays">@(plays == 1 ? S["PlayCountOne"] : string.Format(S["PlayCountMany"], plays))</span>
+        }
+    };
+}

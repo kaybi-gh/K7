@@ -18,6 +18,7 @@ public interface IPlaylistService
     Task RemovePlaylistCoverAsync(Guid playlistId, CancellationToken cancellationToken = default);
     Task<Guid> AddPlaylistItemAsync(Guid playlistId, Guid mediaId, CancellationToken cancellationToken = default);
     Task RemovePlaylistItemAsync(Guid playlistId, Guid itemId, CancellationToken cancellationToken = default);
+    Task SetPlaylistOrderAsync(Guid playlistId, IReadOnlyList<Guid> itemIds, CancellationToken cancellationToken = default);
     Task RecordPlaylistPlaybackAsync(Guid playlistId, CancellationToken cancellationToken = default);
     Task<PaginatedListDto<LiteDynamicPlaylistDto>?> GetDynamicPlaylistsAsync(int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default);
     Task<DynamicPlaylistDto?> GetDynamicPlaylistAsync(Guid id, CancellationToken cancellationToken = default);

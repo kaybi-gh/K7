@@ -108,6 +108,8 @@ public static class PlaylistMappings
                 ? (mt2.Pictures.Count != 0 ? mt2.Pictures : (mt2.Album?.Pictures ?? []))
                 : (media?.Pictures ?? []);
 
+            var episode = media as SerieEpisode;
+
             return new()
             {
                 Id = domain.Id,
@@ -119,7 +121,17 @@ public static class PlaylistMappings
                 AlbumTitle = media is MusicTrack t ? t.Album?.Title : null,
                 Genre = genre,
                 IndexedFileId = indexedFile?.Id,
-                Duration = (indexedFile?.FileMetadata as AudioFileMetadata)?.Duration.TotalSeconds,
+                Duration = indexedFile?.FileMetadata switch
+                {
+                    AudioFileMetadata audio => audio.Duration.TotalSeconds,
+                    VideoFileMetadata video => video.Duration.TotalSeconds,
+                    _ => null
+                },
+                ReleaseYear = media?.ReleaseDate?.Year,
+                SerieId = episode?.SerieId,
+                SerieTitle = episode?.Serie?.Title,
+                SeasonNumber = episode?.Season?.SeasonNumber,
+                EpisodeNumber = episode?.EpisodeNumber,
                 UserRating = media?.Ratings.OfType<UserRating>().FirstOrDefault()?.Value is double v ? (int)v : null,
                 UserState = media?.UserMediaStates.FirstOrDefault()?.ToUserMediaStateDto(),
                 Pictures = pictures.Select(p => p.ToMetadataPictureDto()).ToList()

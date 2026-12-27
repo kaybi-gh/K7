@@ -12,7 +12,11 @@ My space
 
 ## Add a title
 
-Open the menu of a card, with a right click or a long press, then choose a playlist or a collection.
+Open the menu of a card, with a right click or a long press, then **Add to**. Each of your wish lists is ticked on the spot. For a playlist or a collection, choose which one.
+
+## Change the order of a playlist
+
+On the page of the playlist, choose the pencil, then drag the titles. **Sort by** puts them in order at once, by title or by artist for example.
 
 ## Let K7 fill it
 

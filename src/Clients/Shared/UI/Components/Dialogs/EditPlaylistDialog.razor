@@ -66,6 +66,34 @@
                         PictureSize="MetadataPictureSize.Medium"
                         Alt="@Title" />
     </div>
+
+    @if (_order.Count > 1)
+    {
+        <section class="playlist-order" aria-label="@L["OrderTitle"]" data-testid="playlist-order">
+            <div class="playlist-order__head">
+                <h3 class="playlist-order__title">@L["OrderTitle"]</h3>
+                <K7Menu Title="@L["SortBy"]">
+                    <ActivatorContent>
+                        <K7Button Variant="outlined" Size="sm" StartIcon="@Phosphor.SortAscending">@L["SortBy"]</K7Button>
+                    </ActivatorContent>
+                    <ChildContent>
+                        @foreach (var sort in SortChoices)
+                        {
+                            <K7MenuItem @key="sort" OnClick="() => SortBy(sort)">@L[$"Sort{sort}"]</K7MenuItem>
+                        }
+                    </ChildContent>
+                </K7Menu>
+            </div>
+            <div class="playlist-order__list">
+                <K7SortableList TItem="PlaylistItemDto" Items="_order" ItemKey="item => item.Id" Reordered="OnReordered" Disabled="_isSubmitting">
+                    <span class="playlist-order__item">
+                        <span class="playlist-order__name">@context.MediaTitle</span>
+                        <span class="playlist-order__detail">@DetailOf(context)</span>
+                    </span>
+                </K7SortableList>
+            </div>
+        </section>
+    }
 </div>
 <div class="k7-dialog-actions">
     <K7Button OnClick="Cancel">@S["Cancel"]</K7Button>

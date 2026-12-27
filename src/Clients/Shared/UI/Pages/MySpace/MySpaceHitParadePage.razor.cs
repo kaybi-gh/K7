@@ -12,12 +12,11 @@ using Microsoft.AspNetCore.Components;
 
 namespace K7.Clients.Shared.UI.Pages.MySpace;
 
-public partial class MySpaceHitParadePage : IDisposable
+public partial class MySpaceHitParadePage
 {
     [Inject] private IMediaService MediaService { get; set; } = default!;
     [Inject] private IK7ServerService ApiClient { get; set; } = default!;
     [Inject] private IAudioPlayerService Audio { get; set; } = default!;
-    [Inject] private IDeviceService DeviceService { get; set; } = default!;
     [Inject] private ILibraryService LibraryService { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
@@ -42,9 +41,12 @@ public partial class MySpaceHitParadePage : IDisposable
     [SupplyParameterFromQuery(Name = "to")]
     public string? QueryTo { get; set; }
 
+    // Three cards, then two full columns.
+    private const int TrackCount = 51;
+
     private List<ButtonGroupOption<string>> _periodOptions = [];
     private List<ButtonGroupOption<string>> _scopeOptions = [];
-    private List<TrackRow> _tracks = [];
+    private List<TopTrackViewModel> _tracks = [];
     private string _period = MusicHitParadePeriods.All;
     private string _scope = MusicHitParadeScopes.Personal;
     private string _season = MusicHitParadeSeasons.Winter;
@@ -53,7 +55,6 @@ public partial class MySpaceHitParadePage : IDisposable
     private DateOnly _fromDate = DateOnly.FromDateTime(DateTime.Now.AddMonths(-1));
     private DateOnly _toDate = DateOnly.FromDateTime(DateTime.Now);
     private bool _loading = true;
-    private bool _isTv;
     private bool _pendingQuerySync;
     private int _loadVersion;
 
@@ -117,8 +118,6 @@ public partial class MySpaceHitParadePage : IDisposable
             return;
         }
 
-        _isTv = await DeviceService.GetDeviceTypeAsync() == DeviceType.TV;
-        Audio.CurrentTrackChanged += OnCurrentTrackChanged;
         ApplyAnchor(DateTime.Now);
 
         if (PageFilterUrlSync.HasAnyQuery(Navigation, "period", "scope", "year", "month", "season", "from", "to"))
@@ -269,7 +268,7 @@ public partial class MySpaceHitParadePage : IDisposable
             var result = await MediaService.GetMusicHitParadeAsync(
                 period: _period,
                 scope: _scope,
-                count: 50,
+                count: TrackCount,
                 from: window?.From.UtcDateTime,
                 to: window?.To.UtcDateTime,
                 year: ShowPeriodNav ? _year : null,
@@ -280,7 +279,8 @@ public partial class MySpaceHitParadePage : IDisposable
                 return;
 
             _tracks = result?.Tracks
-                .Select((item, index) => ToRow(item, index + 1))
+                .Select(item => TopTrackViewModel.From(item, ApiClient, S["Untitled"]))
+                .OfType<TopTrackViewModel>()
                 .ToList() ?? [];
         }
         catch
@@ -326,93 +326,8 @@ public partial class MySpaceHitParadePage : IDisposable
         _season = MusicHitParadeCalendar.SeasonFor(local).Season;
     }
 
-    private void OnCurrentTrackChanged(AudioQueueItem? track)
-    {
-        var playingId = track?.MediaId;
-        _tracks = _tracks
-            .Select(t => t with { IsPlaying = t.Id == playingId })
-            .ToList();
-        _ = InvokeAsync(StateHasChanged);
-    }
-
-    public void Dispose() =>
-        Audio.CurrentTrackChanged -= OnCurrentTrackChanged;
-
-    private async Task OnTrackClick(TableRowClickEventArgs<TrackRow> args)
-    {
-        if (args.Item is null)
-            return;
-
-        await PlayTrackAsync(args.Item);
-    }
-
-    private async Task PlayTrackAsync(TrackRow track)
-    {
-        var queueItems = _tracks
-            .Where(t => t.IndexedFileId.HasValue)
-            .Select(BuildQueueItem)
-            .ToList();
-
-        if (queueItems.Count == 0)
-            return;
-
-        var index = queueItems.FindIndex(q => q.MediaId == track.Id);
-        await Audio.PlayTracksAsync(queueItems, index >= 0 ? index : 0);
-    }
-
-    private MediaCardViewModel ToCardModel(TrackRow track) => new()
-    {
-        Id = track.Id.ToString(),
-        Kind = MediaCardKind.Cover,
-        Title = track.Title,
-        PictureUrl = track.CoverUrl,
-        AdditionalInformations = $"{track.PlayCount} {L["Plays"]}",
-        UserRating = track.UserRating
-    };
-
-    private static string GetCardElementId(Guid id) => $"hit-parade-track-{id:N}";
-
-    private TrackRow ToRow(PlayedMusicTrackDto item, int rank)
-    {
-        var track = item.Track;
-        var picture = track.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Cover)
-            ?? track.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Poster);
-        var pictureSize = _isTv ? MetadataPictureSize.Medium : MetadataPictureSize.Small;
-
-        return new TrackRow
-        {
-            Rank = rank,
-            Id = track.Id,
-            IndexedFileId = track.IndexedFileId,
-            Title = track.Title ?? S["Untitled"],
-            ArtistName = track.ArtistName,
-            ArtistId = track.ArtistId,
-            AlbumId = track.AlbumId,
-            AlbumTitle = track.AlbumTitle,
-            Duration = track.Duration ?? 0,
-            PlayCount = item.PlayCount,
-            CoverUrl = ApiClient.GetAbsoluteUri(picture?.GetUri(pictureSize)?.OriginalString)?.AbsoluteUri,
-            CoverDominantColor = picture?.DominantColor,
-            Genre = track.Genre,
-            UserRating = track.UserRating,
-            IsPlaying = Audio.CurrentTrack?.MediaId == track.Id
-        };
-    }
-
-    private static AudioQueueItem BuildQueueItem(TrackRow track) => new()
-    {
-        IndexedFileId = track.IndexedFileId!.Value,
-        MediaId = track.Id,
-        Title = track.Title,
-        Artist = track.ArtistName,
-        ArtistId = track.ArtistId,
-        AlbumTitle = track.AlbumTitle,
-        Genre = track.Genre,
-        CoverUrl = track.CoverUrl,
-        CoverDominantColor = track.CoverDominantColor,
-        Duration = track.Duration,
-        UserRating = track.UserRating
-    };
+    private Task PlayTrackAsync(TopTrackViewModel track) =>
+        Audio.PlayTracksAsync(_tracks.Select(t => t.Track).ToList(), Math.Max(0, _tracks.IndexOf(track)));
 
     private string SeasonLabel(string season) => MusicHitParadeCalendar.NormalizeSeason(season) switch
     {
@@ -421,34 +336,4 @@ public partial class MySpaceHitParadePage : IDisposable
         MusicHitParadeSeasons.Autumn => L["SeasonAutumn"],
         _ => L["SeasonWinter"]
     };
-
-    private static string FormatTime(double seconds)
-    {
-        if (seconds <= 0)
-            return "";
-
-        var ts = TimeSpan.FromSeconds(seconds);
-        return ts.Hours > 0
-            ? $"{ts.Hours:0}:{ts.Minutes:00}:{ts.Seconds:00}"
-            : $"{ts.Minutes:0}:{ts.Seconds:00}";
-    }
-
-    internal sealed record TrackRow
-    {
-        public int Rank { get; init; }
-        public Guid Id { get; init; }
-        public Guid? IndexedFileId { get; init; }
-        public required string Title { get; init; }
-        public string? ArtistName { get; init; }
-        public Guid? ArtistId { get; init; }
-        public Guid AlbumId { get; init; }
-        public string? AlbumTitle { get; init; }
-        public double Duration { get; init; }
-        public int PlayCount { get; init; }
-        public string? CoverUrl { get; init; }
-        public string? CoverDominantColor { get; init; }
-        public string? Genre { get; init; }
-        public int? UserRating { get; init; }
-        public bool IsPlaying { get; init; }
-    }
 }

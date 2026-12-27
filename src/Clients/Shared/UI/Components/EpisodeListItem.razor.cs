@@ -9,7 +9,6 @@ using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Enums;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
@@ -22,11 +21,7 @@ public partial class EpisodeListItem : IDisposable
     private const double LongPressMoveThresholdSquared = 100;
 
     [Inject] private IStringLocalizer<SharedResource> SharedStrings { get; set; } = default!;
-    [Inject] private IStringLocalizer<EpisodeListItem> L { get; set; } = default!;
     [Inject] private NavigationManager NavigationManager { get; set; } = default!;
-    [Inject] private IMediaService MediaService { get; set; } = default!;
-    [Inject] private MediaCacheStore CacheStore { get; set; } = default!;
-    [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private ILogger<EpisodeListItem> Logger { get; set; } = default!;
@@ -55,10 +50,16 @@ public partial class EpisodeListItem : IDisposable
     [Parameter]
     public EventCallback<LiteSerieEpisodeDto> OnWatchStateChanged { get; set; }
 
+    /// <summary>The line shows the stars of the user: on it when rated, else on the line being pointed at.</summary>
+    [Parameter]
+    public bool Rateable { get; set; }
+
     private readonly Guid _menuOwnerId = Guid.NewGuid();
     private ElementReference _menuTriggerRef;
     private bool _menuOpen;
     private bool _canSetWatchState;
+    private bool _canRate;
+    private bool _canOrganize;
     private bool _capsLoaded;
     private bool _longPressTriggered;
     private bool _preventNextClick;
@@ -67,6 +68,9 @@ public partial class EpisodeListItem : IDisposable
     private CancellationTokenSource? _longPressCts;
     private double _touchStartX;
     private double _touchStartY;
+    private int? _rating;
+    private int? _lastRating;
+    private Guid? _lastEpisodeId;
 
     private string? DurationLabel => EpisodeDisplayHelper.FormatDuration(Episode);
 
@@ -80,6 +84,18 @@ public partial class EpisodeListItem : IDisposable
 
     protected override void OnInitialized() =>
         ContextMenuService.Changed += OnContextMenuServiceChanged;
+
+    protected override void OnParametersSet()
+    {
+        if (Episode.Id == _lastEpisodeId && Episode.UserRating == _lastRating)
+            return;
+
+        _lastEpisodeId = Episode.Id;
+        _lastRating = Episode.UserRating;
+        _rating = Episode.UserRating;
+    }
+
+    private void OnRatingChanged(int? rating) => _rating = rating;
 
     private void OnContextMenuServiceChanged()
     {
@@ -113,33 +129,6 @@ public partial class EpisodeListItem : IDisposable
             : Task.CompletedTask;
     }
 
-    private Task NavigateToDetailAsync()
-    {
-        if (!string.IsNullOrEmpty(Href))
-            NavigationManager.NavigateTo(Href);
-        return Task.CompletedTask;
-    }
-
-    private async Task ToggleWatchStateAsync()
-    {
-        var watched = Episode.UserState?.IsCompleted != true;
-        var success = await WatchStateActions.ApplyAsync(
-            MediaService,
-            CacheStore,
-            DialogService,
-            Snackbar,
-            SharedStrings,
-            Episode.Id,
-            watched,
-            WatchStateScope.Item);
-
-        if (!success)
-            return;
-
-        if (OnWatchStateChanged.HasDelegate)
-            await OnWatchStateChanged.InvokeAsync(Episode);
-    }
-
     private async Task OpenSharedMenuAsync()
     {
         _longPressTriggered = true;
@@ -162,6 +151,8 @@ public partial class EpisodeListItem : IDisposable
         {
             var caps = await MediaCardMenuCapabilities.GetAsync(FeatureAccess);
             _canSetWatchState = caps.CanSetWatchState;
+            _canRate = caps.CanRate;
+            _canOrganize = caps.CanCreateLibrary;
             _capsLoaded = true;
         }
 
@@ -170,59 +161,32 @@ public partial class EpisodeListItem : IDisposable
             OwnerId = _menuOwnerId,
             Anchor = _menuTriggerRef,
             AnchorKind = MediaCardContextMenuAnchorKind.Activator,
-            Title = Episode.Title ?? SharedStrings["Untitled"],
-            Content = BuildMenuContent
+            Model = BuildMenuModel(),
+            // A TV has no page for one episode.
+            Href = PlayOnActivate ? null : Href,
+            ShowPlay = !IsUnavailable,
+            ShowRating = _canRate,
+            ShowReview = _canRate,
+            ShowOrganize = _canOrganize,
+            ShowWatchState = _canSetWatchState,
+            OnWatchStateChanged = EventCallback.Factory.Create(this, () => OnWatchStateChanged.InvokeAsync(Episode))
         });
     }
 
-    private void BuildMenuContent(RenderTreeBuilder builder)
+    private MediaCardViewModel BuildMenuModel() => new()
     {
-        var seq = 0;
-        var seriesHref = Episode.SerieId == Guid.Empty
-            ? null
-            : MediaPageUrls.Build(MediaType.Serie, Episode.SerieId);
-        if (!string.IsNullOrEmpty(seriesHref) && !MediaCardRelatedLinks.MatchesCard(seriesHref, Href))
-        {
-            var href = seriesHref;
-            builder.OpenComponent<K7MenuItem>(seq++);
-            builder.AddAttribute(seq++, "Icon", MediaCardRelatedMenu.Icon(MediaCardRelatedKind.Series));
-            builder.AddAttribute(seq++, "OnClick", EventCallback.Factory.Create(this, () => NavigationManager.NavigateTo(href)));
-            builder.AddAttribute(seq++, "ChildContent", (RenderFragment)(b => b.AddContent(0, L["GoToSeries"])));
-            builder.CloseComponent();
-
-            builder.OpenElement(seq++, "hr");
-            builder.AddAttribute(seq++, "class", "k7-divider");
-            builder.CloseElement();
-        }
-
-        if (!IsUnavailable)
-        {
-            builder.OpenComponent<K7MenuItem>(seq++);
-            builder.AddAttribute(seq++, "Icon", "play");
-            builder.AddAttribute(seq++, "OnClick", EventCallback.Factory.Create(this, PlayAsync));
-            builder.AddAttribute(seq++, "ChildContent", (RenderFragment)(b => b.AddContent(0, SharedStrings["Play"])));
-            builder.CloseComponent();
-        }
-
-        if (Episode.IndexedFileId.HasValue && Href is not null)
-        {
-            builder.OpenComponent<K7MenuItem>(seq++);
-            builder.AddAttribute(seq++, "Icon", "download-simple");
-            builder.AddAttribute(seq++, "OnClick", EventCallback.Factory.Create(this, NavigateToDetailAsync));
-            builder.AddAttribute(seq++, "ChildContent", (RenderFragment)(b => b.AddContent(0, L["Download"])));
-            builder.CloseComponent();
-        }
-
-        if (!_canSetWatchState)
-            return;
-
-        var label = Episode.UserState?.IsCompleted == true ? L["MarkAsUnwatched"] : L["MarkAsWatched"];
-        builder.OpenComponent<K7MenuItem>(seq++);
-        builder.AddAttribute(seq++, "Icon", "check-circle");
-        builder.AddAttribute(seq++, "OnClick", EventCallback.Factory.Create(this, ToggleWatchStateAsync));
-        builder.AddAttribute(seq++, "ChildContent", (RenderFragment)(b => b.AddContent(0, label)));
-        builder.CloseComponent();
-    }
+        Id = Episode.Id.ToString(),
+        Kind = MediaCardKind.Episode,
+        MediaType = MediaType.SerieEpisode,
+        Title = Episode.Title ?? SharedStrings["Untitled"],
+        AdditionalInformations = $"S{Episode.SeasonNumber:D2}E{Episode.EpisodeNumber:D2}",
+        PictureUrl = StillUrl,
+        UserRating = _rating,
+        Progress = Episode.UserState?.ProgressPercentage ?? 0,
+        Watched = Episode.UserState?.IsCompleted == true,
+        // The line is on the page of its season.
+        RelatedLinks = MediaCardRelatedLinks.Build(Episode.SerieId, serieTitle: Episode.SerieTitle)
+    };
 
     private void OnLinkFocusIn(FocusEventArgs e) => SyncEpisodeAnchorInUrl();
 

@@ -37,7 +37,6 @@
   <data name="SeasonSpring" xml:space="preserve"><value>Printemps</value></data>
   <data name="SeasonSummer" xml:space="preserve"><value>Été</value></data>
   <data name="SeasonAutumn" xml:space="preserve"><value>Automne</value></data>
-  <data name="Plays" xml:space="preserve"><value>Lectures</value></data>
   <data name="EmptyTitle" xml:space="preserve"><value>Aucune écoute</value></data>
   <data name="EmptySubtitle" xml:space="preserve"><value>Les titres comptés sont ceux qui ont atteint le seuil de complétion.</value></data>
 </root>

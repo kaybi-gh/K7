@@ -37,7 +37,6 @@
   <data name="SeasonSpring" xml:space="preserve"><value>Spring</value></data>
   <data name="SeasonSummer" xml:space="preserve"><value>Summer</value></data>
   <data name="SeasonAutumn" xml:space="preserve"><value>Autumn</value></data>
-  <data name="Plays" xml:space="preserve"><value>Plays</value></data>
   <data name="EmptyTitle" xml:space="preserve"><value>No plays</value></data>
   <data name="EmptySubtitle" xml:space="preserve"><value>Only tracks that met your completion threshold are counted.</value></data>
 </root>

@@ -33,23 +33,35 @@ public partial class PlaylistDetail
     [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
 
     private PlaylistDto? _playlist;
-    private List<PlaylistItemViewModel> _items = [];
+    private List<PlaylistRowViewModel> _items = [];
     private IReadOnlyList<string> _headerPreviewUrls = [];
-    private double _totalDuration;
     private bool _loading = true;
     private bool _loadingItems = true;
     private bool _itemsComplete;
     private bool _canTrackProgress;
     private bool _canSetWatchState;
     private bool _showUnavailable;
-    private K7DataTable<PlaylistItemViewModel>? _dataTable;
-    private string? _activeSortKey = "order";
-    private K7SortDirection _activeSortDirection = K7SortDirection.Ascending;
     private CancellationTokenSource? _loadCts;
     private Task? _itemsLoadTask;
 
-    private bool _isMusicPlaylist => _playlist?.MediaType is MediaType.MusicTrack;
-    private bool _showHeaderPlaceholder => _items.Count == 0;
+    private bool IsMusic => _playlist?.MediaType is MediaType.MusicTrack;
+
+    private bool CanPlay => !_loadingItems && _items.Any(i => !i.IsUnavailable);
+
+    /// <summary>The chosen cover, or the first picture of the mosaic.</summary>
+    private string? ArtUrl =>
+        ApiClient.GetAbsoluteUri(_playlist?.CoverPicture?.GetUri(MetadataPictureSize.Small)?.OriginalString)?.AbsoluteUri
+            ?? _headerPreviewUrls.FirstOrDefault();
+
+    private string? DominantColor => _playlist?.CoverPicture?.DominantColor;
+
+    private string CountText => _playlist is null ? "" : $"{_playlist.ItemCount} {GetItemLabel(_playlist.MediaType)}";
+
+    private double TotalDuration => _items.Sum(i => i.Duration);
+
+    private string FactsText =>
+        TotalDuration > 0 ? $"{CountText}, {FormatTotalDuration(TotalDuration)}" : CountText;
+
     protected override async Task OnParametersSetAsync()
     {
         _canTrackProgress = await FeatureAccess.HasCapabilityAsync(Capability.CanResumePlayback);
@@ -62,8 +74,6 @@ public partial class PlaylistDetail
         if (_playlist is not null)
             await LoadItemsAsync();
     }
-
-    private void ToggleColumnPicker() => _dataTable?.ToggleColumnPicker();
 
     private Task LoadItemsAsync()
     {
@@ -94,8 +104,7 @@ public partial class PlaylistDetail
                 if (result?.Items is null || result.Items.Count == 0)
                     break;
 
-                _items.AddRange(result.Items.Select(ToViewModel));
-                _totalDuration = _items.Sum(i => i.Duration);
+                _items.AddRange(result.Items.Select(item => PlaylistRowViewModel.From(item, _playlist!.MediaType, ApiClient, S["Untitled"])));
 
                 if (pageNumber == 1)
                 {
@@ -103,8 +112,6 @@ public partial class PlaylistDetail
                     _loadingItems = false;
                 }
 
-                if (_dataTable is not null)
-                    await _dataTable.RefreshAsync();
                 StateHasChanged();
 
                 if (!result.HasNextPage)
@@ -124,8 +131,6 @@ public partial class PlaylistDetail
         RefreshHeaderPreviews();
         _loadingItems = false;
         _itemsComplete = true;
-        if (_dataTable is not null)
-            await _dataTable.RefreshAsync();
         StateHasChanged();
     }
 
@@ -147,125 +152,6 @@ public partial class PlaylistDetail
         if (_itemsLoadTask is not null)
             await _itemsLoadTask;
     }
-
-    private Task<K7DataTableResult<PlaylistItemViewModel>> LoadTableDataAsync(
-        K7DataTableState<PlaylistItemViewModel> state, CancellationToken cancellationToken)
-    {
-        if (state.Count <= 0)
-            return Task.FromResult(new K7DataTableResult<PlaylistItemViewModel>([], 0));
-
-        var sorted = SortPlaylistItems(_items, state.SortKey, state.SortDirection);
-        var items = sorted
-            .Skip(state.StartIndex)
-            .Take(state.Count)
-            .ToList();
-
-        return Task.FromResult(new K7DataTableResult<PlaylistItemViewModel>(items, sorted.Count));
-    }
-
-    private static List<PlaylistItemViewModel> SortPlaylistItems(
-        IReadOnlyList<PlaylistItemViewModel> items,
-        string? sortKey,
-        K7SortDirection direction)
-    {
-        var desc = direction is K7SortDirection.Descending;
-        IEnumerable<PlaylistItemViewModel> query = items;
-
-        query = sortKey switch
-        {
-            "title" => desc ? query.OrderByDescending(i => i.Title) : query.OrderBy(i => i.Title),
-            "artist" => desc ? query.OrderByDescending(i => i.ArtistName) : query.OrderBy(i => i.ArtistName),
-            "album" => desc ? query.OrderByDescending(i => i.AlbumTitle) : query.OrderBy(i => i.AlbumTitle),
-            "duration" => desc ? query.OrderByDescending(i => i.Duration) : query.OrderBy(i => i.Duration),
-            _ => desc ? query.OrderByDescending(i => i.Order) : query.OrderBy(i => i.Order)
-        };
-
-        return query.ToList();
-    }
-
-    private async Task OnTableSortChanged(SortChangedEventArgs args)
-    {
-        _activeSortKey = args.SortKey;
-        _activeSortDirection = args.Direction;
-
-        if (_dataTable is not null)
-            await _dataTable.RefreshAsync();
-    }
-
-    private PlaylistItemViewModel ToViewModel(PlaylistItemDto item) => new()
-    {
-        Id = item.Id,
-        MediaId = item.MediaId,
-        Order = item.Order,
-        Title = item.MediaTitle ?? S["Untitled"],
-        ArtistName = item.ArtistName,
-        ArtistId = item.ArtistId,
-        AlbumTitle = item.AlbumTitle,
-        Genre = item.Genre,
-        IndexedFileId = item.IndexedFileId,
-        IsUnavailable = !item.IndexedFileId.HasValue,
-        CoverUrl = ApiClient.GetAbsoluteUri(
-            (item.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Cover)
-                ?? item.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Poster)
-                ?? item.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Still))?
-                .GetUri(MetadataPictureSize.Small)?.OriginalString)?.AbsoluteUri,
-        CoverDominantColor = (item.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Cover)
-            ?? item.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Poster)
-            ?? item.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Still))?.DominantColor,
-        Duration = item.Duration ?? 0,
-        UserRating = item.UserRating,
-        Watched = item.UserState?.IsCompleted ?? false,
-        Progress = item.UserState?.ProgressPercentage ?? 0,
-        IsPlaying = Audio.CurrentTrack?.MediaId == item.MediaId
-    };
-
-    private MediaCardViewModel? GetCardViewModel(PlaylistItemViewModel item) =>
-        _playlist?.MediaType switch
-        {
-            MediaType.Movie => new MediaCardViewModel
-            {
-                Id = item.MediaId.ToString(),
-                Kind = MediaCardKind.Poster,
-                MediaType = MediaType.Movie,
-                Title = item.Title,
-                PictureUrl = item.CoverUrl,
-                UserRating = item.UserRating,
-                Watched = item.Watched,
-                Progress = item.Progress
-            },
-            MediaType.SerieEpisode => new MediaCardViewModel
-            {
-                Id = item.MediaId.ToString(),
-                Kind = MediaCardKind.Episode,
-                MediaType = MediaType.SerieEpisode,
-                Title = item.Title,
-                PictureUrl = item.CoverUrl,
-                UserRating = item.UserRating,
-                Watched = item.Watched,
-                Progress = item.Progress
-            },
-            _ => null
-        };
-
-    private void OnItemWatchStateChanged(MediaCardViewModel? vm)
-    {
-        if (vm is null)
-            return;
-
-        var item = _items.FirstOrDefault(i => i.MediaId.ToString() == vm.Id);
-        if (item is null)
-            return;
-
-        item.Watched = vm.Watched;
-        item.Progress = vm.Progress;
-    }
-
-    private string? GetItemHref(PlaylistItemViewModel item) =>
-        _playlist?.MediaType switch
-        {
-            MediaType.Movie => $"/movies/{item.MediaId}",
-            _ => null
-        };
 
     private Guid PlaylistId => Guid.Parse(Id);
 
@@ -313,12 +199,12 @@ public partial class PlaylistDetail
     private Task ToggleShowUnavailableAsync() =>
         OnShowUnavailableChanged(!_showUnavailable);
 
-    private async Task OnItemActivated(PlaylistItemViewModel item)
+    private async Task OnItemActivated(PlaylistRowViewModel item)
     {
         if (item.IsUnavailable)
             return;
 
-        if (_isMusicPlaylist)
+        if (item.IsMusic)
         {
             await EnsureItemsLoadedAsync();
             var queue = BuildQueueItems();
@@ -328,51 +214,25 @@ public partial class PlaylistDetail
             return;
         }
 
+        if (item.Href is not { } href)
+            return;
+
         await RecordPlaybackAsync();
-        var href = GetItemHref(item);
-        if (href is not null)
-            NavigationManager.NavigateTo(href);
+        NavigationManager.NavigateTo(href);
     }
 
-    private List<AudioQueueItem> BuildQueueItems()
-    {
-        return _items
-            .Select(BuildQueueItem)
+    private List<AudioQueueItem> BuildQueueItems() =>
+        _items
+            .Select(item => item.ToQueueItem())
             .OfType<AudioQueueItem>()
             .ToList();
-    }
 
-    private static AudioQueueItem? BuildQueueItem(PlaylistItemViewModel i)
-    {
-        if (!i.IndexedFileId.HasValue)
-            return null;
-
-        return new AudioQueueItem
-        {
-            IndexedFileId = i.IndexedFileId.Value,
-            MediaId = i.MediaId,
-            Title = i.Title,
-            Artist = i.ArtistName,
-            ArtistId = i.ArtistId,
-            AlbumTitle = i.AlbumTitle,
-            Genre = i.Genre,
-            CoverUrl = i.CoverUrl,
-            CoverDominantColor = i.CoverDominantColor,
-            Duration = i.Duration,
-            UserRating = i.UserRating,
-            Bpm = i.Bpm,
-            MusicalKey = i.MusicalKey,
-            Energy = i.Energy
-        };
-    }
-
-    private async Task RemoveItem(PlaylistItemViewModel item)
+    private async Task RemoveItem(PlaylistRowViewModel item)
     {
         try
         {
             await K7ServerService.RemovePlaylistItemAsync(Guid.Parse(Id), item.Id);
             _items.Remove(item);
-            _totalDuration = _items.Sum(i => i.Duration);
             if (_playlist is not null)
                 _playlist = _playlist with { ItemCount = _items.Count };
             _headerPreviewUrls = _items
@@ -381,11 +241,6 @@ public partial class PlaylistDetail
                 .Cast<string>()
                 .Take(4)
                 .ToList();
-
-            if (_dataTable is not null)
-                await _dataTable.RefreshAsync();
-
-            StateHasChanged();
         }
         catch
         {
@@ -440,15 +295,6 @@ public partial class PlaylistDetail
         }
     }
 
-    private static string FormatTime(double seconds)
-    {
-        if (seconds <= 0) return "";
-        var ts = TimeSpan.FromSeconds(seconds);
-        return ts.Hours > 0
-            ? $"{ts.Hours:0}:{ts.Minutes:00}:{ts.Seconds:00}"
-            : $"{ts.Minutes:0}:{ts.Seconds:00}";
-    }
-
     private static string FormatTotalDuration(double totalSeconds)
     {
         var ts = TimeSpan.FromSeconds(totalSeconds);
@@ -481,29 +327,5 @@ public partial class PlaylistDetail
                 IsCacheItem = false
             })
             .ToList();
-    }
-
-    internal sealed record PlaylistItemViewModel
-    {
-        public Guid Id { get; init; }
-        public Guid MediaId { get; init; }
-        public int Order { get; init; }
-        public required string Title { get; init; }
-        public string? ArtistName { get; init; }
-        public Guid? ArtistId { get; init; }
-        public string? AlbumTitle { get; init; }
-        public string? Genre { get; init; }
-        public Guid? IndexedFileId { get; init; }
-        public bool IsUnavailable { get; init; }
-        public string? CoverUrl { get; init; }
-        public string? CoverDominantColor { get; init; }
-        public double Duration { get; init; }
-        public int? UserRating { get; init; }
-        public bool Watched { get; set; }
-        public double Progress { get; set; }
-        public double? Bpm { get; init; }
-        public string? MusicalKey { get; init; }
-        public double? Energy { get; init; }
-        public bool IsPlaying { get; init; }
     }
 }

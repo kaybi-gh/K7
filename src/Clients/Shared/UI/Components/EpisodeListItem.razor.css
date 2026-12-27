@@ -1,166 +1,177 @@
-﻿.episode-card {
+/* A line of the page of a season. Its marks, stars and duration are those of the lines of a
+   playlist (wwwroot/css/list-page.css). */
+.episode-row {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    background: var(--color-surface);
-    color: var(--color-text);
-    text-shadow: none;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-md);
-    padding: var(--space-3);
-    margin-top: var(--space-3);
-}
-
-.episode-card[data-longpress] {
+    color: var(--color-text);
     -webkit-touch-callout: none;
     user-select: none;
 }
 
-.episode-card:focus-within {
+.episode-row:is(:hover, :focus-within),
+.episode-row--menu-open {
+    background: color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+.episode-row:has(.episode-row__link:focus-visible) {
     outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
+    outline-offset: -2px;
 }
 
-.episode-card-link {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    flex: 1;
-    min-width: 0;
-    text-decoration: none;
-    color: inherit;
-    cursor: pointer;
-    border-radius: var(--radius-md);
-}
-
-/* Whole-card ring via :focus-within; keep the still free of an inset outline. */
-.episode-card-link:focus {
-    outline: none;
-}
-
-.episode-card-link:focus-visible {
-    outline: none;
-}
-
-.episode-card-menu :focus-visible {
-    outline: none;
-}
-
-.episode-card-still {
-    position: relative;
-    flex-shrink: 0;
-    width: 160px;
-    height: 90px;
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    background: var(--color-bg-gray);
-}
-
-.episode-card-still-placeholder {
-    width: 100%;
-    height: 100%;
-    display: flex;
+.episode-row__lead {
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+    align-self: stretch;
+    flex: 0 0 32px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
 }
 
-.episode-card-progress {
-    width: 100%;
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
+.episode-row__lead:disabled {
+    cursor: default;
 }
 
-.episode-card-watched {
-    position: absolute;
-    top: var(--space-1);
-    right: var(--space-1);
-    z-index: 2;
-    background-color: color-mix(in srgb, var(--color-overlay) 85%, var(--color-success) 15%);
-    border-radius: var(--radius-2xl);
-    border: 1px solid var(--color-border-subtle);
-}
-
-.episode-card-info {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    min-width: 0;
-    flex: 1;
-    padding-block: var(--space-1);
-}
-
-.episode-card-menu {
-    flex-shrink: 0;
-    align-self: center;
-}
-
-.episode-card-meta {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-}
-
-.episode-card-number {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-    font-weight: 500;
-}
-
-.episode-card-meta-separator {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-    opacity: 0.5;
-}
-
-.episode-card-duration {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-}
-
-.episode-card-title {
-    margin: 0;
-    font-size: var(--text-sm);
-    font-weight: 600;
+.episode-row__lead ::deep .episode-row__play {
+    display: none;
     color: var(--color-text);
 }
 
-.episode-card-date {
-    font-size: var(--text-xs);
+.episode-row:is(:hover, :focus-within) .episode-row__lead:not(:disabled) ::deep .episode-row__play {
+    display: inline-flex;
+}
+
+.episode-row:is(:hover, :focus-within) .episode-row__lead:not(:disabled) .episode-row__number {
+    display: none;
+}
+
+.episode-row__link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    flex: 1 1 auto;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+/* The line carries the ring. */
+.episode-row__link:is(:focus, :focus-visible) {
+    outline: none;
+}
+
+.episode-row__still {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 192px;
+    height: 108px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--color-surface);
     color: var(--color-text-muted);
 }
 
-.episode-card-synopsis {
-    margin: 0;
-    font-size: var(--text-xs);
+.episode-row__still ::deep :is(.k7-img-wrap, img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.episode-row__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.episode-row__title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.episode-row__facts {
+    font-size: var(--text-sm);
     color: var(--color-text-secondary);
-    line-height: 1.5;
+}
+
+.episode-row__synopsis {
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    max-width: 760px;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    opacity: 0.85;
 }
 
-@media (max-width: 599.98px) {
-    .episode-card-still {
-        width: 120px;
-        height: 76px;
+/* The number is beside the title on a phone, the duration beside the date. */
+.episode-row__title-number,
+.episode-row__facts-duration {
+    display: none;
+}
+
+.episode-row--unavailable :is(.episode-row__lead, .episode-row__link) {
+    opacity: 0.5;
+}
+
+.episode-row__menu {
+    flex: 0 0 auto;
+}
+
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    .episode-row__still {
+        flex-basis: 160px;
+        height: 90px;
+    }
+}
+
+/* A phone shows more episodes at once: the synopsis is on the page of the episode. */
+@media (max-width: 767.98px) {
+    .episode-row {
+        gap: var(--space-2);
+        padding-inline: 0;
     }
 
-    .episode-card-title {
-        -webkit-line-clamp: 1;
+    .episode-row__lead,
+    .episode-row__synopsis,
+    .episode-row__duration {
+        display: none;
+    }
+
+    .episode-row__link {
+        gap: var(--space-3);
+    }
+
+    .episode-row__still {
+        flex-basis: 128px;
+        height: 72px;
+    }
+
+    .episode-row__title {
         display: -webkit-box;
+        -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
-        overflow: hidden;
+        font-size: var(--text-base);
+        white-space: normal;
     }
-}
 
-.episode-card-title--unavailable {
-    opacity: 0.55;
-}
-
-.episode-card-unavailable {
-    display: block;
-    margin-top: 2px;
+    .episode-row__title-number,
+    .episode-row__facts-duration {
+        display: inline;
+    }
 }

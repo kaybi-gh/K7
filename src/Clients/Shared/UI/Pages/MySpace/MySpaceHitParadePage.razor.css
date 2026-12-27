@@ -9,6 +9,20 @@
     padding-inline: var(--space-4);
 }
 
+/* On a phone each group takes a line: the button shares the one of the title. */
+@media (max-width: 599.98px) {
+    .hit-parade-toolbar .data-page-toolbar__title {
+        order: -2;
+        flex: 1 1 0;
+    }
+
+    .hit-parade-toolbar .data-page-toolbar__end {
+        order: -1;
+        flex: 0 0 auto;
+        width: auto;
+    }
+}
+
 .hit-parade-period-nav {
     display: flex;
     align-items: center;
@@ -23,33 +37,8 @@
     font-weight: 600;
 }
 
-.hit-parade-table {
+.my-space-hit-parade ::deep .hit-parade-tracks {
     padding: 0 var(--space-4) max(var(--space-8), var(--k7-safe-bottom, 0px));
-}
-
-.hit-parade-link {
-    color: inherit;
-    text-decoration: none;
-}
-
-.hit-parade-col-rank {
-    width: 40px;
-}
-
-.hit-parade-col-duration {
-    width: 80px;
-}
-
-.hit-parade-col-plays {
-    width: 100px;
-}
-
-.hit-parade-title {
-    gap: var(--space-2);
-}
-
-.hit-parade-title--playing {
-    color: var(--color-accent);
 }
 
 .hit-parade-empty {

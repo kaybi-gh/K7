@@ -221,11 +221,23 @@ public partial class MusicAlbumDetail : IDisposable
             await Audio.PlayShuffledAsync(queueItems, sourceKind: MusicSessionSourceKind.Album, sourceId: _album?.Id);
     }
 
-    private async Task OnTrackClick(K7.Clients.Shared.UI.Components.TableRowClickEventArgs<TrackViewModel> args)
-    {
-        var track = args.Item;
-        if (track is null) return;
+    private IEnumerable<string> AlbumGenres => _album?.Genres?.Take(2) ?? [];
 
+    private string FactsText => string.Join(", ", new[]
+    {
+        _album?.ReleaseDate?.Year.ToString(),
+        _trackCount > 0 ? string.Format(L["TrackCount"], _trackCount) : null,
+        _totalDuration > 0 ? FormatTotalDuration(_totalDuration) : null
+    }.Where(fact => fact is not null));
+
+    private string? RatingText => _albumUserRating is > 0 and { } rating ? RatingStarValue.FormatStarsLabel(rating) : null;
+
+    /// <summary>The artist of a line says something only when it is not the one of the album.</summary>
+    private bool ShowsArtist(TrackViewModel track) =>
+        !string.IsNullOrEmpty(track.ArtistName) && !_artists.Any(a => a.Id == track.ArtistId || a.Name == track.ArtistName);
+
+    private async Task PlayTrackAsync(TrackViewModel track)
+    {
         var queueItems = BuildQueueItems();
         var index = queueItems.FindIndex(q => q.MediaId == track.Id);
         await Audio.PlayTracksAsync(queueItems, index >= 0 ? index : 0, sourceKind: MusicSessionSourceKind.Album, sourceId: _album?.Id);
@@ -237,12 +249,6 @@ public partial class MusicAlbumDetail : IDisposable
             .Where(t => t.IndexedFileId.HasValue || t.RemoteIndexedFileId.HasValue)
             .Select(BuildQueueItem)
             .ToList();
-    }
-
-    private void NavigateToPrimaryArtist()
-    {
-        if (_artists.Count > 0)
-            NavigationManager.NavigateTo($"/music/artists/{_artists[0].Id}");
     }
 
     private AudioQueueItem BuildQueueItem(TrackViewModel t)

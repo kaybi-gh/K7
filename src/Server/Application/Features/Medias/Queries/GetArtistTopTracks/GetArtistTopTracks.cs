@@ -17,7 +17,9 @@ namespace K7.Server.Application.Features.Medias.Queries.GetArtistTopTracks;
 public record GetArtistTopTracksQuery : IRequest<IReadOnlyList<LiteMusicTrackDto>>
 {
     public required Guid ArtistId { get; init; }
-    public int Count { get; init; } = 10;
+
+    /// <summary>What the page of an artist shows: three cards, then two columns of four lines.</summary>
+    public int Count { get; init; } = 11;
 }
 
 public class GetArtistTopTracksQueryHandler(

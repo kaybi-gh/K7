@@ -25,6 +25,8 @@
               DefaultSpacing="24"
               GridItemAspectRatio="1f"
               GridCardVariant="MediaCardVariant.Cover"
+              MobileMenuEnabled="true"
+              MobileMenuTitle="@S["ListOptions"]"
               ListItemHeight="64">
     <ToolbarContent>
         @if (_selectionMode)
@@ -50,9 +52,7 @@
         {
             <h5>@L["PageTitle"]</h5>
             <div class="flex-1"></div>
-            <K7Switch Value="_showShared" ValueChanged="OnShowSharedChanged" Label="@L["ShowShared"]" />
-            <K7Switch Value="_showHidden" ValueChanged="OnShowHiddenChanged" Label="@L["ShowHidden"]" Class="my-space-collections-show-hidden" />
-            <K7Select TValue="LibraryItemOrderingOption" Class="library-toolbar-sort" Value="_selectedSort" ValueChanged="OnSortChanged">
+            <K7Select TValue="LibraryItemOrderingOption" Class="library-toolbar-sort" Icon="@Phosphor.SortAscending" AriaLabel="@S["Sort"]" Value="_selectedSort" ValueChanged="OnSortChanged">
                 @foreach (var opt in MySpaceLibraryBrowseSort.CollectionOptions)
                 {
                     <K7SelectItem Value="@opt" Text="@GetSortLabel(opt)">@GetSortLabel(opt)</K7SelectItem>
@@ -76,6 +76,10 @@
             </K7Menu>
         }
     </ToolbarContent>
+    <OptionsContent>
+        <K7MenuItem Icon="users" Checked="_showShared" PreventClose="true" OnClick="() => OnShowSharedChanged(!_showShared)">@L["ShowShared"]</K7MenuItem>
+        <K7MenuItem Icon="eye-slash" Class="my-space-collections-show-hidden" Checked="_showHidden" PreventClose="true" OnClick="() => OnShowHiddenChanged(!_showHidden)">@L["ShowHidden"]</K7MenuItem>
+    </OptionsContent>
     <EmptyContent>
         <K7EmptyState Icon="@Phosphor.BookmarkSimple" Title="@L["None"]" Subtitle="@L["EmptyHint"]" />
     </EmptyContent>
@@ -145,6 +149,7 @@
                      ActiveSortDirection="@_activeSortDirection"
                      OnSortChanged="OnTableSortChanged"
                      OnRowClick="OnCollectionActivated"
+                     GlideItemLabel="@(item => GlideTileLabel.For(item.Collection.Title, null))"
                      RowHeight="56"
                      ShowToolbar="false"
                      Surface="false"

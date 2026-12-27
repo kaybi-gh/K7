@@ -1,0 +1,149 @@
+@namespace K7.Clients.Shared.UI.Components
+
+@* The frame of the pages that show a list under a cover: album, playlist, collection. Its
+   styles are in wwwroot/css/list-page.css. *@
+<AppearanceWatch OnChange="StateHasChanged" />
+
+<PlaylistDetailShell CssClass="@ShellClass">
+    @if (!string.IsNullOrEmpty(ArtUrl) && Kind != MediaPageKind.Collection)
+    {
+        <div class="list-page-art list-page-art--page" aria-hidden="true"><img src="@ArtUrl" alt="" decoding="async" /></div>
+    }
+    <div class="list-page @SkinClass @(OwnScroller ? "list-page--own-scroller" : null) @(HasBackdrop || (Loading && Kind == MediaPageKind.Season) ? "list-page--backdrop" : null) @(HasColor ? "list-page--colored" : null) @Class"
+         style="@DominantColorCss.ToVariableStyle("--media-dominant-color", DominantColor)"
+         aria-busy="@(Loading ? "true" : null)">
+        <div class="list-page-back"><K7BackButton /></div>
+
+        @if (!Loading)
+        {
+            @* The reduced bar: laid over the page once the header is out of sight, so nothing moves. *@
+            <div class="list-page-bar" data-testid="list-page-bar">
+                <div class="list-page-bar-inner">
+                    @if (Cover is not null)
+                    {
+                        <span class="list-page-bar-cover">@Cover</span>
+                    }
+                    <span class="list-page-bar-text">
+                        <span class="list-page-bar-title">@Title</span>
+                        @if (!string.IsNullOrEmpty(BarSubtitle))
+                        {
+                            <span class="list-page-bar-subtitle">@BarSubtitle</span>
+                        }
+                    </span>
+                    <span class="list-page-bar-actions">@BarActions</span>
+                </div>
+            </div>
+        }
+
+        <header class="list-page-header">
+            @if (HasBackdrop)
+            {
+                <div class="list-page-backdrop" aria-hidden="true"><img src="@BackdropUrl" alt="" decoding="async" /></div>
+            }
+            else if (!string.IsNullOrEmpty(ArtUrl))
+            {
+                <div class="list-page-art" aria-hidden="true"><img src="@ArtUrl" alt="" decoding="async" /></div>
+            }
+
+            @if (Cover is not null || (Loading && Kind != MediaPageKind.Season))
+            {
+                <div class="list-page-cover">
+                    @if (Loading)
+                    {
+                        <K7Skeleton Class="list-page-skeleton-cover" />
+                    }
+                    else
+                    {
+                        @Cover
+                    }
+                </div>
+            }
+
+            <div class="list-page-info">
+                @if (Loading)
+                {
+                    @* The boxes of the loaded header, so what replaces them stands at the same place. *@
+                    <div class="list-page-title list-page-skeleton-line"><K7Skeleton Shape="text" Width="min(70%, 420px)" /></div>
+                    @if (Kind == MediaPageKind.Album)
+                    {
+                        <div class="list-page-subtitle list-page-skeleton-line"><K7Skeleton Shape="text" Width="150px" /></div>
+                    }
+                    <div class="list-page-facts list-page-skeleton-line"><K7Skeleton Shape="text" Width="190px" /></div>
+                    @if (Kind == MediaPageKind.Album)
+                    {
+                        <div class="list-page-rating list-page-wide-only list-page-skeleton-stars"><K7Skeleton Shape="text" Width="130px" /></div>
+                    }
+                    <div class="list-page-actions">
+                        <div class="list-page-actions-main">
+                            <K7Skeleton Class="list-page-skeleton-button" />
+                            @if (Kind is MediaPageKind.Album or MediaPageKind.Playlist)
+                            {
+                                <K7Skeleton Class="list-page-skeleton-button" />
+                            }
+                        </div>
+                        <div class="list-page-actions-more">
+                            <K7Skeleton Shape="circle" Width="40px" Height="40px" />
+                            <K7Skeleton Shape="circle" Width="40px" Height="40px" />
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    if (TitleContent is not null)
+                    {
+                        @TitleContent
+                    }
+                    else
+                    {
+                        <h1 class="list-page-title" data-testid="list-page-title">@Title</h1>
+                    }
+                    @if (Subtitle is not null)
+                    {
+                        <div class="list-page-subtitle">@Subtitle</div>
+                    }
+                    @if (Facts is not null)
+                    {
+                        <div class="list-page-facts" data-testid="list-page-facts">@Facts</div>
+                    }
+                    @Details
+                    <div class="list-page-actions" data-tv-scroll-zone="actions">
+                        @if (PrimaryActions is not null)
+                        {
+                            <div class="list-page-actions-main">@PrimaryActions</div>
+                        }
+                        @if (SecondaryActions is not null)
+                        {
+                            <div class="list-page-actions-more">@SecondaryActions</div>
+                        }
+                    </div>
+                }
+            </div>
+        </header>
+
+        <div class="list-page-body">
+            @if (Loading && LoadingContent is not null)
+            {
+                @LoadingContent
+            }
+            else if (Loading)
+            {
+                @for (var i = 0; i < 8; i++)
+                {
+                    <div class="list-page-skeleton-row">
+                        <K7Skeleton Shape="text" Class="list-page-skeleton-lead" />
+                        @if (Kind == MediaPageKind.Playlist)
+                        {
+                            <K7Skeleton Class="list-page-skeleton-picture" />
+                        }
+                        <K7Skeleton Shape="text" Width="@TitleWidths[i % TitleWidths.Length]" />
+                        <K7Skeleton Shape="text" Class="list-page-skeleton-duration" />
+                    </div>
+                }
+            }
+            else
+            {
+                @ChildContent
+            }
+        </div>
+    </div>
+</PlaylistDetailShell>

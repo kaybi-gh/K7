@@ -2,21 +2,17 @@ const _instances = new Map();
 const CompactOn = 40;
 const CompactOff = 8;
 const CompactClass = 'is-header-compact';
-const CompactHeaderPx = 48;
-const CompactBuffer = 32;
+const CompactHeaderPx = 72;
 const SettleMs = 180;
 const ShortLandscapeQuery = '(orientation: landscape) and (max-height: 600px)';
 const ScrollerSelector = [
-    '.album-detail-page',
     '.k7-virtual-grid',
     '.k7-virtual-list',
     '.k7-data-table-scroll',
     '.browse-view-table',
     '.browse-view-list',
     '.browse-view-simple-grid',
-    '.browse-view-grid',
-    '.album-tracklist',
-    '.playlist-tracklist'
+    '.browse-view-grid'
 ].join(', ');
 
 function isShortLandscape() {
@@ -24,7 +20,13 @@ function isShortLandscape() {
 }
 
 function headerEl(pageEl) {
-    return pageEl.querySelector('.playlist-header, .album-header');
+    return pageEl.querySelector('.list-page-header');
+}
+
+// The page scrolls as a whole (album, playlist): its header leaves with the content. Null when
+// the list has a scroller of its own (collection).
+function scrollingPage(pageEl) {
+    return pageEl.querySelector('.list-page:not(.list-page--own-scroller)');
 }
 
 function canScroll(el) {
@@ -46,11 +48,14 @@ function findScroller(pageEl, eventTarget) {
         && canScroll(eventTarget))
         return eventTarget;
 
-    var albumPage = pageEl.querySelector('.album-detail-page');
-    if (albumPage)
-        return albumPage;
+    var page = scrollingPage(pageEl);
+    if (page)
+        return page;
 
-    var nodes = pageEl.querySelectorAll(ScrollerSelector);
+    // Every view of a collection stays in the page: only the one on screen counts.
+    var nodes = Array.prototype.filter.call(pageEl.querySelectorAll(ScrollerSelector), function (node) {
+        return window.getComputedStyle(node).visibility !== 'hidden';
+    });
     for (var i = 0; i < nodes.length; i++) {
         if (canScroll(nodes[i]))
             return nodes[i];
@@ -69,19 +74,6 @@ function measureOverflow(scroller) {
     return scroller.scrollHeight - scroller.clientHeight;
 }
 
-function estimateSaved(pageEl) {
-    var header = headerEl(pageEl);
-    var headerH = header ? header.getBoundingClientRect().height : 0;
-    var saved = Math.max(0, headerH - CompactHeaderPx);
-    var toolbar = pageEl.querySelector('.browse-view-toolbar');
-    if (toolbar) {
-        var th = toolbar.getBoundingClientRect().height;
-        if (th > 1)
-            saved += th;
-    }
-    return saved + CompactBuffer;
-}
-
 function isLocked(inst) {
     return inst.lock || performance.now() < inst.lockUntil;
 }
@@ -94,14 +86,11 @@ function lock(inst) {
     });
 }
 
-function leftoverAfterCompact(pageEl, overflow) {
-    return overflow - estimateSaved(pageEl);
-}
-
 function setCompact(inst, scroller, enable) {
     var oldTop = scroller ? scroller.scrollTop : 0;
     lock(inst);
 
+    inst.held = false;
     if (enable)
         inst.pageEl.classList.add(CompactClass);
     else
@@ -113,10 +102,9 @@ function setCompact(inst, scroller, enable) {
     if (enable) {
         if (scroller.scrollTop < CompactOff)
             scroller.scrollTop = Math.max(oldTop, CompactOn);
-        if (measureOverflow(scroller) <= CompactOn || scroller.scrollTop < CompactOff) {
-            inst.pageEl.classList.remove(CompactClass);
-            scroller.scrollTop = oldTop;
-        }
+        // Everything fits without the header: there is no scroll left to bring it back, so it
+        // stays reduced until the user asks for what is above.
+        inst.held = measureOverflow(scroller) <= CompactOn || scroller.scrollTop < CompactOff;
         return;
     }
 
@@ -142,19 +130,127 @@ function update(inst, top, eventTarget) {
         return;
     }
 
-    var compact = inst.pageEl.classList.contains(CompactClass);
-    var scroller = findScroller(inst.pageEl, eventTarget);
-    var overflow = measureOverflow(scroller);
-
-    if (!compact) {
-        if (top <= CompactOn || leftoverAfterCompact(inst.pageEl, overflow) <= CompactOn)
-            return;
-        setCompact(inst, scroller, true);
+    // The bar is laid over a page that scrolls as a whole: showing it moves nothing, so it only
+    // has to follow the header out of sight.
+    var page = scrollingPage(inst.pageEl);
+    if (page) {
+        var header = headerEl(inst.pageEl);
+        var gone = !!header && header.offsetHeight > 0
+            && page.scrollTop > header.offsetTop + header.offsetHeight - CompactHeaderPx;
+        inst.pageEl.classList.toggle(CompactClass, gone);
         return;
     }
 
-    if (top < CompactOff)
+    var compact = inst.pageEl.classList.contains(CompactClass);
+    var scroller = findScroller(inst.pageEl, eventTarget);
+
+    if (!compact) {
+        if (top > CompactOn)
+            setCompact(inst, scroller, true);
+        return;
+    }
+
+    if (top > CompactOn)
+        inst.held = false;
+    else if (top < CompactOff && !inst.held)
         setCompact(inst, scroller, false);
+}
+
+// A gesture outside of the list, on the header or the toolbar, moves the list. Null where the
+// browser does it itself: the page scrolls as a whole, or the pointer is over something that
+// scrolls.
+function listUnder(inst, target) {
+    if (!(target instanceof Element) || !inst.pageEl.contains(target)
+        || !inst.pageEl.querySelector('.list-page--own-scroller')
+        || target.closest(ScrollerSelector + ', [role="menu"], [role="listbox"], .k7-jump-index'))
+        return null;
+    return findScroller(inst.pageEl, null);
+}
+
+// Asking for more at the top of the list brings the header back.
+function expandAtTop(inst) {
+    if (isLocked(inst) || isShortLandscape() || scrollingPage(inst.pageEl)
+        || !inst.pageEl.classList.contains(CompactClass))
+        return;
+    var scroller = findScroller(inst.pageEl, null);
+    if (!scroller || scroller.scrollTop < CompactOff)
+        setCompact(inst, scroller, false);
+}
+
+function wheelPixels(e) {
+    if (e.deltaMode === 1)
+        return e.deltaY * 40;
+    return e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
+}
+
+function onWheel(inst, e) {
+    if (e.ctrlKey || e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY))
+        return;
+    if (e.deltaY < 0)
+        expandAtTop(inst);
+
+    var scroller = listUnder(inst, e.target);
+    if (!scroller)
+        return;
+
+    var delta = wheelPixels(e);
+    if (Math.abs(delta) < 50) {
+        scroller.scrollTop += delta;
+        return;
+    }
+
+    // The notch of a wheel glides, as it does over the list. Notches in a row add up.
+    var now = performance.now();
+    var from = now - inst.wheelAt < 200 ? inst.wheelTo : scroller.scrollTop;
+    inst.wheelAt = now;
+    inst.wheelTo = Math.max(0, Math.min(from + delta, measureOverflow(scroller)));
+    scroller.scrollTo({ top: inst.wheelTo, behavior: 'smooth' });
+}
+
+function onTouchStart(inst, e) {
+    cancelAnimationFrame(inst.glide);
+    inst.touch = null;
+    if (e.touches.length !== 1)
+        return;
+    var y = e.touches[0].clientY;
+    inst.touch = { start: y, y: y, at: e.timeStamp, speed: 0, list: listUnder(inst, e.target) };
+}
+
+function onTouchMove(inst, e) {
+    var touch = inst.touch;
+    if (!touch || e.touches.length !== 1)
+        return;
+
+    var y = e.touches[0].clientY;
+    var moved = touch.y - y;
+    var elapsed = Math.max(1, e.timeStamp - touch.at);
+    touch.speed = 0.7 * (moved / elapsed) + 0.3 * touch.speed;
+    touch.y = y;
+    touch.at = e.timeStamp;
+    if (y - touch.start > 24)
+        expandAtTop(inst);
+    if (touch.list)
+        touch.list.scrollTop += moved;
+}
+
+// The list keeps the speed of the finger for a moment, as it does under it.
+function onTouchEnd(inst, e) {
+    var touch = inst.touch;
+    inst.touch = null;
+    if (!touch || !touch.list || e.timeStamp - touch.at > 80 || Math.abs(touch.speed) < 0.2)
+        return;
+
+    var speed = touch.speed;
+    var last = performance.now();
+    var step = function (now) {
+        var elapsed = Math.min(64, now - last);
+        last = now;
+        touch.list.scrollTop += speed * elapsed;
+        speed *= Math.exp(-elapsed / 325);
+        if (Math.abs(speed) > 0.05)
+            inst.glide = requestAnimationFrame(step);
+    };
+    inst.glide = requestAnimationFrame(step);
 }
 
 export function attach(id, pageEl) {
@@ -169,7 +265,25 @@ export function attach(id, pageEl) {
         lock: false,
         lockUntil: 0,
         raf: 0,
+        glide: 0,
+        held: false,
+        byKey: false,
+        touch: null,
+        wheelAt: 0,
+        wheelTo: 0,
         pendingTarget: pageEl,
+        onWheel: function (e) { onWheel(inst, e); },
+        onTouchStart: function (e) { onTouchStart(inst, e); },
+        onTouchMove: function (e) { onTouchMove(inst, e); },
+        onTouchEnd: function (e) { onTouchEnd(inst, e); },
+        onKeyDown: function () { inst.byKey = true; },
+        onPointerDown: function () { inst.byKey = false; },
+        // The keys left the list by its top.
+        onFocusIn: function (e) {
+            if (inst.held && inst.byKey && e.target instanceof Element
+                && e.target.closest('.browse-view-toolbar, .list-page-bar'))
+                expandAtTop(inst);
+        },
         onScroll: function (e) {
             var target = e.target;
             if (!(target instanceof Element))
@@ -196,6 +310,13 @@ export function attach(id, pageEl) {
 
     window.addEventListener('scroll', inst.onScroll, true);
     window.addEventListener('resize', inst.onViewport);
+    pageEl.addEventListener('wheel', inst.onWheel, { passive: true });
+    pageEl.addEventListener('touchstart', inst.onTouchStart, { passive: true });
+    pageEl.addEventListener('touchmove', inst.onTouchMove, { passive: true });
+    pageEl.addEventListener('touchend', inst.onTouchEnd, { passive: true });
+    pageEl.addEventListener('keydown', inst.onKeyDown, true);
+    pageEl.addEventListener('pointerdown', inst.onPointerDown, true);
+    pageEl.addEventListener('focusin', inst.onFocusIn);
     if (typeof mql.addEventListener === 'function')
         mql.addEventListener('change', inst.onViewport);
     else if (typeof mql.addListener === 'function')
@@ -212,9 +333,17 @@ export function dispose(id) {
 
     if (inst.raf)
         cancelAnimationFrame(inst.raf);
+    cancelAnimationFrame(inst.glide);
 
     window.removeEventListener('scroll', inst.onScroll, true);
     window.removeEventListener('resize', inst.onViewport);
+    inst.pageEl.removeEventListener('wheel', inst.onWheel);
+    inst.pageEl.removeEventListener('touchstart', inst.onTouchStart);
+    inst.pageEl.removeEventListener('touchmove', inst.onTouchMove);
+    inst.pageEl.removeEventListener('touchend', inst.onTouchEnd);
+    inst.pageEl.removeEventListener('keydown', inst.onKeyDown, true);
+    inst.pageEl.removeEventListener('pointerdown', inst.onPointerDown, true);
+    inst.pageEl.removeEventListener('focusin', inst.onFocusIn);
     if (inst.mql) {
         if (typeof inst.mql.removeEventListener === 'function')
             inst.mql.removeEventListener('change', inst.onViewport);

@@ -42,5 +42,8 @@
   <data name="RelativeMinutes" xml:space="preserve"><value>{0} min ago</value></data>
   <data name="RelativeHours" xml:space="preserve"><value>{0} h ago</value></data>
   <data name="RelativeDays" xml:space="preserve"><value>{0} d ago</value></data>
+  <data name="Movies" xml:space="preserve"><value>movies</value></data>
+  <data name="Episodes" xml:space="preserve"><value>episodes</value></data>
+  <data name="Items" xml:space="preserve"><value>items</value></data>
 </root>
 

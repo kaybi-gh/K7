@@ -1,0 +1,78 @@
+@namespace K7.Clients.Shared.UI.Components
+
+@* A line of a list of tracks or of videos: the page of an album, of a playlist, the top
+   tracks. Its styles are in wwwroot/css/list-page.css. *@
+<div id="@RowId"
+     class="media-list-row focusable @RootClass"
+     role="listitem"
+     tabindex="0"
+     data-testid="media-list-row"
+     @onclick="OnActivated">
+    @if (Lead is not null)
+    {
+        <span class="media-list-row__lead" aria-hidden="@(IsPlaying ? null : "true")">
+            @if (IsPlaying)
+            {
+                <K7Icon Icon="@Phosphor.Equalizer" IconSize="@K7IconSize.Sm" />
+            }
+            else
+            {
+                <span class="media-list-row__number">@Lead</span>
+                <K7Icon Icon="@Phosphor.Fill.Play" IconSize="@K7IconSize.Sm" Class="media-list-row__play" />
+            }
+        </span>
+    }
+    @if (Picture is not MediaListRowPicture.None)
+    {
+        <span class="media-list-row__picture">
+            @if (!string.IsNullOrEmpty(ImageUrl))
+            {
+                <K7Image Src="@ImageUrl" ObjectFit="@(ContainPicture ? "contain" : "cover")" Fluid="true" LoadingMode="K7ImageLoadingMode.Css" />
+            }
+            else
+            {
+                <K7Icon Icon="@(Picture is MediaListRowPicture.Wide ? Phosphor.FilmSlate : Phosphor.MusicNote)" IconSize="@K7IconSize.Sm" />
+            }
+            @if (Watched)
+            {
+                <span class="media-list-row__watched"><K7Icon Icon="@Phosphor.Fill.CheckCircle" IconSize="@K7IconSize.Md" Color="success" /></span>
+            }
+            @if (Progress is > 0 and < 100 && !Watched)
+            {
+                <span class="media-list-row__progress"><K7ProgressBar Value="Progress" /></span>
+            }
+        </span>
+    }
+    <span class="media-list-row__text">
+        <span class="media-list-row__title">@Title</span>
+        @if (SubtitleContent is not null || !string.IsNullOrEmpty(Subtitle))
+        {
+            <span class="media-list-row__subtitle">
+                @if (SubtitleContent is not null)
+                {
+                    @SubtitleContent
+                }
+                else
+                {
+                    @Subtitle
+                }
+            </span>
+        }
+    </span>
+    @if (Rateable && MediaId is { } mediaId)
+    {
+        <span class="media-list-row__rating @(_rating is > 0 ? "media-list-row__rating--set" : null)" @onclick:stopPropagation="true">
+            <RatingStars MediaId="mediaId" Value="_rating" ValueChanged="OnRatingChanged" Size="sm" />
+        </span>
+    }
+    @if (Duration is not null)
+    {
+        <span class="media-list-row__duration">@Duration</span>
+    }
+    @if (Actions is not null)
+    {
+        <span class="media-list-row__actions" @onclick:stopPropagation="true">
+            @Actions
+        </span>
+    }
+</div>

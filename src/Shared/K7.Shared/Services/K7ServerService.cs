@@ -1030,6 +1030,16 @@ public partial class K7ServerService : IK7ServerService, IMediaService, ILibrary
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task SetPlaylistOrderAsync(Guid playlistId, IReadOnlyList<Guid> itemIds, CancellationToken cancellationToken = default)
+    {
+        var response = await HttpClient.PutAsK7JsonAsync(
+            $"api/playlists/{playlistId}/items/order",
+            new SetPlaylistOrderRequest { ItemIds = itemIds },
+            _serializerOptions,
+            cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task RecordPlaylistPlaybackAsync(Guid playlistId, CancellationToken cancellationToken = default)
     {
         var response = await HttpClient.PostAsync($"api/playlists/{playlistId}/record-playback", null, cancellationToken);

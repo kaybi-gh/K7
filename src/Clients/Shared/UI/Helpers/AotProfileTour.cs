@@ -51,10 +51,10 @@ public static class AotProfileTour
         "/my-space/shares", "/my-space/downloads", "/my-space/downloads/queue",
         "/users", "/sessions",
         "/settings/account", "/settings/device",
-        "/settings/interface/appearance", "/settings/interface/theme-songs", "/settings/interface/media-pages",
+        "/settings/interface/appearance", "/settings/interface/media-pages",
         "/settings/interface/music-player", "/settings/interface/video-player",
         "/settings/interface/cards", "/settings/interface/home", "/settings/navigation/explore", "/settings/navigation/my-space", "/settings/navigation/shortcuts",
-        "/settings/audio-player", "/settings/video-playback", "/settings/video-player", "/settings/track-selection",
+        "/settings/audio-player", "/settings/video-playback", "/settings/video-playback/theme-songs", "/settings/video-player", "/settings/track-selection",
         "/settings/content", "/settings/content/hidden", "/settings/history", "/settings/stats", "/settings/offline",
         "/settings/scrobbling", "/settings/external-apps", "/settings/shared-profiles", "/settings/syncplay",
         "/settings/social", "/settings/about",
@@ -263,7 +263,7 @@ public static class AotProfileTour
         var js = context.Js;
 
         await GoToAsync(context, route);
-        if (!await ClickWhenReadyAsync(js, ".album-actions-primary button"))
+        if (!await ClickWhenReadyAsync(js, ".list-page-actions-main button"))
         {
             ColdStartTrace.Write("AotProfileTour-audio-no-button");
             return;

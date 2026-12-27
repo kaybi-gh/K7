@@ -1,3 +1,4 @@
+using K7.Shared.Enums;
 using K7.Clients.ComponentTests.Discovery;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
@@ -108,42 +109,77 @@ public class MediaPageViewsTests
     }
 
     [Test]
-    public void AlbumView_ShouldShowTheSkeleton_WhileTheAlbumIsRead()
+    public void ListView_ShouldShowTheSkeleton_WhileThePageIsRead()
     {
         using var ctx = CreateContext();
 
-        var cut = ctx.Render<AlbumPageView>(parameters => parameters.Add(view => view.Loading, true));
+        var cut = ctx.Render<ListPageView>(parameters => parameters
+            .Add(view => view.Kind, MediaPageKind.Album)
+            .Add(view => view.Loading, true));
 
-        cut.Find(".album-detail-page--skeleton[aria-busy='true']").Should().NotBeNull();
-        cut.FindAll("[data-testid='album-title']").Should().BeEmpty();
+        cut.Find(".list-page[aria-busy='true']").Should().NotBeNull();
+        cut.FindAll("[data-testid='list-page-title'], .list-page-bar").Should().BeEmpty();
         ctx.Services.GetRequiredService<ISpatialNavService>().DidNotReceive().FocusFirstAsync(Arg.Any<string>());
     }
 
-    [Test]
-    public void AlbumView_ShouldNameTheAlbumInTheHeadingOfThePage_WithWhatThePageGives()
+    [TestCase(MediaPageKind.Album, 2, 1)]
+    [TestCase(MediaPageKind.Playlist, 2, 0)]
+    [TestCase(MediaPageKind.Season, 1, 0)]
+    public void ListViewSkeleton_ShouldHaveTheBoxesOfTheLoadedHeader(MediaPageKind kind, int buttons, int artists)
     {
         using var ctx = CreateContext();
 
-        var cut = ctx.Render<AlbumPageView>(parameters => parameters
-            .Add(view => view.Class, "external-album")
-            .Add(view => view.TypeLabel, "EP")
-            .Add(view => view.Title, "Long Takes")
-            .Add(view => view.Year, 2019)
-            .Add(view => view.Artists, "<a class=\"album-artist-link\">Nightfall</a>")
-            .Add(view => view.Facts, "<span>3 tracks</span>")
-            .Add(view => view.Details, "<p class=\"detail\">Detail</p>")
-            .Add(view => view.Actions, "<button class=\"focusable ask\">Ask</button>")
-            .Add(view => view.ChildContent, "<table class=\"tracks\"></table>"));
+        var cut = ctx.Render<ListPageView>(parameters => parameters
+            .Add(view => view.Kind, kind)
+            .Add(view => view.Loading, true));
 
-        cut.Find(".album-detail-page.external-album").Should().NotBeNull();
-        cut.Find("h1[data-testid='album-title']").TextContent.Should().Contain("Long Takes").And.Contain("(2019)");
-        cut.Find(".album-type-label").TextContent.Should().Be("EP");
-        cut.Find(".album-artists .album-artist-link").TextContent.Should().Be("Nightfall");
-        cut.Find("[data-testid='album-meta']").TextContent.Should().Contain("3 tracks");
-        cut.Find(".album-header-info .detail").Should().NotBeNull();
-        cut.Find(".album-actions[data-tv-scroll-zone='actions'] .ask").Should().NotBeNull();
-        cut.Find(".album-tracklist .tracks").Should().NotBeNull();
-        cut.Find(".album-detail-cover-placeholder").Should().NotBeNull("an album without a cover still has its place");
+        cut.FindAll(".list-page-title, .list-page-facts").Should().HaveCount(2);
+        cut.FindAll(".list-page-subtitle").Should().HaveCount(artists);
+        cut.FindAll(".list-page-actions-main > *").Should().HaveCount(buttons);
+        cut.FindAll("h1, .focusable:not(.k7-back-btn)").Should().BeEmpty("nothing of it can be read or focused");
+    }
+
+    [Test]
+    public void ListView_ShouldNameThePageInItsHeading_WithWhatThePageGives()
+    {
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<ListPageView>(parameters => parameters
+            .Add(view => view.Kind, MediaPageKind.Album)
+            .Add(view => view.Class, "external-album")
+            .Add(view => view.Title, "Long Takes")
+            .Add(view => view.BarSubtitle, "Nightfall")
+            .Add(view => view.Cover, "<i class=\"cover\"></i>")
+            .Add(view => view.Subtitle, "<a>Nightfall</a>")
+            .Add(view => view.Facts, "3 tracks")
+            .Add(view => view.Details, "<p class=\"detail\">Detail</p>")
+            .Add(view => view.PrimaryActions, "<button class=\"focusable ask\">Ask</button>")
+            .Add(view => view.BarActions, "<button class=\"bar-ask\">Ask</button>")
+            .Add(view => view.ChildContent, "<div class=\"tracks\"></div>"));
+
+        cut.Find(".list-page.external-album").Should().NotBeNull();
+        cut.Find("h1[data-testid='list-page-title']").TextContent.Should().Be("Long Takes");
+        cut.Find(".list-page-subtitle a").TextContent.Should().Be("Nightfall");
+        cut.Find("[data-testid='list-page-facts']").TextContent.Should().Be("3 tracks");
+        cut.Find(".list-page-info .detail").Should().NotBeNull();
+        cut.Find(".list-page-actions[data-tv-scroll-zone='actions'] .ask").Should().NotBeNull();
+        cut.Find(".list-page-body .tracks").Should().NotBeNull();
+        cut.Find("[data-testid='list-page-bar']").TextContent.Should().Contain("Long Takes").And.Contain("Nightfall");
+        cut.FindAll("[data-testid='list-page-bar'] .bar-ask").Should().ContainSingle();
+        cut.FindAll(".cover").Should().HaveCount(2, "the reduced bar shows the cover too");
         ctx.Services.GetRequiredService<ISpatialNavService>().Received(1).FocusFirstAsync(FocusTarget);
+    }
+
+    [TestCase(MediaPageKind.Album, "list-page--simple")]
+    [TestCase(MediaPageKind.Collection, "list-page--fade")]
+    public void ListView_ShouldTakeTheBuiltInHeaderOfItsKind_WhenNothingIsSet(MediaPageKind kind, string expected)
+    {
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<ListPageView>(parameters => parameters
+            .Add(view => view.Kind, kind)
+            .Add(view => view.Title, "Long Takes"));
+
+        cut.Find(".list-page").ClassList.Should().Contain(expected);
     }
 }

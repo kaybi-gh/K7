@@ -1,0 +1,15 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<SharedResource> S
+
+@* Play and shuffle in the reduced bar of a ListPageView: with their label on a wide screen,
+   as icons on a phone. *@
+<K7Button Variant="filled" Color="primary" Class="list-page-wide-only" StartIcon="@Phosphor.Fill.Play" Disabled="Disabled" OnClick="OnPlay">@S["PlayAll"]</K7Button>
+<K7Button Variant="outlined" Class="list-page-wide-only" StartIcon="@Phosphor.Shuffle" Disabled="Disabled" OnClick="OnShuffle">@S["Shuffle"]</K7Button>
+<K7IconButton Class="list-page-phone-only" Icon="@Phosphor.Shuffle" Disabled="Disabled" OnClick="OnShuffle" AriaLabel="@S["Shuffle"]" />
+<K7IconButton Class="list-page-phone-only list-page-bar-play" Icon="@Phosphor.Fill.Play" Disabled="Disabled" OnClick="OnPlay" AriaLabel="@S["PlayAll"]" />
+
+@code {
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback OnPlay { get; set; }
+    [Parameter] public EventCallback OnShuffle { get; set; }
+}

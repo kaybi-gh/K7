@@ -1,4 +1,4 @@
-<!-- english: a2c0a10a -->
+<!-- english: b591589d -->
 
 # Playlists et collections
 
@@ -14,7 +14,11 @@ Mon espace
 
 ## Ajouter un titre
 
-Ouvrez le menu d'une carte, avec un clic droit ou un appui long, puis choisissez une playlist ou une collection.
+Ouvrez le menu d'une carte, avec un clic droit ou un appui long, puis **Ajouter à**. Chacune de vos listes d'envies se coche sur place. Pour une playlist ou une collection, choisissez laquelle.
+
+## Changer l'ordre d'une playlist
+
+Sur la page de la playlist, choisissez le crayon, puis glissez les titres. **Trier par** les range d'un coup, par titre ou par artiste par exemple.
 
 ## Laisser K7 la remplir
 

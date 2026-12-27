@@ -37,6 +37,8 @@ public class CollectionDetailPageTests
         ctx.Services.AddSingleton(Substitute.For<IFeatureAccessService>());
         ctx.Services.AddSingleton(Substitute.For<IDeviceService>());
         ctx.Services.AddSingleton(Substitute.For<IUserAdminService>());
+        ctx.Services.AddSingleton(new ThemeService());
+        ctx.Services.AddSingleton(Substitute.For<IUserRatingSync>());
         ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
         ctx.Services.AddSingleton(Substitute.For<IMediaCardContextMenuService>());
         ctx.Services.AddSingleton(Substitute.For<IDeviceStorageService>());
@@ -44,6 +46,7 @@ public class CollectionDetailPageTests
 
         // The rows are read from the page: the browse view has its own tests.
         ctx.ComponentFactories.AddStub<K7CoverMosaic>();
+        ctx.ComponentFactories.AddStub<RatingStars>();
         return ctx;
     }
 
@@ -92,8 +95,8 @@ public class CollectionDetailPageTests
 
         var cut = ctx.Render<CollectionDetailPage>(p => p.Add(page => page.Id, _id.ToString()));
 
-        cut.WaitForAssertion(() => cut.Find("h4").TextContent.Should().Be("DefaultWishesTitle"));
-        cut.Find(".playlist-header-overline").TextContent.Should().Be("WishesHeader");
+        cut.WaitForAssertion(() => cut.Find("h1").TextContent.Should().Be("DefaultWishesTitle"));
+        cut.Find("[data-testid='list-page-facts']").TextContent.Should().Contain("WishesHeader");
         cut.Find("[data-testid='collection-default-chip']").TextContent.Should().Contain("DefaultWishes");
         cut.FindAll(".collection-delete").Should().BeEmpty();
         MenuClasses(cut).Should().Contain("collection-toggle-hidden").And.NotContain("collection-set-default");
@@ -116,8 +119,8 @@ public class CollectionDetailPageTests
     {
         using var ctx = CreateContext(Wishes(isDefault: false) with { Title = "Films" });
         var cut = ctx.Render<CollectionDetailPage>(p => p.Add(page => page.Id, _id.ToString()));
-        cut.WaitForAssertion(() => cut.Find("h4").TextContent.Should().Be("Films"));
-        cut.Find(".collection-delete").Should().NotBeNull();
+        cut.WaitForAssertion(() => cut.Find("h1").TextContent.Should().Be("Films"));
+        MenuClasses(cut).Should().Contain("collection-delete");
         MenuClasses(cut).Should().NotContain("collection-toggle-hidden");
 
         cut.Find(".collection-set-default").Click();

@@ -324,6 +324,7 @@ namespace K7.Shared.Json;
 [JsonSerializable(typeof(global::K7.Shared.Dtos.Requests.LeaveSharedProfileRequest))]
 [JsonSerializable(typeof(global::K7.Shared.Dtos.Restrictions.UpdateAgeRestrictionRequest))]
 [JsonSerializable(typeof(global::K7.Shared.Dtos.Requests.CreatePlaylistRequest))]
+[JsonSerializable(typeof(global::K7.Shared.Dtos.Requests.SetPlaylistOrderRequest))]
 [JsonSerializable(typeof(global::K7.Shared.Dtos.Requests.UpdatePlaylistRequest))]
 [JsonSerializable(typeof(global::K7.Shared.Dtos.Requests.CreateDynamicPlaylistRequest))]
 [JsonSerializable(typeof(global::K7.Shared.Dtos.Requests.UpdateDynamicPlaylistRequest))]

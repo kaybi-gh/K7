@@ -3,6 +3,7 @@ using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Mappings;
 using K7.Clients.Shared.Models;
+using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Helpers;
@@ -11,6 +12,7 @@ using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities.Collections;
 using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Dtos.Rules;
+using K7.Shared.Enums;
 using Microsoft.AspNetCore.Components;
 
 namespace K7.Clients.Shared.UI.Pages.Collections;
@@ -49,7 +51,40 @@ public partial class CollectionDetailPage
     private K7SortDirection _activeSortDirection = K7SortDirection.Ascending;
     private CollectionSortOption _selectedSort = CollectionSortOption.Order;
 
-    private bool _showHeaderPlaceholder => _browseRows.Count == 0;
+    private string? _backdropUrl;
+
+    [Inject] private ThemeService ThemeService { get; set; } = default!;
+
+    private BrowseViewMode DefaultView => ThemeService.Settings.PageSkin(MediaPageKind.Collection).View switch
+    {
+        MediaPageView.List => BrowseViewMode.List,
+        MediaPageView.Table => BrowseViewMode.Table,
+        MediaPageView.Gallery => BrowseViewMode.Gallery,
+        _ => BrowseViewMode.Grid
+    };
+
+    /// <summary>Only movies and series have wide pictures: a title of another kind would leave a hole.</summary>
+    private bool GalleryAvailable =>
+        _browseRows.Count > 0 && _browseRows.All(row => row.Media is LiteMovieDto or LiteSerieDto);
+
+    private string? ArtUrl =>
+        ApiClient.GetAbsoluteUri(_collection?.CoverPicture?.GetUri(MetadataPictureSize.Small)?.OriginalString)?.AbsoluteUri
+            ?? _headerPreviewUrls.FirstOrDefault();
+
+    private string CountText => _collection is null ? "" : $"{_collection.ItemCount} {L["Items"]}";
+
+    private string FactsText => _collection is null ? "" : string.Join(", ", new string?[]
+    {
+        _collection.IsDynamic ? L["DynamicHeader"].Value : IsWishes ? L["WishesHeader"].Value : null,
+        CountText,
+        _collection.IsPublic ? L["Public"] : L["Private"],
+        _collection.IsDynamic && _collection.LastEvaluatedAt is { } evaluated
+            ? string.Format(L["EvaluatedRelative"], FormatRelativeTime(evaluated))
+            : null
+    }.Where(fact => fact is not null));
+
+    private string TypeLabel(CollectionBrowseRow row) =>
+        MediaTypeLabelHelper.Format(row.Media is { } media ? ToBrowseCard(media)?.MediaType.ToString() : row.External?.MediaType.ToString(), S);
 
     private MediaCardVariant GridCardVariant =>
         _collection?.MediaType is { } mediaType
@@ -118,6 +153,7 @@ public partial class CollectionDetailPage
         _browseRows.Clear();
         _displayRows = [];
         _headerPreviewUrls = [];
+        _backdropUrl = null;
         _rulesDescription = null;
 
         if (!Guid.TryParse(Id, out var id))
@@ -238,6 +274,10 @@ public partial class CollectionDetailPage
             .SelectMany(r => GetItemPreviewUrls(r))
             .Take(4)
             .ToList();
+        _backdropUrl = _browseRows
+            .Select(row => row.Media?.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Backdrop))
+            .Select(picture => MetadataPictureDisplayHelper.ResolveAdaptiveBackdropUrls(picture, ApiClient).DisplayUrl)
+            .FirstOrDefault(url => url is not null);
     }
 
     private Task<K7DataTableResult<CollectionBrowseRow>> LoadTableDataAsync(
@@ -312,6 +352,9 @@ public partial class CollectionDetailPage
     private static GlideTileLabel? GetGlideItemLabel(CollectionBrowseRow row) =>
         GlideTileLabel.For(row.Title, row.Media?.SortTitle);
 
+    private Task ScrollTableToAsync(int itemIndex) =>
+        _dataTable?.ScrollToItemIndexAsync(itemIndex) ?? Task.CompletedTask;
+
     private void OnJumpRequested(string label)
     {
         if (_browseView is null || _displayRows.Count == 0)
@@ -382,7 +425,7 @@ public partial class CollectionDetailPage
             ReindexBrowseRows();
             RebuildDisplayRows();
             _collection = _collection with { ItemCount = _browseRows.Count };
-            _headerPreviewUrls = _browseRows.SelectMany(r => GetItemPreviewUrls(r)).Take(4).ToList();
+            RefreshHeaderPreviews();
             if (_dataTable is not null)
                 await _dataTable.RefreshAsync();
             if (_browseView is not null)
@@ -726,14 +769,11 @@ public partial class CollectionDetailPage
             _browseRows.RemoveAll(r => r.Media is not null && (r.Media.Id.ToString() == item.Id || r.Media.Id.ToString() == item.ParentId));
             ReindexBrowseRows();
             RebuildDisplayRows();
-            _headerPreviewUrls = _browseRows.SelectMany(r => GetItemPreviewUrls(r)).Take(4).ToList();
+            RefreshHeaderPreviews();
             if (_dataTable is not null)
                 await _dataTable.RefreshAsync();
             if (_browseView is not null)
                 await _browseView.RefreshAsync();
         }
     }
-
-    private Task ExcludeForOthers(MediaCardViewModel item) =>
-        MediaCardExcludeActions.ExcludeForOthersAsync(item, DialogService, Snackbar, S);
 }

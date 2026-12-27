@@ -1,4 +1,4 @@
-/* The frames of the page are AlbumPageView and MediaHeroPageView, with their stylesheets.
+/* The frames of the page are ListPageView and MediaHeroPageView, with their stylesheets.
    Here is only what the page of a title the server does not have adds to them: the lines
    about the request, the options of a request for an artist, the previews of the tracks. */
 .external-title__state {
@@ -77,12 +77,7 @@
 }
 
 /* The button that plays a part of the track. */
-.col-preview {
-    width: 48px;
-}
-
-.external-title__track--playing,
-.col-preview ::deep .external-title__track-preview[aria-pressed="true"] {
+.external-title__tracks ::deep .external-title__track-preview[aria-pressed="true"] {
     color: var(--color-accent-text);
 }
 

@@ -26,6 +26,8 @@
               DefaultSpacing="24"
               GridItemAspectRatio="1f"
               GridCardVariant="MediaCardVariant.Cover"
+              MobileMenuEnabled="true"
+              MobileMenuTitle="@S["ListOptions"]"
               ListItemHeight="64">
     <ToolbarContent>
         @if (_selectionMode)
@@ -51,9 +53,8 @@
         {
             <h5>@L["PageTitle"]</h5>
             <div class="flex-1"></div>
-            <K7Switch Value="_showShared" ValueChanged="OnShowSharedChanged" Label="@L["ShowShared"]" />
             <K7ButtonGroup TValue="MediaType?" Options="_mediaTypeOptions" Value="_mediaTypeFilter" ValueChanged="SetMediaTypeFilter" AriaLabel="@L["PageTitle"]" />
-            <K7Select TValue="LibraryItemOrderingOption" Class="library-toolbar-sort" Value="_selectedSort" ValueChanged="OnSortChanged">
+            <K7Select TValue="LibraryItemOrderingOption" Class="library-toolbar-sort" Icon="@Phosphor.SortAscending" AriaLabel="@S["Sort"]" Value="_selectedSort" ValueChanged="OnSortChanged">
                 @foreach (var opt in MySpaceLibraryBrowseSort.PlaylistOptions)
                 {
                     <K7SelectItem Value="@opt" Text="@GetSortLabel(opt)">@GetSortLabel(opt)</K7SelectItem>
@@ -80,6 +81,9 @@
             </K7Menu>
         }
     </ToolbarContent>
+    <OptionsContent>
+        <K7MenuItem Icon="users" Checked="_showShared" PreventClose="true" OnClick="() => OnShowSharedChanged(!_showShared)">@L["ShowShared"]</K7MenuItem>
+    </OptionsContent>
     <EmptyContent>
         <K7EmptyState Icon="@Phosphor.Queue" Title="@L["None"]" Subtitle="@L["EmptyHint"]" />
     </EmptyContent>
@@ -149,6 +153,7 @@
                      ActiveSortDirection="@_activeSortDirection"
                      OnSortChanged="OnTableSortChanged"
                      OnRowClick="OnPlaylistActivated"
+                     GlideItemLabel="@(item => GlideTileLabel.For(item.Playlist.Title, null))"
                      RowHeight="56"
                      ShowToolbar="false"
                      Surface="false"

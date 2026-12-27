@@ -32,5 +32,13 @@
   <data name="ResetCoverMosaic" xml:space="preserve"><value>Reset to mosaic</value></data>
   <data name="CoverMosaic" xml:space="preserve"><value>Automatic mosaic</value></data>
   <data name="VisibilityScope" xml:space="preserve"><value>Visibility</value></data>
+  <data name="OrderTitle" xml:space="preserve"><value>Playlist order</value></data>
+  <data name="SortBy" xml:space="preserve"><value>Sort by</value></data>
+  <data name="SortTitle" xml:space="preserve"><value>Title</value></data>
+  <data name="SortArtist" xml:space="preserve"><value>Artist</value></data>
+  <data name="SortAlbum" xml:space="preserve"><value>Album</value></data>
+  <data name="SortSerie" xml:space="preserve"><value>Series and episode</value></data>
+  <data name="SortYear" xml:space="preserve"><value>Year</value></data>
+  <data name="SortReverse" xml:space="preserve"><value>Reverse the order</value></data>
 </root>
 

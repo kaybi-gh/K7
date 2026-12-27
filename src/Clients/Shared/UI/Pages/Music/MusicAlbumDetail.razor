@@ -3,6 +3,7 @@
 @using K7.Shared.Dtos.Entities.PersonRoles
 @using Microsoft.AspNetCore.Components.Authorization
 @using K7.Clients.Shared.UI.Components.Dialogs
+@using K7.Shared.Enums
 @inject IMediaService k7ServerService
 @inject IK7ServerService apiClient
 @inject IMediaIssueAccess IssueAccess
@@ -13,223 +14,155 @@
 
 @if (_loading)
 {
-    <AlbumPageView Loading="true" />
+    <ListPageView Kind="MediaPageKind.Album" Loading="true" />
 }
 else if (_album is not null)
 {
-    <AlbumPageView CoverUrl="@_coverUrl"
-                   DominantColor="@_coverDominantColor"
-                   TypeLabel="@L["AlbumType"]"
-                   Title="@_album.Title"
-                   Year="_album.ReleaseDate?.Year">
-        <Artists>
+    <ListPageView Kind="MediaPageKind.Album"
+                  Class="album-page"
+                  ArtUrl="@_coverUrl"
+                  DominantColor="@_coverDominantColor"
+                  Title="@_album.Title"
+                  BarSubtitle="@string.Join(", ", _artists.Select(a => a.Name))">
+        <Cover>
+            <ListPageCover Url="@_coverUrl" Alt="@_album.Title" />
+        </Cover>
+        <Subtitle>
             @foreach (var artist in _artists)
             {
-                <a href="@($"/music/artists/{artist.Id}")" class="album-artist-link focusable">
-                    @artist.Name
-                </a>
+                <a href="@($"/music/artists/{artist.Id}")" class="focusable">@artist.Name</a>
             }
-        </Artists>
+        </Subtitle>
         <Facts>
-            @if (_album.ReleaseDate.HasValue)
+            @foreach (var genre in AlbumGenres)
             {
-                <span>@_album.ReleaseDate.Value.Year</span>
+                <button type="button" class="list-page-genre focusable" @onclick="() => NavigateToGenre(genre)">@genre</button><text>, </text>
             }
-            @if (_trackCount > 0)
-            {
-                @if (_album.ReleaseDate.HasValue)
-                {
-                    <span>&bull;</span>
-                }
-                <span>@string.Format(L["TrackCount"], _trackCount)</span>
-            }
-            @if (_totalDuration > 0)
-            {
-                @if (_album.ReleaseDate.HasValue || _trackCount > 0)
-                {
-                    <span>&bull;</span>
-                }
-                <span>@FormatTotalDuration(_totalDuration)</span>
-            }
-
+            @FactsText
         </Facts>
         <Details>
             @if (_canRate)
             {
-                <div class="album-user-rating" @onclick:stopPropagation="true">
-                    <RatingStars MediaId="_album.Id" Value="_albumUserRating" Size="md" />
-                </div>
-            }
-
-            @if (_album.Genres?.Any() == true)
-            {
-                <div class="album-genres">
-                    @foreach (var genre in _album.Genres.Take(2))
-                    {
-                        var g = genre;
-                        <K7Chip Variant="text" Size="sm" OnClick="() => NavigateToGenre(g)">@genre</K7Chip>
-                    }
+                <div class="list-page-rating list-page-wide-only">
+                    <RatingStars MediaId="_album.Id" Value="_albumUserRating" ValueChanged="@(v => _albumUserRating = v)" Size="md" />
                 </div>
             }
         </Details>
-        <Actions>
-            <div class="album-actions-primary">
-                <K7Button Variant="filled"
-                           Color="primary"
-                           StartIcon="@Phosphor.Play"
-                           Size="lg"
-                           OnClick="PlayAll" data-initial-focus>
-                    <span class="playlist-action-label">@S["PlayAll"]</span>
-                </K7Button>
-                <div class="playlist-header-manage">
-                <K7Button Variant="outlined"
-                           Color="primary"
-                           Class="album-mini-shuffle"
-                           StartIcon="@Phosphor.Shuffle"
-                           OnClick="ShuffleAll">
-                    <span class="playlist-action-label">@S["Shuffle"]</span>
-                </K7Button>
-                <DownloadAllButton Items="GetDownloadRequests()" Label="@_album.Title" />
-                @if (_canRate)
-                {
-                    <K7IconButton Class="album-mini-review"
-                                   Icon="@Phosphor.ChatCircleText"
-                                   OnClick="OpenReviewDialogAsync"
-                                   AriaLabel="@ReviewDialogL["Title"]" />
-                }
-                @if (_artists.Count > 0 || _isAdmin || _canReportIssues)
-                {
-                    <K7Menu Title="@L["MoreActions"]" Class="album-mini-more">
+        <PrimaryActions>
+            <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Fill.Play" OnClick="PlayAll" data-initial-focus>@S["PlayAll"]</K7Button>
+            <K7Button Variant="outlined" StartIcon="@Phosphor.Shuffle" OnClick="ShuffleAll">@S["Shuffle"]</K7Button>
+        </PrimaryActions>
+        <SecondaryActions>
+            @if (_canRate)
+            {
+                <span class="list-page-phone-only">
+                    <K7Menu Title="@_album.Title">
                         <ActivatorContent>
-                            <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="@L["MoreActions"]" />
+                            <K7Button Variant="text"
+                                      StartIcon="@(_albumUserRating is > 0 ? Phosphor.Fill.Star : Phosphor.Star)"
+                                      Color="@(_albumUserRating is > 0 ? "primary" : "default")"
+                                      AriaLabel="@L["Rate"]">@RatingText</K7Button>
                         </ActivatorContent>
                         <ChildContent>
-                            @if (_artists.Count > 0)
-                            {
-                                <K7MenuSection>
-                                    <K7MenuItem Icon="user" OnClick="NavigateToPrimaryArtist">@L["GoToArtist"]</K7MenuItem>
-                                </K7MenuSection>
-                            }
-                            <AuthorizeView Roles="Administrator">
-                                <K7MenuSection>
-                                    <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataDialogAsync">@L["EditMetadata"]</K7MenuItem>
-                                    <K7MenuItem Icon="magnifying-glass" OnClick="OpenMediaReIdentifyDialogAsync">@L["ReIdentify"]</K7MenuItem>
-                                    <K7MenuItem Icon="arrow-clockwise" OnClick="RefreshMetadataAsync">@L["RefreshMetadata"]</K7MenuItem>
-                                </K7MenuSection>
-                            </AuthorizeView>
-                            @if (_album is not null)
-                            {
-                                <CollectionMenuSection MediaId="_album.Id" MediaType="K7.Server.Domain.Enums.MediaType.MusicAlbum" />
-                                <ShareMenuSection MediaId="_album.Id" MediaType="K7.Server.Domain.Enums.MediaType.MusicAlbum" MediaTitle="@_album.Title" />
-                                <ReportIssueMenuSection MediaId="_album.Id" MediaType="K7.Server.Domain.Enums.MediaType.MusicAlbum" MediaTitle="@_album.Title" />
-                            }
+                            <div class="list-page-rating-sheet">
+                                <RatingStars MediaId="_album.Id" Value="_albumUserRating" ValueChanged="@(v => _albumUserRating = v)" Size="lg" />
+                            </div>
                         </ChildContent>
                     </K7Menu>
-                }
-                </div>
-            </div>
-        </Actions>
-        <ChildContent>
-            @if (_trackCount > 0 || _totalDuration > 0)
-            {
-                <div class="album-tracklist-meta">
-                    @if (_trackCount > 0)
-                    {
-                        <span>@string.Format(L["TrackCount"], _trackCount)</span>
-                    }
-                    @if (_trackCount > 0 && _totalDuration > 0)
-                    {
-                        <span>&bull;</span>
-                    }
-                    @if (_totalDuration > 0)
-                    {
-                        <span>@FormatTotalDuration(_totalDuration)</span>
-                    }
-                </div>
+                </span>
             }
+            @OtherActions
+        </SecondaryActions>
+        <BarActions>
+            @if (_canRate)
+            {
+                <span class="list-page-wide-only">
+                    <RatingStars MediaId="_album.Id" Value="_albumUserRating" ValueChanged="@(v => _albumUserRating = v)" Size="sm" />
+                </span>
+            }
+            <ListPageBarPlay OnPlay="PlayAll" OnShuffle="ShuffleAll" />
+            <span class="list-page-wide-only list-page-bar-more">@OtherActions</span>
+        </BarActions>
+        <ChildContent>
             @foreach (var discGroup in _tracksByDisc)
             {
                 @if (_tracksByDisc.Count > 1)
                 {
-                    <p class="text-subtitle1 disc-header">@string.Format(L["DiscHeader"], discGroup.Key)</p>
+                    <h2 class="list-page-disc">@string.Format(L["DiscHeader"], discGroup.Key)</h2>
                 }
 
-                <K7Table Items="discGroup.Value"
-                          TItem="TrackViewModel"
-                          OnRowClick="@(args => OnTrackClick(args))"
-                          RowClass="cursor-pointer"
-                          RowId="@(t => $"track-{t.Id}")">
-                    <HeaderContent>
-                        <th class="col-track-number" aria-label="@S["TrackNumberLabel"]">#</th>
-                        <th>@S["Title"]</th>
-                        <th class="col-duration">
-                            <K7Icon Name="clock"  IconSize="@K7IconSize.Sm" />
-                        </th>
-                        <th class="col-rating"></th>
-                        <th class="col-actions"></th>
-                    </HeaderContent>
-                    <RowTemplate>
-                        <td>
-                            @if (context.IsPlaying)
-                            {
-                                <K7Icon Name="equalizer"
-                                          IconSize="@K7IconSize.Sm"
-                                         Color="primary" />
-                            }
-                            else
-                            {
-                                <span class="track-number">@context.TrackNumber</span>
-                            }
-                        </td>
-                        <td>
-                            <div class="track-title-cell">
-                                <span class="@(context.IsPlaying ? "track-playing" : "")">
-                                    @context.Title
-                                </span>
-                                @if (context.FeaturedArtists is { Count: > 0 })
-                                {
-                                    <span class="text-caption track-artist">
-                                        feat.
-                                        @foreach (var (artist, index) in context.FeaturedArtists.Select((a, i) => (a, i)))
-                                        {
-                                            @if (index > 0)
-                                            {
-                                                <text>, </text>
-                                            }
-                                            <a href="@($"/music/artists/{artist.Id}")" class="track-artist-link" @onclick:stopPropagation="true">@artist.Name</a>
-                                        }
-                                    </span>
-                                }
-                                else if (!string.IsNullOrEmpty(context.ArtistName))
-                                {
-                                    <span class="text-caption track-artist">@context.ArtistName</span>
-                                }
-                            </div>
-                        </td>
-                        <td class="col-duration">
-                            <span class="track-duration">@FormatTime(context.Duration)</span>
-                        </td>
-                        <td class="col-rating">
-                            <RatingStars MediaId="context.Id" Value="context.UserRating" Size="sm" />
-                        </td>
-                        <td>
-                            <TrackContextMenu Track="BuildQueueItem(context)" UserRating="context.UserRating" OnMetadataChanged="ReloadTracksAfterEditAsync" />
-                        </td>
-                    </RowTemplate>
-                </K7Table>
+                <div role="list" class="media-list">
+                    @foreach (var track in discGroup.Value)
+                    {
+                        <MediaListRow @key="track.Id"
+                                      RowId="@($"track-{track.Id}")"
+                                      Lead="@(track.TrackNumber?.ToString() ?? "")"
+                                      Title="@track.Title"
+                                      Subtitle="@(ShowsArtist(track) ? track.ArtistName : null)"
+                                      SubtitleContent="@(track.FeaturedArtists is { Count: > 0 } ? Featured(track.FeaturedArtists) : null)"
+                                      MediaId="track.Id"
+                                      Rating="track.UserRating"
+                                      Duration="@FormatTime(track.Duration)"
+                                      OnActivated="() => PlayTrackAsync(track)">
+                            <Actions>
+                                <TrackContextMenu Track="BuildQueueItem(track)" UserRating="track.UserRating" OnMetadataChanged="ReloadTracksAfterEditAsync" />
+                            </Actions>
+                        </MediaListRow>
+                    }
+                </div>
             }
 
             @if (!string.IsNullOrEmpty(_album.Overview))
             {
-                <div class="album-overview">
-                    <p class="text-subtitle1 mb-2">@S["About"]</p>
-                    <p class="text-sm album-overview-text">@_album.Overview</p>
+                <div class="list-page-overview">
+                    <h2>@S["About"]</h2>
+                    <p>@_album.Overview</p>
                 </div>
             }
 
-            <div class="album-reviews">
+            <div class="list-page-reviews">
                 <MediaReviewsSection @ref="_reviewsSection" MediaId="_album.Id" Watched="@MediaReviewsSection.IsWatched(_album.UserState)" />
             </div>
         </ChildContent>
-    </AlbumPageView>
+    </ListPageView>
+}
+
+@code {
+    // Shown in the header and in the reduced bar.
+    private RenderFragment OtherActions => __builder =>
+    {
+        <DownloadAllButton Items="GetDownloadRequests()" Label="@_album?.Title" />
+        @if (_canRate)
+        {
+            <K7IconButton Icon="@Phosphor.ChatCircleText" OnClick="OpenReviewDialogAsync" AriaLabel="@ReviewDialogL["Title"]" />
+        }
+        @if (_album is not null && (_artists.Count > 0 || _isAdmin || _canReportIssues))
+        {
+            <MediaPageMenu MediaId="_album.Id"
+                           MediaType="K7.Server.Domain.Enums.MediaType.MusicAlbum"
+                           MediaTitle="@_album.Title"
+                           Subtitle="@_album.ArtistName"
+                           Links="MediaCardRelatedLinks.FromMedia(_album)"
+                           IsAdmin="_isAdmin">
+                <ManageContent>
+                    <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataDialogAsync">@L["EditMetadata"]...</K7MenuItem>
+                    <K7MenuItem Icon="magnifying-glass" OnClick="OpenMediaReIdentifyDialogAsync">@L["ReIdentify"]...</K7MenuItem>
+                    <K7MenuItem Icon="arrow-clockwise" OnClick="RefreshMetadataAsync">@L["RefreshMetadata"]</K7MenuItem>
+                </ManageContent>
+            </MediaPageMenu>
+        }
+    };
+
+    private static RenderFragment Featured(IReadOnlyList<ArtistInfo> artists) => __builder =>
+    {
+        <text>feat. </text>
+        @foreach (var (artist, index) in artists.Select((a, i) => (a, i)))
+        {
+            @if (index > 0)
+            {
+                <text>, </text>
+            }
+            <a href="@($"/music/artists/{artist.Id}")" @onclick:stopPropagation="true">@artist.Name</a>
+        }
+    };
 }

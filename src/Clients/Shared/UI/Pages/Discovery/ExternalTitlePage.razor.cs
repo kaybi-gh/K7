@@ -71,6 +71,8 @@ public partial class ExternalTitlePage : IDisposable
 
     [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
 
+    [Inject] private ThemeService ThemeService { get; set; } = default!;
+
     [Inject] private IStringLocalizer<MediaRequestFlow> RequestFlowLocalizer { get; set; } = default!;
 
     [Inject] private IServiceProvider Services { get; set; } = default!;
@@ -95,6 +97,12 @@ public partial class ExternalTitlePage : IDisposable
         _title is { CatalogSpecial: { } special }
             ? string.Format(L["AvailableAsSpecial"], special.SerieTitle, special.EpisodeNumber)
             : _title?.CatalogMediaId is null ? L["NotOnServer"].Value : null;
+
+    // Hidden here like on the page the title gets once in the catalog.
+    private bool HasCreditsRow => _title is { Credits.Count: > 0 } && SkinClasses.ShowsRow(
+        ThemeService.Settings,
+        _title.MediaType == MediaType.Serie ? MediaPageKind.Series : MediaPageKind.Movie,
+        MediaPageRows.Cast);
 
     private bool IsArtist => _title?.MediaType == MediaType.MusicArtist;
 

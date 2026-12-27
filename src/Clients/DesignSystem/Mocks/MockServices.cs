@@ -723,6 +723,7 @@ public sealed class MockPlaylistService : IPlaylistService
     public Task RemovePlaylistCoverAsync(Guid playlistId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<Guid> AddPlaylistItemAsync(Guid playlistId, Guid mediaId, CancellationToken cancellationToken = default) => Task.FromResult(Guid.Empty);
     public Task RemovePlaylistItemAsync(Guid playlistId, Guid itemId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task SetPlaylistOrderAsync(Guid playlistId, IReadOnlyList<Guid> itemIds, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task RecordPlaylistPlaybackAsync(Guid playlistId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<PaginatedListDto<LiteDynamicPlaylistDto>?> GetDynamicPlaylistsAsync(int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default) => Task.FromResult<PaginatedListDto<LiteDynamicPlaylistDto>?>(null);
     public Task<DynamicPlaylistDto?> GetDynamicPlaylistAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<DynamicPlaylistDto?>(null);

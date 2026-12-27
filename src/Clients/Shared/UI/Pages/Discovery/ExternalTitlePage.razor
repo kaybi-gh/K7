@@ -6,13 +6,15 @@
 
 <PageTitle>@(_title?.Title ?? L["PageTitle"])</PageTitle>
 
+<AppearanceWatch OnChange="StateHasChanged" />
+
 @* The page of a title the server does not have, drawn in the frame of the page it will get
-   once it is there: AlbumPageView for an album, MediaHeroPageView for the rest. This page
+   once it is there: ListPageView for an album, MediaHeroPageView for the rest. This page
    fills the frame from the metadata provider and adds what the account can do about the
    title: watch the trailer, keep it in its wishes, ask for it, follow the request. *@
 @if (_isLoading && _mediaType == MediaType.MusicAlbum)
 {
-    <AlbumPageView Loading="true" />
+    <ListPageView Kind="MediaPageKind.Album" Loading="true" />
 }
 else if (_isLoading)
 {
@@ -47,44 +49,29 @@ else if (_title is null)
 }
 else if (IsAlbum)
 {
-    <AlbumPageView Class="external-album"
-                   CoverUrl="@_title.PosterUrl"
-                   TypeLabel="@KindLabel(_title)"
-                   Title="@_title.Title">
-        <Artists>
+    <ListPageView Kind="MediaPageKind.Album"
+                  Class="external-album"
+                  ArtUrl="@_title.PosterUrl"
+                  Title="@_title.Title"
+                  BarSubtitle="@_title.Subtitle">
+        <Cover>
+            <ListPageCover Url="@_title.PosterUrl" Alt="@_title.Title" />
+        </Cover>
+        <Subtitle>
             @if (!string.IsNullOrWhiteSpace(_title.Subtitle))
             {
                 @if (string.IsNullOrEmpty(_title.ArtistExternalId))
                 {
-                    <span class="album-artist-link">@_title.Subtitle</span>
+                    <span>@_title.Subtitle</span>
                 }
                 else
                 {
-                    <a class="album-artist-link focusable" data-testid="external-album-artist" href="@ExternalTitleRoutes.Href(MediaType.MusicArtist, _title.ArtistExternalId)">@_title.Subtitle</a>
+                    <a class="focusable" data-testid="external-album-artist" href="@ExternalTitleRoutes.Href(MediaType.MusicArtist, _title.ArtistExternalId)">@_title.Subtitle</a>
                 }
             }
-        </Artists>
-        <Facts>
-            @foreach (var (fact, index) in AlbumFacts().Select((fact, index) => (fact, index)))
-            {
-                @if (index > 0)
-                {
-                    <span aria-hidden="true">&bull;</span>
-                }
-                <span>@fact</span>
-            }
-        </Facts>
+        </Subtitle>
+        <Facts>@string.Join(", ", new string[] { KindLabel(_title) }.Concat(_title.Genres.Take(2)).Concat(AlbumFacts()))</Facts>
         <Details>
-            @if (_title.Genres.Count > 0)
-            {
-                <div class="album-genres">
-                    @foreach (var genre in _title.Genres.Take(3))
-                    {
-                        <K7Chip Variant="text" Size="sm">@genre</K7Chip>
-                    }
-                </div>
-            }
-
             @if (_title.CatalogMediaId is null)
             {
                 <p class="external-title__state">
@@ -93,60 +80,42 @@ else if (IsAlbum)
                 </p>
             }
         </Details>
-        <Actions>
-            <div class="album-actions-primary">
-                @if (_title.CatalogMediaId is not null)
-                {
-                    <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Play" Size="lg" Href="@CatalogHref" title="@L["OpenInCatalog"]"><span class="playlist-action-label">@L["OpenInCatalog"]</span></K7Button>
-                }
+        <PrimaryActions>
+            @if (_title.CatalogMediaId is not null)
+            {
+                <K7Button Variant="filled" Color="primary" StartIcon="@Phosphor.Fill.Play" Href="@CatalogHref">@L["OpenInCatalog"]</K7Button>
+            }
 
-                @if (_title.CanRequest)
-                {
-                    <K7Button Variant="@(_title.CatalogMediaId is null ? "filled" : "outlined")"
-                              Color="primary"
-                              StartIcon="@Phosphor.PaperPlaneTilt"
-                              Size="lg"
-                              Disabled="_busy"
-                              data-testid="external-title-request"
-                              title="@L["Request"]"
-                              OnClick="OnRequestClickedAsync">
-                        <span class="playlist-action-label">@L["Request"]</span>
-                    </K7Button>
-                }
+            @if (_title.CanRequest)
+            {
+                <K7Button Variant="@(_title.CatalogMediaId is null ? "filled" : "outlined")"
+                          Color="primary"
+                          StartIcon="@Phosphor.PaperPlaneTilt"
+                          Disabled="_busy"
+                          data-testid="external-title-request"
+                          OnClick="OnRequestClickedAsync">@L["Request"]</K7Button>
+            }
 
-                @if (_wishesEnabled)
-                {
-                    <K7Button Variant="outlined"
-                              Color="@(_title.InWishes ? "error" : "primary")"
-                              Size="lg"
-                              StartIcon="@(_title.InWishes ? Phosphor.MinusCircle : Phosphor.ShootingStar)"
+            @if (_wishesEnabled)
+            {
+                <K7Button Variant="outlined"
+                          StartIcon="@(_title.InWishes ? Phosphor.MinusCircle : Phosphor.ShootingStar)"
+                          Disabled="_busy"
+                          data-testid="external-title-wish"
+                          OnClick="ToggleWishAsync">@(_title.InWishes ? L["RemoveFromWishes"] : L["AddToWishes"])</K7Button>
+            }
+        </PrimaryActions>
+        <SecondaryActions>
+            @if (_wishesEnabled)
+            {
+                <K7IconButton Icon="@Phosphor.FolderPlus"
                               Disabled="_busy"
-                              data-testid="external-title-wish"
-                              title="@(_title.InWishes ? L["RemoveFromWishes"] : L["AddToWishes"])"
-                              OnClick="ToggleWishAsync">
-                        <span class="playlist-action-label">@(_title.InWishes ? L["RemoveFromWishes"] : L["AddToWishes"])</span>
-                    </K7Button>
-                    <K7IconButton Icon="@Phosphor.FolderPlus"
-                                  Size="lg"
-                                  Disabled="_busy"
-                                  data-testid="external-title-add-to-collection"
-                                  AriaLabel="@L["AddToCollection"]"
-                                  OnClick="AddToCollectionAsync" />
-                }
-            </div>
-        </Actions>
+                              data-testid="external-title-add-to-collection"
+                              AriaLabel="@L["AddToCollection"]"
+                              OnClick="AddToCollectionAsync" />
+            }
+        </SecondaryActions>
         <ChildContent>
-            @* A phone has no room for the facts beside the cover: they stand above the tracks. *@
-            <div class="album-tracklist-meta">
-                @foreach (var (fact, index) in AlbumFacts().Select((fact, index) => (fact, index)))
-                {
-                    @if (index > 0)
-                    {
-                        <span aria-hidden="true">&bull;</span>
-                    }
-                    <span>@fact</span>
-                }
-            </div>
             @if (HasRequestState)
             {
                 <div class="external-album__request">
@@ -157,56 +126,31 @@ else if (IsAlbum)
             @if (_title.Tracks.Count > 0)
             {
                 <section class="external-title__tracks" aria-label="@L["Tracks"]">
-                    <K7Table Items="_title.Tracks" TItem="ExternalTrackDto">
-                        <HeaderContent>
-                            @if (_previews.Count > 0)
-                            {
-                                <th class="col-preview"></th>
-                            }
-                            <th class="col-track-number" aria-label="@S["TrackNumberLabel"]">#</th>
-                            <th>@S["Title"]</th>
-                            <th class="col-duration">
-                                <K7Icon Icon="@Phosphor.Clock" IconSize="@K7IconSize.Sm" />
-                            </th>
-                        </HeaderContent>
-                        <RowTemplate>
-                            @{ var playing = _previewPosition == context.Position; }
-                            @if (_previews.Count > 0)
-                            {
-                                <td class="col-preview">
-                                    @if (_previews.ContainsKey(context.Position))
+                    <div role="list" class="media-list">
+                        @foreach (var track in _title.Tracks)
+                        {
+                            var playing = _previewPosition == track.Position;
+                            <MediaListRow @key="track.Position"
+                                          Lead="@track.Position.ToString()"
+                                          Title="@track.Title"
+                                          Playing="playing"
+                                          Duration="@(track.DurationSeconds is { } seconds and > 0 ? FormatDuration(seconds) : null)"
+                                          Class="@($"external-title__track {(playing ? "external-title__track--playing" : null)}")">
+                                <Actions>
+                                    @if (_previews.ContainsKey(track.Position))
                                     {
                                         <K7IconButton Size="sm"
                                                       Class="external-title__track-preview"
                                                       Icon="@(playing ? Phosphor.Stop : Phosphor.Play)"
-                                                      AriaLabel="@string.Format(playing ? L["StopPreview"] : L["PlayPreview"], context.Title)"
+                                                      AriaLabel="@string.Format(playing ? L["StopPreview"] : L["PlayPreview"], track.Title)"
                                                       aria-pressed="@(playing ? "true" : "false")"
-                                                      data-testid="@($"track-preview-{context.Position}")"
-                                                      OnClick="@(() => TogglePreviewAsync(context.Position))" />
+                                                      data-testid="@($"track-preview-{track.Position}")"
+                                                      OnClick="@(() => TogglePreviewAsync(track.Position))" />
                                     }
-                                </td>
-                            }
-                            <td>
-                                @if (playing)
-                                {
-                                    <K7Icon Icon="@Phosphor.Equalizer" IconSize="@K7IconSize.Sm" Color="primary" />
-                                }
-                                else
-                                {
-                                    <span class="track-number">@context.Position</span>
-                                }
-                            </td>
-                            <td>
-                                <span class="external-title__track-title @(playing ? "external-title__track--playing" : "")">@context.Title</span>
-                            </td>
-                            <td class="col-duration">
-                                @if (context.DurationSeconds is { } seconds and > 0)
-                                {
-                                    <span class="track-duration external-title__track-duration">@FormatDuration(seconds)</span>
-                                }
-                            </td>
-                        </RowTemplate>
-                    </K7Table>
+                                </Actions>
+                            </MediaListRow>
+                        }
+                    </div>
                     @if (_previews.Count > 0 && !string.IsNullOrEmpty(_previewSource))
                     {
                         <p class="external-title__hint" data-testid="track-previews-source">@string.Format(L["PreviewsSource"], _previewSource)</p>
@@ -216,13 +160,13 @@ else if (IsAlbum)
 
             @if (!string.IsNullOrWhiteSpace(_title.Overview))
             {
-                <div class="album-overview">
-                    <p class="text-subtitle1 mb-2">@S["About"]</p>
-                    <p class="text-sm album-overview-text">@_title.Overview</p>
+                <div class="list-page-overview">
+                    <h2>@S["About"]</h2>
+                    <p>@_title.Overview</p>
                 </div>
             }
         </ChildContent>
-    </AlbumPageView>
+    </ListPageView>
 }
 else
 {
@@ -328,7 +272,7 @@ else
                 @* The seasons the provider knows, each with where it stands. A season the
                    account may ask for opens the request dialog with it ticked. *@
                 <div data-testid="external-title-seasons">
-                    <Carousel Title="@L["Seasons"]" ShowLoopBack="false">
+                    <Carousel Row="MediaPageRows.Seasons" Title="@L["Seasons"]" ShowLoopBack="false">
                         @foreach (var season in _title.Seasons)
                         {
                             <CarouselItem @key="season.Number">
@@ -343,7 +287,7 @@ else
             @foreach (var group in _releaseGroups)
             {
                 <div data-testid="@($"artist-releases-{group.Kind.ToLowerInvariant()}")">
-                    <Carousel Title="@group.Title" ShowLoopBack="false">
+                    <Carousel Row="MediaPageRows.Albums" Title="@group.Title" ShowLoopBack="false">
                         @foreach (var release in group.Items)
                         {
                             <CarouselItem @key="release.ExternalId">
@@ -365,12 +309,12 @@ else
                     </Carousel>
                 </div>
             }
-            @if (_title.Credits.Count > 0)
+            @if (HasCreditsRow)
             {
                 @* A person the server has opens on its page of the catalog, the
                    others on what the provider knows of them. *@
                 <div data-testid="external-title-credits">
-                    <Carousel Title="@L["CastAndCrew"]" ShowLoopBack="false">
+                    <Carousel Row="MediaPageRows.Cast" Title="@L["CastAndCrew"]" ShowLoopBack="false">
                         @foreach (var credit in _title.Credits)
                         {
                             <CarouselItem @key="credit.PersonExternalId">

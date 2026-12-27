@@ -19,7 +19,7 @@ public static class MediaPageUrls
         MediaType.SerieEpisode when serieId is not null && seasonNumber is not null && episodeNumber is not null
             => $"/series/{serieId}/seasons/{seasonNumber}#ep-{episodeNumber}",
         MediaType.MusicAlbum => $"/music/albums/{id}",
-        MediaType.MusicTrack when albumId is not null => $"/music/albums/{albumId}",
+        MediaType.MusicTrack when albumId is not null => $"/music/albums/{albumId}#track-{id}",
         MediaType.MusicArtist => $"/music/artists/{id}",
         _ => null
     };

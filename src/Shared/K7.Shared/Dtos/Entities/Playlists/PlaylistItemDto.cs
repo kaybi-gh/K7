@@ -17,5 +17,12 @@ public sealed record PlaylistItemDto
     public int? UserRating { get; init; }
     public UserMediaStateDto? UserState { get; init; }
     public IReadOnlyList<MetadataPictureDto>? Pictures { get; init; }
+    public int? ReleaseYear { get; init; }
+
+    /// <summary>An episode: its series and its numbers, to name it and to open its page.</summary>
+    public Guid? SerieId { get; init; }
+    public string? SerieTitle { get; init; }
+    public int? SeasonNumber { get; init; }
+    public int? EpisodeNumber { get; init; }
 
 }
