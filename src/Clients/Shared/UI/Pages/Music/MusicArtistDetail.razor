@@ -8,6 +8,8 @@
 @inject IStringLocalizer<MusicArtistDetail> L
 @inject IStringLocalizer<SharedResource> S
 <PageTitle>@_artist?.Title</PageTitle>
+
+<AppearanceWatch OnChange="StateHasChanged" />
 @* The page of an artist in the frame of the other media pages: a picture behind, a hero with
    what there is to do, then the albums, the members and the tracks under it. The appearance
    settings of its kind of page shape it like the page of a movie. *@
@@ -72,10 +74,10 @@ else if (_artist is not null)
                 }
                 @if (_musicIntelligenceAvailable || _isAdmin || _canReportIssues)
                 {
-                    <K7Menu Title="@L["MoreActions"]">
-                        <ActivatorContent>
-                            <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="@L["MoreActions"]" />
-                        </ActivatorContent>
+                    <MediaPageMenu MediaId="_artist.Id"
+                                   MediaType="K7.Server.Domain.Enums.MediaType.MusicArtist"
+                                   MediaTitle="@_artist.Title"
+                                   IsAdmin="_isAdmin">
                         <ChildContent>
                             @if (_musicIntelligenceAvailable)
                             {
@@ -83,66 +85,28 @@ else if (_artist is not null)
                                     <K7MenuItem Icon="users-three" OnClick="NavigateToSimilarArtistsAsync">@L["ViewSimilarArtists"]</K7MenuItem>
                                 </K7MenuSection>
                             }
-                            @if (_isAdmin)
-                            {
-                                <K7MenuSection>
-                                    <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataDialogAsync">@L["EditMetadata"]</K7MenuItem>
-                                    <K7MenuItem Icon="arrow-clockwise" OnClick="RefreshMetadataAsync">@L["RefreshMetadata"]</K7MenuItem>
-                                </K7MenuSection>
-                            }
-                            <CollectionMenuSection MediaId="_artist.Id" MediaType="K7.Server.Domain.Enums.MediaType.MusicArtist" />
-                            <ShareMenuSection MediaId="_artist.Id" MediaType="K7.Server.Domain.Enums.MediaType.MusicArtist" MediaTitle="@_artist.Title" />
-                            <ReportIssueMenuSection MediaId="_artist.Id" MediaType="K7.Server.Domain.Enums.MediaType.MusicArtist" MediaTitle="@_artist.Title" />
                         </ChildContent>
-                    </K7Menu>
+                        <ManageContent>
+                            <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataDialogAsync">@L["EditMetadata"]...</K7MenuItem>
+                            <K7MenuItem Icon="arrow-clockwise" OnClick="RefreshMetadataAsync">@L["RefreshMetadata"]</K7MenuItem>
+                        </ManageContent>
+                    </MediaPageMenu>
                 }
             </div>
         </Actions>
         <ChildContent>
             @* What the artist is most listened for comes first, then the records. *@
-            @if (_topTracks.Count > 0)
+            @if (HasTopTracksRow)
             {
-                <section class="artist-top-tracks-section" aria-label="@L["TopTracks"]" data-testid="artist-top-tracks">
-                    <h2 class="artist-section-title">@L["TopTracks"]</h2>
-                    <K7Table Items="_topTracks"
-                             TItem="TrackViewModel"
-                             OnRowClick="@(args => OnTrackClick(args))"
-                             RowClass="cursor-pointer">
-                        <HeaderContent>
-                            <th class="col-track-number" aria-label="@S["TrackNumberLabel"]">#</th>
-                            <th>@S["Title"]</th>
-                            <th class="col-duration">@S["Duration"]</th>
-                            <th class="col-actions"></th>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <td>
-                                @if (context.IsPlaying)
-                                {
-                                    <K7Icon Icon="@Phosphor.Equalizer" IconSize="@K7IconSize.Sm" Color="primary" />
-                                }
-                                else
-                                {
-                                    <span class="track-number">@context.Rank</span>
-                                }
-                            </td>
-                            <td>
-                                <span class="@(context.IsPlaying ? "track-playing" : "")">@context.Title</span>
-                            </td>
-                            <td class="col-duration">
-                                <span class="track-duration">@FormatTime(context.Duration)</span>
-                            </td>
-                            <td>
-                                <TrackContextMenu Track="BuildQueueItem(context)" UserRating="context.UserRating" />
-                            </td>
-                        </RowTemplate>
-                    </K7Table>
-                </section>
+                <div class="artist-top-tracks-section" data-testid="artist-top-tracks">
+                    <TopTracks Tracks="_topTracks" AlbumNames="true" OnPlay="PlayTopTrackAsync" />
+                </div>
             }
 
             @if (_albums.Count > 0)
             {
                 <div class="artist-albums-section" data-testid="artist-albums">
-                    <Carousel Title="@L["AlbumsSection"]">
+                    <Carousel Row="MediaPageRows.Albums" Title="@L["AlbumsSection"]">
                         @foreach (var album in _albums)
                         {
                             <CarouselItem @key="album.Id">
@@ -153,10 +117,10 @@ else if (_artist is not null)
                 </div>
             }
 
-            @if (_similarArtists.Count > 0)
+            @if (HasSimilarArtistsRow)
             {
                 <div class="artist-similar-section" data-testid="artist-similar">
-                    <Carousel Title="@L["SimilarArtists"]">
+                    <Carousel Row="MediaPageRows.SimilarArtists" Title="@L["SimilarArtists"]">
                         @foreach (var artist in _similarArtists)
                         {
                             <CarouselItem @key="artist.Id">
@@ -167,10 +131,10 @@ else if (_artist is not null)
                 </div>
             }
 
-            @if (_members.Count > 0)
+            @if (HasMembersRow)
             {
                 <div class="artist-members-section" data-testid="artist-members">
-                    <Carousel Title="@L["MembersSection"]">
+                    <Carousel Row="MediaPageRows.Members" Title="@L["MembersSection"]">
                         @foreach (var member in _members)
                         {
                             <CarouselItem @key="member.Id">

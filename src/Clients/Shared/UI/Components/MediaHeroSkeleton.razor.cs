@@ -17,10 +17,6 @@ public partial class MediaHeroSkeleton
     /// Person page hero: 2:3 portrait beside the bio, not a landscape logo.
     /// </summary>
     [Parameter] public bool PortraitLayout { get; set; }
-    /// <summary>
-    /// Desktop season page: compact logo, title row, and episode list rows.
-    /// </summary>
-    [Parameter] public bool SeasonLayout { get; set; }
     [Parameter] public string Class { get; set; } = "";
 
     private string RootClass
@@ -29,9 +25,7 @@ public partial class MediaHeroSkeleton
         {
             var layout = PortraitLayout
                 ? "media-hero-skeleton media-hero-skeleton--portrait"
-                : SeasonLayout
-                    ? "media-hero-skeleton media-hero-skeleton--season"
-                    : SeasonTvLayout
+                : SeasonTvLayout
                     ? "media-hero-skeleton media-hero-skeleton--season-tv"
                     : DetailLayout
                         ? "media-hero-skeleton media-hero-skeleton--detail"

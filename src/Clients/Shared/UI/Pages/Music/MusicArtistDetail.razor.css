@@ -22,42 +22,6 @@
     padding-inline: var(--space-3);
 }
 
-.artist-section-title {
-    font-size: var(--text-xl);
-    font-weight: var(--font-semibold);
-}
-
-.col-track-number {
-    width: 40px;
-}
-
-.col-duration {
-    width: 80px;
-    text-align: right;
-}
-
-.col-actions {
-    width: 50px;
-}
-
-.artist-top-tracks-section ::deep .cursor-pointer {
-    cursor: pointer;
-}
-
-.track-number {
-    font-size: var(--text-sm);
-    opacity: 0.5;
-}
-
-.track-playing {
-    color: var(--color-accent-text);
-}
-
-.track-duration {
-    font-size: var(--text-sm);
-    opacity: 0.5;
-}
-
 @media (min-width: 600px) {
     .artist-top-tracks-section {
         padding-inline: var(--space-10);
@@ -68,9 +32,5 @@
     .artist-user-rating {
         flex: 0 0 100%;
         justify-content: center;
-    }
-
-    .artist-top-tracks-section ::deep thead {
-        display: none;
     }
 }

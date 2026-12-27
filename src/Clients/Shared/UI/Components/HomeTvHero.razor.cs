@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Mappings;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.UI.Helpers;
@@ -11,6 +12,7 @@ public partial class HomeTvHero : IAsyncDisposable
 {
     private readonly string?[] _layerUrls = [null, null];
     private readonly bool[] _layerSoft = [false, false];
+    private readonly string?[] _layerColors = [null, null];
     private readonly HashSet<string> _failedLogos = [];
     private int _activeLayer;
     private int _swapGeneration;
@@ -118,6 +120,7 @@ public partial class HomeTvHero : IAsyncDisposable
         if (newUrl == _layerUrls[_activeLayer] && newSoft == _layerSoft[_activeLayer])
             return;
 
+        var newColor = DisplayModel?.BackdropColor;
         var targetLayer = 1 - _activeLayer;
         var generation = ++_swapGeneration;
 
@@ -125,6 +128,7 @@ public partial class HomeTvHero : IAsyncDisposable
         // bands stay hidden, then fade the layer in.
         _layerUrls[targetLayer] = newUrl;
         _layerSoft[targetLayer] = newSoft;
+        _layerColors[targetLayer] = newColor;
         await InvokeAsync(StateHasChanged);
 
         if (!string.IsNullOrWhiteSpace(newUrl))

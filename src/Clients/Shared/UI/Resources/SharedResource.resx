@@ -52,8 +52,6 @@
   <data name="Actions" xml:space="preserve"><value>Actions</value></data>
   <data name="Artist" xml:space="preserve"><value>Artiste</value></data>
   <data name="Album" xml:space="preserve"><value>Album</value></data>
-  <data name="HideForMe" xml:space="preserve"><value>Masquer pour moi</value></data>
-  <data name="HideForUser" xml:space="preserve"><value>Masquer pour un utilisateur</value></data>
   <data name="ExclusionsUpdated" xml:space="preserve"><value>Exclusions mises à jour.</value></data>
   <data name="ErrorWithDetails" xml:space="preserve"><value>Erreur : {0}</value></data>
   <data name="RefreshMetadataCompleted" xml:space="preserve"><value>Métadonnées mises à jour.</value></data>

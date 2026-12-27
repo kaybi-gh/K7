@@ -282,6 +282,18 @@ public class HomeHeroTests
         cut.Find(".home-hero__title").TextContent.Should().Be("Title 1");
     }
 
+    [Test]
+    public void Banner_ShouldTakeTheColorOfTheArtworkItShows()
+    {
+        using var ctx = CreateContext();
+        var cut = Render(ctx, Card("1") with { BackdropColor = "120,40,20" }, Card("2"));
+        cut.Find(".home-hero").GetAttribute("style").Should().Be("--media-dominant-color: rgb(120, 40, 20);");
+
+        cut.FindAll(".home-hero__dot")[1].Click();
+
+        cut.Find(".home-hero").HasAttribute("style").Should().BeFalse("a picture without a color gives the page color back");
+    }
+
     private static BunitContext CreateContext()
     {
         var ctx = new BunitContext();

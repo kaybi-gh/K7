@@ -25,7 +25,6 @@
   <data name="TracksSelection" xml:space="preserve"><value>Sélection des pistes</value></data>
   <data name="Overview" xml:space="preserve"><value>Synopsis</value></data>
   <data name="CastingAndCrew" xml:space="preserve"><value>Casting et équipe</value></data>
-  <data name="IndexedVersions" xml:space="preserve"><value>Versions / Fichiers indexés</value></data>
   <data name="ReIdentifyFile" xml:space="preserve"><value>Ré-identifier ce fichier</value></data>
   <data name="ReIdentifyMediaDialogTitle" xml:space="preserve"><value>Ré-identifier le média</value></data>
   <data name="ReIdentifyMediaSent" xml:space="preserve"><value>Ré-identification du média envoyée et en cours de traitement par le serveur en tâche de fond.</value></data>

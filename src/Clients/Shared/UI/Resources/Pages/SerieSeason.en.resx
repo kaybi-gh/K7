@@ -24,7 +24,6 @@
   <data name="Specials" xml:space="preserve"><value>Specials</value></data>
   <data name="PreviousSeason" xml:space="preserve"><value>Previous season</value></data>
   <data name="NextSeason" xml:space="preserve"><value>Next season</value></data>
-  <data name="BackToSerie" xml:space="preserve"><value>Back to series</value></data>
   <data name="EpisodeLabel" xml:space="preserve"><value>Season {0} - Episode {1}</value></data>
   <data name="EpisodeList" xml:space="preserve"><value>Episodes</value></data>
   <data name="EpisodeNumber" xml:space="preserve"><value>Episode {0}</value></data>
@@ -35,4 +34,15 @@
   <data name="MarkSeasonWatched" xml:space="preserve"><value>Mark season as watched</value></data>
   <data name="MarkSeasonUnwatched" xml:space="preserve"><value>Mark season as unwatched</value></data>
   <data name="CastingAndCrew" xml:space="preserve"><value>Cast and crew</value></data>
+  <data name="Episodes" xml:space="preserve"><value>{0} episodes</value></data>
+  <data name="OneEpisode" xml:space="preserve"><value>1 episode</value></data>
+  <data name="Years" xml:space="preserve"><value>{0} to {1}</value></data>
+  <data name="Watched" xml:space="preserve"><value>{0} watched</value></data>
+  <data name="OneWatched" xml:space="preserve"><value>1 watched</value></data>
+  <data name="ResumeEpisode" xml:space="preserve"><value>Resume, episode {0}</value></data>
+  <data name="PlayEpisode" xml:space="preserve"><value>Play episode {0}</value></data>
+  <data name="Rate" xml:space="preserve"><value>Rate the season</value></data>
+  <data name="ResumeEpisodeBrief" xml:space="preserve"><value>Resume ep. {0}</value></data>
+  <data name="PlayEpisodeBrief" xml:space="preserve"><value>Play ep. {0}</value></data>
+  <data name="BackToSerie" xml:space="preserve"><value>Back to the series</value></data>
 </root>

@@ -174,7 +174,6 @@ RenderFragment RenderCarousel(HomeRowConfigDto row, List<MediaCardViewModel> ite
                            IsAdmin="_isAdmin"
                            OnFocused="@CreateSilentCardFocusCallback(row, item, cardIndex)"
                            OnExcludeForSelf="() => ExcludeForSelf(item)"
-                           OnExcludeForOthers="() => ExcludeForOthers(item)"
                            OnDismissFromContinueWatching="() => DismissFromContinueWatching(item)" />
             </CarouselItem>
         }

@@ -1,4 +1,4 @@
-<!-- english: 228ce1ae -->
+<!-- english: 19cd27f3 -->
 
 # Affiches et informations
 
@@ -31,7 +31,7 @@ Un administrateur peut changer tout texte ou toute image dans **Modifier les mé
 
 ## Thèmes musicaux et bandes-annonces
 
-- **Thème** : le fichier `theme.mp3` du dossier ou, pour une série, un extrait tiré du générique. Il se lance sur la page du titre et s'arrête quand une vidéo démarre. Il peut être coupé pour un compte, ou rendu muet sur un appareil.
+- **Thème** : le fichier `theme.mp3` du dossier ou, pour une série, un extrait tiré du générique. Il se lance sur la page du titre et s'arrête quand une vidéo démarre. Il peut être coupé pour un compte, ou rendu muet sur un appareil, dans **Lecture vidéo**, **Thème musical**.
 - **Bande-annonce** : disponible quand TMDb ou TheTVDB en a une. Elle se lit dans K7, ou dans l'application YouTube quand **Ouvrir les bandes-annonces dans YouTube** est activé. Android TV utilise toujours l'application YouTube quand elle est installée.
 
 ## Liens entre les titres

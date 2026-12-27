@@ -16,6 +16,11 @@
                  decoding="async" />
         }
         <div class="home-tv-hero__gradient"></div>
+        @* One veil per picture, so the color fades with it. *@
+        @for (var i = 0; i < _layerColors.Length; i++)
+        {
+            <div class="home-tv-hero__veil @(_activeLayer == i ? "home-tv-hero__veil--active" : "")" style="@DominantColorCss.ToVariableStyle("--media-dominant-color", _layerColors[i])"></div>
+        }
     </div>
     <div class="home-tv-hero">
         <div class="home-tv-hero__content">

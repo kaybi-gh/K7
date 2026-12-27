@@ -22,6 +22,8 @@
 @inject IAudioPlayerService AudioPlayerService
 @inject IStringLocalizer<MediaReviewsSection> ReviewsL
 <PageTitle>@_movie?.Title</PageTitle>
+
+<AppearanceWatch OnChange="OnAppearanceChangedAsync" />
 @* The backdrop is outside of the loading switch: the picture a card already showed is on screen
    from the first render, and the same element stays when the details arrive. *@
 @if (isLoading || _movie is not null)
@@ -185,28 +187,18 @@
 
                     @if (_isAdmin || _canReportIssues)
                     {
-                        <K7Menu>
-                            <ActivatorContent>
-                                <K7IconButton Icon="@Phosphor.DotsThree" AriaLabel="more-actions" />
-                            </ActivatorContent>
-                            <ChildContent>
-                                @if (_isAdmin)
-                                {
-                                    <K7MenuSection>
-                                        <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataDialogAsync">@L["EditMetadata"]</K7MenuItem>
-                                        <K7MenuItem Icon="magnifying-glass" OnClick="OpenMediaReIdentifyDialogAsync">@L["ReIdentify"]</K7MenuItem>
-                                        <K7MenuItem Icon="arrow-clockwise" OnClick="RefreshMetadataAsync">@L["RefreshMetadata"]</K7MenuItem>
-                                        <K7MenuItem Icon="file-zip" OnClick="OpenIndexedFilesDialogAsync">@S["IndexedVersions"]</K7MenuItem>
-                                    </K7MenuSection>
-                                }
-                                @if (_movie is not null)
-                                {
-                                    <CollectionMenuSection MediaId="_movie.Id" MediaType="K7.Server.Domain.Enums.MediaType.Movie" />
-                                    <ShareMenuSection MediaId="_movie.Id" MediaType="K7.Server.Domain.Enums.MediaType.Movie" MediaTitle="@_movie.Title" />
-                                    <ReportIssueMenuSection MediaId="_movie.Id" MediaType="K7.Server.Domain.Enums.MediaType.Movie" MediaTitle="@_movie.Title" />
-                                }
-                            </ChildContent>
-                        </K7Menu>
+                        <MediaPageMenu MediaId="_movie.Id"
+                                       MediaType="K7.Server.Domain.Enums.MediaType.Movie"
+                                       MediaTitle="@_movie.Title"
+                                       Subtitle="@_movie.ReleaseDate?.Year.ToString()"
+                                       IsAdmin="_isAdmin">
+                            <ManageContent>
+                                <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataDialogAsync">@L["EditMetadata"]...</K7MenuItem>
+                                <K7MenuItem Icon="magnifying-glass" OnClick="OpenMediaReIdentifyDialogAsync">@L["ReIdentify"]...</K7MenuItem>
+                                <K7MenuItem Icon="arrow-clockwise" OnClick="RefreshMetadataAsync">@L["RefreshMetadata"]</K7MenuItem>
+                                <K7MenuItem Icon="file-zip" OnClick="OpenIndexedFilesDialogAsync">@S["IndexedVersions"]...</K7MenuItem>
+                            </ManageContent>
+                        </MediaPageMenu>
                     }
                     </div>
                 </div>
@@ -229,9 +221,9 @@
                           Tinted="@(_dominantColor is not null)">
         <div class="movie-page-sections" data-tv-scroll-zone="below">
 <MediaSections>
-        @if ((_movie.PersonRoles?.Count ?? 0) > 0)
+        @if (HasCastRow)
         {
-<Carousel Title="@L["CastingAndCrew"]">
+<Carousel Row="MediaPageRows.Cast" Title="@L["CastingAndCrew"]">
                 @foreach (var cast in PersonRoleDisplayHelper.GroupForCarousel(_movie.PersonRoles))
                 {
                     <CarouselItem @key="cast.Key">
@@ -241,14 +233,14 @@
             </Carousel>
         }
 
-        @if (_movie is not null)
+        @if (Shows(MediaPageRows.Reviews))
         {
 <MediaReviewsSection @ref="_reviewsSection" MediaId="_movie.Id" Watched="@MediaReviewsSection.IsWatched(_movie.UserState)" />
         }
 
         @if (_similarMedia.Count > 0)
         {
-<Carousel Title="@L["SimilarMedia"]">
+<Carousel Row="MediaPageRows.Similar" Title="@L["SimilarMedia"]">
                 @foreach (var media in _similarMedia)
                 {
                     <CarouselItem @key="media.Id">
@@ -261,8 +253,7 @@
                                    ExcludeMenuEnabled="_canExclude"
                                    WatchStateMenuEnabled="_canSetWatchState"
                                    IsAdmin="_isAdmin"
-                                   OnExcludeForSelf="() => ExcludeSimilarForSelf(media)"
-                                   OnExcludeForOthers="() => ExcludeSimilarForOthers(media)" />
+                                   OnExcludeForSelf="() => ExcludeSimilarForSelf(media)" />
                     </CarouselItem>
                 }
             </Carousel>
@@ -270,7 +261,7 @@
 
         @if (_samePersonMedia.Count > 0)
         {
-<Carousel Title="@SamePersonTitle">
+<Carousel Row="MediaPageRows.SamePerson" Title="@SamePersonTitle">
                 @foreach (var media in _samePersonMedia)
                 {
                     <CarouselItem @key="media.Id">
@@ -283,8 +274,7 @@
                                    ExcludeMenuEnabled="_canExclude"
                                    WatchStateMenuEnabled="_canSetWatchState"
                                    IsAdmin="_isAdmin"
-                                   OnExcludeForSelf="() => ExcludeSimilarForSelf(media)"
-                                   OnExcludeForOthers="() => ExcludeSimilarForOthers(media)" />
+                                   OnExcludeForSelf="() => ExcludeSimilarForSelf(media)" />
                     </CarouselItem>
                 }
             </Carousel>

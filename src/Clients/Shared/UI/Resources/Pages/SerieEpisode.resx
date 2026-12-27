@@ -24,8 +24,6 @@
   <data name="Next" xml:space="preserve"><value>Suivant</value></data>
   <data name="CastingAndCrew" xml:space="preserve"><value>Casting et équipe</value></data>
   <data name="MoreEpisodes" xml:space="preserve"><value>Autres &#233;pisodes</value></data>
-  <data name="BackToSerie" xml:space="preserve"><value>Retour &#224; la s&#233;rie</value></data>
-  <data name="BackToSeason" xml:space="preserve"><value>Retour &#224; la saison</value></data>
   <data name="MoreActions" xml:space="preserve"><value>Plus d'actions</value></data>
   <data name="Overview" xml:space="preserve"><value>Synopsis</value></data>
   <data name="ReIdentifyFileDialogTitle" xml:space="preserve"><value>Ré-identifier le fichier</value></data>

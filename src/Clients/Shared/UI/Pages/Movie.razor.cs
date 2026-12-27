@@ -51,6 +51,7 @@ public partial class Movie : IAsyncDisposable
     private bool _useExplicitTrackSelection;
     private List<MediaCardViewModel> _similarMedia = [];
     private List<MediaCardViewModel> _samePersonMedia = [];
+    private (bool Similar, bool SamePerson)? _askedRows;
     private string? _samePersonName;
     private string? _previousId;
     private bool _canExclude;
@@ -126,8 +127,13 @@ public partial class Movie : IAsyncDisposable
         StateHasChanged();
     }
 
+    // The rows picked in the settings of this kind of page.
+    private bool Shows(MediaPageRows row) => SkinClasses.ShowsRow(ThemeService.Settings, MediaPageKind.Movie, row);
+
+    private bool HasCastRow => (_movie?.PersonRoles?.Count ?? 0) > 0 && Shows(MediaPageRows.Cast);
+
     private bool HasTvBelowContent =>
-        (_movie?.PersonRoles?.Count ?? 0) > 0 || _similarMedia.Count > 0 || _samePersonMedia.Count > 0;
+        HasCastRow || _similarMedia.Count > 0 || _samePersonMedia.Count > 0;
 
     private string? GetLogoUrl() => _logoUrl;
 
@@ -546,7 +552,7 @@ public partial class Movie : IAsyncDisposable
         };
 
         var options = new K7DialogOptions { CloseOnEscapeKey = true, MaxWidth = K7DialogMaxWidth.Large, FullWidth = true };
-        await DialogService.ShowAsync<IndexedFilesDialog>(L["IndexedVersions"], parameters, options);
+        await DialogService.ShowAsync<IndexedFilesDialog>(S["IndexedVersions"], parameters, options);
     }
 
     private Task OpenSynopsisDialogAsync()
@@ -596,12 +602,22 @@ public partial class Movie : IAsyncDisposable
 
     private string SamePersonTitle => string.Format(L["MoreFromPerson"], _samePersonName);
 
+    // A row shown again was not read while it was hidden.
+    private Task OnAppearanceChangedAsync()
+    {
+        var skin = ThemeService.Settings.PageSkin(MediaPageKind.Movie);
+        return _askedRows is { } asked && asked != (!skin.HideSimilar, !skin.HideSamePerson)
+            ? LoadSimilarMediaAsync()
+            : Task.CompletedTask;
+    }
+
     private async Task LoadSimilarMediaAsync()
     {
         if (_movie is null) return;
 
         // Each row can be turned off in the media page settings: a hidden row is not asked for.
         var skin = ThemeService.Settings.PageSkin(MediaPageKind.Movie);
+        _askedRows = (!skin.HideSimilar, !skin.HideSamePerson);
         if (skin.HideSimilar && skin.HideSamePerson)
         {
             _similarMedia = [];
@@ -693,9 +709,6 @@ public partial class Movie : IAsyncDisposable
             _samePersonMedia.RemoveAll(m => m.Id == item.Id || m.ParentId == item.Id);
         }
     }
-
-    private Task ExcludeSimilarForOthers(MediaCardViewModel item) =>
-        MediaCardExcludeActions.ExcludeForOthersAsync(item, DialogService, Snackbar, S);
 
     private Guid? GetLibraryIdForReIdentify(Guid? indexedFileId = null)
     {

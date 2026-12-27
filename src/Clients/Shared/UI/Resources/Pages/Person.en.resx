@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:element name="root" msdata:IsDataSet="true">
@@ -25,4 +25,22 @@
   <data name="RefreshMetadataSent" xml:space="preserve"><value>Metadata refresh queued</value></data>
   <data name="KnownFor" xml:space="preserve"><value>Known for</value></data>
   <data name="EditMetadata" xml:space="preserve"><value>Edit metadata</value></data>
+  <data name="OccupationActing_Male" xml:space="preserve"><value>actor</value></data>
+  <data name="OccupationActing_Female" xml:space="preserve"><value>actor</value></data>
+  <data name="OccupationActing_Neutral" xml:space="preserve"><value>actor</value></data>
+  <data name="OccupationDirecting_Male" xml:space="preserve"><value>director</value></data>
+  <data name="OccupationDirecting_Female" xml:space="preserve"><value>director</value></data>
+  <data name="OccupationDirecting_Neutral" xml:space="preserve"><value>director</value></data>
+  <data name="OccupationWriting_Male" xml:space="preserve"><value>writer</value></data>
+  <data name="OccupationWriting_Female" xml:space="preserve"><value>writer</value></data>
+  <data name="OccupationWriting_Neutral" xml:space="preserve"><value>writer</value></data>
+  <data name="OccupationProduction_Male" xml:space="preserve"><value>producer</value></data>
+  <data name="OccupationProduction_Female" xml:space="preserve"><value>producer</value></data>
+  <data name="OccupationProduction_Neutral" xml:space="preserve"><value>producer</value></data>
+  <data name="OccupationCreation_Male" xml:space="preserve"><value>creator</value></data>
+  <data name="OccupationCreation_Female" xml:space="preserve"><value>creator</value></data>
+  <data name="OccupationCreation_Neutral" xml:space="preserve"><value>creator</value></data>
+  <data name="OccupationMusic_Male" xml:space="preserve"><value>musician</value></data>
+  <data name="OccupationMusic_Female" xml:space="preserve"><value>musician</value></data>
+  <data name="OccupationMusic_Neutral" xml:space="preserve"><value>musician</value></data>
 </root>

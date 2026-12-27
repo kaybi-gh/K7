@@ -72,23 +72,4 @@ internal static class MediaCardExcludeActions
         if (changes.Self)
             await onHideForSelf.InvokeAsync();
     }
-
-    public static async Task ExcludeForOthersAsync(
-        MediaCardViewModel model,
-        IK7DialogService dialogService,
-        IK7Snackbar snackbar,
-        IStringLocalizer<SharedResource> strings)
-    {
-        var parameters = new K7DialogParameters<ExcludeMediaForUsersDialog>
-        {
-            { x => x.MediaId, Guid.Parse(model.Id) },
-            { x => x.MediaTitle, model.Title }
-        };
-        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
-        var dialog = await dialogService.ShowAsync<ExcludeMediaForUsersDialog>(strings["HideForUser"], parameters, options);
-        var result = await dialog.Result;
-
-        if (result is { Canceled: false })
-            snackbar.Add(strings["ExclusionsUpdated"], K7Severity.Success);
-    }
 }

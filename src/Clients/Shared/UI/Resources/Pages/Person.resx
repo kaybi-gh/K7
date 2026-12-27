@@ -25,4 +25,22 @@
   <data name="RefreshMetadataSent" xml:space="preserve"><value>Rafraîchissement des métadonnées lance</value></data>
   <data name="KnownFor" xml:space="preserve"><value>Connu(e) pour</value></data>
   <data name="EditMetadata" xml:space="preserve"><value>Modifier les métadonnées</value></data>
+  <data name="OccupationActing_Male" xml:space="preserve"><value>acteur</value></data>
+  <data name="OccupationActing_Female" xml:space="preserve"><value>actrice</value></data>
+  <data name="OccupationActing_Neutral" xml:space="preserve"><value>interprète</value></data>
+  <data name="OccupationDirecting_Male" xml:space="preserve"><value>réalisateur</value></data>
+  <data name="OccupationDirecting_Female" xml:space="preserve"><value>réalisatrice</value></data>
+  <data name="OccupationDirecting_Neutral" xml:space="preserve"><value>cinéaste</value></data>
+  <data name="OccupationWriting_Male" xml:space="preserve"><value>scénariste</value></data>
+  <data name="OccupationWriting_Female" xml:space="preserve"><value>scénariste</value></data>
+  <data name="OccupationWriting_Neutral" xml:space="preserve"><value>scénariste</value></data>
+  <data name="OccupationProduction_Male" xml:space="preserve"><value>producteur</value></data>
+  <data name="OccupationProduction_Female" xml:space="preserve"><value>productrice</value></data>
+  <data name="OccupationProduction_Neutral" xml:space="preserve"><value>production</value></data>
+  <data name="OccupationCreation_Male" xml:space="preserve"><value>créateur</value></data>
+  <data name="OccupationCreation_Female" xml:space="preserve"><value>créatrice</value></data>
+  <data name="OccupationCreation_Neutral" xml:space="preserve"><value>création</value></data>
+  <data name="OccupationMusic_Male" xml:space="preserve"><value>musicien</value></data>
+  <data name="OccupationMusic_Female" xml:space="preserve"><value>musicienne</value></data>
+  <data name="OccupationMusic_Neutral" xml:space="preserve"><value>musique</value></data>
 </root>

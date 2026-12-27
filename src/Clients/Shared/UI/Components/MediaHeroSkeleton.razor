@@ -1,39 +1,7 @@
 @namespace K7.Clients.Shared.UI.Components
 
 <div class="@RootClass" aria-busy="true">
-    @if (SeasonLayout)
-    {
-        <div class="media-hero-skeleton__season-header">
-            <K7Skeleton Class="media-hero-skeleton__season-logo" />
-            <div class="media-hero-skeleton__season-title-row">
-                <K7Skeleton Class="media-hero-skeleton__season-title" />
-                <div class="media-hero-skeleton__season-actions">
-                    <K7Skeleton Shape="circle" Class="media-hero-skeleton__icon" Width="36px" Height="36px" />
-                    <K7Skeleton Shape="circle" Class="media-hero-skeleton__icon" Width="36px" Height="36px" />
-                    <K7Skeleton Shape="circle" Class="media-hero-skeleton__icon" Width="36px" Height="36px" />
-                </div>
-            </div>
-            <div class="media-hero-skeleton__overview">
-                <K7Skeleton Shape="text" Class="media-hero-skeleton__line" />
-                <K7Skeleton Shape="text" Class="media-hero-skeleton__line media-hero-skeleton__line--mid" />
-                <K7Skeleton Shape="text" Class="media-hero-skeleton__line media-hero-skeleton__line--short" />
-            </div>
-        </div>
-        <div class="media-hero-skeleton__season-episodes">
-            @for (var i = 0; i < 6; i++)
-            {
-                <div class="media-hero-skeleton__episode-row">
-                    <K7Skeleton Class="media-hero-skeleton__episode-still" />
-                    <div class="media-hero-skeleton__episode-text">
-                        <K7Skeleton Shape="text" Class="media-hero-skeleton__line media-hero-skeleton__line--short" />
-                        <K7Skeleton Shape="text" Class="media-hero-skeleton__line" />
-                        <K7Skeleton Shape="text" Class="media-hero-skeleton__line media-hero-skeleton__line--mid" />
-                    </div>
-                </div>
-            }
-        </div>
-    }
-    else if (SeasonTvLayout)
+    @if (SeasonTvLayout)
     {
         @* Same structure as SerieSeasonTvHero. *@
         <div class="media-hero-skeleton__tv-details">

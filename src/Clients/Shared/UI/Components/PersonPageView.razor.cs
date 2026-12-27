@@ -21,6 +21,10 @@ public partial class PersonPageView : IAsyncDisposable
     private ElementReference _scrollRoot;
     private bool _scrollInitialized;
     private bool _initialFocusApplied;
+    private string? _slideUrl;
+    private string? _slideColor;
+    private string? _nextSlideUrl;
+    private string? _nextSlideColor;
 
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
 
@@ -39,6 +43,9 @@ public partial class PersonPageView : IAsyncDisposable
     [Parameter] public string? Name { get; set; }
 
     [Parameter] public string? PictureUrl { get; set; }
+
+    /// <summary>What they do, such as "Actor, director": the line under the name.</summary>
+    [Parameter] public string? Occupation { get; set; }
 
     [Parameter] public DateOnly? Birthday { get; set; }
 
@@ -59,7 +66,14 @@ public partial class PersonPageView : IAsyncDisposable
 
     [Parameter] public string? BackdropHighResUrl { get; set; }
 
+    /// <summary>The main color of the backdrop.</summary>
     [Parameter] public string? DominantColor { get; set; }
+
+    /// <summary>
+    /// The main color of <see cref="PictureUrl"/>: the wash of the page where no artwork shows,
+    /// on a phone with the faded style or when the person has none.
+    /// </summary>
+    [Parameter] public string? PictureColor { get; set; }
 
     /// <summary>Beside the name: the menu of an administrator.</summary>
     [Parameter] public RenderFragment? NameActions { get; set; }
@@ -77,12 +91,37 @@ public partial class PersonPageView : IAsyncDisposable
 
     private bool HasBiography => !string.IsNullOrWhiteSpace(Biography);
 
+    // The artwork on screen gives the page its color.
+    private string? WashColor => (_slideUrl is null ? DominantColor : _slideColor) ?? PictureColor;
+
+    private string PageStyle =>
+        DominantColorCss.ToVariableStyle("--media-dominant-color", WashColor)
+        + DominantColorCss.ToVariableStyle("--person-portrait-color", PictureColor);
+
     // Something of the hero takes the focus: the biography, or what the page put under it.
     // Without either the back button does.
     private bool HasHeroFocus => HasBiography || (HasHeroActions && HeroActions is not null);
 
-    /// <summary>Fades the picture behind the page to another one.</summary>
-    public void ApplyBackdrop(string? url, bool soft = false) => _backdrop?.ApplyFocusedImage(url, soft);
+    /// <summary>
+    /// Fades the picture behind the page to another one. The wash takes its color with it, not
+    /// before: the picture may still have to load.
+    /// </summary>
+    public void ApplyBackdrop(string url, string? dominantColor, bool soft = false)
+    {
+        _nextSlideUrl = url;
+        _nextSlideColor = dominantColor;
+        _backdrop?.ApplyFocusedImage(url, soft);
+    }
+
+    private void OnSlideShown(string url)
+    {
+        // A later slide was asked for meanwhile: its own turn comes.
+        if (url != _nextSlideUrl)
+            return;
+
+        _slideUrl = url;
+        _slideColor = _nextSlideColor;
+    }
 
     protected override void OnParametersSet()
     {
@@ -91,6 +130,10 @@ public partial class PersonPageView : IAsyncDisposable
         {
             _scrollInitialized = false;
             _initialFocusApplied = false;
+            _slideUrl = null;
+            _slideColor = null;
+            _nextSlideUrl = null;
+            _nextSlideColor = null;
         }
     }
 

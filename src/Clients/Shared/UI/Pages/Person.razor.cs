@@ -11,6 +11,7 @@ using K7.Shared.Dtos.Discovery;
 using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Dtos.Entities.PersonRoles;
 using K7.Shared.Dtos.Entities.Persons;
+using K7.Shared.Enums;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -20,11 +21,14 @@ namespace K7.Clients.Shared.UI.Pages;
 
 public partial class Person : IAsyncDisposable
 {
+    [Inject] private ThemeService ThemeService { get; set; } = default!;
     [Parameter]
     public required string Id { get; set; }
 
     private PersonDto? _person;
     private string? _portraitUrl;
+    private string? _portraitColor;
+    private string? _occupation;
     private PersonPageView? _view;
     private readonly List<PersonBackdropSlide> _backdrops = [];
     private readonly List<MediaCardViewModel> _medias = [];
@@ -42,14 +46,24 @@ public partial class Person : IAsyncDisposable
     private bool _isAdmin;
     private bool _isTv;
 
-    private bool HasBelowContent => _discography.Count > 0 || _medias.Count > 0 || _knownForCards.Count > 0;
+    // The rows picked in the settings of this kind of page.
+    private bool Shows(MediaPageRows row) => SkinClasses.ShowsRow(ThemeService.Settings, MediaPageKind.Person, row);
 
-    private string? ActiveBackdropUrl => _backdrops.Count > 0 ? _backdrops[_activeBackdropIndex].Url : null;
+    private bool HasDiscographyRow => _discography.Count > 0 && Shows(MediaPageRows.Discography);
 
-    private string? ActiveBackdropHighResUrl =>
-        _backdrops.Count > 0 ? _backdrops[_activeBackdropIndex].HighResUrl : null;
+    private bool HasFilmographyRow => _medias.Count > 0 && Shows(MediaPageRows.Filmography);
 
-    private string? ActiveDominantColor => _backdrops.Count > 0 ? _backdrops[_activeBackdropIndex].DominantColor : null;
+    private bool HasKnownForRow => _knownForCards.Count > 0 && Shows(MediaPageRows.KnownFor);
+
+    private bool HasBelowContent => HasDiscographyRow || HasFilmographyRow || HasKnownForRow;
+
+    // The view keeps the picture the slides go over, and is told of each slide (ApplyBackdrop).
+    private string? FirstBackdropUrl => _backdrops.Count > 0 ? _backdrops[0].Url : null;
+
+    private string? FirstBackdropHighResUrl =>
+        _backdrops.Count > 0 ? _backdrops[0].HighResUrl : null;
+
+    private string? FirstDominantColor => _backdrops.Count > 0 ? _backdrops[0].DominantColor : null;
 
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
 
@@ -82,6 +96,7 @@ public partial class Person : IAsyncDisposable
         }
 
         ApplyPortraitUrl(_person);
+        _occupation = FormatOccupation(_person);
 
         var seenMedia = new HashSet<Guid>();
         var seenSeries = new HashSet<Guid>();
@@ -152,13 +167,22 @@ public partial class Person : IAsyncDisposable
             {
                 _activeBackdropIndex = (_activeBackdropIndex + 1) % _backdrops.Count;
                 var slide = _backdrops[_activeBackdropIndex];
-                InvokeAsync(() => _view?.ApplyBackdrop(slide.Url, soft: true)).FireAndForget();
+                InvokeAsync(() => _view?.ApplyBackdrop(slide.Url, slide.DominantColor, soft: true)).FireAndForget();
             }, null, TimeSpan.FromSeconds(6), TimeSpan.FromSeconds(6));
         }
 
         _loading = false;
 
         LoadKnownForAsync().FireAndForget();
+    }
+
+    // One sentence: "Actor, director". In French the words follow the gender the catalog knows,
+    // and are neutral ones when it knows none.
+    private string? FormatOccupation(PersonDto person)
+    {
+        var form = person.Gender is PersonGender.Male or PersonGender.Female ? person.Gender.ToString() : "Neutral";
+        var names = string.Join(", ", PersonOccupations.Of(person.Roles).Select(occupation => L[$"Occupation{occupation}_{form}"].Value));
+        return names.Length == 0 ? null : char.ToUpper(names[0]) + names[1..];
     }
 
     private async Task LoadKnownForAsync()
@@ -291,9 +315,6 @@ public partial class Person : IAsyncDisposable
             _medias.RemoveAll(m => m.Id == item.Id || m.ParentId == item.Id);
     }
 
-    private Task ExcludeForOthers(MediaCardViewModel item) =>
-        MediaCardExcludeActions.ExcludeForOthersAsync(item, DialogService, Snackbar, S);
-
     private void AddAlbumToDiscography(LiteMusicAlbumDto album)
     {
         var coverUri = album.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Cover)
@@ -321,9 +342,10 @@ public partial class Person : IAsyncDisposable
 
     private void ApplyPortraitUrl(PersonDto person, DateTimeOffset? cacheVersion = null)
     {
+        var portrait = PersonRoleDisplayHelper.ResolvePortrait(person);
+        _portraitColor = portrait?.DominantColor;
         var portraitUri = apiClient.GetAbsoluteUri(
-            PersonRoleDisplayHelper.ResolvePortrait(person)
-                ?.GetUri(MetadataPictureSize.Medium)?.OriginalString)?.AbsoluteUri;
+            portrait?.GetUri(MetadataPictureSize.Medium)?.OriginalString)?.AbsoluteUri;
         _portraitUrl = MediaPictureUrlHelper.WithCacheBuster(portraitUri, cacheVersion);
     }
 

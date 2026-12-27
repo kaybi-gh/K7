@@ -8,7 +8,7 @@
    that uses it reads the person from its own source and fills the parts. *@
 @if (Loading)
 {
-    <div class="person-page" aria-busy="true">
+    <div class="person-page person-page--portrait" aria-busy="true">
         <div class="person-page-scroll media-page-scroll">
             <div class="person-main media-hero-main">
                 <div class="person-hero media-hero">
@@ -59,12 +59,13 @@ else if (Missing)
 }
 else
 {
-    <div class="person-page"
-         style="@DominantColorCss.ToVariableStyle("--media-dominant-color", DominantColor)">
+    <div class="person-page @(string.IsNullOrEmpty(PictureUrl) ? null : "person-page--portrait")"
+         style="@PageStyle">
         <MediaPageBackdrop @ref="_backdrop"
                            ImageUrl="@BackdropUrl"
                            HighResImageUrl="@BackdropHighResUrl"
-                           DominantColor="@DominantColor"
+                           DominantColor="@WashColor"
+                           OnFocusedImageShown="OnSlideShown"
                            ScrollTarget="@_scrollRoot"
                            Class="media-page-backdrop--soft-still"
                            SoftStillBlurEnabled="true" />
@@ -106,6 +107,11 @@ else
                                 <h1 class="person-name">@Name</h1>
                                 @NameActions
                             </div>
+
+                            @if (!string.IsNullOrEmpty(Occupation))
+                            {
+                                <p class="person-occupation">@Occupation</p>
+                            }
 
                             <div class="person-meta">
                                 @if (Birthday is { } birthday)
@@ -177,7 +183,7 @@ else
 
             @if (HasBelowContent)
             {
-                <MediaPageContent Class="person-page-content" Tinted="@(DominantColor is not null)">
+                <MediaPageContent Class="person-page-content" Tinted="@(DominantColor is not null || PictureColor is not null)">
                     <div class="person-content" data-tv-scroll-zone="below">
                         @ChildContent
                     </div>

@@ -62,7 +62,7 @@ public static class PersonMappings
                 Person = domain.Person.ToLitePersonDto(),
                 ExternalIds = domain.ExternalIds.Select(e => e.ToExternalIdDto()).ToList(),
                 Department = crewMember.Department,
-                Job = crewMember.Department
+                Job = crewMember.Job
             },
             MusicArtistMember musicArtist => new MusicArtistRoleDto()
             {
@@ -98,7 +98,7 @@ public static class PersonMappings
                 PortraitPicture = domain.PortraitPicture?.ToMetadataPictureDto(),
                 Person = domain.Person.ToLitePersonDto(),
                 Department = crewMember.Department,
-                Job = crewMember.Department
+                Job = crewMember.Job
             },
             MusicArtistMember musicArtist => new LiteMusicArtistRoleDto()
             {

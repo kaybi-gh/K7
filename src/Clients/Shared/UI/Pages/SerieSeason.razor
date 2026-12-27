@@ -23,11 +23,22 @@
 
 <PageTitle>@_pageTitle</PageTitle>
 
-@if (_loading)
+@* The backdrop is outside of the loading switch: the picture of the series stays on screen until
+   the one of the episode covers it. *@
+@if (Immersive && (_loading || _season is not null))
 {
-    @if (Immersive)
-    {
-        <div class="season-tv" aria-busy="true">
+    <div class="season-tv"
+         style="@DominantColorCss.ToVariableStyle("--media-dominant-color", _dominantColor)"
+         aria-busy="@(_loading ? "true" : null)">
+        <MediaPageBackdrop @key="SerieId"
+                           @ref="_tvBackdrop"
+                           ImageUrl="@_backdropUrl"
+                           HighResImageUrl="@_backdropHighResUrl"
+                           DominantColor="@_dominantColor"
+                           ScrollTarget="@_seasonTvRoot" />
+
+        @if (_loading || _season is null)
+        {
             <div class="season-tv-scroll media-page-scroll">
                 <div class="season-tv-main">
                     <MediaHeroSkeleton SeasonTvLayout="true" />
@@ -44,25 +55,9 @@
                     </div>
                 </div>
             </div>
-        </div>
-    }
-    else
-    {
-        <div class="season-detail-page" aria-busy="true">
-            <MediaHeroSkeleton SeasonLayout="true" ShowCast="false" />
-        </div>
-    }
-}
-else if (_season is not null && Immersive)
-{
-    <div class="season-tv"
-         style="@DominantColorCss.ToVariableStyle("--media-dominant-color", _dominantColor)">
-        <MediaPageBackdrop @ref="_tvBackdrop"
-                           ImageUrl="@_backdropUrl"
-                           HighResImageUrl="@_backdropHighResUrl"
-                           DominantColor="@_dominantColor"
-                           ScrollTarget="@_seasonTvRoot" />
-
+        }
+        else
+        {
         <div @ref="_seasonTvRoot"
              class="season-tv-scroll media-page-scroll"
              data-tv-scroll>
@@ -114,135 +109,125 @@ else if (_season is not null && Immersive)
 
         <SerieSeasonTvCast @ref="_tvCast" Items="_focusedEpisodeDisplayableCast" />
         </div>
+        }
     </div>
+}
+else if (_loading)
+{
+    <ListPageView Kind="MediaPageKind.Season" Loading="true">
+        <LoadingContent>
+            @for (var i = 0; i < 6; i++)
+            {
+                <div class="season-skeleton-row">
+                    <K7Skeleton Class="season-skeleton-still" />
+                    <div class="season-skeleton-text">
+                        <K7Skeleton Shape="text" Width="40%" Height="18px" />
+                        <K7Skeleton Shape="text" Width="25%" Height="14px" />
+                    </div>
+                </div>
+            }
+        </LoadingContent>
+    </ListPageView>
 }
 else if (_season is not null)
 {
-    <MediaPageContent Class="season-detail-wash"
-                      FullWash="true"
-                      DominantColor="@_dominantColor"
-                      Tinted="@(_dominantColor is not null)">
-        <div class="season-detail-page">
-            <K7BackButton />
-
-            <div class="season-header">
-                <div class="season-header-info">
-                    <K7Image Class="season-logo"
-                             ObjectFit="scale-down"
-                             Src="@_logoUrl"
-                             Alt="">
-                        <FallbackContent>
-                            <h3 class="media-logo-title">@_season.SerieTitle</h3>
-                        </FallbackContent>
-                    </K7Image>
-
-                    <div class="season-title-row">
-                        <div class="season-title-group">
-                            <h4 class="season-title">
-                                @(_season.SeasonNumber == 0 ? L["Specials"] : string.Format(L["SeasonNumber"], _season.SeasonNumber))
-                            </h4>
-
-                            @if (_allSeasonNumbers.Count > 1)
-                            {
-                                <K7Menu Title="@L["ChooseSeason"]">
-                                    <ActivatorContent>
-                                        <K7IconButton Icon="@Phosphor.CaretDown" AriaLabel="@L["ChooseSeason"]" Size="sm" />
-                                    </ActivatorContent>
-                                    <ChildContent>
-                                        @foreach (var sn in _allSeasonNumbers)
-                                        {
-                                            var seasonNum = sn;
-                                            <K7MenuItem Icon="@(seasonNum == SeasonNumber ? "check" : "")"
-                                                        OnClick="() => GoToSeason(seasonNum)">
-                                                @(seasonNum == 0 ? L["Specials"] : string.Format(L["SeasonNumber"], seasonNum))
-                                            </K7MenuItem>
-                                        }
-                                    </ChildContent>
-                                </K7Menu>
-                            }
-                        </div>
-
-                        @if (_canRate)
+    <ListPageView Kind="MediaPageKind.Season"
+                  Class="season-page"
+                  BackdropUrl="@(_backdropHighResUrl ?? _backdropUrl)"
+                  DominantColor="@_dominantColor"
+                  Title="@SeasonName(SeasonNumber)"
+                  BarSubtitle="@_season.SerieTitle">
+        <TitleContent>
+            <a class="season-serie focusable" href="@($"/series/{SerieId}")" aria-label="@_season.SerieTitle">
+                <K7Image Class="season-logo" ObjectFit="scale-down" Src="@_logoUrl" Alt="">
+                    <FallbackContent>
+                        <span class="season-serie-name">@_season.SerieTitle</span>
+                    </FallbackContent>
+                </K7Image>
+            </a>
+            @if (_allSeasonNumbers.Count > 1)
+            {
+                <K7Menu Title="@L["ChooseSeason"]">
+                    <ActivatorContent>
+                        <span class="season-chooser">
+                            <h1 class="list-page-title" data-testid="list-page-title">@SeasonName(SeasonNumber)</h1>
+                            <K7IconButton Icon="@Phosphor.CaretDown" AriaLabel="@L["ChooseSeason"]" />
+                        </span>
+                    </ActivatorContent>
+                    <ChildContent>
+                        @foreach (var sn in _allSeasonNumbers)
                         {
-                            <div class="season-user-rating" @onclick:stopPropagation="true">
-                                <RatingStars MediaId="_season.Id" Value="_seasonUserRating" Size="md" />
-                            </div>
+                            var seasonNum = sn;
+                            <K7MenuItem Icon="@(seasonNum == SeasonNumber ? "check" : "")"
+                                        OnClick="() => GoToSeason(seasonNum)">
+                                @SeasonName(seasonNum)
+                            </K7MenuItem>
                         }
-
-                        <div class="season-actions">
-                        <DownloadAllButton Items="GetDownloadRequests()"
-                                           Label="@($"{_season.SerieTitle} - {(_season.SeasonNumber == 0 ? L["Specials"] : string.Format(L["SeasonNumber"], _season.SeasonNumber))}")" />
-
-                        <AuthorizeView Roles="User,Administrator">
-                            <K7Menu>
-                                <ActivatorContent>
-                                    <K7IconButton Icon="@Phosphor.CheckCircle" AriaLabel="mark-season-watched" Size="sm" />
-                                </ActivatorContent>
-                                <ChildContent>
-                                    <K7MenuItem Icon="check-circle" OnClick="MarkSeasonWatchedAsync">@L["MarkSeasonWatched"]</K7MenuItem>
-                                    <K7MenuItem Icon="circle" OnClick="MarkSeasonUnwatchedAsync">@L["MarkSeasonUnwatched"]</K7MenuItem>
-                                </ChildContent>
-                            </K7Menu>
-                        </AuthorizeView>
-
-                        <AuthorizeView Roles="Administrator">
-                            <Authorized>
-                                <K7Menu>
-                                    <ActivatorContent>
-                                        <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="more-actions" />
-                                    </ActivatorContent>
-                                    <ChildContent>
-                                        <K7MenuSection>
-                                            <K7MenuItem Icon="television" OnClick="NavigateToSerie">@L["BackToSerie"]</K7MenuItem>
-                                        </K7MenuSection>
-                                        <K7MenuSection>
-                                            <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataDialogAsync">@L["EditMetadata"]</K7MenuItem>
-                                            @if (!_isFederated)
-                                            {
-                                                <K7MenuItem Icon="waveform" OnClick="DetectIntrosOutrosAsync">@L["DetectIntrosOutros"]</K7MenuItem>
-                                            }
-                                        </K7MenuSection>
-                                        @if (_season is not null)
-                                        {
-                                            <CollectionMenuSection MediaId="_season.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason" />
-                                            <ShareMenuSection MediaId="_season.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason" MediaTitle="@_season.Title" />
-                                            <ReportIssueMenuSection MediaId="_season.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason" MediaTitle="@_season.Title" />
-                                        }
-                                    </ChildContent>
-                                </K7Menu>
-                            </Authorized>
-                            <NotAuthorized>
-                                @* Without the tools of an administrator, the menu keeps what the account may do on the title. *@
-                                @if (_canReportIssues && _season is not null)
-                                {
-                                    <K7Menu>
-                                        <ActivatorContent>
-                                            <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="more-actions" />
-                                        </ActivatorContent>
-                                        <ChildContent>
-                                            <CollectionMenuSection MediaId="_season.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason" />
-                                            <ShareMenuSection MediaId="_season.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason" MediaTitle="@_season.Title" />
-                                            <ReportIssueMenuSection MediaId="_season.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason" MediaTitle="@_season.Title" />
-                                        </ChildContent>
-                                    </K7Menu>
-                                }
-                            </NotAuthorized>
-                        </AuthorizeView>
-                        </div>
-                    </div>
-
-                    @if (!string.IsNullOrEmpty(_season.Overview))
-                    {
-                        <div class="season-overview-wrap overview-clickable focusable"
-                             tabindex="0"
-                             role="button"
-                             @onclick="OpenSeasonOverviewDialogAsync">
-                            <p class="season-overview">@_season.Overview</p>
-                        </div>
-                    }
+                    </ChildContent>
+                </K7Menu>
+            }
+            else
+            {
+                <h1 class="list-page-title" data-testid="list-page-title">@SeasonName(SeasonNumber)</h1>
+            }
+        </TitleContent>
+        <Facts>@FactsText</Facts>
+        <Details>
+            @if (_canRate)
+            {
+                <div class="list-page-rating list-page-wide-only">
+                    <RatingStars MediaId="_season.Id" Value="_seasonUserRating" ValueChanged="@(v => _seasonUserRating = v)" Size="md" />
                 </div>
-            </div>
-
+            }
+            @if (!string.IsNullOrEmpty(_season.Overview))
+            {
+                <div class="season-overview overview-clickable focusable"
+                     tabindex="0"
+                     role="button"
+                     @onclick="OpenSeasonOverviewDialogAsync">
+                    <p class="list-page-description">@_season.Overview</p>
+                </div>
+            }
+        </Details>
+        <PrimaryActions>
+            @if (EpisodeToPlay is { } next)
+            {
+                <K7Button Variant="filled"
+                          Color="primary"
+                          StartIcon="@Phosphor.Fill.Play"
+                          OnClick="() => PlayEpisodeAsync(next)"
+                          data-initial-focus>
+                    <span class="list-page-wide-only">@PlayLabel(next)</span>
+                    <span class="list-page-phone-only">@PlayLabel(next, brief: true)</span>
+                </K7Button>
+            }
+        </PrimaryActions>
+        <SecondaryActions>
+            @if (_canRate)
+            {
+                <span class="list-page-phone-only">
+                    <K7Menu Title="@SeasonName(SeasonNumber)">
+                        <ActivatorContent>
+                            <K7IconButton Icon="@(_seasonUserRating is > 0 ? Phosphor.Fill.Star : Phosphor.Star)" AriaLabel="@L["Rate"]" />
+                        </ActivatorContent>
+                        <ChildContent>
+                            <div class="list-page-rating-sheet">
+                                <RatingStars MediaId="_season.Id" Value="_seasonUserRating" ValueChanged="@(v => _seasonUserRating = v)" Size="lg" />
+                            </div>
+                        </ChildContent>
+                    </K7Menu>
+                </span>
+            }
+            @OtherActions
+        </SecondaryActions>
+        <BarActions>
+            @if (EpisodeToPlay is { } next)
+            {
+                <K7IconButton Class="list-page-bar-play" Icon="@Phosphor.Fill.Play" AriaLabel="@PlayLabel(next)" OnClick="() => PlayEpisodeAsync(next)" />
+            }
+            <span class="list-page-wide-only list-page-bar-more">@OtherActions</span>
+        </BarActions>
+        <ChildContent>
             @if (EpisodesGrid)
             {
                 <div class="season-episodes-grid">
@@ -268,21 +253,58 @@ else if (_season is not null)
             }
             else
             {
-                <div class="season-episodes">
+                <div class="season-episodes" role="list">
                     @foreach (var episode in _episodes)
                     {
-                        <div id="ep-@episode.EpisodeNumber">
-                            <EpisodeListItem @key="episode.Id"
-                                             Episode="episode"
+                        <div id="ep-@episode.EpisodeNumber" role="listitem" @key="episode.Id">
+                            <EpisodeListItem Episode="episode"
                                              StillUrl="@GetEpisodeStillUrl(episode)"
                                              Href="@EpisodeHref(episode)"
-                                             PlayOnActivate="_isTv"
+                                             Rateable="_canRate"
                                              OnPlay="e => PlayEpisodeAsync(e)"
                                              OnWatchStateChanged="OnEpisodeWatchStateChangedAsync" />
                         </div>
                     }
                 </div>
             }
-        </div>
-    </MediaPageContent>
+        </ChildContent>
+    </ListPageView>
+}
+
+@code {
+    // Shown in the header and in the reduced bar.
+    private RenderFragment OtherActions => __builder =>
+    {
+        <DownloadAllButton Items="GetDownloadRequests()" Label="@($"{_season?.SerieTitle} - {SeasonName(SeasonNumber)}")" />
+
+        <AuthorizeView Roles="User,Administrator">
+            <K7Menu>
+                <ActivatorContent>
+                    <K7IconButton Icon="@Phosphor.CheckCircle" AriaLabel="mark-season-watched" />
+                </ActivatorContent>
+                <ChildContent>
+                    <K7MenuItem Icon="check-circle" OnClick="MarkSeasonWatchedAsync">@L["MarkSeasonWatched"]</K7MenuItem>
+                    <K7MenuItem Icon="circle" OnClick="MarkSeasonUnwatchedAsync">@L["MarkSeasonUnwatched"]</K7MenuItem>
+                </ChildContent>
+            </K7Menu>
+        </AuthorizeView>
+
+        @if (_season is not null && (_isAdmin || _canReportIssues))
+        {
+            <MediaPageMenu MediaId="_season.Id"
+                           MediaType="K7.Server.Domain.Enums.MediaType.SerieSeason"
+                           MediaTitle="@(_season.SerieTitle ?? _season.Title)"
+                           Subtitle="@SeasonName(SeasonNumber)"
+                           Links="MediaCardRelatedLinks.FromMedia(_season)"
+                           IsAdmin="_isAdmin">
+                <ManageContent>
+                    <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataDialogAsync">@L["EditMetadata"]...</K7MenuItem>
+                    @if (!_isFederated)
+                    {
+                        <K7MenuItem Icon="waveform" OnClick="DetectIntrosOutrosAsync">@L["DetectIntrosOutros"]</K7MenuItem>
+                    }
+                </ManageContent>
+            </MediaPageMenu>
+        }
+    };
 }

@@ -443,12 +443,12 @@ html[data-theme="default-light"] .media-hero-name {
        paddings are taller than half a screen on their own, and both sizes looked the same. Each
        size tightens it so the hero does reach its height. */
     .media-pages--size-half .media-hero {
-        padding-block: var(--space-12) var(--space-6) !important;
+        padding-block: var(--space-12) var(--space-10) !important;
         row-gap: var(--space-4) !important;
     }
 
     .media-pages--size-third .media-hero {
-        padding-block: var(--space-12) var(--space-4) !important;
+        padding-block: var(--space-12) var(--space-8) !important;
         row-gap: var(--space-2) !important;
     }
 
@@ -532,9 +532,19 @@ html[data-theme="default-light"] .media-hero-name {
         flex: 1 0 auto;
     }
 
+    /* The first section starts at the same place with the three styles. The line of the cut
+       takes one pixel. */
+    :is(.movie-page, .serie-page, .episode-page, .person-page) .media-page-content:not(.media-page-content--full-wash) {
+        padding-top: calc(var(--space-6) + 1px);
+    }
+
+    .media-pages--hero-cut :is(.movie-page, .serie-page, .episode-page, .person-page) .media-page-content:not(.media-page-content--full-wash) {
+        padding-top: var(--space-6);
+    }
+
     /* The edge of the cut is a line of its own, and the first section keeps its distance. */
     .media-pages--hero-cut .media-page-content {
-        border-top: 1px solid var(--color-border);
+        border-top: 1px solid var(--color-border-subtle);
         padding-top: var(--space-6);
     }
 
@@ -552,34 +562,25 @@ html[data-theme="default-light"] .media-hero-name {
        page, outside what scrolls), so the card is a window onto it: a frame of the page color,
        drawn as the shadow of the card and cut to its margins, hides the rest. */
     .media-pages--hero-banner .media-hero-main {
+        /* The box of the hero stays the one of the two other styles, at every size: the card is
+           drawn inside it, so nothing moves up or down from one style to the next. */
+        --media-card-margin: var(--space-4);
         position: relative;
         isolation: isolate;
         box-sizing: border-box;
         overflow: visible !important;
-        margin: var(--space-4) var(--space-10) !important;
-        height: calc(100% - 2 * var(--space-4)) !important;
-        min-height: calc(100% - 2 * var(--space-4)) !important;
-        border-radius: var(--radius-xl);
-    }
-
-    /* Half: the height of the home banner. */
-    .media-pages--hero-banner.media-pages--size-half .media-hero-main {
-        height: auto !important;
-        min-height: clamp(18rem, 52vh, 34rem) !important;
-    }
-
-    .media-pages--hero-banner.media-pages--size-third .media-hero-main {
-        height: auto !important;
-        min-height: clamp(14rem, 34vh, 24rem) !important;
+        margin: 0 var(--space-10) !important;
     }
 
     .media-pages--hero-banner .media-hero-main::before {
         content: "";
         position: absolute;
-        inset: 0;
+        inset: var(--media-card-margin) 0;
         z-index: -1;
-        border-radius: inherit;
+        border-radius: var(--radius-xl);
         pointer-events: none;
+        /* The veil has the color of the page: the card needs an outline to stand out. */
+        border: 1px solid var(--color-border-subtle);
         /* The wash is see-through on a page that has no color of its own: the page color
            goes under it, or the artwork shows through the frame all around the card. */
         box-shadow:
@@ -587,7 +588,13 @@ html[data-theme="default-light"] .media-hero-name {
             0 0 0 100vmax var(--color-bg);
         /* As wide as the page, whatever is left on the sides of the card. One pixel more at
            the bottom: no seam before the sections. */
-        clip-path: inset(calc(-1 * var(--space-4)) -100vmax calc(-1 * var(--space-4) - 1px));
+        clip-path: inset(calc(-1 * var(--media-card-margin)) -100vmax calc(-1 * var(--media-card-margin) - 1px));
+    }
+
+    /* These pages have a color of their own, that nothing shows through: one layer. Two of them
+       clipped at half a pixel left a dark line under the card. */
+    .media-pages--hero-banner :is(.movie-page, .serie-page, .episode-page, .person-page) .media-hero-main::before {
+        box-shadow: 0 0 0 100vmax var(--media-wash-color);
     }
 
     /* The frame stops where the scrolling area does: next to it, the gutter of a classic
@@ -597,8 +604,14 @@ html[data-theme="default-light"] .media-hero-name {
         clip-path: inset(0 var(--space-10));
     }
 
+    /* In the corner of the card, not on its edge. */
+    .media-pages--hero-banner .media-hero-main .k7-back-btn {
+        margin-top: var(--media-card-margin);
+    }
+
+    /* Not shown, but its room is kept: the title stands as high as with the other styles. */
     .media-pages--hero-banner .media-hero-scroll-hint {
-        display: none;
+        visibility: hidden;
     }
 
     /* ---------- Poster next to the title (pages that have one) ---------- */
@@ -606,7 +619,7 @@ html[data-theme="default-light"] .media-hero-name {
     .media-pages--poster .media-hero:has(> .media-hero-poster) {
         display: grid !important;
         grid-template-columns: auto minmax(0, 1fr);
-        grid-template-rows: 1fr auto auto;
+        grid-template-rows: 1fr minmax(4rem, auto) auto;
         column-gap: var(--space-8);
         row-gap: var(--space-4);
         width: auto !important;
@@ -728,13 +741,21 @@ html[data-theme="default-light"] .media-hero-name {
         height: calc(var(--media-phone-artwork) + var(--space-6)) !important;
     }
 
+    /* The veil under the logo belongs to the artwork zone, whose bottom is where the logo stands.
+       The one of the backdrop goes down to the bottom of the screen, behind the title block. */
     .media-pages--hero-cut .media-page-backdrop .media-page-backdrop__scrim-bottom,
     .media-pages--hero-banner .media-page-backdrop .media-page-backdrop__scrim-bottom {
+        background: none !important;
+    }
+
+    :is(.media-pages--hero-cut, .media-pages--hero-banner) :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) .media-hero-backdrop-zone {
         background: linear-gradient(
             to top,
-            color-mix(in srgb, var(--media-scrim, #000) 62%, transparent) 0%,
-            transparent 55%
-        ) !important;
+            color-mix(in srgb, color-mix(in srgb, var(--color-bg) 65%, var(--media-wash-color)) 90%, transparent) 0%,
+            color-mix(in srgb, var(--media-wash-color) 70%, transparent) 18%,
+            color-mix(in srgb, var(--media-wash-color) 34%, transparent) 38%,
+            transparent 62%
+        );
     }
 
     .media-pages--hero-cut .media-page-backdrop .media-page-backdrop__scroll-fade,
@@ -752,8 +773,22 @@ html[data-theme="default-light"] .media-hero-name {
        sits right under the artwork (it covers the wash behind it, and a line drawn there), and
        which keeps its distance from the line. */
     .media-pages--hero-cut .media-hero-body {
-        border-top: 1px solid var(--color-border);
+        border-top: 1px solid var(--color-border-subtle);
         padding-top: var(--space-4) !important;
+    }
+
+    /* The three styles keep their logo and their text at the same height: the others leave the
+       room of the line, and the margin of the card comes out of the artwork. */
+    :is(.media-pages--size-half, .media-pages--size-third) :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) .media-hero-main .media-hero-body.media-hero-body {
+        padding-top: calc(var(--space-4) + 1px) !important;
+    }
+
+    .media-pages--hero-cut:is(.media-pages--size-half, .media-pages--size-third) :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) .media-hero-main .media-hero-body.media-hero-body {
+        padding-top: var(--space-4) !important;
+    }
+
+    .media-pages--hero-banner:is(.media-pages--size-half, .media-pages--size-third) .media-hero-backdrop-zone {
+        min-height: calc(var(--media-phone-artwork) - var(--space-2));
     }
 
     /* Banner: the artwork shows through a rounded card with margins. Same window as on wide
@@ -770,6 +805,7 @@ html[data-theme="default-light"] .media-hero-name {
         z-index: 0;
         border-radius: inherit;
         pointer-events: none;
+        border: 1px solid var(--color-border-subtle);
         box-shadow: 0 0 0 100vmax var(--media-wash-color);
         clip-path: inset(calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) -1px);
     }
@@ -784,5 +820,397 @@ html[data-theme="default-light"] .media-hero-name {
 @media (max-width: 599.98px) {
     .media-hero-poster {
         display: none;
+    }
+}
+
+/* A person on a phone: their picture is the picture of the page, and gives it its color. The
+   artwork of the titles they made is wide, and stays for wide screens. The styles are the ones of
+   the other pages: it melts into the page, stops on a line, or stands in a rounded card. */
+@media (max-width: 599.98px) {
+    .person-page--portrait {
+        --media-wash-tint: var(--person-portrait-color, var(--media-dominant-color));
+    }
+
+    .person-page--portrait > .media-page-backdrop {
+        display: none;
+    }
+
+    .person-page--portrait .person-hero.media-hero .media-hero-backdrop-zone {
+        padding: 0;
+    }
+
+    /* A strip of 22 or 34% of the screen would cut the face. */
+    .media-pages--size-half .person-page--portrait {
+        --media-phone-artwork: 44dvh;
+    }
+
+    .media-pages--size-third .person-page--portrait {
+        --media-phone-artwork: 32dvh;
+    }
+
+    /* As high as the size asks: all that the name leaves on a full page. */
+    .person-page.person-page--portrait .person-hero.media-hero .media-hero-backdrop-zone .person-portrait {
+        position: absolute;
+        inset: 0;
+        width: auto;
+        aspect-ratio: auto;
+        border-radius: 0;
+        box-shadow: none;
+        -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
+        mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
+    }
+
+    /* Framed on the face, in the upper part of a portrait. */
+    .person-page--portrait .person-hero .person-portrait .k7-img {
+        object-position: center 15%;
+    }
+
+    .person-page--portrait .person-hero .media-hero-backdrop-zone::after {
+        display: none;
+    }
+
+    /* Clean cut and banner: a picture cut on an edge would cut the face. The whole portrait
+       stands with the name on one block of its color, the titles they made passing behind, like
+       on wide screens. The block ends on the line of the cut, or is the card of the banner. */
+    :is(.media-pages--hero-cut, .media-pages--hero-banner) .person-page--portrait {
+        --person-portrait-height: 42dvh;
+        --person-artwork: 52dvh;
+    }
+
+    :is(.media-pages--hero-cut, .media-pages--hero-banner).media-pages--size-half .person-page--portrait {
+        --person-portrait-height: 27dvh;
+        --person-artwork: 34dvh;
+    }
+
+    :is(.media-pages--hero-cut, .media-pages--hero-banner).media-pages--size-third .person-page--portrait {
+        --person-portrait-height: 18dvh;
+        --person-artwork: 26dvh;
+    }
+
+    /* The titles they made pass behind: the page takes the color of the one on screen. */
+    :is(.media-pages--hero-cut, .media-pages--hero-banner) .person-page--portrait {
+        --media-wash-tint: var(--media-dominant-color);
+    }
+
+    /* Only as high as the portrait: a wide picture stretched over the whole block shows nothing. */
+    :is(.media-pages--hero-cut, .media-pages--hero-banner) .person-page.person-page--portrait > .media-page-backdrop.media-page-backdrop {
+        display: block;
+        height: var(--person-artwork) !important;
+    }
+
+    /* The block brings its own shade: the dark sides are for a text beside the picture. */
+    :is(.media-pages--hero-cut, .media-pages--hero-banner) .person-page--portrait > .media-page-backdrop .media-page-backdrop__scrim-side,
+    :is(.media-pages--hero-cut, .media-pages--hero-banner) .person-page--portrait > .media-page-backdrop::after {
+        display: none;
+    }
+
+    :is(.media-pages--hero-cut, .media-pages--hero-banner) .person-page--portrait .media-hero-main {
+        --person-block: color-mix(in srgb, var(--media-wash-tint) 42%, var(--color-bg));
+        background: linear-gradient(
+            to bottom,
+            color-mix(in srgb, var(--person-block) 15%, transparent),
+            color-mix(in srgb, var(--person-block) 45%, transparent) calc(var(--person-artwork) * 0.5),
+            var(--person-block) calc(var(--person-artwork) - var(--space-3))
+        );
+    }
+
+    :is(.media-pages--hero-cut, .media-pages--hero-banner) .person-page--portrait .person-hero.media-hero .media-hero-backdrop-zone {
+        min-height: 0;
+        margin: 0;
+        padding: var(--space-12) var(--space-4) 0;
+    }
+
+    :is(.media-pages--hero-cut, .media-pages--hero-banner) .person-page--portrait .media-hero-backdrop-zone::before,
+    :is(.media-pages--hero-cut, .media-pages--hero-banner) .person-page--portrait .media-hero-backdrop-zone::after {
+        display: none;
+    }
+
+    :is(.media-pages--hero-cut, .media-pages--hero-banner) .person-page--portrait .person-hero.media-hero .media-hero-backdrop-zone .person-portrait {
+        position: relative;
+        inset: auto;
+        width: auto;
+        height: var(--person-portrait-height);
+        aspect-ratio: 2 / 3;
+        border-radius: var(--radius-lg);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    :is(.media-pages--hero-cut, .media-pages--hero-banner) .person-page--portrait .person-hero .media-hero-body {
+        border-top: none;
+        padding-block: var(--space-4) var(--space-5) !important;
+        background: none;
+    }
+
+    :is(.media-pages--hero-cut, .media-pages--hero-banner) .person-page--portrait .media-hero-scroll-hint {
+        background: none;
+    }
+
+    :is(.media-pages--hero-cut, .media-pages--hero-banner) .person-page--portrait .media-page-content {
+        padding-top: var(--space-4);
+    }
+
+    .media-pages--hero-cut .person-page--portrait .media-page-content {
+        border-top: 1px solid var(--color-border-subtle);
+    }
+
+    .media-pages--hero-banner .person-page.person-page--portrait .media-hero-main.media-hero-main {
+        /* Its margins, and air above the navigation bar. Repeated classes, to beat the page's
+           own min-height; not !important, which would beat the smaller sizes too. */
+        height: calc(100% - var(--space-2) - var(--space-5));
+        min-height: calc(100% - var(--space-2) - var(--space-5));
+        margin: var(--space-2) var(--space-3) var(--space-5);
+        border-radius: var(--radius-xl);
+        overflow: visible;
+    }
+
+    /* The frame of the page color around the card hides the artwork behind the page. */
+    .media-pages--hero-banner .person-page--portrait .media-hero-main::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        border: 1px solid var(--color-border-subtle);
+        box-shadow: 0 0 0 100vmax var(--media-wash-color);
+        clip-path: inset(calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) -1px);
+    }
+
+    /* The back button stands on the picture. */
+    .person-page .media-hero-main > .person-hero-actions {
+        z-index: 2;
+    }
+
+    /* The name in the middle, at the size of the other titles of a phone. The button beside it
+       does not push it aside. */
+    .person-page .person-hero .person-name-row {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        padding-inline: var(--space-10);
+    }
+
+    .person-page .person-hero .person-name-row > .k7-menu {
+        position: absolute;
+        right: 0;
+    }
+
+    .person-page .person-hero .person-name {
+        font-size: var(--text-2xl);
+        text-align: center;
+        text-wrap: balance;
+    }
+}
+
+/* Full page on a phone: the artwork goes down to the bottom of the screen, like on wide screens,
+   and the title block stands on it. A veil under the text, on the hero so it leaves with it: the
+   page color, tinted by the artwork. The styles with an edge end on the plain color of the theme
+   with a hint of the artwork, or the edge would stand between twice the same color. */
+@media (max-width: 599.98px) {
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third) :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) {
+        --media-backdrop-height: 100%;
+        --media-full-veil: var(--media-wash-color);
+        --media-full-veil-end: 100%;
+    }
+
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third):is(.media-pages--hero-cut, .media-pages--hero-banner) :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) {
+        --media-full-veil-low: color-mix(in srgb, var(--color-bg) 65%, var(--media-wash-color));
+        --media-full-veil-end: 92%;
+    }
+
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third) :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) > .media-page-backdrop {
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third) :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) > .media-page-backdrop .media-page-backdrop__scrim-bottom {
+        background: none;
+    }
+
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third) :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) .media-hero-main {
+        background: linear-gradient(
+            to top,
+            color-mix(in srgb, var(--media-full-veil-low, var(--media-full-veil)) var(--media-full-veil-end), transparent) 0%,
+            color-mix(in srgb, var(--media-full-veil) 86%, transparent) 26%,
+            color-mix(in srgb, var(--media-full-veil) 76%, transparent) 48%,
+            color-mix(in srgb, var(--media-full-veil) 52%, transparent) 60%,
+            color-mix(in srgb, var(--media-full-veil) 18%, transparent) 72%,
+            transparent 82%
+        );
+    }
+
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third) :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) .media-hero-main .media-hero-backdrop-zone {
+        background: none;
+    }
+
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third) :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) .media-hero-main .media-hero-backdrop-zone::after {
+        display: none;
+    }
+
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third) :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) .media-hero-main .media-hero-body {
+        --media-copy-muted: var(--color-text);
+        border-top: 0;
+        padding-top: var(--space-2) !important;
+        background: none;
+        text-shadow: 0 1px 3px color-mix(in srgb, var(--media-full-veil) 70%, transparent);
+    }
+
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third) :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) .media-hero-main .media-hero-scroll-hint {
+        background: none;
+    }
+
+    /* The line of the cut goes with the edge, to the bottom of the screen. */
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third) :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) .media-page-content {
+        padding-top: calc(var(--space-4) + 1px);
+    }
+
+    /* The air under the card comes out of the room above the arrow: the title does not move. */
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third).media-pages--hero-banner .person-page.person-page--portrait .media-hero-main .media-hero-scroll-hint,
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third).media-pages--hero-banner :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) .media-hero-main .media-hero-scroll-hint {
+        margin-top: calc(-1 * var(--space-5));
+    }
+
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third).media-pages--hero-cut :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) .media-page-content {
+        border-top: 1px solid var(--color-border-subtle);
+        padding-top: var(--space-4);
+    }
+
+    /* The card holds the whole title block, with air above the navigation bar. */
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third).media-pages--hero-banner :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) .media-hero-main {
+        height: calc(100% - var(--space-2) - var(--space-5)) !important;
+        min-height: calc(100% - var(--space-2) - var(--space-5)) !important;
+        max-height: none !important;
+        margin: var(--space-2) var(--space-3) var(--space-5);
+        border-radius: var(--radius-xl);
+        overflow: visible !important;
+    }
+
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third).media-pages--hero-banner :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) .media-hero-main::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        border: 1px solid var(--color-border-subtle);
+        box-shadow: 0 0 0 100vmax var(--media-wash-color);
+        clip-path: inset(calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) calc(-1 * var(--space-5) - 1px));
+    }
+
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third).media-pages--hero-banner :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) .media-hero-main .media-hero-backdrop-zone {
+        margin: 0;
+    }
+
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third).media-pages--hero-banner :is(.movie-page, .serie-page, .episode-page, .person-page:not(.person-page--portrait)) .media-hero-main .media-hero-backdrop-zone::before {
+        display: none;
+    }
+
+    /* The portrait of a person does the same with the faded style, and melts under the text. */
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third):not(.media-pages--hero-cut, .media-pages--hero-banner) .person-page--portrait .media-hero-main > .person-hero.media-hero,
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third):not(.media-pages--hero-cut, .media-pages--hero-banner) .person-page--portrait .person-hero.media-hero .media-hero-backdrop-zone {
+        position: static;
+    }
+
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third):not(.media-pages--hero-cut, .media-pages--hero-banner) .person-page.person-page--portrait .person-hero.media-hero .media-hero-backdrop-zone .person-portrait {
+        z-index: 0;
+        -webkit-mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.3) 72%, transparent 100%);
+        mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.3) 72%, transparent 100%);
+    }
+
+    .app-shell:not(.media-pages--size-half, .media-pages--size-third):not(.media-pages--hero-cut, .media-pages--hero-banner) .person-page--portrait .media-hero-main :is(.media-hero-body, .media-hero-scroll-hint) {
+        background: none;
+    }
+}
+
+/* A low window: less text before a smaller logo. */
+@media (min-width: 600px) and (max-height: 680px) {
+    .media-hero-main .media-hero-body p[class$="-overview"] {
+        -webkit-line-clamp: 3;
+    }
+}
+
+@media (min-width: 600px) and (max-height: 580px) {
+    .media-hero-main .media-hero-body p[class$="-overview"] {
+        -webkit-line-clamp: 2;
+    }
+
+    .media-hero-main .media-hero-body [class$="-tagline"] {
+        display: none;
+    }
+}
+
+/* A phone held sideways: the whole title block, down to its buttons, holds under the top bar.
+   Everything gets tighter, the logo first. The block starts beside the back button, not under
+   it. Selectors repeat a class to beat the sizes of the page styles and of the variants. */
+@media (min-width: 600px) and (max-height: 480px) {
+    .media-hero-main.media-hero-main > .media-hero.media-hero {
+        padding: var(--space-4) calc(var(--space-12) + var(--space-2)) !important;
+        gap: var(--space-2) var(--space-6) !important;
+    }
+
+    .media-hero-main .media-hero-backdrop-zone.media-hero-backdrop-zone:has(> .media-hero-logo:not(.k7-img-wrap--custom-fallback)) {
+        flex-basis: 2.75rem;
+        min-height: 2.75rem;
+    }
+
+    .media-hero-main .media-hero-logo.media-hero-logo,
+    .media-hero-main .media-hero-logo .k7-img.k7-img {
+        max-width: 240px !important;
+        max-height: 2.75rem !important;
+    }
+
+    .media-hero-main .media-hero .media-hero-title.media-hero-title {
+        font-size: var(--text-xl);
+    }
+
+    .media-hero-main .media-hero-body :is([class$="-hero-copy"], .episode-hero-content) {
+        gap: var(--space-2) !important;
+    }
+
+    .media-hero-main .media-hero-body .overview-clickable {
+        margin-top: 0 !important;
+        padding-block: var(--space-1) !important;
+    }
+
+    .media-hero-main .media-hero-body [data-tv-scroll-zone="actions"] {
+        margin-top: var(--space-1) !important;
+    }
+
+    .media-hero-main .media-hero-body [class*="-actions-play"],
+    .media-hero-main .media-hero-body [class*="-actions-replay"] {
+        min-height: 40px !important;
+        padding-block: 0 !important;
+    }
+
+    /* As tall as the room under the top bar. */
+    .media-hero-main .media-hero .person-portrait.person-portrait,
+    .media-hero-main .media-hero > .media-hero-poster.media-hero-poster {
+        width: calc((100dvh - 136px) * 2 / 3) !important;
+        min-width: 80px;
+    }
+
+    .media-hero-main .media-hero > .media-hero-poster.media-hero-poster--square {
+        width: min(160px, 100dvh - 136px) !important;
+    }
+
+    .media-hero-main .person-hero .person-name.person-name {
+        font-size: var(--text-2xl);
+    }
+
+    /* Half or a third of so little is less than the title block: these follow it. */
+    :is(.media-pages--size-half, .media-pages--size-third) .media-hero-main.media-hero-main {
+        min-height: fit-content !important;
+    }
+
+    /* The margins of the card are those of a phone. */
+    .media-pages--hero-banner .media-hero-main.media-hero-main {
+        --media-card-margin: var(--space-2);
+        margin: 0 var(--space-3) !important;
+    }
+
+    .media-pages--hero-banner :has(> .media-page-backdrop):has(.media-hero-main) > .media-page-backdrop.media-page-backdrop {
+        clip-path: inset(0 var(--space-3));
     }
 }

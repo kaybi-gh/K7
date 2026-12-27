@@ -52,6 +52,7 @@ public partial class Serie : IAsyncDisposable
 
     // Without Discover of movies, the row lists only the movies of the server: no badge to tell it.
     private List<MediaCardViewModel> _samePersonMedia = [];
+    private (bool Similar, bool SamePerson)? _askedRows;
     private bool _loading = true;
     private bool _canTrackProgress;
     private bool _canExclude;
@@ -157,8 +158,15 @@ public partial class Serie : IAsyncDisposable
     // The account can use one of the ways of asking for the series: missing seasons or a follow.
     private bool CanAskMissingSeasons => SerieMissingSeasonsMenuItem.CanAsk(_requestOptions);
 
+    // The rows picked in the settings of this kind of page.
+    private bool Shows(MediaPageRows row) => SkinClasses.ShowsRow(ThemeService.Settings, MediaPageKind.Series, row);
+
+    private bool HasCastRow => (_serie?.PersonRoles?.Count ?? 0) > 0 && Shows(MediaPageRows.Cast);
+
+    private bool HasLinkedMoviesRow => _linkedMovies.Count > 0 && Shows(MediaPageRows.LinkedMovies);
+
     private bool HasTvBelowContent =>
-        (_serie?.PersonRoles?.Count ?? 0) > 0 || _linkedMovies.Count > 0 || _similarMedia.Count > 0 || _samePersonMedia.Count > 0;
+        HasCastRow || HasLinkedMoviesRow || _similarMedia.Count > 0 || _samePersonMedia.Count > 0;
 
     private bool HasBelowContent =>
         _seasons.Count > 0 || HasTvBelowContent;
@@ -708,12 +716,22 @@ public partial class Serie : IAsyncDisposable
         }
     }
 
+    // A row shown again was not read while it was hidden.
+    private Task OnAppearanceChangedAsync()
+    {
+        var skin = ThemeService.Settings.PageSkin(MediaPageKind.Series);
+        return _askedRows is { } asked && asked != (!skin.HideSimilar, !skin.HideSamePerson)
+            ? LoadSimilarMediaAsync()
+            : Task.CompletedTask;
+    }
+
     private async Task LoadSimilarMediaAsync()
     {
         if (_serie is null) return;
 
         // Each row can be turned off in the media page settings: a hidden row is not asked for.
         var skin = ThemeService.Settings.PageSkin(MediaPageKind.Series);
+        _askedRows = (!skin.HideSimilar, !skin.HideSamePerson);
         if (skin.HideSimilar && skin.HideSamePerson)
         {
             _similarMedia = [];
@@ -816,9 +834,6 @@ public partial class Serie : IAsyncDisposable
             _samePersonMedia.RemoveAll(m => m.Id == item.Id || m.ParentId == item.Id);
         }
     }
-
-    private Task ExcludeSimilarForOthers(MediaCardViewModel item) =>
-        MediaCardExcludeActions.ExcludeForOthersAsync(item, DialogService, Snackbar, S);
 
     private async Task OpenReviewDialogAsync()
     {

@@ -25,7 +25,6 @@
   <data name="TracksSelection" xml:space="preserve"><value>Tracks selection</value></data>
   <data name="Overview" xml:space="preserve"><value>Overview</value></data>
   <data name="CastingAndCrew" xml:space="preserve"><value>Casting and crew</value></data>
-  <data name="IndexedVersions" xml:space="preserve"><value>Indexed versions / Files</value></data>
   <data name="ReIdentifyFile" xml:space="preserve"><value>Re-identify this file</value></data>
   <data name="ReIdentifyMediaDialogTitle" xml:space="preserve"><value>Re-identify media</value></data>
   <data name="ReIdentifyMediaSent" xml:space="preserve"><value>Media re-identification sent and being processed by the server in the background.</value></data>

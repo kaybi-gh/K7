@@ -1927,8 +1927,7 @@ hr.k7-menu-divider { height: 1px; border: none; background: var(--k7-menu-hairli
 }
 
 .media-page-content .media-logo-title,
-.media-hero-body .media-logo-title,
-.season-detail-page .media-logo-title {
+.media-hero-body .media-logo-title {
   color: var(--color-text);
   text-shadow: none;
 }

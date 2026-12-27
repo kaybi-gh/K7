@@ -10,7 +10,9 @@
     min-height: 0;
     height: 100%;
     overflow: hidden;
-    transition: --media-dominant-color 1.2s var(--ease-out);
+    /* The picture and the color of the page fade together. */
+    --media-backdrop-fade: 1.2s;
+    transition: --media-dominant-color var(--media-backdrop-fade) ease;
 }
 
 /* Hero section - fills first screen */
@@ -119,6 +121,11 @@
     letter-spacing: -0.5px;
     color: inherit;
     margin: 0;
+}
+
+.person-occupation {
+    margin: var(--space-1) 0 0;
+    color: inherit;
 }
 
 /* Metadata pills */

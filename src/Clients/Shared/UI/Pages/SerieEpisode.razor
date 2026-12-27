@@ -30,19 +30,18 @@
 
 <PageTitle>@_pageTitle</PageTitle>
 
-@if (_loading)
-{
-    <div class="episode-page">
-        <MediaHeroSkeleton />
-    </div>
-}
-else if (_episode is not null)
+<AppearanceWatch OnChange="StateHasChanged" />
+
+@* The backdrop is outside of the loading switch, as on the page of a series. *@
+@if (_loading || _episode is not null)
 {
     <div class="episode-page"
-         style="@DominantColorStyle">
+         style="@DominantColorStyle"
+         aria-busy="@(_loading ? "true" : null)">
         @if (_stillUrl is not null)
         {
-            <MediaPageBackdrop ImageUrl="@_stillUrl"
+            <MediaPageBackdrop @key="BackdropKey"
+                               ImageUrl="@_stillUrl"
                                DominantColor="@_dominantColor"
                                ScrollTarget="@_tvScrollRoot"
                                Class="@(_useHdStillBackdrop ? "" : "media-page-backdrop--soft-still")"
@@ -51,6 +50,12 @@ else if (_episode is not null)
                                SoftStillSourceHeight="_stillSourceHeight" />
         }
 
+        @if (_loading || _episode is null)
+        {
+            <MediaHeroSkeleton />
+        }
+        else
+        {
         <div @ref="_tvScrollRoot"
              class="episode-page-scroll media-page-scroll"
              data-tv-scroll="@(HasBelowContent ? string.Empty : null)">
@@ -153,54 +158,29 @@ else if (_episode is not null)
                                                 VideoMetadata="@(_indexedFile.FileMetadata as VideoFileMetadataDto)" />
                             }
 
-                            <K7Menu>
-                                <ActivatorContent>
-                                    <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="@L["MoreActions"]" />
-                                </ActivatorContent>
-                                <ChildContent>
-                                    @* Sections in the same order as the media card menu: my state, go to, hide, manage. *@
+                            <MediaPageMenu MediaId="_episode.Id"
+                                           MediaType="K7.Server.Domain.Enums.MediaType.SerieEpisode"
+                                           MediaTitle="@_episode.Title"
+                                           Subtitle="@_episode.SerieTitle"
+                                           Links="MediaCardRelatedLinks.FromMedia(_episode)"
+                                           OnHide="@(_canExclude ? EventCallback.Factory.Create(this, HideAsync) : default)"
+                                           IsAdmin="_isAdmin">
+                                <StateContent>
                                     <AuthorizeView Roles="User,Administrator">
-                                        <K7MenuSection>
-                                            <K7MenuItem Icon="@(_episode.UserState?.IsCompleted == true ? "circle" : "check-circle")" OnClick="ToggleWatchStateAsync">
-                                                @(_episode.UserState?.IsCompleted == true ? CardL["MarkAsUnwatched"] : CardL["MarkAsWatched"])
-                                            </K7MenuItem>
-                                        </K7MenuSection>
+                                        <K7MenuItem Icon="@(_episode.UserState?.IsCompleted == true ? "circle" : "check-circle")" OnClick="ToggleWatchStateAsync">
+                                            @(_episode.UserState?.IsCompleted == true ? CardL["MarkAsUnwatched"] : CardL["MarkAsWatched"])
+                                        </K7MenuItem>
                                     </AuthorizeView>
-                                    <K7MenuSection>
-                                        <K7MenuItem Icon="television" OnClick="NavigateToSerie">@L["BackToSerie"]</K7MenuItem>
-                                        <K7MenuItem Icon="rows" OnClick="NavigateToSeason">@L["BackToSeason"]</K7MenuItem>
-                                    </K7MenuSection>
-                                    @if (_canExclude || _isAdmin)
+                                </StateContent>
+                                <ManageContent>
+                                    <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataAsync">@S["EditMetadata"]...</K7MenuItem>
+                                    <K7MenuItem Icon="list-numbers" OnClick="OpenEpisodeSourceAsync">@L["ChooseEpisodeSource"]...</K7MenuItem>
+                                    @if (_episode.IndexedFiles is { Count: > 0 })
                                     {
-                                        <K7MenuSection>
-                                            @if (_canExclude)
-                                            {
-                                                <K7MenuItem Icon="eye-slash" OnClick="ExcludeForSelfAsync">@S["HideForMe"]</K7MenuItem>
-                                            }
-                                            @if (_isAdmin)
-                                            {
-                                                <K7MenuItem Icon="user-minus" OnClick="ExcludeForOthersAsync">@S["HideForUser"]</K7MenuItem>
-                                            }
-                                        </K7MenuSection>
+                                        <K7MenuItem Icon="file-zip" OnClick="OpenIndexedFilesAsync">@S["IndexedVersions"]...</K7MenuItem>
                                     }
-                                    <AuthorizeView Roles="Administrator">
-                                        <K7MenuSection>
-                                            <K7MenuItem Icon="pencil-simple" OnClick="OpenEditMetadataAsync">@S["EditMetadata"]</K7MenuItem>
-                                            <K7MenuItem Icon="list-numbers" OnClick="OpenEpisodeSourceAsync">@L["ChooseEpisodeSource"]</K7MenuItem>
-                                            @if (_episode.IndexedFiles is { Count: > 0 })
-                                            {
-                                                <K7MenuItem Icon="file-zip" OnClick="OpenIndexedFilesAsync">@S["IndexedVersions"]</K7MenuItem>
-                                            }
-                                        </K7MenuSection>
-                                    </AuthorizeView>
-                                    @if (_episode is not null)
-                                    {
-                                        <CollectionMenuSection MediaId="_episode.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieEpisode" />
-                                        <ShareMenuSection MediaId="_episode.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieEpisode" MediaTitle="@_episode.Title" />
-                                        <ReportIssueMenuSection MediaId="_episode.Id" MediaType="K7.Server.Domain.Enums.MediaType.SerieEpisode" MediaTitle="@_episode.Title" />
-                                    }
-                                </ChildContent>
-                            </K7Menu>
+                                </ManageContent>
+                            </MediaPageMenu>
                         </div>
                     </div>
                 </div>
@@ -220,9 +200,9 @@ else if (_episode is not null)
                           DominantColor="@_dominantColor">
         <div class="episode-page-sections" data-tv-scroll-zone="@(HasBelowContent ? "below" : null)">
 <MediaSections>
-        @if (_moreEpisodes.Count > 0)
+        @if (HasEpisodesRow)
         {
-<Carousel Title="@L["MoreEpisodes"]">
+<Carousel Row="MediaPageRows.Episodes" Title="@L["MoreEpisodes"]">
                 @foreach (var episode in _moreEpisodes)
                 {
                     <CarouselItem @key="episode.Id" ItemId="@($"more-episode-{episode.Id}")">
@@ -246,16 +226,15 @@ else if (_episode is not null)
                                    WatchStateMenuEnabled="_canSetWatchState"
                                    IsAdmin="_isAdmin"
                                    OnExcludeForSelf="() => ExcludeCarouselEpisodeForSelfAsync(episode)"
-                                   OnExcludeForOthers="() => ExcludeCarouselEpisodeForOthersAsync(episode)"
                                    OnWatchStateChanged="ReloadMoreEpisodesAsync" />
                     </CarouselItem>
                 }
             </Carousel>
         }
 
-        @if ((_episode.PersonRoles?.Count ?? 0) > 0)
+        @if (HasCastRow)
         {
-<Carousel Title="@L["CastingAndCrew"]">
+<Carousel Row="MediaPageRows.Cast" Title="@L["CastingAndCrew"]">
                 @foreach (var cast in PersonRoleDisplayHelper.GroupForCarousel(_episode.PersonRoles))
                 {
                     <CarouselItem @key="cast.Key">
@@ -265,11 +244,15 @@ else if (_episode is not null)
             </Carousel>
         }
 
-<MediaReviewsSection @ref="_reviewsSection" MediaId="_episode.Id" Watched="@MediaReviewsSection.IsWatched(_episode.UserState)" />
+        @if (Shows(MediaPageRows.Reviews))
+        {
+            <MediaReviewsSection @ref="_reviewsSection" MediaId="_episode.Id" Watched="@MediaReviewsSection.IsWatched(_episode.UserState)" />
+        }
 </MediaSections>
         </div>
         </MediaPageContent>
         </div>
+        }
     </div>
 }
 else

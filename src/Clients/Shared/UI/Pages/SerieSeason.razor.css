@@ -1,200 +1,110 @@
-.season-detail-page {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    flex: 1 1 auto;
-    min-height: 0;
-    height: 100%;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding-bottom: max(var(--space-8), var(--k7-safe-bottom, 0px));
-    color: var(--color-text);
-    text-shadow: none;
+.season-serie {
+    display: block;
+    max-width: 100%;
+    border-radius: var(--radius-sm);
+    color: inherit;
+    text-decoration: none;
 }
 
-.season-detail-page ::deep .media-logo-title {
-    color: var(--color-text);
-    text-shadow: none;
-}
-
-.season-header {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-    /* Under the back button, which floats over the top left corner. */
-    padding: calc(var(--space-4) + 44px) var(--space-6) 0;
-    gap: var(--space-4);
-}
-
-.season-header-info {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    max-width: 800px;
-}
-
-::deep .season-logo:not(.k7-img-wrap--custom-fallback) {
-    max-width: 60vw;
-}
-
-/* A fixed height: the episodes under it stay in place when the logo arrives. */
-::deep .season-logo:not(.k7-img-wrap--custom-fallback) {
+/* A fixed height: what is under it stays in place when the logo arrives. */
+.season-serie ::deep .season-logo:not(.k7-img-wrap--custom-fallback) {
     height: 96px;
+    max-width: min(420px, 80vw);
 }
 
-::deep .season-logo .k7-img {
-    max-width: 60vw;
+.season-serie ::deep .season-logo .k7-img {
+    max-width: min(420px, 80vw);
     height: 96px;
     max-height: 96px;
     object-fit: scale-down;
     object-position: left center;
 }
 
-.season-title-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
+.season-serie-name {
+    font-size: 1.25rem;
+    font-weight: 600;
 }
 
-.season-title-group {
-    display: flex;
+.season-chooser {
+    display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    flex-shrink: 0;
-}
-
-.season-title {
-    margin: 0;
-    font-weight: 700;
-    color: var(--color-text);
-    text-shadow: none;
-}
-
-.season-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-}
-
-.season-user-rating {
-    display: flex;
-    align-items: center;
-}
-
-.season-overview-wrap {
-    max-width: 700px;
+    cursor: pointer;
 }
 
 .season-overview {
-    margin: 0;
-    line-height: 1.6;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: var(--text-sm);
-    color: var(--color-text-secondary);
+    max-width: 100%;
 }
 
+/* The still of an episode stands where the text of the header starts. */
 .season-episodes {
-    position: relative;
-    flex-shrink: 0;
-    padding: 0 var(--space-6) var(--space-4);
     display: flex;
     flex-direction: column;
-    text-shadow: none;
+    gap: var(--space-1);
+    margin-inline: calc(-1 * var(--space-3));
 }
 
-/* The episodes as a grid of cards: same side margins as the list. */
+/* The page gives the side margins. */
 .season-episodes-grid {
-    position: relative;
-    flex-shrink: 0;
-    --carousel-margin-start: var(--space-6);
-    padding-bottom: var(--space-4);
+    --carousel-margin-start: 0px;
 }
 
-.season-episodes ::deep .episode-card,
-.season-episodes ::deep .episode-card-info,
-.season-episodes ::deep .episode-card-title,
-.season-episodes ::deep .episode-card-synopsis,
-.season-episodes ::deep .episode-card-number,
-.season-episodes ::deep .episode-card-duration {
-    text-shadow: none;
+.season-skeleton-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    padding-block: var(--space-2);
 }
 
-.season-episodes > div:not(:last-child) ::deep .episode-card {
-    position: relative;
+.season-skeleton-row ::deep .season-skeleton-still {
+    flex: 0 0 192px;
+    height: 108px;
+    border-radius: var(--radius-md);
 }
 
-.season-episodes > div:not(:last-child) ::deep .episode-card::after {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 60vw;
-    height: 1px;
-    background: color-mix(in srgb, var(--color-border) 35%, transparent);
+.season-skeleton-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    flex: 1 1 auto;
 }
 
 .overview-clickable {
     cursor: pointer;
     border-radius: var(--radius-md);
-    padding: var(--space-2);
+    padding: var(--space-1) var(--space-2);
     margin-inline: calc(-1 * var(--space-2));
     transition: background-color var(--duration-normal) var(--ease-out);
 }
 
 .overview-clickable:hover,
 .overview-clickable:focus-visible {
-    background-color: rgba(128, 128, 128, 0.15);
+    background-color: color-mix(in srgb, var(--color-text) 12%, transparent);
 }
 
-@media (max-width: 599.98px) {
-    .season-header {
-        padding: var(--space-3) var(--space-4) 0;
+@media (max-width: 767.98px) {
+    .season-serie ::deep .season-logo:not(.k7-img-wrap--custom-fallback),
+    .season-serie ::deep .season-logo .k7-img {
+        height: 72px;
+        object-position: center;
     }
 
     .season-episodes {
-        padding: 0 var(--space-4) var(--space-2);
+        margin-inline: 0;
     }
 
-    ::deep .season-logo:not(.k7-img-wrap--custom-fallback) {
-        max-width: 80vw;
-        align-self: center;
-        margin-inline: auto;
+    /* The caret does not push the title off the middle. */
+    .season-chooser {
+        padding-left: 40px;
     }
 
-    ::deep .season-logo .k7-img {
-        max-width: 80vw;
-        object-position: center center;
+    .season-skeleton-row {
+        gap: var(--space-3);
     }
 
-    ::deep .season-logo.k7-img-wrap--custom-fallback {
-        align-self: center;
-        text-align: center;
-        width: 100%;
-    }
-
-    .season-title-row {
-        flex-wrap: wrap;
-        align-items: center;
-    }
-
-    .season-user-rating {
-        order: -1;
-        flex: 0 0 100%;
-        justify-content: center;
-    }
-
-    .season-actions {
-        flex-wrap: nowrap;
+    .season-skeleton-row ::deep .season-skeleton-still {
+        flex-basis: 128px;
+        height: 72px;
     }
 }
 
@@ -207,6 +117,8 @@
     flex-direction: column;
     overflow: hidden;
     --carousel-margin-start: 40px;
+    /* As slow as the pictures of the home page: from one episode to the next it is a glide. */
+    --media-backdrop-fade: 0.7s;
 }
 
 .season-tv-scroll {

@@ -1,4 +1,4 @@
-<!-- english: 403658b6 -->
+<!-- english: 79c53eb6 -->
 
 # Catalogue et recherche
 
@@ -36,7 +36,7 @@ Un personnage mène au titre où il apparaît. Les titres absents du serveur rel
 
 ## Affichage d'une bibliothèque
 
-Une bibliothèque s'affiche en grille d'affiches, en liste ou en tableau. Le choix est conservé. Triées par titre, la grille et la liste montrent un index alphabétique sur le côté, pour aller à une lettre.
+Une bibliothèque s'affiche en grille, en liste ou en tableau. Pour les films et les séries, la grille montre au choix les affiches ou des images paysage. Le choix est conservé. Triées par titre, les trois montrent un index alphabétique sur le côté, pour aller à une lettre.
 
 ## Recherche musicale avec AudioMuse AI
 

@@ -38,6 +38,82 @@ public class PersonPageViewTests
     }
 
     [Test]
+    public void View_ShouldShowWhatThePersonDoes_WhenItIsKnown()
+    {
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<PersonPageView>(parameters => parameters.Add(view => view.Name, "Agnes Varda").Add(view => view.Occupation, "Directing"));
+        cut.Find(".person-occupation").TextContent.Should().Be("Directing");
+
+        cut.Render(parameters => parameters.Add(view => view.Occupation, null));
+        cut.FindAll(".person-occupation").Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task View_ShouldTakeTheColorOfTheArtworkOnScreen_WhenItChanges()
+    {
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<PersonPageView>(parameters => parameters
+            .Add(view => view.Name, "Agnes Varda")
+            .Add(view => view.BackdropUrl, "https://k7/first.jpg")
+            .Add(view => view.DominantColor, "10,20,30")
+            .Add(view => view.PictureColor, "70,80,90"));
+        var before = cut.Find(".person-page").GetAttribute("style");
+
+        before.Should().Contain("--media-dominant-color").And.Contain("10");
+
+        await cut.InvokeAsync(() => cut.Instance.ApplyBackdrop("https://k7/second.jpg", "40,50,60"));
+        cut.WaitForAssertion(() => cut.Find(".person-page").GetAttribute("style").Should().Contain("rgb(40, 50, 60)"));
+
+        await cut.InvokeAsync(() => cut.Instance.ApplyBackdrop("https://k7/third.jpg", null));
+        cut.WaitForAssertion(() => cut.Find(".person-page").GetAttribute("style")
+            .Should().Contain("rgb(70, 80, 90)", "a picture without a color takes the one of the portrait"));
+    }
+
+    [Test]
+    public async Task View_ShouldKeepItsColor_WhileTheNextArtworkLoads()
+    {
+        using var ctx = CreateContext();
+        var loading = ctx.JSInterop.SetupVoid("K7.preloadImage", "https://k7/second.jpg");
+
+        var cut = ctx.Render<PersonPageView>(parameters => parameters
+            .Add(view => view.Name, "Agnes Varda")
+            .Add(view => view.BackdropUrl, "https://k7/first.jpg")
+            .Add(view => view.DominantColor, "10,20,30"));
+
+        await cut.InvokeAsync(() => cut.Instance.ApplyBackdrop("https://k7/second.jpg", "40,50,60"));
+        cut.WaitForAssertion(() => loading.Invocations.Should().ContainSingle());
+        cut.Find(".person-page").GetAttribute("style").Should().Contain("rgb(10, 20, 30)", "the picture is not on screen yet");
+
+        loading.SetVoidResult();
+        cut.WaitForAssertion(() => cut.Find(".person-page").GetAttribute("style").Should().Contain("rgb(40, 50, 60)"));
+    }
+
+    [Test]
+    public void View_ShouldGiveTheColorOfThePicture_WhenThereIsAPicture()
+    {
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<PersonPageView>(parameters => parameters
+            .Add(view => view.Name, "Agnes Varda")
+            .Add(view => view.PictureUrl, "https://k7/portrait.jpg")
+            .Add(view => view.PictureColor, "10,20,30"));
+
+        cut.Find(".person-page--portrait").GetAttribute("style").Should().Contain("--person-portrait-color: rgb(10, 20, 30)");
+    }
+
+    [Test]
+    public void View_ShouldKeepTheBackdropOnAPhone_WhenThereIsNoPicture()
+    {
+        using var ctx = CreateContext();
+
+        var cut = ctx.Render<PersonPageView>(parameters => parameters.Add(view => view.Name, "Agnes Varda"));
+
+        cut.FindAll(".person-page--portrait").Should().BeEmpty();
+    }
+
+    [Test]
     public void View_ShouldNameThePersonInTheHeadingOfThePage_WithTheirFacts()
     {
         using var ctx = CreateContext();

@@ -34,7 +34,7 @@ A character leads to the title they appear in. Titles missing from the server be
 
 ## Display of a library
 
-A library shows as a grid of posters, a list or a table. The choice is kept. Sorted by title, the grid and the list show an index of letters on the side, to jump to a letter.
+A library shows as a grid, a list or a table. For movies and series, the grid can show posters or landscape pictures. The choice is kept. Sorted by title, all three show an index of letters on the side, to jump to a letter.
 
 ## Music search with AudioMuse AI
 

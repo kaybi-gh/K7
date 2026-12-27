@@ -48,6 +48,7 @@ public class MusicArtistDetailTests
         ctx.ComponentFactories.AddStub<TrackContextMenu>();
         ctx.ComponentFactories.AddStub<DownloadAllButton>();
         ctx.ComponentFactories.AddStub<K7Menu>();
+        ctx.ComponentFactories.AddStub<RatingStars>();
         return ctx;
     }
 

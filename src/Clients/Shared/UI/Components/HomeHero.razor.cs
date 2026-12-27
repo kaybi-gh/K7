@@ -1,3 +1,4 @@
+using K7.Clients.Shared.Helpers;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -68,9 +69,18 @@ public partial class HomeHero : IAsyncDisposable
         AutoAdvances && IsHolding ? "home-hero--holding" : null
     }.Where(c => c is not null));
 
-    // The indicator on the active dot runs for the same time as the wait. A dynamic value, so it
-    // travels as a custom property.
-    private string? IndicatorStyle => AutoAdvances ? $"--home-hero-delay: {AutoAdvanceSeconds}s" : null;
+    // Dynamic values, so they travel as custom properties: the color of the artwork, and the wait,
+    // which the indicator on the active dot runs for.
+    private string? RootStyle
+    {
+        get
+        {
+            var color = DominantColorCss.ToVariableStyle("--media-dominant-color", Current?.BackdropColor);
+            var delay = AutoAdvances ? $"--home-hero-delay: {AutoAdvanceSeconds}s;" : "";
+            var style = color + delay;
+            return style.Length > 0 ? style : null;
+        }
+    }
 
     private bool AutoAdvances => AutoAdvanceSeconds is > 0 && Items.Count > 1;
 

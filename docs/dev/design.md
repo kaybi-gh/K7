@@ -108,7 +108,8 @@ restyling is instant. It is a reduced picture (`zoom: 0.6`) and `inert`: editing
   `tabindex="-1"`) that relays the focus to its button: the button sits in a corner, and spatial navigation
   only looks straight up or down, so the banner was skipped from the row below. A change of title
   cross-fades: the previous artwork fades out underneath and is gone, so a partly transparent banner never
-  shows two pictures. It uses the same scrim tokens as the TV hero. On TV,
+  shows two pictures. Its veil is the one of media pages: a light side scrim, and the
+  dominant color of the artwork (`MediaCardViewModel.BackdropColor`, 24% over the page color) under the copy and along the bottom. The TV hero does the same. On TV,
   or with nothing to feature, the row shows as posters. Banner rows ask for the detailed feed (overview).
   The bleed style drops the margins and the radius, lets the artwork and its scrim run past the banner, behind the
   top of the next row (rows are stacked each above the one before, `.home-row`; the banner keeps its own place so its buttons stay clickable), with a long eased mask that fades to

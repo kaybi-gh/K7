@@ -6,6 +6,19 @@ namespace K7.Clients.ComponentTests.Helpers;
 public class MediaBackdropMemoryTests
 {
     [Test]
+    public void FindEpisode_ShouldReturnThePictureOfThatEpisodeOnly()
+    {
+        var serie = Guid.NewGuid().ToString();
+        MediaBackdropMemory.RememberEpisode(serie, 1, 2, "https://img.test/s1e2.jpg");
+
+        MediaBackdropMemory.FindEpisode(serie, 1, 2).Should().Be("https://img.test/s1e2.jpg");
+        MediaBackdropMemory.FindEpisode(serie, 1, 3).Should().BeNull();
+        MediaBackdropMemory.Find(serie).Should().BeNull();
+        MediaBackdropMemory.Contains("https://img.test/s1e2.jpg").Should().BeTrue();
+        MediaBackdropMemory.Contains(null).Should().BeFalse();
+    }
+
+    [Test]
     public void Find_ShouldReturnTheLastUrl_WhenAMediaWasRemembered()
     {
         var id = Guid.NewGuid();

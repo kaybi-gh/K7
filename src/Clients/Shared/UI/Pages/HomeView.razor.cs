@@ -512,21 +512,6 @@ public partial class HomeView : IAsyncDisposable
         }
     }
 
-    private async Task ExcludeForOthers(MediaCardViewModel model)
-    {
-        var parameters = new K7DialogParameters<ExcludeMediaForUsersDialog>
-        {
-            { x => x.MediaId, Guid.Parse(model.Id) },
-            { x => x.MediaTitle, model.Title }
-        };
-        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
-        var dialog = await DialogService.ShowAsync<ExcludeMediaForUsersDialog>(S["HideForUser"], parameters, options);
-        var result = await dialog.Result;
-
-        if (result is { Canceled: false })
-            Snackbar.Add(S["ExclusionsUpdated"], K7Severity.Success);
-    }
-
     private EventCallback CreateSilentCardFocusCallback(HomeRowConfigDto row, MediaCardViewModel item, int cardIndex) =>
         EventCallback.Factory.Create(_silentFocus, () => OnItemFocused(row, item, cardIndex));
 

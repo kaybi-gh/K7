@@ -1,6 +1,7 @@
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
+using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.Services;
 using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Helpers;
@@ -19,6 +20,7 @@ namespace K7.Clients.Shared.UI.Pages.Music;
 
 public partial class MusicArtistDetail : IAsyncDisposable
 {
+    [Inject] private ThemeService ThemeService { get; set; } = default!;
     [Parameter]
     public required string Id { get; set; }
 
@@ -59,7 +61,7 @@ public partial class MusicArtistDetail : IAsyncDisposable
     private string? _dominantColor;
     private List<MediaCardViewModel> _albums = [];
     private List<MediaCardViewModel> _similarArtists = [];
-    private List<TrackViewModel> _topTracks = [];
+    private List<TopTrackViewModel> _topTracks = [];
     private List<TrackViewModel> _tracks = [];
     private List<LitePersonRoleDto> _members = [];
     private bool _loading = true;
@@ -72,8 +74,16 @@ public partial class MusicArtistDetail : IAsyncDisposable
     private int? _artistUserRating;
     private MediaMetadataRefreshWatcher? _metadataRefreshWatcher;
 
-    private bool HasBelowContent =>
-        _albums.Count > 0 || _similarArtists.Count > 0 || _members.Count > 0 || _topTracks.Count > 0;
+    // The rows picked in the settings of this kind of page.
+    private bool Shows(MediaPageRows row) => SkinClasses.ShowsRow(ThemeService.Settings, MediaPageKind.Artist, row);
+
+    private bool HasTopTracksRow => _topTracks.Count > 0 && Shows(MediaPageRows.TopTracks);
+
+    private bool HasSimilarArtistsRow => _similarArtists.Count > 0 && Shows(MediaPageRows.SimilarArtists);
+
+    private bool HasMembersRow => _members.Count > 0 && Shows(MediaPageRows.Members);
+
+    private bool HasBelowContent => _albums.Count > 0 || HasSimilarArtistsRow || HasMembersRow || HasTopTracksRow;
 
     protected override void OnInitialized()
     {
@@ -179,7 +189,10 @@ public partial class MusicArtistDetail : IAsyncDisposable
                 .ToList();
 
             var topTracks = await k7ServerService.GetArtistTopTracksAsync(artistId);
-            _topTracks = AssignRanks(MapTracks(topTracks));
+            _topTracks = topTracks
+                .Where(track => track.IndexedFileId.HasValue)
+                .Select(track => new TopTrackViewModel(BuildQueueItem(MapTrack(track))))
+                .ToList();
 
             var allTracksResult = await k7ServerService.GetLiteMediasAsync(new GetMediasWithPaginationQuery
             {
@@ -196,7 +209,7 @@ public partial class MusicArtistDetail : IAsyncDisposable
                 .ToList();
 
             if (_topTracks.Count == 0 && _tracks.Count > 0)
-                _topTracks = AssignRanks(_tracks.Take(10));
+                _topTracks = BuildQueueItems().Take(TopTracks.MaxCount).Select(track => new TopTrackViewModel(track)).ToList();
 
             _members = (artist.PersonRoles ?? [])
                 .OfType<LiteMusicArtistRoleDto>()
@@ -325,9 +338,6 @@ public partial class MusicArtistDetail : IAsyncDisposable
     private List<TrackViewModel> MapTracks(IEnumerable<LiteMusicTrackDto> tracks) =>
         tracks.Select(MapTrack).ToList();
 
-    private static List<TrackViewModel> AssignRanks(IEnumerable<TrackViewModel> tracks) =>
-        tracks.Select((track, index) => track with { Rank = index + 1 }).ToList();
-
     private TrackViewModel MapTrack(LiteMusicTrackDto track) => new()
     {
         Id = track.Id,
@@ -361,19 +371,13 @@ public partial class MusicArtistDetail : IAsyncDisposable
         UserRating = track.UserRating
     };
 
-    private async Task OnTrackClick(K7.Clients.Shared.UI.Components.TableRowClickEventArgs<TrackViewModel> args)
-    {
-        var track = args.Item;
-        if (track is null) return;
-
-        var queueItems = BuildQueueItems();
-        var index = queueItems.FindIndex(q => q.MediaId == track.Id);
-        await Audio.PlayTracksAsync(
-            queueItems,
-            index >= 0 ? index : 0,
+    // The ranking first: the rest of the tracks of the artist is not what was asked for.
+    private Task PlayTopTrackAsync(TopTrackViewModel track) =>
+        Audio.PlayTracksAsync(
+            _topTracks.Select(t => t.Track).ToList(),
+            Math.Max(0, _topTracks.IndexOf(track)),
             sourceKind: MusicSessionSourceKind.Artist,
             sourceId: _artist?.Id);
-    }
 
     private async Task PlayAll()
     {
@@ -488,7 +492,6 @@ public partial class MusicArtistDetail : IAsyncDisposable
         public Guid Id { get; init; }
         public Guid? IndexedFileId { get; init; }
         public required string Title { get; init; }
-        public int? Rank { get; init; }
         public string? AlbumTitle { get; init; }
         public Guid AlbumId { get; init; }
         public Guid? ArtistId { get; init; }

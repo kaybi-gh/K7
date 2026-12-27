@@ -10,16 +10,17 @@ public static class EpisodeDisplayHelper
     public static string? FormatAirDate(LiteSerieEpisodeDto episode) =>
         GetAirDate(episode)?.ToString("d MMMM yyyy");
 
-    public static string? FormatDuration(LiteSerieEpisodeDto episode)
+    /// <summary>Length in minutes, 0 when it is not known.</summary>
+    public static int GetMinutes(LiteSerieEpisodeDto episode)
     {
         if (episode.Runtime is > 0)
-            return FormatMinutes(episode.Runtime.Value);
+            return episode.Runtime.Value;
 
-        if (episode.Duration is >= 30)
-            return FormatMinutes((int)Math.Round(episode.Duration.Value / 60d));
-
-        return null;
+        return episode.Duration is >= 30 ? (int)Math.Round(episode.Duration.Value / 60d) : 0;
     }
+
+    public static string? FormatDuration(LiteSerieEpisodeDto episode) =>
+        episode.Runtime is > 0 || episode.Duration is >= 30 ? FormatMinutes(GetMinutes(episode)) : null;
 
     public static string? FormatRating(LiteSerieEpisodeDto episode) =>
         episode.Rating is > 0 ? episode.Rating.Value.ToString("N1") : null;

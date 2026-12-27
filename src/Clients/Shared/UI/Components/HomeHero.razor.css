@@ -5,6 +5,8 @@
     flex: 0 0 auto;
     margin-inline: var(--carousel-margin-start, 16px);
     overflow: hidden;
+    box-sizing: border-box;
+    border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-xl);
     min-height: clamp(18rem, 52vh, 34rem);
     /* Page color, not a lighter surface: the rounded edge would show it as a thin bright line. */
@@ -15,6 +17,10 @@
        rounded corners: clip-path cuts everything, composited layers included. */
     clip-path: inset(0 round var(--radius-xl));
     /* The copy sits on the scrim of the theme: light text on the dark scrim of dark themes. */
+    /* The artwork gives its color in the inline style. Without one, the veil is the page color. */
+    --media-dominant-color: var(--color-bg);
+    --media-wash-color: color-mix(in srgb, var(--media-dominant-color) 24%, var(--color-bg));
+    transition: --media-dominant-color 0.5s ease;
     --home-hero-copy: var(--color-text-on-media);
     --home-hero-copy-muted: var(--color-text-on-media-muted);
 }
@@ -41,21 +47,31 @@
     object-position: center 20%;
 }
 
-/* Same scrim recipe as the TV home hero: readable copy on the left, artwork kept on the right. */
+/* Same veil as the page of the media: a light scrim on the side, and the color of the artwork
+   under the copy and along the bottom. */
 .home-hero__scrim {
     position: absolute;
     inset: -1px;
     background:
-        linear-gradient(
-            to right,
-            color-mix(in srgb, var(--media-scrim) 88%, transparent) 0%,
-            color-mix(in srgb, var(--media-scrim) 45%, transparent) 55%,
+        radial-gradient(
+            ellipse 100% 100% at 0% 100%,
+            color-mix(in srgb, var(--media-wash-color) 80%, transparent) 0%,
+            color-mix(in srgb, var(--media-wash-color) 66%, transparent) 40%,
+            color-mix(in srgb, var(--media-wash-color) 30%, transparent) 68%,
             transparent 100%
         ),
         linear-gradient(
             to top,
-            color-mix(in srgb, var(--media-scrim) 70%, transparent) 0%,
-            transparent 60%
+            color-mix(in srgb, var(--media-wash-color) 62%, transparent) 0%,
+            color-mix(in srgb, var(--media-wash-color) 24%, transparent) 26%,
+            transparent 52%
+        ),
+        linear-gradient(
+            to right,
+            color-mix(in srgb, var(--media-scrim) 48%, transparent) 0%,
+            color-mix(in srgb, var(--media-scrim) 30%, transparent) 24%,
+            color-mix(in srgb, var(--media-scrim) 12%, transparent) 46%,
+            transparent 70%
         );
     pointer-events: none;
 }
@@ -264,6 +280,10 @@
 
 /* No movement: the banner does not advance on its own either, so the track just marks the title. */
 @media (prefers-reduced-motion: reduce) {
+    .home-hero {
+        transition: none;
+    }
+
     .home-hero__backdrop--current,
     .home-hero__dot-fill {
         animation: none;
@@ -278,6 +298,7 @@
 .home-hero--bleed {
     min-height: clamp(22rem, 68vh, 46rem);
     margin-inline: 0;
+    border: 0;
     border-radius: 0;
     background: none;
     clip-path: none;
@@ -326,13 +347,50 @@
     );
 }
 
-/* Only the side scrim, for the copy: the bottom is handled by the mask. */
+/* The artwork melts into its own color first, and the color then into the page: its mask ends lower
+   than the one of the artwork. */
 .home-hero--bleed .home-hero__scrim {
-    background: linear-gradient(
-        to right,
-        color-mix(in srgb, var(--color-bg) 92%, transparent) 0%,
-        color-mix(in srgb, var(--color-bg) 55%, transparent) 40%,
-        transparent 75%
+    background:
+        radial-gradient(
+            ellipse 100% 100% at 0% 100%,
+            color-mix(in srgb, var(--media-wash-color) 84%, transparent) 0%,
+            color-mix(in srgb, var(--media-wash-color) 70%, transparent) 40%,
+            color-mix(in srgb, var(--media-wash-color) 34%, transparent) 68%,
+            transparent 100%
+        ),
+        linear-gradient(
+            to bottom,
+            transparent 34%,
+            color-mix(in srgb, var(--media-wash-color) 34%, transparent) 52%,
+            color-mix(in srgb, var(--media-wash-color) 72%, transparent) 68%,
+            var(--media-wash-color) 84%
+        ),
+        linear-gradient(
+            to right,
+            color-mix(in srgb, var(--media-scrim) 48%, transparent) 0%,
+            color-mix(in srgb, var(--media-scrim) 30%, transparent) 24%,
+            color-mix(in srgb, var(--media-scrim) 12%, transparent) 46%,
+            transparent 70%
+        );
+    mask-image: linear-gradient(
+        to bottom,
+        #000 0%,
+        #000 58%,
+        rgb(0 0 0 / 0.84) 67%,
+        rgb(0 0 0 / 0.58) 76%,
+        rgb(0 0 0 / 0.3) 85%,
+        rgb(0 0 0 / 0.1) 93%,
+        transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+        to bottom,
+        #000 0%,
+        #000 58%,
+        rgb(0 0 0 / 0.84) 67%,
+        rgb(0 0 0 / 0.58) 76%,
+        rgb(0 0 0 / 0.3) 85%,
+        rgb(0 0 0 / 0.1) 93%,
+        transparent 100%
     );
 }
 
@@ -342,25 +400,27 @@
     background:
         linear-gradient(
             to right,
-            color-mix(in srgb, var(--media-scrim) 90%, transparent) 0%,
-            color-mix(in srgb, var(--media-scrim) 74%, transparent) 50%,
-            color-mix(in srgb, var(--media-scrim) 30%, transparent) 100%
+            color-mix(in srgb, var(--media-wash-color) 90%, transparent) 0%,
+            color-mix(in srgb, var(--media-wash-color) 74%, transparent) 50%,
+            color-mix(in srgb, var(--media-wash-color) 30%, transparent) 100%
         ),
         linear-gradient(
             to top,
-            color-mix(in srgb, var(--media-scrim) 70%, transparent) 0%,
+            color-mix(in srgb, var(--media-wash-color) 70%, transparent) 0%,
             transparent 60%
         );
 }
 
 [data-theme="default-light"] .home-hero--bleed .home-hero__scrim {
-    background: linear-gradient(
-        to right,
-        color-mix(in srgb, var(--color-bg) 92%, transparent) 0%,
-        color-mix(in srgb, var(--color-bg) 76%, transparent) 45%,
-        color-mix(in srgb, var(--color-bg) 36%, transparent) 78%,
-        transparent 100%
-    );
+    background:
+        linear-gradient(to bottom, transparent 40%, color-mix(in srgb, var(--media-wash-color) 72%, transparent) 68%, var(--media-wash-color) 84%),
+        linear-gradient(
+            to right,
+            color-mix(in srgb, var(--media-wash-color) 92%, transparent) 0%,
+            color-mix(in srgb, var(--media-wash-color) 76%, transparent) 45%,
+            color-mix(in srgb, var(--media-wash-color) 36%, transparent) 78%,
+            transparent 100%
+        );
 }
 
 /* Copy and dots line up with the rows below. */

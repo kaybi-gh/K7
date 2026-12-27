@@ -380,113 +380,42 @@ html.platform-tv .media-hero-skeleton--portrait ::deep .media-hero-skeleton__log
     }
 }
 
-.media-hero-skeleton--season {
-    height: auto;
-    min-height: 100%;
-    flex: 1 0 auto;
-    overflow: visible;
-}
-
-.media-hero-skeleton__season-header {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    max-width: 800px;
-    padding: calc(var(--space-4) + 44px) var(--space-6) 0;
-}
-
-::deep .media-hero-skeleton__season-logo {
-    display: block;
-    width: min(42vw, 280px);
-    height: 96px;
-    max-width: 60vw;
-    max-height: 120px;
-    border-radius: var(--radius-md);
-}
-
-::deep .media-hero-skeleton__season-title {
-    display: block;
-    width: 180px;
-    height: 28px;
-    border-radius: var(--radius-sm);
-}
-
-.media-hero-skeleton__season-title-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-}
-
-.media-hero-skeleton__season-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-.media-hero-skeleton--season ::deep .media-hero-skeleton__icon {
-    width: 36px;
-    height: 36px;
-}
-
-.media-hero-skeleton__season-episodes {
-    display: flex;
-    flex-direction: column;
-    padding: 0 var(--space-6) var(--space-4);
-}
-
-.media-hero-skeleton__episode-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3);
-    margin-top: var(--space-3);
-    background: var(--color-overlay);
-    border-radius: var(--radius-md);
-}
-
-::deep .media-hero-skeleton__episode-still {
-    flex-shrink: 0;
-    width: 160px;
-    height: 90px;
-    border-radius: var(--radius-md);
-}
-
-.media-hero-skeleton__episode-text {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    flex: 1;
-    min-width: 0;
-}
-
-.media-hero-skeleton--season .media-hero-skeleton__overview {
-    margin: 0;
-    max-width: 700px;
-}
-
-@media (max-width: 599.98px) {
-    .media-hero-skeleton__season-header {
-        padding: var(--space-3) var(--space-4) 0;
-        align-items: center;
+/* A phone held sideways: same tighter sizes as the heroes (end of media-hero.css). */
+@media (min-width: 600px) and (max-height: 480px) {
+    .media-hero-skeleton:not(.media-hero-skeleton--portrait) ::deep .media-hero-skeleton__logo {
+        width: 160px;
+        height: 2.75rem;
     }
 
-    .media-hero-skeleton__season-title-row {
-        justify-content: center;
+    .media-hero-skeleton--portrait ::deep .media-hero-skeleton__logo {
+        width: calc((100dvh - 136px) * 2 / 3);
+        height: calc(100dvh - 136px);
     }
 
-    .media-hero-skeleton--season ::deep .media-hero-skeleton__season-logo {
-        width: min(80vw, 240px);
-        max-width: 80vw;
-        margin-inline: auto;
+    .media-hero-skeleton__text {
+        margin-top: var(--space-2);
+        padding-block: var(--space-1);
     }
 
-    .media-hero-skeleton__season-episodes {
-        padding: 0 var(--space-4) var(--space-2);
+    .media-hero-skeleton__text-line:nth-child(n + 3) {
+        display: none;
     }
 
-    ::deep .media-hero-skeleton__episode-still {
-        width: 120px;
-        height: 76px;
+    .media-hero-skeleton__episode {
+        gap: var(--space-2);
+    }
+
+    .media-hero-skeleton--detail .media-hero-skeleton__actions,
+    .media-hero-skeleton__actions {
+        margin-top: var(--space-3);
+    }
+
+    ::deep .media-hero-skeleton__play-sizer {
+        min-height: 40px;
+        padding-block: 0;
+    }
+
+    .media-hero-skeleton__episode-title {
+        font-size: var(--text-xl);
     }
 }

@@ -143,6 +143,18 @@ public class HomeTvHeroTests
         cut.Find(".home-tv-hero__title").TextContent.Should().Be("Dune");
     }
 
+    [Test]
+    public void Veil_ShouldTakeTheColorOfTheArtwork()
+    {
+        using var ctx = CreateContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = ctx.Render<HomeTvHero>(p => p.Add(h => h.Model, Card("1", "https://img.test/a.jpg") with { BackdropColor = "120,40,20" }));
+
+        cut.WaitForAssertion(() => cut.Find(".home-tv-hero__veil--active").GetAttribute("style")
+            .Should().Be("--media-dominant-color: rgb(120, 40, 20);"));
+    }
+
     private static BunitContext CreateContext()
     {
         var ctx = new BunitContext();

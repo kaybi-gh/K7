@@ -437,15 +437,14 @@ public class MusicDiscoveryPagesTests
 
         cut.WaitForAssertion(() => cut.Find("[data-testid=external-album-artist]").GetAttribute("href").Should().Be($"/discover/artists/{ArtistId}"));
         cut.Markup.Should().Contain("KindEp");
-        cut.FindAll(".external-title__track-title").Select(t => t.TextContent).Should().Equal("Musique", "Da Funk");
-        cut.FindAll(".external-title__track-duration").Select(t => t.TextContent).Should().Equal("6:52");
+        cut.FindAll(".external-title__track .media-list-row__title").Select(t => t.TextContent).Should().Equal("Musique", "Da Funk");
+        cut.FindAll(".external-title__track .media-list-row__duration").Select(t => t.TextContent).Should().Equal("6:52");
 
-        // The page of an album of the catalog, not a hero: its header, then its tracks in a table.
+        // The page of an album of the catalog, not a hero: its header, then its tracks in a list.
         cut.FindAll(".media-hero").Should().BeEmpty();
-        cut.Find(".album-header .album-detail-title").TextContent.Trim().Should().Be("Musique Vol. 1");
-        cut.Find(".album-tracklist table").Should().NotBeNull();
-        cut.FindAll("[data-testid=album-meta] span:not([aria-hidden])").Select(fact => fact.TextContent)
-            .Should().Equal("TrackCount", "6 min");
+        cut.Find(".list-page-title").TextContent.Trim().Should().Be("Musique Vol. 1");
+        cut.Find(".list-page-body .media-list").Should().NotBeNull();
+        cut.Find("[data-testid=list-page-facts]").TextContent.Should().Be("KindEp, TrackCount, 6 min");
 
         cut.Find("[data-testid=external-title-request]").Click();
 
@@ -531,7 +530,7 @@ public class MusicDiscoveryPagesTests
         cut.WaitForAssertion(() => cut.FindAll("[data-testid^=track-preview-]").Select(b => b.GetAttribute("data-testid"))
             .Should().Equal("track-preview-1", "track-preview-3"));
         cut.Find("[data-testid=track-previews-source]").TextContent.Should().Contain("PreviewsSource");
-        cut.FindAll("td.col-preview").Should().HaveCount(3, "the track without preview keeps its place in the column");
+        cut.FindAll(".external-title__track").Should().HaveCount(3, "the track without preview stays in the list");
 
         cut.Find("[data-testid=track-preview-1]").Click();
 
@@ -634,7 +633,7 @@ public class MusicDiscoveryPagesTests
 
         var cut = RenderPage(ctx, "albums", AlbumId);
 
-        cut.WaitForAssertion(() => cut.FindAll(".external-title__track-title").Should().HaveCount(3));
+        cut.WaitForAssertion(() => cut.FindAll(".external-title__track").Should().HaveCount(3));
         cut.FindAll(".external-title__track-preview").Should().BeEmpty();
         cut.FindAll("[data-testid=track-previews-source]").Should().BeEmpty();
     }

@@ -17,6 +17,7 @@ namespace K7.Clients.Shared.UI.Pages;
 
 public partial class SerieEpisode : IAsyncDisposable
 {
+    [Inject] private ThemeService ThemeService { get; set; } = default!;
     [Inject] private ISpatialNavService SpatialNav { get; set; } = default!;
 
     [Parameter] public string SerieId { get; set; } = "";
@@ -49,10 +50,18 @@ public partial class SerieEpisode : IAsyncDisposable
     private Guid? _watchedEpisodeId;
     private DebouncedActionRunner? _progressRefreshRunner;
 
+    private string BackdropKey => $"{SerieId}/{SeasonNumber}/{EpisodeNumber}";
+
     private string DominantColorStyle => DominantColorCss.ToVariableStyle("--media-dominant-color", _dominantColor);
 
-    private bool HasBelowContent =>
-        _moreEpisodes.Count > 0 || (_episode?.PersonRoles?.Count ?? 0) > 0;
+    // The rows picked in the settings of this kind of page.
+    private bool Shows(MediaPageRows row) => SkinClasses.ShowsRow(ThemeService.Settings, MediaPageKind.Episode, row);
+
+    private bool HasEpisodesRow => _moreEpisodes.Count > 0 && Shows(MediaPageRows.Episodes);
+
+    private bool HasCastRow => (_episode?.PersonRoles?.Count ?? 0) > 0 && Shows(MediaPageRows.Cast);
+
+    private bool HasBelowContent => HasEpisodesRow || HasCastRow;
 
     protected override void OnInitialized()
     {
@@ -174,6 +183,10 @@ public partial class SerieEpisode : IAsyncDisposable
 
         _loading = true;
         _episode = null;
+        // The picture its card already showed, if any; never the one of another episode.
+        _stillUrl = MediaBackdropMemory.FindEpisode(SerieId, SeasonNumber, EpisodeNumber);
+        _useHdStillBackdrop = _stillUrl is not null;
+        _dominantColor = null;
         StateHasChanged();
 
         if (!Guid.TryParse(SerieId, out var serieId))
@@ -471,11 +484,6 @@ public partial class SerieEpisode : IAsyncDisposable
         return _episode.IndexedFiles.First().LibraryId;
     }
 
-    private void NavigateToSerie() => NavigationManager.NavigateTo($"/series/{SerieId}");
-
-    private void NavigateToSeason() =>
-        NavigationManager.NavigateTo($"/series/{SerieId}/seasons/{SeasonNumber}#ep-{EpisodeNumber}");
-
     private Task OpenOverviewDialogAsync()
     {
         if (_episode is null || string.IsNullOrWhiteSpace(_episode.Overview))
@@ -562,7 +570,7 @@ public partial class SerieEpisode : IAsyncDisposable
             await ReloadEpisodeAsync();
     }
 
-    private async Task ExcludeForSelfAsync()
+    private async Task HideAsync()
     {
         if (_episode is null)
             return;
@@ -573,21 +581,13 @@ public partial class SerieEpisode : IAsyncDisposable
             Title = _episode.Title ?? $"E{_episode.EpisodeNumber}"
         };
 
-        await MediaCardExcludeActions.ExcludeForSelfAsync(model, UserAdminService, Snackbar, S);
-    }
-
-    private async Task ExcludeForOthersAsync()
-    {
-        if (_episode is null)
-            return;
-
-        var model = new MediaCardViewModel
-        {
-            Id = _episode.Id.ToString(),
-            Title = _episode.Title ?? $"E{_episode.EpisodeNumber}"
-        };
-
-        await MediaCardExcludeActions.ExcludeForOthersAsync(model, DialogService, Snackbar, S);
+        await MediaCardExcludeActions.HideAsync(
+            model,
+            _isAdmin,
+            EventCallback.Factory.Create(this, () => MediaCardExcludeActions.ExcludeForSelfAsync(model, UserAdminService, Snackbar, S)),
+            DialogService,
+            Snackbar,
+            S);
     }
 
     private async Task ExcludeCarouselEpisodeForSelfAsync(LiteSerieEpisodeDto episode)
@@ -604,17 +604,6 @@ public partial class SerieEpisode : IAsyncDisposable
             _moreEpisodes.RemoveAll(e => e.Id == episode.Id);
             StateHasChanged();
         }
-    }
-
-    private Task ExcludeCarouselEpisodeForOthersAsync(LiteSerieEpisodeDto episode)
-    {
-        var model = new MediaCardViewModel
-        {
-            Id = episode.Id.ToString(),
-            Title = episode.Title ?? $"E{episode.EpisodeNumber}"
-        };
-
-        return MediaCardExcludeActions.ExcludeForOthersAsync(model, DialogService, Snackbar, S);
     }
 
     private async Task ReloadMoreEpisodesAsync()

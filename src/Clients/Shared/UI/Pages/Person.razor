@@ -15,19 +15,23 @@
 @inject IJSRuntime JSRuntime
 <PageTitle>@_person?.Name</PageTitle>
 
+<AppearanceWatch OnChange="StateHasChanged" />
+
 @* The frame is the one of every page of a person; this page fills it from the catalog. *@
 <PersonPageView @ref="_view"
                 Loading="_loading"
                 Missing="@(!_loading && _person is null)"
                 Name="@_person?.Name"
                 PictureUrl="@_portraitUrl"
+                PictureColor="@_portraitColor"
+                Occupation="@_occupation"
                 Birthday="_person?.Birthday"
                 Deathday="_person?.Deathday"
                 BirthPlace="@_person?.BirthPlace"
                 Biography="@_person?.Biography"
-                BackdropUrl="@ActiveBackdropUrl"
-                BackdropHighResUrl="@ActiveBackdropHighResUrl"
-                DominantColor="@ActiveDominantColor"
+                BackdropUrl="@FirstBackdropUrl"
+                BackdropHighResUrl="@FirstBackdropHighResUrl"
+                DominantColor="@FirstDominantColor"
                 HasBelowContent="HasBelowContent">
     <NameActions>
         <AuthorizeView Roles="Administrator">
@@ -46,9 +50,9 @@
     </NameActions>
     <ChildContent>
         <MediaSections>
-            @if (_discography.Count > 0)
+            @if (HasDiscographyRow)
             {
-                <Carousel Title="@L["Discography"]">
+                <Carousel Row="MediaPageRows.Discography" Title="@L["Discography"]">
                     @foreach (var album in _discography)
                     {
                         <CarouselItem @key="album.Id">
@@ -62,9 +66,9 @@
                 </Carousel>
             }
 
-            @if (_medias.Count > 0)
+            @if (HasFilmographyRow)
             {
-                <Carousel Title="@L["Filmography"]">
+                <Carousel Row="MediaPageRows.Filmography" Title="@L["Filmography"]">
                     @foreach (var media in _medias)
                     {
                         <CarouselItem @key="media.Id">
@@ -78,16 +82,15 @@
                                        ExcludeMenuEnabled="_canExclude"
                                        WatchStateMenuEnabled="_canSetWatchState"
                                        IsAdmin="_isAdmin"
-                                       OnExcludeForSelf="() => ExcludeForSelf(media)"
-                                       OnExcludeForOthers="() => ExcludeForOthers(media)" />
+                                       OnExcludeForSelf="() => ExcludeForSelf(media)" />
                         </CarouselItem>
                     }
                 </Carousel>
             }
 
-            @if (_knownForCards.Count > 0)
+            @if (HasKnownForRow)
             {
-                <Carousel Title="@L["KnownFor"]">
+                <Carousel Row="MediaPageRows.KnownFor" Title="@L["KnownFor"]">
                     @foreach (var item in _knownForCards)
                     {
                         <CarouselItem @key="item.Id">

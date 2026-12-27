@@ -29,7 +29,7 @@ An administrator can change any text or picture in **Edit metadata**. A locked f
 
 ## Theme songs and trailers
 
-- **Theme**: the `theme.mp3` file of the folder or, for a series, an extract made from the opening. It plays on the page of the title and stops when a video starts. It can be turned off for an account, or muted on a device.
+- **Theme**: the `theme.mp3` file of the folder or, for a series, an extract made from the opening. It plays on the page of the title and stops when a video starts. It can be turned off for an account, or muted on a device, under **Video playback**, **Theme songs**.
 - **Trailer**: available when TMDb or TheTVDB has one. It plays in K7, or in the YouTube app when **Open trailers in YouTube** is on. Android TV always uses the YouTube app when it is installed.
 
 ## Links between titles

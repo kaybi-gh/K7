@@ -34,6 +34,37 @@ public partial class SerieSeason : IAsyncDisposable
         ThemeService.Settings,
         _isTv ? DeviceType.TV : _isPhone ? DeviceType.Phone : DeviceType.Desktop);
 
+    private LiteSerieEpisodeDto? EpisodeToPlay => SeriePlaybackHelper.PickEpisodeToPlay(_episodes);
+
+    /// <summary>Number of episodes, years, total length and how many were watched.</summary>
+    private string FactsText
+    {
+        get
+        {
+            var years = _episodes.Select(EpisodeDisplayHelper.GetAirDate).OfType<DateOnly>().Select(d => d.Year).ToList();
+            var minutes = _episodes.Sum(EpisodeDisplayHelper.GetMinutes);
+            var watched = _episodes.Count(e => e.UserState?.IsCompleted == true);
+            return string.Join(", ", new string?[]
+            {
+                _episodes.Count == 1 ? L["OneEpisode"] : string.Format(L["Episodes"], _episodes.Count),
+                years.Count == 0 ? null
+                    : years.Min() == years.Max() ? years.Min().ToString()
+                    : string.Format(L["Years"], years.Min(), years.Max()),
+                minutes > 0 ? EpisodeDisplayHelper.FormatMinutes(minutes) : null,
+                watched > 0 ? string.Format(L[watched == 1 ? "OneWatched" : "Watched"], watched) : null
+            }.Where(fact => fact is not null));
+        }
+    }
+
+    private string SeasonName(int seasonNumber) =>
+        seasonNumber == 0 ? L["Specials"] : string.Format(L["SeasonNumber"], seasonNumber);
+
+    // A season not started yet, or watched to its end, plays from its first episode: no need to say which.
+    private string PlayLabel(LiteSerieEpisodeDto episode, bool brief = false) =>
+        _canResumePlayback && SeriePlaybackHelper.IsInProgress(episode) ? string.Format(L[brief ? "ResumeEpisodeBrief" : "ResumeEpisode"], episode.EpisodeNumber)
+        : episode.Id == _episodes.FirstOrDefault(SeriePlaybackHelper.IsPlayable)?.Id ? S["Play"]
+        : string.Format(L[brief ? "PlayEpisodeBrief" : "PlayEpisode"], episode.EpisodeNumber);
+
     private string EpisodeHref(LiteSerieEpisodeDto episode) =>
         $"/series/{SerieId}/seasons/{SeasonNumber}/episodes/{episode.EpisodeNumber}";
 
@@ -75,6 +106,7 @@ public partial class SerieSeason : IAsyncDisposable
     private bool _seasonTvScrollInitialized;
     private bool _isFederated;
     private bool _canReportIssues;
+    private bool _isAdmin;
     private int? _pendingCarouselScrollIndex;
     private Guid? _tvInitialFocusEpisodeId;
     private string? _episodeCarouselKey;
@@ -157,7 +189,9 @@ public partial class SerieSeason : IAsyncDisposable
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;
+        _backdropUrl ??= MediaBackdropMemory.Find(SerieId);
         _canReportIssues = await IssueAccess.CanReportAsync();
+        _isAdmin = await FeatureAccess.GetRoleAsync() == Roles.Administrator;
         _focusEpisodeFragment = null;
         _restoreEpisodeNumberAfterPlayerHide = null;
         _focusedEpisodeDisplayableCast = [];
@@ -199,6 +233,7 @@ public partial class SerieSeason : IAsyncDisposable
             backdropPicture,
             apiClient);
         _dominantColor = backdropPicture?.DominantColor;
+        MediaBackdropMemory.Remember(SerieId, _backdropUrl);
 
         _logoUrl = apiClient.GetAbsoluteUri(
             serie.Pictures?.FirstOrDefault(p => p.Type == MetadataPictureType.Logo)
@@ -442,6 +477,9 @@ public partial class SerieSeason : IAsyncDisposable
         var url = GetEpisodeStillUrl(episode, MetadataPictureDisplayHelper.SizeForHeroBackdrop());
         var soft = MetadataPictureDisplayHelper.ShouldSoftenTvHeroBackdrop(MediaType.SerieEpisode, stillPicture);
         _tvBackdrop?.ApplyFocusedImage(url, soft);
+        // The page of the episode opens on the same picture.
+        if (!soft)
+            MediaBackdropMemory.RememberEpisode(SerieId, SeasonNumber, episode.EpisodeNumber, url);
     }
 
     private void SyncEpisodeAnchorInUrl(int episodeNumber)
@@ -693,8 +731,6 @@ public partial class SerieSeason : IAsyncDisposable
         if (seasonNumber != SeasonNumber)
             NavigationManager.NavigateTo($"/series/{SerieId}/seasons/{seasonNumber}");
     }
-
-    private void NavigateToSerie() => NavigationManager.NavigateTo($"/series/{SerieId}");
 
     private async Task DetectIntrosOutrosAsync()
     {
