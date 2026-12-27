@@ -33,9 +33,9 @@ public class InterfaceSettingsSplitTests
     [Test]
     public void Index_ShouldHaveNoEntryForThemeSongs()
     {
-        // They are a second panel of the media pages, on both sides.
+        // They are a sub-page of the video playback settings, on both sides.
         SubPages(admin: true, InterfaceSettingsSections.AdminBasePath)
-            .Should().NotContain(InterfaceSettingsSections.ThemeSongs);
+            .Should().NotContain(VideoSettingsSections.ThemeSongs);
     }
 
     [Test]

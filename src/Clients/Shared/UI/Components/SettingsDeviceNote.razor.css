@@ -1,0 +1,15 @@
+.settings-device-note {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 2.25rem;
+}
+
+.settings-device-note .settings-field-hint {
+    margin: 0;
+}
+
+.settings-device-note__more {
+    display: block;
+}

@@ -1,4 +1,4 @@
-<!-- english: b2e6cf0f -->
+<!-- english: 39940c22 -->
 
 # Thèmes et mise en page
 
@@ -22,15 +22,29 @@ Une bannière contient 3 à 15 titres, avec ou sans défilement automatique. Ell
 
 ## Pages des médias
 
-Les films, les séries, les épisodes et les personnes ont chacun leurs réglages :
+Chaque type de page a ses réglages, avec un aperçu de la page. Ils valent pour tous les appareils, ou pour un type d'appareil. **Copier vers...** donne l'en-tête d'une page à d'autres.
+
+Films, séries, épisodes, artistes et personnes :
 
 | Réglage | Valeurs |
 |---|---|
-| **En-tête** | Image fondue, coupe nette ou bannière |
-| **Hauteur de l'en-tête** | Pleine page, demi-page ou tiers de page |
-| **Afficher l'affiche** | Oui ou non |
-| **Listes** (saisons, distribution, titres similaires) | Carrousel ou grille |
-| **Présentation** d'une saison | Liste ou grille |
+| **Style** de l'en-tête | Image fondue, image coupée nette ou bannière |
+| **Hauteur** de l'en-tête | Pleine page, demi-page ou tiers de page |
+| **Afficher l'affiche** (films et séries) | Oui ou non |
+| Chaque ligne : distribution, avis, titres similaires... | Affichée ou masquée, en carrousel ou en grille |
+| **Limiter les grilles à deux lignes** | Oui ou non |
+
+Sur téléphone, la page d'une personne montre sa photo en grand avec l'image fondue, et son portrait entier devant les images de ses titres avec les deux autres styles.
+
+Les saisons d'une série et les albums d'un artiste sont toujours affichés. Les épisodes d'une saison s'affichent en liste ou en grille, et l'en-tête de la saison prend le style de la page de la série.
+
+Albums, playlists et collections :
+
+| Réglage | Valeurs |
+|---|---|
+| **Style** de l'en-tête | Simple, image fondue, image coupée nette ou bannière. Une collection n'a pas le style simple |
+| **Fond de la page** | Thème, couleur du visuel ou visuel flouté |
+| **Vue** d'une collection | Grille (affiches ou images paysage), liste ou tableau |
 
 ## Cartes
 
@@ -38,12 +52,12 @@ Une carte affiche un titre, un sous-titre et des informations : année, durée, 
 
 ## Lecteurs
 
-- **Musique** : fond, disposition, progression (onde, barre ou anneau), forme de la pochette, couleur des contrôles, position du mini-lecteur.
-- **Vidéo** : contrôles sur une ou deux lignes, contrôles au centre, affiche, logo, couleur de la progression.
+- **Musique** : fond, disposition, pochette (carrée, ronde, ou ronde avec la progression autour), progression (forme d'onde en traits, forme d'onde pleine ou barre), couleur des contrôles, position du mini-lecteur.
+- **Vidéo** : contrôles sur une ou deux lignes, contrôles au centre, affiche, logo, couleur de la progression (celle du film ou de la série, ou l'accent du thème).
 
 ## Raccourcis et navigation
 
-Un raccourci mène à une bibliothèque, une collection, une playlist ou une page de K7. Les raccourcis s'affichent en barre sous le menu ou en cartes sur l'accueil. Les cartes d'**Explorer** et de **Mon espace** peuvent être masquées, déplacées et complétées.
+Un raccourci mène à une bibliothèque, une collection, une playlist ou une page de K7. Les raccourcis s'affichent en barre sous le menu ou en cartes sur l'accueil. Les cartes d'**Explorer** et de **Mon espace** peuvent être masquées, déplacées et complétées. Dans **Explorer**, les bibliothèques et **Découverte** viennent toujours en premier, les autres cartes en dessous.
 
 ## Ordre de priorité
 

@@ -20,15 +20,29 @@ A banner contains 3 to 15 titles, with or without automatic scrolling. It is con
 
 ## Media pages
 
-Movies, series, episodes and people each have their own settings:
+Each kind of page has its own settings, with a preview of the page. They apply to all devices, or to one type of device. **Copy to...** gives the header of a page to others.
+
+Movies, series, episodes, artists and people:
 
 | Setting | Values |
 |---|---|
-| **Header** | Faded picture, clean cut or banner |
-| **Header height** | Full page, half page or third of the page |
-| **Show the poster** | Yes or no |
-| **Lists** (seasons, cast, similar titles) | Carousel or grid |
-| **Presentation** of a season | List or grid |
+| **Style** of the header | Faded picture, clean cut or banner |
+| **Height** of the header | Full page, half page or third of the page |
+| **Show the poster** (movies and series) | Yes or no |
+| Each row: cast, reviews, similar titles... | Shown or hidden, carousel or grid |
+| **Limit grids to two lines** | Yes or no |
+
+On a phone, the page of a person shows their picture large with the faded style, and their whole portrait in front of the artwork of their titles with the two others.
+
+The seasons of a series and the albums of an artist are always shown. The episodes of a season show as a list or a grid, and the header of the season takes the style of the page of its series.
+
+Albums, playlists and collections:
+
+| Setting | Values |
+|---|---|
+| **Style** of the header | Simple, faded picture, clean cut or banner. A collection has no simple style |
+| **Page background** | Theme, color of the cover or blurred cover |
+| **View** of a collection | Grid (posters or landscape pictures), list or table |
 
 ## Cards
 
@@ -36,12 +50,12 @@ A card shows a title, a subtitle and extra details: year, runtime, rating, age r
 
 ## Players
 
-- **Music**: background, layout, progress (wave, bar or ring), shape of the cover, color of the controls, position of the mini player.
-- **Video**: controls on one or two lines, controls in the middle, poster, logo, color of the progress.
+- **Music**: background, layout, cover (square, round, or round with the progress around it), progress (waveform in lines, solid waveform or bar), color of the controls, position of the mini player.
+- **Video**: controls on one or two lines, controls in the middle, poster, logo, color of the progress (the one of the movie or series, or the accent of the theme).
 
 ## Shortcuts and navigation
 
-A shortcut leads to a library, a collection, a playlist or a page of K7. Shortcuts show as a bar under the menu or as cards on the home page. The cards of **Explore** and **My space** can be hidden, moved and completed.
+A shortcut leads to a library, a collection, a playlist or a page of K7. Shortcuts show as a bar under the menu or as cards on the home page. The cards of **Explore** and **My space** can be hidden, moved and completed. In **Explore**, libraries and **Discover** always come first, the other cards below them.
 
 ## Order of priority
 

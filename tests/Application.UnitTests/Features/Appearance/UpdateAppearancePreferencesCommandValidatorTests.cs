@@ -236,6 +236,7 @@ public class UpdateAppearancePreferencesCommandValidatorTests
                 AudioArtwork = AudioArtworkShape.Round,
                 AudioTitle = AudioTitlePosition.Above,
                 AudioSeek = AudioSeekStyle.Ring,
+                AudioWaveform = AudioWaveformStyle.Solid,
                 AudioAccent = PlayerAccent.Theme,
                 VideoControls = VideoControlsLayout.Stacked,
                 VideoAccent = PlayerAccent.Theme
@@ -254,6 +255,8 @@ public class UpdateAppearancePreferencesCommandValidatorTests
         IsValid(new AppearancePreferencesDto { Default = { AudioTitle = (AudioTitlePosition)99 } }).Should().BeFalse();
         new AppearanceSettingsDto { AudioTitle = AudioTitlePosition.Above }.IsAudioPlayerDefault.Should().BeFalse();
         IsValid(new AppearancePreferencesDto { Default = { AudioSeek = (AudioSeekStyle)99 } }).Should().BeFalse();
+        IsValid(new AppearancePreferencesDto { Default = { AudioWaveform = (AudioWaveformStyle)99 } }).Should().BeFalse();
+        new AppearanceSettingsDto { AudioWaveform = AudioWaveformStyle.Solid }.IsAudioPlayerDefault.Should().BeFalse();
         IsValid(new AppearancePreferencesDto { Default = { AudioAccent = (PlayerAccent)99 } }).Should().BeFalse();
         IsValid(new AppearancePreferencesDto { Default = { VideoControls = (VideoControlsLayout)99 } }).Should().BeFalse();
         IsValid(new AppearancePreferencesDto { Default = { VideoAccent = (PlayerAccent)99 } }).Should().BeFalse();
@@ -279,6 +282,72 @@ public class UpdateAppearancePreferencesCommandValidatorTests
             .Should().BeFalse();
         IsValid(new AppearancePreferencesDto { Default = { MediaPageOverrides = { [MediaPageKind.Movie] = new MediaPageSkinDto { HeroSize = (MediaHeroSize)99 } } } })
             .Should().BeFalse();
+        IsValid(new AppearancePreferencesDto { Default = { MediaPageOverrides = { [MediaPageKind.Movie] = new MediaPageSkinDto { HiddenRows = MediaPageRows.Reviews, GridRows = MediaPageRows.Cast | MediaPageRows.Similar } } } })
+            .Should().BeTrue();
+        IsValid(new AppearancePreferencesDto { Default = { MediaPageOverrides = { [MediaPageKind.Movie] = new MediaPageSkinDto { HiddenRows = (MediaPageRows)(1 << 30) } } } })
+            .Should().BeFalse();
+        IsValid(new AppearancePreferencesDto { Default = { MediaPageOverrides = { [MediaPageKind.Movie] = new MediaPageSkinDto { GridRows = (MediaPageRows)(1 << 30) } } } })
+            .Should().BeFalse();
+    }
+
+    [Test]
+    public void Page_ShouldKeepTheLookStoredBeforeEachRowHadItsOwn()
+    {
+        var stored = new MediaPageSkinDto { Lists = MediaListStyle.Grid, HideSimilar = true };
+
+        MediaPageSkinDto.RowsOf(MediaPageKind.Movie).Should().OnlyContain(row => stored.IsGrid(row));
+        MediaPageSkinDto.RowsOf(MediaPageKind.Movie).Where(row => !stored.Shows(row)).Should().Equal(MediaPageRows.Similar);
+
+        // One row changes: the others stay as they were, and older apps read the closest style.
+        stored.SetGrid(MediaPageKind.Movie, MediaPageRows.Cast, false);
+        stored.IsGrid(MediaPageRows.Cast).Should().BeFalse();
+        stored.IsGrid(MediaPageRows.SamePerson).Should().BeTrue();
+        stored.Lists.Should().Be(MediaListStyle.Carousel);
+        stored.SetGrid(MediaPageKind.Movie, MediaPageRows.Cast, true);
+        stored.Lists.Should().Be(MediaListStyle.Grid);
+    }
+
+    [Test]
+    public void Page_ShouldHideRows_ButTheOnesItCannotGoWithout()
+    {
+        var page = new MediaPageSkinDto();
+
+        page.SetShown(MediaPageRows.Similar, false);
+        page.SetShown(MediaPageRows.Cast, false);
+        page.SetShown(MediaPageRows.Seasons, false);
+
+        page.HideSimilar.Should().BeTrue();
+        page.Shows(MediaPageRows.Similar).Should().BeFalse();
+        page.Shows(MediaPageRows.Cast).Should().BeFalse();
+        page.Shows(MediaPageRows.Reviews).Should().BeTrue();
+        page.Shows(MediaPageRows.Seasons).Should().BeTrue();
+
+        page.SetShown(MediaPageRows.Cast, true);
+        page.Shows(MediaPageRows.Cast).Should().BeTrue();
+    }
+
+    [Test]
+    public void Settle_ShouldGiveEveryPageItsOwnCopy_AndChangeNoPage()
+    {
+        var settings = new AppearanceSettingsDto
+        {
+            MediaPageHero = MediaHeroStyle.Banner,
+            MediaPageLists = MediaListStyle.Grid,
+            MediaPageHideSamePerson = true,
+            SeasonPage = SeasonPageLayout.Grid,
+            MediaPageOverrides = { [MediaPageKind.Series] = new MediaPageSkinDto { HeroSize = MediaHeroSize.Half } }
+        };
+        var before = settings.Copy();
+
+        settings.SettleMediaPages();
+
+        Enum.GetValues<MediaPageKind>().Should().OnlyContain(kind => settings.SamePage(before, kind));
+        settings.SharedPageSkin().Should().Be(new MediaPageSkinDto());
+
+        // Changing one page leaves the others alone.
+        settings.MediaPageOverrides[MediaPageKind.Movie].Hero = MediaHeroStyle.Cut;
+        settings.PageSkin(MediaPageKind.Person).Hero.Should().Be(MediaHeroStyle.Banner);
+        settings.SamePage(before, MediaPageKind.Movie).Should().BeFalse();
     }
 
     [Test]
@@ -316,6 +385,7 @@ public class UpdateAppearancePreferencesCommandValidatorTests
             SeasonPage = SeasonPageLayout.Grid,
             MediaPageOverrides = { [MediaPageKind.Series] = new MediaPageSkinDto { HeroSize = MediaHeroSize.Half } },
             AudioSeek = AudioSeekStyle.Ring,
+            AudioWaveform = AudioWaveformStyle.Solid,
             VideoLogo = true
         };
 
@@ -326,6 +396,7 @@ public class UpdateAppearancePreferencesCommandValidatorTests
         read.SeasonPage.Should().Be(SeasonPageLayout.Grid);
         read.PageSkin(MediaPageKind.Series).HeroSize.Should().Be(MediaHeroSize.Half);
         read.AudioSeek.Should().Be(AudioSeekStyle.Ring);
+        read.AudioWaveform.Should().Be(AudioWaveformStyle.Solid);
         read.VideoLogo.Should().BeTrue();
         // The look of the administrator does not come along.
         read.ThemeId.Should().BeNull();

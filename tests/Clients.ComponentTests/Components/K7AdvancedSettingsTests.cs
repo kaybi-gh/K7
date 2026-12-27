@@ -1,6 +1,7 @@
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
+using K7.Clients.Shared.UI.Pages;
 using K7.Clients.Shared.UI.Pages.Admin;
 using K7.Shared;
 using K7.Shared.Constants;
@@ -79,12 +80,25 @@ public class K7AdvancedSettingsTests
     [TestCase("/admin/navigation/home", "/admin/interface/home")]
     [TestCase("/admin/navigation/discover", "/admin/interface/discover")]
     [TestCase("/admin/interface/navigation", "/admin/navigation/shortcuts")]
+    [TestCase("/admin/interface/theme-songs", "/admin/video-playback/theme-songs")]
     public void FormerAddress_ShouldLeadToTheNewPage(string former, string expected)
     {
         var navigation = _ctx.Services.GetRequiredService<NavigationManager>();
         navigation.NavigateTo(former);
 
         _ctx.Render<AdminMovedPages>();
+
+        new Uri(navigation.Uri).AbsolutePath.Should().Be(expected);
+    }
+
+    [TestCase("/settings/interface/theme-songs", "/settings/video-playback/theme-songs")]
+    [TestCase("/settings/interface/navigation", "/settings/navigation/shortcuts")]
+    public void FormerPersonalAddress_ShouldLeadToTheNewPage(string former, string expected)
+    {
+        var navigation = _ctx.Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo(former);
+
+        _ctx.Render<SettingsMovedPages>();
 
         new Uri(navigation.Uri).AbsolutePath.Should().Be(expected);
     }

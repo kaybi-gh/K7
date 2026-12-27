@@ -81,4 +81,6 @@
   <data name="InactivityPromptHint" xml:space="preserve"><value>After several episodes played in a row without any interaction, the countdown is replaced by a confirmation.</value></data>
   <data name="InactivityPromptDisabled" xml:space="preserve"><value>Never</value></data>
   <data name="InactivityPromptAfterEpisodes" xml:space="preserve"><value>After {0} episodes</value></data>
+  <data name="PlayThemeSongs" xml:space="preserve"><value>Enable theme songs</value></data>
+  <data name="PlayThemeSongsHint" xml:space="preserve"><value>Plays the theme in the background on series or movie pages when a theme file is available.</value></data>
 </root>

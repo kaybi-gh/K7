@@ -22,7 +22,7 @@ public class SkinPreviewTests
         var plain = Render(ctx, SkinPreviewKind.MediaPage, new AppearanceSettingsDto());
         plain.Find(".skin-preview").ClassName.Should().Be("skin-preview skin-preview--page");
         plain.FindAll(".sp-poster").Should().BeEmpty();
-        plain.FindAll(".sp-row").Should().HaveCount(2);
+        plain.FindAll(".sp-row").Should().HaveCount(4);
 
         Render(ctx, SkinPreviewKind.MediaPage, new AppearanceSettingsDto { MediaPagePoster = true })
             .FindAll(".sp-poster").Should().ContainSingle();
@@ -50,7 +50,7 @@ public class SkinPreviewTests
         carousel.FindAll(".sp-row--grid").Should().BeEmpty();
 
         var grid = Render(ctx, SkinPreviewKind.MediaPage, new AppearanceSettingsDto { MediaPageLists = MediaListStyle.Grid });
-        grid.FindAll(".sp-row--grid").Should().HaveCount(2);
+        grid.FindAll(".sp-row--grid").Should().HaveCount(4);
         grid.FindAll(".sp-card").Count.Should().BeGreaterThan(carousel.FindAll(".sp-card").Count);
     }
 
@@ -77,7 +77,7 @@ public class SkinPreviewTests
         phone.Find(".skin-preview").ClassName.Should().Be(
             "skin-preview skin-preview--phone skin-preview--page skin-preview--hero-banner skin-preview--size-half");
         phone.FindAll(".sp-poster").Should().BeEmpty();
-        phone.FindAll(".sp-row--grid").Should().HaveCount(2);
+        phone.FindAll(".sp-row--grid").Should().HaveCount(4);
         phone.FindAll(".sp-card").Count.Should().BeLessThan(desktop.FindAll(".sp-card").Count);
     }
 
@@ -117,7 +117,7 @@ public class SkinPreviewTests
 
         tv.Find(".skin-preview").ClassName.Should().Be("skin-preview skin-preview--page skin-preview--hero-cut skin-preview--size-half");
         tv.FindAll(".sp-poster").Should().ContainSingle();
-        tv.FindAll(".sp-row--grid").Should().HaveCount(2);
+        tv.FindAll(".sp-row--grid").Should().HaveCount(4);
     }
 
     [Test]
@@ -143,10 +143,33 @@ public class SkinPreviewTests
         person.FindAll(".sp-avatar").Should().ContainSingle();
         person.FindAll(".sp-poster").Should().BeEmpty();
 
-        // An artist opens on its albums, their covers square.
+        // An artist opens on its top tracks, then its albums, their covers square.
         var artist = Draw(MediaPageKind.Artist);
+        artist.FindAll(".sp-tracks").Should().ContainSingle();
         artist.FindAll(".sp-row")[0].QuerySelectorAll(".sp-card--square").Should().NotBeEmpty();
-        artist.FindAll(".sp-poster").Should().ContainSingle();
+        // Only movies and series offer the poster.
+        artist.FindAll(".sp-poster").Should().BeEmpty();
+    }
+
+    [Test]
+    public void MediaPage_ShouldDrawEachRowItsOwnWay_AndMarkThePickedOne()
+    {
+        using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        var page = new MediaPageSkinDto();
+        page.SetShown(MediaPageRows.Reviews, false);
+        page.SetShown(MediaPageRows.Similar, false);
+        page.SetGrid(MediaPageKind.Movie, MediaPageRows.Cast, true);
+
+        var cut = ctx.Render<SkinPreview>(p => p
+            .Add(x => x.Kind, SkinPreviewKind.MediaPage)
+            .Add(x => x.Settings, new AppearanceSettingsDto { MediaPageOverrides = { [MediaPageKind.Movie] = page } })
+            .Add(x => x.PageKind, MediaPageKind.Movie)
+            .Add(x => x.PickedRow, MediaPageRows.SamePerson));
+
+        cut.FindAll(".sp-row-title").Select(row => row.GetAttribute("data-row")).Should().Equal("Cast", "SamePerson");
+        cut.FindAll(".sp-row--grid").Should().ContainSingle();
+        cut.Find(".sp-row-title--picked").GetAttribute("data-row").Should().Be("SamePerson");
     }
 
     [Test]
@@ -160,7 +183,9 @@ public class SkinPreviewTests
             .Add(x => x.PageKind, MediaPageKind.Season));
 
         var list = Draw(new AppearanceSettingsDto { MediaPageHero = MediaHeroStyle.Banner, MediaPageLists = MediaListStyle.Grid }, DeviceType.Desktop);
-        list.Find(".skin-preview").ClassName.Should().Be("skin-preview skin-preview--page skin-preview--season-list");
+        // The header is the one of the page of the series.
+        list.Find(".skin-preview").ClassList.Should().Contain(["skin-preview--season-list", "skin-preview--list", "sp-list--banner", "sp-list--tinted"]);
+        list.FindAll(".sp-list-cover").Should().BeEmpty();
         list.FindAll(".sp-episode").Should().HaveCount(4);
         list.FindAll(".sp-backdrop").Should().BeEmpty();
 
@@ -217,7 +242,7 @@ public class SkinPreviewTests
         full.FindAll(".sp-more").Should().BeEmpty();
 
         var limited = Render(ctx, SkinPreviewKind.MediaPage, new AppearanceSettingsDto { MediaPageLists = MediaListStyle.Grid, MediaPageGridMore = true });
-        limited.FindAll(".sp-more").Should().HaveCount(2);
+        limited.FindAll(".sp-more").Should().HaveCount(4);
         limited.FindAll(".sp-card").Count.Should().BeLessThan(full.FindAll(".sp-card").Count);
     }
 

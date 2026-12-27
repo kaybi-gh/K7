@@ -64,7 +64,7 @@ public class SettingsCatalogTests
     public void Settings_ShouldMatchTheRowsOfThePages()
     {
         var rows = SourceFiles()
-            .SelectMany(file => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(file), "<K7SettingRow SettingId=\"([A-Za-z]+\\.[A-Za-z]+)\"").Select(match => match.Groups[1].Value))
+            .SelectMany(file => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(file), "(?:<K7SettingRow SettingId=|SettingIds\\.Anchor\\()\"([A-Za-z]+\\.[A-Za-z]+)\"").Select(match => match.Groups[1].Value))
             .ToHashSet();
         var listed = SettingsCatalog.Settings
             .Where(setting => setting.Id == setting.Label.Id)
@@ -97,6 +97,7 @@ public class SettingsCatalogTests
             .Should().NotBeEmpty().And.BeSubsetOf(ids);
     }
 
+    [TestCase("theme musical", "/settings/video-playback/theme-songs")]
     [TestCase("sous titres", "/settings/video-playback/subtitles")]
     [TestCase("SOUS-TITRES", "/settings/video-playback/subtitles")]
     [TestCase("mot passe", "/settings/account/authentication#setting-SettingsAccountPage.Password")]

@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using K7.Shared.Dtos;
 using K7.Shared.Enums;
 
@@ -34,22 +35,37 @@ internal static class AppearanceDifferences
     public static List<SettingOverrideDetailDto> MediaPages(AppearanceSettingsDto own, AppearanceSettingsDto server, string[] scopes)
     {
         var details = new List<SettingOverrideDetailDto>();
-        AddPage(own.SharedPageSkin(), server.SharedPageSkin(), scopes);
-        foreach (var kind in own.MediaPageOverrides.Keys.Union(server.MediaPageOverrides.Keys).Order())
-            AddPage(own.PageSkin(kind), server.PageSkin(kind), [.. scopes, kind.ToString()]);
+        foreach (var kind in Enum.GetValues<MediaPageKind>().Where(kind => kind is not MediaPageKind.Season))
+        {
+            string[] where = [.. scopes, kind.ToString()];
+            if (MediaPageSkinDto.StandsAlone(kind))
+                AddListPage(own.PageSkin(kind), server.PageSkin(kind), where);
+            else
+                AddPage(kind, own.PageSkin(kind), server.PageSkin(kind), where);
+        }
 
         SettingOverrideDetailDto.AddDifference(details, "SeasonPage", Season(own), Season(server), scopes);
         return details;
 
-        void AddPage(MediaPageSkinDto mine, MediaPageSkinDto theirs, string[] where)
+        void AddPage(MediaPageKind kind, MediaPageSkinDto mine, MediaPageSkinDto theirs, string[] where)
         {
             SettingOverrideDetailDto.AddDifference(details, "MediaPageHero", mine.Hero.ToString(), theirs.Hero.ToString(), where);
             SettingOverrideDetailDto.AddDifference(details, "MediaPageHeroSize", mine.HeroSize.ToString(), theirs.HeroSize.ToString(), where);
-            SettingOverrideDetailDto.AddDifference(details, "MediaPagePoster", mine.Poster, theirs.Poster, where);
-            SettingOverrideDetailDto.AddDifference(details, "MediaPageLists", mine.Lists.ToString(), theirs.Lists.ToString(), where);
+            if (MediaPageSkinDto.HasPoster(kind))
+                SettingOverrideDetailDto.AddDifference(details, "MediaPagePoster", mine.Poster, theirs.Poster, where);
+            SettingOverrideDetailDto.AddDifference(details, "MediaPageRows", Rows(kind, mine.Shows), Rows(kind, theirs.Shows), where);
+            SettingOverrideDetailDto.AddDifference(details, "MediaPageGridRows", Rows(kind, mine.IsGrid), Rows(kind, theirs.IsGrid), where);
             SettingOverrideDetailDto.AddDifference(details, "MediaPageGridMore", mine.GridMore, theirs.GridMore, where);
-            SettingOverrideDetailDto.AddDifference(details, "MediaPageSimilar", !mine.HideSimilar, !theirs.HideSimilar, where);
-            SettingOverrideDetailDto.AddDifference(details, "MediaPageSamePerson", !mine.HideSamePerson, !theirs.HideSamePerson, where);
+        }
+
+        static JsonArray Rows(MediaPageKind kind, Func<MediaPageRows, bool> picked) =>
+            SettingOverrideDetailDto.ListOf(MediaPageSkinDto.RowsOf(kind).Where(picked).Select(row => row.ToString()));
+
+        void AddListPage(MediaPageSkinDto mine, MediaPageSkinDto theirs, string[] where)
+        {
+            SettingOverrideDetailDto.AddDifference(details, "MediaPageHero", mine.Hero.ToString(), theirs.Hero.ToString(), where);
+            SettingOverrideDetailDto.AddDifference(details, "MediaPageBackground", mine.Background.ToString(), theirs.Background.ToString(), where);
+            SettingOverrideDetailDto.AddDifference(details, "MediaPageView", mine.View.ToString(), theirs.View.ToString(), where);
         }
 
         // The automatic layout is the list, as its page shows it.
@@ -61,10 +77,12 @@ internal static class AppearanceDifferences
     {
         var details = new List<SettingOverrideDetailDto>();
         SettingOverrideDetailDto.AddDifference(details, "AudioBackground", own.AudioBackground.ToString(), server.AudioBackground.ToString(), scopes);
-        SettingOverrideDetailDto.AddDifference(details, "AudioLayout", own.AudioLayout.ToString(), server.AudioLayout.ToString(), scopes);
-        SettingOverrideDetailDto.AddDifference(details, "AudioSeek", own.AudioSeek.ToString(), server.AudioSeek.ToString(), scopes);
-        SettingOverrideDetailDto.AddDifference(details, "AudioArtwork", own.AudioArtwork.ToString(), server.AudioArtwork.ToString(), scopes);
-        SettingOverrideDetailDto.AddDifference(details, "AudioTitle", own.AudioTitle.ToString(), server.AudioTitle.ToString(), scopes);
+        SettingOverrideDetailDto.AddDifference(details, "AudioLayout", AudioPlayerChoices.Layout(own).ToString(), AudioPlayerChoices.Layout(server).ToString(), scopes);
+        // Side by side everywhere but on phones, where the title still moves.
+        if (AudioPlayerChoices.Layout(own) == AudioPlayerChoices.Layout(server))
+            SettingOverrideDetailDto.AddDifference(details, "AudioTitle", own.AudioTitle.ToString(), server.AudioTitle.ToString(), scopes);
+        SettingOverrideDetailDto.AddDifference(details, "AudioArtwork", AudioPlayerChoices.Cover(own).ToString(), AudioPlayerChoices.Cover(server).ToString(), scopes);
+        SettingOverrideDetailDto.AddDifference(details, "AudioProgress", AudioPlayerChoices.Progress(own).ToString(), AudioPlayerChoices.Progress(server).ToString(), scopes);
         SettingOverrideDetailDto.AddDifference(details, "AudioAccent", own.AudioAccent.ToString(), server.AudioAccent.ToString(), scopes);
         SettingOverrideDetailDto.AddDifference(details, "MiniPlayer", MiniPlayer(own), MiniPlayer(server), scopes);
         return details;

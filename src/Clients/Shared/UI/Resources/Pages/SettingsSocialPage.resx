@@ -4,7 +4,7 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Title" xml:space="preserve"><value>Partage et confidentialité</value></data>
   <data name="Subtitle" xml:space="preserve"><value>Ce que vous voulez partager et ce que vous voulez recevoir.</value></data>
-  <data name="BlurReviewsForUnwatchedMedia" xml:space="preserve"><value>Flouter les avis tant que le média n'a pas été vu</value></data>
+  <data name="BlurReviewsForUnwatchedMedia" xml:space="preserve"><value>Masquer les avis tant que le média n'a pas été vu</value></data>
   <data name="ContributeToServerActivity" xml:space="preserve"><value>Compter mes lectures dans l'activité du serveur</value></data>
   <data name="ContributeToServerActivityHint" xml:space="preserve"><value>Vos lectures comptent, sans votre nom, dans "Populaire sur ce serveur" et dans les recommandations des autres utilisateurs. Un titre n'apparaît que si au moins deux personnes l'ont lu.</value></data>
   <data name="ShareTitle" xml:space="preserve"><value>Ce que je partage</value></data>

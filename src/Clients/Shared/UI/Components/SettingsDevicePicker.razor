@@ -1,0 +1,13 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<AppearanceSettingsPanel> L
+
+<div class="settings-device-picker" data-testid="settings-device-picker">
+    <div class="settings-device-picker__row">
+        <K7ButtonGroup TValue="DeviceType"
+                       Options="Options"
+                       Value="Value"
+                       ValueChanged="ValueChanged"
+                       AriaLabel="@L["Scope"]" />
+        <span class="settings-device-picker__name" aria-hidden="true">@Name(Value)</span>
+    </div>
+</div>

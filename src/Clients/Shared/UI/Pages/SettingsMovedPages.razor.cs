@@ -17,6 +17,7 @@ public partial class SettingsMovedPages
                 "home" => $"{InterfaceSettingsSections.SettingsBasePath}/{InterfaceSettingsSections.Home}",
                 "discover" => $"{InterfaceSettingsSections.SettingsBasePath}/{InterfaceSettingsSections.Discover}",
                 "navigation" => $"{NavigationSettingsSections.SettingsBasePath}/{NavigationSettingsSections.Shortcuts}",
+                VideoSettingsSections.ThemeSongs => $"/settings/video-playback/{VideoSettingsSections.ThemeSongs}",
                 _ => VisibleContentSplit.LibrariesPath
             },
             replace: true);

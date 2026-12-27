@@ -22,7 +22,7 @@ public partial class DeviceSettingsDialog
     private const double BytesPerGigabyte = 1024d * 1024 * 1024;
 
     /// <summary>The pages whose settings stay on the device.</summary>
-    private static readonly Type[] _sources = [typeof(SettingsVideoPlayerPage), typeof(SettingsOfflinePage), typeof(Settings)];
+    private static readonly Type[] _sources = [typeof(SettingsVideoPlayerPage), typeof(SettingsOfflinePage)];
 
     private readonly List<DeviceSettingGroup> _groups = [];
     private readonly List<string> _filteredLists = [];
@@ -34,7 +34,6 @@ public partial class DeviceSettingsDialog
     [Inject] private IStringLocalizer<SettingsVideoPlayerPage> VideoL { get; set; } = default!;
     [Inject] private IStringLocalizerFactory Localizers { get; set; } = default!;
     [Inject] private IStringLocalizer<SettingsOfflinePage> OfflineL { get; set; } = default!;
-    [Inject] private IStringLocalizer<Settings> SettingsL { get; set; } = default!;
     [Inject] private IStringLocalizer<SettingsLayout> LayoutL { get; set; } = default!;
     [Inject] private IStringLocalizer<AdminLayout> AdminL { get; set; } = default!;
     [Inject] private IPageFilterStorage PageFilters { get; set; } = default!;
@@ -84,10 +83,10 @@ public partial class DeviceSettingsDialog
         AddText(PreferenceKeys.VIDEO_DV_DECODE, VideoL["DolbyVision"], ("native", VideoL["DolbyVisionNative"]), ("hevc", VideoL["DolbyVisionHevc"]));
         AddSwitch(PreferenceKeys.VIDEO_MPC_ENABLED, VideoL["MpcExternalPlayer"]);
         AddText(PreferenceKeys.VIDEO_MPC_EXE_PATH, VideoL["MpcExePath"]);
+        AddSwitch(PreferenceKeys.THEME_SONGS_DISABLED_ON_DEVICE, VideoL["DisableThemeSongsOnDevice"]);
         AddSwitch(PreferenceKeys.SYNCPLAY_ENABLED, L["SyncPlay"]);
 
         AddGroup(LayoutL["Interface"], Phosphor.Layout);
-        AddSwitch(PreferenceKeys.THEME_SONGS_DISABLED_ON_DEVICE, SettingsL["DisableThemeSongsOnDevice"]);
         AddSwitch(PreferenceKeys.SHOW_ADVANCED_SETTINGS, L["ShowAdvanced"]);
         AddSwitch(PreferenceKeys.PAGE_SIDEBAR_COLLAPSED, L["SidebarCollapsed"]);
         AddRemembered(PreferenceKeys.DATA_TABLE_HIDDEN_COLUMNS, L["HiddenColumns"]);

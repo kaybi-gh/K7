@@ -35,6 +35,14 @@ public static class SkinClasses
     public static bool PageGrid(AppearanceSettingsDto settings, DeviceType deviceType, MediaPageKind? kind = null) =>
         settings.PageSkin(kind).Lists == MediaListStyle.Grid;
 
+    /// <summary>One row of a kind of media page as a grid. Same rule as above on TV.</summary>
+    public static bool RowGrid(AppearanceSettingsDto settings, MediaPageKind? kind, MediaPageRows row) =>
+        settings.PageSkin(kind).IsGrid(row);
+
+    /// <summary>The page shows this row, when it has something to put in it.</summary>
+    public static bool ShowsRow(AppearanceSettingsDto settings, MediaPageKind kind, MediaPageRows row) =>
+        settings.PageSkin(kind).Shows(row);
+
     /// <summary>
     /// How the page of a season shows its episodes on this device. A TV always shows the
     /// carousel page, made for a remote, and is the only device to show it: the others show
@@ -66,13 +74,57 @@ public static class SkinClasses
         PageGrid(settings, deviceType, kind) && settings.PageSkin(kind).GridMore ? GridRowLimit : null;
 
     /// <summary>
+    /// Header of the page of an album, a playlist, a collection or a season. A season follows the
+    /// page of its series. Neither it nor a collection has a simple header: they fall back to
+    /// the image that fades.
+    /// </summary>
+    public static MediaHeroStyle ListPageHero(AppearanceSettingsDto settings, MediaPageKind kind) =>
+        settings.PageSkin(kind is MediaPageKind.Season ? MediaPageKind.Series : kind).Hero is var hero
+            && kind is (MediaPageKind.Collection or MediaPageKind.Season)
+            && hero is MediaHeroStyle.Simple
+            ? MediaHeroStyle.Fade
+            : hero;
+
+    /// <summary>The headers a kind of page offers, in the order the settings show them.</summary>
+    public static IReadOnlyList<MediaHeroStyle> HeroStyles(MediaPageKind? kind) =>
+        kind is MediaPageKind.Album or MediaPageKind.Playlist
+            ? [MediaHeroStyle.Simple, MediaHeroStyle.Fade, MediaHeroStyle.Cut, MediaHeroStyle.Banner]
+            : [MediaHeroStyle.Fade, MediaHeroStyle.Cut, MediaHeroStyle.Banner];
+
+    /// <summary>Classes of the page of an album, a playlist, a collection or a season (<c>list-page.css</c>).</summary>
+    public static string ListPage(AppearanceSettingsDto settings, DeviceType deviceType, MediaPageKind kind)
+    {
+        // A season always takes the color of its series, like the other pages of videos.
+        var background = kind switch
+        {
+            MediaPageKind.Season => MediaPageBackground.Wash,
+            MediaPageKind.Collection => MediaPageBackground.Theme,
+            _ => settings.PageSkin(kind).Background
+        };
+        return Join(
+            ListPageHero(settings, kind) switch
+            {
+                MediaHeroStyle.Cut => "list-page--cut",
+                MediaHeroStyle.Banner => "list-page--banner",
+                MediaHeroStyle.Fade => "list-page--fade",
+                _ => "list-page--simple"
+            },
+            background switch
+            {
+                MediaPageBackground.Wash => "list-page--tinted",
+                MediaPageBackground.Blur => "list-page--blurred",
+                _ => null
+            });
+    }
+
+    /// <summary>
     /// Classes of the app shell, read by the pages it holds, for the kind of media page on
     /// screen. Null when there is none.
     /// </summary>
     public static string? Shell(AppearanceSettingsDto settings, DeviceType deviceType, MediaPageKind? kind = null)
     {
         // The page of a season has no hero of this kind: nothing of it must match these classes.
-        if (kind == MediaPageKind.Season)
+        if (kind is { } pageKind && (pageKind == MediaPageKind.Season || MediaPageSkinDto.StandsAlone(pageKind)))
             return null;
 
         var classes = Join(
@@ -95,7 +147,7 @@ public static class SkinClasses
 
     /// <summary>The progress shows as a ring around the cover, with the waveform or plain.</summary>
     public static bool IsRing(AppearanceSettingsDto settings) =>
-        settings.AudioSeek is AudioSeekStyle.Ring or AudioSeekStyle.PlainRing;
+        AudioPlayerChoices.IsRing(settings);
 
     /// <summary>The ring goes around a disc: it makes the cover round whatever the shape setting says.</summary>
     public static bool RoundArtwork(AppearanceSettingsDto settings) =>
@@ -122,6 +174,7 @@ public static class SkinClasses
         Join(
             settings.VideoControls == VideoControlsLayout.Stacked ? "video-controls--stacked" : null,
             settings.VideoCenterControls ? "video-controls--center" : null,
+            // For the preview: the player has the color itself, in a variable.
             settings.VideoAccent == PlayerAccent.Theme ? "video-controls--accent-theme" : null);
 
     private static string Join(params string?[] classes) => string.Join(' ', classes.Where(c => c is not null));

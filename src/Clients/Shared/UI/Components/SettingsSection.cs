@@ -17,6 +17,7 @@ public static class VideoSettingsSections
     public const string Controls = "controls";
     public const string Episodes = "episodes";
     public const string Resume = "resume";
+    public const string ThemeSongs = "theme-songs";
     public const string Advanced = "advanced";
 
     // Groups of Controls and Episodes.
@@ -36,7 +37,8 @@ public static class VideoSettingsSections
         new(Quality, Phosphor.Sliders, localizer["QualitySection"], localizer["QualitySectionDescription"]),
         new(Controls, Phosphor.FastForward, localizer["ControlsSection"], localizer["ControlsSectionDescription"]),
         new(Episodes, Phosphor.Queue, localizer["EpisodesSection"], localizer["EpisodesSectionDescription"]),
-        new(Resume, Phosphor.ClockCounterClockwise, localizer["ResumeSectionTitle"], localizer["ResumeSectionDescription"])
+        new(Resume, Phosphor.ClockCounterClockwise, localizer["ResumeSectionTitle"], localizer["ResumeSectionDescription"]),
+        new(ThemeSongs, Phosphor.MusicNotesSimple, localizer["ThemeSongsSection"], localizer["ThemeSongsSectionDescription"])
     ];
 
     /// <summary>The groups of a sub-page, in display order: most have a single one, named like the sub-page.</summary>

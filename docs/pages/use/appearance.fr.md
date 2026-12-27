@@ -1,4 +1,4 @@
-<!-- english: b85df3ff -->
+<!-- english: c7dec16f -->
 
 # Mettre K7 à votre goût
 
@@ -13,7 +13,7 @@ Paramètres > Expérience > Affichage
 - Changer le thème, la couleur d'accent ou la langue : **Thème et langue**.
 - Choisir les lignes de l'accueil : **Accueil**.
 - Afficher plus ou moins d'infos sur les cartes : **Cartes média**.
-- Changer les pages des films, séries et artistes : **Pages média**.
+- Changer les pages des films, séries, albums, playlists et collections : **Pages média**.
 - Changer l'apparence d'un lecteur : **Apparence du lecteur de musique**, **Apparence du lecteur vidéo**.
 - Ajouter des raccourcis au menu : **Navigation > Raccourcis**.
 - Masquer une bibliothèque ou un titre : **Médias visibles**.
@@ -22,7 +22,7 @@ Un aperçu suit vos choix.
 
 ## Régler un seul type d'appareil
 
-En haut de la page, **Appareils concernés** vaut d'abord pour tous les appareils. Choisissez les téléphones, les tablettes, les ordinateurs ou les télés pour leur donner leur propre apparence. Vous pouvez régler la télé depuis votre téléphone et la voir changer, une fois le réglage enregistré.
+La rangée d'icônes d'appareils commence sur **Tous les appareils**. Choisissez les téléphones, les tablettes, les ordinateurs ou les télés pour leur donner leur propre apparence. **Réinitialiser** leur redonne l'apparence commune. Vous pouvez régler la télé depuis votre téléphone et la voir changer, une fois le réglage enregistré.
 
 ## Arranger l'accueil
 

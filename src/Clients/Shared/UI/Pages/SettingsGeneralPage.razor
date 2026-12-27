@@ -1,6 +1,5 @@
 @page "/settings/interface"
 @page "/settings/interface/appearance"
-@page "/settings/interface/theme-songs"
 @page "/settings/interface/media-pages"
 @page "/settings/interface/music-player"
 @page "/settings/interface/video-player"
@@ -8,9 +7,6 @@
 @layout SettingsLayout
 @using K7.Clients.Shared.UI.Helpers
 @using K7.Shared.Constants
-@inject IDeviceStorageService DeviceStorageService
-@inject IUserPreferencesService UserPreferencesService
-@inject IServerPreferencesService ServerPreferencesService
 @inject IServerInfoService ServerInfoService
 @inject IStringLocalizer<Settings> L
 @inject IStringLocalizer<SharedResource> S
@@ -24,29 +20,22 @@
 
 <div class="settings-form-page settings-form-page--section-actions">
     <div class="settings-form-page__body">
-        <InterfaceSettingsSplit Section="@ActiveSection" Extra="ExtraPanel" ExtraTitle="@ExtraPanelTitle" ExtraFirst="@(PanelSection == AppearancePanelSection.Look)">
+        <InterfaceSettingsSplit Section="@ActiveSection" Extra="LanguagePanel" ExtraTitle="@Li["Language"]" ExtraFirst="true">
             <AppearanceSettingsPanel @ref="_appearancePanel" Section="PanelSection" OnStateChanged="OnAppearanceStateChanged" />
         </InterfaceSettingsSplit>
     </div>
 
     <K7SettingsActionBar AutoSave="true"
-                         SaveState="ActiveSaveState"
-                         IsSaving="_resetting || _themeSongsSaving"
+                         SaveState="@(_appearancePanel?.SaveState ?? SettingsSaveState.Idle)"
+                         IsSaving="_resetting"
                          ResetDisabled="ResetDisabled"
                          OnResetToDefaults="ResetToDefaultsAsync" />
 </div>
 
 @code {
-    // Theme songs play on movie and series pages: they are set up with them, in a panel of
-    // their own under the layout settings.
-    private RenderFragment? ThemeSongsPanel => IsMediaPages ? ThemeSongsSettings : null;
-
-    // The second panel of the sub-page: theme songs under the media pages, the language above
-    // the appearance. The language is the same on every device, unlike what the device
-    // selector of the appearance covers.
-    private RenderFragment? ExtraPanel => PanelSection == AppearancePanelSection.Look ? LanguageSettings : ThemeSongsPanel;
-
-    private string ExtraPanelTitle => PanelSection == AppearancePanelSection.Look ? Li["Language"] : Li["ThemeSongs"];
+    // The language is the same on every device, unlike what the device selector of the appearance
+    // covers: it has its own panel, above.
+    private RenderFragment? LanguagePanel => PanelSection == AppearancePanelSection.Look ? LanguageSettings : null;
 
     private RenderFragment LanguageSettings => __builder =>
     {
@@ -57,24 +46,5 @@
                               Languages="SupportedLanguages.Interface" />
         </K7SettingRow>
         </CascadingValue>
-    };
-
-    private RenderFragment ThemeSongsSettings => __builder =>
-    {
-        <p class="settings-field-hint">@Li["ThemeSongsDescription"]</p>
-        <CascadingValue Value="_overrides">
-        <K7SettingRow SettingId="@PlayThemeSongsId" Label="@L["PlayThemeSongs"]" Hint="@L["PlayThemeSongsHint"]">
-            <K7Switch AriaLabel="@L["PlayThemeSongs"]"
-                      Value="_playThemeSongs"
-                      ValueChanged="OnPlayThemeSongsChangedAsync"
-                      Disabled="_themeSongsSaving" />
-        </K7SettingRow>
-        </CascadingValue>
-        <K7SettingRow SettingId="Settings.DisableThemeSongsOnDevice" Label="@L["DisableThemeSongsOnDevice"]" Hint="@L["DisableThemeSongsOnDeviceHint"]">
-            <K7Switch AriaLabel="@L["DisableThemeSongsOnDevice"]"
-                      Value="_disableThemeSongsOnDevice"
-                      ValueChanged="OnDisableThemeSongsOnDeviceChanged"
-                      Disabled="!_playThemeSongs || _themeSongsSaving" />
-        </K7SettingRow>
     };
 }

@@ -10,8 +10,6 @@
   <data name="Appearance" xml:space="preserve"><value>Thème et langue</value></data>
   <data name="AppearanceDescription" xml:space="preserve"><value>Couleurs, taille du texte et langue de l'application</value></data>
   <data name="Language" xml:space="preserve"><value>Langue</value></data>
-  <data name="ThemeSongs" xml:space="preserve"><value>Thème musical</value></data>
-  <data name="ThemeSongsDescription" xml:space="preserve"><value>Musique de fond sur les pages des films et des séries</value></data>
   <data name="Home" xml:space="preserve"><value>Accueil</value></data>
   <data name="HomeDescription" xml:space="preserve"><value>Lignes affichées sur l'accueil et leur ordre</value></data>
   <data name="Discover" xml:space="preserve"><value>Découverte</value></data>
@@ -19,7 +17,7 @@
   <data name="Cards" xml:space="preserve"><value>Cartes média</value></data>
   <data name="CardsDescription" xml:space="preserve"><value>Infos affichées sur les cartes et effet au survol</value></data>
   <data name="MediaPages" xml:space="preserve"><value>Pages média</value></data>
-  <data name="MediaPagesDescription" xml:space="preserve"><value>Disposition des pages de films et séries, thème musical</value></data>
+  <data name="MediaPagesDescription" xml:space="preserve"><value>Disposition des pages de films, séries, musique et personnes</value></data>
   <data name="AudioPlayer" xml:space="preserve"><value>Apparence du lecteur de musique</value></data>
   <data name="AudioPlayerDescription" xml:space="preserve"><value>Fond, pochette et progression du lecteur plein écran</value></data>
   <data name="VideoPlayer" xml:space="preserve"><value>Apparence du lecteur vidéo</value></data>

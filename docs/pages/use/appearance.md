@@ -11,7 +11,7 @@ Settings > Experience > Display
 - Change the theme, the accent color or the language: **Theme and language**.
 - Choose the rows of the home page: **Home**.
 - Show more or less on the cards: **Media cards**.
-- Change the pages of movies, series and artists: **Media pages**.
+- Change the pages of movies, series, albums, playlists and collections: **Media pages**.
 - Change the look of a player: **Music player look**, **Video player look**.
 - Add shortcuts to the menu: **Navigation > Shortcuts**.
 - Hide a library or a title: **Visible media**.
@@ -20,7 +20,7 @@ A preview follows your choices.
 
 ## Set up one device only
 
-At the top of the page, **Applies to** starts on every device. Pick phones, tablets, computers or TVs to give them a look of their own. You can set up the TV from your phone and watch it change, once saved.
+The row of device icons starts on **All devices**. Pick phones, tablets, computers or TVs to give them a look of their own. **Reset** gives them the shared look back. You can set up the TV from your phone and watch it change, once saved.
 
 ## Arrange the home page
 

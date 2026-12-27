@@ -1,0 +1,17 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<AppearanceSettingsPanel> L
+
+@* Whose settings are on screen for the picked device, and the way back to the shared ones. *@
+<div class="settings-device-note" data-testid="settings-device-note">
+    <p class="settings-field-hint">
+        @Note
+        @if (PreviewOnly)
+        {
+            <span class="settings-device-note__more">@L["ScopePreviewNote"]</span>
+        }
+    </p>
+    @if (Customized)
+    {
+        <K7Button Variant="text" Size="sm" OnClick="() => OnReset.InvokeAsync()">@L["MediaPageReset"]</K7Button>
+    }
+</div>

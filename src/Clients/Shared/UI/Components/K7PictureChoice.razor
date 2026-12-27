@@ -1,0 +1,20 @@
+@namespace K7.Clients.Shared.UI.Components
+@typeparam TValue
+
+<div class="k7-picture-choice">
+<div class="k7-picture-choice-options @(Options.Count == 4 ? "k7-picture-choice-options--even" : null)" role="radiogroup" aria-label="@AriaLabel">
+    @foreach (var option in Options)
+    {
+        var isActive = EqualityComparer<TValue>.Default.Equals(option.Value, Value);
+        <button type="button"
+                @key="option.Value"
+                class="k7-picture-choice-item focusable @(isActive ? "k7-picture-choice-item--active" : null)"
+                role="radio"
+                aria-checked="@(isActive ? "true" : "false")"
+                @onclick="() => PickAsync(option.Value)">
+            <span class="k7-picture-choice-picture" aria-hidden="true">@option.Picture</span>
+            <span class="k7-picture-choice-label">@option.Label</span>
+        </button>
+    }
+</div>
+</div>

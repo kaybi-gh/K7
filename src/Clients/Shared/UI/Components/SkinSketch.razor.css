@@ -1,0 +1,59 @@
+/* A picture is a neutral tone of the theme, like in SkinPreview: the accent color, the only one
+   of the drawing, is left to what is picked. */
+.skin-sketch {
+    --sketch-text: var(--color-text);
+    --sketch-picture: color-mix(in srgb, var(--color-text) 42%, var(--color-surface-2));
+}
+
+/* Players are dark whatever the theme, like in SkinPreview. */
+.skin-sketch--player {
+    --sketch-text: #fff;
+    --sketch-picture: color-mix(in srgb, #efe3d0 44%, #1c1714);
+}
+
+.skin-sketch__image {
+    fill: var(--sketch-picture);
+}
+
+.skin-sketch__fade {
+    stop-color: var(--sketch-picture);
+}
+
+.skin-sketch__dim {
+    fill: color-mix(in srgb, var(--sketch-picture) 55%, #0a0a0a);
+}
+
+.skin-sketch__wash {
+    fill: color-mix(in srgb, var(--sketch-picture) 55%, var(--color-bg));
+}
+
+.skin-sketch__light {
+    fill: color-mix(in srgb, var(--sketch-picture) 35%, #fff);
+}
+
+.skin-sketch__title {
+    fill: var(--sketch-text);
+}
+
+.skin-sketch__rest {
+    fill: color-mix(in srgb, var(--sketch-text) 24%, transparent);
+}
+
+.skin-sketch__accent {
+    fill: var(--color-accent);
+}
+
+.skin-sketch__stage {
+    fill: #0a0a0a;
+}
+
+/* A ring is a line, not a disc. */
+.skin-sketch__light.skin-sketch__line {
+    fill: none;
+    stroke: color-mix(in srgb, var(--sketch-picture) 35%, #fff);
+}
+
+.skin-sketch__rest.skin-sketch__line {
+    fill: none;
+    stroke: color-mix(in srgb, var(--sketch-text) 24%, transparent);
+}

@@ -1,0 +1,121 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.UI.Helpers
+@inject IStringLocalizer<AppearanceSettingsPanel> L
+
+<SkinSettingsFrame Kind="@(Video ? SkinPreviewKind.VideoPlayer : SkinPreviewKind.AudioPlayer)"
+                   Settings="Settings"
+                   SampleTitle="@L[Video ? "Preview_Movie" : "Preview_Track"]"
+                   Scope="Scope"
+                   ScopeChanged="ScopeChanged"
+                   Note="@Note"
+                   PreviewOnly="PreviewOnly"
+                   Customized="Customized"
+                   OnReset="OnReset">
+@if (Video)
+{
+    <SkinSettingsSection Title="@L["PlayerLook"]">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.VideoPoster" Label="@L["VideoPoster"]" Hint="@L["VideoPosterHint"]">
+            <K7Switch AriaLabel="@L["VideoPoster"]"
+                      Value="Settings.VideoPoster"
+                      ValueChanged="@(v => ChangeAsync(s => s.VideoPoster = v))" />
+        </K7SettingRow>
+        <K7SettingRow SettingId="AppearanceSettingsPanel.VideoLogo" Label="@L["VideoLogo"]" Hint="@L["VideoLogoHint"]">
+            <K7Switch AriaLabel="@L["VideoLogo"]"
+                      Value="Settings.VideoLogo"
+                      ValueChanged="@(v => ChangeAsync(s => s.VideoLogo = v))" />
+        </K7SettingRow>
+    </SkinSettingsSection>
+    <SkinSettingsSection Title="@L["PlayerControls"]">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.VideoControls" Label="@L["VideoControls"]" Hint="@L["VideoControlsHint"]" Stacked="true">
+            <K7PictureChoice TValue="VideoControlsLayout"
+                             Options="VideoControlsOptions"
+                             Value="Settings.VideoControls"
+                             ValueChanged="@(v => ChangeAsync(s => s.VideoControls = v))"
+                             AriaLabel="@L["VideoControls"]" />
+        </K7SettingRow>
+        @* A TV has no controls in the middle of the picture: the remote has them. *@
+        @if (Scope != DeviceType.TV)
+        {
+            <K7SettingRow SettingId="AppearanceSettingsPanel.VideoCenterControls" Label="@L["VideoCenterControls"]" Hint="@L["VideoCenterControlsHint"]">
+                <K7Switch AriaLabel="@L["VideoCenterControls"]"
+                          Value="Settings.VideoCenterControls"
+                          ValueChanged="@(v => ChangeAsync(s => s.VideoCenterControls = v))" />
+            </K7SettingRow>
+        }
+        <K7SettingRow SettingId="AppearanceSettingsPanel.VideoAccent" Label="@L["VideoAccent"]" Stacked="true">
+            <K7PictureChoice TValue="PlayerAccent"
+                             Options="VideoAccentOptions"
+                             Value="Settings.VideoAccent"
+                             ValueChanged="@(v => ChangeAsync(s => s.VideoAccent = v))"
+                             AriaLabel="@L["VideoAccent"]" />
+        </K7SettingRow>
+    </SkinSettingsSection>
+}
+else
+{
+    <SkinSettingsSection Title="@L["PlayerLook"]">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.AudioBackground" Label="@L["AudioBackground"]" Stacked="true">
+            <K7PictureChoice TValue="AudioPlayerBackground"
+                             Options="AudioBackgroundOptions"
+                             Value="Settings.AudioBackground"
+                             ValueChanged="@(v => ChangeAsync(s => s.AudioBackground = v))"
+                             AriaLabel="@L["AudioBackground"]" />
+        </K7SettingRow>
+        @* The same line on every device: a phone always has the cover over the controls, so only
+           the title is left to place. *@
+        @if (Scope == DeviceType.Phone)
+        {
+            <K7SettingRow SettingId="AppearanceSettingsPanel.AudioLayout" Label="@L["AudioLayout"]" Stacked="true">
+                <K7PictureChoice TValue="AudioTitlePosition"
+                                 Options="AudioTitleOptions"
+                                 Value="Settings.AudioTitle"
+                                 ValueChanged="@(v => ChangeAsync(s => s.AudioTitle = v))"
+                                 AriaLabel="@L["AudioLayout"]" />
+            </K7SettingRow>
+        }
+        else
+        {
+            <K7SettingRow SettingId="AppearanceSettingsPanel.AudioLayout" Label="@L["AudioLayout"]" Hint="@(Scope == DeviceType.Unknown ? L["AudioLayoutHint"].Value : null)" Stacked="true">
+                <K7PictureChoice TValue="AudioLayoutChoice"
+                                 Options="AudioLayoutOptions"
+                                 Value="AudioPlayerChoices.Layout(Settings)"
+                                 ValueChanged="@(v => ChangeAsync(s => AudioPlayerChoices.SetLayout(s, v)))"
+                                 AriaLabel="@L["AudioLayout"]" />
+            </K7SettingRow>
+        }
+        <K7SettingRow SettingId="AppearanceSettingsPanel.AudioArtwork" Label="@L["AudioArtwork"]" Stacked="true">
+            <K7PictureChoice TValue="AudioCoverChoice"
+                             Options="AudioCoverOptions"
+                             Value="AudioPlayerChoices.Cover(Settings)"
+                             ValueChanged="@(v => ChangeAsync(s => AudioPlayerChoices.SetCover(s, v)))"
+                             AriaLabel="@L["AudioArtwork"]" />
+        </K7SettingRow>
+    </SkinSettingsSection>
+    <SkinSettingsSection Title="@L["PlayerControls"]">
+        <K7SettingRow SettingId="AppearanceSettingsPanel.AudioProgress" Label="@L["AudioProgress"]" Stacked="true">
+            <K7PictureChoice TValue="AudioProgressChoice"
+                             Options="AudioProgressOptions"
+                             Value="AudioPlayerChoices.Progress(Settings)"
+                             ValueChanged="@(v => ChangeAsync(s => AudioPlayerChoices.SetProgress(s, v)))"
+                             AriaLabel="@L["AudioProgress"]" />
+        </K7SettingRow>
+        <K7SettingRow SettingId="AppearanceSettingsPanel.AudioAccent" Label="@L["AudioAccent"]" Stacked="true">
+            <K7PictureChoice TValue="PlayerAccent"
+                             Options="AudioAccentOptions"
+                             Value="Settings.AudioAccent"
+                             ValueChanged="@(v => ChangeAsync(s => s.AudioAccent = v))"
+                             AriaLabel="@L["AudioAccent"]" />
+        </K7SettingRow>
+        @if (Scope != DeviceType.Phone)
+        {
+            <K7SettingRow SettingId="AppearanceSettingsPanel.MiniPlayer" Label="@L["MiniPlayer"]" Hint="@L["MiniPlayerHint"]" Stacked="true">
+                <K7PictureChoice TValue="MiniPlayerPlacement"
+                                 Options="MiniPlayerOptions"
+                                 Value="Settings.MiniPlayer"
+                                 ValueChanged="@(v => ChangeAsync(s => s.MiniPlayer = v))"
+                                 AriaLabel="@L["MiniPlayer"]" />
+            </K7SettingRow>
+        }
+    </SkinSettingsSection>
+}
+</SkinSettingsFrame>

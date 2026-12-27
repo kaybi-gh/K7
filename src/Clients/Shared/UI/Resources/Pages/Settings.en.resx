@@ -66,9 +66,5 @@
   <data name="HiddenPageEmpty" xml:space="preserve"><value>You haven't hidden any media.</value></data>
   <data name="Unhide" xml:space="preserve"><value>Unhide</value></data>
   <data name="SyncPlayEnabled" xml:space="preserve"><value>Enable synced playback invitations</value></data>
-  <data name="PlayThemeSongs" xml:space="preserve"><value>Enable theme songs</value></data>
-  <data name="PlayThemeSongsHint" xml:space="preserve"><value>Plays the theme in the background on series or movie pages when a theme file is available.</value></data>
-  <data name="DisableThemeSongsOnDevice" xml:space="preserve"><value>Disable on this device</value></data>
-  <data name="DisableThemeSongsOnDeviceHint" xml:space="preserve"><value>Turns off theme songs on this device only, even when theme songs are enabled for your account.</value></data>
 </root>
 

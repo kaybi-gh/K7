@@ -1,0 +1,26 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<AppearanceSettingsPanel> L
+
+<div class="skin-settings">
+    @Top
+
+    <SettingsDevicePicker Value="Scope" ValueChanged="ScopeChanged" />
+
+    <div class="skin-settings__preview">
+        @foreach (var device in PreviewDevices)
+        {
+            <SkinPreview @key="device"
+                         Kind="Kind"
+                         Settings="Settings"
+                         Device="device"
+                         PageKind="PageKind"
+                         PickedRow="PickedRow"
+                         SampleTitle="@SampleTitle"
+                         AriaLabel="@($"{L["Preview"]} - {DeviceName(device)}")" />
+        }
+    </div>
+
+    <SettingsDeviceNote Note="@Note" PreviewOnly="PreviewOnly" Customized="Customized" OnReset="OnReset" />
+
+    @ChildContent
+</div>

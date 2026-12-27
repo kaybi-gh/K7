@@ -25,7 +25,6 @@
   <data name="MyThemes" xml:space="preserve"><value>My themes</value></data>
   <data name="MyThemesHint" xml:space="preserve"><value>Create your own theme from the colors on screen, or import one that was shared with you.</value></data>
   <data name="Scope" xml:space="preserve"><value>Applies to</value></data>
-  <data name="Scope_All" xml:space="preserve"><value>All</value></data>
   <data name="Scope_Desktop" xml:space="preserve"><value>Computer</value></data>
   <data name="Scope_Phone" xml:space="preserve"><value>Phone</value></data>
   <data name="Scope_Tablet" xml:space="preserve"><value>Tablet</value></data>
@@ -36,82 +35,58 @@
   <data name="ServerScopeHint_All" xml:space="preserve"><value>Presentation shared by every device. Pick a type of device to give it a different one.</value></data>
   <data name="ServerScopeHint_Shared" xml:space="preserve"><value>No separate presentation for {0} yet: they use the shared one. Change a setting below to set them apart.</value></data>
   <data name="ServerScopeHint_Own" xml:space="preserve"><value>Separate presentation for {0}. The other devices keep the shared one or their own.</value></data>
-  <data name="ScopeUseShared" xml:space="preserve"><value>Use the shared settings</value></data>
   <data name="ScopePreviewNote" xml:space="preserve"><value>Preview: this device goes back to its own settings when you leave the page.</value></data>
   <data name="MiniPlayer" xml:space="preserve"><value>Mini music player</value></data>
   <data name="MiniPlayerHint" xml:space="preserve"><value>On desktop, tablet and TV. On a phone it stays above the bottom bar.</value></data>
   <data name="MiniPlayer_Bar" xml:space="preserve"><value>In the bar</value></data>
   <data name="MiniPlayer_Bottom" xml:space="preserve"><value>At the bottom</value></data>
   <data name="ServerDefaultsHint" xml:space="preserve"><value>Default presentation of the server: the one of the accounts that did not make their own settings here. They will see it the next time they start the app.</value></data>
-  <data name="MediaPageKind" xml:space="preserve"><value>Pages</value></data>
-  <data name="MediaPageKind_All" xml:space="preserve"><value>All</value></data>
+  <data name="MediaPageKind" xml:space="preserve"><value>Page</value></data>
   <data name="MediaPageKind_Movie" xml:space="preserve"><value>Movies</value></data>
   <data name="MediaPageKind_Series" xml:space="preserve"><value>Series</value></data>
   <data name="MediaPageKind_Season" xml:space="preserve"><value>Seasons</value></data>
   <data name="MediaPageKind_Episode" xml:space="preserve"><value>Episodes</value></data>
   <data name="MediaPageKind_Person" xml:space="preserve"><value>People</value></data>
   <data name="MediaPageKind_Artist" xml:space="preserve"><value>Artists</value></data>
-  <data name="MediaPageKindHint_All" xml:space="preserve"><value>Settings shared by the pages, seasons aside. Pick a kind of page to give it its own: series that show their seasons at once, movies on a full page.</value></data>
-  <data name="MediaPageKindHint_Shared" xml:space="preserve"><value>This kind of page follows the shared settings. Change a setting below to make it differ.</value></data>
-  <data name="MediaPageKindHint_Own" xml:space="preserve"><value>Settings of this kind of page only. The other pages keep theirs.</value></data>
-  <data name="MediaPageKindHint_Season" xml:space="preserve"><value>The page of a season has its own presentation: its episodes as a list or a grid. On TV, it always is a carousel.</value></data>
-  <data name="SeasonPage" xml:space="preserve"><value>Presentation</value></data>
-  <data name="SeasonPageHint" xml:space="preserve"><value>How the page of a season shows its episodes.</value></data>
+  <data name="SeasonPage" xml:space="preserve"><value>Episodes</value></data>
   <data name="SeasonPage_List" xml:space="preserve"><value>List</value></data>
-  <data name="SeasonPage_List_Hint" xml:space="preserve"><value>The episodes in a list under the title of the season.</value></data>
   <data name="SeasonPage_Grid" xml:space="preserve"><value>Grid</value></data>
-  <data name="SeasonPage_Grid_Hint" xml:space="preserve"><value>The episodes as a grid of cards under the title of the season.</value></data>
-  <data name="MediaPageHero" xml:space="preserve"><value>Header style</value></data>
+  <data name="MediaPageHero" xml:space="preserve"><value>Style</value></data>
   <data name="MediaPageHeroHint" xml:space="preserve"><value>How the artwork ends at the top of movie, series, episode and person pages.</value></data>
   <data name="MediaPageHero_Fade" xml:space="preserve"><value>Faded</value></data>
   <data name="MediaPageHero_Cut" xml:space="preserve"><value>Clean cut</value></data>
   <data name="MediaPageHero_Banner" xml:space="preserve"><value>Banner</value></data>
-  <data name="MediaPageHero_Fade_Hint" xml:space="preserve"><value>The artwork fades into the color of the page.</value></data>
-  <data name="MediaPageHero_Cut_Hint" xml:space="preserve"><value>The artwork stops on a clean edge, the lists start right under it.</value></data>
-  <data name="MediaPageHero_Banner_Hint" xml:space="preserve"><value>The artwork stays in a rounded banner, like on the home page: the title and details are inside it, the rest of the page keeps its color.</value></data>
-  <data name="MediaPageHeroSize" xml:space="preserve"><value>Header height</value></data>
+  <data name="MediaPageHeroSize" xml:space="preserve"><value>Height</value></data>
   <data name="MediaPageHeroSizeHint" xml:space="preserve"><value>How much of the screen the artwork and the title take. On a phone, it is the height of the artwork.</value></data>
   <data name="MediaPageHeroSize_Full" xml:space="preserve"><value>Full page</value></data>
   <data name="MediaPageHeroSize_Half" xml:space="preserve"><value>Half page</value></data>
   <data name="MediaPageHeroSize_Third" xml:space="preserve"><value>Third of the page</value></data>
-  <data name="MediaPageHeroSize_Full_Hint" xml:space="preserve"><value>Immersive: the artwork and the title take the whole screen, cast, seasons and suggestions come as you scroll.</value></data>
-  <data name="MediaPageHeroSize_Half_Hint" xml:space="preserve"><value>The artwork and the title take half of the screen, the first lists show without scrolling.</value></data>
-  <data name="MediaPageHeroSize_Third_Hint" xml:space="preserve"><value>The artwork takes a third of the screen: the title, the details and the lists come up as high as they can.</value></data>
   <data name="MediaPagePoster" xml:space="preserve"><value>Show the poster</value></data>
-  <data name="MediaPagePosterHint" xml:space="preserve"><value>Next to the title, on movie and series pages.</value></data>
-  <data name="MediaPageLists" xml:space="preserve"><value>Lists</value></data>
-  <data name="MediaPageListsHint" xml:space="preserve"><value>Seasons, cast and similar titles: on one line that scrolls, or all visible in a grid.</value></data>
+  <data name="MediaPagePosterHint" xml:space="preserve"><value>Next to the title, except on a phone.</value></data>
   <data name="MediaPageLists_Carousel" xml:space="preserve"><value>Carousel</value></data>
   <data name="MediaPageLists_Grid" xml:space="preserve"><value>Grid</value></data>
   <data name="MediaPageGridMore" xml:space="preserve"><value>Limit grids to two lines</value></data>
   <data name="MediaPageGridMoreHint" xml:space="preserve"><value>A "Show more" button shows the rest. Handy when the cast is long.</value></data>
-  <data name="MediaPageSimilar" xml:space="preserve"><value>"You might also like" row</value></data>
-  <data name="MediaPageSimilarHint" xml:space="preserve"><value>On movie and series pages: the closest titles of the catalog.</value></data>
-  <data name="MediaPageSamePerson" xml:space="preserve"><value>"More from" row</value></data>
-  <data name="MediaPageSamePersonHint" xml:space="preserve"><value>The other titles of the director of a movie or the creator of a series, when the catalog has at least two.</value></data>
   <data name="AudioBackground" xml:space="preserve"><value>Background</value></data>
   <data name="AudioBackground_Blur" xml:space="preserve"><value>Blurred cover</value></data>
   <data name="AudioBackground_Gradient" xml:space="preserve"><value>Gradient</value></data>
   <data name="AudioBackground_Plain" xml:space="preserve"><value>Plain dark</value></data>
   <data name="AudioLayout" xml:space="preserve"><value>Layout</value></data>
-  <data name="AudioLayoutHint" xml:space="preserve"><value>On desktop, tablet and TV.</value></data>
+  <data name="AudioLayoutHint" xml:space="preserve"><value>A phone stays centered: it only follows the place of the title.</value></data>
   <data name="AudioLayout_Side" xml:space="preserve"><value>Side by side</value></data>
-  <data name="AudioLayout_Centered" xml:space="preserve"><value>Centered</value></data>
-  <data name="AudioSeek" xml:space="preserve"><value>Progress</value></data>
-  <data name="AudioSeekHint" xml:space="preserve"><value>The rings go around a round cover.</value></data>
-  <data name="AudioSeek_Waveform" xml:space="preserve"><value>Waveform</value></data>
-  <data name="AudioSeek_Bar" xml:space="preserve"><value>Bar</value></data>
-  <data name="AudioSeek_Ring" xml:space="preserve"><value>Waveform ring</value></data>
+  <data name="AudioLayout_CenteredBelow" xml:space="preserve"><value>Centered, title below</value></data>
+  <data name="AudioLayout_CenteredAbove" xml:space="preserve"><value>Centered, title above</value></data>
+  <data name="AudioProgress" xml:space="preserve"><value>Progress</value></data>
+  <data name="AudioProgress_WaveLines" xml:space="preserve"><value>Waveform lines</value></data>
+  <data name="AudioProgress_WaveSolid" xml:space="preserve"><value>Solid waveform</value></data>
+  <data name="AudioProgress_Bar" xml:space="preserve"><value>Bar</value></data>
+  <data name="AudioArtwork_Ring" xml:space="preserve"><value>Round with a ring</value></data>
   <data name="AudioArtwork" xml:space="preserve"><value>Cover</value></data>
-  <data name="AudioArtworkRingHint" xml:space="preserve"><value>Round with a ring.</value></data>
   <data name="AudioArtwork_Square" xml:space="preserve"><value>Square</value></data>
   <data name="AudioArtwork_Round" xml:space="preserve"><value>Round</value></data>
   <data name="AudioTitle" xml:space="preserve"><value>Title</value></data>
-  <data name="AudioTitleHint" xml:space="preserve"><value>On phones, and elsewhere with the centered layout.</value></data>
-  <data name="AudioTitleHint_SideBySide" xml:space="preserve"><value>With the centered layout.</value></data>
-  <data name="AudioTitleHint_SideBySideShared" xml:space="preserve"><value>With the centered layout. For phones, pick the Phone tab.</value></data>
-  <data name="AudioTitle_Above" xml:space="preserve"><value>Above the cover</value></data>
-  <data name="AudioTitle_Below" xml:space="preserve"><value>Below the cover</value></data>
+  <data name="AudioTitle_Above" xml:space="preserve"><value>Title above</value></data>
+  <data name="AudioTitle_Below" xml:space="preserve"><value>Title below</value></data>
   <data name="AudioAccent" xml:space="preserve"><value>Color of the controls</value></data>
   <data name="AudioAccent_Auto" xml:space="preserve"><value>Cover</value></data>
   <data name="Accent_Theme" xml:space="preserve"><value>Theme</value></data>
@@ -126,7 +101,7 @@
   <data name="VideoLogo" xml:space="preserve"><value>Logo instead of the title</value></data>
   <data name="VideoLogoHint" xml:space="preserve"><value>When the movie or series has one.</value></data>
   <data name="VideoAccent" xml:space="preserve"><value>Color of the progress</value></data>
-  <data name="VideoAccent_Auto" xml:space="preserve"><value>Red</value></data>
+  <data name="VideoAccent_Auto" xml:space="preserve"><value>Media</value></data>
   <data name="Preview" xml:space="preserve"><value>Preview</value></data>
   <data name="Preview_Movie" xml:space="preserve"><value>Movie title</value></data>
   <data name="Preview_Series" xml:space="preserve"><value>Series title</value></data>
@@ -135,6 +110,63 @@
   <data name="Preview_Person" xml:space="preserve"><value>Person name</value></data>
   <data name="Preview_Artist" xml:space="preserve"><value>Artist name</value></data>
   <data name="Preview_Track" xml:space="preserve"><value>Track title</value></data>
-  <data name="AudioSeek_PlainRing" xml:space="preserve"><value>Ring</value></data>
   <data name="VideoControlsHint" xml:space="preserve"><value>On two lines, the progress bar goes under the buttons. With a keyboard or a remote, left and right then move playback directly on it.</value></data>
+  <data name="MediaPageFamily_Video" xml:space="preserve"><value>Video</value></data>
+  <data name="MediaPageFamily_Music" xml:space="preserve"><value>Music</value></data>
+  <data name="MediaPageFamily_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="MediaPageKind_Album" xml:space="preserve"><value>Albums</value></data>
+  <data name="MediaPageKind_Playlist" xml:space="preserve"><value>Playlists</value></data>
+  <data name="MediaPageKind_Collection" xml:space="preserve"><value>Collections</value></data>
+  <data name="MediaPageHero_Simple" xml:space="preserve"><value>Simple</value></data>
+  <data name="MediaPageBackground" xml:space="preserve"><value>Page background</value></data>
+  <data name="MediaPageBackground_Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="MediaPageBackground_Wash" xml:space="preserve"><value>Color of the cover</value></data>
+  <data name="MediaPageBackground_Blur" xml:space="preserve"><value>Blurred cover</value></data>
+  <data name="MediaPageView" xml:space="preserve"><value>View</value></data>
+  <data name="MediaPageViewHint" xml:space="preserve"><value>The view picked on a collection wins.</value></data>
+  <data name="MediaPageView_Grid" xml:space="preserve"><value>Grid</value></data>
+  <data name="MediaPageView_List" xml:space="preserve"><value>List</value></data>
+  <data name="MediaPageView_Table" xml:space="preserve"><value>Table</value></data>
+  <data name="MediaPagePictures" xml:space="preserve"><value>Pictures of the grid</value></data>
+  <data name="MediaPagePicturesHint" xml:space="preserve"><value>Landscape: the wide picture of movies and series. Other titles keep their poster or cover.</value></data>
+  <data name="MediaPagePictures_Posters" xml:space="preserve"><value>Posters</value></data>
+  <data name="MediaPagePictures_Wide" xml:space="preserve"><value>Landscape</value></data>
+  <data name="Preview_Album" xml:space="preserve"><value>Album title</value></data>
+  <data name="Preview_Playlist" xml:space="preserve"><value>Playlist name</value></data>
+  <data name="Preview_Collection" xml:space="preserve"><value>Collection name</value></data>
+  <data name="Scope_AllDevices" xml:space="preserve"><value>All devices</value></data>
+  <data name="MediaPageOwn" xml:space="preserve"><value>Customized</value></data>
+  <data name="MediaPageReset" xml:space="preserve"><value>Reset</value></data>
+  <data name="MediaPageHeader" xml:space="preserve"><value>Header</value></data>
+  <data name="MediaPageContent" xml:space="preserve"><value>Content</value></data>
+  <data name="MediaPageCopyTo" xml:space="preserve"><value>Copy to...</value></data>
+  <data name="MediaPageRows" xml:space="preserve"><value>Content of the page</value></data>
+  <data name="MediaPageGridRows" xml:space="preserve"><value>Rows as grids</value></data>
+  <data name="MediaPageRowAlways" xml:space="preserve"><value>Always shown.</value></data>
+  <data name="MediaPageRowStyle" xml:space="preserve"><value>Presentation: {0}</value></data>
+  <data name="MediaPageRowShow" xml:space="preserve"><value>Show: {0}</value></data>
+  <data name="MediaPageNote_Default" xml:space="preserve"><value>Default settings.</value></data>
+  <data name="MediaPageNote_Own" xml:space="preserve"><value>Customized page.</value></data>
+  <data name="MediaPageNote_OwnDevice" xml:space="preserve"><value>Settings of this type of device only.</value></data>
+  <data name="MediaPageNote_Follows" xml:space="preserve"><value>Follows the settings of all devices.</value></data>
+  <data name="MediaPageNote_SeasonTv" xml:space="preserve"><value>On TV, a season always is a carousel.</value></data>
+  <data name="MediaPageRow_Seasons" xml:space="preserve"><value>Seasons</value></data>
+  <data name="MediaPageRow_Episodes" xml:space="preserve"><value>Other episodes</value></data>
+  <data name="MediaPageRow_Cast" xml:space="preserve"><value>Cast</value></data>
+  <data name="MediaPageRow_Reviews" xml:space="preserve"><value>Reviews</value></data>
+  <data name="MediaPageRow_Similar" xml:space="preserve"><value>You might also like</value></data>
+  <data name="MediaPageRow_SamePerson" xml:space="preserve"><value>More from</value></data>
+  <data name="MediaPageRow_SamePerson_Movie" xml:space="preserve"><value>From the same director</value></data>
+  <data name="MediaPageRow_SamePerson_Series" xml:space="preserve"><value>From the same creator</value></data>
+  <data name="MediaPageRow_LinkedMovies" xml:space="preserve"><value>Linked movies</value></data>
+  <data name="MediaPageRow_Discography" xml:space="preserve"><value>Discography</value></data>
+  <data name="MediaPageRow_Filmography" xml:space="preserve"><value>Filmography</value></data>
+  <data name="MediaPageRow_KnownFor" xml:space="preserve"><value>Known for</value></data>
+  <data name="MediaPageRow_TopTracks" xml:space="preserve"><value>Top tracks</value></data>
+  <data name="MediaPageRow_Albums" xml:space="preserve"><value>Albums</value></data>
+  <data name="MediaPageRow_SimilarArtists" xml:space="preserve"><value>Similar artists</value></data>
+  <data name="MediaPageRow_Members" xml:space="preserve"><value>Members</value></data>
+  <data name="PlayerLook" xml:space="preserve"><value>Display</value></data>
+  <data name="PlayerControls" xml:space="preserve"><value>Controls</value></data>
+  <data name="PlayerNote_Own" xml:space="preserve"><value>Customized player.</value></data>
 </root>

@@ -81,4 +81,6 @@
   <data name="InactivityPromptHint" xml:space="preserve"><value>Après plusieurs épisodes enchaînés sans aucune interaction, le décompte est remplacé par une confirmation.</value></data>
   <data name="InactivityPromptDisabled" xml:space="preserve"><value>Jamais</value></data>
   <data name="InactivityPromptAfterEpisodes" xml:space="preserve"><value>Après {0} épisodes</value></data>
+  <data name="PlayThemeSongs" xml:space="preserve"><value>Activer le thème musical</value></data>
+  <data name="PlayThemeSongsHint" xml:space="preserve"><value>Joue le thème en fond sur la page série ou film lorsqu'un fichier thème est disponible.</value></data>
 </root>

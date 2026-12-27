@@ -22,8 +22,6 @@
   <data name="DefaultLanguage" xml:space="preserve"><value>Default language</value></data>
   <data name="DefaultLanguageHint" xml:space="preserve"><value>Language of the accounts that did not pick theirs, on every device.</value></data>
   <data name="DefaultTheme" xml:space="preserve"><value>Default theme</value></data>
-  <data name="PlayThemeSongs" xml:space="preserve"><value>Enable theme songs</value></data>
-  <data name="PlayThemeSongsHint" xml:space="preserve"><value>Plays the theme in the background on series or movie pages when a theme file is available.</value></data>
   <data name="SaveSuccess" xml:space="preserve"><value>Settings saved</value></data>
   <data name="ServerThemes" xml:space="preserve"><value>Server themes</value></data>
   <data name="ServerThemesHint" xml:space="preserve"><value>Offered to every account, next to the built-in themes. A server theme can be the default theme. Changes are saved right away.</value></data>

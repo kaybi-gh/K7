@@ -216,4 +216,28 @@ public class SkinClassesTests
             "video-controls--center",
             "video-controls--accent-theme");
     }
+
+    [TestCase(MediaHeroStyle.Fade, "list-page--fade list-page--tinted")]
+    [TestCase(MediaHeroStyle.Cut, "list-page--cut list-page--tinted")]
+    [TestCase(MediaHeroStyle.Banner, "list-page--banner list-page--tinted")]
+    public void ListPage_ShouldGiveASeasonTheHeaderOfItsSeries(MediaHeroStyle hero, string expected)
+    {
+        var settings = new AppearanceSettingsDto { MediaPageHero = hero };
+
+        SkinClasses.ListPage(settings, DeviceType.Desktop, MediaPageKind.Season).Should().Be(expected);
+    }
+
+    [TestCase(MediaPageBackground.Wash, "list-page--simple list-page--tinted")]
+    [TestCase(MediaPageBackground.Theme, "list-page--simple")]
+    [TestCase(MediaPageBackground.Blur, "list-page--simple list-page--blurred")]
+    public void ListPage_ShouldNameTheBackground(MediaPageBackground background, string expected)
+    {
+        var skin = MediaPageSkinDto.BuiltIn(MediaPageKind.Album);
+        skin.Background = background;
+        var settings = new AppearanceSettingsDto { MediaPageOverrides = { [MediaPageKind.Album] = skin } };
+
+        SkinClasses.ListPage(settings, DeviceType.Desktop, MediaPageKind.Album).Should().Be(expected);
+        SkinClasses.ListPage(new AppearanceSettingsDto(), DeviceType.Phone, MediaPageKind.Playlist).Should().Contain("list-page--tinted");
+        SkinClasses.ListPage(settings, DeviceType.Desktop, MediaPageKind.Collection).Should().Be("list-page--fade");
+    }
 }

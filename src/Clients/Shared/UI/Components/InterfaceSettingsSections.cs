@@ -19,13 +19,12 @@ public static class InterfaceSettingsSections
     public const string MediaPages = "media-pages";
     public const string AudioPlayer = "music-player";
     public const string VideoPlayer = "video-player";
-    public const string ThemeSongs = "theme-songs";
 
     /// <summary>The sub-page key at the end of the current address, or null on another address.</summary>
     public static string? Current(NavigationManager navigation)
     {
         var path = CustomNavPath.From(navigation);
-        foreach (var section in (string[])[Appearance, Home, Discover, Cards, MediaPages, AudioPlayer, VideoPlayer, ThemeSongs])
+        foreach (var section in (string[])[Appearance, Home, Discover, Cards, MediaPages, AudioPlayer, VideoPlayer])
         {
             if (path.EndsWith("/" + section, StringComparison.OrdinalIgnoreCase))
                 return section;
@@ -33,8 +32,4 @@ public static class InterfaceSettingsSections
 
         return null;
     }
-
-    /// <summary>True when the current address is the theme songs sub-page.</summary>
-    public static bool IsThemeSongs(NavigationManager navigation) =>
-        CustomNavPath.From(navigation).EndsWith("/" + ThemeSongs, StringComparison.OrdinalIgnoreCase);
 }

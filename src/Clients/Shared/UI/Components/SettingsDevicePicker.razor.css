@@ -1,0 +1,28 @@
+.settings-device-picker {
+    min-width: 0;
+    container-type: inline-size;
+}
+
+.settings-device-picker__row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.settings-device-picker__row ::deep .k7-button-group-item {
+    width: 2.75rem;
+    padding: 0;
+}
+
+.settings-device-picker__name {
+    min-width: 0;
+    font-size: var(--text-sm);
+    white-space: nowrap;
+    color: var(--color-text-secondary);
+}
+
+@container (max-width: 400px) {
+    .settings-device-picker__row ::deep .k7-button-group-item {
+        width: 2.5rem;
+    }
+}

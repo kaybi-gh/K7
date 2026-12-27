@@ -123,8 +123,8 @@ public static class SettingsCatalog
         .. Rows("/settings/device/troubleshooting", typeof(SettingsDevicePage), "Download", "Send"),
         .. Rows("/settings/interface/appearance", typeof(Settings), "Language"),
         .. Rows("/settings/interface/appearance", typeof(AppearanceSettingsPanel), "Theme", "AccentColor", "TextSize", "Corners", "MyThemes"),
-        .. Rows("/settings/interface/media-pages", typeof(Settings), "DisableThemeSongsOnDevice"),
         .. AppearanceRows("/settings/interface"),
+        .. Rows("/settings/video-playback/theme-songs", typeof(SettingsVideoPlayerPage), "DisableThemeSongsOnDevice"),
         .. Rows("/settings/video-playback/advanced", typeof(SettingsVideoPlayerPage), "AudioPassthrough", "MpcExternalPlayer", "ExoBuffer", "HdmiAfr", "DolbyVision"),
         .. Rows("/settings/social", typeof(SettingsSocialPage), "ShareTitle", "ViewTitle", "ContributeToServerActivity", "BlurReviewsForUnwatchedMedia"),
         .. Rows("/settings/offline", typeof(SettingsOfflinePage), "MaxDownloadStorage", "MaxCacheStorage", "AllowWifi", "AllowMobileData", "LookaheadWifi", "LookaheadMobile"),
@@ -172,6 +172,7 @@ public static class SettingsCatalog
         yield return Video(VideoSettingsSections.Controls, "ControlsSection");
         yield return Video(VideoSettingsSections.Episodes, "EpisodesSection");
         yield return Video(VideoSettingsSections.Resume, "ResumeSectionTitle");
+        yield return Video(VideoSettingsSections.ThemeSongs, "ThemeSongsSection");
 
         SettingsCatalogPage Interface(string section, string key, bool guest = false) =>
             new($"{interfacePath}/{section}", new(typeof(InterfaceSettingsSplit), key), _interface) { Guest = guest };
@@ -188,9 +189,9 @@ public static class SettingsCatalog
 
     private static IEnumerable<SettingsCatalogSetting> AppearanceRows(string interfacePath) =>
     [
-        .. Rows($"{interfacePath}/media-pages", typeof(AppearanceSettingsPanel), "MediaPageHero", "MediaPageHeroSize", "MediaPagePoster", "MediaPageLists", "MediaPageSimilar", "MediaPageSamePerson"),
+        .. Rows($"{interfacePath}/media-pages", typeof(AppearanceSettingsPanel), "MediaPageHero", "MediaPageHeroSize", "MediaPagePoster", "MediaPageRows", "MediaPageBackground", "MediaPageView", "MediaPagePictures", "SeasonPage"),
         .. Rows($"{interfacePath}/cards", typeof(MediaCardStylePanel), "ShowTitle", "ShowSubtitle", "Details", "Placement", "Hover"),
-        .. Rows($"{interfacePath}/music-player", typeof(AppearanceSettingsPanel), "AudioBackground", "AudioLayout", "AudioSeek", "AudioArtwork", "AudioTitle", "AudioAccent", "MiniPlayer"),
+        .. Rows($"{interfacePath}/music-player", typeof(AppearanceSettingsPanel), "AudioBackground", "AudioLayout", "AudioArtwork", "AudioProgress", "AudioAccent", "MiniPlayer"),
         .. Rows($"{interfacePath}/video-player", typeof(AppearanceSettingsPanel), "VideoControls", "VideoCenterControls", "VideoPoster", "VideoLogo", "VideoAccent")
     ];
 

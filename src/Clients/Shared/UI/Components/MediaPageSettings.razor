@@ -1,0 +1,193 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.UI.Helpers
+@inject IStringLocalizer<AppearanceSettingsPanel> L
+
+<div class="media-page-settings">
+<SkinSettingsFrame Kind="SkinPreviewKind.MediaPage"
+                   Settings="Settings"
+                   PageKind="Kind"
+                   PickedRow="_pickedRow"
+                   SampleTitle="@L[$"Preview_{Kind}"]"
+                   Scope="Scope"
+                   ScopeChanged="OnScopeChanged"
+                   Note="@Note"
+                   PreviewOnly="PreviewOnly"
+                   Customized="CustomizedHere"
+                   OnReset="() => OnReset.InvokeAsync(Kind)">
+<Top>
+    <K7Select TValue="MediaPageKind"
+              Class="media-page-settings__page"
+              AriaLabel="@L["MediaPageKind"]"
+              Value="Kind"
+              ValueChanged="OnKindChanged">
+        <SelectedContent>
+            <span class="media-page-settings__page-label">@L["MediaPageKind"]</span>
+            @KindName(Kind)
+        </SelectedContent>
+        <ChildContent>
+            @foreach (var (family, kinds) in Families)
+            {
+                <span class="media-page-settings__family" @key="family">@L[$"MediaPageFamily_{family}"]</span>
+                @foreach (var kind in kinds)
+                {
+                    <K7SelectItem @key="kind" TValue="MediaPageKind" Value="kind" Text="@KindName(kind)">
+                        @KindName(kind)
+                        @if (IsCustomized(kind))
+                        {
+                            <span class="media-page-settings__own">@L["MediaPageOwn"]</span>
+                        }
+                    </K7SelectItem>
+                }
+            }
+        </ChildContent>
+    </K7Select>
+</Top>
+<ChildContent>
+    @if (Kind == MediaPageKind.Season)
+    {
+        @if (Scope != DeviceType.TV)
+        {
+            <SkinSettingsSection Title="@L["MediaPageContent"]">
+                    <K7SettingRow SettingId="AppearanceSettingsPanel.SeasonPage" Label="@L["SeasonPage"]" Stacked="true">
+                        <K7PictureChoice TValue="SeasonPageLayout"
+                                         Options="SeasonOptions"
+                                         Value="SkinClasses.SeasonLayout(Settings, Scope)"
+                                         ValueChanged="@(v => ChangeAsync(s => s.SeasonPage = v))"
+                                         AriaLabel="@L["SeasonPage"]" />
+                    </K7SettingRow>
+            </SkinSettingsSection>
+        }
+    }
+    else
+    {
+        <SkinSettingsSection Title="@L["MediaPageHeader"]">
+            <Actions>
+                @if (Mates.Count > 0)
+                {
+                    <K7Button Variant="text" Size="sm" aria-expanded="@(_copying ? "true" : "false")" OnClick="ToggleCopy">@L["MediaPageCopyTo"]</K7Button>
+                }
+            </Actions>
+            <Above>
+            @if (_copying)
+            {
+                <div class="media-page-settings__copy" role="group" aria-label="@L["MediaPageCopyTo"]">
+                    @foreach (var mate in Mates)
+                    {
+                        <K7Button @key="mate"
+                                  Variant="outlined"
+                                  Size="sm"
+                                  StartIcon="@(_copied.Contains(mate) ? Phosphor.Check : null)"
+                                  OnClick="() => CopyHeaderAsync(mate)">
+                            @KindName(mate)
+                        </K7Button>
+                    }
+                </div>
+            }
+            </Above>
+            <ChildContent>
+                <K7SettingRow SettingId="AppearanceSettingsPanel.MediaPageHero" Label="@L["MediaPageHero"]" Stacked="true">
+                    <K7PictureChoice TValue="MediaHeroStyle"
+                                     Options="HeroOptions"
+                                     Value="@(StandsAlone ? SkinClasses.ListPageHero(Settings, Kind) : Page.Hero)"
+                                     ValueChanged="@(v => ChangePageAsync(p => p.Hero = v))"
+                                     AriaLabel="@L["MediaPageHero"]" />
+                </K7SettingRow>
+                @if (!StandsAlone)
+                {
+                    <K7SettingRow SettingId="AppearanceSettingsPanel.MediaPageHeroSize" Label="@L["MediaPageHeroSize"]" Stacked="true">
+                        <K7PictureChoice TValue="MediaHeroSize"
+                                         Options="SizeOptions"
+                                         Value="Page.HeroSize"
+                                         ValueChanged="@(v => ChangePageAsync(p => p.HeroSize = v))"
+                                         AriaLabel="@L["MediaPageHeroSize"]" />
+                    </K7SettingRow>
+                }
+                @if (MediaPageSkinDto.HasPoster(Kind) && Scope != DeviceType.Phone)
+                {
+                    <K7SettingRow SettingId="AppearanceSettingsPanel.MediaPagePoster" Label="@L["MediaPagePoster"]" Hint="@L["MediaPagePosterHint"]">
+                        <K7Switch AriaLabel="@L["MediaPagePoster"]"
+                                  Value="Page.Poster"
+                                  ValueChanged="@(v => ChangePageAsync(p => p.Poster = v))" />
+                    </K7SettingRow>
+                }
+                @if (IsList)
+                {
+                    <K7SettingRow SettingId="AppearanceSettingsPanel.MediaPageBackground" Label="@L["MediaPageBackground"]" Stacked="true">
+                        <K7PictureChoice TValue="MediaPageBackground"
+                                         Options="BackgroundOptions"
+                                         Value="Page.Background"
+                                         ValueChanged="@(v => ChangePageAsync(p => p.Background = v))"
+                                         AriaLabel="@L["MediaPageBackground"]" />
+                    </K7SettingRow>
+                }
+            </ChildContent>
+        </SkinSettingsSection>
+        @if (!IsList)
+        {
+            <SkinSettingsSection Title="@L["MediaPageContent"]" Id="@SettingIds.Anchor("AppearanceSettingsPanel.MediaPageRows")">
+                    @if (Kind == MediaPageKind.Collection)
+                    {
+                        <K7SettingRow SettingId="AppearanceSettingsPanel.MediaPageView" Label="@L["MediaPageView"]" Hint="@L["MediaPageViewHint"]" Stacked="true">
+                            <K7PictureChoice TValue="MediaPageView"
+                                             Options="ViewOptions"
+                                             Value="ShownView"
+                                             ValueChanged="@(v => ChangePageAsync(p => p.View = v))"
+                                             AriaLabel="@L["MediaPageView"]" />
+                        </K7SettingRow>
+                        @if (ShownView == MediaPageView.Grid)
+                        {
+                            <K7SettingRow SettingId="AppearanceSettingsPanel.MediaPagePictures" Label="@L["MediaPagePictures"]" Hint="@L["MediaPagePicturesHint"]" Stacked="true">
+                                <K7PictureChoice TValue="MediaPageView"
+                                                 Options="PictureOptions"
+                                                 Value="@(Page.View == MediaPageView.Gallery ? MediaPageView.Gallery : MediaPageView.Grid)"
+                                                 ValueChanged="@(v => ChangePageAsync(p => p.View = v))"
+                                                 AriaLabel="@L["MediaPagePictures"]" />
+                            </K7SettingRow>
+                        }
+                    }
+                    else
+                    {
+                        @foreach (var row in MediaPageSkinDto.RowsOf(Kind))
+                        {
+                            var name = RowName(row);
+                            var always = MediaPageSkinDto.AlwaysShown(row);
+                            <K7SettingRow @key="row"
+                                          Class="media-page-settings__row"
+                                          Label="@name"
+                                          Hint="@(always ? L["MediaPageRowAlways"].Value : null)">
+                                @if (MediaPageSkinDto.HasStyle(row) && Page.Shows(row))
+                                {
+                                    <K7ButtonGroup TValue="bool"
+                                                   Class="media-page-settings__style"
+                                                   Options="StyleOptions"
+                                                   Value="Page.IsGrid(row)"
+                                                   ValueChanged="@(v => ChangeRowAsync(row, p => p.SetGrid(Kind, row, v)))"
+                                                   AriaLabel="@string.Format(L["MediaPageRowStyle"], name)" />
+                                }
+                                @if (always)
+                                {
+                                    <span class="media-page-settings__no-switch"></span>
+                                }
+                                else
+                                {
+                                    <K7Switch AriaLabel="@string.Format(L["MediaPageRowShow"], name)"
+                                              Value="Page.Shows(row)"
+                                              ValueChanged="@(v => ChangeRowAsync(row, p => p.SetShown(row, v)))" />
+                                }
+                            </K7SettingRow>
+                        }
+                        @if (HasGrid)
+                        {
+                            <K7SettingRow Label="@L["MediaPageGridMore"]" Hint="@L["MediaPageGridMoreHint"]">
+                                <K7Switch AriaLabel="@L["MediaPageGridMore"]"
+                                          Value="Page.GridMore"
+                                          ValueChanged="@(v => ChangeRowAsync(_pickedRow, p => p.GridMore = v))" />
+                            </K7SettingRow>
+                        }
+                    }
+            </SkinSettingsSection>
+        }
+    }
+</ChildContent>
+</SkinSettingsFrame>
+</div>

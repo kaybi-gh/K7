@@ -38,6 +38,7 @@ public static class DesignCatalog
             new DesignSection("k7-button-group", "K7ButtonGroup", "K7ButtonGroup`1"),
             new DesignSection("k7-chip", "K7Chip", "K7Chip"),
             new DesignSection("k7-icon", "K7Icon", "K7Icon"),
+            new DesignSection("k7-picture-choice", "K7PictureChoice", "K7PictureChoice`1"),
             new DesignSection("k7-avatar", "K7Avatar", "K7Avatar"),
             new DesignSection("k7-avatar-group", "K7AvatarGroup", "K7AvatarGroup"),
             new DesignSection("k7-divider", "K7Divider", "K7Divider"),

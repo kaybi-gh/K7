@@ -2399,13 +2399,13 @@ var SpatialNav = (function () {
     }
 
     // Links to another page of the menu, whose sidebar may be another one.
-    var ZONE_LINK = '.settings-mirror-link, [data-zone-link]';
+    var ZONE_LINK = '.settings-mirror-link, [data-zone-link], [data-zone-back]';
 
     // Not what gives a choice up (.setting-override): one OK too many would undo it.
     function firstInZone(zone, contentOnly) {
         var items = getFocusables(zone);
         for (var i = 0; i < items.length; i++) {
-            if (!items[i].closest('.k7-settings-split__back, .admin-page-header, .setting-override, ' + ZONE_LINK)) return items[i];
+            if (!items[i].closest('.k7-settings-split__back, header:has([data-zone-back]), .admin-page-header, .setting-override, ' + ZONE_LINK)) return items[i];
         }
         return contentOnly ? null : items[0] || null;
     }
@@ -2492,7 +2492,9 @@ var SpatialNav = (function () {
                 var index = visibleZone(body, '.k7-settings-split__index');
                 var detail = visibleZone(body, '.k7-settings-split__detail');
                 var zone = fromIndex ? detail : index || body;
-                var target = zone && (zone === index ? indexEntry(index) : firstInZone(zone, attempts > ZONE_HEADER_ATTEMPTS));
+                var target = zone && (zone === index
+                    ? indexEntry(index)
+                    : currentInZone(zone, '[data-zone-start]') || firstInZone(zone, attempts > ZONE_HEADER_ATTEMPTS));
                 // A sub-page with nothing but its bar.
                 if (!target && fromIndex && attempts <= ZONE_HEADER_ATTEMPTS) {
                     var bar = visibleZone(body, ZONE_DETAIL_BAR);

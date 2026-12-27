@@ -18,5 +18,17 @@ public enum MediaPageKind
     Season,
 
     /// <summary>The page of a music artist, in the catalog or out of it.</summary>
-    Artist
+    Artist,
+
+    /// <summary>
+    /// The page of an album. It shows a cover and tracks, not a backdrop and rows of cards: it
+    /// never follows the settings shared by the other pages. Same for the two kinds below.
+    /// </summary>
+    Album,
+
+    /// <summary>The page of a playlist, dynamic or not, of music or of videos.</summary>
+    Playlist,
+
+    /// <summary>The page of a collection, dynamic or not.</summary>
+    Collection
 }

@@ -1,5 +1,6 @@
 using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.UI.Helpers;
+using K7.Shared.Enums;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -37,6 +38,9 @@ public partial class Carousel : IAsyncDisposable
     /// </summary>
     [Parameter] public int? GridRows { get; set; }
 
+    /// <summary>On a media page: the row this is, which has a style of its own in the settings.</summary>
+    [Parameter] public MediaPageRows? Row { get; set; }
+
     [Parameter] public bool Skeleton { get; set; } = false;
     [Parameter] public string Title { get; set; } = "";
     [Parameter] public string? Style { get; set; }
@@ -65,9 +69,9 @@ public partial class Carousel : IAsyncDisposable
 
     private string? _lastContentKey;
 
-    private bool IsGrid => Grid ?? Sections?.Grid ?? false;
+    private bool IsGrid => Grid ?? Sections?.IsGrid(Row) ?? false;
 
-    private int? GridRowLimit => IsGrid ? GridRows ?? Sections?.GridRows : null;
+    private int? GridRowLimit => IsGrid ? GridRows ?? Sections?.LimitOf(Row) : null;
 
     protected override void OnParametersSet()
     {

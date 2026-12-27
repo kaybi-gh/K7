@@ -10,8 +10,6 @@
   <data name="Appearance" xml:space="preserve"><value>Theme and language</value></data>
   <data name="AppearanceDescription" xml:space="preserve"><value>Colors, text size and language of the app</value></data>
   <data name="Language" xml:space="preserve"><value>Language</value></data>
-  <data name="ThemeSongs" xml:space="preserve"><value>Theme songs</value></data>
-  <data name="ThemeSongsDescription" xml:space="preserve"><value>Background music on movie and series pages</value></data>
   <data name="Home" xml:space="preserve"><value>Home</value></data>
   <data name="HomeDescription" xml:space="preserve"><value>Rows shown on the home page and their order</value></data>
   <data name="Discover" xml:space="preserve"><value>Discover</value></data>
@@ -19,7 +17,7 @@
   <data name="Cards" xml:space="preserve"><value>Media cards</value></data>
   <data name="CardsDescription" xml:space="preserve"><value>Details shown on cards and hover effect</value></data>
   <data name="MediaPages" xml:space="preserve"><value>Media pages</value></data>
-  <data name="MediaPagesDescription" xml:space="preserve"><value>Layout of movie and series pages, theme songs</value></data>
+  <data name="MediaPagesDescription" xml:space="preserve"><value>Layout of movie, series, music and person pages</value></data>
   <data name="AudioPlayer" xml:space="preserve"><value>Music player look</value></data>
   <data name="AudioPlayerDescription" xml:space="preserve"><value>Background, cover and progress of the full screen player</value></data>
   <data name="VideoPlayer" xml:space="preserve"><value>Video player look</value></data>

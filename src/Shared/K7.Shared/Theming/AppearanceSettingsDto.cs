@@ -68,6 +68,10 @@ public sealed record AppearanceSettingsDto
     public AudioTitlePosition AudioTitle { get; set; }
 
     public AudioSeekStyle AudioSeek { get; set; }
+
+    /// <summary>Lines or a filled shape, for the progresses that show the waveform.</summary>
+    public AudioWaveformStyle AudioWaveform { get; set; }
+
     public PlayerAccent AudioAccent { get; set; }
 
     public VideoControlsLayout VideoControls { get; set; }
@@ -141,6 +145,7 @@ public sealed record AppearanceSettingsDto
         && AudioArtwork == AudioArtworkShape.Square
         && AudioTitle == AudioTitlePosition.Below
         && AudioSeek == AudioSeekStyle.Waveform
+        && AudioWaveform == AudioWaveformStyle.Lines
         && AudioAccent == PlayerAccent.Auto
         && MiniPlayer == MiniPlayerPlacement.Auto;
 
@@ -165,9 +170,20 @@ public sealed record AppearanceSettingsDto
         SeasonPage = SeasonPageLayout.Auto;
     }
 
-    /// <summary>The settings of one kind of media page: its own, or the shared ones.</summary>
-    public MediaPageSkinDto PageSkin(MediaPageKind? kind = null) =>
-        kind is { } pageKind && MediaPageOverrides.TryGetValue(pageKind, out var own) ? own : SharedPageSkin();
+    /// <summary>
+    /// The settings of one kind of media page: its own, or the shared ones. A page that stands
+    /// alone falls back to its built-in settings, never to the shared ones.
+    /// </summary>
+    public MediaPageSkinDto PageSkin(MediaPageKind? kind = null)
+    {
+        if (kind is not { } pageKind)
+            return SharedPageSkin();
+
+        if (MediaPageOverrides.TryGetValue(pageKind, out var own))
+            return own;
+
+        return MediaPageSkinDto.StandsAlone(pageKind) ? MediaPageSkinDto.BuiltIn(pageKind) : SharedPageSkin();
+    }
 
     /// <summary>The settings shared by the media pages that have none of their own.</summary>
     public MediaPageSkinDto SharedPageSkin() => new()
@@ -192,6 +208,48 @@ public sealed record AppearanceSettingsDto
         MediaPageHideSamePerson = skin.HideSamePerson;
     }
 
+    /// <summary>
+    /// Gives each kind of page its own copy of the shared settings, then clears those: the pages
+    /// look the same, and changing one no longer goes through settings no page of the app shows.
+    /// The shared settings only come from preferences stored before each page had its own.
+    /// </summary>
+    public void SettleMediaPages()
+    {
+        var shared = SharedPageSkin();
+        var builtIn = new MediaPageSkinDto();
+        if (shared == builtIn)
+            return;
+
+        foreach (var kind in Enum.GetValues<MediaPageKind>())
+        {
+            if (MediaPageSkinDto.RowsOf(kind).Count > 0)
+                MediaPageOverrides.TryAdd(kind, shared with { });
+        }
+
+        SetSharedPageSkin(builtIn);
+    }
+
+    /// <summary>One kind of page looks the same in both sets.</summary>
+    public bool SamePage(AppearanceSettingsDto other, MediaPageKind kind) => kind is MediaPageKind.Season
+        ? SeasonGrid == other.SeasonGrid
+        : PageSkin(kind).LooksLike(other.PageSkin(kind), kind);
+
+    /// <summary>Takes one kind of page from another set. The other pages stay as they are.</summary>
+    public void CopyPageFrom(AppearanceSettingsDto other, MediaPageKind kind)
+    {
+        if (kind is MediaPageKind.Season)
+        {
+            SeasonPage = other.SeasonPage;
+            return;
+        }
+
+        SettleMediaPages();
+        MediaPageOverrides[kind] = other.PageSkin(kind) with { };
+    }
+
+    // The automatic layout and the carousel only a TV shows are the list, as the page shows them.
+    private bool SeasonGrid => SeasonPage == SeasonPageLayout.Grid;
+
     public void CopyMediaPagesFrom(AppearanceSettingsDto other)
     {
         MediaPageHero = other.MediaPageHero;
@@ -212,6 +270,7 @@ public sealed record AppearanceSettingsDto
         AudioArtwork = other.AudioArtwork;
         AudioTitle = other.AudioTitle;
         AudioSeek = other.AudioSeek;
+        AudioWaveform = other.AudioWaveform;
         AudioAccent = other.AudioAccent;
         MiniPlayer = other.MiniPlayer;
     }
@@ -266,6 +325,7 @@ public sealed record AppearanceSettingsDto
         AudioArtwork = AudioArtworkShape.Square;
         AudioTitle = AudioTitlePosition.Below;
         AudioSeek = AudioSeekStyle.Waveform;
+        AudioWaveform = AudioWaveformStyle.Lines;
         AudioAccent = PlayerAccent.Auto;
         MiniPlayer = MiniPlayerPlacement.Auto;
     }

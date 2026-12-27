@@ -1,19 +1,54 @@
 @namespace K7.Clients.Shared.UI.Components
 @using K7.Clients.Shared.UI.Helpers
 
-<div class="skin-preview @RootClass" role="img" aria-label="@AriaLabel">
+<div class="skin-preview @RootClass" @ref="_root" role="img" aria-label="@AriaLabel">
     @switch (Kind)
     {
         case SkinPreviewKind.MediaPage:
-            @if (SeasonUnderTitle)
+            @if (IsListPage)
             {
-                <div class="sp-season">
-                    <span class="sp-title">@SampleTitle</span>
-                    <span class="sp-line sp-line--short"></span>
-                    <span class="sp-actions">
-                        <span class="sp-btn sp-btn--primary"></span>
-                        <span class="sp-btn"></span>
-                    </span>
+                <div class="sp-list-art"></div>
+                <div class="sp-list-head">
+                    <span class="sp-list-cover"></span>
+                    <div class="sp-list-copy">
+                        <span class="sp-title">@SampleTitle</span>
+                        <span class="sp-line sp-line--short"></span>
+                        <span class="sp-actions">
+                            <span class="sp-btn @(PageKind == MediaPageKind.Collection ? null : "sp-btn--primary")"></span>
+                            <span class="sp-btn"></span>
+                        </span>
+                    </div>
+                </div>
+                <div class="sp-list-body @(TitlesAsCards ? "sp-list-body--cards" : null)">
+                    @if (TitlesAsCards)
+                    {
+                        @for (var i = 0; i < (IsPhone ? 6 : 12); i++)
+                        {
+                            <span class="sp-card @(TitlesView == MediaPageView.Gallery ? WideCard : null)"></span>
+                        }
+                    }
+                    else
+                    {
+                        @for (var i = 0; i < 9; i++)
+                        {
+                            <span class="sp-track"><span class="sp-line"></span><span class="sp-line sp-line--short"></span></span>
+                        }
+                    }
+                </div>
+            }
+            else if (SeasonUnderTitle)
+            {
+                <div class="sp-list-art"></div>
+                <div class="sp-list-head">
+                    <div class="sp-list-copy">
+                        <span class="sp-title">@SampleTitle</span>
+                        <span class="sp-line sp-line--short"></span>
+                        <span class="sp-actions">
+                            <span class="sp-btn sp-btn--primary"></span>
+                        </span>
+                    </div>
+                </div>
+                <div class="sp-list-body">
                     @if (SeasonGrid)
                     {
                         <div class="sp-row sp-row--grid">
@@ -62,16 +97,26 @@
                     </div>
                 </div>
                 <div class="sp-sections">
-                    @foreach (var card in PageRows)
+                    @foreach (var row in PageRows)
                     {
-                        <span class="sp-row-title"></span>
-                        <div class="sp-row @(PageGrid ? "sp-row--grid" : null)">
-                            @for (var i = 0; i < PageCardCount; i++)
+                        <span class="sp-row-title @(row == PickedRow ? "sp-row-title--picked" : null)" data-row="@row"></span>
+                        @if (row == MediaPageRows.TopTracks)
+                        {
+                            <div class="sp-tracks">
+                                @for (var i = 0; i < 4; i++)
+                                {
+                                    <span class="sp-track"><span class="sp-line"></span><span class="sp-line sp-line--short"></span></span>
+                                }
+                            </div>
+                            continue;
+                        }
+                        <div class="sp-row @(IsGrid(row) ? "sp-row--grid" : null)">
+                            @for (var i = 0; i < CountOf(row); i++)
                             {
-                                <span class="sp-card @card"></span>
+                                <span class="sp-card @CardOf(row)"></span>
                             }
                         </div>
-                        @if (PageGridMore)
+                        @if (IsGrid(row) && Page.GridMore)
                         {
                             <span class="sp-more"></span>
                         }
@@ -95,7 +140,7 @@
                 <div class="sp-cover-wrap">
                     @if (SkinClasses.IsRing(Settings))
                     {
-                        <span class="sp-ring"></span>
+                        <span class="sp-ring" style="@SolidRingMask"></span>
                         <span class="sp-ring-times"></span>
                     }
                     <span class="sp-cover"></span>
@@ -114,13 +159,17 @@
                             </span>
                         }
                     </div>
-                    @if (Settings.AudioSeek == AudioSeekStyle.Waveform)
+                    @if (Settings is { AudioSeek: AudioSeekStyle.Waveform, AudioWaveform: AudioWaveformStyle.Solid })
+                    {
+                        <span class="sp-wave sp-wave--solid" style="@WaveformBar.MaskStyle(WaveBars, AudioWaveformStyle.Solid)"></span>
+                    }
+                    else if (Settings.AudioSeek == AudioSeekStyle.Waveform)
                     {
                         <span class="sp-wave">
                             @for (var i = 0; i < WaveBars.Length; i++)
                             {
                                 <span class="sp-wave-bar @(i < WaveBars.Length * 2 / 5 ? "sp-wave-bar--played" : null)"
-                                      style="--sp-level: @WaveBars[i]"></span>
+                                      style="--sp-level: @WaveBars[i].ToString(System.Globalization.CultureInfo.InvariantCulture)"></span>
                             }
                         </span>
                     }
@@ -160,7 +209,7 @@
                     <span class="sp-title">@SampleTitle</span>
                 }
             </div>
-            @if (Settings.VideoCenterControls)
+            @if (Settings.VideoCenterControls && Device != DeviceType.TV)
             {
                 <div class="sp-video-center">
                     <span class="sp-dot"></span>

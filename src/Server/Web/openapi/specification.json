@@ -16178,6 +16178,9 @@
           "audioSeek": {
             "$ref": "#/components/schemas/AudioSeekStyle"
           },
+          "audioWaveform": {
+            "$ref": "#/components/schemas/AudioWaveformStyle"
+          },
           "audioAccent": {
             "$ref": "#/components/schemas/PlayerAccent"
           },
@@ -16526,6 +16529,9 @@
         "type": "integer"
       },
       "AudioTitlePosition": {
+        "type": "integer"
+      },
+      "AudioWaveformStyle": {
         "type": "integer"
       },
       "AuthTraceReport": {
@@ -25091,6 +25097,12 @@
       "MediaOrderingOption": {
         "type": "integer"
       },
+      "MediaPageBackground": {
+        "type": "integer"
+      },
+      "MediaPageRows": {
+        "type": "integer"
+      },
       "MediaPageSkinDto": {
         "type": "object",
         "properties": {
@@ -25114,8 +25126,30 @@
           },
           "hideSamePerson": {
             "type": "boolean"
+          },
+          "hiddenRows": {
+            "$ref": "#/components/schemas/MediaPageRows"
+          },
+          "gridRows": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MediaPageRows"
+              }
+            ]
+          },
+          "background": {
+            "$ref": "#/components/schemas/MediaPageBackground"
+          },
+          "view": {
+            "$ref": "#/components/schemas/MediaPageView"
           }
         }
+      },
+      "MediaPageView": {
+        "type": "integer"
       },
       "MediaProvenance": {
         "type": "integer"

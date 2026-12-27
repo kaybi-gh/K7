@@ -26,7 +26,7 @@
                         </K7SettingBlock>
 
                         <K7SettingBlock SettingId="@SettingIds.AudioPlayer(nameof(AudioPlayerSettingsDto.LoudnessPreampDb))" Label="@L["PreAmp"]">
-                            <K7Slider TValue="double" Min="-6" Max="6" Step="0.5" Immediate="true"
+                            <K7Slider TValue="double" Min="-6" Max="6" Step="0.5" Origin="0" Immediate="true"
                                       Label="@L["PreAmp"]"
                                       Hint="@SoundHint"
                                       FormatValue="FormatPreampDb"
@@ -72,7 +72,7 @@
                         <div class="eq-band">
                             <span class="eq-band-value text-caption">@FormatEqBandValue(bandValue)</span>
                             <div class="eq-band-slider">
-                                <K7Slider TValue="double" Min="-12" Max="12" Step="0.5"
+                                <K7Slider TValue="double" Min="-12" Max="12" Step="0.5" Origin="0"
                                           Vertical="true"
                                           Immediate="true"
                                           Value="bandValue"

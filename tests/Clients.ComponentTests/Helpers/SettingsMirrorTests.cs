@@ -7,7 +7,7 @@ public class SettingsMirrorTests
 {
     [TestCase("/settings/interface", "/admin/interface")]
     [TestCase("/settings/navigation", "/admin/navigation")]
-    [TestCase("/settings/interface/theme-songs", "/admin/interface/theme-songs")]
+    [TestCase("/settings/video-playback/theme-songs", "/admin/video-playback/theme-songs")]
     [TestCase("/settings/audio-player/sound", "/admin/audio-playback/sound")]
     [TestCase("/settings/video-playback/subtitles", "/admin/video-playback/subtitles")]
     [TestCase("/settings/content/libraries", "/admin/libraries")]

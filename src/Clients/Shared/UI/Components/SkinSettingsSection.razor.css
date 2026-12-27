@@ -1,0 +1,37 @@
+.skin-settings__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.skin-settings__section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.25rem;
+}
+
+.skin-settings__section-title h3 {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-text-secondary);
+}
+
+.skin-settings__card {
+    padding-inline: var(--space-4);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--color-surface) 55%, transparent);
+}
+
+/* The control a remote or a keyboard reaches must not stop behind the sketch. */
+.skin-settings__section ::deep .focusable {
+    scroll-margin-block: 16rem var(--space-6);
+}
+
+@container (max-width: 560px) {
+    .skin-settings__card {
+        padding-inline: var(--space-3);
+    }
+}

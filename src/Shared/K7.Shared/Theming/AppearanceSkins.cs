@@ -24,6 +24,7 @@ public static class AppearanceSkins
         && Enum.IsDefined(settings.AudioArtwork)
         && Enum.IsDefined(settings.AudioTitle)
         && Enum.IsDefined(settings.AudioSeek)
+        && Enum.IsDefined(settings.AudioWaveform)
         && Enum.IsDefined(settings.AudioAccent)
         && Enum.IsDefined(settings.MiniPlayer)
         && Enum.IsDefined(settings.VideoControls)
@@ -35,7 +36,13 @@ public static class AppearanceSkins
         skin is not null
         && Enum.IsDefined(skin.Hero)
         && Enum.IsDefined(skin.HeroSize)
-        && Enum.IsDefined(skin.Lists);
+        && Enum.IsDefined(skin.Lists)
+        && IsKnown(skin.HiddenRows)
+        && IsKnown(skin.GridRows ?? MediaPageRows.None)
+        && Enum.IsDefined(skin.View);
+
+    private static bool IsKnown(MediaPageRows rows) =>
+        (rows & ~Enum.GetValues<MediaPageRows>().Aggregate((set, row) => set | row)) == 0;
 
     /// <summary>The skins alone: nothing of the look (theme, accent, text) comes along.</summary>
     public static AppearanceSettingsDto Only(AppearanceSettingsDto settings)

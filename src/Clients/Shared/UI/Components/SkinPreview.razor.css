@@ -1,7 +1,10 @@
 /* A sketch of a media page or of a player. Pages follow the theme; players are dark surfaces
    whatever the theme, like the real ones, hence their fixed dark and light values. */
 .skin-preview {
-    --sp-sample: color-mix(in srgb, var(--color-error-fill) 70%, var(--color-accent));
+    /* What stands for a picture is a neutral tone, so the accent color only marks what is active. */
+    --sp-sample: color-mix(in srgb, var(--color-text) 42%, var(--color-surface-2));
+    --sp-sample-light: color-mix(in srgb, var(--sp-sample) 55%, var(--color-text-on-media));
+    --sp-sample-deep: color-mix(in srgb, var(--sp-sample) 45%, var(--color-surface-2));
     position: relative;
     width: 100%;
     max-width: 520px;
@@ -87,7 +90,7 @@
     background:
         linear-gradient(to top, var(--color-bg) 0%, transparent 55%),
         linear-gradient(to right, color-mix(in srgb, var(--media-scrim) 75%, transparent) 0%, transparent 70%),
-        linear-gradient(135deg, var(--sp-sample), color-mix(in srgb, var(--color-accent) 60%, var(--color-surface-2)));
+        linear-gradient(135deg, var(--sp-sample), var(--sp-sample-deep));
 }
 
 .sp-hero {
@@ -137,17 +140,19 @@
     height: var(--sp-hero-size);
     background:
         linear-gradient(to right, color-mix(in srgb, var(--media-scrim) 75%, transparent) 0%, transparent 70%),
-        linear-gradient(135deg, var(--sp-sample), color-mix(in srgb, var(--color-accent) 60%, var(--color-surface-2)));
+        linear-gradient(135deg, var(--sp-sample), var(--sp-sample-deep));
 }
 
 /* Banner: a rounded card with margins, the title inside, like the banner of the home page. */
 .skin-preview--hero-banner .sp-backdrop {
+    box-sizing: border-box;
+    border: 1px solid var(--color-border-subtle);
     inset: 6px 10px auto;
     height: calc(var(--sp-hero-size) - 12px);
     border-radius: var(--radius-md);
     background:
         linear-gradient(to right, color-mix(in srgb, var(--media-scrim) 75%, transparent) 0%, transparent 70%),
-        linear-gradient(135deg, var(--sp-sample), color-mix(in srgb, var(--color-accent) 60%, var(--color-surface-2)));
+        linear-gradient(135deg, var(--sp-sample), var(--sp-sample-deep));
 }
 
 .skin-preview--hero-banner .sp-hero {
@@ -159,7 +164,7 @@
     height: 78%;
     aspect-ratio: 2 / 3;
     border-radius: var(--radius-sm);
-    background: linear-gradient(160deg, var(--color-accent), var(--sp-sample));
+    background: linear-gradient(160deg, var(--sp-sample-light), var(--sp-sample));
     box-shadow: var(--shadow-lg);
 }
 
@@ -198,13 +203,14 @@
     opacity: 1;
 }
 
+/* As tall as its rows: the sketch scrolls to the one being set up. */
 .sp-sections {
     position: relative;
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     display: flex;
     flex-direction: column;
     gap: 5px;
-    padding: var(--space-2) var(--space-4) 0;
+    padding: var(--space-2) var(--space-4);
     min-height: 0;
     color: var(--color-text);
 }
@@ -216,6 +222,17 @@
     border-radius: var(--radius-sm);
     background: currentColor;
     opacity: 0.55;
+}
+
+.sp-row-title--picked {
+    background: var(--color-accent);
+    opacity: 1;
+}
+
+.sp-tracks {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
 }
 
 .sp-row {
@@ -260,6 +277,12 @@
     height: 44px;
 }
 
+/* A review: a card of text. */
+.sp-card--text {
+    width: 112px;
+    height: 40px;
+}
+
 /* Episodes and stills are wide cards. */
 .sp-card--wide {
     width: 64px;
@@ -273,7 +296,7 @@
     max-height: 72px;
     aspect-ratio: 1 / 1;
     border-radius: 50%;
-    background: linear-gradient(160deg, var(--color-accent), var(--sp-sample));
+    background: linear-gradient(160deg, var(--sp-sample-light), var(--sp-sample));
     box-shadow: var(--shadow-lg);
 }
 
@@ -282,27 +305,9 @@
     --sp-hero-size: 64%;
 }
 
-/* The page of a season as a list: no artwork, the title then one line per episode. */
-.skin-preview--season-list {
-    color: var(--color-text);
-}
-
-.sp-season {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    height: 100%;
-    padding: var(--space-3) var(--space-4);
-    box-sizing: border-box;
-}
-
-.sp-season .sp-title {
-    font-size: var(--text-sm);
-}
-
-.sp-season .sp-actions {
-    margin-bottom: 4px;
+/* The page of a season as a list: the image of its series, without a cover. */
+.skin-preview--season-list .sp-list-head {
+    align-items: flex-end;
 }
 
 .sp-episode {
@@ -319,6 +324,11 @@
     min-width: 0;
 }
 
+.skin-preview--tablet {
+    max-width: 400px;
+    aspect-ratio: 4 / 3;
+}
+
 /* ---------- Phone: an upright screen ---------- */
 
 .skin-preview--phone {
@@ -328,10 +338,10 @@
 }
 
 /* A phone stacks its media page: the artwork on top, the title and details under it. The
-   size is the height of the artwork; on a full page the title block ends the screen. */
+   size is the height of the artwork; on a full page it fills the screen, the title block on it. */
 .skin-preview--phone.skin-preview--page {
     --sp-hero-size: 100%;
-    --sp-phone-artwork: 58%;
+    --sp-phone-artwork: 100%;
     color: var(--color-text);
 }
 
@@ -369,6 +379,86 @@
 
 .skin-preview--phone .sp-copy {
     width: 100%;
+}
+
+/* The styles with an edge end on the color of the theme. */
+.skin-preview--phone:is(.skin-preview--hero-cut, .skin-preview--hero-banner) .sp-backdrop {
+    --sp-veil-low: color-mix(in srgb, var(--sp-sample) 8%, var(--color-bg));
+}
+
+/* A full page: the veil under the text, up to the title. */
+.skin-preview--phone.skin-preview--page:not(.skin-preview--size-half, .skin-preview--size-third) .sp-backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    --sp-veil: color-mix(in srgb, var(--sp-sample) 24%, var(--color-bg));
+    background: linear-gradient(to top, color-mix(in srgb, var(--sp-veil-low, var(--sp-veil)) 90%, transparent) 0%, color-mix(in srgb, var(--sp-veil) 70%, transparent) 24%, transparent 50%);
+}
+
+.skin-preview--phone.skin-preview--hero-banner:not(.skin-preview--size-half, .skin-preview--size-third) .sp-backdrop {
+    height: calc(100% - 12px) !important;
+}
+
+.skin-preview--phone.skin-preview--hero-banner:not(.skin-preview--size-half, .skin-preview--size-third) .sp-hero {
+    padding: var(--space-4);
+}
+
+/* The page of a person has their picture for artwork, and the name in the middle under it. */
+.skin-preview--phone.skin-preview--size-half:has(.sp-avatar) {
+    --sp-phone-artwork: 40%;
+}
+
+.skin-preview--phone.skin-preview--size-third:has(.sp-avatar) {
+    --sp-phone-artwork: 28%;
+}
+
+.skin-preview--phone.skin-preview--page:has(.sp-avatar) .sp-backdrop {
+    background: linear-gradient(160deg, var(--sp-sample-light), var(--sp-sample));
+}
+
+.skin-preview--phone.skin-preview--page .sp-avatar {
+    display: none;
+}
+
+/* Clean cut and banner: the whole portrait on one block with the name, the artwork behind. */
+.skin-preview--phone.skin-preview--page:is(.skin-preview--hero-cut, .skin-preview--hero-banner):has(.sp-avatar) {
+    --sp-phone-artwork: 92%;
+}
+
+.skin-preview--phone.skin-preview--page:is(.skin-preview--hero-cut, .skin-preview--hero-banner).skin-preview--size-half:has(.sp-avatar) {
+    --sp-hero-size: 54%;
+    --sp-phone-artwork: 54%;
+}
+
+.skin-preview--phone.skin-preview--page:is(.skin-preview--hero-cut, .skin-preview--hero-banner).skin-preview--size-third:has(.sp-avatar) {
+    --sp-hero-size: 42%;
+    --sp-phone-artwork: 42%;
+}
+
+.skin-preview--phone.skin-preview--page:is(.skin-preview--hero-cut, .skin-preview--hero-banner):has(.sp-avatar) .sp-backdrop {
+    background: linear-gradient(to bottom, var(--sp-sample), color-mix(in srgb, var(--sp-sample) 40%, var(--color-bg)) 60%);
+}
+
+.skin-preview--phone.skin-preview--page:is(.skin-preview--hero-cut, .skin-preview--hero-banner) .sp-hero:has(.sp-avatar) {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.skin-preview--phone.skin-preview--page:is(.skin-preview--hero-cut, .skin-preview--hero-banner) .sp-avatar {
+    display: block;
+    flex: 0 1 auto;
+    height: 46%;
+    max-height: none;
+    aspect-ratio: 2 / 3;
+    border-radius: var(--radius-sm);
+}
+
+/* The title block of a phone is centered on every page. */
+.skin-preview--phone.skin-preview--page .sp-copy {
+    align-items: center;
+    text-align: center;
 }
 
 .skin-preview--phone .sp-sections {
@@ -503,17 +593,13 @@
 /* ---------- Music player ---------- */
 
 .skin-preview--audio {
-    --sp-accent: var(--sp-sample);
+    /* The player lightens the color of the cover. */
+    --sp-accent: color-mix(in srgb, var(--sp-sample) 42%, #fff);
     display: flex;
     align-items: center;
     justify-content: center;
     background: #0a0a0a;
     color: #fff;
-}
-
-/* Rings take the lighter accent of phones. */
-.sp-audio--ring {
-    --sp-accent: color-mix(in srgb, var(--sp-sample) 42%, #fff);
 }
 
 .sp-audio--accent-theme {
@@ -583,7 +669,7 @@
 }
 
 .sp-audio--ring .sp-cover {
-    inset: 12%;
+    inset: 11%;
 }
 
 /* Same idea as the real ring: a conic progress seen through radial bars, open at the top for
@@ -592,12 +678,12 @@
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    /* 40% of the 304 degrees the opening leaves. */
-    background: conic-gradient(from 28deg, var(--sp-accent) 33.8%, rgba(255, 255, 255, 0.3) 0);
-    -webkit-mask-image: conic-gradient(transparent 28deg, #000 0 332deg, transparent 0),
+    /* 40% of the 323 degrees the opening leaves. */
+    background: conic-gradient(from 18.5deg, var(--sp-accent) 35.9%, rgba(255, 255, 255, 0.3) 0);
+    -webkit-mask-image: conic-gradient(transparent 18.5deg, #000 0 341.5deg, transparent 0),
         repeating-conic-gradient(#000 0deg 1.4deg, transparent 1.4deg 4deg),
         radial-gradient(circle, transparent 0 60%, #000 61% 70%, transparent 71%);
-    mask-image: conic-gradient(transparent 28deg, #000 0 332deg, transparent 0),
+    mask-image: conic-gradient(transparent 18.5deg, #000 0 341.5deg, transparent 0),
         repeating-conic-gradient(#000 0deg 1.4deg, transparent 1.4deg 4deg),
         radial-gradient(circle, transparent 0 60%, #000 61% 70%, transparent 71%);
     -webkit-mask-composite: source-in;
@@ -606,21 +692,28 @@
 
 /* Plain ring: the line alone, no bars. */
 .sp-audio--ring-plain .sp-ring {
-    -webkit-mask-image: conic-gradient(transparent 28deg, #000 0 332deg, transparent 0),
+    -webkit-mask-image: conic-gradient(transparent 15deg, #000 0 345deg, transparent 0),
         radial-gradient(circle, transparent 0 67%, #000 68% 70%, transparent 71%);
-    mask-image: conic-gradient(transparent 28deg, #000 0 332deg, transparent 0),
+    mask-image: conic-gradient(transparent 15deg, #000 0 345deg, transparent 0),
         radial-gradient(circle, transparent 0 67%, #000 68% 70%, transparent 71%);
     -webkit-mask-composite: source-in;
     mask-composite: intersect;
 }
 
-.sp-audio--ring-plain .sp-cover {
-    inset: 8%;
+/* In the middle of the line. */
+.sp-audio--ring-plain .sp-ring-times {
+    bottom: auto;
+    top: calc(1.2% - 1.5px);
 }
 
+.sp-audio--ring-plain .sp-cover {
+    inset: 5.5%;
+}
+
+/* On the baseline of the waveform. */
 .sp-ring-times {
     position: absolute;
-    top: 0;
+    bottom: 93%;
     left: 50%;
     width: 18%;
     height: 3px;
@@ -687,6 +780,12 @@
     height: 22px;
 }
 
+.sp-wave--solid {
+    background: linear-gradient(to right, var(--sp-accent) 40%, rgba(255, 255, 255, 0.3) 0);
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+}
+
 .sp-wave-bar {
     flex: 1 1 0;
     height: calc(var(--sp-level) * 100%);
@@ -715,7 +814,7 @@
 /* ---------- Video player ---------- */
 
 .skin-preview--video {
-    --sp-accent: #e50914;
+    --sp-accent: color-mix(in srgb, var(--sp-sample) 42%, #fff);
     background: #0a0a0a;
     color: #fff;
 }
@@ -729,7 +828,7 @@
     inset: 0;
     background:
         linear-gradient(to top, rgba(0, 0, 0, 0.75) 0%, transparent 40%, transparent 70%, rgba(0, 0, 0, 0.6) 100%),
-        linear-gradient(135deg, color-mix(in srgb, var(--sp-sample) 55%, #000), color-mix(in srgb, var(--color-accent) 35%, #000));
+        linear-gradient(135deg, color-mix(in srgb, var(--sp-sample) 55%, #000), color-mix(in srgb, var(--sp-sample) 25%, #000));
 }
 
 .sp-video-top {
@@ -788,7 +887,7 @@
     height: 44px;
     aspect-ratio: 2 / 3;
     border-radius: 2px;
-    background: linear-gradient(160deg, var(--color-accent), var(--sp-sample));
+    background: linear-gradient(160deg, var(--sp-sample-light), var(--sp-sample));
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
 }
 
@@ -822,4 +921,189 @@
 
 .sp-video--stacked .sp-video-group--end {
     margin-left: auto;
+}
+
+/* ---------- Album, playlist, collection ---------- */
+
+.skin-preview--list {
+    color: var(--color-text);
+}
+
+.sp-list-art {
+    position: absolute;
+    inset: 0 0 auto;
+    display: none;
+    height: 56%;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--sp-sample) 70%, var(--color-bg)), color-mix(in srgb, var(--sp-sample) 35%, var(--color-bg)));
+}
+
+.sp-list--fade .sp-list-art {
+    display: block;
+    height: 72%;
+    -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 40%, transparent 100%);
+}
+
+.sp-list--cut .sp-list-art {
+    display: block;
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.sp-list--banner .sp-list-art {
+    box-sizing: border-box;
+    border: 1px solid var(--color-border-subtle);
+    display: block;
+    inset: 8px 12px auto;
+    height: calc(56% - 14px);
+    border-radius: var(--radius-md);
+}
+
+/* The wash of the page: the picture of the header stands out on it. */
+.sp-list--tinted {
+    background: color-mix(in srgb, var(--sp-sample) 24%, var(--color-bg));
+}
+
+/* The blurred cover. */
+.sp-list--blurred {
+    background:
+        radial-gradient(circle at 25% 25%, color-mix(in srgb, var(--sp-sample) 65%, var(--color-bg)), transparent 60%),
+        radial-gradient(circle at 80% 80%, color-mix(in srgb, var(--sp-sample) 50%, var(--color-bg)), transparent 60%),
+        var(--color-bg);
+}
+
+.skin-preview--phone.sp-list--simple .sp-list-art {
+    display: none;
+}
+
+.sp-list-head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex: 0 0 56%;
+    padding: var(--space-3) var(--space-4);
+    box-sizing: border-box;
+}
+
+.sp-list--banner .sp-list-head {
+    padding-inline: var(--space-6);
+}
+
+.sp-list-cover {
+    flex: 0 0 auto;
+    height: 82%;
+    aspect-ratio: 1 / 1;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(160deg, var(--sp-sample-light), var(--sp-sample));
+    box-shadow: var(--shadow-lg);
+}
+
+.sp-list--banner .sp-list-cover {
+    height: 66%;
+}
+
+.sp-list-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.sp-list-copy .sp-title {
+    font-size: var(--text-sm);
+}
+
+.sp-list-copy .sp-btn {
+    width: 44px;
+    border-radius: var(--radius-sm);
+}
+
+.sp-list-body {
+    position: relative;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    padding: var(--space-2) var(--space-4) 0;
+    overflow: hidden;
+}
+
+.sp-list-body--cards {
+    flex-flow: row wrap;
+    align-content: flex-start;
+    gap: 6px;
+}
+
+.sp-track {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 0 0 auto;
+}
+
+.sp-track .sp-line {
+    width: 40%;
+}
+
+.sp-track .sp-line--short {
+    width: 24px;
+}
+
+.skin-preview--phone.skin-preview--list .sp-list-head {
+    flex-direction: column;
+    justify-content: center;
+    padding: var(--space-3);
+}
+
+.skin-preview--phone.skin-preview--list .sp-list-cover {
+    height: 58%;
+}
+
+.skin-preview--phone.skin-preview--list .sp-list-copy {
+    flex: 0 0 auto;
+    align-items: center;
+    width: 100%;
+}
+
+.skin-preview--phone.skin-preview--list .sp-list-body {
+    padding-inline: var(--space-3);
+}
+
+.skin-preview--phone:is(.sp-list--fade, .sp-list--cut) .sp-list-head {
+    justify-content: flex-start;
+    padding-top: 0;
+}
+
+.skin-preview--phone:is(.sp-list--fade, .sp-list--cut) .sp-list-art {
+    display: none;
+}
+
+.skin-preview--phone:is(.sp-list--fade, .sp-list--cut) .sp-list-cover {
+    width: calc(100% + 2 * var(--space-3));
+    height: 64%;
+    aspect-ratio: auto;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.skin-preview--phone.sp-list--cut .sp-list-cover {
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.skin-preview--phone.sp-list--fade .sp-list-cover {
+    -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
+}
+
+/* The image of the series fills the width above the title of the season. */
+.skin-preview--phone.skin-preview--season-list:is(.sp-list--fade, .sp-list--cut) .sp-list-art {
+    display: block;
+    height: 32%;
+}
+
+.skin-preview--phone.skin-preview--season-list .sp-list-head {
+    justify-content: flex-end;
+    flex-basis: 48%;
 }

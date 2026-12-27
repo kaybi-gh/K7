@@ -1,0 +1,35 @@
+@namespace K7.Clients.Shared.UI.Components
+
+<svg class="skin-sketch @(IsPlayer ? "skin-sketch--player" : null)" viewBox="0 0 120 72" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    @if (Shapes.Any(shape => shape.Tone is Tone.Fading))
+    {
+        <defs>
+            <linearGradient id="@_fadeId" x1="0" y1="0" x2="0" y2="1">
+                <stop class="skin-sketch__fade" offset="0.25" />
+                <stop class="skin-sketch__fade" offset="1" stop-opacity="0" />
+            </linearGradient>
+        </defs>
+    }
+    @if (Shapes.Any(shape => shape.Tone is Tone.Blurred))
+    {
+        <defs>
+            <radialGradient id="@_blurId">
+                <stop class="skin-sketch__fade" offset="0" stop-opacity="0.85" />
+                <stop class="skin-sketch__fade" offset="1" stop-opacity="0" />
+            </radialGradient>
+        </defs>
+    }
+    @foreach (var shape in Shapes)
+    {
+        if (shape.Path is not null)
+        {
+            <path class="@ToneClass(shape)" d="@shape.Path" />
+            continue;
+        }
+        <rect class="@ToneClass(shape)"
+              fill="@(shape.Tone switch { Tone.Fading => $"url(#{_fadeId})", Tone.Blurred => $"url(#{_blurId})", _ => null })"
+              x="@N(shape.X)" y="@N(shape.Y)" width="@N(shape.Width)" height="@N(shape.Height)" rx="@N(shape.Radius)"
+              stroke-width="@(shape.Stroke is 0 ? null : N(shape.Stroke))"
+              stroke-dasharray="@shape.Dashes" pathLength="@(shape.Dashes is null ? null : "100")" />
+    }
+</svg>

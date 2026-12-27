@@ -1,3 +1,4 @@
+using System.Web;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
@@ -9,6 +10,7 @@ using K7.Shared.Enums;
 using K7.Shared.Interfaces;
 using K7.Shared.Theming;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.Extensions.Localization;
 
 namespace K7.Clients.Shared.UI.Components;
@@ -32,8 +34,9 @@ public partial class AppearanceSettingsPanel : IDisposable
     // Unknown stands for "all devices": the shared settings.
     private DeviceType _scope = DeviceType.Unknown;
 
-    // Null stands for "all pages": the settings shared by every kind of media page.
-    private MediaPageKind? _pageKind;
+    private const string PageParameter = "page";
+
+    private MediaPageKind _pageKind;
     private bool _loaded;
 
     [Inject] private ThemeService ThemeService { get; set; } = default!;
@@ -41,6 +44,7 @@ public partial class AppearanceSettingsPanel : IDisposable
     [Inject] private IDeviceService DeviceService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private IServerInfoService ServerInfoService { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IStringLocalizer<InterfaceSettingsSplit> PagesL { get; set; } = default!;
 
     /// <summary>
@@ -109,11 +113,6 @@ public partial class AppearanceSettingsPanel : IDisposable
     private IEnumerable<AppearanceSettingsDto> AllSettings =>
         _preferences.DeviceOverrides.Values.Append(_preferences.Default);
 
-    private bool ScopeHasOverride => _preferences.HasDeviceOverride(_scope);
-
-    // The sketch takes the shape of the device being set up, or of this one for "all devices".
-    private DeviceType PreviewDevice => _scope is DeviceType.Unknown ? _deviceType : _scope;
-
     /// <summary>The set of the picked scope as stored: its own, or the shared one it follows.</summary>
     private AppearanceSettingsDto Stored => _preferences.Resolve(_scope);
 
@@ -126,83 +125,12 @@ public partial class AppearanceSettingsPanel : IDisposable
     /// <summary>True when the look on screen is not the one this device keeps after leaving the page.</summary>
     private bool IsPreviewOnly => !ServerDefaults && !ReferenceEquals(Stored, _preferences.Resolve(_deviceType));
 
-    /// <summary>What the picked kind of media page shows: its own settings, or the shared ones it follows.</summary>
-    private MediaPageSkinDto CurrentPage => Current.PageSkin(_pageKind);
-
-    private bool PageKindHasOverride => _pageKind is { } kind && Current.MediaPageOverrides.ContainsKey(kind);
-
-    private string PageKindHint => _pageKind switch
-    {
-        null => L["MediaPageKindHint_All"],
-        MediaPageKind.Season => L["MediaPageKindHint_Season"],
-        _ => L[PageKindHasOverride ? "MediaPageKindHint_Own" : "MediaPageKindHint_Shared"]
-    };
-
-    // The sketch draws the kind of page picked, under a title of that kind.
-    private string PagePreviewTitle => L[$"Preview_{_pageKind?.ToString() ?? nameof(MediaPageKind.Movie)}"];
-
-    // A choice a device cannot show is not offered for it. "All devices" offers everything.
-    private bool PhoneScope => _scope is DeviceType.Phone;
-
-    /// <summary>Side by side, the title is next to the cover: there is nothing to choose.</summary>
-    private bool AudioTitleApplies =>
-        PreviewDevice is DeviceType.Phone || Current.AudioLayout is AudioPlayerLayout.Centered;
-
-    private string? AudioTitleHint => (AudioTitleApplies, _scope) switch
-    {
-        (true, DeviceType.Unknown) => L["AudioTitleHint"].Value,
-        (true, _) => null,
-        (false, DeviceType.Unknown) => L["AudioTitleHint_SideBySideShared"].Value,
-        (false, _) => L["AudioTitleHint_SideBySide"].Value
-    };
-
-    private bool TvScope => _scope is DeviceType.TV;
-
-    /// <summary>
-    /// What the season page shows on the devices being set up. A TV is not one of them: its
-    /// season page always is the carousel page.
-    /// </summary>
-    private SeasonPageLayout SeasonPageShown =>
-        SkinClasses.SeasonLayout(Current, _scope is DeviceType.Unknown or DeviceType.TV ? DeviceType.Desktop : _scope);
-
-    private IReadOnlyList<ButtonGroupOption<SeasonPageLayout>> SeasonPageOptions =>
-    [
-        .. SkinClasses.SeasonLayouts(DeviceType.Desktop).Select(layout => new ButtonGroupOption<SeasonPageLayout>(layout, L[$"SeasonPage_{layout}"]))
-    ];
-
-    // The pages that share the common settings, "all" first. A TV has no page for one episode:
-    // picking an episode plays it.
-    private IReadOnlyList<ButtonGroupOption<MediaPageKind?>> PageKindOptions =>
-    [
-        new(null, L["MediaPageKind_All"]),
-        new(MediaPageKind.Movie, L["MediaPageKind_Movie"]),
-        new(MediaPageKind.Series, L["MediaPageKind_Series"]),
-        .. TvScope ? [] : new[] { new ButtonGroupOption<MediaPageKind?>(MediaPageKind.Episode, L["MediaPageKind_Episode"]) },
-        new(MediaPageKind.Person, L["MediaPageKind_Person"]),
-        new(MediaPageKind.Artist, L["MediaPageKind_Artist"])
-    ];
-
-    // The page of a season takes none of the common settings, it has its own: a group of its
-    // own next to the others, so "all" does not seem to cover it. Nothing to choose on a TV,
-    // where it always is the carousel page.
-    private IReadOnlyList<ButtonGroupOption<MediaPageKind?>> SeasonKindOptions =>
-        TvScope ? [] : [new(MediaPageKind.Season, L["MediaPageKind_Season"])];
-
     // The defaults of the server are a presentation for accounts, not "your devices".
     private string ScopeHintPrefix => ServerDefaults ? "ServerScopeHint" : "ScopeHint";
 
     private string ScopeHint => _scope is DeviceType.Unknown
         ? L[$"{ScopeHintPrefix}_All"]
-        : string.Format(L[ScopeHasOverride ? $"{ScopeHintPrefix}_Own" : $"{ScopeHintPrefix}_Shared"], L[$"Device_{_scope}"]);
-
-    private IReadOnlyList<ButtonGroupOption<DeviceType>> ScopeOptions =>
-    [
-        new(DeviceType.Unknown, L["Scope_All"], Phosphor.Devices),
-        new(DeviceType.Desktop, L["Scope_Desktop"], Phosphor.Desktop),
-        new(DeviceType.Phone, L["Scope_Phone"], Phosphor.DeviceMobile),
-        new(DeviceType.Tablet, L["Scope_Tablet"], Phosphor.DeviceTablet),
-        new(DeviceType.TV, L["Scope_TV"], Phosphor.Television)
-    ];
+        : string.Format(L[IsLookCustomized(_scope) ? $"{ScopeHintPrefix}_Own" : $"{ScopeHintPrefix}_Shared"], L[$"Device_{_scope}"]);
 
     // A type of device of the server without a theme of its own shows the shared one.
     private string ActiveThemeId => ServerDefaults
@@ -239,85 +167,10 @@ public partial class AppearanceSettingsPanel : IDisposable
         new(AppearanceCornerStyle.Round, L["Corners_Round"])
     ];
 
-    private IReadOnlyList<ButtonGroupOption<MiniPlayerPlacement>> MiniPlayerOptions =>
-    [
-        new(MiniPlayerPlacement.Auto, L["MiniPlayer_Bar"]),
-        new(MiniPlayerPlacement.Bottom, L["MiniPlayer_Bottom"])
-    ];
-
-    private IReadOnlyList<ButtonGroupOption<MediaHeroStyle>> MediaHeroOptions =>
-    [
-        new(MediaHeroStyle.Fade, L["MediaPageHero_Fade"]),
-        new(MediaHeroStyle.Cut, L["MediaPageHero_Cut"]),
-        new(MediaHeroStyle.Banner, L["MediaPageHero_Banner"])
-    ];
-
-    private IReadOnlyList<ButtonGroupOption<MediaHeroSize>> MediaHeroSizeOptions =>
-    [
-        new(MediaHeroSize.Full, L["MediaPageHeroSize_Full"]),
-        new(MediaHeroSize.Half, L["MediaPageHeroSize_Half"]),
-        new(MediaHeroSize.Third, L["MediaPageHeroSize_Third"])
-    ];
-
-    private IReadOnlyList<ButtonGroupOption<MediaListStyle>> MediaListOptions =>
-    [
-        new(MediaListStyle.Carousel, L["MediaPageLists_Carousel"]),
-        new(MediaListStyle.Grid, L["MediaPageLists_Grid"])
-    ];
-
-    private IReadOnlyList<ButtonGroupOption<AudioPlayerBackground>> AudioBackgroundOptions =>
-    [
-        new(AudioPlayerBackground.Blur, L["AudioBackground_Blur"]),
-        new(AudioPlayerBackground.Gradient, L["AudioBackground_Gradient"]),
-        new(AudioPlayerBackground.Plain, L["AudioBackground_Plain"])
-    ];
-
-    private IReadOnlyList<ButtonGroupOption<AudioPlayerLayout>> AudioLayoutOptions =>
-    [
-        new(AudioPlayerLayout.Side, L["AudioLayout_Side"]),
-        new(AudioPlayerLayout.Centered, L["AudioLayout_Centered"])
-    ];
-
-    private IReadOnlyList<ButtonGroupOption<AudioArtworkShape>> AudioArtworkOptions =>
-    [
-        new(AudioArtworkShape.Square, L["AudioArtwork_Square"]),
-        new(AudioArtworkShape.Round, L["AudioArtwork_Round"])
-    ];
-
-    private IReadOnlyList<ButtonGroupOption<AudioTitlePosition>> AudioTitleOptions =>
-    [
-        new(AudioTitlePosition.Above, L["AudioTitle_Above"]),
-        new(AudioTitlePosition.Below, L["AudioTitle_Below"])
-    ];
-
-    private IReadOnlyList<ButtonGroupOption<AudioSeekStyle>> AudioSeekOptions =>
-    [
-        new(AudioSeekStyle.Waveform, L["AudioSeek_Waveform"]),
-        new(AudioSeekStyle.Bar, L["AudioSeek_Bar"]),
-        new(AudioSeekStyle.Ring, L["AudioSeek_Ring"]),
-        new(AudioSeekStyle.PlainRing, L["AudioSeek_PlainRing"])
-    ];
-
-    private IReadOnlyList<ButtonGroupOption<PlayerAccent>> AudioAccentOptions =>
-    [
-        new(PlayerAccent.Auto, L["AudioAccent_Auto"]),
-        new(PlayerAccent.Theme, L["Accent_Theme"])
-    ];
-
-    private IReadOnlyList<ButtonGroupOption<VideoControlsLayout>> VideoControlsOptions =>
-    [
-        new(VideoControlsLayout.Inline, L["VideoControls_Inline"]),
-        new(VideoControlsLayout.Stacked, L["VideoControls_Stacked"])
-    ];
-
-    private IReadOnlyList<ButtonGroupOption<PlayerAccent>> VideoAccentOptions =>
-    [
-        new(PlayerAccent.Auto, L["VideoAccent_Auto"]),
-        new(PlayerAccent.Theme, L["Accent_Theme"])
-    ];
-
     protected override async Task OnInitializedAsync()
     {
+        _pageKind = PageOf(Navigation.Uri);
+        Navigation.LocationChanged += OnLocationChanged;
         _deviceType = await DeviceService.GetDeviceTypeAsync();
 
         if (ServerDefaults)
@@ -405,6 +258,7 @@ public partial class AppearanceSettingsPanel : IDisposable
 
     public void Dispose()
     {
+        Navigation.LocationChanged -= OnLocationChanged;
         ThemeService.RemoteApplied -= OnRemoteApplied;
         ThemeService.ThemeOnChange -= OnServerLookChanged;
 
@@ -534,14 +388,6 @@ public partial class AppearanceSettingsPanel : IDisposable
     // A device type whose look is the default one only exists for its skins.
     private static bool SameLookAsShared(AppearanceSettingsDto settings) => settings.IsLookDefault;
 
-    private void Change(Action<AppearanceSettingsDto> change)
-    {
-        var settings = Editable();
-        MakeOwn(settings);
-        change(settings);
-        Commit();
-    }
-
     private Task SaveAsync() => ServerDefaults
         ? SaveServerDefaultsAsync()
         : PreferencesService.UpdateAppearancePreferencesAsync(_preferences);
@@ -580,12 +426,12 @@ public partial class AppearanceSettingsPanel : IDisposable
     /// First change of the user to the part on screen (media pages or one player): it stops
     /// following the server, starting from what the server showed so nothing else moves.
     /// </summary>
-    private void MakeOwn(AppearanceSettingsDto settings)
+    private void MakeOwn(AppearanceSettingsDto settings, DeviceType device)
     {
         if (ServerDefaults)
             return;
 
-        var server = ThemeService.ServerDefaultSkins;
+        var server = ThemeService.ServerSkins?.Resolve(device);
         switch (Section)
         {
             case AppearancePanelSection.MediaPages when !settings.OwnsMediaPages:
@@ -666,98 +512,340 @@ public partial class AppearanceSettingsPanel : IDisposable
     }
 
     /// <summary>
-    /// A change to the media pages: to the shared settings, or to the kind of page picked,
-    /// which gets its own copy of them on its first change.
+    /// A change to one kind of page. The types of device that showed the same page as the shared
+    /// settings follow the change: only the ones set apart keep theirs.
     /// </summary>
-    private void ChangePage(Action<MediaPageSkinDto> change)
+    private void ChangePage(MediaPageChange change)
     {
+        var followers = Followers(change.Kind);
         var settings = Editable();
-        MakeOwn(settings);
-        if (_pageKind is not { } kind)
-        {
-            var shared = settings.SharedPageSkin();
-            change(shared);
-            settings.SetSharedPageSkin(shared);
-        }
-        else
-        {
-            if (!settings.MediaPageOverrides.TryGetValue(kind, out var own))
-            {
-                own = settings.SharedPageSkin();
-                settings.MediaPageOverrides[kind] = own;
-            }
-
-            change(own);
-        }
-
+        MakeOwn(settings, _scope);
+        settings.SettleMediaPages();
+        change.Apply(settings);
+        CopyTo(followers, settings, change.Kind);
+        ReleaseUnchanged();
         Commit();
     }
 
-    private void RemovePageKindOverride()
+    /// <summary>
+    /// One kind of page back to what it follows: the shared settings for a type of device, the
+    /// server for the shared ones. A set left with nothing of its own is dropped.
+    /// </summary>
+    private void ResetPage(MediaPageKind kind)
     {
-        if (_pageKind is not { } kind)
+        var followers = Followers(kind);
+        var settings = Editable();
+        MakeOwn(settings, _scope);
+        settings.CopyPageFrom(FollowedBy(_scope), kind);
+        CopyTo(followers, settings, kind);
+        ReleaseUnchanged();
+        Commit();
+    }
+
+    /// <summary>
+    /// A change to the player on screen. Like the media pages, the types of device that showed
+    /// the shared player follow the change.
+    /// </summary>
+    private void ChangePlayer(Action<AppearanceSettingsDto> change)
+    {
+        var followers = PlayerFollowers();
+        var settings = Editable();
+        MakeOwn(settings, _scope);
+        change(settings);
+        CopyPlayerTo(followers, settings);
+        ReleaseUnchanged();
+        Commit();
+    }
+
+    /// <summary>The player on screen back to what it follows.</summary>
+    private void ResetPlayer()
+    {
+        var followers = PlayerFollowers();
+        var settings = Editable();
+        MakeOwn(settings, _scope);
+        CopyPlayer(FollowedBy(_scope), settings);
+        CopyPlayerTo(followers, settings);
+        ReleaseUnchanged();
+        Commit();
+    }
+
+    private List<DeviceType> PlayerFollowers() => _scope is DeviceType.Unknown
+        ? [.. _preferences.DeviceOverrides.Keys.Where(device => !IsPlayerCustomized(device))]
+        : [];
+
+    private void CopyPlayerTo(List<DeviceType> devices, AppearanceSettingsDto settings)
+    {
+        foreach (var device in devices)
+        {
+            var own = _preferences.DeviceOverrides[device];
+            MakeOwn(own, device);
+            CopyPlayer(settings, own);
+        }
+    }
+
+    private void CopyPlayer(AppearanceSettingsDto from, AppearanceSettingsDto to)
+    {
+        if (Section is AppearancePanelSection.VideoPlayer)
+            to.CopyVideoPlayerFrom(from);
+        else
+            to.CopyAudioPlayerFrom(from);
+    }
+
+    private bool IsPlayerCustomized(DeviceType device)
+    {
+        var shown = ShownOn(device);
+        var followed = shown with { };
+        CopyPlayer(FollowedBy(device), followed);
+        return shown != followed;
+    }
+
+    // Back to what everyone has, one change at a time or at once: the pages follow it again.
+    private void ReleaseUnchanged()
+    {
+        foreach (var device in _preferences.DeviceOverrides.Keys.Append(DeviceType.Unknown).ToList())
+            ReleaseUnchanged(device);
+    }
+
+    private List<DeviceType> Followers(MediaPageKind kind) => _scope is DeviceType.Unknown
+        ? [.. _preferences.DeviceOverrides.Keys.Where(device => !IsPageCustomized(device, kind))]
+        : [];
+
+    private void CopyTo(List<DeviceType> devices, AppearanceSettingsDto settings, MediaPageKind kind)
+    {
+        foreach (var device in devices)
+        {
+            var own = _preferences.DeviceOverrides[device];
+            MakeOwn(own, device);
+            own.CopyPageFrom(settings, kind);
+        }
+    }
+
+    private void ReleaseUnchanged(DeviceType device)
+    {
+        var shared = _preferences.Default;
+        var own = _preferences.Resolve(device);
+        switch (Section)
+        {
+            case AppearancePanelSection.MediaPages:
+                if (Enum.GetValues<MediaPageKind>().Any(kind => IsPageCustomized(device, kind)))
+                    return;
+                if (device is DeviceType.Unknown)
+                {
+                    shared.ResetMediaPages();
+                    return;
+                }
+
+                own.CopyMediaPagesFrom(shared);
+                own.MediaPagesOwn = shared.MediaPagesOwn;
+                break;
+            case AppearancePanelSection.AudioPlayer:
+                if (IsPlayerCustomized(device))
+                    return;
+                if (device is DeviceType.Unknown)
+                {
+                    shared.ResetAudioPlayer();
+                    return;
+                }
+
+                own.CopyAudioPlayerFrom(shared);
+                own.AudioPlayerOwn = shared.AudioPlayerOwn;
+                break;
+            case AppearancePanelSection.VideoPlayer:
+                if (IsPlayerCustomized(device))
+                    return;
+                if (device is DeviceType.Unknown)
+                {
+                    shared.ResetVideoPlayer();
+                    return;
+                }
+
+                own.CopyVideoPlayerFrom(shared);
+                own.VideoPlayerOwn = shared.VideoPlayerOwn;
+                break;
+            default:
+                return;
+        }
+
+        DropIfShared(device);
+    }
+
+    // A set that says nothing of its own any more goes away.
+    private void DropIfShared(DeviceType device)
+    {
+        if (!_preferences.DeviceOverrides.TryGetValue(device, out var own))
             return;
 
-        var settings = Editable();
-        MakeOwn(settings);
-        settings.MediaPageOverrides.Remove(kind);
-        Commit();
+        var shared = _preferences.Default;
+        var ownTheme = ServerDefaults && own.ThemeId is null ? shared.ThemeId : own.ThemeId;
+        var samePages = own.MediaPageOverrides.Count == shared.MediaPageOverrides.Count
+            && own.MediaPageOverrides.All(page => shared.MediaPageOverrides.TryGetValue(page.Key, out var skin) && skin == page.Value);
+        if (samePages && (own with { MediaPageOverrides = shared.MediaPageOverrides, ThemeId = ownTheme }) == shared)
+            _preferences.DeviceOverrides.Remove(device);
     }
+
+    /// <summary>What these devices show, the parts left to the server included.</summary>
+    private AppearanceSettingsDto ShownOn(DeviceType device) => ServerDefaults
+        ? _preferences.Resolve(device)
+        : _preferences.Resolve(device).WithServerSkins(ThemeService.ServerSkins?.Resolve(device));
+
+    /// <summary>What these devices show without media pages of their own.</summary>
+    private AppearanceSettingsDto FollowedBy(DeviceType device)
+    {
+        if (device is not DeviceType.Unknown)
+            return ServerDefaults ? _preferences.Default : _preferences.Default.WithServerSkins(ThemeService.ServerSkins?.Resolve(device));
+
+        return ServerDefaults ? new AppearanceSettingsDto() : ThemeService.ServerSkins?.Default ?? new AppearanceSettingsDto();
+    }
+
+    private bool IsPageCustomized(DeviceType device, MediaPageKind kind) =>
+        !(kind is MediaPageKind.Season && device is DeviceType.TV)
+        && !ShownOn(device).SamePage(FollowedBy(device), kind);
+
+    private bool IsPageCustomized(MediaPageKind kind) =>
+        _preferences.DeviceOverrides.Keys.Append(DeviceType.Unknown).Any(device => IsPageCustomized(device, kind));
+
+    // The page named in the address. Without one, a search result can lead to a setting only some
+    // pages have: open on one of them.
+    private static MediaPageKind PageOf(string address)
+    {
+        var name = HttpUtility.ParseQueryString(new Uri(address).Query)[PageParameter];
+        return Enum.TryParse<MediaPageKind>(name, ignoreCase: true, out var kind) && Enum.IsDefined(kind)
+                ? kind
+                : PageOfSetting(address);
+    }
+
+    private static MediaPageKind PageOfSetting(string address) => new (string Setting, MediaPageKind Kind)[]
+    {
+        ("MediaPageBackground", MediaPageKind.Album),
+        ("MediaPageView", MediaPageKind.Collection),
+        ("SeasonPage", MediaPageKind.Season)
+    }.FirstOrDefault(entry => address.EndsWith($"#{SettingIds.Anchor($"AppearanceSettingsPanel.{entry.Setting}")}", StringComparison.Ordinal)).Kind;
 
     private void OnScopeChanged(DeviceType scope)
     {
         _scope = scope;
-        if (TvScope && _pageKind is MediaPageKind.Episode or MediaPageKind.Season)
-            _pageKind = null;
+        // A TV has no page for one episode: picking an episode plays it.
+        if (_scope is DeviceType.TV && _pageKind is MediaPageKind.Episode)
+            OpenPage(MediaPageKind.Series, replace: true);
 
         Show(_scope);
     }
 
-    private void RemoveScopeOverride()
+    private void OpenPage(MediaPageKind kind) => OpenPage(kind, replace: false);
+
+    // The page being set up is in the address: back returns to the one before, and a reload or a
+    // link opens the same one.
+    private void OpenPage(MediaPageKind kind, bool replace)
     {
-        _preferences.DeviceOverrides.Remove(_scope);
+        _pageKind = kind;
+        var address = Navigation.Uri.Split('#')[0];
+        Navigation.NavigateTo(
+            Navigation.GetUriWithQueryParameters(address, new Dictionary<string, object?>
+            {
+                [PageParameter] = kind is MediaPageKind.Movie ? null : kind.ToString().ToLowerInvariant()
+            }),
+            replace: replace);
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(() =>
+    {
+        // Leaving the section: the page stays as it is until it is gone.
+        if (Section != AppearancePanelSection.MediaPages || !IsSamePath(e.Location))
+            return;
+
+        var kind = PageOf(e.Location);
+        if (_scope is DeviceType.TV && kind is MediaPageKind.Episode)
+            kind = MediaPageKind.Series;
+        if (kind == _pageKind)
+            return;
+
+        _pageKind = kind;
+        StateHasChanged();
+    }).FireAndForget();
+
+    private static bool IsSamePath(string address) =>
+        new Uri(address).AbsolutePath.EndsWith("/interface/media-pages", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// A change to the look. The types of device that showed the shared look, and only have
+    /// pages or players of their own, go on following it.
+    /// </summary>
+    private void ChangeLook(Action<AppearanceSettingsDto> change)
+    {
+        List<DeviceType> followers = _scope is DeviceType.Unknown
+            ? [.. _preferences.DeviceOverrides.Keys.Where(device => !IsLookCustomized(device))]
+            : [];
+        change(Editable());
+        foreach (var device in followers)
+            CopySharedLook(_preferences.DeviceOverrides[device]);
+
+        DropIfShared(_scope);
         Commit();
     }
 
-    private void OnThemeChanged(string themeId)
+    /// <summary>These devices have a theme, an accent, a text size or corners of their own.</summary>
+    private bool IsLookCustomized(DeviceType device)
     {
-        var settings = Editable();
+        if (!_preferences.DeviceOverrides.TryGetValue(device, out var own))
+            return false;
+
+        var shared = own with { };
+        CopySharedLook(shared);
+        return own.ThemeId != shared.ThemeId
+            || own.AccentColor != shared.AccentColor
+            || own.TextSize != shared.TextSize
+            || own.CornerStyle != shared.CornerStyle
+            || own.CornerStyleOwn != shared.CornerStyleOwn;
+    }
+
+    private void CopySharedLook(AppearanceSettingsDto to)
+    {
+        var shared = _preferences.Default;
+        // A type of device of the server follows the shared theme by having none.
+        to.ThemeId = ServerDefaults ? null : shared.ThemeId;
+        to.AccentColor = shared.AccentColor;
+        to.TextSize = shared.TextSize;
+        to.CornerStyle = shared.CornerStyle;
+        to.CornerStyleOwn = shared.CornerStyleOwn;
+    }
+
+    /// <summary>Only the look goes back: the pages and players of these devices have their own reset.</summary>
+    private void ResetScopeLook()
+    {
+        if (!_preferences.DeviceOverrides.TryGetValue(_scope, out var own))
+            return;
+
+        CopySharedLook(own);
+        DropIfShared(_scope);
+        Commit();
+    }
+
+    private void OnThemeChanged(string themeId) => ChangeLook(settings =>
+    {
         // The shared theme again on a type of device of the server: it follows it from now on.
         settings.ThemeId = ServerDefaults && _scope is not DeviceType.Unknown && themeId == _preferences.Default.ThemeId
             ? null
             : themeId;
-        Commit();
-    }
+    });
 
     private void OnAccentChanged(string color)
     {
         if (!ThemeColorMath.IsHex(color))
             return;
 
-        Editable().AccentColor = ThemeColorMath.Normalize(color);
-        Commit();
+        ChangeLook(settings => settings.AccentColor = ThemeColorMath.Normalize(color));
     }
 
-    private void ClearAccent()
-    {
-        Editable().AccentColor = null;
-        Commit();
-    }
+    private void ClearAccent() => ChangeLook(settings => settings.AccentColor = null);
 
-    private void OnTextSizeChanged(AppearanceTextSize size)
-    {
-        Editable().TextSize = size;
-        Commit();
-    }
+    private void OnTextSizeChanged(AppearanceTextSize size) => ChangeLook(settings => settings.TextSize = size);
 
-    private void OnCornerStyleChanged(AppearanceCornerStyle style)
+    private void OnCornerStyleChanged(AppearanceCornerStyle style) => ChangeLook(settings =>
     {
-        var settings = Editable();
         settings.CornerStyle = style;
         // The standard corners are a choice of the user from now on, not the ones of the server.
         settings.CornerStyleOwn = !ServerDefaults;
-        Commit();
-    }
+    });
 
     private void AddTheme(CustomThemeDto theme)
     {
@@ -765,8 +853,7 @@ public partial class AppearanceSettingsPanel : IDisposable
             return;
 
         _preferences.CustomThemes.Add(theme);
-        Editable().ThemeId = theme.Id;
-        Commit();
+        ChangeLook(settings => settings.ThemeId = theme.Id);
     }
 
     private void ReplaceTheme(CustomThemeDto theme)

@@ -25,7 +25,6 @@
   <data name="MyThemes" xml:space="preserve"><value>Mes thèmes</value></data>
   <data name="MyThemesHint" xml:space="preserve"><value>Créez votre thème à partir des couleurs affichées, ou importez celui qu'on vous a partagé.</value></data>
   <data name="Scope" xml:space="preserve"><value>Appareils concernés</value></data>
-  <data name="Scope_All" xml:space="preserve"><value>Tous</value></data>
   <data name="Scope_Desktop" xml:space="preserve"><value>Ordinateur</value></data>
   <data name="Scope_Phone" xml:space="preserve"><value>Téléphone</value></data>
   <data name="Scope_Tablet" xml:space="preserve"><value>Tablette</value></data>
@@ -36,82 +35,58 @@
   <data name="ServerScopeHint_All" xml:space="preserve"><value>Présentation commune à tous les appareils. Choisissez un type d'appareil pour lui donner une présentation différente.</value></data>
   <data name="ServerScopeHint_Shared" xml:space="preserve"><value>Pas encore de présentation propre pour {0}, qui reprennent la présentation commune. Changez un réglage ci-dessous pour les différencier.</value></data>
   <data name="ServerScopeHint_Own" xml:space="preserve"><value>Présentation propre pour {0}. Les autres appareils gardent la présentation commune ou la leur.</value></data>
-  <data name="ScopeUseShared" xml:space="preserve"><value>Reprendre les réglages communs</value></data>
   <data name="ScopePreviewNote" xml:space="preserve"><value>Aperçu : cet appareil retrouvera ses propres réglages quand vous quitterez la page.</value></data>
   <data name="MiniPlayer" xml:space="preserve"><value>Mini-lecteur de musique</value></data>
   <data name="MiniPlayerHint" xml:space="preserve"><value>Sur ordinateur, tablette et TV. Sur téléphone, il reste au-dessus de la barre du bas.</value></data>
   <data name="MiniPlayer_Bar" xml:space="preserve"><value>Dans la barre</value></data>
   <data name="MiniPlayer_Bottom" xml:space="preserve"><value>En bas</value></data>
   <data name="ServerDefaultsHint" xml:space="preserve"><value>Présentation par défaut du serveur : celle des comptes qui n'ont pas fait leurs propres réglages ici. Ils la verront au prochain lancement de l'application.</value></data>
-  <data name="MediaPageKind" xml:space="preserve"><value>Pages</value></data>
-  <data name="MediaPageKind_All" xml:space="preserve"><value>Toutes</value></data>
+  <data name="MediaPageKind" xml:space="preserve"><value>Page</value></data>
   <data name="MediaPageKind_Movie" xml:space="preserve"><value>Films</value></data>
   <data name="MediaPageKind_Series" xml:space="preserve"><value>Séries</value></data>
   <data name="MediaPageKind_Season" xml:space="preserve"><value>Saisons</value></data>
   <data name="MediaPageKind_Episode" xml:space="preserve"><value>Épisodes</value></data>
   <data name="MediaPageKind_Person" xml:space="preserve"><value>Personnes</value></data>
   <data name="MediaPageKind_Artist" xml:space="preserve"><value>Artistes</value></data>
-  <data name="MediaPageKindHint_All" xml:space="preserve"><value>Réglages communs aux pages, hors saisons. Choisissez un type de page pour lui donner les siens : des séries qui montrent tout de suite leurs saisons, des films en pleine page.</value></data>
-  <data name="MediaPageKindHint_Shared" xml:space="preserve"><value>Ce type de page reprend les réglages communs. Changez un réglage ci-dessous pour le différencier.</value></data>
-  <data name="MediaPageKindHint_Own" xml:space="preserve"><value>Réglages propres à ce type de page. Les autres pages gardent les leurs.</value></data>
-  <data name="MediaPageKindHint_Season" xml:space="preserve"><value>La page d'une saison a sa propre présentation : ses épisodes en liste ou en grille. Sur TV, c'est toujours un carrousel.</value></data>
-  <data name="SeasonPage" xml:space="preserve"><value>Présentation</value></data>
-  <data name="SeasonPageHint" xml:space="preserve"><value>Façon dont la page d'une saison montre ses épisodes.</value></data>
+  <data name="SeasonPage" xml:space="preserve"><value>Épisodes</value></data>
   <data name="SeasonPage_List" xml:space="preserve"><value>Liste</value></data>
-  <data name="SeasonPage_List_Hint" xml:space="preserve"><value>Les épisodes en liste sous le titre de la saison.</value></data>
   <data name="SeasonPage_Grid" xml:space="preserve"><value>Grille</value></data>
-  <data name="SeasonPage_Grid_Hint" xml:space="preserve"><value>Les épisodes en grille de cartes sous le titre de la saison.</value></data>
-  <data name="MediaPageHero" xml:space="preserve"><value>Style de l'en-tête</value></data>
+  <data name="MediaPageHero" xml:space="preserve"><value>Style</value></data>
   <data name="MediaPageHeroHint" xml:space="preserve"><value>Façon dont l'image se termine en haut des pages de films, séries, épisodes et personnes.</value></data>
   <data name="MediaPageHero_Fade" xml:space="preserve"><value>Image fondue</value></data>
   <data name="MediaPageHero_Cut" xml:space="preserve"><value>Image coupée nette</value></data>
   <data name="MediaPageHero_Banner" xml:space="preserve"><value>Bannière</value></data>
-  <data name="MediaPageHero_Fade_Hint" xml:space="preserve"><value>L'image se fond dans la couleur de la page.</value></data>
-  <data name="MediaPageHero_Cut_Hint" xml:space="preserve"><value>L'image s'arrête sur un bord net, les listes commencent juste dessous.</value></data>
-  <data name="MediaPageHero_Banner_Hint" xml:space="preserve"><value>L'image tient dans une bannière arrondie, comme sur l'accueil : le titre et les détails sont dedans, le reste de la page garde sa couleur.</value></data>
-  <data name="MediaPageHeroSize" xml:space="preserve"><value>Hauteur de l'en-tête</value></data>
+  <data name="MediaPageHeroSize" xml:space="preserve"><value>Hauteur</value></data>
   <data name="MediaPageHeroSizeHint" xml:space="preserve"><value>Place que prennent l'image et le titre à l'écran. Sur téléphone, c'est la hauteur de l'image.</value></data>
   <data name="MediaPageHeroSize_Full" xml:space="preserve"><value>Pleine page</value></data>
   <data name="MediaPageHeroSize_Half" xml:space="preserve"><value>Demi-page</value></data>
   <data name="MediaPageHeroSize_Third" xml:space="preserve"><value>Tiers de page</value></data>
-  <data name="MediaPageHeroSize_Full_Hint" xml:space="preserve"><value>Mode immersif : l'image et le titre occupent tout l'écran, la distribution, les saisons et les suggestions arrivent en défilant.</value></data>
-  <data name="MediaPageHeroSize_Half_Hint" xml:space="preserve"><value>L'image et le titre prennent la moitié de l'écran, les premières listes se voient sans défiler.</value></data>
-  <data name="MediaPageHeroSize_Third_Hint" xml:space="preserve"><value>L'image prend le tiers de l'écran : le titre, les détails et les listes remontent au plus haut.</value></data>
   <data name="MediaPagePoster" xml:space="preserve"><value>Afficher l'affiche</value></data>
-  <data name="MediaPagePosterHint" xml:space="preserve"><value>À côté du titre, sur les pages de films et de séries.</value></data>
-  <data name="MediaPageLists" xml:space="preserve"><value>Listes</value></data>
-  <data name="MediaPageListsHint" xml:space="preserve"><value>Saisons, distribution et titres similaires : sur une ligne à faire défiler, ou tous visibles en grille.</value></data>
+  <data name="MediaPagePosterHint" xml:space="preserve"><value>À côté du titre, sauf sur téléphone.</value></data>
   <data name="MediaPageLists_Carousel" xml:space="preserve"><value>Carrousel</value></data>
   <data name="MediaPageLists_Grid" xml:space="preserve"><value>Grille</value></data>
   <data name="MediaPageGridMore" xml:space="preserve"><value>Limiter les grilles à deux lignes</value></data>
   <data name="MediaPageGridMoreHint" xml:space="preserve"><value>Un bouton « Voir plus » affiche la suite. Utile quand la distribution est longue.</value></data>
-  <data name="MediaPageSimilar" xml:space="preserve"><value>Ligne « Vous aimerez aussi »</value></data>
-  <data name="MediaPageSimilarHint" xml:space="preserve"><value>Sur les pages des films et des séries : les titres du catalogue les plus proches.</value></data>
-  <data name="MediaPageSamePerson" xml:space="preserve"><value>Ligne « Aussi de »</value></data>
-  <data name="MediaPageSamePersonHint" xml:space="preserve"><value>Les autres titres du réalisateur d'un film ou du créateur d'une série, quand le catalogue en compte au moins deux.</value></data>
   <data name="AudioBackground" xml:space="preserve"><value>Fond</value></data>
   <data name="AudioBackground_Blur" xml:space="preserve"><value>Pochette floue</value></data>
   <data name="AudioBackground_Gradient" xml:space="preserve"><value>Dégradé</value></data>
   <data name="AudioBackground_Plain" xml:space="preserve"><value>Sombre uni</value></data>
   <data name="AudioLayout" xml:space="preserve"><value>Disposition</value></data>
-  <data name="AudioLayoutHint" xml:space="preserve"><value>Sur ordinateur, tablette et TV.</value></data>
+  <data name="AudioLayoutHint" xml:space="preserve"><value>Un téléphone reste centré : il suit seulement la place du titre.</value></data>
   <data name="AudioLayout_Side" xml:space="preserve"><value>Côte à côte</value></data>
-  <data name="AudioLayout_Centered" xml:space="preserve"><value>Centrée</value></data>
-  <data name="AudioSeek" xml:space="preserve"><value>Progression</value></data>
-  <data name="AudioSeekHint" xml:space="preserve"><value>Les anneaux entourent une pochette ronde.</value></data>
-  <data name="AudioSeek_Waveform" xml:space="preserve"><value>Forme d'onde</value></data>
-  <data name="AudioSeek_Bar" xml:space="preserve"><value>Barre</value></data>
-  <data name="AudioSeek_Ring" xml:space="preserve"><value>Anneau forme d'onde</value></data>
+  <data name="AudioLayout_CenteredBelow" xml:space="preserve"><value>Centrée, titre dessous</value></data>
+  <data name="AudioLayout_CenteredAbove" xml:space="preserve"><value>Centrée, titre dessus</value></data>
+  <data name="AudioProgress" xml:space="preserve"><value>Progression</value></data>
+  <data name="AudioProgress_WaveLines" xml:space="preserve"><value>Forme d'onde traits</value></data>
+  <data name="AudioProgress_WaveSolid" xml:space="preserve"><value>Forme d'onde pleine</value></data>
+  <data name="AudioProgress_Bar" xml:space="preserve"><value>Barre</value></data>
+  <data name="AudioArtwork_Ring" xml:space="preserve"><value>Ronde avec anneau</value></data>
   <data name="AudioArtwork" xml:space="preserve"><value>Pochette</value></data>
-  <data name="AudioArtworkRingHint" xml:space="preserve"><value>Ronde avec un anneau.</value></data>
   <data name="AudioArtwork_Square" xml:space="preserve"><value>Carrée</value></data>
   <data name="AudioArtwork_Round" xml:space="preserve"><value>Ronde</value></data>
   <data name="AudioTitle" xml:space="preserve"><value>Titre</value></data>
-  <data name="AudioTitleHint" xml:space="preserve"><value>Sur téléphone, et ailleurs avec la disposition centrée.</value></data>
-  <data name="AudioTitleHint_SideBySide" xml:space="preserve"><value>Avec la disposition centrée.</value></data>
-  <data name="AudioTitleHint_SideBySideShared" xml:space="preserve"><value>Avec la disposition centrée. Pour les téléphones, choisissez l'onglet Téléphone.</value></data>
-  <data name="AudioTitle_Above" xml:space="preserve"><value>Au-dessus de la pochette</value></data>
-  <data name="AudioTitle_Below" xml:space="preserve"><value>Sous la pochette</value></data>
+  <data name="AudioTitle_Above" xml:space="preserve"><value>Titre dessus</value></data>
+  <data name="AudioTitle_Below" xml:space="preserve"><value>Titre dessous</value></data>
   <data name="AudioAccent" xml:space="preserve"><value>Couleur des contrôles</value></data>
   <data name="AudioAccent_Auto" xml:space="preserve"><value>Pochette</value></data>
   <data name="Accent_Theme" xml:space="preserve"><value>Thème</value></data>
@@ -126,7 +101,7 @@
   <data name="VideoLogo" xml:space="preserve"><value>Logo à la place du titre</value></data>
   <data name="VideoLogoHint" xml:space="preserve"><value>Quand le film ou la série en a un.</value></data>
   <data name="VideoAccent" xml:space="preserve"><value>Couleur de la progression</value></data>
-  <data name="VideoAccent_Auto" xml:space="preserve"><value>Rouge</value></data>
+  <data name="VideoAccent_Auto" xml:space="preserve"><value>Média</value></data>
   <data name="Preview" xml:space="preserve"><value>Aperçu</value></data>
   <data name="Preview_Movie" xml:space="preserve"><value>Titre du film</value></data>
   <data name="Preview_Series" xml:space="preserve"><value>Titre de la série</value></data>
@@ -135,6 +110,63 @@
   <data name="Preview_Person" xml:space="preserve"><value>Nom de la personne</value></data>
   <data name="Preview_Artist" xml:space="preserve"><value>Nom de l'artiste</value></data>
   <data name="Preview_Track" xml:space="preserve"><value>Titre du morceau</value></data>
-  <data name="AudioSeek_PlainRing" xml:space="preserve"><value>Anneau</value></data>
   <data name="VideoControlsHint" xml:space="preserve"><value>Sur deux lignes, la barre de progression passe sous les boutons. Au clavier et à la télécommande, gauche et droite y déplacent alors directement la lecture.</value></data>
+  <data name="MediaPageFamily_Video" xml:space="preserve"><value>Vidéo</value></data>
+  <data name="MediaPageFamily_Music" xml:space="preserve"><value>Musique</value></data>
+  <data name="MediaPageFamily_Other" xml:space="preserve"><value>Autres</value></data>
+  <data name="MediaPageKind_Album" xml:space="preserve"><value>Albums</value></data>
+  <data name="MediaPageKind_Playlist" xml:space="preserve"><value>Playlists</value></data>
+  <data name="MediaPageKind_Collection" xml:space="preserve"><value>Collections</value></data>
+  <data name="MediaPageHero_Simple" xml:space="preserve"><value>Simple</value></data>
+  <data name="MediaPageBackground" xml:space="preserve"><value>Fond de la page</value></data>
+  <data name="MediaPageBackground_Theme" xml:space="preserve"><value>Thème</value></data>
+  <data name="MediaPageBackground_Wash" xml:space="preserve"><value>Couleur du visuel</value></data>
+  <data name="MediaPageBackground_Blur" xml:space="preserve"><value>Visuel flouté</value></data>
+  <data name="MediaPageView" xml:space="preserve"><value>Vue</value></data>
+  <data name="MediaPageViewHint" xml:space="preserve"><value>La vue choisie sur une collection reste prioritaire.</value></data>
+  <data name="MediaPageView_Grid" xml:space="preserve"><value>Grille</value></data>
+  <data name="MediaPageView_List" xml:space="preserve"><value>Liste</value></data>
+  <data name="MediaPageView_Table" xml:space="preserve"><value>Tableau</value></data>
+  <data name="MediaPagePictures" xml:space="preserve"><value>Images de la grille</value></data>
+  <data name="MediaPagePicturesHint" xml:space="preserve"><value>Paysage : l'image large des films et séries. Les autres titres gardent leur affiche ou leur pochette.</value></data>
+  <data name="MediaPagePictures_Posters" xml:space="preserve"><value>Affiches</value></data>
+  <data name="MediaPagePictures_Wide" xml:space="preserve"><value>Paysage</value></data>
+  <data name="Preview_Album" xml:space="preserve"><value>Titre de l'album</value></data>
+  <data name="Preview_Playlist" xml:space="preserve"><value>Nom de la playlist</value></data>
+  <data name="Preview_Collection" xml:space="preserve"><value>Nom de la collection</value></data>
+  <data name="Scope_AllDevices" xml:space="preserve"><value>Tous les appareils</value></data>
+  <data name="MediaPageOwn" xml:space="preserve"><value>Personnalisé</value></data>
+  <data name="MediaPageReset" xml:space="preserve"><value>Réinitialiser</value></data>
+  <data name="MediaPageHeader" xml:space="preserve"><value>En-tête</value></data>
+  <data name="MediaPageContent" xml:space="preserve"><value>Contenu</value></data>
+  <data name="MediaPageCopyTo" xml:space="preserve"><value>Copier vers...</value></data>
+  <data name="MediaPageRows" xml:space="preserve"><value>Contenu de la page</value></data>
+  <data name="MediaPageGridRows" xml:space="preserve"><value>Lignes en grille</value></data>
+  <data name="MediaPageRowAlways" xml:space="preserve"><value>Toujours affichés.</value></data>
+  <data name="MediaPageRowStyle" xml:space="preserve"><value>Présentation : {0}</value></data>
+  <data name="MediaPageRowShow" xml:space="preserve"><value>Afficher : {0}</value></data>
+  <data name="MediaPageNote_Default" xml:space="preserve"><value>Réglages par défaut.</value></data>
+  <data name="MediaPageNote_Own" xml:space="preserve"><value>Page personnalisée.</value></data>
+  <data name="MediaPageNote_OwnDevice" xml:space="preserve"><value>Réglages propres à ce type d'appareil.</value></data>
+  <data name="MediaPageNote_Follows" xml:space="preserve"><value>Suit les réglages de tous les appareils.</value></data>
+  <data name="MediaPageNote_SeasonTv" xml:space="preserve"><value>Sur TV, une saison est toujours un carrousel.</value></data>
+  <data name="MediaPageRow_Seasons" xml:space="preserve"><value>Saisons</value></data>
+  <data name="MediaPageRow_Episodes" xml:space="preserve"><value>Autres épisodes</value></data>
+  <data name="MediaPageRow_Cast" xml:space="preserve"><value>Distribution</value></data>
+  <data name="MediaPageRow_Reviews" xml:space="preserve"><value>Avis</value></data>
+  <data name="MediaPageRow_Similar" xml:space="preserve"><value>Vous aimerez aussi</value></data>
+  <data name="MediaPageRow_SamePerson" xml:space="preserve"><value>Aussi de</value></data>
+  <data name="MediaPageRow_SamePerson_Movie" xml:space="preserve"><value>Du même réalisateur</value></data>
+  <data name="MediaPageRow_SamePerson_Series" xml:space="preserve"><value>Du même créateur</value></data>
+  <data name="MediaPageRow_LinkedMovies" xml:space="preserve"><value>Films liés</value></data>
+  <data name="MediaPageRow_Discography" xml:space="preserve"><value>Discographie</value></data>
+  <data name="MediaPageRow_Filmography" xml:space="preserve"><value>Filmographie</value></data>
+  <data name="MediaPageRow_KnownFor" xml:space="preserve"><value>Connu pour</value></data>
+  <data name="MediaPageRow_TopTracks" xml:space="preserve"><value>Top morceaux</value></data>
+  <data name="MediaPageRow_Albums" xml:space="preserve"><value>Albums</value></data>
+  <data name="MediaPageRow_SimilarArtists" xml:space="preserve"><value>Artistes similaires</value></data>
+  <data name="MediaPageRow_Members" xml:space="preserve"><value>Membres</value></data>
+  <data name="PlayerLook" xml:space="preserve"><value>Affichage</value></data>
+  <data name="PlayerControls" xml:space="preserve"><value>Contrôles</value></data>
+  <data name="PlayerNote_Own" xml:space="preserve"><value>Lecteur personnalisé.</value></data>
 </root>

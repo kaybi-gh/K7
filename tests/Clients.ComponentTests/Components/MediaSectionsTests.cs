@@ -57,6 +57,25 @@ public class MediaSectionsTests
     }
 
     [Test]
+    public void IsGrid_ShouldFollowEachRow_OnThePageOfItsKind()
+    {
+        using var ctx = new BunitContext();
+        var theme = new ThemeService();
+        var page = new MediaPageSkinDto { GridMore = true };
+        page.SetGrid(MediaPageKind.Movie, MediaPageRows.Cast, true);
+        theme.Apply(new AppearancePreferencesDto { Default = { MediaPageOverrides = { [MediaPageKind.Movie] = page } } }, DeviceType.Desktop);
+        ctx.Services.AddSingleton(theme);
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/movies/1");
+
+        var cut = ctx.Render<MediaSections>(p => p.Add(x => x.ChildContent, Content("cast"))).Instance;
+
+        cut.IsGrid(MediaPageRows.Cast).Should().BeTrue();
+        cut.LimitOf(MediaPageRows.Cast).Should().Be(2);
+        cut.IsGrid(MediaPageRows.Similar).Should().BeFalse();
+        cut.LimitOf(MediaPageRows.Similar).Should().BeNull();
+    }
+
+    [Test]
     public void Poster_ShouldOnlyExist_WhenItIsAskedFor()
     {
         using var ctx = new BunitContext();

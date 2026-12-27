@@ -44,7 +44,8 @@ public partial class AudioPlayerExperienceSettingsFields
             return;
 
         Settings.EqBands[index] = value;
-        Settings.EqPresetName = "custom";
+        // Bands back where a preset has them (a cancelled change): it is that preset again.
+        Settings.EqPresetName = EqPresetBands.FirstOrDefault(p => p.Value.SequenceEqual(Settings.EqBands)).Key ?? "custom";
         _ = SettingsChanged.InvokeAsync(Settings);
         StateHasChanged();
     }

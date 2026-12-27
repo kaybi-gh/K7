@@ -50,6 +50,17 @@
         </div>
     </section>
 
+    <section id="k7-picture-choice" class="ds-section">
+        <h2>K7PictureChoice</h2>
+        <p class="ds-description">Single choice picked by its picture. The pictures are <code>SkinSketch</code>: a few large shapes that only show what the choice changes.</p>
+        <div class="ds-preview ds-preview--column">
+            <K7PictureChoice TValue="MediaHeroStyle" AriaLabel="Header style" Options="_headers" @bind-Value="_header" />
+            <p class="ds-meta">Selected: @_header</p>
+            <K7PictureChoice TValue="AudioCoverChoice" AriaLabel="Cover" Options="_covers" @bind-Value="_cover" />
+            <p class="ds-meta">Settings that depend on each other are one choice (<code>AudioPlayerChoices</code>), never a disabled option</p>
+        </div>
+    </section>
+
     <section id="k7-chip" class="ds-section">
         <h2>K7Chip</h2>
         <div class="ds-preview">
@@ -350,6 +361,23 @@
     private string _tab = "posters";
     private int _step;
     private int _maxStep;
+
+    private static readonly IReadOnlyList<PictureChoiceOption<MediaHeroStyle>> _headers =
+    [
+        new(MediaHeroStyle.Fade, "Faded", @<SkinSketch Choice="MediaHeroStyle.Fade" />),
+        new(MediaHeroStyle.Cut, "Clean cut", @<SkinSketch Choice="MediaHeroStyle.Cut" />),
+        new(MediaHeroStyle.Banner, "Banner", @<SkinSketch Choice="MediaHeroStyle.Banner" />)
+    ];
+
+    private MediaHeroStyle _header;
+    private AudioCoverChoice _cover;
+
+    private static readonly IReadOnlyList<PictureChoiceOption<AudioCoverChoice>> _covers =
+    [
+        new(AudioCoverChoice.Square, "Square", @<SkinSketch Choice="AudioCoverChoice.Square" />),
+        new(AudioCoverChoice.Round, "Round", @<SkinSketch Choice="AudioCoverChoice.Round" />),
+        new(AudioCoverChoice.Ring, "Ring", @<SkinSketch Choice="AudioCoverChoice.Ring" />)
+    ];
 
     private static readonly IReadOnlyList<ButtonGroupOption<string>> _shapes =
     [

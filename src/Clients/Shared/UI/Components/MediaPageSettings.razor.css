@@ -1,0 +1,63 @@
+.media-page-settings ::deep .media-page-settings__page {
+    max-width: 26rem;
+}
+
+.media-page-settings__page-label {
+    margin-inline-end: var(--space-2);
+    color: var(--color-text-muted);
+}
+
+.media-page-settings__family {
+    display: block;
+    padding: var(--space-3) var(--space-3) var(--space-1);
+    font-size: var(--text-xs);
+    font-weight: var(--font-medium);
+    color: var(--color-text-muted);
+}
+
+.media-page-settings__own {
+    margin-inline-start: var(--space-2);
+    font-size: var(--text-xs);
+    font-weight: 400;
+    color: var(--color-text-muted);
+}
+
+.media-page-settings__copy {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+/* A row holds on one line: its name, its style, its switch. */
+.media-page-settings ::deep .media-page-settings__row {
+    flex-wrap: nowrap;
+    min-height: 3.5rem;
+    padding-block: var(--space-2);
+    box-sizing: border-box;
+}
+
+.media-page-settings ::deep .media-page-settings__row .k7-setting-row__text {
+    flex: 1 1 0;
+}
+
+.media-page-settings ::deep .media-page-settings__row .k7-setting-row__control {
+    flex: none;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+/* Holds the place of the switch, so the styles stay in one column. */
+.media-page-settings__no-switch {
+    flex: none;
+    width: 44px;
+}
+
+@container (max-width: 560px) {
+    .media-page-settings ::deep .media-page-settings__style .k7-button-group-item > span {
+        display: none;
+    }
+
+    .media-page-settings ::deep .media-page-settings__style .k7-button-group-item {
+        min-width: 2.5rem;
+    }
+}

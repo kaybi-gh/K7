@@ -49,7 +49,7 @@ public sealed class InheritedSettingTexts(IStringLocalizerFactory localizers)
         [SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.NextEpisodeOfferTiming))] = new(typeof(SettingsVideoPlayerPage), "NextEpisodeOfferTiming", "/settings/video-playback/episodes", Keys(("EndOfEpisode", "NextEpisodeOfferAtEnd"), ("DuringCredits", "NextEpisodeOfferDuringCredits"))),
         [SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.InactivityPromptAfterEpisodes))] = new(typeof(SettingsVideoPlayerPage), "InactivityPrompt", "/settings/video-playback/episodes", InactivityPrompt),
         [SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.RememberTrackSelection))] = new(typeof(SettingsTrackSelectionPage), "RememberTrackSelection", "/settings/video-playback/tracks", Switch),
-        [SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.PlayThemeSongs))] = new(typeof(Settings), "PlayThemeSongs", "/settings/interface/media-pages", Switch),
+        [SettingIds.VideoPlayer(nameof(VideoPlayerSettingsDto.PlayThemeSongs))] = new(typeof(SettingsVideoPlayerPage), "PlayThemeSongs", "/settings/video-playback/theme-songs", Switch),
         [SettingIds.Tracks(nameof(TrackSelectionPreferencesDto.PreferredAudioLanguage))] = new(typeof(SettingsTrackSelectionPage), "PreferredAudioLanguage", "/settings/video-playback/tracks", Language),
         [SettingIds.Tracks(nameof(TrackSelectionPreferencesDto.FallbackAudioLanguage))] = new(typeof(SettingsTrackSelectionPage), "FallbackAudioLanguage", "/settings/video-playback/tracks", Language),
         [SettingIds.Tracks(nameof(TrackSelectionPreferencesDto.SubtitleWhenPreferredAudio))] = new(typeof(SettingsTrackSelectionPage), "SubtitleWhenPreferredAudio", "/settings/video-playback/tracks", _subtitles),
@@ -177,7 +177,7 @@ public sealed class InheritedSettingTexts(IStringLocalizerFactory localizers)
 
         // The pages name their options after the setting, each in its own way.
         var single = name.TrimEnd('s');
-        return new[] { $"{name}_{text}", $"{name}{text}", $"{single}_{text}", $"{single}{text}", $"Accent_{text}", $"Scope{text}", $"FeedRowScope{text}" }
+        return new[] { $"{name}_{text}", $"{name}{text}", $"{single}_{text}", $"{single}{text}", $"MediaPageRow_{text}", $"Accent_{text}", $"Scope{text}", $"FeedRowScope{text}" }
             .Select(key => DetailText(choice, key))
             .FirstOrDefault(found => found is not null) ?? text;
     }

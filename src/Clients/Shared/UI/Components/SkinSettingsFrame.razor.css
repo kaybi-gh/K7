@@ -1,0 +1,72 @@
+.skin-settings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+    container-type: inline-size;
+}
+
+/* The page stays in view while its settings scroll under it. */
+.skin-settings__preview {
+    --screen-zoom: 0.7;
+    --phone-zoom: 0.54;
+    position: sticky;
+    /* Over the padding of the page, or the settings would show again above it. */
+    inset-block-start: calc(-1 * var(--space-6));
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+}
+
+/* One height for every device: the sketches keep their own size and are only drawn smaller. */
+.skin-settings__preview ::deep .skin-preview {
+    flex: none;
+    width: 520px;
+    zoom: var(--screen-zoom);
+}
+
+.skin-settings__preview ::deep .skin-preview--tablet {
+    width: 400px;
+}
+
+.skin-settings__preview ::deep .skin-preview--phone {
+    width: 200px;
+    zoom: var(--phone-zoom);
+}
+
+@container (max-width: 560px) {
+    .skin-settings__preview {
+        --screen-zoom: 0.5;
+        --phone-zoom: 0.39;
+    }
+}
+
+@container (max-width: 400px) {
+    .skin-settings__preview {
+        --screen-zoom: 0.42;
+        --phone-zoom: 0.33;
+        gap: var(--space-2);
+        padding: var(--space-2);
+    }
+}
+
+@media (max-width: 599.98px) {
+    .skin-settings__preview {
+        inset-block-start: calc(-1 * var(--space-3));
+    }
+}
+
+/* A low screen (a TV) keeps room for the settings. */
+@media (max-height: 640px) {
+    .skin-settings__preview {
+        --screen-zoom: 0.5;
+        --phone-zoom: 0.39;
+        padding: var(--space-2);
+    }
+}

@@ -82,6 +82,7 @@
             </K7SettingRow>
             <K7SettingRow Label="Audio progress">
                 <K7ButtonGroup TValue="AudioSeekStyle" Options="_audioSeeks" Value="Skin.AudioSeek" ValueChanged="@(v => ChangeSkin(s => s.AudioSeek = v))" AriaLabel="Audio progress" />
+                <K7ButtonGroup TValue="AudioWaveformStyle" Options="_audioWaveforms" Value="Skin.AudioWaveform" ValueChanged="@(v => ChangeSkin(s => s.AudioWaveform = v))" AriaLabel="Waveform style" />
             </K7SettingRow>
             <K7SettingRow Label="Audio cover">
                 <K7ButtonGroup TValue="AudioArtworkShape" Options="_audioArtworks" Value="Skin.AudioArtwork" ValueChanged="@(v => ChangeSkin(s => s.AudioArtwork = v))" AriaLabel="Audio cover" />
@@ -251,6 +252,9 @@
         [new(AudioPlayerBackground.Blur, "Blur"), new(AudioPlayerBackground.Gradient, "Gradient"), new(AudioPlayerBackground.Plain, "Plain")];
     private static readonly IReadOnlyList<ButtonGroupOption<AudioPlayerLayout>> _audioLayouts =
         [new(AudioPlayerLayout.Side, "Side"), new(AudioPlayerLayout.Centered, "Centered")];
+    private static readonly IReadOnlyList<ButtonGroupOption<AudioWaveformStyle>> _audioWaveforms =
+        [new(AudioWaveformStyle.Lines, "Lines"), new(AudioWaveformStyle.Solid, "Solid")];
+
     private static readonly IReadOnlyList<ButtonGroupOption<AudioSeekStyle>> _audioSeeks =
         [new(AudioSeekStyle.Waveform, "Waveform"), new(AudioSeekStyle.Bar, "Bar"), new(AudioSeekStyle.Ring, "Waveform ring"), new(AudioSeekStyle.PlainRing, "Ring")];
     private static readonly IReadOnlyList<ButtonGroupOption<AudioArtworkShape>> _audioArtworks =

@@ -9,8 +9,7 @@ namespace K7.Clients.Shared.UI.Components;
 /// <summary>
 /// Shell of the Interface settings: one index (appearance, the pages of the app,
 /// media cards, music player, video player) shared by the pages that edit them, the same for
-/// the personal settings and for the server defaults. Theme songs have no entry: they are a
-/// second panel of the media pages. Each page renders its own form as <see cref="ChildContent"/>.
+/// the personal settings and for the server defaults. Each page renders its own form as <see cref="ChildContent"/>.
 /// </summary>
 public partial class InterfaceSettingsSplit
 {

@@ -61,6 +61,17 @@ public class DeviceSettingsDialogTests
     }
 
     [Test]
+    public void Dialog_ShouldLinkThemeSongsToTheVideoSettings_WhenTheyAreOffOnTheDevice()
+    {
+        _storage.Get(PreferenceKeys.THEME_SONGS_DISABLED_ON_DEVICE, Arg.Any<bool>()).Returns(true);
+
+        var cut = _ctx.Render<DeviceSettingsDialog>();
+
+        cut.FindAll("a").Should().ContainSingle()
+            .Which.GetAttribute("href").Should().StartWith("/settings/video-playback/theme-songs#");
+    }
+
+    [Test]
     public void Dialog_ShouldListTheSound_WhenItWasChosenOnTheDevice()
     {
         _storage.Get(PreferenceKeys.DEVICE_SOUND, Arg.Any<string?>()).Returns("""{"LimiterEnabled":false,"LoudnessPreampDb":2}""");

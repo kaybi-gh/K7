@@ -13,5 +13,11 @@ public enum MediaHeroStyle
     Cut,
 
     /// <summary>In a rounded banner with margins, like the banner of the home page.</summary>
-    Banner
+    Banner,
+
+    /// <summary>
+    /// No image behind the title: the cover alone on the color of the page. Only the pages of
+    /// albums and playlists have it, and it is their default.
+    /// </summary>
+    Simple
 }
