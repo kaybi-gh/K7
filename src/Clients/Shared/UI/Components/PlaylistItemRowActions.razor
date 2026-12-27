@@ -3,7 +3,7 @@
 <div class="library-browse-row-actions" @onclick:stopPropagation="true">
     @if (IsMusic && Track is not null)
     {
-        <TrackContextMenu Track="Track" />
+        <TrackContextMenu Track="Track" UserRating="Track.UserRating" OnRemove="OnRemove" />
     }
     else if (Model is not null)
     {
@@ -14,14 +14,13 @@
                                   WatchStateMenuEnabled="WatchStateMenuEnabled"
                                   IsAdmin="IsAdmin"
                                   OnExcludeForSelf="OnExcludeForSelf"
-                                  OnExcludeForOthers="OnExcludeForOthers"
                                   OnWatchStateChanged="OnWatchStateChanged" />
     }
-    @if (OnRemove.HasDelegate)
+    @* A track that cannot play has no menu to hold it, and the menu of a video is not about lists. *@
+    @if (OnRemove.HasDelegate && !(IsMusic && Track is not null))
     {
         <K7IconButton Icon="@Phosphor.X"
                        Size="sm"
-                       Color="error"
                        OnClick="OnRemove"
                        aria-label="@S["Remove"]" />
     }

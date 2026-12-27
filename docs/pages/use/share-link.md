@@ -13,7 +13,7 @@ Let someone without an account watch or listen to one title.
 
 ### Open the menu of the title
 
-On its card or its page, then choose **Share**. A series, a season, an album or an artist shares everything it contains.
+On its card or its page, then choose the **Share** button, at the top of the menu. A series, a season, an album or an artist shares everything it contains.
 
 ### Set the limits
 

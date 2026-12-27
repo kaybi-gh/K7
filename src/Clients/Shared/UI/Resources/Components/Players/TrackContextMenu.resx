@@ -20,18 +20,11 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="PlayNext" xml:space="preserve"><value>Jouer ensuite</value></data>
-  <data name="GoToSeries" xml:space="preserve"><value>Aller à la série</value></data>
-  <data name="GoToSeason" xml:space="preserve"><value>Aller à la saison</value></data>
-  <data name="GoToAlbum" xml:space="preserve"><value>Aller à l'album</value></data>
-  <data name="GoToArtist" xml:space="preserve"><value>Aller à l'artiste</value></data>
-  <data name="AddToQueue" xml:space="preserve"><value>Ajouter à la queue</value></data>
-  <data name="AddToPlaylist" xml:space="preserve"><value>Ajouter à une playlist</value></data>
   <data name="RadioArtist" xml:space="preserve"><value>Radio {0}</value></data>
   <data name="RadioSonic" xml:space="preserve"><value>Similaire à {0}</value></data>
   <data name="RadioGenre" xml:space="preserve"><value>Radio {0}</value></data>
   <data name="PlayNextSnackbar" xml:space="preserve"><value>« {0} » joue ensuite</value></data>
   <data name="AddedToQueueSnackbar" xml:space="preserve"><value>« {0} » ajouté à la queue</value></data>
-  <data name="AddToPlaylistTitle" xml:space="preserve"><value>Ajouter à une playlist</value></data>
   <data name="RadioArtistSnackbar" xml:space="preserve"><value>Radio {0}</value></data>
   <data name="RadioSonicSnackbar" xml:space="preserve"><value>Similaire à {0}</value></data>
   <data name="RadioGenreSnackbar" xml:space="preserve"><value>Radio {0}</value></data>
@@ -39,12 +32,12 @@
   <data name="DownloadOffline" xml:space="preserve"><value>Télécharger hors-ligne</value></data>
   <data name="DownloadQueued" xml:space="preserve"><value>« {0} » en file d'attente</value></data>
   <data name="Menu" xml:space="preserve"><value>Actions sur la piste</value></data>
-  <data name="ActionsTitle" xml:space="preserve"><value>Plus d'actions</value></data>
   <data name="PlaySimilar" xml:space="preserve"><value>Jouer des titres similaires</value></data>
   <data name="NoSimilarTracks" xml:space="preserve"><value>Aucun titre similaire trouvé</value></data>
   <data name="PlayingSimilar" xml:space="preserve"><value>Titres similaires à « {0} »</value></data>
   <data name="SimilarTracksError" xml:space="preserve"><value>Erreur lors de la recherche de titres similaires</value></data>
   <data name="EditMetadata" xml:space="preserve"><value>Modifier les métadonnées</value></data>
   <data name="EditMetadataError" xml:space="preserve"><value>Impossible d'ouvrir l'édition des métadonnées</value></data>
-  <data name="MyRating" xml:space="preserve"><value>Ma note</value></data>
+  <data name="RemoveFromPlaylist" xml:space="preserve"><value>Retirer de la playlist</value></data>
+  <data name="StartRadio" xml:space="preserve"><value>Lancer une radio</value></data>
 </root>

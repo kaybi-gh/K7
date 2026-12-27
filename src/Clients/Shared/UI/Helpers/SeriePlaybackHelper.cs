@@ -57,22 +57,22 @@ internal static class SeriePlaybackHelper
         IReadOnlyList<LiteSerieSeasonDto> seasons,
         CancellationToken cancellationToken)
     {
-        var allEpisodes = await LoadPlayableEpisodesAsync(mediaService, seasons, cancellationToken);
-        if (allEpisodes.Count == 0)
-            return null;
+        return PickEpisodeToPlay(await LoadPlayableEpisodesAsync(mediaService, seasons, cancellationToken));
+    }
 
-        var inProgress = allEpisodes
-            .Where(e => e.UserState is { IsCompleted: false }
-                && (e.UserState.LastPlaybackPosition >= 1
-                    || e.UserState is { ProgressPercentage: >= 1 and < 100 }))
-            .OrderByDescending(e => e.UserState?.LastInteractedAt ?? DateTime.MinValue)
-            .FirstOrDefault();
-
-        if (inProgress is not null)
-            return inProgress;
-
-        var nextUnwatched = allEpisodes.FirstOrDefault(e => e.UserState?.IsCompleted != true);
-        return nextUnwatched ?? allEpisodes[0];
+    /// <summary>
+    /// The episode to go on with among these, in their order: the one last left in the middle,
+    /// else the first one not watched, else the first one.
+    /// </summary>
+    public static LiteSerieEpisodeDto? PickEpisodeToPlay(IReadOnlyList<LiteSerieEpisodeDto> episodes)
+    {
+        var playable = episodes.Where(IsPlayable).ToList();
+        return playable
+                .Where(IsInProgress)
+                .OrderByDescending(e => e.UserState?.LastInteractedAt ?? DateTime.MinValue)
+                .FirstOrDefault()
+            ?? playable.FirstOrDefault(e => e.UserState?.IsCompleted != true)
+            ?? playable.FirstOrDefault();
     }
 
     public static async Task<EpisodePlaybackResult> PlayEpisodeAsync(

@@ -1,0 +1,25 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<MediaMoreMenu> L
+
+@* What is rarely needed on a media, out of the way. Nothing to put in it: no line. *@
+@if (MediaId != Guid.Empty && (CanReport || OnHide.HasDelegate || OnEditMetadata.HasDelegate))
+{
+    <K7SubMenu Icon="dots-three" Title="@L["More"]" Class="media-more-menu">
+        <K7MenuSection>
+            @if (CanReport)
+            {
+                <K7MenuItem Icon="warning" OnClick="OpenReportDialogAsync">@L["ReportProblem"]</K7MenuItem>
+            }
+            @if (OnHide.HasDelegate)
+            {
+                <K7MenuItem Icon="eye-slash" OnClick="OnHide">@(HideAsks ? L["HideAsk"] : L["Hide"])</K7MenuItem>
+            }
+        </K7MenuSection>
+        <K7MenuSection>
+            @if (OnEditMetadata.HasDelegate)
+            {
+                <K7MenuItem Icon="pencil-simple" OnClick="OnEditMetadata">@L["EditMetadata"]</K7MenuItem>
+            }
+        </K7MenuSection>
+    </K7SubMenu>
+}

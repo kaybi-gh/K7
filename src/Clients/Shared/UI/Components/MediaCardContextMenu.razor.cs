@@ -1,7 +1,6 @@
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
-using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Entities.Medias;
@@ -27,11 +26,9 @@ public partial class MediaCardContextMenu
     [Parameter]
     public bool ShowRating { get; set; }
 
+    /// <summary>Offers "Add to": wishes, a playlist, a collection, each when the media goes in one.</summary>
     [Parameter]
-    public bool ShowPlaylist { get; set; }
-
-    [Parameter]
-    public bool ShowCollection { get; set; }
+    public bool ShowOrganize { get; set; }
 
     [Parameter]
     public bool ShowWatchState { get; set; }
@@ -52,9 +49,6 @@ public partial class MediaCardContextMenu
     public EventCallback OnExcludeForSelf { get; set; }
 
     [Parameter]
-    public EventCallback OnExcludeForOthers { get; set; }
-
-    [Parameter]
     public EventCallback OnDismissFromContinueWatching { get; set; }
 
     [Parameter]
@@ -68,7 +62,6 @@ public partial class MediaCardContextMenu
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IK7Snackbar Snackbar { get; set; } = default!;
     [Inject] private IStringLocalizer<SharedResource> SharedStrings { get; set; } = default!;
-    [Inject] private IStringLocalizer<MediaReviewDialog> ReviewDialogL { get; set; } = default!;
 
     private Guid _mediaId;
     private bool _hasValidMediaId;
@@ -98,16 +91,31 @@ public partial class MediaCardContextMenu
     private string PlayLabel =>
         !IsPlayable ? L["Open"]
         : MenuMediaType is MediaType.MusicAlbum ? L["PlayAlbum"]
+        : IsInProgress && MenuMediaType is MediaType.Serie ? L["ContinueSeries"]
+        : IsInProgress && MenuMediaType is MediaType.SerieSeason ? L["ContinueSeason"]
         : IsInProgress ? L["Resume"]
         : L["Play"];
 
-    private bool HasStateSection =>
-        _hasValidMediaId && (ShowRating || ShowReview || ShowWatchState || ContinueWatchingMenuEnabled);
+    /// <summary>Not offered when the main action already opens it, nor on a track, which has none.</summary>
+    private string? PageHref =>
+        (IsPlayable || !ShowPlay) && (MenuMediaType is not MediaType.MusicTrack || _relatedLinks.Count == 0) ? Href : null;
+
+    /// <summary>
+    /// What tells the media from its parents: some cards of an episode carry the title of the series,
+    /// and its number under it.
+    /// </summary>
+    private string? PageName =>
+        MenuMediaType is MediaType.SerieSeason ? null
+        : _relatedLinks.Any(link => link.Name == Model.Title) ? Model.AdditionalInformations
+        : Model.Title;
 
     protected override void OnParametersSet()
     {
         _hasValidMediaId = Model?.Id is not null && Guid.TryParse(Model.Id, out _mediaId);
-        _relatedLinks = MediaCardRelatedMenu.Visible(Model?.RelatedLinks, Href);
+        // A track has no page of its own: its card opens the one of its album, which stays listed.
+        _relatedLinks = MenuMediaType is MediaType.MusicTrack
+            ? Model?.RelatedLinks ?? []
+            : MediaCardRelatedMenu.Visible(Model?.RelatedLinks, Href);
     }
 
     private void Navigate(string href)
@@ -239,31 +247,6 @@ public partial class MediaCardContextMenu
         await InvokeAsync(StateHasChanged);
     }
 
-    private async Task AddToPlaylistAsync()
-    {
-        var parameters = new K7DialogParameters<AddToPlaylistDialog>
-        {
-            { x => x.MediaId, _mediaId },
-            { x => x.SourceMediaType, MediaCardMenuActions.InferMediaType(Model) }
-        };
-        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true };
-        await DialogService.ShowAsync<AddToPlaylistDialog>(L["AddToPlaylistTitle"], parameters, options);
-    }
-
-    private async Task AddToCollectionAsync()
-    {
-        var mediaType = MediaCardMenuActions.InferMediaType(Model);
-        var parameters = new K7DialogParameters<AddToCollectionDialog>
-        {
-            { x => x.MediaId, _mediaId },
-            { x => x.MediaType, mediaType }
-        };
-        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true };
-        await DialogService.ShowAsync<AddToCollectionDialog>(L["AddToCollectionTitle"], parameters, options);
-    }
-
-    private async Task OpenReviewDialogAsync()
-    {
-        await MediaReviewDialogHelper.OpenAsync(DialogService, ReviewDialogL, _mediaId, Model.Title);
-    }
+    private Task HideAsync() =>
+        MediaCardExcludeActions.HideAsync(Model, IsAdmin, OnExcludeForSelf, DialogService, Snackbar, SharedStrings);
 }

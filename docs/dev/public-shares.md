@@ -112,7 +112,7 @@ The public pages use the regular players (video player with audio tracks, subtit
 | Layout (top bar reduced to the K7 symbol, regular players) | `Layout/ShareLayout.razor` |
 | Media view (movies and series: same hero as the media pages; tracks, albums and artists: same layout as the album page, with the cover) | `Components/Shares/ShareMediaView` |
 | Create / edit dialog, link dialog | `Components/Dialogs/ShareMediaDialog`, `ShareLinkDialog` |
-| Menu entry | `Components/ShareMenuSection` (card menu, track menu, detail pages) |
+| Menu entry | `Components/ShareMenuAction`, a round button in the header of the menu (cards, tracks, detail pages) |
 | Management | `Components/MediaSharesManager`, used by `/admin/shares` and `/my-space/shares` (the My space card is hidden while the server switch is off) |
 
 `IPublicShareService` uses its own `HttpClient` without the sign-in redirect handler: a refused call must not send a visitor to the sign-in page. `IMediaSharingAccess` caches whether to offer **Share** to the current user (server switch plus capability, overrides included).
@@ -126,7 +126,7 @@ The share pages are marked `noindex` and `no-referrer` in the app shell.
 - `Domain.UnitTests/Entities/MediaShareTests`: status and session rules.
 - `Application.UnitTests`: scope resolver, access guard for visitors, opening a share (password lock included), editing a share, session validation, media description, transcode output path checks, link preview of a share (`GetShareLinkPreviewTests`).
 - `Web.SmokeTests/PublicShareEndpointsTests`: end to end over HTTP. A visitor reads the share, gets 404 outside of it, is refused by the regular API and by streams outside the share. Its playback shows up for administrators and cannot touch someone else's playback session. It also lists every `StreamAccess` route without a file id: a new one must be reviewed there. `CurrentUserTests` covers a real account combined with a share cookie.
-- `Clients.ComponentTests`: `ShareMenuSection`, `ShareMediaView` (video hero, music layout, token kept in links), `SharePaths`.
+- `Clients.ComponentTests`: `ShareMenuAction`, `ShareMediaView` (video hero, music layout, token kept in links), `SharePaths`.
 
 ## Cleanup
 

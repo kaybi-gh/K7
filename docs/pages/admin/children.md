@@ -52,7 +52,7 @@ An account under a restriction profile has no Discover page and cannot send requ
 
 ## Hide one title or one library
 
-**Hide for user**, in the menu of a card, removes a single title for the accounts you choose. **Library access**, in the account, closes a whole library.
+**More > Hide**, in the menu of a card, removes a single title for the accounts you choose. **Library access**, in the account, closes a whole library.
 
 ## Sign in their devices
 

@@ -1,0 +1,52 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<MediaAddToMenu> L
+@inject IStringLocalizer<SharedResource> S
+
+@if (MediaId != Guid.Empty && (OnAddToQueue.HasDelegate || ShowPlaylist || ShowCollections))
+{
+    <K7SubMenu Icon="plus" Title="@L["AddTo"]" Class="media-add-to-menu">
+        @if (ShowCollections && _wishes.Count > 0)
+        {
+            @* Several lists get a heading and a section. A single one is a line like the others. *@
+            <K7MenuSection Title="@(_wishes.Count > 1 ? L["Wishes"].Value : null)">
+                @foreach (var wish in _wishes)
+                {
+                    <K7MenuItem @key="wish.Id"
+                                Icon="shooting-star"
+                                Checked="@(wish.ItemId is not null)"
+                                Tick="true"
+                                PreventClose="true"
+                                Class="media-wish-menu-item"
+                                OnClick="@(() => ToggleWishAsync(wish))">
+                        @CollectionDisplay.Title(wish.Title, CollectionKind.Wishes, S["DefaultWishesTitle"])
+                    </K7MenuItem>
+                }
+                @if (_wishes.Count == 1)
+                {
+                    @OtherPlaces
+                }
+            </K7MenuSection>
+        }
+        @if (!ShowCollections || _wishes.Count != 1)
+        {
+            <K7MenuSection>@OtherPlaces</K7MenuSection>
+        }
+    </K7SubMenu>
+}
+
+@code {
+    private RenderFragment OtherPlaces => @<text>
+        @if (OnAddToQueue.HasDelegate)
+        {
+            <K7MenuItem Icon="queue" OnClick="OnAddToQueue">@L["Queue"]</K7MenuItem>
+        }
+        @if (ShowPlaylist)
+        {
+            <K7MenuItem Icon="playlist" OnClick="AddToPlaylistAsync">@L["Playlist"]</K7MenuItem>
+        }
+        @if (ShowCollections)
+        {
+            <K7MenuItem Icon="folders" Class="collection-menu-add" OnClick="AddToCollectionAsync">@L["Collection"]</K7MenuItem>
+        }
+    </text>;
+}

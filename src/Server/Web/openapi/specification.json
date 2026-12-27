@@ -13952,6 +13952,30 @@
         }
       }
     },
+    "/api/users/me/wishes/medias/{mediaId}/lists": {
+      "get": {
+        "tags": [
+          "Collections"
+        ],
+        "operationId": "GetMediaWishListsEndpoint",
+        "parameters": [
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/collections/{collectionId}/titles": {
       "post": {
         "tags": [

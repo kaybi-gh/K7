@@ -1,0 +1,68 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Server.Domain.Enums
+@inject IStringLocalizer<MediaGoToMenu> L
+@inject IStringLocalizer<SharedResource> S
+@inject NavigationManager NavigationManager
+
+@* One line whatever the number of pages: the page of the media alone, or a panel when it has parents. *@
+@if (Links.Count > 0)
+{
+    <K7SubMenu Icon="arrow-square-out" Title="@L["GoTo"]" Class="media-go-to-menu">
+        <K7MenuSection>
+            @if (!string.IsNullOrEmpty(Href))
+            {
+                <K7MenuItem Icon="@SelfIcon" Hint="@Name" OnClick="@(() => NavigationManager.NavigateTo(Href))">@L[SelfKey]</K7MenuItem>
+            }
+            @foreach (var link in Links.OrderBy(link => Rank(link.Kind)))
+            {
+                var href = link.Href;
+                <K7MenuItem @key="link" Icon="@MediaCardRelatedMenu.Icon(link.Kind)" Hint="@link.Name" OnClick="@(() => NavigationManager.NavigateTo(href))">
+                    @LinkLabel(link)
+                </K7MenuItem>
+            }
+        </K7MenuSection>
+    </K7SubMenu>
+}
+else if (!string.IsNullOrEmpty(Href))
+{
+    <K7MenuItem Icon="arrow-square-out" OnClick="@(() => NavigationManager.NavigateTo(Href))">@L["Open"]</K7MenuItem>
+}
+
+@code {
+    /// <summary>Page of the media itself. Null where the menu is already on it.</summary>
+    [Parameter] public string? Href { get; set; }
+
+    [Parameter] public MediaType? MediaType { get; set; }
+
+    /// <summary>Name of the media, at the end of its line.</summary>
+    [Parameter] public string? Name { get; set; }
+
+    /// <summary>The parent pages, without the ones the menu is already on.</summary>
+    [Parameter] public IReadOnlyList<MediaCardRelatedLink> Links { get; set; } = [];
+
+    private string SelfKey => MediaType switch
+    {
+        Server.Domain.Enums.MediaType.SerieEpisode => "Episode",
+        Server.Domain.Enums.MediaType.SerieSeason => "Season",
+        Server.Domain.Enums.MediaType.MusicAlbum => "Album",
+        _ => "Page"
+    };
+
+    private string SelfIcon => MediaType switch
+    {
+        Server.Domain.Enums.MediaType.SerieEpisode => "film-slate",
+        Server.Domain.Enums.MediaType.SerieSeason => MediaCardRelatedMenu.Icon(MediaCardRelatedKind.Season),
+        Server.Domain.Enums.MediaType.MusicAlbum => MediaCardRelatedMenu.Icon(MediaCardRelatedKind.Album),
+        _ => "arrow-square-out"
+    };
+
+    // From the closest page to the furthest.
+    private static int Rank(MediaCardRelatedKind kind) =>
+        kind is MediaCardRelatedKind.Season or MediaCardRelatedKind.Album ? 0 : 1;
+
+    // A season is named by its number: it needs nothing at the end of the line.
+    private string LinkLabel(MediaCardRelatedLink link) =>
+        link is { Kind: MediaCardRelatedKind.Season, SeasonNumber: { } number }
+            ? number == 0 ? S["Specials"] : string.Format(S["SeasonNumber"], number)
+            : L[link.Kind.ToString()];
+}

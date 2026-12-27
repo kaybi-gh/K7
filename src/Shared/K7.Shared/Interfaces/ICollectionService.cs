@@ -40,6 +40,8 @@ public interface ICollectionService
 
     /// <summary>Whether a media of the catalog is in the default wish collection.</summary>
     Task<bool> IsMediaWishedAsync(Guid mediaId, CancellationToken cancellationToken = default);
+    /// <summary>The wish lists that take a media of the catalog, the default one first, and which of them hold it.</summary>
+    Task<IReadOnlyList<MediaWishListDto>?> GetMediaWishListsAsync(Guid mediaId, CancellationToken cancellationToken = default);
 
     /// <summary>Keeps a media of the catalog in the default wish collection.</summary>
     Task AddMediaWishAsync(Guid mediaId, CancellationToken cancellationToken = default);

@@ -292,6 +292,7 @@ namespace K7.Shared.Json;
 [JsonSerializable(typeof(WatchStateBody))]
 [JsonSerializable(typeof(WatchStatsDto))]
 [JsonSerializable(typeof(WishesDto))]
+[JsonSerializable(typeof(IReadOnlyList<MediaWishListDto>))]
 [JsonSerializable(typeof(bool))]
 [JsonSerializable(typeof(int))]
 // Request bodies, and results the service returns as read-only lists.

@@ -1,90 +1,53 @@
 @inject IStringLocalizer<MediaCardContextMenu> L
 
-@* Sections in a fixed order, the same in every media menu: play and go to, my state, organize, share, hide. *@
-@if (ShowPlay || _relatedLinks.Count > 0)
-{
-    <K7MenuSection>
-        @if (ShowPlay)
-        {
+@* The same order in every media menu: play, then go to, my state and add to, then the rest. *@
+<K7MenuSection>
+    @if (ShowPlay)
+    {
+        <div class="k7-menu-split">
             <K7MenuItem Icon="@(IsPlayable ? "play" : "arrow-right")" Primary="true" OnClick="@(() => OnPlayAsync())">
                 @PlayLabel
             </K7MenuItem>
             @if (CanResume)
             {
-                <K7MenuItem Icon="arrow-counter-clockwise" OnClick="@(() => OnPlayAsync(fromBeginning: true))">
-                    @L["PlayFromStart"]
-                </K7MenuItem>
+                <K7MenuAction Icon="@Phosphor.ArrowCounterClockwise" Label="@L["PlayFromStart"]" OnClick="@(() => OnPlayAsync(fromBeginning: true))" />
             }
-        }
-        @foreach (var link in _relatedLinks)
-        {
-            var href = link.Href;
-            <K7MenuItem Icon="@MediaCardRelatedMenu.Icon(link.Kind)" OnClick="@(() => Navigate(href))">
-                @L[MediaCardRelatedMenu.LabelKey(link.Kind)]
-            </K7MenuItem>
-        }
-    </K7MenuSection>
-}
+        </div>
+    }
+    @if (ContinueWatchingMenuEnabled && _hasValidMediaId)
+    {
+        <K7MenuItem Icon="x-circle" OnClick="OnDismissFromContinueWatching">@L["RemoveFromContinueWatching"]</K7MenuItem>
+    }
+</K7MenuSection>
 
-@if (HasStateSection)
-{
-    <K7MenuSection>
-        @if (ShowRating && _hasValidMediaId)
-        {
-            <div class="k7-menu-row" @onclick:stopPropagation="true">
-                <span class="k7-menu-item-icon"><i class="ph ph-star k7-icon k7-icon--md" aria-hidden="true"></i></span>
-                <span class="k7-menu-item-text">@L["MyRating"]</span>
-                <RatingStars MediaId="_mediaId" Value="Model.UserRating" Size="sm" />
-            </div>
-        }
-        @if (ShowReview && _hasValidMediaId)
-        {
-            <K7MenuItem Icon="chat-circle-text" OnClick="OpenReviewDialogAsync">@L["MyReview"]</K7MenuItem>
-        }
-        @if (ShowWatchState && _hasValidMediaId)
+<K7MenuSection>
+    <MediaGoToMenu Href="@PageHref" MediaType="MenuMediaType" Name="@PageName" Links="_relatedLinks" />
+    @if (_hasValidMediaId)
+    {
+        @if (ShowWatchState)
         {
             <K7MenuItem Icon="@(Model.Watched ? "circle" : "check-circle")" OnClick="ToggleWatchStateAsync">
                 @(Model.Watched ? L["MarkAsUnwatched"] : L["MarkAsWatched"])
             </K7MenuItem>
         }
-        @if (ContinueWatchingMenuEnabled && _hasValidMediaId)
+        @if (ShowRating)
         {
-            <K7MenuItem Icon="x-circle" OnClick="OnDismissFromContinueWatching">@L["RemoveFromContinueWatching"]</K7MenuItem>
+            <MediaRatingMenu MediaId="_mediaId" Value="Model.UserRating" MediaTitle="@Model.Title" ShowReview="ShowReview" />
         }
-    </K7MenuSection>
-}
-
-@if (_hasValidMediaId && (ShowPlaylist || ShowCollection))
-{
-    <K7MenuSection>
-        @if (ShowPlaylist)
+        @if (ShowOrganize)
         {
-            <K7MenuItem Icon="playlist" OnClick="AddToPlaylistAsync">@L["AddToPlaylist"]</K7MenuItem>
+            <MediaAddToMenu MediaId="_mediaId" MediaType="MenuMediaType" />
         }
-        @if (ShowCollection)
-        {
-            <MediaWishMenuItem MediaId="_mediaId" />
-            <K7MenuItem Icon="folders" OnClick="AddToCollectionAsync">@L["AddToCollection"]</K7MenuItem>
-        }
-    </K7MenuSection>
-}
+    }
+</K7MenuSection>
 
 @if (_hasValidMediaId)
 {
-    <ShareMenuSection MediaId="_mediaId" MediaType="MenuMediaType" MediaTitle="@Model.Title" />
-    @if (MenuMediaType is { } reportType)
-    {
-        <ReportIssueMenuSection MediaId="_mediaId" MediaType="reportType" MediaTitle="@Model.Title" />
-    }
-}
-
-@if (ExcludeMenuEnabled)
-{
     <K7MenuSection>
-        <K7MenuItem Icon="eye-slash" OnClick="OnExcludeForSelf">@L["HideForMe"]</K7MenuItem>
-        @if (IsAdmin)
-        {
-            <K7MenuItem Icon="user-minus" OnClick="OnExcludeForOthers">@L["HideForUser"]</K7MenuItem>
-        }
+        <MediaMoreMenu MediaId="_mediaId"
+                       MediaType="MenuMediaType"
+                       MediaTitle="@Model.Title"
+                       HideAsks="IsAdmin"
+                       OnHide="@(ExcludeMenuEnabled ? EventCallback.Factory.Create(this, HideAsync) : default)" />
     </K7MenuSection>
 }

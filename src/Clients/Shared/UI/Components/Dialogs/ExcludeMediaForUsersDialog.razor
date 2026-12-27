@@ -9,6 +9,20 @@
     }
     else
     {
+        <K7CheckboxList TItem="bool"
+                        Items="_self"
+                        IsChecked="@(_ => _hiddenForSelf)"
+                        CheckedChanged="@(change => _hiddenForSelf = change.Checked)"
+                        Class="exclude-users-dialog__self">
+            <ItemTemplate>
+                <K7Icon Icon="@Phosphor.EyeSlash" />
+                <span class="exclude-users-dialog__text">
+                    <span class="exclude-users-dialog__name">@L["ForMe"]</span>
+                    <span class="exclude-users-dialog__email">@L["ForMeHint"]</span>
+                </span>
+            </ItemTemplate>
+        </K7CheckboxList>
+
         <p class="exclude-users-dialog__intro">
             @string.Format(L["SelectUsers"], MediaTitle)
         </p>

@@ -1,3 +1,4 @@
+@using K7.Server.Domain.Enums
 @inject IAudioPlayerService Audio
 @inject IMediaService K7ServerService
 @inject IK7ServerService ApiClient
@@ -25,4 +26,57 @@
         <i class="ph ph-dots-three-vertical"></i>
     </button>
 </span>
+}
+
+@code {
+    // The same order as the menu of a card: play, then radios, go to, my state and add to, then the rest.
+    private RenderFragment MenuContent => @<text>
+        <K7MenuSection>
+            <K7MenuItem Icon="play-circle" Primary="true" OnClick="PlayNext">@L["PlayNext"]</K7MenuItem>
+            @if (OnRemove.HasDelegate)
+            {
+                <K7MenuItem Icon="x-circle" OnClick="OnRemove">@L["RemoveFromPlaylist"]</K7MenuItem>
+            }
+        </K7MenuSection>
+        <K7MenuSection>
+            @if (_musicIntelligenceAvailable || !string.IsNullOrEmpty(Track.Artist) || !string.IsNullOrEmpty(Track.Genre))
+            {
+                <K7SubMenu Icon="radio" Title="@L["StartRadio"]">
+                    <K7MenuSection>
+                        @if (_musicIntelligenceAvailable)
+                        {
+                            <K7MenuItem Icon="waves" OnClick="RadioSonic">@string.Format(L["RadioSonic"], Track.Title)</K7MenuItem>
+                        }
+                        @if (!string.IsNullOrEmpty(Track.Artist))
+                        {
+                            <K7MenuItem Icon="user" OnClick="RadioArtist">@string.Format(L["RadioArtist"], Track.Artist)</K7MenuItem>
+                        }
+                        @if (!string.IsNullOrEmpty(Track.Genre))
+                        {
+                            <K7MenuItem Icon="broadcast" OnClick="RadioGenre">@string.Format(L["RadioGenre"], Track.Genre)</K7MenuItem>
+                        }
+                    </K7MenuSection>
+                </K7SubMenu>
+            }
+            <MediaGoToMenu MediaType="MediaType.MusicTrack" Links="RelatedLinks" />
+            @if (_canRate)
+            {
+                <MediaRatingMenu MediaId="Track.MediaId" Value="UserRating" MediaTitle="@Track.Title" />
+            }
+            <MediaAddToMenu MediaId="Track.MediaId" MediaType="MediaType.MusicTrack" OnAddToQueue="AddToQueue" />
+            @if (DeviceService.GetClientType() != ClientType.Web)
+            {
+                <K7MenuItem Icon="download-simple" OnClick="DownloadOffline">@L["DownloadOffline"]</K7MenuItem>
+            }
+        </K7MenuSection>
+        <K7MenuSection>
+            <MediaMoreMenu MediaId="Track.MediaId"
+                           MediaType="MediaType.MusicTrack"
+                           MediaTitle="@Track.Title"
+                           OnEditMetadata="@(_canEditMetadata ? EventCallback.Factory.Create(this, OpenEditMetadataAsync) : default)" />
+        </K7MenuSection>
+    </text>;
+
+    private RenderFragment ShareAction =>
+        @<ShareMenuAction MediaId="Track.MediaId" MediaType="MediaType.MusicTrack" MediaTitle="@Track.Title" />;
 }

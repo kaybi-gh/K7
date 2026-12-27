@@ -15,9 +15,15 @@ public sealed class MediaCardContextMenuRequest
     public MediaCardContextMenuAnchorKind AnchorKind { get; init; } = MediaCardContextMenuAnchorKind.Card;
     public string? Title { get; init; }
 
+    /// <summary>Second line of the header. The one of the model when not set.</summary>
+    public string? Subtitle { get; init; }
+
+    /// <summary>Round buttons of the header, with <see cref="Content"/>. A media card has its own.</summary>
+    public RenderFragment? HeaderActions { get; init; }
+
     /// <summary>
     /// When set, the shared host renders this content instead of MediaCard menu items.
-    /// Used by EpisodeListItem / TrackContextMenu.
+    /// Used by TrackContextMenu.
     /// </summary>
     public RenderFragment? Content { get; init; }
 
@@ -26,15 +32,13 @@ public sealed class MediaCardContextMenuRequest
     public bool ShowPlay { get; init; }
     public bool ShowRating { get; init; }
     public bool ShowReview { get; init; }
-    public bool ShowPlaylist { get; init; }
-    public bool ShowCollection { get; init; }
+    public bool ShowOrganize { get; init; }
     public bool ShowWatchState { get; init; }
     public bool ExcludeMenuEnabled { get; init; }
     public bool ContinueWatchingMenuEnabled { get; init; }
     public bool IsAdmin { get; init; }
     public int? BulkEpisodeCount { get; init; }
     public EventCallback OnExcludeForSelf { get; init; }
-    public EventCallback OnExcludeForOthers { get; init; }
     public EventCallback OnDismissFromContinueWatching { get; init; }
     public EventCallback OnWatchStateChanged { get; init; }
 }

@@ -1,0 +1,58 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Server.Domain.Enums
+@inject IStringLocalizer<SharedResource> S
+
+@* The three dots of the page of a media: what the page adds, then the lines every media menu has,
+   then the tools of an administrator in one submenu. *@
+<K7Menu Title="@MediaTitle" Subtitle="@Subtitle">
+    <ActivatorContent>
+        <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="@S["MoreActions"]" />
+    </ActivatorContent>
+    <HeaderActions>
+        <ShareMenuAction MediaId="MediaId" MediaType="MediaType" MediaTitle="@MediaTitle" />
+    </HeaderActions>
+    <ChildContent>
+        @ChildContent
+        <K7MenuSection>
+            <MediaGoToMenu MediaType="MediaType" Links="Links" />
+            @StateContent
+            <MediaAddToMenu MediaId="MediaId" MediaType="MediaType" />
+        </K7MenuSection>
+        <K7MenuSection>
+            @if (ManageContent is not null && IsAdmin)
+            {
+                <K7SubMenu Icon="gear-six" Title="@S["ManagePage"]" Class="media-manage-menu">
+                    <K7MenuSection>@ManageContent</K7MenuSection>
+                </K7SubMenu>
+            }
+            <MediaMoreMenu MediaId="MediaId" MediaType="MediaType" MediaTitle="@MediaTitle" OnHide="OnHide" HideAsks="IsAdmin" />
+        </K7MenuSection>
+    </ChildContent>
+</K7Menu>
+
+@code {
+    [Parameter, EditorRequired] public Guid MediaId { get; set; }
+    [Parameter, EditorRequired] public MediaType MediaType { get; set; }
+
+    /// <summary>Title of the menu, and name of the media in the dialogs it opens.</summary>
+    [Parameter] public string? MediaTitle { get; set; }
+
+    [Parameter] public string? Subtitle { get; set; }
+
+    /// <summary>The parent pages: no line without them.</summary>
+    [Parameter] public IReadOnlyList<MediaCardRelatedLink> Links { get; set; } = [];
+
+    /// <summary>What only this page offers, first: its own <see cref="K7MenuSection"/>.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Lines about the state of the media, between "Go to" and "Add to".</summary>
+    [Parameter] public RenderFragment? StateContent { get; set; }
+
+    /// <summary>The tools of an administrator, in their own submenu. Never shown to anyone else.</summary>
+    [Parameter] public RenderFragment? ManageContent { get; set; }
+
+    [Parameter] public bool IsAdmin { get; set; }
+
+    /// <summary>Hides the media. No entry without it.</summary>
+    [Parameter] public EventCallback OnHide { get; set; }
+}

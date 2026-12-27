@@ -15,6 +15,7 @@ using K7.Server.Application.Features.Collections.Commands.SetDefaultWishCollecti
 using K7.Server.Application.Features.Collections.Commands.UpdateCollection;
 using K7.Server.Application.Features.Collections.Queries.GetCollectionItems;
 using K7.Server.Application.Features.Collections.Queries.GetCollections;
+using K7.Server.Application.Features.Collections.Queries.GetMediaWishLists;
 using K7.Server.Application.Features.Collections.Queries.GetMediaWishState;
 using K7.Server.Application.Features.Collections.Queries.GetWishes;
 using K7.Server.Application.Features.Collections.Services;
@@ -275,6 +276,42 @@ public class WishCollectionsTests
 
         (await state.Handle(new GetMediaWishStateQuery(mediaId), CancellationToken.None)).Should().BeFalse();
         (await _bed.Context.Collections.CountAsync()).Should().Be(1, "the default wish collection stays");
+    }
+
+    [Test]
+    public async Task MediaWishLists_ShouldStartWithTheDefault_AndSayWhichListsHoldTheMedia()
+    {
+        var mediaId = _bed.AddCatalogMovie("Dune", "10");
+        var main = AddCollection("Main", CollectionKind.Wishes);
+        main.IsDefault = true;
+        var christmas = AddCollection("Christmas", CollectionKind.Wishes, mediaType: MediaType.Movie);
+        AddCollection("Series", CollectionKind.Wishes, mediaType: MediaType.Serie);
+        AddCollection("Classics", CollectionKind.Standard);
+        AddCollection("Hidden", CollectionKind.Wishes).IsHidden = true;
+        var item = new CollectionItem { Id = Guid.NewGuid(), CollectionId = christmas.Id, MediaId = mediaId };
+        _bed.Context.CollectionItems.Add(item);
+        await _bed.SaveAsync();
+
+        var lists = await new GetMediaWishListsQueryHandler(_bed.Context, _bed.CurrentUser)
+            .Handle(new GetMediaWishListsQuery(mediaId), CancellationToken.None);
+
+        lists.Select(l => (l.Id, l.ItemId)).Should().Equal((main.Id, null), (christmas.Id, item.Id));
+    }
+
+    [Test]
+    public async Task MediaWishLists_ShouldOfferADefaultToMake_WhenTheAccountHasNone()
+    {
+        var mediaId = _bed.AddCatalogMovie("Dune", "10");
+        await _bed.SaveAsync();
+
+        var lists = await new GetMediaWishListsQueryHandler(_bed.Context, _bed.CurrentUser)
+            .Handle(new GetMediaWishListsQuery(mediaId), CancellationToken.None);
+
+        var only = lists.Should().ContainSingle().Subject;
+        only.Id.Should().BeNull();
+        only.IsDefault.Should().BeTrue();
+        only.Title.Should().Be(Collection.DefaultWishesTitle);
+        (await _bed.Context.Collections.CountAsync()).Should().Be(0, "reading makes nothing");
     }
 
     [Test]

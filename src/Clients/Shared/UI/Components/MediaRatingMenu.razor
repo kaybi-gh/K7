@@ -1,0 +1,21 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<MediaRatingMenu> L
+
+<K7SubMenu Icon="star" Title="@(ShowReview ? L["MyRatingAndReview"] : L["MyRating"])" Value="@(_value is > 0 ? Stars : null)" Class="media-rating-menu">
+    <K7MenuSection>
+        <div class="k7-menu-stars">
+            <RatingStars MediaId="MediaId" Value="_value" ValueChanged="@(value => _value = value)" Size="lg" />
+        </div>
+    </K7MenuSection>
+    <K7MenuSection>
+        @if (ShowReview)
+        {
+            <K7MenuItem Icon="chat-circle-text" OnClick="OpenReviewDialogAsync">@L["WriteReview"]</K7MenuItem>
+        }
+    </K7MenuSection>
+</K7SubMenu>
+
+@code {
+    private RenderFragment Stars =>
+        @<span class="k7-menu-item-stars"><K7Icon Icon="@Phosphor.Fill.Star" />@((_value.GetValueOrDefault() / 2.0).ToString("0.#"))</span>;
+}

@@ -23,5 +23,7 @@
   <data name="SearchPlaceholder" xml:space="preserve"><value>Rechercher un utilisateur</value></data>
   <data name="NoMatch" xml:space="preserve"><value>Aucun utilisateur ne correspond.</value></data>
   <data name="HiddenForCount" xml:space="preserve"><value>Masqué pour {0} utilisateur(s) sur {1}</value></data>
+  <data name="ForMe" xml:space="preserve"><value>Pour moi</value></data>
+  <data name="ForMeHint" xml:space="preserve"><value>Ce titre disparaît de vos pages</value></data>
 </root>
 

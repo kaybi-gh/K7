@@ -1,0 +1,7 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<ShareMenuAction> L
+
+@if (_canShare && MediaId != Guid.Empty)
+{
+    <K7MenuAction Icon="@Phosphor.ShareNetwork" Label="@L["Share"]" OnClick="OpenShareDialogAsync" />
+}

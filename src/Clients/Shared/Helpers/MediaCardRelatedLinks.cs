@@ -12,13 +12,16 @@ public static class MediaCardRelatedLinks
         Guid? serieId = null,
         int? seasonNumber = null,
         Guid? albumId = null,
-        Guid? artistId = null)
+        Guid? artistId = null,
+        string? serieTitle = null,
+        string? albumTitle = null,
+        string? artistName = null)
     {
         var links = new List<MediaCardRelatedLink>(4);
 
         if (IsSet(serieId))
         {
-            Add(links, MediaCardRelatedKind.Series, MediaPageUrls.Build(MediaType.Serie, serieId!.Value));
+            Add(links, MediaCardRelatedKind.Series, MediaPageUrls.Build(MediaType.Serie, serieId!.Value), serieTitle);
 
             if (seasonNumber is int season)
             {
@@ -29,37 +32,45 @@ public static class MediaCardRelatedLinks
                         MediaType.SerieSeason,
                         serieId.Value,
                         serieId: serieId,
-                        seasonNumber: season));
+                        seasonNumber: season),
+                    seasonNumber: season);
             }
         }
 
         if (IsSet(albumId))
-            Add(links, MediaCardRelatedKind.Album, MediaPageUrls.Build(MediaType.MusicAlbum, albumId!.Value));
+            Add(links, MediaCardRelatedKind.Album, MediaPageUrls.Build(MediaType.MusicAlbum, albumId!.Value), albumTitle);
 
         if (IsSet(artistId))
-            Add(links, MediaCardRelatedKind.Artist, MediaPageUrls.Build(MediaType.MusicArtist, artistId!.Value));
+            Add(links, MediaCardRelatedKind.Artist, MediaPageUrls.Build(MediaType.MusicArtist, artistId!.Value), artistName);
 
         return links;
     }
 
     public static IReadOnlyList<MediaCardRelatedLink> FromLite(LiteMediaDto item) => item switch
     {
-        LiteSerieEpisodeDto episode => Build(episode.SerieId, episode.SeasonNumber),
-        LiteSerieSeasonDto season => Build(serieId: season.SerieId),
-        LiteMusicTrackDto track => Build(albumId: track.AlbumId, artistId: track.ArtistId),
-        LiteMusicAlbumDto album => Build(artistId: album.ArtistId),
+        LiteSerieEpisodeDto episode => Build(episode.SerieId, episode.SeasonNumber, serieTitle: episode.SerieTitle),
+        LiteSerieSeasonDto season => Build(serieId: season.SerieId, serieTitle: season.SerieTitle),
+        LiteMusicTrackDto track => Build(albumId: track.AlbumId, artistId: track.ArtistId, albumTitle: track.AlbumTitle, artistName: track.ArtistName),
+        LiteMusicAlbumDto album => Build(artistId: album.ArtistId, artistName: album.ArtistName),
         _ => []
     };
 
     public static IReadOnlyList<MediaCardRelatedLink> FromHome(HomeFeedItemDto item) =>
-        Build(item.RelatedSerieId, item.RelatedSeasonNumber, item.RelatedAlbumId, item.RelatedArtistId);
+        Build(
+            item.RelatedSerieId,
+            item.RelatedSeasonNumber,
+            item.RelatedAlbumId,
+            item.RelatedArtistId,
+            // The feed names an episode or a season after its series, and gives the artist of an album beside it.
+            serieTitle: item.Title,
+            artistName: item.MediaType is MediaType.MusicAlbum ? item.AdditionalInfo : null);
 
     public static IReadOnlyList<MediaCardRelatedLink> FromMedia(MediaDto media) => media switch
     {
-        SerieEpisodeDto episode => Build(episode.SerieId, episode.SeasonNumber),
-        SerieSeasonDto season => Build(serieId: season.SerieId),
-        MusicTrackDto track => Build(albumId: track.AlbumId, artistId: track.ArtistId),
-        MusicAlbumDto album => Build(artistId: album.ArtistId),
+        SerieEpisodeDto episode => Build(episode.SerieId, episode.SeasonNumber, serieTitle: episode.SerieTitle),
+        SerieSeasonDto season => Build(serieId: season.SerieId, serieTitle: season.SerieTitle),
+        MusicTrackDto track => Build(albumId: track.AlbumId, artistId: track.ArtistId, albumTitle: track.AlbumTitle, artistName: track.ArtistName),
+        MusicAlbumDto album => Build(artistId: album.ArtistId, artistName: album.ArtistName),
         _ => []
     };
 
@@ -88,10 +99,10 @@ public static class MediaCardRelatedLinks
         return left.SequenceEqual(right);
     }
 
-    private static void Add(List<MediaCardRelatedLink> links, MediaCardRelatedKind kind, string? href)
+    private static void Add(List<MediaCardRelatedLink> links, MediaCardRelatedKind kind, string? href, string? name = null, int? seasonNumber = null)
     {
         if (!string.IsNullOrEmpty(href))
-            links.Add(new MediaCardRelatedLink(kind, href));
+            links.Add(new MediaCardRelatedLink(kind, href, name, seasonNumber));
     }
 
     private static bool IsSet(Guid? id) => id is Guid value && value != Guid.Empty;

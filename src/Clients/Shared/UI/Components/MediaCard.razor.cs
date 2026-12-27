@@ -35,7 +35,6 @@ public partial class MediaCard : IDisposable
     [Parameter] public int? BulkEpisodeCount { get; set; }
     [Parameter] public bool IsAdmin { get; set; }
     [Parameter] public EventCallback OnExcludeForSelf { get; set; }
-    [Parameter] public EventCallback OnExcludeForOthers { get; set; }
     [Parameter] public EventCallback OnDismissFromContinueWatching { get; set; }
     [Parameter] public EventCallback OnWatchStateChanged { get; set; }
     [Parameter] public EventCallback OnFocused { get; set; }
@@ -78,8 +77,7 @@ public partial class MediaCard : IDisposable
     private bool _watchStateMenuVisible;
     private bool _showRating;
     private bool _showReview;
-    private bool _showPlaylist;
-    private bool _showCollection;
+    private bool _showOrganize;
     private string? _menuCapabilitiesKey;
     private CancellationTokenSource? _longPressCts;
     private double _touchStartX;
@@ -155,7 +153,7 @@ public partial class MediaCard : IDisposable
 
     private bool LongPressEnabled =>
         ContextMenuEnabled
-        && (ContextMenuContent is not null || OverlayEnabled || ExcludeMenuEnabled || ContinueWatchingMenuEnabled || _watchStateMenuVisible || _showRating || _showReview || _showPlaylist || _showCollection);
+        && (ContextMenuContent is not null || OverlayEnabled || ExcludeMenuEnabled || ContinueWatchingMenuEnabled || _watchStateMenuVisible || _showRating || _showReview || _showOrganize);
 
     private string GetRootClass()
     {
@@ -257,7 +255,6 @@ public partial class MediaCard : IDisposable
         OnFocused.HasDelegate,
         OnWatchStateChanged.HasDelegate,
         OnExcludeForSelf.HasDelegate,
-        OnExcludeForOthers.HasDelegate,
         OnDismissFromContinueWatching.HasDelegate);
 
     private sealed record RenderState(
@@ -287,7 +284,6 @@ public partial class MediaCard : IDisposable
         bool HasFocused,
         bool HasWatchStateChanged,
         bool HasExcludeForSelf,
-        bool HasExcludeForOthers,
         bool HasDismissFromContinueWatching);
 
     protected override void OnInitialized() =>
@@ -300,8 +296,7 @@ public partial class MediaCard : IDisposable
             _watchStateMenuVisible = false;
             _showRating = false;
             _showReview = false;
-            _showPlaylist = false;
-            _showCollection = false;
+            _showOrganize = false;
             _menuCapabilitiesKey = null;
             return;
         }
@@ -324,8 +319,9 @@ public partial class MediaCard : IDisposable
 
         _showRating = hasValidMediaId && shared.CanRate;
         _showReview = hasValidMediaId && shared.CanRate && MediaCardMenuActions.SupportsReview(mediaType);
-        _showPlaylist = hasValidMediaId && shared.CanCreateLibrary && MediaCardMenuActions.SupportsPlaylist(mediaType);
-        _showCollection = hasValidMediaId && shared.CanCreateLibrary && MediaCardMenuActions.SupportsCollection(mediaType);
+        _showOrganize = hasValidMediaId
+            && shared.CanCreateLibrary
+            && (MediaCardMenuActions.SupportsPlaylist(mediaType) || MediaCardMenuActions.SupportsCollection(mediaType));
     }
 
     private async Task OnFocusInAsync()
@@ -449,15 +445,13 @@ public partial class MediaCard : IDisposable
             ShowPlay = OverlayEnabled && !string.IsNullOrEmpty(Href),
             ShowRating = _showRating,
             ShowReview = _showReview,
-            ShowPlaylist = _showPlaylist,
-            ShowCollection = _showCollection,
+            ShowOrganize = _showOrganize,
             ShowWatchState = _watchStateMenuVisible,
             ExcludeMenuEnabled = ExcludeMenuEnabled,
             ContinueWatchingMenuEnabled = ContinueWatchingMenuEnabled,
             IsAdmin = IsAdmin,
             BulkEpisodeCount = BulkEpisodeCount,
             OnExcludeForSelf = OnExcludeForSelf,
-            OnExcludeForOthers = OnExcludeForOthers,
             OnDismissFromContinueWatching = OnDismissFromContinueWatching,
             OnWatchStateChanged = OnWatchStateChanged
         });

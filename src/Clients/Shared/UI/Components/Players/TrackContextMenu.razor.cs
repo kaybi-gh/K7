@@ -7,8 +7,6 @@ using K7.Shared.Dtos.Entities.Medias;
 using K7.Shared.Dtos.Requests;
 using K7.Shared.Interfaces;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.AspNetCore.Components.Web;
 
 namespace K7.Clients.Shared.UI.Components.Players;
 
@@ -23,12 +21,15 @@ public partial class TrackContextMenu : IDisposable
     [Parameter]
     public EventCallback OnMetadataChanged { get; set; }
 
+    /// <summary>Takes the track out of the list it is shown in (a playlist).</summary>
+    [Parameter]
+    public EventCallback OnRemove { get; set; }
+
     [Inject] private IMusicRadioPlaybackService MusicRadio { get; set; } = default!;
 
     private readonly Guid _menuOwnerId = Guid.NewGuid();
     private ElementReference _triggerRef;
     private bool _menuOpen;
-    private bool _canCreatePlaylist;
     private bool _canRate;
     private bool _canEditMetadata;
     private bool _musicIntelligenceAvailable;
@@ -52,7 +53,6 @@ public partial class TrackContextMenu : IDisposable
         if (!_capsLoaded)
         {
             var caps = await MediaCardMenuCapabilities.GetAsync(FeatureAccess);
-            _canCreatePlaylist = caps.CanCreateLibrary;
             _canRate = caps.CanRate;
             _canEditMetadata = caps.CanEditMetadata;
             _musicIntelligenceAvailable = await MusicIntelligenceAvailabilityCache.GetAsync(ServerPreferences);
@@ -64,127 +64,23 @@ public partial class TrackContextMenu : IDisposable
             OwnerId = _menuOwnerId,
             Anchor = _triggerRef,
             AnchorKind = MediaCardContextMenuAnchorKind.Activator,
-            Title = L["ActionsTitle"],
-            Content = BuildMenuContent
+            Title = Track.Title,
+            Subtitle = Subtitle,
+            HeaderActions = ShareAction,
+            Content = MenuContent
         });
     }
 
-    // Sections in the same fixed order as MediaCardContextMenu: play, go to, my state, organize, manage.
-    private void BuildMenuContent(RenderTreeBuilder builder)
-    {
-        AddSection(builder, 0, b =>
-        {
-            var seq = 0;
-            AddMenuItem(b, ref seq, "play-circle", L["PlayNext"], PlayNext, primary: true);
-            AddMenuItem(b, ref seq, "queue", L["AddToQueue"], AddToQueue);
-        });
+    private IReadOnlyList<MediaCardRelatedLink> RelatedLinks => MediaCardRelatedMenu.Visible(
+        MediaCardRelatedLinks.Build(
+            albumId: Track.AlbumId,
+            artistId: Track.ArtistId,
+            albumTitle: Track.AlbumTitle,
+            artistName: Track.Artist),
+        CurrentPath());
 
-        var hasRadioActions = _musicIntelligenceAvailable
-            || !string.IsNullOrEmpty(Track.Artist)
-            || !string.IsNullOrEmpty(Track.Genre);
-
-        if (hasRadioActions)
-        {
-            AddSection(builder, 10, b =>
-            {
-                var seq = 0;
-                if (_musicIntelligenceAvailable)
-                    AddMenuItem(b, ref seq, "waves", string.Format(L["RadioSonic"], Track.Title), RadioSonic);
-
-                if (!string.IsNullOrEmpty(Track.Artist))
-                    AddMenuItem(b, ref seq, "radio", string.Format(L["RadioArtist"], Track.Artist), RadioArtist);
-
-                if (!string.IsNullOrEmpty(Track.Genre))
-                    AddMenuItem(b, ref seq, "broadcast", string.Format(L["RadioGenre"], Track.Genre), RadioGenre);
-            });
-        }
-
-        var links = MediaCardRelatedMenu.Visible(
-            MediaCardRelatedLinks.Build(albumId: Track.AlbumId, artistId: Track.ArtistId),
-            CurrentPath());
-        if (links.Count > 0)
-        {
-            AddSection(builder, 15, b =>
-            {
-                var seq = 0;
-                foreach (var link in links)
-                {
-                    var href = link.Href;
-                    AddMenuItem(
-                        b,
-                        ref seq,
-                        MediaCardRelatedMenu.Icon(link.Kind),
-                        L[MediaCardRelatedMenu.LabelKey(link.Kind)],
-                        () => NavigationManager.NavigateTo(href));
-                }
-            });
-        }
-
-        if (_canRate)
-        {
-            AddSection(builder, 20, b =>
-            {
-                b.OpenElement(0, "div");
-                b.AddAttribute(1, "class", "k7-menu-row");
-                b.AddEventStopPropagationAttribute(2, "onclick", true);
-                b.AddMarkupContent(3, "<span class=\"k7-menu-item-icon\"><i class=\"ph ph-star k7-icon k7-icon--md\" aria-hidden=\"true\"></i></span>");
-                b.OpenElement(4, "span");
-                b.AddAttribute(5, "class", "k7-menu-item-text");
-                b.AddContent(6, L["MyRating"].Value);
-                b.CloseElement();
-                b.OpenComponent<RatingStars>(7);
-                b.AddAttribute(8, "MediaId", Track.MediaId);
-                b.AddAttribute(9, "Value", UserRating);
-                b.AddAttribute(10, "Size", "sm");
-                b.CloseComponent();
-                b.CloseElement();
-            });
-        }
-
-        var canDownload = DeviceService.GetClientType() != ClientType.Web;
-        if (_canCreatePlaylist || canDownload)
-        {
-            AddSection(builder, 30, b =>
-            {
-                var seq = 0;
-                if (_canCreatePlaylist)
-                    AddMenuItem(b, ref seq, "playlist", L["AddToPlaylist"], AddToPlaylist);
-
-                if (canDownload)
-                    AddMenuItem(b, ref seq, "download-simple", L["DownloadOffline"], DownloadOffline);
-            });
-        }
-
-        // Renders nothing unless the user may share.
-        builder.OpenComponent<ShareMenuSection>(40);
-        builder.AddAttribute(41, nameof(ShareMenuSection.MediaId), Track.MediaId);
-        builder.AddAttribute(42, nameof(ShareMenuSection.MediaType), (MediaType?)MediaType.MusicTrack);
-        builder.AddAttribute(43, nameof(ShareMenuSection.MediaTitle), Track.Title);
-        builder.CloseComponent();
-
-        // Renders nothing unless the user may report problems.
-        builder.OpenComponent<ReportIssueMenuSection>(45);
-        builder.AddAttribute(46, nameof(ReportIssueMenuSection.MediaId), Track.MediaId);
-        builder.AddAttribute(47, nameof(ReportIssueMenuSection.MediaType), MediaType.MusicTrack);
-        builder.AddAttribute(48, nameof(ReportIssueMenuSection.MediaTitle), Track.Title);
-        builder.CloseComponent();
-
-        if (_canEditMetadata)
-        {
-            AddSection(builder, 50, b =>
-            {
-                var seq = 0;
-                AddMenuItem(b, ref seq, "pencil-simple", L["EditMetadata"], OpenEditMetadataAsync);
-            });
-        }
-    }
-
-    private static void AddSection(RenderTreeBuilder builder, int sequence, RenderFragment content)
-    {
-        builder.OpenComponent<K7MenuSection>(sequence);
-        builder.AddAttribute(sequence + 1, "ChildContent", content);
-        builder.CloseComponent();
-    }
+    private string Subtitle =>
+        string.Join(" \u00b7 ", new[] { Track.Artist, Track.AlbumTitle }.Where(part => !string.IsNullOrEmpty(part)));
 
     private string CurrentPath()
     {
@@ -194,38 +90,6 @@ public partial class TrackContextMenu : IDisposable
             relative = relative[..cut];
 
         return "/" + relative.Trim('/');
-    }
-
-    private void AddMenuItem(
-        RenderTreeBuilder builder,
-        ref int seq,
-        string icon,
-        string label,
-        Func<Task> onClick,
-        bool primary = false)
-    {
-        builder.OpenComponent<K7MenuItem>(seq++);
-        builder.AddAttribute(seq++, "Icon", icon);
-        builder.AddAttribute(seq++, "Primary", primary);
-        builder.AddAttribute(seq++, "OnClick", EventCallback.Factory.Create(this, onClick));
-        builder.AddAttribute(seq++, "ChildContent", (RenderFragment)(b => b.AddContent(0, label)));
-        builder.CloseComponent();
-    }
-
-    private void AddMenuItem(
-        RenderTreeBuilder builder,
-        ref int seq,
-        string icon,
-        string label,
-        Action onClick,
-        bool primary = false)
-    {
-        builder.OpenComponent<K7MenuItem>(seq++);
-        builder.AddAttribute(seq++, "Icon", icon);
-        builder.AddAttribute(seq++, "Primary", primary);
-        builder.AddAttribute(seq++, "OnClick", EventCallback.Factory.Create(this, onClick));
-        builder.AddAttribute(seq++, "ChildContent", (RenderFragment)(b => b.AddContent(0, label)));
-        builder.CloseComponent();
     }
 
     private void PlayNext()
@@ -238,17 +102,6 @@ public partial class TrackContextMenu : IDisposable
     {
         Audio.AddToQueue(Track);
         Snackbar.Add(string.Format(L["AddedToQueueSnackbar"], Track.Title), K7Severity.Info);
-    }
-
-    private async Task AddToPlaylist()
-    {
-        var parameters = new K7DialogParameters<Dialogs.AddToPlaylistDialog>
-        {
-            { x => x.MediaId, Track.MediaId },
-            { x => x.SourceMediaType, MediaType.MusicTrack }
-        };
-        var options = new K7DialogOptions { MaxWidth = K7DialogMaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true };
-        await DialogService.ShowAsync<Dialogs.AddToPlaylistDialog>(L["AddToPlaylistTitle"], parameters, options);
     }
 
     private async Task RadioSonic()

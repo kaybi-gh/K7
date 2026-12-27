@@ -12,7 +12,7 @@ Tell the administrator that a title has the wrong sound, bad subtitles or the wr
 
 ### Open the menu of the title
 
-On its page or its card, choose **Report a problem**. It works for a movie, an episode, a season, an album or a single track.
+On its page or its card, choose **More > Report a problem**. It works for a movie, an episode, a season, an album or a single track.
 
 ### Say what is wrong
 

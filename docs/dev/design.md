@@ -238,9 +238,21 @@ controls across a wide screen:
   secondary line. Viewers, help texts, picker grids and confirmations are not forms and stay
   as they are.
 - Action menus (card context menus, "..." menus) share one structure: `K7MenuSection`s in a
-  fixed order - play or open (one `Primary` entry at most) with the "go to" shortcuts right
-  below, my state, organize, manage, destructive (`Danger`, always last). A label says what happens: "Open the page" on a
-  series, not "Play". Sections draw their own separators, so no raw divider in a menu.
+  fixed order - play (one `Primary` entry at most), then go to, my state and add to, then manage and
+  more, destructive (`Danger`, always last). A label says what happens: "Continue the series", not "Play".
+  Sections draw their own separators, so no raw divider in a menu; an empty one takes no room.
+- A menu stays short: one line per subject. `K7SubMenu` opens the choices of a line beside the menu, or in
+  place of it on a phone, and Back returns to that line; one is open at a time. Right opens it and the arrow that points
+  to the menu leaves it. Its `Value` shows the current state without opening it (the rating). `K7MenuAction` is a small
+  square button (light fill, subtle outline) for what an icon says alone, in the header (`HeaderActions`: share) or at the end of a line
+  (`k7-menu-split`: play from the beginning). A menu has no close button: outside, Escape and Back close it.
+  On the way out, `K7.closeMenuDropdown` fades a picture of the menu and hides the real one at once, because the real one
+  moves back in the page and loses its lines while it closes. Not on TV, where it just goes.
+- The media menus are made of the same parts: `ShareMenuAction`, `MediaGoToMenu`, `MediaRatingMenu`, `MediaAddToMenu`,
+  `MediaMoreMenu`. `MediaCardContextMenu` (cards, episode lines, history), `TrackContextMenu` and `MediaPageMenu` (pages of
+  movie, series, season, episode, album, artist, with "Manage the page" for administrators) only arrange them.
+  "Hide" is one entry: it acts at once, except for an administrator, who chooses for whom in
+  `ExcludeMediaForUsersDialog`, themselves included.
 - `K7SettingRow`: one setting per line, label and hint on the left, compact control on the right.
   Sliders and text fields go in a `settings-field-group` between rows.
 - `K7Slider`: one filled bar for every slider, volume of the players included. The bar is drawn by

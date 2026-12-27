@@ -5,6 +5,7 @@ using K7.Server.Application.Features.Collections.Commands.RemoveMediaWish;
 using K7.Server.Application.Features.Collections.Commands.RemoveWish;
 using K7.Server.Application.Features.Collections.Commands.SetCollectionHidden;
 using K7.Server.Application.Features.Collections.Commands.SetDefaultWishCollection;
+using K7.Server.Application.Features.Collections.Queries.GetMediaWishLists;
 using K7.Server.Application.Features.Collections.Queries.GetMediaWishState;
 using K7.Server.Application.Features.Collections.Queries.GetWishes;
 using K7.Server.Domain.Constants;
@@ -83,6 +84,24 @@ public class GetMediaWishStateEndpoint : IEndpoint
             [FromServices] ISender sender,
             CancellationToken cancellationToken) =>
             Results.Ok(await sender.Send(new GetMediaWishStateQuery(mediaId), cancellationToken)))
+        .RequireAuthorization(Policies.UserOrAbove)
+        .WithName(type.Name)
+        .WithTags(groupName);
+    }
+}
+
+public class GetMediaWishListsEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        var type = GetType();
+        var groupName = type.Namespace!.Split('.').Last();
+
+        endpointRouteBuilder.MapGet("/api/users/me/wishes/medias/{mediaId:guid}/lists", async (
+            Guid mediaId,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetMediaWishListsQuery(mediaId), cancellationToken)))
         .RequireAuthorization(Policies.UserOrAbove)
         .WithName(type.Name)
         .WithTags(groupName);

@@ -1,4 +1,4 @@
-<!-- english: 29d5642f -->
+<!-- english: ddbbdfca -->
 
 # Partager un titre par lien
 
@@ -15,7 +15,7 @@ Permettez à quelqu'un sans compte de regarder ou d'écouter un titre.
 
 ### Ouvrir le menu du titre
 
-Sur sa carte ou sur sa page, puis choisissez **Partager**. Une série, une saison, un album ou un artiste partage tout ce qu'il contient.
+Sur sa carte ou sur sa page, puis choisissez le bouton **Partager**, en haut du menu. Une série, une saison, un album ou un artiste partage tout ce qu'il contient.
 
 ### Fixer les limites
 

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AddTo" xml:space="preserve"><value>Add to</value></data>
+  <data name="Wishes" xml:space="preserve"><value>Wishes</value></data>
+  <data name="Queue" xml:space="preserve"><value>The queue</value></data>
+  <data name="Playlist" xml:space="preserve"><value>A playlist...</value></data>
+  <data name="Collection" xml:space="preserve"><value>A collection...</value></data>
+  <data name="AddToPlaylistTitle" xml:space="preserve"><value>Add to a playlist</value></data>
+  <data name="AddToCollectionTitle" xml:space="preserve"><value>Add to a collection</value></data>
+  <data name="ActionFailed" xml:space="preserve"><value>That did not work. Try again.</value></data>
+</root>

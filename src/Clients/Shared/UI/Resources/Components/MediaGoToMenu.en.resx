@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="GoTo" xml:space="preserve"><value>Go to</value></data>
+  <data name="Open" xml:space="preserve"><value>Open the page</value></data>
+  <data name="Page" xml:space="preserve"><value>Page</value></data>
+  <data name="Episode" xml:space="preserve"><value>Episode</value></data>
+  <data name="Season" xml:space="preserve"><value>Season</value></data>
+  <data name="Series" xml:space="preserve"><value>Series</value></data>
+  <data name="Album" xml:space="preserve"><value>Album</value></data>
+  <data name="Artist" xml:space="preserve"><value>Artist</value></data>
+</root>

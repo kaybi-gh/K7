@@ -413,17 +413,24 @@
                 <ExternalTitleListItem Title="title" />
             }
         </div>
-        <h3 class="ds-sub-heading">Collection entries of a media menu</h3>
-        <p class="ds-description"><code>CollectionMenuSection</code> is the section of the menu of a media page: <code>MediaWishMenuItem</code> keeps the media in the default wish collection in one click, the other entry opens the picker of every collection. The context menu of a card shows <code>MediaWishMenuItem</code> beside its own "Add to a collection" entry.</p>
+        <h3 class="ds-sub-heading">Media menus</h3>
+        <p class="ds-description"><code>MediaPageMenu</code> is the three dots of the page of a media, made of the lines every media menu shares: <code>ShareMenuAction</code> in the header, <code>MediaGoToMenu</code>, <code>MediaRatingMenu</code> (the rating reads on the line), <code>MediaAddToMenu</code> (each wish list ticked in place) and <code>MediaMoreMenu</code> (report, hide). The tools of an administrator are in "Manage the page". <code>MediaCardContextMenu</code> uses the same lines on a card, <code>TrackContextMenu</code> on a track.</p>
         <div class="ds-preview">
-            <K7Menu>
-                <ActivatorContent>
-                    <K7Button Variant="outlined" StartIcon="@Phosphor.DotsThreeVertical">Menu of a media page</K7Button>
-                </ActivatorContent>
-                <ChildContent>
-                    <CollectionMenuSection MediaId="@Guid.Parse("5b0a3c1e-0000-4000-8000-000000000001")" MediaType="MediaType.Movie" />
-                </ChildContent>
-            </K7Menu>
+            <MediaPageMenu MediaId="_menuMediaId"
+                           MediaType="MediaType.SerieEpisode"
+                           MediaTitle="Second Wind"
+                           Subtitle="Glass Orchard"
+                           Links="_menuLinks"
+                           IsAdmin="true"
+                           OnHide="@(() => { })">
+                <StateContent>
+                    <MediaRatingMenu MediaId="_menuMediaId" Value="8" MediaTitle="Second Wind" ShowReview="true" />
+                </StateContent>
+                <ManageContent>
+                    <K7MenuItem Icon="pencil-simple">Edit metadata...</K7MenuItem>
+                    <K7MenuItem Icon="arrow-clockwise">Refresh metadata</K7MenuItem>
+                </ManageContent>
+            </MediaPageMenu>
         </div>
         <h3 class="ds-sub-heading">In a carousel</h3>
         <div class="ds-preview ds-preview--block">
@@ -523,7 +530,7 @@
                 </ActivatorContent>
                 <ChildContent>
                     <SerieMissingSeasonsMenuItem Options="_serieRequestOptions" OnClick="@(() => OpenSerieRequestDialogAsync([]))" />
-                    <ReportIssueMenuSection MediaId="MockDiscoveryService.SampleIssues[0].MediaId!.Value" MediaType="MediaType.Serie" MediaTitle="Glass Orchard" />
+                    <MediaMoreMenu MediaId="MockDiscoveryService.SampleIssues[0].MediaId!.Value" MediaType="MediaType.Serie" MediaTitle="Glass Orchard" />
                 </ChildContent>
             </K7Menu>
         </div>
@@ -544,18 +551,6 @@
         </div>
         <div class="ds-preview ds-preview--block ds-preview--narrow">
             <MediaIssueDetails Issue="MockDiscoveryService.SampleIssues[1]" />
-        </div>
-        <h3 class="ds-sub-heading">ReportIssueMenuSection</h3>
-        <p class="ds-description">The "Report a problem" entry of the media menus. It renders nothing unless problem reports are on and the account may report.</p>
-        <div class="ds-preview">
-            <K7Menu>
-                <ActivatorContent>
-                    <K7IconButton Icon="@Phosphor.DotsThreeVertical" AriaLabel="More" />
-                </ActivatorContent>
-                <ChildContent>
-                    <ReportIssueMenuSection MediaId="MockDiscoveryService.SampleIssues[0].MediaId!.Value" MediaType="MediaType.Movie" MediaTitle="Second Wind" />
-                </ChildContent>
-            </K7Menu>
         </div>
         <h3 class="ds-sub-heading">MediaRequestProgress</h3>
         <div class="ds-preview ds-preview--block ds-preview--narrow">
@@ -670,6 +665,14 @@
 
 @code {
     private sealed record AlbumViewTrack(int Number, string Title, string Duration);
+
+    private readonly Guid _menuMediaId = Guid.NewGuid();
+
+    private readonly IReadOnlyList<MediaCardRelatedLink> _menuLinks =
+    [
+        new(MediaCardRelatedKind.Series, "/media", "Glass Orchard"),
+        new(MediaCardRelatedKind.Season, "/media", SeasonNumber: 1)
+    ];
 
     private readonly SerieRequestOptionsDto _serieRequestOptions = new()
     {

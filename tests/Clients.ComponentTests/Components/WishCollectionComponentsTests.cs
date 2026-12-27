@@ -129,55 +129,88 @@ public class WishCollectionComponentsTests
         cut.WaitForAssertion(() => _collections.Received(1).AddCollectionItemAsync(classics.Id, mediaId, Arg.Any<CancellationToken>()));
     }
 
-    [Test]
-    public void MediaWish_ShouldToggleTheMediaInTheWishes()
+    private static MediaWishListDto WishList(string title, bool isDefault = false, Guid? itemId = null) =>
+        new() { Id = Guid.NewGuid(), Title = title, IsDefault = isDefault, ItemId = itemId };
+
+    private void SetWishLists(Guid mediaId, params MediaWishListDto[] lists) =>
+        _collections.GetMediaWishListsAsync(mediaId, Arg.Any<CancellationToken>()).Returns(lists);
+
+    private static IRenderedComponent<MediaAddToMenu> OpenAddTo(BunitContext ctx, Guid mediaId)
     {
-        using var ctx = CreateContext();
-        var mediaId = Guid.NewGuid();
-        _collections.IsMediaWishedAsync(mediaId, Arg.Any<CancellationToken>()).Returns(false);
-
-        var cut = ctx.Render<MediaWishMenuItem>(p => p.Add(i => i.MediaId, mediaId));
-        cut.WaitForAssertion(() => cut.Find(".media-wish-menu-item").TextContent.Should().Contain("AddToWishes"));
-
-        cut.Find(".media-wish-menu-item").Click();
-
-        cut.WaitForAssertion(() => cut.Find(".media-wish-menu-item").TextContent.Should().Contain("RemoveFromWishes"));
-        _collections.Received(1).AddMediaWishAsync(mediaId, Arg.Any<CancellationToken>());
-        _snackbar.Received(1).Add("AddedToWishes", K7Severity.Success, Arg.Any<string?>());
-
-        cut.Find(".media-wish-menu-item").Click();
-
-        cut.WaitForAssertion(() => cut.Find(".media-wish-menu-item").TextContent.Should().Contain("AddToWishes"));
-        _collections.Received(1).RemoveMediaWishAsync(mediaId, Arg.Any<CancellationToken>());
+        var cut = ctx.Render<MediaAddToMenu>(p => p
+            .Add(m => m.MediaId, mediaId)
+            .Add(m => m.MediaType, MediaType.Movie));
+        cut.WaitForElement(".media-add-to-menu").Click();
+        return cut;
     }
 
     [Test]
-    public void MediaWish_ShouldStayAway_WhenTheServerCannotSayWhereTheMediaStands()
+    public void AddTo_ShouldTickEachWishListInPlace()
     {
         using var ctx = CreateContext();
         var mediaId = Guid.NewGuid();
-        _collections.IsMediaWishedAsync(mediaId, Arg.Any<CancellationToken>())
-            .Returns<bool>(_ => throw new HttpRequestException("down"));
+        var itemId = Guid.NewGuid();
+        var main = WishList(WishesDto.DefaultTitle, isDefault: true, itemId: itemId);
+        var christmas = WishList("Christmas");
+        SetWishLists(mediaId, main, christmas);
+        _collections.AddCollectionItemAsync(christmas.Id!.Value, mediaId, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
 
-        var cut = ctx.Render<MediaWishMenuItem>(p => p.Add(i => i.MediaId, mediaId));
+        var cut = OpenAddTo(ctx, mediaId);
+        cut.FindAll(".media-wish-menu-item").Select(i => i.GetAttribute("aria-checked")).Should().Equal("true", "false");
+        cut.Find(".k7-menu-section__title").TextContent.Trim().Should().Be("Wishes");
+
+        cut.FindAll(".media-wish-menu-item")[1].Click();
+        cut.WaitForAssertion(() => cut.FindAll(".media-wish-menu-item")[1].GetAttribute("aria-checked").Should().Be("true"));
+        cut.FindAll(".media-wish-menu-item")[0].Click();
+
+        cut.WaitForAssertion(() => cut.FindAll(".media-wish-menu-item")[0].GetAttribute("aria-checked").Should().Be("false"));
+        _collections.Received(1).RemoveCollectionItemAsync(main.Id!.Value, itemId, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void AddTo_ShouldMakeTheDefaultList_WhenTheAccountHasNone()
+    {
+        using var ctx = CreateContext();
+        var mediaId = Guid.NewGuid();
+        SetWishLists(mediaId, new MediaWishListDto { Title = WishesDto.DefaultTitle, IsDefault = true });
+        var cut = OpenAddTo(ctx, mediaId);
+        cut.FindAll(".k7-menu-section__title").Should().BeEmpty("a single list needs no heading");
+        SetWishLists(mediaId, WishList(WishesDto.DefaultTitle, isDefault: true, itemId: Guid.NewGuid()));
+
+        cut.Find(".media-wish-menu-item").Click();
+
+        cut.WaitForAssertion(() => cut.Find(".media-wish-menu-item").GetAttribute("aria-checked").Should().Be("true"));
+        _collections.Received(1).AddMediaWishAsync(mediaId, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public void AddTo_ShouldKeepTheTickAndSaySo_WhenTheServerFails()
+    {
+        using var ctx = CreateContext();
+        var mediaId = Guid.NewGuid();
+        SetWishLists(mediaId, WishList("Films"));
+        _collections.AddCollectionItemAsync(Arg.Any<Guid>(), mediaId, Arg.Any<CancellationToken>())
+            .Returns<Guid>(_ => throw new HttpRequestException("down"));
+        var cut = OpenAddTo(ctx, mediaId);
+
+        cut.Find(".media-wish-menu-item").Click();
+
+        cut.WaitForAssertion(() => _snackbar.Received(1).Add("ActionFailed", K7Severity.Error, Arg.Any<string?>()));
+        cut.Find(".media-wish-menu-item").GetAttribute("aria-checked").Should().Be("false");
+    }
+
+    [Test]
+    public void AddTo_ShouldKeepThePickers_WhenTheServerCannotSayWhereTheMediaStands()
+    {
+        using var ctx = CreateContext();
+        var mediaId = Guid.NewGuid();
+        _collections.GetMediaWishListsAsync(mediaId, Arg.Any<CancellationToken>())
+            .Returns<IReadOnlyList<MediaWishListDto>?>(_ => throw new HttpRequestException("down"));
+
+        var cut = OpenAddTo(ctx, mediaId);
 
         cut.FindAll(".media-wish-menu-item").Should().BeEmpty();
-    }
-
-    [Test]
-    public void CollectionSection_ShouldOfferTheWishesAndThePicker_ToAnAccountThatKeepsCollections()
-    {
-        using var ctx = CreateContext();
-        var mediaId = Guid.NewGuid();
-        _collections.IsMediaWishedAsync(mediaId, Arg.Any<CancellationToken>()).Returns(true);
-
-        var cut = ctx.Render<CollectionMenuSection>(p => p
-            .Add(s => s.MediaId, mediaId)
-            .Add(s => s.MediaType, MediaType.Movie));
-
-        cut.WaitForAssertion(() => cut.Find(".media-wish-menu-item").TextContent.Should().Contain("RemoveFromWishes"));
         cut.Find(".collection-menu-add").Click();
-
         _dialogs.Received(1).ShowAsync<AddToCollectionDialog>(
             "AddToCollectionTitle",
             Arg.Is<K7DialogParameters>(p => (Guid?)p["MediaId"] == mediaId && (MediaType?)p["MediaType"] == MediaType.Movie),
@@ -185,16 +218,16 @@ public class WishCollectionComponentsTests
     }
 
     [Test]
-    public void CollectionSection_ShouldShowNothing_ToAnAccountThatKeepsNoCollection()
+    public void AddTo_ShouldShowNothing_ToAnAccountThatKeepsNoCollection()
     {
         using var ctx = CreateContext(canCollect: false);
 
-        var cut = ctx.Render<CollectionMenuSection>(p => p
-            .Add(s => s.MediaId, Guid.NewGuid())
-            .Add(s => s.MediaType, MediaType.Movie));
+        var cut = ctx.Render<MediaAddToMenu>(p => p
+            .Add(m => m.MediaId, Guid.NewGuid())
+            .Add(m => m.MediaType, MediaType.Movie));
 
         cut.Markup.Trim().Should().BeEmpty();
-        _collections.DidNotReceive().IsMediaWishedAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        _collections.DidNotReceive().GetMediaWishListsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [Test]

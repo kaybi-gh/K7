@@ -1,4 +1,4 @@
-<!-- english: 6751b827 -->
+<!-- english: 2051e13d -->
 
 # Signaler un problème
 
@@ -14,7 +14,7 @@ Dites à l'administrateur qu'un titre a un mauvais son, de mauvais sous-titres o
 
 ### Ouvrir le menu du titre
 
-Sur sa page ou sur sa carte, choisissez **Signaler un problème**. Cela marche pour un film, un épisode, une saison, un album ou un seul titre.
+Sur sa page ou sur sa carte, choisissez **Plus > Signaler un problème**. Cela marche pour un film, un épisode, une saison, un album ou un seul titre.
 
 ### Dire ce qui ne va pas
 

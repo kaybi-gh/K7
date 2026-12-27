@@ -50,8 +50,8 @@ public partial class K7ServerService
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
 
-    public async Task<bool> IsMediaWishedAsync(Guid mediaId, CancellationToken cancellationToken = default) =>
-        await HttpClient.GetFromK7JsonAsync<bool>($"{WishesPath}/medias/{mediaId}", _serializerOptions, cancellationToken);
+    public async Task<IReadOnlyList<MediaWishListDto>?> GetMediaWishListsAsync(Guid mediaId, CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromK7JsonAsync<IReadOnlyList<MediaWishListDto>>($"{WishesPath}/medias/{mediaId}/lists", _serializerOptions, cancellationToken);
 
     public async Task AddMediaWishAsync(Guid mediaId, CancellationToken cancellationToken = default)
     {
@@ -64,4 +64,7 @@ public partial class K7ServerService
         var response = await HttpClient.DeleteAsync($"{WishesPath}/medias/{mediaId}", cancellationToken);
         await response.EnsureSuccessWithDetailsAsync(cancellationToken);
     }
+
+    public async Task<bool> IsMediaWishedAsync(Guid mediaId, CancellationToken cancellationToken = default) =>
+        await HttpClient.GetFromK7JsonAsync<bool>($"{WishesPath}/medias/{mediaId}", _serializerOptions, cancellationToken);
 }

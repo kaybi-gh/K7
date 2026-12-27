@@ -1,3 +1,4 @@
+using K7.Clients.ComponentTests.Discovery;
 using System.Reflection;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
@@ -217,13 +218,15 @@ public class MediaCardTests
         using var ctx = CreateContext();
         var model = CreateModel() with
         {
-            RelatedLinks = [new MediaCardRelatedLink(MediaCardRelatedKind.Artist, "/music/artists/1")]
+            RelatedLinks = [new MediaCardRelatedLink(MediaCardRelatedKind.Artist, "/music/artists/1", "Nova")]
         };
 
         var cut = ctx.Render(BuildCardWithHost(model, overlayEnabled: true, href: "/music/albums/1"));
         await cut.InvokeAsync(() => cut.Find(".media-card-menu-trigger").Click());
+        cut.Find(".media-go-to-menu").Click();
 
-        cut.FindAll(".k7-menu-item").Should().ContainSingle(item => item.TextContent.Contains("GoToArtist"));
+        cut.FindAll(".k7-menu-panel-body .k7-menu-item").Should()
+            .ContainSingle(item => item.TextContent.Contains("Artist") && item.TextContent.Contains("Nova"));
     }
 
     [Test]
@@ -240,8 +243,8 @@ public class MediaCardTests
         var cut = ctx.Render(BuildCardWithHost(model, overlayEnabled: true, href: "/series/1"));
         await cut.InvokeAsync(() => cut.Find(".media-card-menu-trigger").Click());
 
-        // A series plays its episode to watch next, and the link to its own page is hidden.
-        cut.FindAll(".k7-menu-item-text").Select(item => item.TextContent.Trim()).Should().Equal("Play");
+        // A series plays its episode to watch next. Without a parent page, its own is a plain entry.
+        cut.FindAll(".k7-menu-item-text").Select(item => item.TextContent.Trim()).Should().Equal("Play", "Open");
     }
 
     [Test]
@@ -259,7 +262,7 @@ public class MediaCardTests
         await cut.InvokeAsync(() => cut.Find(".media-card-menu-trigger").Click());
 
         cut.FindAll(".k7-menu-item-text").Select(item => item.TextContent.Trim())
-            .Should().StartWith(new[] { "PlayAlbum", "GoToArtist" });
+            .Should().StartWith(new[] { "PlayAlbum", "GoTo" });
     }
 
     [Test]
@@ -284,8 +287,23 @@ public class MediaCardTests
         await cut.InvokeAsync(() => cut.Find(".media-card-menu-trigger").Click());
 
         cut.FindAll(".k7-menu-item-text").Select(item => item.TextContent.Trim())
-            .Should().StartWith(new[] { "Resume", "PlayFromStart" });
-        cut.Find(".k7-menu-item--primary").TextContent.Should().Contain("Resume");
+            .Should().Equal("Resume", "Open");
+        cut.Find(".k7-menu-split .k7-menu-item--primary").TextContent.Should().Contain("Resume");
+        cut.Find(".k7-menu-split .k7-menu-action").GetAttribute("aria-label").Should().Be("PlayFromStart");
+    }
+
+    [TestCase(MediaType.Serie, "ContinueSeries")]
+    [TestCase(MediaType.SerieSeason, "ContinueSeason")]
+    public async Task Render_ShouldOfferToContinue_WhenASeriesOrASeasonIsInProgress(MediaType type, string expected)
+    {
+        using var ctx = CreateContext();
+        var model = CreateModel() with { Kind = MediaCardKind.Serie, MediaType = type, Progress = 40 };
+
+        var cut = ctx.Render(BuildCardWithHost(model, overlayEnabled: true, href: "/series/1"));
+        await cut.InvokeAsync(() => cut.Find(".media-card-menu-trigger").Click());
+
+        cut.Find(".k7-menu-item--primary").TextContent.Trim().Should().Be(expected);
+        cut.FindAll(".k7-menu-split .k7-menu-action").Should().BeEmpty("only a single media starts over");
     }
 
     [TestCase(MediaCardVariant.Backdrop, "https://localhost/backdrop.jpg")]
@@ -632,10 +650,10 @@ public class MediaCardTests
         await cut.InvokeAsync(() => card.Instance.OpenContextMenuFromLongPressAsync());
         cut.Find(".k7-menu-dropdown--open").Should().NotBeNull();
 
-        // Closing the menu (e.g. pressing Enter on the close button) resets
+        // Closing the menu (e.g. pressing outside of it) resets
         // the long-press state and restores focus to the media card link.
-        var closeButton = cut.Find(".k7-menu-close");
-        await cut.InvokeAsync(() => closeButton.Click());
+        var backdrop = cut.Find(".k7-backdrop");
+        await cut.InvokeAsync(() => backdrop.Click());
         contextMenu.Current.Should().BeNull();
 
         var navigationManager = ctx.Services.GetRequiredService<NavigationManager>();
@@ -727,6 +745,9 @@ public class MediaCardTests
         var ctx = new BunitContext();
         ctx.Services.AddSingleton(Substitute.For<ISpatialNavService>());
 
+        ctx.Services.AddSingleton(typeof(IStringLocalizer<>), typeof(EchoLocalizer<>));
+        ctx.Services.AddSingleton(Substitute.For<ICollectionService>());
+        ctx.Services.AddSingleton(Substitute.For<IUserRatingSync>());
         var featureAccess = Substitute.For<IFeatureAccessService>();
         featureAccess.GetRoleAsync().Returns((string?)null);
         featureAccess.HasCapabilityAsync(Capability.CanRate).Returns(false);
@@ -744,14 +765,14 @@ public class MediaCardTests
         sharingAccess.GetAsync(Arg.Any<CancellationToken>())
             .Returns(new K7.Shared.Dtos.Shares.MediaSharingAvailabilityDto());
         ctx.Services.AddSingleton(sharingAccess);
-        var shareLocalizer = Substitute.For<IStringLocalizer<ShareMenuSection>>();
+        var shareLocalizer = Substitute.For<IStringLocalizer<ShareMenuAction>>();
         shareLocalizer[Arg.Any<string>()].Returns(call =>
             new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         ctx.Services.AddSingleton(shareLocalizer);
 
         // The menu also carries "Report a problem": these tests run without the right to report.
         ctx.Services.AddSingleton(Substitute.For<IMediaIssueAccess>());
-        var reportLocalizer = Substitute.For<IStringLocalizer<ReportIssueMenuSection>>();
+        var reportLocalizer = Substitute.For<IStringLocalizer<MediaMoreMenu>>();
         reportLocalizer[Arg.Any<string>()].Returns(call =>
             new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         ctx.Services.AddSingleton(reportLocalizer);

@@ -17,6 +17,5 @@ public partial class PlaylistItemRowActions
     [Parameter] public bool WatchStateMenuEnabled { get; set; }
     [Parameter] public bool IsAdmin { get; set; }
     [Parameter] public EventCallback OnExcludeForSelf { get; set; }
-    [Parameter] public EventCallback OnExcludeForOthers { get; set; }
     [Parameter] public EventCallback OnWatchStateChanged { get; set; }
 }

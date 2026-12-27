@@ -17,7 +17,6 @@ public partial class LibraryBrowseRowActions : IDisposable
     [Parameter] public bool WatchStateMenuEnabled { get; set; }
     [Parameter] public bool IsAdmin { get; set; }
     [Parameter] public EventCallback OnExcludeForSelf { get; set; }
-    [Parameter] public EventCallback OnExcludeForOthers { get; set; }
     [Parameter] public EventCallback OnWatchStateChanged { get; set; }
 
     [Inject] private IFeatureAccessService FeatureAccess { get; set; } = default!;
@@ -28,8 +27,7 @@ public partial class LibraryBrowseRowActions : IDisposable
     private bool _menuOpen;
     private bool _showRating;
     private bool _showReview;
-    private bool _showPlaylist;
-    private bool _showCollection;
+    private bool _showOrganize;
     private bool _watchStateMenuVisible;
     private string? _menuCapabilitiesKey;
 
@@ -39,8 +37,7 @@ public partial class LibraryBrowseRowActions : IDisposable
         || _watchStateMenuVisible
         || _showRating
         || _showReview
-        || _showPlaylist
-        || _showCollection;
+        || _showOrganize;
 
     protected override void OnInitialized() =>
         ContextMenuService.Changed += OnContextMenuServiceChanged;
@@ -52,8 +49,7 @@ public partial class LibraryBrowseRowActions : IDisposable
             _watchStateMenuVisible = false;
             _showRating = false;
             _showReview = false;
-            _showPlaylist = false;
-            _showCollection = false;
+            _showOrganize = false;
             _menuCapabilitiesKey = null;
             return;
         }
@@ -76,8 +72,9 @@ public partial class LibraryBrowseRowActions : IDisposable
 
         _showRating = hasValidMediaId && shared.CanRate;
         _showReview = hasValidMediaId && shared.CanRate && MediaCardMenuActions.SupportsReview(mediaType);
-        _showPlaylist = hasValidMediaId && shared.CanCreateLibrary && MediaCardMenuActions.SupportsPlaylist(mediaType);
-        _showCollection = hasValidMediaId && shared.CanCreateLibrary && MediaCardMenuActions.SupportsCollection(mediaType);
+        _showOrganize = hasValidMediaId
+            && shared.CanCreateLibrary
+            && (MediaCardMenuActions.SupportsPlaylist(mediaType) || MediaCardMenuActions.SupportsCollection(mediaType));
     }
 
     private void OnContextMenuServiceChanged()
@@ -106,13 +103,11 @@ public partial class LibraryBrowseRowActions : IDisposable
             ShowPlay = OverlayEnabled && !string.IsNullOrEmpty(Href),
             ShowRating = _showRating,
             ShowReview = _showReview,
-            ShowPlaylist = _showPlaylist,
-            ShowCollection = _showCollection,
+            ShowOrganize = _showOrganize,
             ShowWatchState = _watchStateMenuVisible,
             ExcludeMenuEnabled = ExcludeMenuEnabled,
             IsAdmin = IsAdmin,
             OnExcludeForSelf = OnExcludeForSelf,
-            OnExcludeForOthers = OnExcludeForOthers,
             OnWatchStateChanged = OnWatchStateChanged
         });
 

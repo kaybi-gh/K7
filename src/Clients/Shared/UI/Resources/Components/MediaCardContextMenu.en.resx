@@ -24,19 +24,13 @@
   <data name="GoToSeason" xml:space="preserve"><value>Go to season</value></data>
   <data name="GoToAlbum" xml:space="preserve"><value>Go to album</value></data>
   <data name="GoToArtist" xml:space="preserve"><value>Go to artist</value></data>
-  <data name="MyReview" xml:space="preserve"><value>My review</value></data>
-  <data name="HideForMe" xml:space="preserve"><value>Hide for me</value></data>
-  <data name="HideForUser" xml:space="preserve"><value>Hide for user</value></data>
   <data name="MarkAsWatched" xml:space="preserve"><value>Mark as watched</value></data>
   <data name="MarkAsUnwatched" xml:space="preserve"><value>Mark as unwatched</value></data>
   <data name="RemoveFromContinueWatching" xml:space="preserve"><value>Remove from Continue watching</value></data>
-  <data name="AddToPlaylist" xml:space="preserve"><value>Add to playlist</value></data>
-  <data name="AddToCollection" xml:space="preserve"><value>Add to collection</value></data>
-  <data name="AddToPlaylistTitle" xml:space="preserve"><value>Add to playlist</value></data>
-  <data name="AddToCollectionTitle" xml:space="preserve"><value>Add to collection</value></data>
   <data name="Resume" xml:space="preserve"><value>Resume playback</value></data>
   <data name="PlayFromStart" xml:space="preserve"><value>Play from the beginning</value></data>
   <data name="Open" xml:space="preserve"><value>Open the page</value></data>
-  <data name="MyRating" xml:space="preserve"><value>My rating</value></data>
   <data name="PlayAlbum" xml:space="preserve"><value>Play the album</value></data>
+  <data name="ContinueSeries" xml:space="preserve"><value>Continue the series</value></data>
+  <data name="ContinueSeason" xml:space="preserve"><value>Continue the season</value></data>
 </root>

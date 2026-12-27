@@ -1122,6 +1122,8 @@ public sealed class MockCollectionService : ICollectionService
     public Task AddWishAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task RemoveWishAsync(MediaType mediaType, string externalId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task<bool> IsMediaWishedAsync(Guid mediaId, CancellationToken cancellationToken = default) => Task.FromResult(false);
+    public Task<IReadOnlyList<MediaWishListDto>?> GetMediaWishListsAsync(Guid mediaId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<MediaWishListDto>?>([.. _collections.Where(c => c.Kind == CollectionKind.Wishes).Select(c => new MediaWishListDto { Id = c.Id, Title = c.Title, IsDefault = c.IsDefault, ItemId = c.IsDefault ? c.Id : null })]);
     public Task AddMediaWishAsync(Guid mediaId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task RemoveMediaWishAsync(Guid mediaId, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }

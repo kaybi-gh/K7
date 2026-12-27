@@ -14,7 +14,11 @@ public partial class ExcludeMediaForUsersDialog
     [Parameter] public Guid MediaId { get; set; }
     [Parameter] public string? MediaTitle { get; set; }
 
+    private static readonly bool[] _self = [true];
+
     private bool _loading = true;
+    private bool _hiddenForSelf;
+    private bool _wasHiddenForSelf;
     private bool _saving;
     private List<UserExclusionState> _userStates = [];
     private string _search = "";
@@ -40,8 +44,16 @@ public partial class ExcludeMediaForUsersDialog
     {
         try
         {
-            var users = await K7ServerService.GetUsersAsync();
+            var usersTask = K7ServerService.GetUsersAsync();
+            var selfId = (await K7ServerService.GetCurrentUserAsync())?.Id;
+            var users = await usersTask;
+
+            // The administrator has a line of their own, whoever hid the media from them.
+            _hiddenForSelf = users.FirstOrDefault(u => u.Id == selfId)?.MediaExclusions
+                .Any(e => e.MediaId == MediaId && (e.IsSelfExcluded || e.IsAdminExcluded)) ?? false;
+            _wasHiddenForSelf = _hiddenForSelf;
             _userStates = users
+                .Where(u => u.Id != selfId)
                 .OrderBy(u => u.UserName ?? u.Email, StringComparer.CurrentCultureIgnoreCase)
                 .Select(u => new UserExclusionState
                 {
@@ -87,7 +99,7 @@ public partial class ExcludeMediaForUsersDialog
                     ExcludedMediaIds = newExclusions
                 });
             }
-            Dialog.Close(K7DialogResult.Ok(true));
+            Dialog.Close(K7DialogResult.Ok(new Changes(modified.Count > 0, _hiddenForSelf != _wasHiddenForSelf)));
         }
         catch (Exception ex)
         {
@@ -98,6 +110,9 @@ public partial class ExcludeMediaForUsersDialog
             _saving = false;
         }
     }
+
+    /// <summary>What the dialog leaves to its caller: the page hides or shows the media for its own user.</summary>
+    internal sealed record Changes(bool Others, bool Self);
 
     private sealed class UserExclusionState
     {

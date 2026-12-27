@@ -94,6 +94,7 @@ public class DiscoveryApiAuthorizationTests
         ("GET", $"/api/users/me/wishes/medias/{RequestId}"),
         ("PUT", $"/api/users/me/wishes/medias/{RequestId}"),
         ("DELETE", $"/api/users/me/wishes/medias/{RequestId}"),
+        ("GET", $"/api/users/me/wishes/medias/{RequestId}/lists"),
         ("POST", $"/api/collections/{RequestId}/titles"),
         ("POST", $"/api/collections/{RequestId}/default"),
         ("PUT", $"/api/collections/{RequestId}/hidden")
@@ -379,6 +380,7 @@ public class DiscoveryApiAuthorizationTests
             ["GET /api/users/me/wishes/medias/{mediaId:guid}"] = Policies.UserOrAbove,
             ["PUT /api/users/me/wishes/medias/{mediaId:guid}"] = Policies.UserOrAbove,
             ["DELETE /api/users/me/wishes/medias/{mediaId:guid}"] = Policies.UserOrAbove,
+            ["GET /api/users/me/wishes/medias/{mediaId:guid}/lists"] = Policies.UserOrAbove,
             ["GET /api/collections"] = Policies.GuestOrAbove,
             ["POST /api/collections"] = Policies.UserOrAbove,
             ["GET /api/collections/{id}"] = Policies.GuestOrAbove,

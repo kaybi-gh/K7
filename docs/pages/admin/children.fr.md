@@ -1,4 +1,4 @@
-<!-- english: 42073c96 -->
+<!-- english: 771080f3 -->
 
 # Protéger un enfant
 
@@ -54,7 +54,7 @@ Un compte sous un profil de restriction n'a pas de page Découverte et ne peut p
 
 ## Masquer un titre ou une bibliothèque
 
-**Masquer pour un utilisateur**, dans le menu d'une carte, retire un seul titre pour les comptes que vous choisissez. **Accès aux bibliothèques**, dans le compte, ferme une bibliothèque entière.
+**Plus > Masquer**, dans le menu d'une carte, retire un seul titre pour les comptes que vous choisissez. **Accès aux bibliothèques**, dans le compte, ferme une bibliothèque entière.
 
 ## Connecter ses appareils
 
