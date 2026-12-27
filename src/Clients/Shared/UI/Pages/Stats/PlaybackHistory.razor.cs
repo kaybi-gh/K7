@@ -46,6 +46,7 @@ public partial class PlaybackHistory : IAsyncDisposable
     private const int PageSize = 50;
     private int _tableKey;
     private int _totalCount;
+    private bool _firstLoadDone;
     private List<ButtonGroupOption<string>> _mediaTypeOptions = [];
     private List<ButtonGroupOption<string>> _periodOptions = [];
     private bool _pendingQuerySync;
@@ -324,6 +325,7 @@ public partial class PlaybackHistory : IAsyncDisposable
             var offset = startIndex - (firstPage - 1) * PageSize;
             var items = allItems.Skip(offset).Take(count).ToList();
             _totalCount = totalCount;
+            _firstLoadDone = true;
             await InvokeAsync(StateHasChanged);
 
             return new K7DataTableResult<PlaybackHistoryItemDto>(items, totalCount);
@@ -334,6 +336,8 @@ public partial class PlaybackHistory : IAsyncDisposable
         }
         catch
         {
+            _firstLoadDone = true;
+            await InvokeAsync(StateHasChanged);
             return new K7DataTableResult<PlaybackHistoryItemDto>([], 0);
         }
     }

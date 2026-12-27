@@ -672,6 +672,8 @@ public partial class MediaCard : IDisposable
             return;
         }
 
+        RememberBackdrop();
+
         // Touch / mouse often activate without a prior focusin.
         // Notify parents before navigation/action so scroll/focus restore can save position.
         await NotifyFocusedAsync();
@@ -684,6 +686,7 @@ public partial class MediaCard : IDisposable
 
     private async Task ActivateAsync()
     {
+        RememberBackdrop();
         await NotifyFocusedAsync();
 
         if (OnActivated.HasDelegate)
@@ -694,6 +697,13 @@ public partial class MediaCard : IDisposable
 
         if (!string.IsNullOrEmpty(Href))
             NavigationManager.NavigateTo(Href);
+    }
+
+    // Before anything awaits: the page of the media is built right after the click.
+    private void RememberBackdrop()
+    {
+        if (Model is { MediaType: MediaType.Movie or MediaType.Serie, SoftHeroBackdrop: false })
+            MediaBackdropMemory.Remember(Model.Id, Model.BackdropUrl);
     }
 
     private Task NotifyFocusedAsync() =>

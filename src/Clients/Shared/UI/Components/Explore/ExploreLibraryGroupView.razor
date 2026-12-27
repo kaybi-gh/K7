@@ -27,6 +27,7 @@
 
 <ExploreSectionContent IsTv="IsTv"
                        IsLoading="_loading"
+                       SkeletonVariant="@(Group.MediaType == LibraryMediaType.Music ? MediaCardVariant.Cover : MediaCardVariant.Poster)"
                        GroupTitle="@(IsTv ? Group.Title : null)"
                        BrowseHref="@(IsTv ? BrowseHref : null)"
                        BrowseLabel="@(IsTv ? L["BrowseAll"].Value : null)"

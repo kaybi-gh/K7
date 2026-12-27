@@ -1,3 +1,8 @@
+// Beyond this, a press that moved is a drag and not a click (a hand is never perfectly still).
+var CLICK_DRAG_PX = 8;
+var WHEEL_LINE_PX = 40;
+var WHEEL_DURATION = 12;
+
 function invokeDotNet(dotnetRef, methodName, ...args) {
     if (!dotnetRef)
         return;
@@ -71,31 +76,53 @@ export async function init(rootElement, dotNetRef) {
     rootElement.__embla = embla;
 
     // Embla 8 auto click-guard is unreliable with Blazor <a href> handlers.
-    // Block the click in capture when the pointer session scrolled the carousel.
-    var pointerActive = false;
-    var suppressClick = false;
-    embla.on('pointerDown', function () {
-        pointerActive = true;
-        suppressClick = false;
-    });
-    embla.on('scroll', function () {
-        if (pointerActive)
-            suppressClick = true;
-    });
-    embla.on('pointerUp', function () {
-        pointerActive = false;
-    });
+    // Block the click in capture when the pointer dragged the carousel. What counts is how far
+    // the pointer itself went: a carousel still moving under a still pointer is a plain click.
+    var pressX = null;
+    var dragged = false;
+    viewportNode.addEventListener('pointerdown', function (e) {
+        pressX = e.clientX;
+        dragged = false;
+    }, true);
+    viewportNode.addEventListener('pointermove', function (e) {
+        if (pressX !== null && e.buttons && Math.abs(e.clientX - pressX) > CLICK_DRAG_PX)
+            dragged = true;
+    }, true);
     viewportNode.addEventListener('click', function (e) {
-        if (!suppressClick)
+        // Enter on a card is a click too, with no pointer behind it (detail 0).
+        var wasDrag = e.detail !== 0 && (dragged || (pressX !== null && Math.abs(e.clientX - pressX) > CLICK_DRAG_PX));
+        pressX = null;
+        dragged = false;
+        if (!wasDrag)
             return;
 
-        suppressClick = false;
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
         if (globalThis.K7 && K7.PerfTrace && K7.PerfTrace.report)
             K7.PerfTrace.report('carousel click suppressed after drag');
     }, true);
+
+    // Horizontal wheel (tilt wheel, touchpad) and Shift + wheel. A vertical wheel stays with the page.
+    viewportNode.addEventListener('wheel', function (e) {
+        var delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+        if (!delta || e.ctrlKey || !(embla.canScrollPrev() || embla.canScrollNext()))
+            return;
+
+        // At the ends too: a touchpad swipe there would go back in the browser history.
+        e.preventDefault();
+        if (e.deltaMode === 1) delta *= WHEEL_LINE_PX;
+        else if (e.deltaMode === 2) delta *= viewportNode.offsetWidth;
+
+        var engine = embla.internalEngine();
+        var from = engine.target.get();
+        var distance = engine.limit.constrain(from - delta) - from;
+        if (!distance)
+            return;
+
+        engine.scrollBody.useBaseFriction().useDuration(WHEEL_DURATION);
+        engine.scrollTo.distance(distance, false);
+    }, { passive: false });
 
     var prevBtn = rootElement.querySelector('[data-carousel-prev]');
     var nextBtn = rootElement.querySelector('[data-carousel-next]');

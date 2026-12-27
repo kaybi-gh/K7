@@ -28,15 +28,22 @@
     @if (Immersive)
     {
         <div class="season-tv" aria-busy="true">
-            <MediaHeroSkeleton ShowCast="false" />
-            <Carousel Skeleton="true">
-                @for (var j = 0; j < 8; j++)
-                {
-                    <CarouselItem>
-                        <MediaCard Skeleton="true" Variant="MediaCardVariant.Backdrop" FooterVisible="true" />
-                    </CarouselItem>
-                }
-            </Carousel>
+            <div class="season-tv-scroll media-page-scroll">
+                <div class="season-tv-main">
+                    <MediaHeroSkeleton SeasonTvLayout="true" />
+                    <div class="tv-carousel-area">
+                        <h2 class="tv-season-title tv-season-title--placeholder" aria-hidden="true"><K7Skeleton Shape="text" Width="220px" /></h2>
+                        <Carousel Skeleton="true">
+                            @for (var j = 0; j < 8; j++)
+                            {
+                                <CarouselItem>
+                                    <MediaCard Skeleton="true" Variant="MediaCardVariant.Backdrop" FooterVisible="true" />
+                                </CarouselItem>
+                            }
+                        </Carousel>
+                    </div>
+                </div>
+            </div>
         </div>
     }
     else

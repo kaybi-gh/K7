@@ -88,7 +88,7 @@ public partial class DiscoveryStatsSection : IDisposable
         var byMonth = stats.RequestsOverTime.Count > 1
             && stats.RequestsOverTime[1].Date.DayNumber - stats.RequestsOverTime[0].Date.DayNumber > 1;
         _timeline = stats.RequestsOverTime
-            .Select(p => new ChartDataPoint(p.Date.ToString(byMonth ? "MM/yyyy" : "MM/dd", CultureInfo.InvariantCulture), p.Count))
+            .Select(p => new ChartDataPoint(byMonth ? p.Date.ToString("MM/yyyy", CultureInfo.InvariantCulture) : StatsAxisLabels.Day(p.Date), p.Count))
             .ToList();
 
         _statusRows = stats.RequestsByStatus

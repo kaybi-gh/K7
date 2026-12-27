@@ -19,6 +19,8 @@ public partial class ExploreTvHeroPanel : IAsyncDisposable
     [Parameter] public EventCallback OnBack { get; set; }
 
     private MediaCardViewModel? _focusedItem;
+    private MediaCardViewModel? _fallbackItem;
+    private bool _firstShelfEmpty;
     private int _focusGeneration;
     private bool _hasStartedHeroFetch;
     private readonly Dictionary<string, MediaCardViewModel> _heroDetailCache = new(StringComparer.Ordinal);
@@ -47,6 +49,20 @@ public partial class ExploreTvHeroPanel : IAsyncDisposable
             return;
 
         _ = FocusItemAsync(item);
+    }
+
+    public void SetFallbackItem(MediaCardViewModel item)
+    {
+        _fallbackItem ??= item;
+        if (_firstShelfEmpty)
+            TrySetInitialItem(_fallbackItem);
+    }
+
+    public void NotifyFirstShelfEmpty()
+    {
+        _firstShelfEmpty = true;
+        if (_fallbackItem is not null)
+            TrySetInitialItem(_fallbackItem);
     }
 
     private Task HandleBack() => OnBack.InvokeAsync();

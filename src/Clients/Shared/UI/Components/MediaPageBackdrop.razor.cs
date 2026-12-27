@@ -76,7 +76,9 @@ public partial class MediaPageBackdrop : IAsyncDisposable
     private volatile bool _disposed;
     // CSS viewport width from the last pick. A media page then picks its backdrop in the
     // first render, so the image request leaves with the page instead of after three interop
-    // round trips that each waited behind the page build (seconds on a TV box).
+    // round trips that each waited behind the page build (seconds on a TV box). Unknown on the
+    // first media page of a session: the capped image leaves at once, a wider window then
+    // replaces it with the original.
     private static int? _lastViewportCssWidth;
 
     private string StyleAttribute => DominantColorCss.ToVariableStyle("--media-dominant-color", DominantColor);
@@ -91,12 +93,14 @@ public partial class MediaPageBackdrop : IAsyncDisposable
 
     protected override async Task OnParametersSetAsync()
     {
-        if (!_hasResolvedInputs && _lastViewportCssWidth is int width)
+        var inputs = (ImageUrl, HighResImageUrl, SecondaryImageUrl, SecondaryHighResImageUrl);
+        if (!_hasResolvedInputs || inputs != _resolvedInputs)
         {
+            var width = _lastViewportCssWidth ?? 0;
             _resolvedImageUrl = PickHeroImageUrl(ImageUrl, HighResImageUrl, width);
             _resolvedSecondaryImageUrl = PickHeroImageUrl(SecondaryImageUrl, SecondaryHighResImageUrl, width);
-            _resolvedInputs = (ImageUrl, HighResImageUrl, SecondaryImageUrl, SecondaryHighResImageUrl);
-            _hasResolvedInputs = true;
+            _resolvedInputs = inputs;
+            _hasResolvedInputs = _lastViewportCssWidth is not null;
         }
 
         if (_disposed || _module is null)

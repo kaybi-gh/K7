@@ -13,11 +13,10 @@
 }
 
 .media-hero-skeleton__hero {
-    padding: var(--space-8) var(--space-10) var(--space-6);
-    gap: var(--space-4);
+    padding: var(--space-10) var(--space-8) var(--space-8);
 }
 
-/* Season TV default: compact logo close to .tv-logo (300 x 80). */
+/* Default: compact logo close to .tv-logo (300 x 80). */
 ::deep .media-hero-skeleton__logo {
     display: block;
     width: 240px;
@@ -79,50 +78,149 @@
     margin-top: var(--space-2);
 }
 
+/* The hidden button gives the height of the real one, whatever the text size; the block that
+   shows covers it. */
+.media-hero-skeleton__play-box {
+    position: relative;
+    display: flex;
+    width: 200px;
+}
+
+::deep .media-hero-skeleton__play-sizer {
+    visibility: hidden;
+    width: 100%;
+    min-height: 48px;
+}
+
 ::deep .media-hero-skeleton__play {
+    position: absolute;
+    inset: 0;
     display: block;
-    width: 168px;
-    height: 48px;
+    width: 100%;
+    height: 100%;
     border-radius: var(--radius-md);
 }
 
-::deep .media-hero-skeleton__icon {
-    width: 44px;
-    height: 44px;
+.media-hero-skeleton__icons {
+    display: flex;
+    align-items: center;
 }
 
-/* Movie / serie: match .movie-page-logo / .serie-logo (up to 500 x 180, 50vw column). */
+/* Episode: same paddings, gaps and text sizes as .episode-hero. */
+.media-hero-skeleton__episode {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-width: 800px;
+}
+
+.media-hero-skeleton__episode .media-hero-skeleton__text {
+    width: 100%;
+    margin-top: 0;
+    padding: 0;
+}
+
+.media-hero-skeleton__episode-title {
+    display: flex;
+    align-items: center;
+    height: 1lh;
+    margin: 0;
+    font-size: var(--text-2xl);
+}
+
+.media-hero-skeleton__fact {
+    display: flex;
+    align-items: center;
+    height: 1lh;
+    font-size: var(--text-sm);
+}
+
+/* Movie / serie: same paddings and gaps as .movie-hero and .serie-hero, from the bottom up. */
 .media-hero-skeleton--detail .media-hero-skeleton__hero {
     width: fit-content;
-    max-width: 50vw;
+    max-width: 100%;
     padding: var(--space-10);
+    gap: var(--space-6);
 }
 
 .media-hero-skeleton--detail ::deep .media-hero-skeleton__logo {
     width: min(42vw, 420px);
-    height: 140px;
+    height: 100px;
     max-width: min(50vw, 500px);
-    max-height: 180px;
 }
 
-.media-hero-skeleton--detail .media-hero-skeleton__overview {
-    max-width: 100%;
-    margin: var(--space-2) 0 var(--space-3);
+.media-hero-skeleton__text {
+    width: min(50vw, 800px);
+    padding: var(--space-2) 0;
+    margin-top: var(--space-4);
+    font-size: var(--text-base);
+    line-height: 1.6;
 }
 
-.media-hero-skeleton--detail ::deep .media-hero-skeleton__play {
-    width: 200px;
-    height: 48px;
+/* Same size as the synopsis on TV (app.css). */
+html.platform-tv .media-hero-skeleton__text {
+    font-size: var(--text-xl);
+}
+
+.media-hero-skeleton__text-line {
+    display: flex;
+    align-items: center;
+    height: 1lh;
+}
+
+::deep .media-hero-skeleton__sizer {
+    visibility: hidden;
+    width: 0;
+    min-width: 0;
+    overflow: hidden;
+    padding-inline: 0 !important;
+    margin-inline-end: calc(-1 * var(--space-2));
+}
+
+.media-hero-skeleton__hint {
+    visibility: hidden;
 }
 
 .media-hero-skeleton--detail .media-hero-skeleton__actions {
-    margin-top: var(--space-4);
+    margin-top: var(--space-8);
     gap: var(--space-3);
+    flex-wrap: nowrap;
 }
 
-html.platform-tv .media-hero-skeleton--detail ::deep .media-hero-skeleton__play {
-    width: 220px;
-    height: 52px;
+/* TV season: same paddings and gaps as SerieSeasonTvHero. */
+.media-hero-skeleton--season-tv {
+    height: auto;
+}
+
+.media-hero-skeleton__tv-details {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: var(--space-6);
+    max-width: 700px;
+    padding: 0 48px var(--space-8);
+}
+
+.media-hero-skeleton__tv-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 8px;
+    min-height: 280px;
+}
+
+.media-hero-skeleton__tv-label,
+.media-hero-skeleton__tv-title {
+    display: flex;
+    align-items: center;
+    height: 1lh;
+}
+
+.media-hero-skeleton--season-tv .media-hero-skeleton__text {
+    width: 100%;
+    margin-top: 0;
+    font-size: var(--text-xl);
 }
 
 .media-hero-skeleton--portrait .media-hero-skeleton__hero {
@@ -230,15 +328,34 @@ html.platform-tv .media-hero-skeleton--portrait ::deep .media-hero-skeleton__log
         width: min(80vw, 320px);
         height: min(20dvh, 96px);
         max-width: min(80vw, 320px);
-        max-height: min(20dvh, 112px);
     }
 
-    .media-hero-skeleton--detail ::deep .media-hero-skeleton__play {
-        flex: 1 1 auto;
-        width: auto;
-        min-width: 140px;
-        max-width: 100%;
-        height: 48px;
+    .media-hero-skeleton__text {
+        width: 100%;
+        margin-top: var(--space-2);
+    }
+
+    /* The play button takes the width, the other actions a line under it. */
+    .media-hero-skeleton__actions {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-3);
+    }
+
+    .media-hero-skeleton--detail .media-hero-skeleton__actions {
+        margin-top: var(--space-3);
+    }
+
+    .media-hero-skeleton__play-box {
+        width: 100%;
+    }
+
+    .media-hero-skeleton__icons {
+        justify-content: center;
+    }
+
+    .media-hero-skeleton__episode-title {
+        justify-content: center;
     }
 
     .media-hero-skeleton--portrait .media-hero-skeleton__hero {
@@ -275,13 +392,13 @@ html.platform-tv .media-hero-skeleton--portrait ::deep .media-hero-skeleton__log
     flex-direction: column;
     gap: var(--space-3);
     max-width: 800px;
-    padding: var(--space-4) var(--space-6) 0;
+    padding: calc(var(--space-4) + 44px) var(--space-6) 0;
 }
 
 ::deep .media-hero-skeleton__season-logo {
     display: block;
     width: min(42vw, 280px);
-    height: 80px;
+    height: 96px;
     max-width: 60vw;
     max-height: 120px;
     border-radius: var(--radius-md);

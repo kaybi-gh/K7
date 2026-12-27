@@ -26,6 +26,21 @@
         }
     }
 
+    // The browser fetches a font only when a text needs it: the first page with that weight showed
+    // the fallback font, then its titles changed width. Load the text fonts while the app starts.
+    function loadTextFonts() {
+        if (!document.fonts || typeof document.fonts.forEach !== 'function') return;
+        document.fonts.forEach(function (face) {
+            if (/Epilogue|Manrope/.test(face.family) && face.status === 'unloaded')
+                face.load().catch(function () { });
+        });
+    }
+
+    if (document.readyState === 'complete')
+        loadTextFonts();
+    else
+        window.addEventListener('load', loadTextFonts);
+
     window.K7 = window.K7 || {};
     window.K7.writeAppearance = write;
 

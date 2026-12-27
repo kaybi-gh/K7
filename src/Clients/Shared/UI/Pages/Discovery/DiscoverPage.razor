@@ -37,6 +37,16 @@
                 }
             </div>
         }
+        else if (_isLoading)
+        {
+            @* Not shown: the height of the bar to come, so the rows under it stay in place. *@
+            <div class="discover-page__actions discover-page__actions--placeholder" aria-hidden="true">
+                @* On a phone the kinds and the search have a line each above the button. *@
+                <div class="discover-page__placeholder-line"></div>
+                <div class="discover-page__placeholder-line"></div>
+                <K7Button Variant="outlined" Disabled="true" StartIcon="@Phosphor.SquaresFour">@L["Browse"]</K7Button>
+            </div>
+        }
     </header>
 
     @if (_isLoading)
@@ -139,16 +149,23 @@
 @code {
     private RenderFragment RowsSkeleton => __builder =>
     {
-        <div aria-busy="true" data-testid="discover-rows-loading">
+        @* The shape of the default page: the genres, then rows of titles with their "see all". *@
+        <div class="discover-page__section" aria-busy="true" data-testid="discover-rows-loading">
+            <DiscoverGenreRow Skeleton="true" />
             @for (var row = 0; row < 3; row++)
             {
-                <Carousel Skeleton="true">
-                    @for (var i = 0; i < 8; i++)
-                    {
-                        <CarouselItem>
-                            <MediaCard Skeleton="true" FooterVisible="true" />
-                        </CarouselItem>
-                    }
+                <Carousel Skeleton="true" ShowLoopBack="false">
+                    <HeaderActions>
+                        <K7Button Variant="text" Size="sm" Disabled="true" EndIcon="@Phosphor.ArrowRight">@L["SeeAll"]</K7Button>
+                    </HeaderActions>
+                    <ChildContent>
+                        @for (var i = 0; i < 8; i++)
+                        {
+                            <CarouselItem>
+                                <MediaCard Skeleton="true" Variant="SkeletonVariant" FooterVisible="true" />
+                            </CarouselItem>
+                        }
+                    </ChildContent>
                 </Carousel>
             }
         </div>

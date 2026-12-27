@@ -9,11 +9,23 @@ public partial class FeedHubPageHost : IDisposable
     private static readonly Dictionary<string, object> InactivePageAttributes =
         new() { ["inert"] = true };
 
+    /// <summary>
+    /// The address the layout is rendering. The hub page shows or hides with that render, not in a
+    /// later one, so the page that leaves and the one that comes are swapped together.
+    /// </summary>
+    [Parameter] public string? Location { get; set; }
+
     protected override void OnInitialized()
     {
         FeedHub.Changed += OnHostChanged;
         Navigation.LocationChanged += OnLocationChanged;
         FeedHub.UpdateLocation(Navigation.Uri);
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Location is not null)
+            FeedHub.UpdateLocation(Location);
     }
 
     private static IReadOnlyDictionary<string, object>? GetInactivePageAttributes(bool isActive) =>

@@ -26,21 +26,25 @@
 
 <PageTitle>@_serie?.Title</PageTitle>
 
-@if (_loading)
-{
-    <div class="serie-page">
-        <MediaHeroSkeleton DetailLayout="true" />
-    </div>
-}
-else if (_serie is not null)
+@* The backdrop is outside of the loading switch: the picture a card already showed is on screen
+   from the first render, and the same element stays when the details arrive. *@
+@if (_loading || _serie is not null)
 {
     <div class="serie-page"
-         style="@DominantColorCss.ToVariableStyle("--media-dominant-color", _dominantColor)">
-        <MediaPageBackdrop ImageUrl="@_backdropUrl"
+         style="@DominantColorCss.ToVariableStyle("--media-dominant-color", _dominantColor)"
+         aria-busy="@(_loading ? "true" : null)">
+        <MediaPageBackdrop @key="Id"
+                           ImageUrl="@_backdropUrl"
                            HighResImageUrl="@_backdropHighResUrl"
                            DominantColor="@_dominantColor"
                            ScrollTarget="@_tvScrollRoot" />
 
+        @if (_loading || _serie is null)
+        {
+            <MediaHeroSkeleton DetailLayout="true" OverviewLines="3" />
+        }
+        else
+        {
         <div @ref="_tvScrollRoot"
              class="serie-page-scroll media-page-scroll"
              data-tv-scroll="@(HasTvScrollContent ? string.Empty : null)">
@@ -434,6 +438,7 @@ else if (_serie is not null)
             </MediaPageContent>
         }
         </div>
+        }
     </div>
 }
 else

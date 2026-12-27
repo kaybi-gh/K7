@@ -3,3 +3,16 @@
 @inject NavigationManager Navigation
 @inject ILocalUserService LocalUserService
 @inject IDeviceService DeviceService
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IStringLocalizer<SharedResource> S
+
+@if (_signedIn)
+{
+    <div class="container" data-testid="not-found">
+        <K7EmptyState Icon="@Phosphor.MagnifyingGlass" Title="@S["PageNotFoundTitle"]" Subtitle="@S["PageNotFoundSubtitle"]">
+            <ActionContent>
+                <K7Button Href="/" Variant="filled" Color="primary">@S["GoToHome"]</K7Button>
+            </ActionContent>
+        </K7EmptyState>
+    </div>
+}

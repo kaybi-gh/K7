@@ -4,7 +4,8 @@
 @inject IStringLocalizer<SharedResource> S
 @implements IAsyncDisposable
 
-<div class="full-bleed-page playback-history-page">
+@* The columns take their width from the rows: the headers and the count show with the first ones. *@
+<div class="full-bleed-page playback-history-page @(_firstLoadDone ? null : "playback-history-page--loading")">
     <div class="data-page-toolbar">
         @if (_selectionMode)
         {

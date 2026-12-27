@@ -36,6 +36,7 @@ export function init(rootElement, dotNetRef) {
     var resizeObserver = null;
     var mutationObserver = null;
     var relayoutTimer = null;
+    var knownSlides = Array.prototype.slice.call(containerNode.children);
 
     function easeOutCubic(t) {
         return 1 - Math.pow(1 - t, 3);
@@ -87,7 +88,7 @@ export function init(rootElement, dotNetRef) {
         var item = slide.querySelector('[data-carousel-item]:not([data-carousel-loop-back])');
         if (!item) return -1;
 
-        var visual = item.querySelector('.media-card-container') || item;
+        var visual = item.querySelector('.media-card-container, .music-radio-presets__container') || item;
         var rect = visual.getBoundingClientRect();
         var height = rect.height;
         // A placeholder keeps the room of the text in its bottom padding.
@@ -459,6 +460,16 @@ export function init(rootElement, dotNetRef) {
         }
 
         remapFocusMemory();
+
+        // Placeholders replaced by the real rows: measure now, before the browser paints them
+        // at the height of the placeholders. Other changes wait for the debounced pass.
+        var swapped = slides.length > 0 && !knownSlides.some(function (slide) {
+            return slide.parentElement === containerNode;
+        });
+        knownSlides = Array.prototype.slice.call(slides);
+        if (swapped)
+            relayoutViewport(true, true);
+
         scheduleRelayout(true, true);
     }
 

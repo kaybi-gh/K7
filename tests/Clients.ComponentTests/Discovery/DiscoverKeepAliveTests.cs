@@ -60,6 +60,20 @@ public class DiscoverKeepAliveTests
     }
 
     [Test]
+    public void Host_ShouldShowThePageInTheRenderOfTheLayout_WhenGoingBack()
+    {
+        using var ctx = CreateContext(out _);
+        var navigation = ctx.Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("/discover?kind=movies");
+        var cut = ctx.Render<FeedHubPageHost>(p => p.Add(h => h.Location, navigation.ToAbsoluteUri("/discover/movies/1").ToString()));
+        cut.FindAll(".feed-hub-page--active").Should().BeEmpty();
+
+        cut.Render(p => p.Add(h => h.Location, navigation.Uri));
+
+        cut.FindAll(".feed-hub-page--active").Should().ContainSingle();
+    }
+
+    [Test]
     public void Host_ShouldKeepThePagesOfTheBrowseView_WhenTheSameAddressComesBack()
     {
         using var ctx = CreateContext(out _);

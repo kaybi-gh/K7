@@ -12,6 +12,12 @@
     max-width: 200px;
 }
 
+/* The height of a compact category card. */
+.discover-genre-row__card ::deep .discover-genre-row__placeholder {
+    height: 80px;
+    border-radius: var(--radius-lg);
+}
+
 @media (max-width: 599.98px) {
     .discover-genre-row__card,
     .discover-genre-row__card ::deep .k7-category-card {

@@ -96,3 +96,13 @@
         max-width: none;
     }
 }
+
+/* Same as the history of an account: a long title is cut instead of pushing the last columns
+   off the screen. */
+@media (min-width: 1200px) {
+    .history-page .data-page-body ::deep .k7-data-table-el td:has(.library-table-title) {
+        width: 100%;
+        max-width: 0;
+        min-width: 220px;
+    }
+}

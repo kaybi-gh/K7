@@ -6,7 +6,15 @@
             <div class="carousel-header">
                 @if (Skeleton)
                 {
-                    <K7Skeleton Shape="text" Width="160px" Class="carousel-skeleton-title" />
+                    @* A real heading around the bar: same font, so same height as the title to come. *@
+                    <h6 class="carousel-skeleton-heading" aria-hidden="true">
+                        <K7Skeleton Shape="text" Width="160px" Class="carousel-skeleton-title" />
+                    </h6>
+                    @if (HeaderActions is not null)
+                    {
+                        @* Not shown, only there for its height: a button is taller than the title. *@
+                        <div class="carousel-header__actions carousel-header__actions--placeholder" aria-hidden="true">@HeaderActions</div>
+                    }
                 }
                 else
                 {

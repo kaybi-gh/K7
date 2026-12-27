@@ -29,13 +29,18 @@ else
             <VerticalCarousel VirtualizeRows="true" InitialActiveIndex="_tvInitialRowIndex">
                 @if (!FeedStore.IsLoaded || isLoading)
                 {
+                    @* Wide rows keep wide placeholders: the first row must not move when its cards arrive. *@
+                    var tvSkeletonRows = FeedStore.SkeletonRows;
                     @for (int i = 0; i < 3; i++)
                     {
+                        var variant = i < tvSkeletonRows.Count && tvSkeletonRows[i].DisplayType == HomeRowDisplayType.Landscape
+                            ? MediaCardVariant.Backdrop
+                            : MediaCardVariant.Poster;
                         <Carousel Skeleton="true">
                             @for (int j = 0; j < 10; j++)
                             {
                                 <CarouselItem>
-                                    <MediaCard Skeleton="true" FooterVisible="true" />
+                                    <MediaCard Skeleton="true" Variant="variant" FooterVisible="true" />
                                 </CarouselItem>
                             }
                         </Carousel>

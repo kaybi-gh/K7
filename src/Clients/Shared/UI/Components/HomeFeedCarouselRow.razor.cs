@@ -42,6 +42,7 @@ public partial class HomeFeedCarouselRow : IDisposable
     private List<MediaCardViewModel> _items = [];
     private bool _loading = true;
     private bool _renderCarousel => RowViewport?.RenderContent ?? true;
+    private MediaCardVariant SkeletonVariant => CarouselRowLoadHelper.SkeletonVariant(MediaTypes);
     private string? _loadKey;
     private bool _canExclude;
     private bool _canSetWatchState;
@@ -188,6 +189,9 @@ public partial class HomeFeedCarouselRow : IDisposable
         {
             _items = [];
         }
+
+        if (_items.Count == 0)
+            TvFocus?.NotifyFirstShelfEmpty();
 
         _loading = false;
     }

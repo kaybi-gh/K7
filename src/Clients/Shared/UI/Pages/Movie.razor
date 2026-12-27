@@ -22,22 +22,24 @@
 @inject IAudioPlayerService AudioPlayerService
 @inject IStringLocalizer<MediaReviewsSection> ReviewsL
 <PageTitle>@_movie?.Title</PageTitle>
-@if (isLoading)
+@* The backdrop is outside of the loading switch: the picture a card already showed is on screen
+   from the first render, and the same element stays when the details arrive. *@
+@if (isLoading || _movie is not null)
 {
-    <div class="movie-page">
-        <MediaHeroSkeleton DetailLayout="true" />
-    </div>
-}
-else
-{
-    @if (_movie != null)
-    {
-        <div class="movie-page"
-             style="@DominantColorCss.ToVariableStyle("--media-dominant-color", _dominantColor)">
-        <MediaPageBackdrop ImageUrl="@_backdropUrl"
+    <div class="movie-page"
+         style="@DominantColorCss.ToVariableStyle("--media-dominant-color", _dominantColor)"
+         aria-busy="@(isLoading ? "true" : null)">
+        <MediaPageBackdrop @key="Id"
+                           ImageUrl="@_backdropUrl"
                            HighResImageUrl="@_backdropHighResUrl"
                            DominantColor="@_dominantColor"
                            ScrollTarget="@_tvScrollRoot" />
+        @if (isLoading || _movie is null)
+        {
+            <MediaHeroSkeleton DetailLayout="true" />
+        }
+        else
+        {
         <div @ref="_tvScrollRoot"
              class="movie-page-scroll media-page-scroll"
              data-tv-scroll="@(HasTvBelowContent ? string.Empty : null)">
@@ -292,6 +294,6 @@ else
         </MediaPageContent>
         }
         </div>
-        </div>
-    }
+        }
+    </div>
 }

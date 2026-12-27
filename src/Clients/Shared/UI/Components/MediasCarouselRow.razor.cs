@@ -42,6 +42,7 @@ public partial class MediasCarouselRow : IDisposable
     private List<CarouselCardItem> _cardItems = [];
     private bool _loading = true;
     private bool _renderCarousel => RowViewport?.RenderContent ?? true;
+    private MediaCardVariant SkeletonVariant => CarouselRowLoadHelper.SkeletonVariant(MediaTypes);
     private MetadataPictureSize CardPictureSize =>
         MetadataPictureDisplayHelper.SizeForBrowsePoster(TvFocus is not null);
     private string? _loadKey;
@@ -178,7 +179,7 @@ public partial class MediasCarouselRow : IDisposable
             {
                 ApplyItems(page.Items.DistinctBy(item => item.Id).ToList());
                 if (_cardItems.Count > 0)
-                    TvFocus?.TrySetInitialItem(_cardItems[0].Model);
+                    TvFocus?.SetFallbackItem(_cardItems[0].Model);
             }
         }
         catch

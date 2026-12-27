@@ -2256,3 +2256,9 @@ html.platform-tv .library-list-item:focus-visible {
 html.platform-tv .library-list-item:hover {
     background: none;
 }
+
+/* Room for a chart before its script draws it (the script adds 15px to the height asked for). */
+.stats-chart-box--160 { min-height: 175px; }
+.stats-chart-box--180 { min-height: 195px; }
+.stats-chart-box--200 { min-height: 215px; }
+.stats-chart-box--220 { min-height: 235px; }

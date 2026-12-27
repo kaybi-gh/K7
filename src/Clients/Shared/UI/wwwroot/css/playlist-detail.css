@@ -655,3 +655,15 @@ html.platform-tv .playlist-detail-page.is-header-compact .playlist-header-cover 
         pointer-events: auto;
     }
 }
+
+/* The sort of a collection shares its line with the buttons of the header on a phone. */
+@media (max-width: 599.98px) {
+    .playlist-detail-page .browse-view-toolbar .library-toolbar-sort {
+        width: 8.5rem;
+        min-width: 0;
+    }
+
+    .playlist-detail-page:not(.is-header-compact):has(.library-toolbar-sort) .playlist-header-actions {
+        gap: 0;
+    }
+}

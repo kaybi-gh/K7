@@ -24,7 +24,8 @@
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
-    padding: var(--space-4) var(--space-6) 0;
+    /* Under the back button, which floats over the top left corner. */
+    padding: calc(var(--space-4) + 44px) var(--space-6) 0;
     gap: var(--space-4);
 }
 
@@ -37,12 +38,17 @@
 
 ::deep .season-logo:not(.k7-img-wrap--custom-fallback) {
     max-width: 60vw;
-    max-height: 120px;
+}
+
+/* A fixed height: the episodes under it stay in place when the logo arrives. */
+::deep .season-logo:not(.k7-img-wrap--custom-fallback) {
+    height: 96px;
 }
 
 ::deep .season-logo .k7-img {
     max-width: 60vw;
-    max-height: 120px;
+    height: 96px;
+    max-height: 96px;
     object-fit: scale-down;
     object-position: left center;
 }
@@ -261,6 +267,12 @@
     padding-inline-start: var(--carousel-margin-start);
     color: var(--color-text-on-media);
     text-shadow: var(--media-copy-shadow);
+}
+
+.tv-season-title--placeholder {
+    display: flex;
+    align-items: center;
+    height: 1lh;
 }
 
 .season-tv ::deep .carousel-wrapper h6 {

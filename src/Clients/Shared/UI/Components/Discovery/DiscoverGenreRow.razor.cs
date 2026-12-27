@@ -15,14 +15,17 @@ public partial class DiscoverGenreRow
 {
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
+    /// <summary>Placeholders with the size of the cards, while the genres load.</summary>
+    [Parameter] public bool Skeleton { get; set; }
+
     /// <summary>The title of the carousel.</summary>
-    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string Title { get; set; } = string.Empty;
 
     /// <summary>Movies, series or albums (<see cref="MediaType.MusicAlbum"/>): the kind the Browse view opens on.</summary>
-    [Parameter, EditorRequired] public MediaType MediaType { get; set; }
+    [Parameter] public MediaType MediaType { get; set; }
 
     /// <summary>The genres of the provider for that kind, in the order to show them.</summary>
-    [Parameter, EditorRequired] public IReadOnlyList<ExternalGenreDto> Genres { get; set; } = [];
+    [Parameter] public IReadOnlyList<ExternalGenreDto> Genres { get; set; } = [];
 
     /// <summary>The address of the Browse view filtered on one genre.</summary>
     public static string Href(MediaType mediaType, ExternalGenreDto genre) =>

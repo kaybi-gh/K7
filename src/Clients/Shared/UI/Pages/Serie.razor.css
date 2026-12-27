@@ -133,6 +133,17 @@
     }
 }
 
+/* The larger text of a TV leaves less room above the seasons: the logo gives way, or it goes
+   under the top bar. */
+html.platform-tv .serie-hero.media-hero {
+    padding-top: var(--space-4);
+}
+
+html.platform-tv .serie-hero ::deep .serie-logo:not(.k7-img-wrap--custom-fallback),
+html.platform-tv .serie-hero ::deep .serie-logo .k7-img {
+    max-height: 110px;
+}
+
 @media (max-width: 599.98px) {
     .serie-logo:not(.k7-img-wrap--custom-fallback) {
         max-width: none;

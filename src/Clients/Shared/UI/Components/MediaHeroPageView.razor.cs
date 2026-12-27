@@ -32,6 +32,9 @@ public partial class MediaHeroPageView : IAsyncDisposable
     /// <summary>The title is being read: the page shows its skeleton.</summary>
     [Parameter] public bool Loading { get; set; }
 
+    /// <summary>Lines of text held while the page loads: 0 when it often has none.</summary>
+    [Parameter] public int SkeletonOverviewLines { get; set; } = 4;
+
     /// <summary>There is no such title: <see cref="MissingContent"/> is shown in place of the page.</summary>
     [Parameter] public bool Missing { get; set; }
 

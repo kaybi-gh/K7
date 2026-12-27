@@ -264,12 +264,17 @@
     width: 100%;
 }
 
+/* The bars sit in the text lines of a real card (same classes): the lines give the height. */
 .media-card-footer-skeleton {
     display: flex;
     flex-direction: column;
+}
+
+.media-card-footer-skeleton > span {
+    display: flex;
     align-items: center;
-    gap: var(--space-1);
-    padding-top: var(--space-2);
+    justify-content: center;
+    height: 1lh;
 }
 
 .media-card-footer-skeleton ::deep .media-card-skeleton-title {
@@ -347,7 +352,10 @@ a.media-card-title-link:hover {
 .media-card:hover .media-card-subtitle,
 .media-card:focus-within .media-card-subtitle,
 .media-card--selected .media-card-subtitle {
-    overflow: visible;
+    /* Clipped sideways only: a long title scrolls inside its card, not over the next one or
+       off the edge of the screen. */
+    overflow-x: clip;
+    overflow-y: visible;
 }
 
 .media-card:hover .media-card-title-inner,
@@ -367,7 +375,7 @@ a.media-card-title-link:hover {
 
 @keyframes media-card-title-scroll {
     from { transform: translateX(0); }
-    to   { transform: translateX(min(0px, calc(100cqw - 100%))); }
+    to   { transform: translateX(min(0px, calc(100cqw - 100% - var(--space-2)))); }
 }
 
 @media (max-width: 599.98px) {

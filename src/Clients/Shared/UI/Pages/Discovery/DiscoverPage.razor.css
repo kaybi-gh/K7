@@ -29,6 +29,10 @@
     margin-inline-start: auto;
 }
 
+.discover-page__actions--placeholder {
+    visibility: hidden;
+}
+
 .discover-page__section {
     display: flex;
     flex-direction: column;
@@ -51,7 +55,17 @@
     padding: var(--space-4);
 }
 
+.discover-page__placeholder-line {
+    display: none;
+}
+
 @media (max-width: 599.98px) {
+    .discover-page__placeholder-line {
+        display: block;
+        flex: 1 1 100%;
+        height: 40px;
+    }
+
     .discover-page {
         padding: var(--space-3);
     }

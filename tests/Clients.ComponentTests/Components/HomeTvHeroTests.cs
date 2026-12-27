@@ -11,6 +11,17 @@ namespace K7.Clients.ComponentTests.Components;
 public class HomeTvHeroTests
 {
     [Test]
+    public void Render_ShouldHoldItsRoom_WhenNothingIsFocusedYet()
+    {
+        using var ctx = CreateContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = ctx.Render<HomeTvHero>();
+
+        cut.FindAll(".home-tv-hero").Should().ContainSingle();
+    }
+
+    [Test]
     public async Task ApplyFocusedItem_ShouldNotPreloadSkippedBackdrops_WhenFocusMovesRapidly()
     {
         using var ctx = CreateContext();
@@ -35,6 +46,17 @@ public class HomeTvHeroTests
         await cut.WaitForAssertionAsync(
             () => CountPreloads(ctx).Should().Be(2),
             timeout: TimeSpan.FromSeconds(2));
+    }
+
+    [Test]
+    public void Render_ShouldKeepTheRoomOfTheOverview_WhenItemHasNone()
+    {
+        using var ctx = CreateContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var cut = ctx.Render<HomeTvHero>(p => p.Add(h => h.Model, Card("1", "https://img.test/a.jpg")));
+
+        cut.FindAll(".home-tv-hero__overview").Should().ContainSingle();
     }
 
     [Test]

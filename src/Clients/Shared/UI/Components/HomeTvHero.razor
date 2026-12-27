@@ -28,7 +28,7 @@
             }
             else
             {
-                <h2 class="home-tv-hero__title">@DisplayModel.Title</h2>
+                <h2 class="home-tv-hero__title"><span class="home-tv-hero__title-text">@DisplayModel.Title</span></h2>
             }
             @if (ShouldShowSubtitle(DisplayModel))
             {
@@ -60,10 +60,13 @@
                     <span class="home-tv-hero__meta-item">@string.Join(", ", DisplayModel.Genres.Take(2))</span>
                 }
             </div>
-            @if (!string.IsNullOrEmpty(DisplayModel.Overview))
-            {
-                <p class="home-tv-hero__overview">@TruncateOverview(DisplayModel.Overview)</p>
-            }
+            @* Always there, even empty: it keeps its two lines, so the lines above do not move when the details arrive. *@
+            <p class="home-tv-hero__overview">@TruncateOverview(DisplayModel.Overview ?? "")</p>
         </div>
     </div>
+}
+else
+{
+    @* Nothing to show yet: the room is held, or the rows would drop when the first title comes. *@
+    <div class="home-tv-hero" aria-hidden="true"></div>
 }

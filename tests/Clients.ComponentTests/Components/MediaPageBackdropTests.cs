@@ -43,6 +43,20 @@ public class MediaPageBackdropTests
         cut.WaitForAssertion(() => ImageSrc(cut).Should().Be("https://img.test/b.jpg"));
     }
 
+    [Test]
+    public void FirstRender_ShouldShowTheImage_WhenTheScriptHasNotAnswered()
+    {
+        using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.JSInterop.SetupModule(ModulePath).Setup<int>("viewportCssWidth");
+
+        var cut = ctx.Render<MediaPageBackdrop>(p => p
+            .Add(x => x.ImageUrl, "https://img.test/a.jpg")
+            .Add(x => x.ScrollFadeEnabled, false));
+
+        ImageSrc(cut).Should().Be("https://img.test/a.jpg");
+    }
+
     [TestCase(1920, "https://img.test/capped.jpg")]
     [TestCase(3840, "https://img.test/full.jpg")]
     public void PickHeroImageUrl_ShouldUseFullImage_WhenViewportIsWiderThanBudget(int width, string expected)

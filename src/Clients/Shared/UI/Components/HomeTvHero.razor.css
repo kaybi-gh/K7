@@ -76,7 +76,12 @@
     gap: 8px;
 }
 
+/* A title and a logo take the same room, on the same bottom line: the logo often comes with the
+   details, after the title, and must not move the lines under it. */
 .home-tv-hero__title {
+    display: flex;
+    align-items: flex-end;
+    height: clamp(3.5rem, 16vh, 8rem);
     margin: 0;
     font-family: var(--font-heading);
     font-size: var(--text-3xl);
@@ -85,6 +90,10 @@
     color: var(--color-text-on-media);
     text-shadow: var(--media-copy-shadow);
     max-width: 100%;
+}
+
+.home-tv-hero__title-text {
+    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -92,7 +101,6 @@
 
 /* A logo instead of the title: same place, never taller than a couple of title lines. */
 .home-tv-hero__title--logo {
-    overflow: visible;
     line-height: 0;
 }
 
@@ -119,6 +127,7 @@
     display: flex;
     align-items: center;
     gap: 14px;
+    min-height: 1lh;
     font-size: var(--text-base);
     color: var(--color-text-on-media-muted);
     text-shadow: var(--media-copy-shadow);
@@ -147,6 +156,7 @@
     color: var(--color-text-on-media-muted);
     text-shadow: var(--media-copy-shadow);
     line-height: 1.6;
+    min-height: 2lh;
     max-width: 50vw;
     display: -webkit-box;
     -webkit-line-clamp: 2;

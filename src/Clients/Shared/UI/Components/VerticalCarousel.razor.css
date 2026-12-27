@@ -35,15 +35,23 @@
     min-height: 396px;
 }
 
-/* Before JS sets viewport height, keep extra shelves out of document flow
-   so the page does not flash a full desktop-style stack. Absolute + hidden
-   still allows offsetHeight measurement for equalized strip height. */
+/* Before JS sets the viewport height, every shelf shares one grid cell and only the first one
+   shows: no flash of a full desktop-style stack, and the strip already has the height of the
+   tallest shelf. Rows only differ by the height of their pictures, so centering them gives the
+   place that the script computes afterwards. */
+.vertical-carousel:not([data-vcarousel-ready]) .vertical-carousel__container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+}
+
+.vertical-carousel:not([data-vcarousel-ready]) .vertical-carousel__container ::deep > * {
+    grid-area: 1 / 1;
+}
+
 .vertical-carousel:not([data-vcarousel-ready]) .vertical-carousel__container ::deep > *:not(:first-child) {
-    position: absolute;
     visibility: hidden;
     pointer-events: none;
-    inset-inline: 0;
-    top: 0;
 }
 
 .vertical-carousel__pagination {

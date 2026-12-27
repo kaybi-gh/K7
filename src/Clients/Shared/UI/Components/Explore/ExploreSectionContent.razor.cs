@@ -11,6 +11,10 @@ public partial class ExploreSectionContent
     [Parameter] public RenderFragment ChildContent { get; set; } = default!;
     [Parameter] public bool IsTv { get; set; }
     [Parameter] public bool IsLoading { get; set; }
+
+    /// <summary>The shape of the cards to come, for the placeholders: covers for music.</summary>
+    [Parameter] public MediaCardVariant SkeletonVariant { get; set; } = MediaCardVariant.Poster;
+
     [Parameter] public string? GroupTitle { get; set; }
     [Parameter] public string? BrowseHref { get; set; }
     [Parameter] public string? BrowseLabel { get; set; }
@@ -36,6 +40,8 @@ public partial class ExploreSectionContent
         {
             OnItemFocused = OnTvItemFocused,
             TrySetInitialItem = TrySetInitialItem,
+            SetFallbackItem = item => _heroPanel?.SetFallbackItem(item),
+            NotifyFirstShelfEmpty = () => _heroPanel?.NotifyFirstShelfEmpty(),
             UseDetailedFeed = true
         };
     }

@@ -71,7 +71,7 @@ export async function scrollToCardById(elementId, maxAttempts) {
     var attempts = typeof maxAttempts === 'number' && maxAttempts > 0 ? maxAttempts : 40;
 
     for (var attempt = 0; attempt < attempts; attempt++) {
-        var cardRoot = document.getElementById(elementId);
+        var cardRoot = globalThis.K7 && K7.findCard ? K7.findCard(elementId) : document.getElementById(elementId);
         if (tryScrollToCardRoot(cardRoot, attempt === attempts - 1))
             return true;
 

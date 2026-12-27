@@ -56,13 +56,15 @@
             <div class="stats-chart-focus focusable" tabindex="0">
                 <K7Paper Outlined="true" Elevation="0" Class="stats-chart-card admin-surface-card">
                     <h6>@L["RequestsOverTime"]</h6>
-                    <ApexChart TItem="ChartDataPoint" Options="_areaChartOptions" Height="160">
-                        <ApexPointSeries TItem="ChartDataPoint"
-                                         Items="_timeline"
-                                         SeriesType="SeriesType.Area"
-                                         XValue="@(p => p.Label)"
-                                         YValue="@(p => p.Value)" />
-                    </ApexChart>
+                    <div class="stats-chart-box stats-chart-box--160">
+                        <ApexChart TItem="ChartDataPoint" Options="_areaChartOptions" Height="160">
+                            <ApexPointSeries TItem="ChartDataPoint"
+                                             Items="_timeline"
+                                             SeriesType="SeriesType.Area"
+                                             XValue="@(p => p.Label)"
+                                             YValue="@(p => p.Value)" />
+                        </ApexChart>
+                    </div>
                 </K7Paper>
             </div>
         }

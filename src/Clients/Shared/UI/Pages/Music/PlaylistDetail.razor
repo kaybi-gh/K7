@@ -213,14 +213,14 @@
                             <p class="text-sm" Color="secondary">@FormatTime(item.Duration)</p>
                         </CellTemplate>
                     </K7DataColumn>
-                    <K7DataColumn TItem="PlaylistItemViewModel" Title="" Width="130px" Hideable="false" Visible="@_isMusicPlaylist" VisibleOnMobile="false">
+                    <K7DataColumn TItem="PlaylistItemViewModel" Title="" Width="156px" Hideable="false" Visible="@_isMusicPlaylist" VisibleOnMobile="false">
                         <CellTemplate Context="item">
                             <div @onclick:stopPropagation="true">
                                 <RatingStars MediaId="item.MediaId" Value="item.UserRating" Size="sm" />
                             </div>
                         </CellTemplate>
                     </K7DataColumn>
-                    <K7DataColumn TItem="PlaylistItemViewModel" Title="" Width="88px" Hideable="false">
+                    <K7DataColumn TItem="PlaylistItemViewModel" Title="" Width="128px" Hideable="false">
                         <CellTemplate Context="item">
                             @{
                                 var vm = GetCardViewModel(item);

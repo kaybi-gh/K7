@@ -4,8 +4,18 @@ namespace K7.Clients.Shared.UI.Pages;
 
 public partial class NotFound
 {
-    protected override void OnInitialized()
+    private bool _signedIn;
+
+    protected override async Task OnInitializedAsync()
     {
+        // Signed in, the welcome page would lead straight back here, again and again.
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        if (state.User.Identity?.IsAuthenticated == true)
+        {
+            _signedIn = true;
+            return;
+        }
+
         var isWeb = DeviceService.GetClientType() == ClientType.Web;
         var returnUrl = Uri.EscapeDataString(Navigation.Uri);
 

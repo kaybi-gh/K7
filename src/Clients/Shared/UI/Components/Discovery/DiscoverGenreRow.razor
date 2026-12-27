@@ -3,7 +3,20 @@
 
 @* A row of genres on a tab of the Discover page: one compact card per genre, each opening the
    Browse view of the kind of the tab filtered on it. A shortcut: it lists no title. *@
-@if (Genres.Count > 0)
+@if (Skeleton)
+{
+    <Carousel Skeleton="true" ShowLoopBack="false">
+        @for (var i = 0; i < 8; i++)
+        {
+            <CarouselItem>
+                <div class="discover-genre-row__card">
+                    <K7Skeleton Class="discover-genre-row__placeholder" />
+                </div>
+            </CarouselItem>
+        }
+    </Carousel>
+}
+else if (Genres.Count > 0)
 {
     <section class="discover-genre-row" data-testid="discover-genres">
         <Carousel Title="@Title" ShowLoopBack="false">

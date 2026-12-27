@@ -37,27 +37,33 @@
 }
 
 /*
- * Unscoped fallback: hide non-first shelves before vertical-carousel.js marks ready.
+ * Unscoped fallback: show only the first shelf before vertical-carousel.js marks ready.
  * Scoped :deep rules can miss remounts / child-component roots; this runs globally.
+ * The shelves share one grid cell, so the strip has the height of the tallest one from the
+ * first frame. Never cap that height: the strip sits on the bottom of the screen, and it
+ * would jump up when the script lifts the cap (larger system text makes taller rows).
  */
+html.platform-tv .vertical-carousel:not([data-vcarousel-ready]) .vertical-carousel__container,
+.tv-feed-page .vertical-carousel:not([data-vcarousel-ready]) .vertical-carousel__container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+}
+
+html.platform-tv .vertical-carousel:not([data-vcarousel-ready]) .vertical-carousel__container > *,
+.tv-feed-page .vertical-carousel:not([data-vcarousel-ready]) .vertical-carousel__container > * {
+    grid-area: 1 / 1;
+}
+
 html.platform-tv .vertical-carousel:not([data-vcarousel-ready]) .vertical-carousel__container > *:not(:first-child),
 .tv-feed-page .vertical-carousel:not([data-vcarousel-ready]) .vertical-carousel__container > *:not(:first-child) {
-    position: absolute !important;
     visibility: hidden !important;
     pointer-events: none !important;
-    inset-inline: 0;
-    top: 0;
 }
 
 html.platform-tv .vertical-carousel__container > *,
 .tv-feed-page .vertical-carousel__container > * {
     overflow: hidden;
-}
-
-html.platform-tv .vertical-carousel:not([data-vcarousel-ready]) .vertical-carousel__viewport,
-.tv-feed-page .vertical-carousel:not([data-vcarousel-ready]) .vertical-carousel__viewport {
-    overflow: hidden;
-    max-height: min(42vh, 420px);
 }
 
 /* Light theme TV: dark copy on beige --media-scrim (set by the theme). */

@@ -3334,6 +3334,12 @@ var SpatialNav = (function () {
         function attempt(index) {
             if (resolved || gen !== _focusFirstGen) return;
 
+            // Back on a page: the card it was left from comes first.
+            if (window.K7 && K7.PagePosition && K7.PagePosition.holdsFocus()) {
+                setTimeout(function () { attempt(index); }, 60);
+                return;
+            }
+
             var el = selector ? queryFocusSelector(selector) : null;
 
             // User already moved to another MediaCard / control. Do not yank back
@@ -3444,6 +3450,7 @@ var SpatialNav = (function () {
     function ensurePageFocus() {
         if (_layers.length > 0) return;
         if (document.querySelector('[data-sn-editing]')) return;
+        if (window.K7 && K7.PagePosition && K7.PagePosition.holdsFocus()) return;
         if (!shouldRefocusPage(document.activeElement)) return;
 
         if (isStandaloneAuthPage()) {
@@ -5171,7 +5178,8 @@ K7.replaceUrlHash = function (hash) {
     if (!hash) return;
     var normalized = hash.charAt(0) === '#' ? hash : '#' + hash;
     if (window.location.hash === normalized) return;
-    history.replaceState(null, '', window.location.pathname + window.location.search + normalized);
+    // The state carries the place in the history: Back needs it to find the page again.
+    history.replaceState(history.state, '', window.location.pathname + window.location.search + normalized);
 };
 
 // Capture-phase: stamp #ep-N on the season URL before the browser follows an
@@ -5841,6 +5849,14 @@ K7.TvDetailScroll = (function () {
             var inst = root ? _instances.get(root) : null;
             if (inst) inst.scrollToMain(!!instant);
         },
+        // Coming back to a page left from below the hero: no animation, and nothing pins the hero.
+        restoreBelow: function (root, top) {
+            var inst = isElement(root) ? _instances.get(root) : null;
+            if (!inst) return;
+            inst.clearPending();
+            inst.showingBelow = true;
+            inst.root.scrollTop = top;
+        },
         clampMainView: function (el) {
             if (window.K7 && window.K7.isKeyboardNavMode && !window.K7.isKeyboardNavMode()) return;
             var root = el && el.closest('[data-tv-scroll]');
@@ -5872,8 +5888,17 @@ K7.scrollToTop = function (element) {
     if (element) element.scrollTop = 0;
 };
 
+// The same title can sit in several rows of a hub page, with the same card id in each: the card
+// the page was left from wins over the first one of the document.
+K7.findCard = function (id) {
+    var page = document.querySelector('.feed-hub-page--active');
+    var left = page && page.__k7LeftFrom;
+    var host = left && left.isConnected && page.contains(left) ? left.closest('[id="' + CSS.escape(id) + '"]') : null;
+    return host || document.getElementById(id);
+};
+
 K7.focusById = function (id, preventScroll) {
-    var el = document.getElementById(id);
+    var el = K7.findCard(id);
     if (!el) return false;
     if (el.closest && (el.closest('[inert]') || el.closest('.feed-hub-page:not(.feed-hub-page--active)')))
         return false;
@@ -5894,10 +5919,11 @@ document.addEventListener('focusin', function (e) {
 
 K7.restoreHubCardFocus = function () {
     var page = document.querySelector('.feed-hub-page--active');
+    var left = page && page.__k7LeftFrom;
+    var link = left && left.isConnected && page.contains(left) ? left : null;
     var href = page && page.getAttribute('data-last-card-href');
-    if (!href) return false;
-    var links = page.querySelectorAll('a.media-card-link[href]');
-    var link = null;
+    if (!link && !href) return false;
+    var links = link ? [] : page.querySelectorAll('a.media-card-link[href]');
     for (var i = 0; i < links.length; i++) {
         if (links[i].getAttribute('href') === href) { link = links[i]; break; }
     }
@@ -5921,7 +5947,7 @@ K7.restoreHubCardFocus = function () {
     setTimeout(function () {
         var active = document.activeElement;
         if (active === link || !link.isConnected || !page.classList.contains('feed-hub-page--active')) return;
-        if (active && active.closest && active.closest('.media-card')) return;
+        if (active && active.closest && active.closest('.media-card, [data-carousel-item]')) return;
         focusLink();
     }, 300);
     return document.activeElement === link;
@@ -6654,6 +6680,287 @@ window.K7.PerfTrace = (function () {
                 pendingStart = null;
                 flush();
             }
+        }
+    };
+})();
+
+/**
+ * Where each page of the history was left: its scroll, its carousels and the card that was opened.
+ * Going back puts all three back. Hub pages (home, explore, libraries, discover) stay mounted and
+ * only need the card; every other page is built again, so its lists are waited for. Any key, click
+ * or wheel gives the page to the user at once.
+ */
+K7.PagePosition = (function () {
+    var WAIT_MS = 6000;
+    var SWITCH_MS = 2500;
+    // Once the content is there, how long the page's own first focus waits for the card.
+    var HOLD_FOCUS_MS = 1200;
+    // Pages settle their scroll and focus shortly after they render: keep the position that long.
+    var SETTLE_MS = 700;
+    var NOT_PAGE = '.app-nav, .k7-menu-dropdown, .k7-select-dropdown, .k7-search-select-dropdown, .k7-dialog-backdrop, .k7-dialog-paper, [data-sn-layer]';
+
+    var _entries = {};
+    var _current = position();
+    var _lastFocus = null;
+    var _restore = null;
+
+    function position() {
+        var state = window.history.state;
+        return state && typeof state._index === 'number' ? state._index : null;
+    }
+
+    function hubPage() {
+        return document.querySelector('.feed-hub-host--active .feed-hub-page--active');
+    }
+
+    function routeRoot() {
+        return document.querySelector('.page-route');
+    }
+
+    // Settings and admin have their own way back (zones).
+    function isExcluded(root) {
+        return !root || !!root.querySelector('.k7-settings-split, .k7-settings-sidebar')
+            || /^\/(settings|admin)(\/|$)/.test(window.location.pathname);
+    }
+
+    function carouselTitle(carousel) {
+        if (!carousel) return '';
+        var wrapper = carousel.closest('.carousel-wrapper') || carousel;
+        var heading = wrapper.querySelector('h1, h2, h3, h4, h5, h6');
+        return heading ? heading.textContent.trim() : '';
+    }
+
+    function carouselsOf(root) {
+        var seen = {};
+        return Array.from(root.querySelectorAll('[data-carousel]')).map(function (el) {
+            var title = carouselTitle(el);
+            seen[title] = (seen[title] || 0) + 1;
+            return { el: el, key: title + '#' + seen[title] };
+        });
+    }
+
+    function carouselKey(root, el) {
+        var carousel = el.closest('[data-carousel]');
+        if (!carousel) return '';
+        var found = carouselsOf(root).filter(function (c) { return c.el === carousel; })[0];
+        return found ? found.key : '';
+    }
+
+    function scrollersOf(root) {
+        var seen = {};
+        return [root].concat(Array.from(root.querySelectorAll('*'))).filter(function (el) {
+            // scrollTop first: it rules out nearly every element without asking for its style.
+            return el.scrollTop > 0 || el.hasAttribute('data-tv-scroll') || el.classList.contains('page-scrollable');
+        }).map(function (el) {
+            var name = el.tagName + '.' + (el.classList[0] || '');
+            seen[name] = (seen[name] || 0) + 1;
+            return { el: el, name: name };
+        });
+    }
+
+    function describe(root, el) {
+        var host = el.closest('[id]');
+        return {
+            tag: el.tagName,
+            href: el.getAttribute('href'),
+            id: host && root.contains(host) ? host.id : null,
+            text: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 80),
+            carousel: carouselKey(root, el),
+            nth: 0
+        };
+    }
+
+    function matches(root, key) {
+        var all = Array.from(root.querySelectorAll('.focusable, a[href]')).filter(function (el) {
+            if (el.tagName !== key.tag) return false;
+            if (key.href) return el.getAttribute('href') === key.href;
+            var host = el.closest('[id]');
+            var text = (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 80);
+            return text === key.text && (!key.id || (!!host && host.id === key.id));
+        });
+        var same = all.filter(function (el) { return carouselKey(root, el) === key.carousel; });
+        return same.length > 0 || key.carousel ? same : all;
+    }
+
+    function capture() {
+        var focus = _lastFocus && _lastFocus.isConnected ? _lastFocus : null;
+        var hub = hubPage();
+        if (hub) {
+            if (focus && hub.contains(focus)) hub.__k7LeftFrom = focus;
+            return;
+        }
+
+        var root = routeRoot();
+        if (_current === null || isExcluded(root)) return;
+
+        var key = null;
+        if (focus && root.contains(focus)) {
+            key = describe(root, focus);
+            key.nth = Math.max(0, matches(root, key).indexOf(focus));
+        }
+
+        _entries[_current] = {
+            focus: key,
+            scrollers: scrollersOf(root).filter(function (s) { return s.el.scrollTop > 0; })
+                .map(function (s) { return { name: s.name, top: s.el.scrollTop }; }),
+            carousels: carouselsOf(root).filter(function (c) { return c.el.__embla && c.el.__embla.selectedScrollSnap() > 0; })
+                .map(function (c) { return { key: c.key, snap: c.el.__embla.selectedScrollSnap() }; })
+        };
+    }
+
+    function stop() {
+        _restore = null;
+    }
+
+    // Still the page that is being left? Blazor swaps it a moment after the history event, and may
+    // keep the same component for two titles of the same kind.
+    function isSwitched(run, now) {
+        if (now - run.start > SWITCH_MS) return true;
+        var gone = run.before.filter(function (el) { return !el.isConnected; }).length;
+        return gone * 2 >= run.before.length;
+    }
+
+    function placeCarousels(root, entry) {
+        var done = true;
+        var present = carouselsOf(root);
+        entry.carousels.forEach(function (saved) {
+            var found = present.filter(function (c) { return c.key === saved.key; })[0];
+            var embla = found && found.el.__embla;
+            if (!embla || embla.scrollSnapList().length <= saved.snap) {
+                done = false;
+                return;
+            }
+            if (embla.selectedScrollSnap() !== saved.snap) embla.scrollTo(saved.snap, true);
+        });
+        return done;
+    }
+
+    function placeScroll(root, entry) {
+        var done = true;
+        entry.scrollers.forEach(function (saved) {
+            var candidates = [root].concat(Array.from(root.querySelectorAll(saved.name.slice(-1) === '.' ? saved.name.slice(0, -1) : saved.name)));
+            var el = candidates.filter(function (c) {
+                return c.tagName + '.' + (c.classList[0] || '') === saved.name && c.scrollHeight > c.clientHeight;
+            })[0];
+            if (!el) {
+                done = false;
+                return;
+            }
+            if (Math.abs(el.scrollTop - saved.top) <= 1) return;
+            if (el.scrollHeight - el.clientHeight < saved.top - 1) done = false;
+            if (el.hasAttribute('data-tv-scroll') && K7.TvDetailScroll.hasInstance(el)) K7.TvDetailScroll.restoreBelow(el, saved.top);
+            else el.scrollTop = saved.top;
+        });
+        return done;
+    }
+
+    function step() {
+        var run = _restore;
+        if (!run) return;
+        var now = performance.now();
+        var root = routeRoot();
+        if (now - run.start > WAIT_MS || hubPage() || !root) {
+            stop();
+            return;
+        }
+
+        if (!run.switched) run.switched = isSwitched(run, now);
+        if (run.switched && !isExcluded(root)) {
+            if (!run.contentAt && root.querySelector('[data-initial-focus], .carousel-wrapper [data-carousel-item] .focusable')) run.contentAt = now;
+
+            var placed = placeCarousels(root, run.entry);
+            placed = placeScroll(root, run.entry) && placed;
+
+            var key = run.entry.focus;
+            var target = null;
+            if (key) {
+                var found = matches(root, key);
+                target = found[Math.min(key.nth, found.length - 1)] || null;
+                if (target && (!target.offsetWidth || (target.closest('[data-carousel]') && !target.closest('[data-carousel]').__embla))) target = null;
+            }
+
+            if (target && document.activeElement !== target) {
+                if (window.SpatialNav && SpatialNav.focusElement) SpatialNav.focusElement(target);
+                else target.focus({ preventScroll: true });
+                // Focus moves the carousel and the page its own way: put them back as they were.
+                placeCarousels(root, run.entry);
+                placeScroll(root, run.entry);
+            }
+
+            if (placed && (target || !key)) {
+                run.settledAt = run.settledAt || now;
+                if (now - run.settledAt > SETTLE_MS) {
+                    stop();
+                    return;
+                }
+            } else {
+                run.settledAt = 0;
+            }
+        }
+
+        requestAnimationFrame(step);
+    }
+
+    function onPopState() {
+        capture();
+        _current = position();
+        _lastFocus = null;
+        stop();
+        var entry = _current === null ? null : _entries[_current];
+        if (!entry || (!entry.focus && !entry.scrollers.length && !entry.carousels.length)) return;
+
+        var root = routeRoot();
+        _restore = {
+            entry: entry,
+            start: performance.now(),
+            before: root ? Array.from(root.querySelectorAll('h1, img, [data-carousel], .focusable')).slice(0, 80) : [],
+            switched: false,
+            contentAt: 0,
+            settledAt: 0
+        };
+        requestAnimationFrame(step);
+    }
+
+    function rememberFocus(e) {
+        var el = e.target && e.target.closest && e.target.closest('.focusable, a[href]');
+        if (!el || el.closest(NOT_PAGE) || !el.closest('.page-viewport')) return;
+        _lastFocus = el;
+    }
+
+    // Blazor changes the address before it renders the next page: the one being left is still there.
+    var pushState = window.history.pushState;
+    window.history.pushState = function () {
+        capture();
+        stop();
+        var result = pushState.apply(window.history, arguments);
+        _current = position();
+        _lastFocus = null;
+        Object.keys(_entries).forEach(function (index) {
+            if (_current !== null && Number(index) >= _current) delete _entries[index];
+        });
+        return result;
+    };
+    var replaceState = window.history.replaceState;
+    window.history.replaceState = function () {
+        var result = replaceState.apply(window.history, arguments);
+        var index = position();
+        if (index !== null) _current = index;
+        return result;
+    };
+
+    window.addEventListener('popstate', onPopState, true);
+    document.addEventListener('focusin', rememberFocus, true);
+    // A touch does not always move the focus.
+    document.addEventListener('click', rememberFocus, true);
+    ['keydown', 'pointerdown', 'wheel', 'touchstart'].forEach(function (name) {
+        window.addEventListener(name, stop, { capture: true, passive: true });
+    });
+
+    return {
+        // The card the page was left from is about to take the focus: the page's first control waits.
+        holdsFocus: function () {
+            var run = _restore;
+            return !!(run && run.entry.focus && (!run.contentAt || performance.now() - run.contentAt < HOLD_FOCUS_MS));
         }
     };
 })();

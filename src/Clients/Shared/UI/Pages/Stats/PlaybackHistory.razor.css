@@ -16,6 +16,11 @@
     gap: var(--space-1);
 }
 
+.playback-history-page--loading ::deep thead,
+.playback-history-page--loading ::deep .k7-result-count {
+    visibility: hidden;
+}
+
 .playback-history-page ::deep tr.is-selected {
     background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
@@ -40,5 +45,14 @@
     .playback-history-page .data-page-body ::deep .k7-data-table-el th,
     .playback-history-page .data-page-body ::deep .k7-data-table-el td {
         white-space: nowrap;
+    }
+}
+
+/* The title takes what the other columns leave and is cut there: a long one would push the
+   last columns off the screen. Narrower screens scroll sideways instead. */
+@media (min-width: 1200px) {
+    .playback-history-page .data-page-body ::deep .k7-data-table-el td:has(.library-table-title) {
+        width: 100%;
+        max-width: 0;
     }
 }

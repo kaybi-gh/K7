@@ -45,6 +45,17 @@ public class DiscoverGenreRowTests
     }
 
     [Test]
+    public void Render_ShouldShowPlaceholders_WhenSkeleton()
+    {
+        using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());
+
+        var cut = ctx.Render<DiscoverGenreRow>(parameters => parameters.Add(row => row.Skeleton, true));
+
+        cut.FindAll(".discover-genre-row__placeholder").Should().NotBeEmpty();
+        cut.FindAll(".k7-category-card").Should().BeEmpty();
+    }
+
+    [Test]
     public void Card_ShouldOpenTheAlbumsOfTheGenre_InTheBrowseView()
     {
         using var ctx = DiscoveryTestSetup.CreateContext(DiscoveryTestSetup.CreateService());

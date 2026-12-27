@@ -37,12 +37,18 @@ else if (_album is not null)
             }
             @if (_trackCount > 0)
             {
-                <span>&bull;</span>
+                @if (_album.ReleaseDate.HasValue)
+                {
+                    <span>&bull;</span>
+                }
                 <span>@string.Format(L["TrackCount"], _trackCount)</span>
             }
             @if (_totalDuration > 0)
             {
-                <span>&bull;</span>
+                @if (_album.ReleaseDate.HasValue || _trackCount > 0)
+                {
+                    <span>&bull;</span>
+                }
                 <span>@FormatTotalDuration(_totalDuration)</span>
             }
 

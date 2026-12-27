@@ -313,7 +313,7 @@ public partial class WatchStats : IDisposable
         if (_stats is null) return;
 
         _playsOverTimeData = _stats.PlaysOverTime
-            .Select(p => new ChartDataPoint(p.Date.ToString("MM/dd"), p.Count))
+            .Select(p => new ChartDataPoint(StatsAxisLabels.Day(DateOnly.FromDateTime(p.Date)), p.Count))
             .ToList();
 
         _hourData = _stats.PlaysByHourOfDay
@@ -321,7 +321,7 @@ public partial class WatchStats : IDisposable
             .ToList();
 
         _dowData = _stats.PlaysByDayOfWeek
-            .Select(p => new ChartDataPoint(p.Name[..3], p.Count))
+            .Select(p => new ChartDataPoint(StatsAxisLabels.Weekday(p.Day), p.Count))
             .ToList();
 
         _genreData = _stats.TopGenres

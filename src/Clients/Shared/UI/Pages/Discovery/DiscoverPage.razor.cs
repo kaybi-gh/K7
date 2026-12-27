@@ -2,6 +2,7 @@ using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.Services;
+using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Server.Domain.Enums;
 using K7.Shared;
@@ -43,6 +44,8 @@ public partial class DiscoverPage : IDisposable
     private bool _wishesEnabled;
     private IReadOnlyList<MediaRequestQuotaStatusDto> _quotas = [];
     private bool _rowsLoading;
+    private MediaCardVariant SkeletonVariant =>
+        _kind is MediaType.MusicAlbum or MediaType.MusicArtist ? MediaCardVariant.Cover : MediaCardVariant.Poster;
     private bool _searchLoading;
     private bool _searchPending;
     private int _searchVersion;

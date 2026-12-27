@@ -55,8 +55,10 @@
         <PlaybackHandoverListener />
         <CascadingValue Value="_cardStyles" IsFixed="false">
             <div class="page-viewport">
-                <FeedHubPageHost />
-                <div class="page-route @(FeedHub.IsEnabled && FeedHub.IsHubRouteActive ? "page-route--hub-delegated" : null)">
+                @* Both switch in the same render: a page removed before the other shows leaves the screen empty
+                   for up to half a second on a TV. *@
+                <FeedHubPageHost Location="@NavigationManager.Uri" />
+                <div class="page-route @(FeedHub.ShouldDelegateRoute(NavigationManager.Uri) ? "page-route--hub-delegated" : null)">
                     <K7ErrorBoundary @ref="_errorBoundary">
                         <ChildContent>
                             @Body

@@ -37,6 +37,10 @@
     padding-inline-end: var(--carousel-margin-start, 16px);
 }
 
+.carousel-header__actions--placeholder {
+    visibility: hidden;
+}
+
 .carousel-header h6 {
     display: inline-block;
     position: relative;
@@ -51,6 +55,16 @@
     margin-top: var(--space-1);
     height: 1px;
     background: linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 65%, transparent), transparent);
+}
+
+.carousel-header .carousel-skeleton-heading {
+    display: flex;
+    align-items: center;
+    height: 1lh;
+}
+
+.carousel-header .carousel-skeleton-heading::after {
+    content: none;
 }
 
 .carousel-header ::deep .carousel-skeleton-title {
@@ -201,6 +215,16 @@
     width: 100%;
     min-width: 0;
     container-type: inline-size;
+}
+
+/* Same frame as a media card: without it this card is taller than the others, and the row grows
+   when the script shows it. */
+.carousel-item:has(.media-card) ~ .carousel-loop-back .carousel-loop-back-card {
+    padding: 4px;
+}
+
+.carousel-item:has(.media-card):not(:has(.media-card-footer)) ~ .carousel-loop-back .media-card-footer {
+    display: none;
 }
 
 .carousel-loop-back__visual {

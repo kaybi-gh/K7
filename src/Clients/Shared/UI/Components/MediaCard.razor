@@ -12,15 +12,15 @@
                 <div class="media-card-footer-skeleton">
                     @if (CardStyle.ShowTitle)
                     {
-                        <K7Skeleton Shape="text" Width="78%" Class="media-card-skeleton-title" />
+                        <span class="media-card-title"><K7Skeleton Shape="text" Width="78%" Class="media-card-skeleton-title" /></span>
                     }
                     @if (CardStyle.ShowSubtitle)
                     {
-                        <K7Skeleton Shape="text" Width="44%" Class="media-card-skeleton-subtitle" />
+                        <span class="media-card-subtitle"><K7Skeleton Shape="text" Width="44%" Class="media-card-skeleton-subtitle" /></span>
                     }
                     @if (SkeletonDetailsShown)
                     {
-                        <K7Skeleton Shape="text" Width="60%" Class="media-card-skeleton-subtitle" />
+                        <span class="media-card-details"><K7Skeleton Shape="text" Width="60%" Class="media-card-skeleton-subtitle" /></span>
                     }
                 </div>
             </div>

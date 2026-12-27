@@ -133,6 +133,10 @@ public partial class Movie : IAsyncDisposable
 
     protected override async Task OnParametersSetAsync()
     {
+        // Before the first await: it is what the first render shows.
+        if (_previousId is null)
+            _backdropUrl = MediaBackdropMemory.Find(Id);
+
         if (_previousId is null)
         {
             CanResumePlayback = await FeatureAccess.HasCapabilityAsync(Capability.CanResumePlayback);
@@ -164,6 +168,9 @@ public partial class Movie : IAsyncDisposable
             _initialFocusApplied = false;
             _isTv = await DeviceService.GetDeviceTypeAsync() == DeviceType.TV;
             isLoading = true;
+            _backdropUrl = MediaBackdropMemory.Find(Id);
+            _backdropHighResUrl = null;
+            _dominantColor = null;
             _similarMedia = [];
             _samePersonMedia = [];
         }
@@ -188,6 +195,8 @@ public partial class Movie : IAsyncDisposable
                 apiClient,
                 isPicturesRefresh ? cacheVersion : null);
             _dominantColor = backdropPicture?.DominantColor;
+            if (!isPicturesRefresh)
+                MediaBackdropMemory.Remember(Id, _backdropUrl);
 
             var logoUri = apiClient.GetAbsoluteUri(
                 _movie.Pictures?.FirstOrDefault(x => x.Type == MetadataPictureType.Logo)?

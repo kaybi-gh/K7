@@ -33,12 +33,60 @@
             }
         </div>
     }
+    else if (SeasonTvLayout)
+    {
+        @* Same structure as SerieSeasonTvHero. *@
+        <div class="media-hero-skeleton__tv-details">
+            <K7Skeleton Class="media-hero-skeleton__logo" />
+            <div class="media-hero-skeleton__tv-info">
+                <span class="media-hero-skeleton__tv-label"><K7Skeleton Shape="text" Width="90px" /></span>
+                <h3 class="media-hero-skeleton__tv-title" aria-hidden="true"><K7Skeleton Shape="text" Width="420px" /></h3>
+                @ChipsRow
+                @OverviewText(3)
+            </div>
+        </div>
+    }
+    else if (DetailLayout)
+    {
+        @* Same structure as the heroes of a movie and of a series. *@
+        <div class="media-hero-main media-hero-skeleton__main">
+            <div class="media-hero media-hero-skeleton__hero">
+                <div class="media-hero-backdrop-zone">
+                    <K7Skeleton Class="media-hero-skeleton__logo" />
+                </div>
+                <div class="media-hero-body">
+                    @ChipsRow
+                    @if (OverviewLines > 0)
+                    {
+                        @OverviewText(OverviewLines)
+                    }
+                    @ActionsRow
+                </div>
+            </div>
+            @* The room of the arrow that says there is more under the hero. *@
+            <div class="media-hero-scroll-hint media-hero-skeleton__hint" aria-hidden="true">
+                <K7Icon Icon="@Phosphor.CaretDown" />
+            </div>
+        </div>
+
+        @if (ShowCast)
+        {
+            @CastRow
+        }
+    }
     else
     {
         <div class="media-hero-main media-hero-skeleton__main">
             <div class="media-hero media-hero-skeleton__hero">
                 <div class="media-hero-backdrop-zone">
-                    <K7Skeleton Class="media-hero-skeleton__logo" />
+                    @if (PortraitLayout)
+                    {
+                        <K7Skeleton Class="media-hero-skeleton__logo" />
+                    }
+                    else
+                    {
+                        <h2 class="media-hero-skeleton__episode-title" aria-hidden="true"><K7Skeleton Shape="text" Width="320px" /></h2>
+                    }
                 </div>
                 <div class="media-hero-body">
                     @if (PortraitLayout)
@@ -56,25 +104,13 @@
                     }
                     else
                     {
-                        <div class="media-hero-skeleton__chips">
-                            <K7Skeleton Class="media-hero-skeleton__chip" />
-                            <K7Skeleton Class="media-hero-skeleton__chip media-hero-skeleton__chip--wide" />
-                            <K7Skeleton Class="media-hero-skeleton__chip" />
-                        </div>
-                        <div class="media-hero-skeleton__meta">
-                            <K7Skeleton Shape="text" Class="media-hero-skeleton__meta-item" />
-                            <K7Skeleton Shape="text" Class="media-hero-skeleton__meta-item media-hero-skeleton__meta-item--wide" />
-                        </div>
-                        <div class="media-hero-skeleton__overview">
-                            <K7Skeleton Shape="text" Class="media-hero-skeleton__line" />
-                            <K7Skeleton Shape="text" Class="media-hero-skeleton__line media-hero-skeleton__line--mid" />
-                            <K7Skeleton Shape="text" Class="media-hero-skeleton__line media-hero-skeleton__line--short" />
-                        </div>
-                        <div class="media-hero-skeleton__actions">
-                            <K7Skeleton Class="media-hero-skeleton__play" />
-                            <K7Skeleton Shape="circle" Class="media-hero-skeleton__icon" Width="44px" Height="44px" />
-                            <K7Skeleton Shape="circle" Class="media-hero-skeleton__icon" Width="44px" Height="44px" />
-                            <K7Skeleton Shape="circle" Class="media-hero-skeleton__icon" Width="44px" Height="44px" />
+                        @* Same structure as the hero of an episode. *@
+                        <div class="media-hero-skeleton__episode">
+                            <span class="media-hero-skeleton__fact"><K7Skeleton Shape="text" Width="180px" /></span>
+                            <span class="media-hero-skeleton__fact"><K7Skeleton Shape="text" Width="140px" /></span>
+                            <span class="media-hero-skeleton__fact"><K7Skeleton Shape="text" Width="110px" /></span>
+                            @OverviewText(3)
+                            @ActionsRow
                         </div>
                     }
                 </div>
@@ -83,14 +119,46 @@
 
         @if (ShowCast)
         {
-            <Carousel Skeleton="true" Title="">
-                @for (var i = 0; i < 8; i++)
-                {
-                    <CarouselItem>
-                        <PersonRole Skeleton="true" />
-                    </CarouselItem>
-                }
-            </Carousel>
+            @CastRow
         }
     }
 </div>
+
+@code {
+    // The hidden chip and button ("sizer") give a row the height of the real ones, whatever the
+    // text size and the device.
+    private static readonly RenderFragment ChipsRow = @<div class="media-hero-skeleton__chips">
+        <K7Chip Size="sm" Class="media-hero-skeleton__sizer">&nbsp;</K7Chip>
+        <K7Skeleton Class="media-hero-skeleton__chip" />
+        <K7Skeleton Class="media-hero-skeleton__chip media-hero-skeleton__chip--wide" />
+        <K7Skeleton Shape="text" Class="media-hero-skeleton__meta-item media-hero-skeleton__meta-item--wide" />
+    </div>;
+
+    private static readonly RenderFragment CastRow = @<Carousel Skeleton="true" Title="">
+        @for (var i = 0; i < 8; i++)
+        {
+            <CarouselItem>
+                <PersonRole Skeleton="true" />
+            </CarouselItem>
+        }
+    </Carousel>;
+
+    private static readonly RenderFragment ActionsRow = @<div class="media-hero-skeleton__actions">
+        <div class="media-hero-skeleton__play-box">
+            <K7Button Size="lg" Disabled="true" StartIcon="@Phosphor.Play" Class="media-hero-skeleton__play-sizer" aria-hidden="true">&nbsp;</K7Button>
+            <K7Skeleton Class="media-hero-skeleton__play" />
+        </div>
+        <div class="media-hero-skeleton__icons">
+            <K7Skeleton Shape="circle" Class="media-hero-skeleton__icon" Width="40px" Height="40px" />
+            <K7Skeleton Shape="circle" Class="media-hero-skeleton__icon" Width="40px" Height="40px" />
+            <K7Skeleton Shape="circle" Class="media-hero-skeleton__icon" Width="40px" Height="40px" />
+        </div>
+    </div>;
+
+    private static RenderFragment OverviewText(int lines) => @<div class="media-hero-skeleton__text">
+        @for (var i = 0; i < lines; i++)
+        {
+            <span class="media-hero-skeleton__text-line"><K7Skeleton Shape="text" Width="@(i == lines - 1 ? "70%" : "92%")" /></span>
+        }
+    </div>;
+}
