@@ -111,6 +111,7 @@ public static class DesignCatalog
             new DesignSection("people", "People"),
             new DesignSection("episode-list-item", "Episodes"),
             new DesignSection("rating-stars", "Rating"),
+            new DesignSection("media-review-card", "Reviews", "MediaReviewCard"),
             new DesignSection("browse-view", "Browse"),
             new DesignSection("share-media-view", "Share"),
             new DesignSection("discovery", "Outside the catalog"),

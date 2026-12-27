@@ -3,13 +3,19 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Anonymous" xml:space="preserve"><value>Anonyme</value></data>
-  <data name="LocalUser" xml:space="preserve"><value>Utilisateur local</value></data>
-  <data name="FederatedUserOnPeer" xml:space="preserve"><value>Utilisateur fédéré de {0}</value></data>
   <data name="RatingOutOfTen" xml:space="preserve"><value>Note : {0}/10</value></data>
   <data name="JustNow" xml:space="preserve"><value>À l'instant</value></data>
   <data name="MinutesAgo" xml:space="preserve"><value>Il y a {0} min</value></data>
   <data name="HoursAgo" xml:space="preserve"><value>Il y a {0} h</value></data>
   <data name="DaysAgo" xml:space="preserve"><value>Il y a {0} jours</value></data>
-  <data name="SpoilerHint" xml:space="preserve"><value>Contenu potentiellement spoilant</value></data>
-  <data name="RevealSpoiler" xml:space="preserve"><value>Révéler</value></data>
+  <data name="ThisServer" xml:space="preserve"><value>Ce serveur</value></data>
+  <data name="DayAgo" xml:space="preserve"><value>Il y a 1 jour</value></data>
+  <data name="WeekAgo" xml:space="preserve"><value>Il y a 1 semaine</value></data>
+  <data name="WeeksAgo" xml:space="preserve"><value>Il y a {0} semaines</value></data>
+  <data name="MonthAgo" xml:space="preserve"><value>Il y a 1 mois</value></data>
+  <data name="MonthsAgo" xml:space="preserve"><value>Il y a {0} mois</value></data>
+  <data name="YearAgo" xml:space="preserve"><value>Il y a 1 an</value></data>
+  <data name="YearsAgo" xml:space="preserve"><value>Il y a {0} ans</value></data>
+  <data name="NoComment" xml:space="preserve"><value>Noté sans commentaire.</value></data>
+  <data name="RevealReview" xml:space="preserve"><value>Dévoiler l'avis</value></data>
 </root>

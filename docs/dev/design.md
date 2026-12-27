@@ -84,6 +84,15 @@ Type, space, and radius stay in `tokens.css` (Open Props-style scales, not the p
 4. Colors, spacing, and type that matter go through design tokens (themes are a product feature).
 5. WCAG AA minimum: contrast, keyboard/spatial focus, semantic controls. Keep core features available on small screens.
 
+### Reviews
+
+`MediaReviewCard` draws a review everywhere. On the page of a title it shows the author, with the emoji as a badge
+on the avatar, in the carousel or the grid the settings ask for. On the page of an author (a profile, **My reviews**)
+`LeadingContent` puts the picture of the title in place of the author, and `Row` makes it a line of a list; media
+pages never use the line. Its background is translucent, because a media page takes the colour of its artwork.
+When the account hides the reviews of what it has not watched, `HidesSpoilers` hides the text and the emoji (an emoji
+can give an ending away) and keeps the rating; the card keeps its height when it shows them.
+
 ## Home rows
 
 A home row has a display type (`HomeRowDisplayType`, saved in the layout: only add values at the end), in two

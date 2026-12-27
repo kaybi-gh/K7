@@ -1,15 +1,17 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Localization;
 
 namespace K7.Clients.Shared.UI.Components;
 
+/// <summary>
+/// One review: its author on the page of a title, or the title (<see cref="LeadingContent"/>) on the
+/// page of its author.
+/// </summary>
 public partial class MediaReviewCard
 {
     [Inject] private IStringLocalizer<MediaReviewCard> L { get; set; } = default!;
 
     [Parameter] public string? DisplayName { get; set; }
-    [Parameter] public string? ProfileHref { get; set; }
     [Parameter] public Guid? UserId { get; set; }
     [Parameter] public string? AvatarUrl { get; set; }
     [Parameter] public bool IsFederated { get; set; }
@@ -18,52 +20,58 @@ public partial class MediaReviewCard
     [Parameter] public string? Text { get; set; }
     [Parameter] public string? Emoji { get; set; }
     [Parameter] public DateTimeOffset? Created { get; set; }
-    [Parameter] public bool Compact { get; set; }
+
+    /// <summary>No frame and the whole text: the review alone in a dialog.</summary>
     [Parameter] public bool Flat { get; set; }
-    [Parameter] public bool HideAuthor { get; set; }
+
+    /// <summary>A line of a list instead of a card. Needs <see cref="LeadingContent"/>.</summary>
+    [Parameter] public bool Row { get; set; }
+
+    /// <summary>Picture of the title, in place of the author.</summary>
     [Parameter] public RenderFragment? LeadingContent { get; set; }
-    [Parameter] public string? LeadingLabel { get; set; }
-    [Parameter] public MediaCardVariant? LeadingArtworkVariant { get; set; }
+
+    /// <summary>Shape of <see cref="LeadingContent"/>.</summary>
+    [Parameter] public MediaCardVariant LeadingVariant { get; set; } = MediaCardVariant.Poster;
+
+    /// <summary>Name of the title, with <see cref="LeadingContent"/>.</summary>
+    [Parameter] public string? Title { get; set; }
+
     [Parameter] public RenderFragment? Actions { get; set; }
-    [Parameter] public RenderFragment? ChildContent { get; set; }
-    [Parameter] public bool IsSpoilerBlurred { get; set; }
+
+    /// <summary>Hides what may tell the story, the text and the emoji, until the card is pressed.</summary>
+    [Parameter] public bool HidesSpoilers { get; set; }
+
     [Parameter] public EventCallback OnActivate { get; set; }
     [Parameter] public string? ActivateAriaLabel { get; set; }
 
-    private bool _spoilerRevealed;
-
-    private bool ShowAuthor => !HideAuthor;
-
-    private bool IsActivatable => OnActivate.HasDelegate;
-
-    private bool ShowSpoilerOverlay => IsSpoilerBlurred && !_spoilerRevealed;
-
-    private bool ShowLeadingSlot => LeadingContent is not null;
-
-    private bool ShowLeadingLabel => !string.IsNullOrWhiteSpace(LeadingLabel);
+    private bool _revealed;
 
     private bool HasRating => Rating > 0;
 
     private bool HasText => !string.IsNullOrWhiteSpace(Text);
 
-    private bool ShowFooter => Created is not null || Actions is not null || ChildContent is not null;
+    private bool HasEmoji => !string.IsNullOrWhiteSpace(Emoji);
+
+    private bool IsHidden => HidesSpoilers && !_revealed && (HasText || HasEmoji);
+
+    private bool ShowEmoji => HasEmoji && !IsHidden;
+
+    private bool IsInteractive => IsHidden || OnActivate.HasDelegate;
 
     private string RootClass =>
         string.Join(' ',
             new[]
             {
-                Compact ? "media-review-card--compact" : null,
+                LeadingContent is not null ? "media-review-card--media" : null,
+                LeadingContent is null ? null : LeadingVariant switch
+                {
+                    MediaCardVariant.Backdrop => "media-review-card--backdrop",
+                    MediaCardVariant.Cover => "media-review-card--cover",
+                    _ => "media-review-card--poster"
+                },
+                Row ? "media-review-card--row" : null,
                 Flat ? "media-review-card--flat" : null,
-                HideAuthor ? "media-review-card--hide-author" : null,
-                ShowLeadingSlot ? "media-review-card--has-leading" : null,
-                LeadingArtworkVariant is MediaCardVariant.Backdrop ? "media-review-card--leading-backdrop" : null,
-                LeadingArtworkVariant is MediaCardVariant.Cover ? "media-review-card--leading-cover" : null,
-                ShowLeadingSlot && LeadingArtworkVariant is null or MediaCardVariant.Poster ? "media-review-card--leading-poster" : null,
-                ShowLeadingSlot ? "media-review-card--leading-focusable" : null,
-                IsActivatable ? "media-review-card--activatable" : null,
-                IsActivatable && ShowLeadingSlot ? "media-review-card--activatable-leading" : null,
-                IsActivatable && !ShowLeadingSlot ? "focusable" : null,
-                ShowSpoilerOverlay ? "media-review-card--spoiler-blurred" : null
+                HidesSpoilers && HasText ? "media-review-card--spoiler" : null
             }.OfType<string>());
 
     private string ResolvedDisplayName =>
@@ -72,76 +80,42 @@ public partial class MediaReviewCard
     private int? RatingValue => HasRating ? (int)Math.Round(Rating) : null;
 
     private string OriginLabel =>
-        IsFederated && !string.IsNullOrWhiteSpace(PeerName)
-            ? string.Format(L["FederatedUserOnPeer"], PeerName)
-            : L["LocalUser"];
+        IsFederated && !string.IsNullOrWhiteSpace(PeerName) ? PeerName : L["ThisServer"];
 
     private string RatingLabel => string.Format(L["RatingOutOfTen"], Rating.ToString("N0"));
 
-    private string AvatarInitial =>
-        ResolvedDisplayName.Length > 0
-            ? char.ToUpperInvariant(ResolvedDisplayName[0]).ToString()
-            : "";
+    private string AvatarInitial => char.ToUpperInvariant(ResolvedDisplayName[0]).ToString();
 
     protected override void OnParametersSet()
     {
-        if (!IsSpoilerBlurred)
-            _spoilerRevealed = false;
+        if (!HidesSpoilers)
+            _revealed = false;
     }
 
-    private void RevealSpoiler()
+    private Task ActivateAsync()
     {
-        _spoilerRevealed = true;
-    }
+        if (!IsHidden)
+            return OnActivate.InvokeAsync();
 
-    private async Task HandleActivateAsync()
-    {
-        if (!IsActivatable || ShowSpoilerOverlay)
-            return;
-
-        await OnActivate.InvokeAsync();
-    }
-
-    private Task HandleArticleClickAsync() =>
-        ShowLeadingSlot ? Task.CompletedTask : HandleActivateAsync();
-
-    private Task HandleBodyClickAsync() =>
-        IsActivatable && ShowLeadingSlot ? HandleActivateAsync() : Task.CompletedTask;
-
-    private async Task HandleArticleKeyDownAsync(KeyboardEventArgs e)
-    {
-        if (ShowLeadingSlot)
-            return;
-
-        await HandleKeyDownAsync(e);
-    }
-
-    private async Task HandleBodyKeyDownAsync(KeyboardEventArgs e)
-    {
-        if (!IsActivatable || !ShowLeadingSlot)
-            return;
-
-        await HandleKeyDownAsync(e);
-    }
-
-    private async Task HandleKeyDownAsync(KeyboardEventArgs e)
-    {
-        if (!IsActivatable || ShowSpoilerOverlay)
-            return;
-
-        if (e.Key is "Enter" or " ")
-            await OnActivate.InvokeAsync();
+        _revealed = true;
+        return Task.CompletedTask;
     }
 
     private string FormatRelativeTime(DateTimeOffset created)
     {
-        var diff = DateTimeOffset.UtcNow - created.ToUniversalTime();
-        if (diff.TotalMinutes < 1)
-            return L["JustNow"];
-        if (diff.TotalMinutes < 60)
-            return string.Format(L["MinutesAgo"], (int)diff.TotalMinutes);
-        if (diff.TotalHours < 24)
-            return string.Format(L["HoursAgo"], (int)diff.TotalHours);
-        return string.Format(L["DaysAgo"], (int)diff.TotalDays);
+        var elapsed = DateTimeOffset.UtcNow - created.ToUniversalTime();
+        return elapsed switch
+        {
+            { TotalMinutes: < 1 } => L["JustNow"],
+            { TotalHours: < 1 } => string.Format(L["MinutesAgo"], (int)elapsed.TotalMinutes),
+            { TotalDays: < 1 } => string.Format(L["HoursAgo"], (int)elapsed.TotalHours),
+            { TotalDays: < 7 } => Count((int)elapsed.TotalDays, "DayAgo", "DaysAgo"),
+            { TotalDays: < 30 } => Count((int)(elapsed.TotalDays / 7), "WeekAgo", "WeeksAgo"),
+            { TotalDays: < 365 } => Count((int)(elapsed.TotalDays / 30), "MonthAgo", "MonthsAgo"),
+            _ => Count((int)(elapsed.TotalDays / 365), "YearAgo", "YearsAgo")
+        };
+
+        string Count(int count, string one, string many) =>
+            count == 1 ? L[one] : string.Format(L[many], count);
     }
 }

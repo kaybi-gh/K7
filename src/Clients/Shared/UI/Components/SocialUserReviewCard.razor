@@ -1,17 +1,17 @@
 @using K7.Clients.Shared.Models
 @inject IStringLocalizer<SharedResource> S
 
-<MediaReviewCard HideAuthor="true"
-                 Compact="@Compact"
+<MediaReviewCard Row="@Row"
+                 Title="@_mediaCard.Title"
                  Rating="@Review.Rating"
                  Text="@Review.Text"
                  Emoji="@Review.Emoji"
                  Created="@Review.Created"
-                 LeadingLabel="@_mediaCard.Title"
-                 LeadingArtworkVariant="@_mediaVariant"
-                 IsSpoilerBlurred="@IsSpoilerBlurred"
+                 LeadingVariant="@_mediaVariant"
+                 HidesSpoilers="@HidesSpoilers"
                  ActivateAriaLabel="@ActivateAriaLabel"
-                 OnActivate="@OnActivate">
+                 OnActivate="@OnActivate"
+                 Actions="@Actions">
     <LeadingContent>
         <MediaCard Model="@_mediaCard"
                    Href="@_mediaHref"
@@ -21,7 +21,4 @@
                    ContextMenuEnabled="false"
                    PlaceholderIcon="@Phosphor.FilmSlate" />
     </LeadingContent>
-    <Actions>
-        @Actions
-    </Actions>
 </MediaReviewCard>

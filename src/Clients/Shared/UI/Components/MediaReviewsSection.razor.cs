@@ -97,7 +97,7 @@ public partial class MediaReviewsSection : ComponentBase
     public static bool IsWatched(UserMediaStateDto? state) =>
         state is not null && (state.IsCompleted || state.PlayCount > 0);
 
-    private bool IsReviewSpoilerBlurred(MediaReviewCardModel review) =>
+    private bool HidesSpoilers(MediaReviewCardModel review) =>
         _blurUnwatchedMedia && review.UserId != _currentUserId;
 
     private Task OpenReviewAsync(MediaReviewCardModel review) =>

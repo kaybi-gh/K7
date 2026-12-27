@@ -1,17 +1,20 @@
 @using K7.Shared.Dtos.Federation.Social
 @inject IStringLocalizer<MySpaceReviewsPage> L
+@inject IStringLocalizer<SharedResource> S
 
 <SocialUserReviewCard Review="Review"
-                      Compact="@Compact">
+                      Row="@Row"
+                      ActivateAriaLabel="@L["EditReview"]"
+                      OnActivate="OnEdit">
     <Actions>
-        <K7IconButton Icon="@Phosphor.PencilSimple"
-                      Size="sm"
-                      AriaLabel="@L["EditReview"]"
-                      OnClick="OnEdit" />
-        <K7IconButton Icon="@Phosphor.Trash"
-                      Size="sm"
-                      Color="error"
-                      AriaLabel="@L["DeleteReview"]"
-                      OnClick="OnDelete" />
+        <K7Menu Title="@Review.Media.Media.Title">
+            <ActivatorContent>
+                <K7IconButton Icon="@Phosphor.DotsThreeVertical" Size="sm" AriaLabel="@S["MoreOptions"]" />
+            </ActivatorContent>
+            <ChildContent>
+                <K7MenuItem Icon="pencil-simple" OnClick="OnEdit">@L["EditReview"]</K7MenuItem>
+                <K7MenuItem Icon="trash" Danger="true" OnClick="OnDelete">@L["DeleteReview"]</K7MenuItem>
+            </ChildContent>
+        </K7Menu>
     </Actions>
 </SocialUserReviewCard>

@@ -6,12 +6,11 @@
 @if (_reviews.Count > 0)
 {
     <div class="media-reviews-section">
-        <Carousel @ref="_carousel" Title="@L["Title"]" ShowLoopBack="false">
+        <Carousel @ref="_carousel" Row="MediaPageRows.Reviews" Title="@L["Title"]" ShowLoopBack="false">
             @foreach (var review in _reviews)
             {
                 <CarouselItem @key="review.Id">
-                    <MediaReviewCard Compact="true"
-                                     DisplayName="@review.DisplayName"
+                    <MediaReviewCard DisplayName="@review.DisplayName"
                                      UserId="@review.UserId"
                                      AvatarUrl="@review.AvatarUrl"
                                      IsFederated="@review.IsFederated"
@@ -20,7 +19,7 @@
                                      Text="@review.Text"
                                      Emoji="@review.Emoji"
                                      Created="@review.Created"
-                                     IsSpoilerBlurred="@IsReviewSpoilerBlurred(review)"
+                                     HidesSpoilers="@HidesSpoilers(review)"
                                      ActivateAriaLabel="@L["OpenReview"]"
                                      OnActivate="() => OpenReviewAsync(review)" />
                 </CarouselItem>

@@ -18,10 +18,10 @@
             PersistenceKey="my-space-reviews"
             Class="my-space-library-browse my-space-reviews-browse"
             DefaultItemWidth="400"
-            DefaultSpacing="24"
+            DefaultSpacing="16"
             GridItemAspectRatio="@((float?)null)"
             SingleColumnOnMobile="true"
-            ListItemHeight="264"
+            ListItemHeight="116"
             @ref="_browseView">
     <ToolbarContent>
         <h5>@L["PageTitle"]</h5>
@@ -34,7 +34,7 @@
                            ValueChanged="OnMediaTypeFilterChanged"
                            AriaLabel="@L["MediaTypeFilter"]" />
         }
-        <K7Select TValue="ReviewOrderingOption" Class="library-toolbar-sort" Value="_selectedSort" ValueChanged="OnSortChanged">
+        <K7Select TValue="ReviewOrderingOption" Class="library-toolbar-sort" Icon="@Phosphor.SortAscending" AriaLabel="@S["Sort"]" Value="_selectedSort" ValueChanged="OnSortChanged">
             @foreach (var opt in MySpaceReviewsBrowseSort.Options)
             {
                 <K7SelectItem Value="@opt" Text="@GetSortLabel(opt)">@GetSortLabel(opt)</K7SelectItem>
@@ -61,12 +61,10 @@
                            OnDelete="() => DeleteReviewAsync(review)" />
     </GridTemplate>
     <ListTemplate Context="review">
-        <div class="my-space-review-list-item">
-            <MySpaceReviewCard Review="review"
-                               Compact="true"
-                               OnEdit="() => EditReviewAsync(review)"
-                               OnDelete="() => DeleteReviewAsync(review)" />
-        </div>
+        <MySpaceReviewCard Review="review"
+                           Row="true"
+                           OnEdit="() => EditReviewAsync(review)"
+                           OnDelete="() => DeleteReviewAsync(review)" />
     </ListTemplate>
 </BrowseView>
 </div>
