@@ -24,7 +24,7 @@ public partial class HomeLayoutPreview : IAsyncDisposable
     private readonly Dictionary<string, List<MediaCardViewModel>> _itemsByQuery = [];
     private readonly HashSet<string> _loading = [];
     private List<HomeRowConfigDto> _visible = [];
-    private ElementReference _root;
+    private ElementReference _frame;
     private DotNetObjectReference<HomeLayoutPreview>? _self;
     private IJSObjectReference? _module;
     private bool _onScreen;
@@ -59,7 +59,7 @@ public partial class HomeLayoutPreview : IAsyncDisposable
         {
             if (module is not null)
             {
-                await module.InvokeVoidAsync("unobserve", _root);
+                await module.InvokeVoidAsync("unobserve", _frame);
                 await module.DisposeAsync();
             }
         }
@@ -99,7 +99,7 @@ public partial class HomeLayoutPreview : IAsyncDisposable
 
             _module = module;
             _self = DotNetObjectReference.Create(this);
-            await module.InvokeVoidAsync("observe", _root, _self);
+            await module.InvokeVoidAsync("observe", _frame, _self);
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or ObjectDisposedException)
         {

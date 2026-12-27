@@ -30,6 +30,7 @@ public partial class SettingsGeneralPage : IDisposable
     private bool _playThemeSongs = true;
     private bool _disableThemeSongsOnDevice;
     private bool _themeSongsSaving;
+    private bool _themeSongsRequested;
     private SettingOverrides? _overrides;
     private AppearanceSettingsPanel? _appearancePanel;
 
@@ -113,6 +114,16 @@ public partial class SettingsGeneralPage : IDisposable
             // Best effort
         }
 
+        await LoadThemeSongsAsync();
+    }
+
+    /// <summary>Theme songs show with the media pages only: the other sub-pages do not wait for them.</summary>
+    private async Task LoadThemeSongsAsync()
+    {
+        if (_themeSongsRequested || !IsMediaPages)
+            return;
+
+        _themeSongsRequested = true;
         try
         {
             var serverVideoSettings = await ServerPreferencesService.GetServerVideoPlayerSettingsAsync();
@@ -136,7 +147,12 @@ public partial class SettingsGeneralPage : IDisposable
     }
 
     // Appearance and Theme songs are the same page: render again when only the address changes.
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        await LoadThemeSongsAsync();
+        StateHasChanged();
+    }).FireAndForget();
 
     private void OnAppearanceStateChanged()
     {

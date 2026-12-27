@@ -1,12 +1,12 @@
 @using K7.Clients.Shared.UI.Helpers
 @inject IStringLocalizer<HomeLayoutPreview> L
 
-<section class="home-preview" aria-label="@L["Title"]" @ref="_root">
+<section class="home-preview" aria-label="@L["Title"]">
     <div class="home-preview__header">
         <h3 class="home-preview__title">@L["Title"]</h3>
         <span class="home-preview__hint">@L["Hint"]</span>
     </div>
-    <div class="home-preview__frame @(_onScreen ? "" : "home-preview__frame--pending")" inert>
+    <div class="home-preview__frame @(_onScreen ? "" : "home-preview__frame--pending")" @ref="_frame" inert>
         @if (_onScreen && _visible.Count == 0)
         {
             <p class="home-preview__empty">@L["Empty"]</p>

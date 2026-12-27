@@ -74,7 +74,7 @@ A home row has a display type (`HomeRowDisplayType`, saved in the layout: only a
 families the row dialog asks for in two steps: a carousel (`Carousel` for posters and covers, the default, or
 `Landscape` for 16:9 cards) or a banner (`Featured` contained, `FeaturedBleed` edge to edge; `IsBanner()`).
 `HomeRowDisplay` picks the items and the card variant for both `HomeView` and `HomeLayoutPreview`, so the
-preview never drifts from the page. `HomeLayoutPreview` is only fetched and drawn once it comes on screen (it weighs as much as the home page). It is live: it re-reads the rows on every render of the settings
+preview never drifts from the page. `HomeLayoutPreview` is only fetched and drawn once it comes on screen (it weighs as much as the home page), and on TV not while the focus is still in the index: drawing it holds up the arrows (`firstVisible.js`). It is live: it re-reads the rows on every render of the settings
 page, and only fetches a row again when what it lists changed (scope, sort, size), so reordering, hiding or
 restyling is instant. It is a reduced picture (`zoom: 0.6`) and `inert`: editing happens in the list.
 
@@ -192,16 +192,16 @@ controls across a wide screen:
   to the top menu. Zones come from the markup: a page has nothing to declare. A `K7SettingsSplit` on a page without a sidebar
   (My requests) has the index and detail zones too, without the dimming. While the keyboard
   or a remote drives the page, `data-nav-zone` on `<html>` dims the other zones, except their open entry, and shows the keys
-  that work (`layout.css`): for a moment on a computer, always on TV, never with the mouse. OK never
+  that work (`layout.css`): for a moment on a computer, always on TV, never with the mouse. They sit in the middle of the action bar; on TV a page without one gives them a line of their own. OK never
   lands on **Follow the server** first. An entry of an index the arrows stop on opens beside it, the focus staying in the index: not in narrow
   windows, nor while something in the page carries `data-unsaved` (`K7SettingsActionBar` sets it). A link to another page of the menu that sits in the content
   takes `data-zone-link`, so the focus goes into the page it opens. A control reached with the keys shows with
   its whole line, above the save bar (`scroll-margin-block` in `layout.css`).
 - Each sub-page is a page of its own, drawn again when the arrows reach its entry: nothing around the detail may
-  move meanwhile. Entries of an index that depend on the server start from the last answer
+  move meanwhile, and the focus returns to the entry it was last on, which may be ahead of the page. Entries of an index that depend on the server start from the last answer
   (`SettingsPageMemory`, kept on the device per account like the snapshots of My space and Explore), and a `K7SettingsActionBar` stays while the page loads, its reset disabled.
   The appearance pages edit a copy of what `ThemeService` holds (`HasUserPreferences`, `CopyPreferences`): the hub
-  keeps it up to date, so there is nothing to load.
+  keeps it up to date, so there is nothing to load. Opening one writes the theme again only when the look differs (`ThemeService.ShowFor`): it restyles the whole document.
 - `SettingsSearchDialog` (Ctrl+K in both menus) searches `SettingsCatalog`: every page, and the
   settings worth finding by name. A new page goes in `Pages`. A new setting gets a `SettingId` made
   of its resource type and label key (`AdminTranscodingPanel.EncoderMode`) on its `K7SettingRow`,

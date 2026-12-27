@@ -348,9 +348,10 @@ public partial class AppearanceSettingsPanel : IDisposable
         }
         else
         {
+            var onScreen = ThemeService.HasUserPreferences;
             try
             {
-                _preferences = ThemeService.HasUserPreferences
+                _preferences = onScreen
                     ? ThemeService.CopyPreferences()
                     : await PreferencesService.GetAppearancePreferencesAsync();
             }
@@ -362,7 +363,10 @@ public partial class AppearanceSettingsPanel : IDisposable
 
             // Open on what this device shows: its own set when it has one, the shared one otherwise.
             _scope = _preferences.HasDeviceOverride(_deviceType) ? _deviceType : DeviceType.Unknown;
-            Show(_scope);
+            if (onScreen)
+                ThemeService.ShowFor(_scope);
+            else
+                Show(_scope);
         }
 
         _tracker.Capture(_preferences);
@@ -415,8 +419,8 @@ public partial class AppearanceSettingsPanel : IDisposable
         _session?.Dispose();
 
         // Leave the preview of another device type.
-        if (_loaded && !ServerDefaults && ThemeService.DeviceType != _deviceType)
-            Show(_deviceType);
+        if (_loaded && !ServerDefaults)
+            ThemeService.ShowFor(_deviceType);
     }
 
     /// <summary>

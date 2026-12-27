@@ -1186,10 +1186,19 @@ html[data-nav-zone="detail"] .zone-keys__list {
     display: inline-flex;
 }
 
-/* A remote has nothing else to tell its keys: they stay, on a line of their own. */
+.page-sidebar-body:has(.k7-settings-action-bar:not(.k7-settings-action-bar--empty)) > .zone-keys {
+    bottom: max(var(--k7-settings-action-bar-height, 4rem) / 2, 1.75rem);
+    transform: translate(-50%, 50%);
+}
+
+/* A remote has nothing else to tell its keys: they stay. Without an action bar to hold them they
+   get a line of their own, not to cover the page. */
 html.platform-tv[data-nav-zone] .zone-keys {
-    position: static;
     display: flex;
+}
+
+html.platform-tv[data-nav-zone] .page-sidebar-body:not(:has(.k7-settings-action-bar:not(.k7-settings-action-bar--empty))) > .zone-keys {
+    position: static;
     flex-shrink: 0;
     justify-content: center;
     transform: none;

@@ -173,6 +173,30 @@ public class ThemeService
     }
 
     /// <summary>
+    /// Shows the preferences on screen as another type of device has them. Nothing is raised when
+    /// both look the same: writing the theme again costs the style of the whole document, which
+    /// a TV feels.
+    /// </summary>
+    public void ShowFor(DeviceType deviceType)
+    {
+        if (deviceType == DeviceType && IsResolved)
+            return;
+
+        var before = (Css, LookState());
+        var wasResolved = IsResolved;
+        DeviceType = deviceType;
+        IsResolved = true;
+        if (!wasResolved || before != (Css, LookState()))
+            ThemeOnChange?.Invoke();
+    }
+
+    // As text: the overrides of the media pages would compare by reference.
+    private string LookState() =>
+        JsonSerializer.Serialize(
+            new AppearancePreferencesDto { Default = Settings },
+            ClientJsonContext.Default.AppearancePreferencesDto);
+
+    /// <summary>
     /// Applies preferences sent by the server after a change on one of the devices of the user.
     /// The device that made the change gets them back too: a state it showed itself a moment
     /// ago is the echo of its own save, possibly older than what is on screen now, and is

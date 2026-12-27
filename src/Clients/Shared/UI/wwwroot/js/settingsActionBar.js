@@ -35,5 +35,8 @@ export function unobserve(element, variableName) {
         return;
 
     disconnect();
-    document.documentElement.style.removeProperty(variableName);
+
+    // The bar of the next page took its place: it sets its own height.
+    if (!document.querySelector('.k7-settings-action-bar'))
+        document.documentElement.style.removeProperty(variableName);
 }

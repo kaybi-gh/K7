@@ -9,6 +9,53 @@ namespace K7.Clients.ComponentTests.Services;
 public class ThemeServiceTests
 {
     [Test]
+    public void ShowFor_ShouldRaiseNothing_WhenTheLookIsTheSame()
+    {
+        var service = new ThemeService();
+        service.Apply(new AppearancePreferencesDto { Default = { ThemeId = "oled" } }, DeviceType.TV);
+        var changes = 0;
+        service.ThemeOnChange += () => changes++;
+
+        service.ShowFor(DeviceType.Unknown);
+        service.ShowFor(DeviceType.TV);
+
+        changes.Should().Be(0);
+        service.DeviceType.Should().Be(DeviceType.TV);
+    }
+
+    [Test]
+    public void ShowFor_ShouldShowTheOtherLook_WhenTheDeviceHasItsOwn()
+    {
+        var service = new ThemeService();
+        var preferences = new AppearancePreferencesDto { Default = { ThemeId = "oled" } };
+        preferences.DeviceOverrides[DeviceType.Phone] = new AppearanceSettingsDto { ThemeId = "paper" };
+        service.Apply(preferences, DeviceType.TV);
+        var changes = 0;
+        service.ThemeOnChange += () => changes++;
+
+        service.ShowFor(DeviceType.Phone);
+
+        changes.Should().Be(1);
+        service.Theme.Id.Should().Be("paper");
+    }
+
+    [Test]
+    public void ShowFor_ShouldRaise_WhenOnlyThePagesOfTheServerDiffer()
+    {
+        var service = new ThemeService();
+        service.Apply(new AppearancePreferencesDto(), DeviceType.TV);
+        var skins = new ServerSkinsDto { Default = new AppearanceSettingsDto() };
+        skins.DeviceOverrides[DeviceType.TV] = new AppearanceSettingsDto { VideoControls = VideoControlsLayout.Stacked, VideoPlayerOwn = true };
+        service.SetServerSkins(skins);
+        var changes = 0;
+        service.ThemeOnChange += () => changes++;
+
+        service.ShowFor(DeviceType.Unknown);
+
+        changes.Should().Be(1);
+    }
+
+    [Test]
     public void ApplyRemote_ShouldShowAChangeMadeOnAnotherDevice()
     {
         var service = new ThemeService();

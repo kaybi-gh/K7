@@ -2219,6 +2219,20 @@ var SpatialNav = (function () {
         return items[0] || null;
     }
 
+    // The entry of an index the focus was last on. The arrows may be ahead of the page: its
+    // aria-current entry would send them back.
+    var _lastIndexHref = null;
+    document.addEventListener('focusin', function (e) {
+        var link = e.target.closest && e.target.closest('.k7-settings-split__index a[href]');
+        if (link) _lastIndexHref = link.href;
+    }, true);
+
+    function lastIndexEntry(index) {
+        return Array.from(index.querySelectorAll('a[href]')).filter(function (a) {
+            return a.href === _lastIndexHref && isElementVisible(a);
+        })[0] || indexEntry(index);
+    }
+
     function indexEntry(index) {
         return currentInZone(index, '[aria-current="page"]') || firstInZone(index);
     }
@@ -2257,6 +2271,13 @@ var SpatialNav = (function () {
         function attempt() {
             if (gen !== _zoneEntryGen) return;
             var active = document.activeElement;
+            // The arrows already moved on in the index: only what a new drawing of it loses is
+            // given back.
+            if (entered && !fromIndex && active !== entered && _lastIndexHref !== entered.href
+                && entered.closest('.k7-settings-split__index')) {
+                keepPreviewFocus(window.location.pathname);
+                return;
+            }
             var moved = active && active !== document.body && active !== link && active !== entered
                 && !(active.closest && active.closest('.page-sidebar, .k7-settings-split__index'));
             if (moved) return;
@@ -2324,7 +2345,12 @@ var SpatialNav = (function () {
     // focus stays. Only where both are on screen, never with the mouse (it would change the page on
     // its way to the detail) nor over changes that are not saved. The preview takes the place of
     // the one before in the history.
-    var ZONE_PREVIEW_MS = 350;
+    var ZONE_PREVIEW_MS = 200;
+    // Further along a list, until the arrows stop: a page drawn on the way would hold them up.
+    var ZONE_PREVIEW_RUN_MS = 350;
+    var ZONE_ARROW_RUN_MS = 700;
+    var _zoneArrowAt = 0;
+    var _zoneArrowRun = false;
     var _zonePreviewTimer = null;
     var _zoneArrowPressed = false;
 
@@ -2332,6 +2358,10 @@ var SpatialNav = (function () {
         clearTimeout(_zonePreviewTimer);
         // The remote of a TV often sends the key code alone.
         _zoneArrowPressed = /^Arrow/.test(e.key) || [19, 20, 21, 22, 37, 38, 39, 40].indexOf(e.keyCode) !== -1;
+        if (_zoneArrowPressed) {
+            _zoneArrowRun = Date.now() - _zoneArrowAt < ZONE_ARROW_RUN_MS;
+            _zoneArrowAt = Date.now();
+        }
     }, true);
     window.addEventListener('pointerdown', function () {
         clearTimeout(_zonePreviewTimer);
@@ -2358,7 +2388,7 @@ var SpatialNav = (function () {
             if (!link || document.querySelector('.page-sidebar-body [data-unsaved], .k7-settings-split [data-unsaved]')) return;
             keepPreviewFocus(new URL(link.href, window.location.href).pathname);
             window.Blazor.navigateTo(link.href, { replaceHistoryEntry: true });
-        }, ZONE_PREVIEW_MS);
+        }, _zoneArrowRun ? ZONE_PREVIEW_RUN_MS : ZONE_PREVIEW_MS);
     });
 
     // A sub-page is often a page of its own, which draws the index again, maybe twice while it
@@ -2389,8 +2419,7 @@ var SpatialNav = (function () {
             }
             if (!lost || window.location.pathname !== path) return;
             var index = visibleZone(document, '.k7-settings-split__index');
-            var entry = index && currentInZone(index, '[aria-current="page"]');
-            if (entry) focusInZone(index, entry);
+            if (index) focusInZone(index, lastIndexEntry(index));
         }
 
         _zonePreviewKeeper = setInterval(keep, ZONE_PREVIEW_POLL_MS);
@@ -2407,7 +2436,7 @@ var SpatialNav = (function () {
         // The index of a preview is on its way back.
         if (_zonePreviewKeeper && !zones.index) return true;
         var zone = zones[_shownZone] || zones.body;
-        return !!zone && focusInZone(zone, zone === zones.index ? indexEntry(zone) : firstInZone(zone));
+        return !!zone && focusInZone(zone, zone === zones.index ? lastIndexEntry(zone) : firstInZone(zone));
     }
 
     // Which zone has the keyboard, for layout.css: the others are dimmed and the keys that work
