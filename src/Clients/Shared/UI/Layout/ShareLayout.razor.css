@@ -57,7 +57,7 @@
     padding-top: calc(var(--nav-height) + var(--k7-safe-top));
 }
 
-/* Music playback bar, flush with the bottom of the screen. */
+/* Music playback card at the bottom of the screen. */
 .share-layout__dock {
     position: fixed;
     bottom: 0;
@@ -65,8 +65,9 @@
     right: 0;
     z-index: var(--z-above);
     container-type: inline-size;
+    padding: 0 var(--space-3) var(--space-2);
 }
 
 .share-layout__main:has(.share-layout__dock > *) {
-    padding-bottom: 72px;
+    padding-bottom: calc(68px + 2 * var(--space-2));
 }

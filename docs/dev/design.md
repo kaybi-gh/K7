@@ -62,7 +62,7 @@ Override the names below, not component CSS.
 
 **Elevation:** `--shadow-color` plus `--shadow-sm` through `--shadow-xl` (`color-mix` of `--shadow-color`)
 
-Type, space, and radius stay in `tokens.css` (Open Props-style scales, not the package).
+Type, space, and radius stay in `tokens.css` (Open Props-style scales, not the package). Everything that can stand on one line of controls (`K7Button`, `K7ButtonGroup`, `K7TextField`, `K7Select`, the filter button) has the same corners, `--radius-md`; `--radius-sm` is for what sits inside them. A focused field shows one ring, the one around it, and its border does not take the accent color under it. With a real keyboard a focused `K7TextField` takes the text at once: the arrows go through it until the first character, which starts the edit mode (`editOnTyping`, `navigation.js`). On a touch screen a tap starts it. On a TV only OK does, because the focus alone would open the on-screen keyboard: the field says so (`k7-input-hint`). OK on a button that is only there to search (the magnifier of the navigation, the search of the settings: `SEARCH_OPENERS`) counts for the `Autofocus` field it leads to; coming back to that page does not.
 
 ## Rules
 
@@ -151,7 +151,7 @@ controls across a wide screen:
   it behaves like a menu: the index, then the sub-page as its own screen with a back link and
   the page header hidden. Each sub-page has its own route (`/settings/video-playback/{section}`).
   `Extra` (with `ExtraTitle`) adds a second panel under the sub-page for settings that sit there
-  but are about something else, e.g. theme songs under the media page layout.
+  but are about something else, e.g. the codecs under the identity of a device.
 - Pages that stay separate components can still share one index: `InterfaceSettingsSplit` wraps
   the appearance (theme, accent, text size, corners, own themes, language), media cards, media pages and player pages (personal
   and admin) and the rows of Home and Discover, under `/settings/interface` and `/admin/interface`: how the app looks
@@ -228,6 +228,9 @@ controls across a wide screen:
 - An admin list that can grow reads its rows as it scrolls: `K7EntityVirtualList` in the index,
   `StickyDetail` on `K7SettingsSplit` so that the sheet stays in view. Filters go in the
   address and in `IPageFilterStorage`. `AdminDevicesPanel` is the model.
+- `.k7-dialog-paper` has a `--color-border-subtle` outline. Its header and its footer are told apart by the faded
+  hairline of the lists (a gradient, not a border), and so are the rows and the sections inside: no line in a
+  dialog uses `--color-border`.
 - Dialogs use the same rows as pages: a form dialog is a list of `K7SettingRow`s (label and
   hint on the left, control on the right, `Stacked` for multi-line text, editors and lists,
   `Required` to keep the asterisk the field's own label used to show). A dialog that picks
@@ -240,6 +243,14 @@ controls across a wide screen:
   series, not "Play". Sections draw their own separators, so no raw divider in a menu.
 - `K7SettingRow`: one setting per line, label and hint on the left, compact control on the right.
   Sliders and text fields go in a `settings-field-group` between rows.
+- `K7Slider`: one filled bar for every slider, volume of the players included. The bar is drawn by
+  `.k7-slider-track`, the native input on top stays see-through and keeps the pointer, the keys and the
+  accessibility. The ring follows the bar, selected or under the pointer; the handle takes its place only
+  while the value is being changed. Enter or OK keeps the change, Escape or Back puts the previous value back
+  (`restoreRangeValue` in `navigation.js`). `Origin` fills from a middle (gain), `Vertical` stands the bar on end. A player only
+  sets `--slider-accent`, `--slider-rest` and `--slider-handle-color`; it never restyles `.k7-range`. `Muted`
+  keeps the bar at its value without its color; a volume moved by someone goes through `SetUserVolume`
+  (`UserVolumeExtensions`), which brings the sound back.
 - `K7OptionList`: short single choices shown in full instead of a select.
 - Saving follows one rule. Personal settings save on change, with no Save or Cancel: the page
   shows a `K7SaveIndicator` (spinner from the first pending edit to the end of the request, then

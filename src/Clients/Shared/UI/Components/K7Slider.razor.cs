@@ -10,6 +10,13 @@ public partial class K7Slider<TValue>
     [Parameter] public TValue? Min { get; set; }
     [Parameter] public TValue? Max { get; set; }
     [Parameter] public TValue? Step { get; set; }
+
+    /// <summary>
+    /// The value the fill starts from, for a range with a middle (gain, balance).
+    /// Without it the bar fills from <see cref="Min" />.
+    /// </summary>
+    [Parameter] public double? Origin { get; set; }
+
     [Parameter] public bool Immediate { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public bool Vertical { get; set; }
@@ -17,6 +24,10 @@ public partial class K7Slider<TValue>
     [Parameter] public string FieldClass { get; set; } = "";
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Hint { get; set; }
+
+    /// <summary>A volume that is cut off: the bar keeps its place and loses its color.</summary>
+    [Parameter] public bool Muted { get; set; }
+
     [Parameter] public Func<TValue, string>? FormatValue { get; set; }
 
     private TValue? _currentValue;
@@ -48,6 +59,45 @@ public partial class K7Slider<TValue>
     private string? MaxString => Fmt(Max);
     private string? StepString => Fmt(Step);
     private string? CurrentValueString => Fmt(_currentValue);
+
+    private double ValueFraction => Fraction(ToDouble(_currentValue));
+    private double OriginFraction => Origin is { } origin ? Fraction(origin) : 0;
+
+    private string TrackStyle => string.Create(
+        CultureInfo.InvariantCulture,
+        $"--slider-value: {ValueFraction:0.####}; --slider-origin: {OriginFraction:0.####}");
+
+    private string TrackClass
+    {
+        get
+        {
+            var end = ValueFraction switch
+            {
+                <= 0 => "k7-slider--empty",
+                >= 1 => "k7-slider--full",
+                _ => null
+            };
+            if (Origin is null)
+                return end ?? "";
+
+            var side = ValueFraction.CompareTo(OriginFraction) switch
+            {
+                < 0 => "k7-slider--below",
+                > 0 => null,
+                _ => "k7-slider--at-origin"
+            };
+            return $"k7-slider--origin {side} {end}";
+        }
+    }
+
+    private double Fraction(double value)
+    {
+        var min = ToDouble(Min);
+        var max = ToDouble(Max);
+        return max > min ? Math.Clamp((value - min) / (max - min), 0, 1) : 0;
+    }
+
+    private static double ToDouble(TValue? value) => Convert.ToDouble(value, CultureInfo.InvariantCulture);
 
     private async Task OnInput(ChangeEventArgs e)
     {

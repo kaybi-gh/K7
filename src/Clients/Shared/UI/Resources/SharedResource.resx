@@ -206,6 +206,7 @@
   <data name="AutoSaveFailed" xml:space="preserve"><value>Non enregistré</value></data>
   <data name="SkipBack" xml:space="preserve"><value>Reculer</value></data>
   <data name="SkipForward" xml:space="preserve"><value>Avancer</value></data>
+  <data name="FieldHintType" xml:space="preserve"><value>pour saisir</value></data>
   <data name="SeekHintNavigate" xml:space="preserve"><value>Naviguer</value></data>
   <data name="SeekHintPlayHere" xml:space="preserve"><value>Lire ici</value></data>
   <data name="SeekHintCancel" xml:space="preserve"><value>Annuler</value></data>

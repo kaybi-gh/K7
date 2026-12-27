@@ -15,15 +15,16 @@
 }
 
 .k7-tab {
-    padding: 8px 16px;
+    position: relative;
+    padding: 10px 16px;
     border: none;
     background: none;
     font-size: var(--text-sm);
     font-weight: 500;
     color: var(--color-text-secondary);
     cursor: pointer;
-    border-bottom: 2px solid transparent;
-    transition: color var(--transition-fast), border-color var(--transition-fast);
+    border-radius: var(--radius-md);
+    transition: color var(--transition-fast);
     display: flex;
     flex-shrink: 0;
     align-items: center;
@@ -35,7 +36,24 @@
     color: var(--color-text-primary);
 }
 
+/* The row scrolls, so it cuts what goes past a tab: the ring stays inside, clear of the line. */
+.k7-tab:focus-visible {
+    outline-offset: -5px;
+}
+
 .k7-tab--active {
     color: var(--color-accent-text);
-    border-bottom-color: var(--color-accent-text);
+}
+
+.k7-tab--active::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: currentColor;
+}
+
+/* The ring and the line would double each other. */
+.k7-tab--active:focus-visible::after {
+    visibility: hidden;
 }

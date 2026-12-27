@@ -192,7 +192,7 @@ public partial class K7TextField<TValue> : IAsyncDisposable
     private async Task HandleFocusAsync(FocusEventArgs e)
     {
         // Activatable inputs can be refocused by spatial-nav without edit mode
-        // (readonly). Autofocus means the user should always be able to type.
+        // (readonly). Autofocus means the user should always be able to type (on a TV, after OK).
         // Any other field has no edit mode: asking for it focuses the field again, without end.
         if (Autofocus && !Disabled && SpatialActivatable is not null)
             await EnsureEditModeAsync();

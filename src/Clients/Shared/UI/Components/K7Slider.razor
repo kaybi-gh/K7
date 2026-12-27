@@ -1,6 +1,28 @@
 @namespace K7.Clients.Shared.UI.Components
 @typeparam TValue
 
+@{
+    RenderFragment slider = @<div class="k7-slider-wrap @(Vertical ? "k7-slider-wrap--vertical" : null) @(Muted ? "k7-slider--muted" : null) @TrackClass @Class" style="@TrackStyle">
+        <input type="range"
+               class="k7-range focusable @(Vertical ? "k7-range--vertical" : "")"
+               min="@MinString"
+               max="@MaxString"
+               step="@StepString"
+               value="@CurrentValueString"
+               disabled="@Disabled"
+               aria-label="@Label"
+               data-sn-activatable
+               @oninput="OnInput"
+               @onchange="OnChange" />
+        <span class="k7-slider-track" aria-hidden="true">
+            <span class="k7-slider-track__before"></span>
+            <span class="k7-slider-track__fill"></span>
+            <span class="k7-slider-track__after"></span>
+            <span class="k7-slider-track__handle"></span>
+        </span>
+    </div>;
+}
+
 @if (HasChrome)
 {
     <div class="k7-slider-field @FieldClass">
@@ -14,18 +36,7 @@
                 }
             </div>
         }
-        <div class="k7-slider-wrap @(Vertical ? "k7-slider-wrap--vertical" : "") @Class">
-            <input type="range"
-                   class="k7-range focusable @(Vertical ? "k7-range--vertical" : "")"
-                   min="@MinString"
-                   max="@MaxString"
-                   step="@StepString"
-                   value="@CurrentValueString"
-                   disabled="@Disabled"
-                   data-sn-activatable
-                   @oninput="OnInput"
-                   @onchange="OnChange" />
-        </div>
+        @slider
         @if (Hint is not null)
         {
             <span class="text-caption video-playback-hint">@Hint</span>
@@ -34,16 +45,5 @@
 }
 else
 {
-    <div class="k7-slider-wrap @(Vertical ? "k7-slider-wrap--vertical" : "") @Class">
-        <input type="range"
-               class="k7-range focusable @(Vertical ? "k7-range--vertical" : "")"
-               min="@MinString"
-               max="@MaxString"
-               step="@StepString"
-               value="@CurrentValueString"
-               disabled="@Disabled"
-               data-sn-activatable
-               @oninput="OnInput"
-               @onchange="OnChange" />
-    </div>
+    @slider
 }

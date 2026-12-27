@@ -9,25 +9,28 @@
     }
     @if (Lines > 1)
     {
-        <textarea id="@_id"
-                  @ref="_inputRef"
-                  class="k7-textarea focusable @(_hasError ? "k7-input--error" : "")"
-                  placeholder="@Placeholder"
-                  disabled="@Disabled"
-                  readonly="@ReadOnly"
-                  data-sn-activatable="@SpatialActivatable"
-                  rows="@Lines"
-                  maxlength="@(MaxLength > 0 ? MaxLength : int.MaxValue)"
-                  value="@Value"
-                  @attributes="UserAttributes"
-                  @oninput="OnInput"
-                  @onchange="OnChange"
-                  @onfocus="HandleFocusAsync"
-                  @onfocusout="HandleFocusOutAsync"
-                  @onkeydown="OnKeyDown"
-                  @onkeyup="HandleKeyUpAsync"
-                  @onclick="HandleClickAsync"
-                  @onselect="CaptureSelectionAsync"></textarea>
+        <div class="k7-input-wrap k7-input-wrap--multiline">
+            <textarea id="@_id"
+                      @ref="_inputRef"
+                      class="k7-textarea focusable @(_hasError ? "k7-input--error" : "")"
+                      placeholder="@Placeholder"
+                      disabled="@Disabled"
+                      readonly="@ReadOnly"
+                      data-sn-activatable="@SpatialActivatable"
+                      rows="@Lines"
+                      maxlength="@(MaxLength > 0 ? MaxLength : int.MaxValue)"
+                      value="@Value"
+                      @attributes="UserAttributes"
+                      @oninput="OnInput"
+                      @onchange="OnChange"
+                      @onfocus="HandleFocusAsync"
+                      @onfocusout="HandleFocusOutAsync"
+                      @onkeydown="OnKeyDown"
+                      @onkeyup="HandleKeyUpAsync"
+                      @onclick="HandleClickAsync"
+                      @onselect="CaptureSelectionAsync"></textarea>
+            @EditHint
+        </div>
     }
     else
     {
@@ -51,6 +54,7 @@
                    @onkeyup="HandleKeyUpAsync"
                    @onclick="HandleClickAsync"
                    @onselect="CaptureSelectionAsync" />
+            @EditHint
             @if (ShowPasswordToggleButton)
             {
                 <K7IconButton Icon="@(_passwordRevealed ? Phosphor.Eye : Phosphor.EyeClosed)"
@@ -77,3 +81,14 @@
         <span class="k7-field-helper">@HelperText</span>
     }
 </div>
+
+@code {
+    // Shown on a TV only, while the field has the focus without its keyboard (components.css).
+    private RenderFragment EditHint => __builder =>
+    {
+        @if (SpatialActivatable is not null)
+        {
+            <span class="k7-input-hint" aria-hidden="true"><kbd>OK</kbd><span class="k7-input-hint__label">@S["FieldHintType"]</span></span>
+        }
+    };
+}

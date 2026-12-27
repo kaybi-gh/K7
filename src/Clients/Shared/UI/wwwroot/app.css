@@ -33,7 +33,7 @@
 @import url('./css/components.css');
 @import url('./css/setting-overrides.css');
 @import url('./css/playlist-detail.css');
-@import url('./css/album-detail.css');
+@import url('./css/list-page.css');
 @import url('./css/media-hero.css');
 
 /* ============================================================
@@ -234,6 +234,11 @@ html.platform-tv .music-radio-presets__card-title {
 
 html.platform-tv .music-radio-presets__subtitle {
     font-size: var(--text-sm);
+}
+
+/* Its margins do not grow with the type: a small dialog gets the width back. */
+html.platform-tv .k7-dialog--xs {
+    max-width: 28rem;
 }
 
 html.platform-tv .k7-dialog-title {

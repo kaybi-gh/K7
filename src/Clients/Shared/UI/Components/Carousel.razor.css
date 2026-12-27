@@ -2,14 +2,11 @@
     overflow: hidden;
 }
 
-.carousel-viewport:has(.media-review-card) {
-    padding-block: var(--space-12);
-    margin-block: calc(-1 * var(--space-12));
-}
-
+/* The frame a media card has around its picture: reviews start on the same line as the row below,
+   and their focus ring has its place. */
 .carousel-viewport:has(.media-review-card) ::deep .carousel-item {
-    padding-inline: var(--space-2);
-    box-sizing: content-box;
+    padding: 4px;
+    box-sizing: border-box;
 }
 
 .carousel-container {
@@ -108,12 +105,42 @@
     margin-block: calc(-1 * var(--space-2));
 }
 
-.carousel-container:has(.custom-nav-feed-card) {
-    --carousel-slide-width: 240px;
+/* A shortcut: the line of My space (K7CategoryCard) in the size it has on a phone, a poster and a
+   half wide so every other one starts under a poster, with the frame a media card has around its
+   picture for the focus ring. */
+.carousel-container:has(.carousel-shortcut) {
+    --carousel-slide-width: calc(300px + var(--carousel-gap, 40px) / 2);
+}
+
+.carousel-container ::deep .carousel-shortcut {
+    width: var(--carousel-slide-width);
+    height: 4rem;
+    padding: 4px;
+    box-sizing: border-box;
+}
+
+.carousel-container ::deep .carousel-shortcut .k7-category-card--line {
+    height: 100%;
+}
+
+.carousel-container ::deep .carousel-shortcut .k7-category-card--line .k7-category-card__hit {
+    gap: var(--space-3);
+    padding: 0 var(--space-3) 0 var(--space-2);
+}
+
+.carousel-container ::deep .carousel-shortcut .k7-category-card--line .k7-category-card__tile {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1.375rem;
+}
+
+.carousel-container ::deep .carousel-shortcut .k7-category-card--line .k7-category-card__title {
+    font-size: 0.9375rem;
 }
 
 .carousel-container:has(.media-review-card) {
-    --carousel-slide-width: 400px;
+    --carousel-slide-width: 336px;
+    --carousel-gap: var(--space-2);
     align-items: stretch;
 }
 
@@ -121,11 +148,12 @@
     display: flex;
     flex-direction: column;
     align-self: stretch;
+    width: var(--carousel-slide-width);
 }
 
 .carousel-container:has(.media-review-card) ::deep .carousel-item > .media-review-card {
     flex: 1 1 auto;
-    height: 100%;
+    height: auto;
 }
 
 @media (min-width: 601px) {
@@ -133,12 +161,6 @@
     ::deep .carousel-item > .media-card.media-card--cover,
     ::deep .carousel-item > .media-card.media-card--backdrop {
         width: var(--carousel-slide-width) !important;
-    }
-
-    ::deep .carousel-item > .media-review-card--activatable,
-    ::deep .carousel-item > .media-review-card--compact {
-        width: var(--carousel-slide-width);
-        max-width: var(--carousel-slide-width);
     }
 }
 
@@ -168,25 +190,24 @@
         --carousel-slide-width: 16rem;
     }
 
-    .carousel-container:has(.custom-nav-feed-card) {
-        --carousel-slide-width: 240px;
+    /* A card and a half: a poster is too narrow here for a title. */
+    .carousel-container:has(.carousel-shortcut) {
+        --carousel-slide-width: calc(var(--media-card-compact-poster-width) * 1.5 + var(--carousel-gap, 15px) / 2);
+    }
+
+    /* The title needs the place of the arrow. */
+    .carousel-container ::deep .carousel-shortcut .k7-category-card__arrow {
+        display: none;
     }
 
     .carousel-container:has(.media-review-card) {
-        --carousel-slide-width: min(88vw, 22rem);
+        --carousel-slide-width: min(82vw, 21rem);
     }
 
     ::deep .carousel-item > .media-card.media-card--poster,
     ::deep .carousel-item > .media-card.media-card--cover,
     ::deep .carousel-item > .media-card.media-card--backdrop {
         width: var(--carousel-slide-width) !important;
-    }
-
-    ::deep .carousel-item > .media-review-card--activatable,
-    ::deep .carousel-item > .media-review-card--compact {
-        width: var(--carousel-slide-width);
-        max-width: var(--carousel-slide-width);
-        min-width: min(var(--carousel-slide-width), 17.5rem);
     }
 }
 
@@ -281,17 +302,46 @@
     overflow: visible;
 }
 
-.carousel-item:has(.custom-nav-feed-card) ~ .carousel-loop-back .carousel-loop-back__visual {
-    aspect-ratio: auto;
-    height: 80px;
+/* After shortcuts, the same line: the icon where theirs is, then the title. */
+.carousel-item:has(.carousel-shortcut) ~ .carousel-loop-back .carousel-loop-back-card {
+    position: relative;
+    height: 4rem;
+    padding: 4px;
+    box-sizing: border-box;
 }
 
-.carousel-item:has(.custom-nav-feed-card) ~ .carousel-loop-back .carousel-loop-back-card .media-card-subtitle {
+.carousel-item:has(.carousel-shortcut) ~ .carousel-loop-back .carousel-loop-back__visual {
+    aspect-ratio: auto;
+    height: 100%;
+    box-shadow: none;
+}
+
+.carousel-item:has(.carousel-shortcut) ~ .carousel-loop-back .carousel-loop-back__image {
+    justify-content: flex-start;
+    border: none;
+    padding-inline-start: calc(var(--space-2) + 0.5rem);
+}
+
+.carousel-item:has(.carousel-shortcut) ~ .carousel-loop-back .carousel-loop-back-card .media-card-footer {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    margin: 0;
+    padding-inline: calc(var(--space-2) + 2.5rem + var(--space-3) + 5px) var(--space-3);
+    box-sizing: border-box;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.carousel-item:has(.carousel-shortcut) ~ .carousel-loop-back .carousel-loop-back-card .media-card-subtitle {
     display: none;
 }
 
-.carousel-item:has(.custom-nav-feed-card) ~ .carousel-loop-back .carousel-loop-back-card .media-card-title {
-    margin-top: var(--space-1);
+.carousel-item:has(.carousel-shortcut) ~ .carousel-loop-back .carousel-loop-back-card .media-card-title {
+    margin-top: 0;
+    text-align: left;
+    font-size: 0.9375rem;
+    font-weight: var(--font-semibold);
 }
 
 .carousel-item:has(.personrole-item) ~ .carousel-loop-back .carousel-loop-back-card {
@@ -430,7 +480,10 @@
     transform: none !important;
 }
 
-.carousel-wrapper--grid ::deep .carousel-item {
+/* The wrapper of a title the server may not have sizes itself on the slide: in a grid it fills
+   its cell, like the cards beside it. */
+.carousel-wrapper--grid ::deep .carousel-item,
+.carousel-wrapper--grid ::deep .carousel-item > .external-title-card {
     width: 100%;
 }
 
@@ -456,6 +509,14 @@
     .carousel-wrapper--grid ::deep .carousel-item > .media-card.media-card--backdrop {
         width: 100% !important;
     }
+}
+
+.carousel-wrapper--grid .carousel-container:has(.media-review-card) {
+    gap: var(--space-2);
+}
+
+.carousel-wrapper--grid .carousel-container:has(.media-review-card) ::deep .carousel-item {
+    width: 100%;
 }
 
 /* Limited grid: carousel.js marks the cards past the last line shown, and the grid itself when

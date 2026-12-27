@@ -14,6 +14,12 @@
     border-bottom: none;
 }
 
+/* In a dialog, the line fades like the ones of its header and footer. */
+.k7-dialog-content .k7-setting-row:not(:last-child) {
+    border-bottom-color: transparent;
+    background: linear-gradient(to right, transparent, var(--color-border-subtle) 10%, var(--color-border-subtle) 90%, transparent) bottom / 100% 1px no-repeat;
+}
+
 .k7-setting-row__text {
     display: flex;
     flex-direction: column;

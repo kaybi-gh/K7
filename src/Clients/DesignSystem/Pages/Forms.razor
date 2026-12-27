@@ -87,6 +87,13 @@
                 <p class="ds-field-label">Disabled</p>
                 <K7Slider TValue="double" Value="@((double)40)" Min="@((double)0)" Max="@((double)100)" Disabled="true" />
             </div>
+            <div>
+                <p class="ds-field-label">Origin in the middle: @_gain dB</p>
+                <K7Slider TValue="double" @bind-Value="_gain" Min="-12" Max="12" Step="0.5" Origin="0" />
+            </div>
+            <div style="height:160px">
+                <K7Slider TValue="double" @bind-Value="_gain" Min="-12" Max="12" Step="0.5" Origin="0" Vertical="true" />
+            </div>
         </div>
     </section>
 
@@ -189,6 +196,7 @@
     private DateOnly? _dateTo;
     private double _volume = 70;
     private double _brightness = 100;
+    private double _gain = 4;
     private bool _switch1 = true;
     private bool _switch2;
     private string? _language = "fr";

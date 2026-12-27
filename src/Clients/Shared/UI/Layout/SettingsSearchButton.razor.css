@@ -7,6 +7,11 @@
     cursor: pointer;
 }
 
+/* It looks like a field, not like an entry of the menu: it has the corners of one. */
+.settings-search-button.nav-link.nav-rail-entry {
+    border-radius: var(--radius-md);
+}
+
 .settings-search-key {
     margin-inline-start: auto;
     padding: 0 var(--space-1);

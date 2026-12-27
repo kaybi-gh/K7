@@ -1,0 +1,1447 @@
+/* The pages that show a list under a header: album, playlist, collection, season (ListPageView), and
+   the lines of tracks and videos they share with the top tracks (MediaListRow). What a page
+   puts in the frame carries the scope of that page, so these rules are not scoped. */
+
+.list-page-shell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.list-page {
+    /* The titles of a table: the page has a color or a picture behind, lines blur under them. */
+    --k7-data-table-head-bg: color-mix(in srgb, var(--color-bg) 45%, transparent);
+    --k7-data-table-head-image: none;
+    --k7-data-table-head-filter: blur(16px);
+    --list-gutter: 40px;
+    --list-cover: 280px;
+    --list-bar-height: 72px;
+    /* The room over the cover, and from its end to the list. Every style of header splits the
+       same two numbers between padding, line and margin, so nothing moves from one to another. */
+    --list-header-top: 40px;
+    --list-header-bottom: 60px;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+/* A grid or a table with a scroller of its own: the page itself does not scroll. */
+.list-page--own-scroller {
+    overflow: hidden;
+}
+
+/* ---------- Artwork ---------- */
+
+.list-page-art,
+.list-page-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.list-page-art img,
+.list-page-backdrop img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.list-page-art img {
+    filter: blur(56px) saturate(1.2);
+    transform: scale(1.25);
+}
+
+/* Keeps the text readable whatever the colors, in dark and light themes alike. */
+.list-page-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--color-bg) 55%, transparent);
+}
+
+/* The blurred cover behind the whole page: when the setting asks for it. */
+.list-page-art--page {
+    display: none;
+    z-index: 0;
+}
+
+.list-page-shell:has(:is(.list-page--tinted, .list-page--blurred)) .list-page-art--page {
+    display: block;
+}
+
+/* The wash of the pages of movies: one color, so the picture of the header stands out on it. */
+.list-page--tinted.list-page--colored {
+    background: color-mix(in srgb, var(--media-dominant-color) 24%, var(--color-bg));
+}
+
+.list-page-shell:has(.list-page--tinted.list-page--colored) .list-page-art--page {
+    display: none;
+}
+
+/* Lines of small text stand on it all down the page. */
+.list-page-art--page::after {
+    background: color-mix(in srgb, var(--color-bg) 68%, transparent);
+}
+
+/* Under a header with a picture, the blurred one stands back. A mosaic has no color of its own:
+   its blurred pictures take the place of the wash. */
+.list-page-shell:has(:is(.list-page--tinted, .list-page--blurred):not(.list-page--simple)) .list-page-art--page::after {
+    background: color-mix(in srgb, var(--color-bg) 80%, transparent);
+}
+
+.list-page--simple .list-page-header > .list-page-art {
+    display: none;
+}
+
+/* ---------- Header ---------- */
+
+.list-page-back {
+    display: none;
+}
+
+.list-page-header {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    flex-shrink: 0;
+    padding: var(--list-header-top) var(--list-gutter) var(--list-header-bottom);
+}
+
+.list-page-cover {
+    flex: 0 0 auto;
+    width: var(--list-cover);
+    height: var(--list-cover);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: var(--media-artwork-shadow, 0 8px 24px rgba(0, 0, 0, 0.5));
+}
+
+.list-page-cover > *,
+.list-page-bar-cover > * {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.list-page-cover img,
+.list-page-bar-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.list-page-cover .list-page-cover-placeholder,
+.list-page-bar-cover .list-page-cover-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+}
+
+.list-page-cover .list-page-cover-placeholder .k7-icon {
+    font-size: 64px;
+}
+
+.list-page-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    flex: 1 1 auto;
+    min-width: 0;
+    text-shadow: var(--media-copy-shadow);
+}
+
+.list-page-info :is(.k7-btn, .k7-icon-btn, .rating-stars) {
+    text-shadow: none;
+}
+
+.list-page-title {
+    margin: 0;
+    max-width: 100%;
+    font-family: var(--font-body);
+    font-size: var(--text-3xl);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0;
+    overflow-wrap: break-word;
+}
+
+.list-page-subtitle {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
+    max-width: 100%;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--color-accent-text);
+}
+
+.list-page-subtitle a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.list-page-subtitle a:hover {
+    text-decoration: underline;
+}
+
+/* The text of the synopsis of a movie: the secondary color fades into a cover of the same tone. */
+.list-page-facts,
+.list-page-description {
+    margin: 0;
+    max-width: 100%;
+    font-size: var(--text-base);
+    line-height: 1.6;
+    color: var(--color-text);
+    opacity: 0.85;
+}
+
+.list-page-description {
+    max-width: 70ch;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
+.list-page-facts button.list-page-genre {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.list-page-facts button.list-page-genre:hover {
+    text-decoration: underline;
+}
+
+.list-page-rules {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--text-base);
+    color: var(--color-text);
+    opacity: 0.85;
+}
+
+.list-page-rules span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.list-page-rating {
+    margin-top: var(--space-2);
+}
+
+.list-page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+}
+
+.list-page-actions-main,
+.list-page-actions-more {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.list-page-actions-main .k7-btn {
+    min-height: 48px;
+    padding-inline: var(--space-8);
+    font-size: var(--text-base);
+}
+
+/* The same buttons as on the pages of movies: the second one is not gold. */
+.list-page-actions-main .k7-btn--outlined,
+.list-page-bar-actions .k7-btn--outlined {
+    border-color: color-mix(in srgb, var(--color-text) 55%, transparent);
+    color: var(--color-text);
+}
+
+/* Phones rate the album from a button: the stars take a line there. */
+.list-page-phone-only {
+    display: none;
+}
+
+/* ---------- Styles of the header ---------- */
+
+/* The artwork melts into the page, behind the first lines of the list. */
+.list-page--fade .list-page-header > .list-page-art,
+.list-page--fade .list-page-backdrop {
+    bottom: -96px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+}
+
+.list-page--fade .list-page-header {
+    z-index: 0;
+}
+
+.list-page-body {
+    position: relative;
+    z-index: 1;
+}
+
+/* A clean edge: as much room under the cover as above it, and the line the pages of movies
+   have under theirs. */
+.list-page--cut .list-page-header {
+    padding-bottom: var(--list-header-top);
+    margin-bottom: calc(var(--list-header-bottom) - var(--list-header-top) - 1px);
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+/* A card with a thin outline: its picture can have the color of the page. */
+.list-page--banner .list-page-header {
+    --list-card-margin: 16px;
+    --list-card-padding: calc(var(--list-header-top) - var(--list-card-margin) - 1px);
+    margin: var(--list-card-margin) var(--list-gutter) calc(var(--list-header-bottom) - var(--list-card-padding) - 1px);
+    padding: var(--list-card-padding);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+}
+
+.list-page--banner .list-page-header > .list-page-art,
+.list-page--banner .list-page-backdrop {
+    border-radius: inherit;
+}
+
+/* A real background: the title stands at the bottom of it, over a scrim, and the cover has no
+   place beside it, except in the banner. */
+.list-page--backdrop:not(.list-page--banner) .list-page-cover {
+    display: none;
+}
+
+.list-page--backdrop {
+    --list-cover: 220px;
+}
+
+/* The styles without a cover keep the height the banner takes from its own. */
+.list-page--backdrop .list-page-header {
+    align-items: flex-end;
+}
+
+.list-page--backdrop .list-page-info {
+    justify-content: flex-end;
+    min-height: var(--list-cover);
+}
+
+.list-page--backdrop.list-page--banner .list-page-header {
+    flex-direction: row-reverse;
+}
+
+.list-page-backdrop img {
+    object-position: center 25%;
+}
+
+.list-page-backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(to right, color-mix(in srgb, var(--color-bg) 82%, transparent) 0%, transparent 62%),
+        linear-gradient(to top, color-mix(in srgb, var(--color-bg) 60%, transparent) 0%, transparent 60%);
+}
+
+/* ---------- Body ---------- */
+
+.list-page-body {
+    flex: 0 0 auto;
+    padding: 0 var(--list-gutter) var(--space-6);
+}
+
+.list-page--own-scroller .list-page-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0;
+}
+
+.list-page-disc {
+    margin: var(--space-6) 0 var(--space-2);
+    font-size: var(--text-base);
+    font-weight: 600;
+}
+
+.list-page-disc:first-child {
+    margin-top: 0;
+}
+
+.list-page-overview {
+    max-width: 800px;
+    padding: var(--space-8) 0 var(--space-4);
+}
+
+.list-page-overview p {
+    margin: 0;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+}
+
+.list-page-overview h2 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-base);
+    font-weight: 600;
+}
+
+.list-page-reviews:has(.media-reviews-section) {
+    margin-top: var(--space-8);
+}
+
+/* ---------- Reduced bar ---------- */
+
+/* It takes no room of its own: it is laid over the top of the page. */
+.list-page-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    flex: 0 0 auto;
+    height: 0;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity var(--transition-fast), visibility var(--transition-fast);
+}
+
+.is-header-compact .list-page-bar {
+    visibility: visible;
+    opacity: 1;
+}
+
+.list-page-bar-inner {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    height: var(--list-bar-height);
+    box-sizing: border-box;
+    padding-inline: var(--list-gutter);
+    background: var(--color-drawer);
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.list-page-bar-cover {
+    flex: 0 0 auto;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+
+.list-page-bar-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.list-page-bar-title,
+.list-page-bar-subtitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.list-page-bar-title {
+    font-weight: 600;
+}
+
+.list-page-bar-subtitle {
+    font-size: var(--text-xs);
+    color: var(--color-text-secondary);
+}
+
+.list-page-bar-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 0 0 auto;
+}
+
+.list-page-bar-actions .k7-btn {
+    min-height: 44px;
+}
+
+/* A page that scrolls by itself keeps what gets the focus clear of the bar. */
+.list-page:not(.list-page--own-scroller) .focusable {
+    scroll-margin-top: calc(var(--list-bar-height) + var(--space-2));
+}
+
+/* The list scrolls on its own: the bar takes the place of the header. */
+.is-header-compact .list-page--own-scroller .list-page-header {
+    display: none;
+}
+
+.is-header-compact .list-page--own-scroller .list-page-bar {
+    position: relative;
+    height: var(--list-bar-height);
+}
+
+.list-page--own-scroller .list-page-bar {
+    transition: none;
+}
+
+/* ---------- Lines of tracks and videos ---------- */
+
+.media-list-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 52px;
+    box-sizing: border-box;
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-md);
+}
+
+.media-list-row:has(.media-list-row__picture) {
+    min-height: 64px;
+}
+
+.media-list-row--wide {
+    min-height: 84px;
+}
+
+.media-list-row--active {
+    cursor: pointer;
+}
+
+.media-list-row:hover,
+.media-list-row:focus-visible,
+.media-list-row:focus-within {
+    background: color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+.media-list-row__lead {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 24px;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-secondary);
+}
+
+.media-list-row .media-list-row__play {
+    display: none;
+    color: var(--color-text);
+}
+
+.media-list-row--active:is(:hover, :focus-visible, :focus-within) .media-list-row__play {
+    display: inline-flex;
+}
+
+.media-list-row--active:is(:hover, :focus-visible, :focus-within) .media-list-row__number {
+    display: none;
+}
+
+.media-list-row__picture {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+}
+
+.media-list-row--wide .media-list-row__picture {
+    flex-basis: 120px;
+    width: 120px;
+    height: 68px;
+}
+
+.media-list-row__picture > .k7-img-wrap,
+.media-list-row__picture img {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* The same mark as on the media cards. */
+.media-list-row__watched {
+    position: absolute;
+    top: var(--space-1);
+    right: var(--space-1);
+    display: flex;
+    background-color: var(--media-watched-chip);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-2xl);
+}
+
+.media-list-row__progress {
+    position: absolute;
+    inset: auto 0 0;
+}
+
+.media-list-row__text {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.media-list-row__title,
+.media-list-row__subtitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.media-list-row__title {
+    font-size: var(--text-base);
+    font-weight: 500;
+}
+
+.media-list-row__subtitle {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+}
+
+.media-list-row__subtitle a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.media-list-row__subtitle a:hover {
+    text-decoration: underline;
+}
+
+.media-list-row--playing :is(.media-list-row__title, .media-list-row__lead) {
+    color: var(--color-accent-text);
+}
+
+.media-list-row--unavailable > :not(.media-list-row__actions) {
+    opacity: 0.5;
+}
+
+/* Transparent, not removed: its place is kept so the line does not move under the pointer, and
+   the remote can go down from the stars of a line to those of the next one. */
+.media-list-row__rating {
+    display: inline-flex;
+    flex: 0 0 auto;
+    opacity: 0;
+}
+
+.media-list-row__rating--set,
+:is(.media-list-row, .library-browse-list-row, .episode-row):is(:hover, :focus-visible, :focus-within) .media-list-row__rating {
+    opacity: 1;
+}
+
+.media-list-row__duration {
+    flex: 0 0 auto;
+    min-width: 3.25rem;
+    text-align: right;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-secondary);
+}
+
+.media-list-row__actions {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+/* ---------- Skeleton ---------- */
+
+.list-page-skeleton-cover {
+    width: 100%;
+    height: 100%;
+}
+
+/* A bar in the middle of an empty line of text: the box has the height the text will have. */
+.list-page-skeleton-line {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    width: 100%;
+}
+
+.list-page-skeleton-line::before {
+    content: "\200b";
+}
+
+.list-page-skeleton-stars {
+    display: flex;
+    align-items: center;
+    height: 30px;
+}
+
+.list-page-skeleton-button {
+    width: 160px;
+    height: 48px;
+    border-radius: var(--radius-md);
+}
+
+.list-page-skeleton-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    height: 52px;
+    padding-inline: var(--space-3);
+}
+
+.list-page-skeleton-lead {
+    flex: 0 0 24px;
+}
+
+/* The lines of a playlist have a picture. */
+.list-page-skeleton-row:has(.list-page-skeleton-picture) {
+    height: 64px;
+}
+
+.list-page-skeleton-picture {
+    flex: 0 0 48px;
+    height: 48px;
+}
+
+.list-page-skeleton-duration {
+    flex: 0 0 40px;
+    margin-left: auto;
+}
+
+html.platform-tv .list-page-skeleton-stars {
+    height: 44px;
+}
+
+html.platform-tv .list-page-skeleton-button {
+    height: 61px;
+}
+
+/* The line of the edge comes with the artwork it ends: alone on an empty page it is a stroke
+   across the screen, which then fades into the colors. Its room is kept. */
+.list-page-shell .list-page[aria-busy] :is(.list-page-header, .list-page-cover) {
+    border-color: transparent;
+}
+
+/* ---------- Narrow windows ---------- */
+
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    .list-page {
+        --list-gutter: 24px;
+        --list-cover: 220px;
+    }
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 767.98px) {
+    .list-page {
+        --list-gutter: var(--space-4);
+        /* The title starts at the same height in every style, under a picture that takes what
+           its style leaves: edge to edge, a cover with room around it, or a card. */
+        --list-phone-art: min(100vw, 460px);
+        --list-phone-title: calc(var(--list-phone-art) - 40px);
+        --list-cover: calc(var(--list-phone-title) - 56px - var(--space-4));
+        --list-bar-height: 64px;
+        --list-header-bottom: calc(var(--space-6) + 1px);
+    }
+
+    .list-page-back {
+        display: block;
+        position: sticky;
+        top: 0;
+        z-index: 21;
+        height: 0;
+    }
+
+    .list-page-back .k7-back-btn {
+        top: var(--space-3);
+        left: var(--space-3);
+    }
+
+    .is-header-compact .list-page-back .k7-back-btn {
+        top: var(--space-4);
+        background: transparent;
+        backdrop-filter: none;
+        color: var(--color-text);
+    }
+
+    .list-page-header,
+    .list-page--cut .list-page-header {
+        flex-direction: column;
+        gap: var(--space-4);
+        padding: 56px var(--list-gutter) var(--list-header-bottom);
+        margin-bottom: 0;
+        border-bottom: none;
+    }
+
+    /* The edge is under the picture, which stands above the title here. */
+    .list-page--cut:not(.list-page--backdrop) .list-page-cover,
+    .list-page--backdrop.list-page--cut .list-page-backdrop {
+        border-bottom: 1px solid var(--color-border-subtle);
+    }
+
+    .list-page-info {
+        width: 100%;
+        align-items: center;
+        text-align: center;
+        gap: var(--space-1);
+    }
+
+    .list-page-title {
+        font-size: var(--text-2xl);
+    }
+
+    .list-page-subtitle,
+    .list-page-rules {
+        justify-content: center;
+    }
+
+    .list-page-actions {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-2);
+        margin-top: var(--space-3);
+    }
+
+    .list-page-actions-main .k7-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        padding-inline: var(--space-3);
+        white-space: nowrap;
+    }
+
+    .list-page-actions-more {
+        justify-content: space-around;
+    }
+
+    /* A season has one button with a label: everything holds on one line. */
+    .list-page-shell--season .list-page-actions {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .list-page-shell--season .list-page-actions-main {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .list-page-shell--season .list-page-actions-more {
+        flex: 0 0 auto;
+        gap: 0;
+    }
+
+    .list-page-phone-only {
+        display: inline-flex;
+    }
+
+    .list-page-wide-only {
+        display: none;
+    }
+
+    /* Fade and clean cut: the cover itself is the picture, as wide as the screen. */
+    .list-page:is(.list-page--fade, .list-page--cut) .list-page-header {
+        padding-top: 0;
+    }
+
+    .list-page:is(.list-page--fade, .list-page--cut) .list-page-header > .list-page-art {
+        display: none;
+    }
+
+    .list-page:is(.list-page--fade, .list-page--cut) .list-page-cover {
+        width: 100vw;
+        height: var(--list-phone-art);
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .list-page:is(.list-page--fade, .list-page--cut) .list-page-cover .k7-cover-mosaic {
+        border-radius: 0;
+    }
+
+    .list-page--fade .list-page-cover {
+        margin-bottom: -56px;
+        -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 98%);
+        mask-image: linear-gradient(to bottom, #000 60%, transparent 98%);
+    }
+
+    .list-page--fade .list-page-info {
+        position: relative;
+    }
+
+    /* Its picture ends over the title instead of melting behind it: a little of it is cut. */
+    .list-page--cut:not(.list-page--backdrop) .list-page-cover {
+        height: calc(var(--list-phone-title) - var(--space-4));
+    }
+
+    .list-page--banner .list-page-header {
+        --list-cover: calc(var(--list-phone-title) - 56px - 1px - var(--space-6) - var(--space-4));
+        margin: 56px var(--list-gutter) var(--space-3);
+        padding: var(--space-6) var(--space-4) var(--space-3);
+    }
+
+    /* A real background keeps the shape of a picture, the title under it. */
+    .list-page--backdrop {
+        --list-phone-picture: 56vw;
+        --list-phone-title: calc(var(--list-phone-picture) + var(--space-4));
+    }
+
+    .list-page--backdrop .list-page-info {
+        min-height: 0;
+    }
+
+    .list-page--backdrop:is(.list-page--fade, .list-page--cut) .list-page-header {
+        padding-top: var(--list-phone-title);
+    }
+
+    .list-page--backdrop.list-page--cut .list-page-backdrop {
+        bottom: auto;
+        height: var(--list-phone-picture);
+    }
+
+    /* The melting end goes on behind the title. */
+    .list-page--backdrop.list-page--fade .list-page-backdrop {
+        bottom: auto;
+        height: calc(var(--list-phone-picture) + 56px);
+    }
+
+    /* A season has no cover to put in its card: the picture of the card shows there. */
+    .list-page--backdrop.list-page--banner .list-page-header:not(:has(.list-page-cover)) {
+        padding-top: calc(var(--list-phone-title) - 56px - 1px);
+    }
+
+    .list-page--backdrop:not(.list-page--banner) .list-page-backdrop::after {
+        display: none;
+    }
+
+    .list-page--backdrop.list-page--banner .list-page-header {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    /* The title is at the bottom of the card: a veil in the color of the page under all of it. */
+    .list-page--backdrop.list-page--banner .list-page-backdrop::after {
+        --list-veil: color-mix(in srgb, var(--media-dominant-color, var(--color-bg)) 24%, var(--color-bg));
+        background: linear-gradient(
+            to top,
+            color-mix(in srgb, var(--list-veil) 92%, transparent) 0%,
+            color-mix(in srgb, var(--list-veil) 76%, transparent) 45%,
+            transparent 80%
+        );
+    }
+
+    .list-page-bar-inner {
+        gap: var(--space-3);
+        padding-inline: calc(var(--space-3) + 32px + var(--space-3)) var(--space-3);
+    }
+
+    .list-page-bar-cover {
+        width: 40px;
+        height: 40px;
+    }
+
+    .list-page-bar-title {
+        font-size: var(--text-sm);
+    }
+
+    .media-list-row {
+        gap: var(--space-3);
+        min-height: 54px;
+        padding-inline: var(--space-1);
+    }
+
+    .list-page-skeleton-line {
+        justify-content: center;
+    }
+
+    .list-page-skeleton-button {
+        flex: 1 1 0;
+    }
+
+    .list-page-skeleton-row {
+        gap: var(--space-3);
+        height: 54px;
+        padding-inline: var(--space-1);
+    }
+
+    .media-list-row__rating {
+        display: none;
+    }
+
+    /* The width goes to the titles: the color of the title tells what plays. */
+    .media-list--positions .media-list-row__lead {
+        display: none;
+    }
+
+    .media-list-row--wide {
+        min-height: 72px;
+    }
+
+    .media-list-row--wide .media-list-row__picture {
+        flex-basis: 104px;
+        width: 104px;
+        height: 58px;
+    }
+
+    .media-list-row__duration {
+        min-width: 0;
+    }
+}
+
+/* A phone on its side has no room for the header: the bar stands for it. */
+@media (orientation: landscape) and (max-height: 600px) {
+    .list-page-header {
+        display: none;
+    }
+
+    .list-page-bar {
+        position: sticky;
+        height: var(--list-bar-height);
+    }
+
+    .list-page-body {
+        padding-top: var(--space-2);
+    }
+}
+
+/* The stars of the rating sheet of an album, on a phone. */
+.list-page-rating-sheet {
+    display: flex;
+    justify-content: center;
+    padding: var(--space-4);
+}
+
+.list-page-bar-more {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+@media (max-width: 767.98px) {
+    .list-page-bar-more {
+        display: none;
+    }
+}
+
+/* Play in the reduced bar of a phone: a gold square, like the big button it stands for. */
+.k7-icon-btn.list-page-bar-play {
+    border-radius: var(--radius-md);
+    background: var(--color-accent);
+    color: var(--color-on-fill);
+}
+
+/* Between two lines, a hairline that fades out on both sides: enough to tell them apart, without
+   the look of a table. The same on every list of titles or tracks, and in the menus of the
+   settings: the index of a split and the sidebar, where a heading already sets a part apart. */
+.media-list-row,
+.library-browse-list-row,
+.episode-row,
+.k7-settings-nav-item,
+.k7-settings-split__index .k7-entity-row,
+.page-sidebar:not(.page-sidebar--collapsed) :is(.nav-link, .nav-group-toggle) {
+    position: relative;
+}
+
+.media-list > .media-list-row + .media-list-row::before,
+.top-tracks__list > .media-list-row + .media-list-row::before,
+.k7-virtual-list-item + .k7-virtual-list-item > .library-browse-list-row::before,
+.season-episodes > * + * > .episode-row::before,
+.k7-settings-nav-item + .k7-settings-nav-item::before,
+.k7-settings-split__index .k7-entity-virtual-list__item + .k7-entity-virtual-list__item .k7-entity-row::before,
+.k7-settings-split__index .k7-entity-row + .k7-entity-row::before,
+.k7-settings-split__index :has(> .k7-entity-row) + * > .k7-entity-row::before,
+.page-sidebar:not(.page-sidebar--collapsed) .page-sidebar-nav > :is(.nav-link, .nav-group) + .nav-link::before,
+.page-sidebar:not(.page-sidebar--collapsed) .page-sidebar-nav > :is(.nav-link, .nav-group) + .nav-group > .nav-group-toggle::before,
+.page-sidebar:not(.page-sidebar--collapsed) .page-sidebar-nav > .nav-group > .nav-group-items > .nav-link:first-child::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+        to right,
+        transparent,
+        var(--color-border-subtle) 20%,
+        var(--color-border-subtle) 80%,
+        transparent
+    );
+}
+
+/* In the middle of the gap. */
+.season-episodes > * + * > .episode-row::before {
+    top: calc(-0.5 * var(--space-1));
+}
+
+/* The same, from inside the border of the line. */
+.k7-settings-nav-item + .k7-settings-nav-item::before,
+.k7-settings-split__index .k7-entity-row::before {
+    top: calc(-0.5 * var(--space-1) - 1.5px);
+}
+
+/* Between an entry and its unfolded group: as wide as the lines of the first level. */
+.page-sidebar:not(.page-sidebar--collapsed) .page-sidebar-nav > .nav-group > .nav-group-items > .nav-link:first-child::before {
+    left: calc(-1 * var(--space-2));
+}
+
+/* In a menu, the frame of the chosen or focused line stands alone: no hairline over or under it.
+   K7SettingsSplit does it for the open sub-page, where it is marked. */
+.k7-settings-split__index .k7-settings-nav-item:focus::before,
+.k7-settings-split__index .k7-settings-nav-item:focus + .k7-settings-nav-item::before,
+.k7-settings-split__index .k7-entity-row.k7-entity-row:is(.k7-entity-row--active, :focus)::before,
+.k7-settings-split__index .k7-entity-row.k7-entity-row:is(.k7-entity-row--active, :focus) + .k7-entity-row::before,
+.k7-settings-split__index :has(.k7-entity-row:is(.k7-entity-row--active, :focus)) + * .k7-entity-row.k7-entity-row::before,
+.page-sidebar:not(.page-sidebar--collapsed) .page-sidebar-nav > .nav-link.nav-link:is(.active, :focus)::before,
+.page-sidebar:not(.page-sidebar--collapsed) .page-sidebar-nav > .nav-group > .nav-group-toggle.nav-group-toggle:focus::before,
+.page-sidebar:not(.page-sidebar--collapsed) .page-sidebar-nav > .nav-group > .nav-group-toggle:focus + .nav-group-items > .nav-link:first-child::before,
+.page-sidebar:not(.page-sidebar--collapsed) .page-sidebar-nav > .nav-group > .nav-group-items > .nav-link:first-child:is(.active, :focus)::before,
+.page-sidebar:not(.page-sidebar--collapsed) .page-sidebar-nav > :is(.nav-link:is(.active, :focus), .nav-group:has(> .nav-group-toggle:focus), .nav-group[open]:has(.nav-link:last-child:is(.active, :focus))) + .nav-link::before,
+.page-sidebar:not(.page-sidebar--collapsed) .page-sidebar-nav > :is(.nav-link:is(.active, :focus), .nav-group:has(> .nav-group-toggle:focus), .nav-group[open]:has(.nav-link:last-child:is(.active, :focus))) + .nav-group > .nav-group-toggle::before {
+    content: none;
+}
+
+/* The cards and the first line under them. */
+@media (min-width: 768px) {
+    .top-tracks__list > .media-list-row:nth-child(-n + 5)::before {
+        content: none;
+    }
+
+    @container top-tracks (max-width: 899.98px) {
+        .top-tracks__list > .media-list-row:nth-child(5)::before {
+            content: "";
+        }
+    }
+}
+
+/* The lines of a playlist are virtualized: their height is the one the list counts with. */
+.media-list[style*="--media-list-row-height"] > .media-list-row {
+    height: var(--media-list-row-height);
+    min-height: 0;
+}
+
+/* ---------- Collection: a grid with its own scroller and toolbar ---------- */
+
+.list-page.list-page--own-scroller .list-page-body > .browse-view {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+}
+
+/* The titles line up with the name of the collection. */
+.list-page.list-page--own-scroller .browse-view .browse-view-surfaces :is(.k7-virtual-grid, .k7-virtual-list) {
+    padding-left: var(--list-gutter);
+    padding-right: max(var(--list-gutter), var(--browse-jump-index-inset, 0px) + 16px);
+}
+
+.list-page.list-page--own-scroller .browse-view-toolbar {
+    justify-content: flex-end;
+    padding: 0 var(--list-gutter) var(--space-3);
+}
+
+.list-page.list-page--own-scroller .browse-view-toolbar-start {
+    display: none;
+}
+
+/* The A-Z index needs height: it waits for the reduced bar. Its gutter does not, or the number
+   of columns would change while scrolling. */
+.list-page-shell:not(.is-header-compact) .list-page.list-page--own-scroller .k7-jump-index {
+    display: none;
+}
+
+/* Under the reduced bar the index keeps the gap it has at the bottom. */
+.is-header-compact .list-page.list-page--own-scroller .k7-jump-index {
+    top: var(--space-3);
+}
+
+/* Sort and views stand in the reduced bar, before its own buttons. */
+.is-header-compact .list-page.list-page--own-scroller .list-page-body {
+    z-index: 21;
+}
+
+.is-header-compact .list-page.list-page--own-scroller .browse-view-toolbar {
+    position: absolute;
+    top: calc(-1 * var(--list-bar-height));
+    right: calc(var(--list-gutter) + 88px + var(--space-2));
+    z-index: 21;
+    height: var(--list-bar-height);
+    padding: 0;
+}
+
+.is-header-compact .list-page.list-page--own-scroller .list-page-bar-text {
+    margin-right: 28rem;
+}
+
+.is-header-compact .list-page.list-page--own-scroller .browse-view-surfaces :is(.k7-virtual-grid, .k7-virtual-list) {
+    padding-top: var(--space-3);
+}
+
+@media (max-width: 767.98px) {
+    .is-header-compact .list-page.list-page--own-scroller .browse-view-toolbar {
+        right: var(--space-3);
+    }
+
+    .is-header-compact .list-page.list-page--own-scroller .list-page-bar-text {
+        margin-right: 11.5rem;
+    }
+
+    .list-page.list-page--own-scroller .browse-view-toolbar .library-toolbar-sort {
+        width: 8.5rem;
+        min-width: 0;
+    }
+}
+
+@media (max-width: 599.98px) {
+    .is-header-compact .list-page.list-page--own-scroller .k7-jump-index {
+        top: var(--space-2);
+    }
+}
+
+/* A phone: every control of a collection holds on one line under the header, the sort taking what
+   the buttons leave. The reduced bar only has room for the sort and the view. */
+@media (max-width: 599.98px) {
+    .list-page-shell:not(.is-header-compact) .list-page.list-page--own-scroller .browse-view-toolbar-end,
+    .list-page-shell:not(.is-header-compact) .list-page.list-page--own-scroller .browse-view-toolbar .library-toolbar-sort {
+        flex: 1 1 0;
+        width: auto;
+        max-width: none;
+    }
+
+    .list-page.list-page--own-scroller .list-page-actions,
+    .is-header-compact .list-page.list-page--own-scroller .browse-view-toolbar .list-page-phone-only {
+        display: none;
+    }
+
+    .collection-toolbar-more {
+        order: 1;
+    }
+
+    .collection-toolbar-edit .k7-icon-btn,
+    .collection-toolbar-more .k7-icon-btn {
+        width: 40px;
+        height: 40px;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-md);
+        background: var(--color-surface);
+        color: var(--color-text-secondary);
+    }
+}
+
+/* ---------- Top tracks ---------- */
+
+.top-tracks {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    flex-shrink: 0;
+}
+
+.top-tracks__list {
+    container: top-tracks / inline-size;
+}
+
+.explore-top-tracks {
+    padding-inline: var(--carousel-margin-start, 16px);
+}
+
+.top-tracks__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+}
+
+.top-tracks__title {
+    position: relative;
+    margin: 0;
+    font-size: var(--text-xl);
+    font-weight: 600;
+}
+
+/* The line under the title of a carousel: the section stands among them. */
+.top-tracks__title::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    top: 100%;
+    width: 100%;
+    height: 1px;
+    margin-top: var(--space-1);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 65%, transparent), transparent);
+}
+
+/* A quiet button: the tracks are what the section shows. Its text ends where the lines end. */
+.top-tracks__play.k7-btn--text {
+    margin-inline-end: calc(-1 * var(--space-2));
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+}
+
+.top-tracks__play.k7-btn--text .k7-icon {
+    font-size: 1em;
+}
+
+.top-tracks__play.k7-btn--text:is(:hover, :focus-visible) {
+    color: var(--color-text);
+}
+
+.top-tracks__name + .top-tracks__plays::before {
+    content: ", ";
+}
+
+@media (min-width: 768px) {
+    .top-tracks__list {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        column-gap: var(--space-4);
+    }
+
+    .top-tracks__list > .media-list-row {
+        grid-column: span 3;
+    }
+
+    .top-tracks__list > .top-tracks__card {
+        grid-row: 1;
+        grid-column: span 2;
+        display: grid;
+        grid-template-columns: 128px minmax(0, 1fr) auto;
+        grid-template-areas:
+            "picture lead actions"
+            "picture text text";
+        align-content: center;
+        align-items: center;
+        gap: 0 var(--space-4);
+        margin-bottom: var(--space-3);
+        padding: var(--space-4);
+        border-radius: var(--radius-lg);
+        background: color-mix(in srgb, var(--color-text) 5%, transparent);
+    }
+
+    .top-tracks__list > .top-tracks__card:is(:hover, :focus-visible, :focus-within) {
+        background: color-mix(in srgb, var(--color-text) 10%, transparent);
+    }
+
+    .top-tracks__card .media-list-row__picture {
+        grid-area: picture;
+        width: 128px;
+        height: 128px;
+        border-radius: var(--radius-md);
+    }
+
+    .top-tracks__card .media-list-row__lead {
+        grid-area: lead;
+        justify-self: start;
+        font-size: var(--text-3xl);
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--color-accent-text);
+    }
+
+    .top-tracks__card .media-list-row__text {
+        grid-area: text;
+    }
+
+    .top-tracks__card .media-list-row__actions {
+        grid-area: actions;
+    }
+
+    .top-tracks__card :is(.top-tracks__name, .top-tracks__plays) {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .top-tracks__card .top-tracks__plays::before {
+        content: none !important;
+    }
+
+    .top-tracks__card :is(.media-list-row__rating, .media-list-row__duration) {
+        display: none;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 1099.98px) {
+    .top-tracks__list > .top-tracks__card {
+        grid-template-columns: 80px minmax(0, 1fr) auto;
+        padding: var(--space-3);
+        column-gap: var(--space-3);
+    }
+
+    .top-tracks__card .media-list-row__picture {
+        width: 80px;
+        height: 80px;
+    }
+
+    .top-tracks__card .media-list-row__lead {
+        font-size: var(--text-xl);
+    }
+}
+
+/* The titles come first when the page is narrow: one column, then two without the stars (the menu
+   of the line rates too). The width of the block counts, not the one of the window. */
+@media (min-width: 768px) {
+    @container top-tracks (max-width: 899.98px) {
+        .top-tracks__list > .media-list-row:not(.top-tracks__card) {
+            grid-column: 1 / -1;
+        }
+    }
+
+    @container top-tracks (min-width: 900px) and (max-width: 1099.98px) {
+        .top-tracks__list > .media-list-row .media-list-row__rating {
+            display: none;
+        }
+    }
+}
+
+/* One button and its menu: a line is enough on a small tablet. */
+@media (max-width: 767.98px) {
+    .list-page.list-page--own-scroller .list-page-actions {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .list-page.list-page--own-scroller .list-page-actions-main {
+        flex: 1 1 auto;
+    }
+}
+
+/* A shelf of a TV feed: no taller than the rows of posters, or it would push the feed up. */
+.top-tracks--shelf {
+    gap: var(--space-3);
+}
+
+.top-tracks--shelf .top-tracks__list > .top-tracks__card {
+    grid-template-columns: 112px minmax(0, 1fr) auto;
+    margin-bottom: var(--space-2);
+    padding: var(--space-3);
+}
+
+.top-tracks--shelf .top-tracks__card .media-list-row__picture {
+    width: 112px;
+    height: 112px;
+}
+
+/* A playlist of videos has nothing to play at once: no gap before its icons. */
+.list-page-actions-main:not(:has(*)) {
+    display: none;
+}

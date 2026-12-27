@@ -752,6 +752,7 @@ var SpatialNav = (function () {
 
     function startEditing(el) {
         el.setAttribute('data-sn-editing', 'true');
+        if (isRangeInput(el)) el._snValueBeforeEdit = el.value;
         if (isTextInput(el)) {
             el.removeAttribute('readonly');
             el.focus({ preventScroll: true });
@@ -780,12 +781,24 @@ var SpatialNav = (function () {
     function stopEditing(el) {
         el.removeAttribute('data-sn-editing');
         if (isTextInput(el)) {
-            el.setAttribute('readonly', '');
+            if (!typesDirectly()) el.setAttribute('readonly', '');
             if (isTvLongPressMode() && window.K7 && window.K7.hideSoftKeyboard) {
                 window.K7.hideSoftKeyboard();
             }
         }
     }
+    // Escape / Back on a slider: its value goes back to what it was when the edit started. The pages
+    // hear about it like any other move, since they already took the values in between.
+    function restoreRangeValue(el) {
+        if (!isRangeInput(el) || el._snValueBeforeEdit === undefined) return;
+        var before = el._snValueBeforeEdit;
+        el._snValueBeforeEdit = undefined;
+        if (el.value === before) return;
+        el.value = before;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    function isRangeInput(el) { return !!el && el.tagName === 'INPUT' && el.type === 'range'; }
     function isActivatable(el) { return el && el.hasAttribute('data-sn-activatable'); }
 
     function isOpenSearchSelectRoot(el) {
@@ -847,8 +860,48 @@ var SpatialNav = (function () {
         return ['text', 'password', 'search', 'email', 'number', 'tel', 'url'].indexOf(type) !== -1;
     }
 
+    // With a real keyboard a focused field takes the text at once. A TV and a touch screen keep it
+    // locked until OK or a tap: the focus alone would open the on-screen keyboard.
+    function typesDirectly() {
+        return !isTvLongPressMode() && window.matchMedia('(any-pointer: fine)').matches;
+    }
+
+    // The arrows go through a focused field until the first character: from then on they are its own.
+    function editOnTyping(e) {
+        if (isTvLongPressMode()) return;
+        var el = document.activeElement;
+        if (!el || !isTextInput(el) || !isActivatable(el) || isEditing(el)) return;
+        var key = e.key || '';
+        var withModifier = (e.ctrlKey || e.altKey || e.metaKey)
+            && !(e.getModifierState && e.getModifierState('AltGraph'));
+        if (withModifier) return;
+        if (key.length === 1 || key === 'Backspace' || key === 'Delete' || key === 'Dead' || key === 'Process')
+            startEditingElement(el);
+    }
+
+    // OK on a button whose only purpose is to search: the field it leads to opens the keyboard at
+    // once, without a second OK. Any other key before the field is there drops it.
+    var SEARCH_OPENERS = '.app-nav-item--search, .settings-search-button';
+    var SEARCH_INTENT_MS = 10000;
+    var _searchIntentAt = 0;
+
+    function noteSearchIntent(e) {
+        if (!isTvLongPressMode() || !e.target.closest || !e.target.closest(SEARCH_OPENERS)) return;
+        _searchIntentAt = Date.now();
+        // Already on the search page: nothing loads, the field is there.
+        var field = e.target.closest('.app-nav-item--search') && document.querySelector('.search-page__input input');
+        if (field) setTimeout(function () { startEditingElement(field); }, 0);
+    }
+
+    function takeSearchIntent() {
+        var asked = Date.now() - _searchIntentAt < SEARCH_INTENT_MS;
+        _searchIntentAt = 0;
+        return asked;
+    }
+
     // Ensure activatable text inputs are readonly when not being edited
     function lockActivatableInputs() {
+        if (typesDirectly()) return;
         var els = document.querySelectorAll('[data-sn-activatable]');
         for (var i = 0; i < els.length; i++) {
             var el = els[i];
@@ -1955,6 +2008,7 @@ var SpatialNav = (function () {
                 _tvEditDismissViaBack = true;
             }
             stopEditing(active);
+            restoreRangeValue(active);
             active.dispatchEvent(new CustomEvent('sn:editcancel', { bubbles: false }));
             // Keep focus on the input so open search-select hints stay keyboard-navigable.
             if (isTextInput(active) && isOpenSearchSelectRoot(active)) {
@@ -2693,6 +2747,8 @@ var SpatialNav = (function () {
         var key = e.key;
         var layer = peekLayer();
         _zoneContext = null;
+        editOnTyping(e);
+        if (!isEnterKey(key, e.code, e.keyCode)) _searchIntentAt = 0;
         // The remote of a TV often sends the key code alone.
         _zoneSideways = key === 'ArrowLeft' || key === 'ArrowRight' || [21, 22, 37, 39].indexOf(e.keyCode) !== -1;
         _zoneUp = key === 'ArrowUp' || [19, 38].indexOf(e.keyCode) !== -1;
@@ -2917,7 +2973,7 @@ var SpatialNav = (function () {
                     return;
                 }
                 // Don't preventDefault on native range inputs - browser handles arrow keys
-                if (el.tagName !== 'INPUT' || el.type !== 'range') {
+                if (!isRangeInput(el)) {
                     e.preventDefault();
                 }
                 return;
@@ -3485,6 +3541,13 @@ var SpatialNav = (function () {
     function startEditingElement(el) {
         if (!el) return;
         if (isActivatable(el)) {
+            // A page that focuses its field does not open the keyboard of a TV: OK does, on the
+            // field or on the button that led to it. The field asks again each time it gets the
+            // focus: giving it once more would never end.
+            if (isTextInput(el) && isTvLongPressMode() && !isEditing(el) && !takeSearchIntent()) {
+                if (document.activeElement !== el) applyDomFocus(el);
+                return;
+            }
             if (isEditing(el)) {
                 if (isTextInput(el)) el.focus({ preventScroll: true });
                 return;
@@ -3579,6 +3642,7 @@ var SpatialNav = (function () {
         var editing = root.querySelector('[data-sn-editing]');
         if (!editing) return;
         stopEditing(editing);
+        restoreRangeValue(editing);
         editing.dispatchEvent(new CustomEvent('sn:editcancel', { bubbles: false }));
         if (isTextInput(editing) && isOpenSearchSelectRoot(editing)) {
             editing.focus({ preventScroll: true });
@@ -3835,6 +3899,9 @@ var SpatialNav = (function () {
         }, true);
         document.addEventListener('enhancedload', onPageNavigated);
         setTimeout(ensurePageFocus, 200);
+
+        document.addEventListener('click', noteSearchIntent, true);
+        window.addEventListener('popstate', function () { _searchIntentAt = 0; });
 
         // Mouse click on activatable text inputs immediately enters edit mode
         document.addEventListener('mousedown', function (e) {

@@ -30,4 +30,6 @@
   <data name="HintChoose" xml:space="preserve"><value>Choose</value></data>
   <data name="HintMenu" xml:space="preserve"><value>Back to the menu</value></data>
   <data name="HintList" xml:space="preserve"><value>Back to the list</value></data>
+  <data name="HintKeep" xml:space="preserve"><value>Keep</value></data>
+  <data name="HintCancel" xml:space="preserve"><value>Cancel</value></data>
 </root>

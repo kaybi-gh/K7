@@ -1,11 +1,3 @@
-::deep .download-queue-k7table .k7-table tbody tr:nth-child(odd) {
-    background: var(--color-surface-variant);
-}
-
-::deep .download-queue-k7table .k7-table tbody tr:nth-child(even) {
-    background: transparent;
-}
-
 .download-queue-col-cover {
     width: 56px;
 }

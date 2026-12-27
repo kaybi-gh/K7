@@ -324,7 +324,7 @@ button.k7-chip:hover { filter: brightness(1.1); cursor: pointer; }
   width: 100%;
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--text-sm);
@@ -333,9 +333,15 @@ button.k7-chip:hover { filter: brightness(1.1); cursor: pointer; }
   outline: none;
   min-height: 40px;
 }
-.k7-input:focus,
-.k7-select:focus,
-.k7-textarea:focus { border-color: var(--color-accent-text); }
+/* The ring around the field is the only one: the border takes the accent color when there is none
+   (a select opened with the mouse). */
+.k7-input:focus-visible,
+.k7-select:focus-visible,
+.k7-textarea:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.k7-select:focus:not(:focus-visible) { border-color: var(--color-accent-text); }
 .k7-input:disabled,
 .k7-select:disabled,
 .k7-textarea:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -359,6 +365,35 @@ button.k7-chip:hover { filter: brightness(1.1); cursor: pointer; }
 }
 .k7-input-adornment { position: absolute; right: var(--space-2); background: none; border: none; cursor: pointer; color: var(--color-text-muted); display: flex; align-items: center; padding: var(--space-1); border-radius: var(--radius-sm); }
 .k7-input-adornment:hover { color: var(--color-text); background: var(--color-surface-hover); }
+
+/* On a TV the arrows only go through a field: OK opens the keyboard, and the field says so. */
+.k7-input-hint {
+  position: absolute;
+  right: var(--space-2);
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-2);
+  background: var(--color-surface-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.k7-input-hint kbd {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--font-medium);
+}
+html.platform-tv :is(.k7-input, .k7-textarea):focus:not([data-sn-editing]) ~ .k7-input-hint { display: flex; }
+.k7-input-wrap:has(.k7-input-adornment) .k7-input-hint { right: 2.75rem; }
+.k7-input-wrap--multiline .k7-input-hint { top: var(--space-2); }
+/* Too short for the words. */
+.k7-input[type="number"] ~ .k7-input-hint .k7-input-hint__label { display: none; }
 .k7-select {
   cursor: pointer;
   display: flex;
@@ -412,6 +447,7 @@ button.k7-chip:hover { filter: brightness(1.1); cursor: pointer; }
   flex: none;
   color: var(--color-text-secondary);
 }
+.k7-select .k7-select-lead { flex-shrink: 0; }
 .k7-select .k7-select-icon {
   flex-shrink: 0;
   font-size: var(--text-xs);
@@ -553,46 +589,164 @@ button.k7-chip:hover { filter: brightness(1.1); cursor: pointer; }
 /* html.platform-tv .k7-switch-wrap:focus-visible .k7-switch-track { outline: 3px solid var(--color-accent); outline-offset: 3px; box-shadow: var(--focus-ring), 0 0 0 6px rgba(0, 0, 0, 0.35); }
 html.platform-tv .k7-switch-wrap:has(input:checked):focus-visible .k7-switch-track { outline-color: #fff; } */
 
-/* slider */
-.k7-slider-wrap { display: flex; align-items: center; gap: var(--space-2); width: 100%; }
-.k7-range {
+/* slider: a filled bar cut in two, drawn by .k7-slider-track. The native input on top is see-through and keeps
+   the pointer, the keys and the accessibility. Everything is in logical units, so vertical is the same bar on end. */
+.k7-slider-wrap {
+  --slider-size: 14px;
+  --slider-handle: 4px;
+  /* The space of the focus ring, on both sides of the handle too. */
+  --slider-air: 2px;
+  --slider-gap: calc(var(--slider-air) / 2);
+  --slider-origin-gap: calc(var(--slider-air) / 2);
+  /* The thumb of the input travels between half its width and the end minus as much. */
+  --slider-inset: 6px;
+  --slider-at: calc(var(--slider-inset) + var(--slider-value, 0) * (100% - 2 * var(--slider-inset)));
+  --slider-from: calc(var(--slider-inset) + var(--slider-origin, 0) * (100% - 2 * var(--slider-inset)));
+  position: relative;
   flex: 1;
+  width: 100%;
+  min-height: 28px;
+}
+.k7-slider-wrap--vertical {
+  flex: none;
+  width: 28px;
+  height: 100%;
+  min-height: 0;
+  writing-mode: vertical-lr;
+  direction: rtl;
+}
+.k7-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
-  height: 20px;
-  background: var(--color-surface-2);
-  cursor: pointer;
-  outline: none;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 5px;
-  margin: 10px 0;
 }
+.k7-range--vertical {
+  writing-mode: vertical-lr;
+  direction: rtl;
+}
+input.k7-range:focus-visible,
+input.k7-range[data-sn-editing="true"] { outline: none !important; box-shadow: none; }
+.k7-range:disabled { cursor: not-allowed; }
+.k7-range::-webkit-slider-runnable-track { background: transparent; }
+.k7-range::-moz-range-track { background: transparent; }
 .k7-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 20px;
-  height: 30px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  background: var(--color-text-muted);
-  border: 1px solid var(--color-border-subtle);
+  width: 12px;
+  height: 28px;
+  background: transparent;
 }
 .k7-range::-moz-range-thumb {
-  width: 20px;
-  height: 30px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  background: var(--color-text-muted);
-  border: 1px solid var(--color-border-subtle);
+  width: 12px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+}
+.k7-range--vertical::-webkit-slider-thumb { width: 28px; height: 12px; }
+.k7-range--vertical::-moz-range-thumb { width: 28px; height: 12px; }
+
+.k7-slider-track {
+  position: absolute;
+  inset-inline: 0;
+  inset-block: calc(50% - var(--slider-size) / 2);
+  border-radius: calc(var(--slider-size) / 2);
+  pointer-events: none;
+}
+.k7-slider-track > span {
+  position: absolute;
+  inset-block: 0;
+  /* Less than half the bar: rounder outer ends would shrink these out of sight. */
+  border-radius: 4px;
+}
+.k7-slider-track__before,
+.k7-slider-track__after { background: color-mix(in srgb, var(--slider-rest, var(--color-text)) 16%, transparent); }
+.k7-slider-track__fill { background: var(--slider-accent, var(--color-accent)); }
+/* A volume that is cut off keeps its place, without its color. */
+.k7-slider--muted .k7-slider-track__fill { background: color-mix(in srgb, var(--slider-rest, var(--color-text)) 38%, transparent); }
+
+/* Filled from the start. */
+.k7-slider-track > .k7-slider-track__before { display: none; }
+.k7-slider-track > .k7-slider-track__fill {
+  inset-inline: 0 calc(100% - var(--slider-at) + var(--slider-gap));
+  border-start-start-radius: calc(var(--slider-size) / 2);
+  border-end-start-radius: calc(var(--slider-size) / 2);
+}
+.k7-slider-track > .k7-slider-track__after {
+  inset-inline: calc(var(--slider-at) + var(--slider-gap)) 0;
+  border-start-end-radius: calc(var(--slider-size) / 2);
+  border-end-end-radius: calc(var(--slider-size) / 2);
 }
 
-.k7-slider-wrap--vertical {
-  width: auto;
-  height: 100%;
-  flex-direction: column;
-  justify-content: center;
+/* Filled from the origin, above or below it. */
+.k7-slider--origin .k7-slider-track > .k7-slider-track__before {
+  display: block;
+  inset-inline: 0 calc(100% - var(--slider-from) + var(--slider-origin-gap));
+  border-start-start-radius: calc(var(--slider-size) / 2);
+  border-end-start-radius: calc(var(--slider-size) / 2);
 }
+.k7-slider--origin .k7-slider-track > .k7-slider-track__fill {
+  inset-inline: calc(var(--slider-from) + var(--slider-origin-gap)) calc(100% - var(--slider-at) + var(--slider-gap));
+  border-radius: 4px;
+}
+.k7-slider--below .k7-slider-track > .k7-slider-track__before { inset-inline-end: calc(100% - var(--slider-at) + var(--slider-gap)); }
+.k7-slider--below .k7-slider-track > .k7-slider-track__fill { inset-inline: calc(var(--slider-at) + var(--slider-gap)) calc(100% - var(--slider-from) + var(--slider-origin-gap)); }
+.k7-slider--below .k7-slider-track > .k7-slider-track__after { inset-inline-start: calc(var(--slider-from) + var(--slider-origin-gap)); }
+.k7-slider--at-origin .k7-slider-track > .k7-slider-track__before { inset-inline-end: calc(100% - var(--slider-at) + var(--slider-gap)); }
+.k7-slider--at-origin .k7-slider-track > .k7-slider-track__fill { display: none; }
+
+.k7-slider-track > .k7-slider-track__handle {
+  display: none;
+  inset-inline-start: calc(var(--slider-at) - var(--slider-handle) / 2);
+  inline-size: var(--slider-handle);
+  border-radius: 2px;
+  background: var(--slider-handle-color, var(--color-text));
+}
+
+/* On an end: no cut at rest. */
+.k7-slider-wrap:not(:has(:active, [data-sn-editing])).k7-slider--empty:not(.k7-slider--origin) .k7-slider-track__fill,
+.k7-slider-wrap:not(:has(:active, [data-sn-editing])).k7-slider--empty .k7-slider-track__before,
+.k7-slider-wrap:not(:has(:active, [data-sn-editing])).k7-slider--full .k7-slider-track__after { display: none; }
+.k7-slider-wrap:not(:has(:active, [data-sn-editing])).k7-slider--empty:not(.k7-slider--origin) .k7-slider-track__after,
+.k7-slider-wrap:not(:has(:active, [data-sn-editing])).k7-slider--empty.k7-slider--origin .k7-slider-track__fill {
+  inset-inline-start: 0;
+  border-start-start-radius: calc(var(--slider-size) / 2);
+  border-end-start-radius: calc(var(--slider-size) / 2);
+}
+.k7-slider-wrap:not(:has(:active, [data-sn-editing])).k7-slider--full .k7-slider-track__fill {
+  inset-inline-end: 0;
+  border-start-end-radius: calc(var(--slider-size) / 2);
+  border-end-end-radius: calc(var(--slider-size) / 2);
+}
+
+/* The ring follows the bar, selected or under the pointer. */
+.k7-range:focus-visible ~ .k7-slider-track {
+  outline: 2px solid var(--slider-accent, var(--color-accent));
+  outline-offset: var(--slider-air);
+}
+@media (hover: hover) {
+  .k7-range:hover:not(:disabled) ~ .k7-slider-track {
+    outline: 2px solid var(--slider-accent, var(--color-accent));
+    outline-offset: var(--slider-air);
+  }
+}
+.k7-slider-wrap:has(:active, [data-sn-editing]):not(:has(:disabled)) { --slider-gap: calc(var(--slider-handle) / 2 + var(--slider-air)); }
+.k7-slider-wrap:has(:active, [data-sn-editing]):not(:has(:disabled)) .k7-slider-track__handle { display: block; }
+
+/* The value is being changed (dragged, or OK on a selected slider): the handle comes and the ring goes. */
+.k7-range:is(:active, [data-sn-editing="true"]):not(:disabled) ~ .k7-slider-track { outline: none; }
+.k7-range:is(:active, [data-sn-editing="true"]):not(:disabled) ~ .k7-slider-track > .k7-slider-track__handle { inset-block: -6px; }
+
+.k7-range:disabled ~ .k7-slider-track { opacity: 0.4; }
+
 .k7-slider-field {
   display: flex;
   flex-direction: column;
@@ -606,19 +760,6 @@ html.platform-tv .k7-switch-wrap:has(input:checked):focus-visible .k7-switch-tra
 }
 .k7-slider-field .text-caption {
   color: var(--color-text-muted);
-}
-.k7-range--vertical {
-  writing-mode: vertical-lr;
-  direction: rtl;
-  height: 100%;
-  width: 4px;
-  flex: 1;
-}
-
-input[data-sn-editing="true"].k7-range::-webkit-slider-thumb,
-input[data-sn-editing="true"].k7-range::-moz-range-thumb {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
 }
 
 /* checkbox */
@@ -669,7 +810,9 @@ input[data-sn-editing="true"].k7-range::-moz-range-thumb {
 @keyframes k7-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes k7-slide-up { from { transform: translateY(16px); } to { transform: translateY(0); } }
 .k7-dialog-paper {
+  box-sizing: border-box;
   background: var(--color-surface, #1e1e2e);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xl, 0 25px 50px -12px rgba(0,0,0,.5));
   width: 100%;
@@ -693,6 +836,7 @@ input[data-sn-editing="true"].k7-range::-moz-range-thumb {
   width: 100%;
   height: 100%;
   max-height: 100vh;
+  border: 0;
   border-radius: 0;
   position: relative;
 }
@@ -708,6 +852,7 @@ input[data-sn-editing="true"].k7-range::-moz-range-thumb {
   animation: none;
   transform: none;
   background: #000;
+  border: 0;
   box-shadow: none;
 }
 .k7-dialog-backdrop--video-overlay .k7-dialog-content {
@@ -721,12 +866,13 @@ input[data-sn-editing="true"].k7-range::-moz-range-thumb {
   background: rgba(0, 0, 0, 0.6);
   border-radius: 50%;
 }
+/* The header and the footer are told apart by the faded hairline of the lists. */
 .k7-dialog-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--color-border);
+  background: linear-gradient(to right, transparent, var(--color-border-subtle) 10%, var(--color-border-subtle) 90%, transparent) bottom / 100% 1px no-repeat;
   gap: var(--space-3);
   flex-shrink: 0;
 }
@@ -754,7 +900,7 @@ input[data-sn-editing="true"].k7-range::-moz-range-thumb {
   justify-content: flex-end;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--color-border);
+  background: linear-gradient(to right, transparent, var(--color-border-subtle) 10%, var(--color-border-subtle) 90%, transparent) top / 100% 1px no-repeat;
   flex-shrink: 0;
 }
 /* SyncPlay dialog header: view tabs and actions. Global on purpose: the dialog host renders
@@ -925,7 +1071,7 @@ input[data-sn-editing="true"].k7-range::-moz-range-thumb {
 
 /* ── Expansion panels ────────────────────────────────────────────────────────── */
 .k7-expansion {
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
@@ -973,7 +1119,7 @@ details.k7-expansion[open] .k7-expansion-icon { transform: rotate(90deg); }
   font-weight: 600;
   color: var(--color-text);
 }
-.k7-expansion-content { padding: var(--space-4); border-top: 1px solid var(--color-border); }
+.k7-expansion-content { padding: var(--space-4); border-top: 1px solid var(--color-border-subtle); }
 .k7-expansion--dense .k7-expansion-content { padding: var(--space-2) var(--space-3) var(--space-3); }
 
 /* ── Backdrop (click-outside dismiss for dropdowns) ──────────────────────────── */
@@ -1897,7 +2043,9 @@ hr.k7-menu-divider { border: none; border-top: 1px solid var(--color-border); ma
 .data-toolbar-sort .k7-select,
 .library-toolbar-sort .k7-select {
   background: var(--color-surface);
+  border-radius: var(--radius-md);
   color: var(--color-text-secondary);
+  font-weight: var(--font-medium);
 }
 
 .data-toolbar-field {

@@ -1182,7 +1182,25 @@ html[data-nav-zone="body"] .zone-keys__choose,
 html[data-nav-zone="detail"] .zone-keys__choose,
 html[data-nav-zone="index"] .zone-keys__menu,
 html[data-nav-zone="body"] .zone-keys__menu,
-html[data-nav-zone="detail"] .zone-keys__list {
+html[data-nav-zone="detail"] .zone-keys__list,
+html[data-nav-zone="body"] .page-sidebar-body:has([data-zone-back]) .zone-keys__list {
+    display: inline-flex;
+}
+
+html[data-nav-zone="body"] .page-sidebar-body:has([data-zone-back]) .zone-keys__menu {
+    display: none;
+}
+
+/* A slider being changed: the same keys keep or cancel, for as long as it lasts. */
+html[data-input-modality="keyboard"][data-nav-zone] .page-sidebar-body:has(.k7-range[data-sn-editing]) > .zone-keys {
+    display: flex;
+}
+
+html[data-nav-zone] .page-sidebar-body:has(.k7-range[data-sn-editing]) > .zone-keys > span {
+    display: none;
+}
+
+html[data-nav-zone] .page-sidebar-body:has(.k7-range[data-sn-editing]) > .zone-keys > :is(.zone-keys__keep, .zone-keys__cancel) {
     display: inline-flex;
 }
 

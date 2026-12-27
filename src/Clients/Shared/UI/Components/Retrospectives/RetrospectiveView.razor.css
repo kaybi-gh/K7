@@ -76,85 +76,14 @@
 }
 
 .retro-volume__track {
-    position: relative;
+    display: flex;
+    justify-content: center;
+    box-sizing: border-box;
     width: 3rem;
     height: min(12rem, 30vh);
+    padding-block: var(--space-4);
     touch-action: none;
     user-select: none;
-}
-
-.retro-volume__track::before,
-.retro-volume__track::after {
-    position: absolute;
-    z-index: 1;
-    display: block;
-    width: 100%;
-    padding: var(--space-3) 0;
-    color: var(--color-text);
-    font-size: var(--text-2xl);
-    line-height: 1;
-    text-align: center;
-    pointer-events: none;
-}
-
-.retro-volume__track::before {
-    content: "+";
-}
-
-.retro-volume__track::after {
-    bottom: 0;
-    content: "-";
-}
-
-/* The K7Slider turned into a vertical fill, as in the video player. !important only where
-   the native range input keeps drawing its own track and thumb otherwise. */
-::deep .k7-slider-wrap.retro-volume__slider {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    border-radius: var(--radius-lg);
-    contain: paint;
-}
-
-::deep .retro-volume__slider .k7-range {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: min(12rem, 30vh);
-    height: 3rem;
-    margin: 0;
-    padding: 0;
-    border-radius: var(--radius-lg);
-    background-color: color-mix(in srgb, var(--color-text) 14%, transparent);
-    cursor: row-resize;
-    transform: translate(-50%, -50%) rotate(-90deg);
-    -webkit-appearance: none !important;
-}
-
-::deep .retro-volume__slider .k7-range::-webkit-slider-runnable-track {
-    height: 0 !important;
-    border: none !important;
-    background: transparent !important;
-    box-shadow: none !important;
-}
-
-::deep .retro-volume__slider .k7-range::-moz-range-track {
-    height: 0 !important;
-    border: none !important;
-    background: transparent !important;
-    box-shadow: none !important;
-}
-
-::deep .retro-volume__slider .k7-range::-webkit-slider-thumb {
-    width: 0 !important;
-    box-shadow: -12rem 0 0 12rem color-mix(in srgb, var(--color-accent) 70%, transparent) !important;
-    -webkit-appearance: none !important;
-}
-
-::deep .retro-volume__slider .k7-range::-moz-range-thumb {
-    width: 0 !important;
-    border: none !important;
-    box-shadow: -12rem 0 0 12rem color-mix(in srgb, var(--color-accent) 70%, transparent) !important;
 }
 
 /* A slide: the sentence on one side, what backs it on the other. */
