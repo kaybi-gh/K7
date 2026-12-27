@@ -380,16 +380,12 @@ footer .logo { width: 48px; margin: 0; color: var(--color-text); }
 footer nav { display: flex; flex-wrap: wrap; gap: 6px 24px; }
 footer nav a { color: var(--color-text); font-weight: 600; text-decoration: none; }
 footer nav a:hover { color: var(--color-accent-text); }
-footer p { margin: 0 0 0 auto; }
-footer p a { color: inherit; }
-footer p a:hover { color: var(--color-accent-text); }
 
 @media (max-width: 1100px) {
     .banner { margin-bottom: 0; }
     #tape { bottom: 12px; }
     .elapsed { bottom: 20px; }
     :root { --left: var(--gutter); }
-    footer p { margin-left: 0; }
     .burger { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 0 0 -12px; border: 0; border-radius: var(--radius-md); background: none; color: var(--color-text); }
     .burger:hover, .burger[aria-expanded=true] { background: var(--color-surface-hover); }
     .burger svg { width: 24px; }
