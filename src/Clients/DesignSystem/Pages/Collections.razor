@@ -301,9 +301,81 @@
         </div>
     </section>
 
+    <section id="k7-bar-chart" class="ds-section">
+        <h2>K7BarChart</h2>
+        <p class="ds-description">Bars in HTML and CSS, no script. The value shows on hover and on focus. The highest one takes the accent colour. A label under each bar when there are few of them, some along the axis otherwise.</p>
+        <div class="ds-stage ds-stats-demo">
+            <K7BarChart Bars="_monthBars" Large="true" AriaLabel="Time per day" />
+        </div>
+        <h3 class="ds-sub-heading">One label per bar</h3>
+        <div class="ds-stage ds-stats-demo">
+            <K7BarChart Bars="_weekBars" LabelEachBar="true" AriaLabel="Plays per weekday" />
+        </div>
+    </section>
+
+    <section id="k7-area-chart" class="ds-section">
+        <h2>K7AreaChart</h2>
+        <p class="ds-description">A curve in SVG, no script. The current value is written next to it by the caller.</p>
+        <div class="ds-stage ds-stats-demo">
+            <K7AreaChart Values="_curve" Max="100" ValueText="@(v => $"{v:0}%")" AriaLabel="Processor" />
+        </div>
+    </section>
+
+    <section id="k7-share-bar" class="ds-section">
+        <h2>K7ShareBar</h2>
+        <p class="ds-description">The shares of a whole. Four quiet colours and a neutral one, the smallest shares go together past that.</p>
+        <div class="ds-stage ds-stats-demo">
+            <K7ShareBar Items="_shares" ValueText="@(v => $"{v:0} plays")" OthersLabel="Others" />
+        </div>
+    </section>
+
+    <section id="taste-domain-card" class="ds-section">
+        <h2>TasteDomainCard</h2>
+        <p class="ds-description">A taste read at a glance: each genre next to its part of an upright bar, then a few names.</p>
+        <div class="ds-stage ds-stats-demo">
+            <TasteDomainCard Icon="@Phosphor.FilmStrip"
+                             Title="Video"
+                             Basis="From 32 movies and series watched or rated"
+                             Genres="_tasteGenres"
+                             OtherGenres="Also: Comedy, Adventure"
+                             Facts="_tasteFacts" />
+        </div>
+    </section>
+
+    <section id="stats-lists" class="ds-section">
+        <h2>Statistics lists</h2>
+        <p class="ds-description">StatsSection holds a title, what to remember next to it, and one of the lists below.</p>
+        <h3 class="ds-sub-heading">StatsTopList</h3>
+        <div class="ds-stage ds-stats-demo">
+            <StatsSection Title="Most played" Note="music, movies and shows">
+                <StatsTopList Items="_topItems" />
+            </StatsSection>
+        </div>
+        <h3 class="ds-sub-heading">StatsBarList</h3>
+        <div class="ds-stage ds-stats-demo">
+            <StatsSection Title="Directors">
+                <StatsBarList Rows="_barRows" />
+            </StatsSection>
+        </div>
+        <h3 class="ds-sub-heading">StatsCoverGrid</h3>
+        <div class="ds-stage ds-stats-demo">
+            <StatsSection Title="Actors">
+                <StatsCoverGrid Items="_covers" Shape="StatsCoverShape.Round" />
+            </StatsSection>
+        </div>
+    </section>
+
+    <section id="watch-stats-report" class="ds-section">
+        <h2>WatchStatsReport</h2>
+        <p class="ds-description">The body of the statistics pages, for an account and for the administration. Its blocks depend on the type looked at.</p>
+        <div class="ds-stage ds-stats-demo">
+            <WatchStatsReport Stats="_report" />
+        </div>
+    </section>
+
     <section id="discovery-stats-section" class="ds-section">
         <h2>DiscoveryStatsSection</h2>
-        <p class="ds-description">Requests and wishes figures, under the playback figures of a statistics page. It loads its own figures and shows nothing when neither feature is on. The layout classes come from the statistics page around it; this page repeats them.</p>
+        <p class="ds-description">Requests and wishes figures, under the playback figures of a statistics page. It loads its own figures and shows nothing when neither feature is on.</p>
         <h3 class="ds-sub-heading">Whole server</h3>
         <div class="ds-stage ds-stats-demo">
             <DiscoveryStatsSection Admin="true" />
@@ -319,30 +391,61 @@
     .ds-stats-demo {
         display: block;
     }
-
-    .ds-stats-demo .stats-kpi-row {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-        gap: var(--space-3);
-    }
-
-    .ds-stats-demo .stats-kpi-card {
-        padding: var(--space-4);
-        text-align: center;
-    }
-
-    .ds-stats-demo .stats-chart-card {
-        padding: var(--space-4);
-    }
-
-    .ds-stats-demo .stats-top-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-        gap: var(--space-3);
-    }
 </style>
 
 @code {
+    private static readonly double[] _dayMinutes = [12, 35, 6, 0, 0, 0, 0, 22, 5, 0, 8, 0, 10, 4, 0, 7, 9, 0, 12, 26, 17, 12, 33, 15, 10, 5];
+
+    private static readonly IReadOnlyList<ChartBar> _monthBars =
+        _dayMinutes.Select((minutes, i) => new ChartBar($"Dec {i + 1}", minutes, $"{minutes} min", $"December {i + 1}")).ToList();
+
+    private static readonly IReadOnlyList<ChartBar> _weekBars =
+        [new("Mon", 5), new("Tue", 2), new("Wed", 3), new("Thu", 4), new("Fri", 0), new("Sat", 4), new("Sun", 4)];
+
+    private static readonly IReadOnlyList<double> _curve = [12, 18, 15, 32, 60, 44, 38, 41, 22, 19, 25, 21];
+
+    private static readonly IReadOnlyList<TasteGenre> _tasteGenres =
+    [
+        new("Science fiction", 1, "14 titles"),
+        new("Drama", 0.8, "17 titles"),
+        new("Animation", 0.7, "9 titles"),
+        new("Crime", 0.5, "8 titles"),
+        new("Fantasy", 0.4, "6 titles")
+    ];
+
+    private static readonly IReadOnlyList<TasteFact> _tasteFacts =
+    [
+        new("Era", [new("2010s, then 2000s")]),
+        new("Actors", [new("Halina Reijn", "#"), new("James Rich", "#"), new("Thom Hoffman", "#")]),
+        new("Studios", [new("Blender Foundation", "#")])
+    ];
+
+    private static readonly IReadOnlyList<ShareItem> _shares =
+        [new("Classical", 12), new("Animation", 5), new("Drama", 4), new("Science fiction", 2), new("Comedy", 1), new("Ambient", 1)];
+
+    private static readonly IReadOnlyList<K7.Shared.Dtos.TopItemDto> _topItems =
+    [
+        new() { Id = Guid.NewGuid(), Name = "Aria", Title = "Aria", Detail = "Kimiko Ishizaka", MediaType = "MusicTrack", ParentId = Guid.NewGuid(), PlayCount = 5 },
+        new() { Id = Guid.NewGuid(), Name = "Sintel", Title = "Sintel", Detail = "2010", MediaType = "Movie", PlayCount = 3 }
+    ];
+
+    private static readonly IReadOnlyList<StatsBarRow> _barRows =
+        [new("Colin Levy", 2, "2 movies", "/persons/1"), new("Hjalti Hjalmarsson", 1, "1 movie")];
+
+    private static readonly IReadOnlyList<StatsCover> _covers =
+        [new("Halina Reijn", "2 movies", null, "/persons/1"), new("Thom Hoffman", "1 movie", null, "/persons/2")];
+
+    private static readonly K7.Shared.Dtos.WatchStatsDto _report = new()
+    {
+        TotalWatchTimeMinutes = 156,
+        PreviousWatchTimeMinutes = 116,
+        TotalPlays = 23,
+        UniqueItemsPlayed = 18,
+        TopItems = _topItems,
+        PlaysByMediaType = [new() { MediaType = "MusicTrack", PlayCount = 14 }, new() { MediaType = "Movie", PlayCount = 6 }],
+        PlaysOverTime = [new() { Date = DateTime.Today.AddDays(-3), Count = 2, WatchTimeMinutes = 35 }, new() { Date = DateTime.Today, Count = 1, WatchTimeMinutes = 12 }]
+    };
+
     private static readonly IReadOnlyList<string> _checkboxListItems =
         ["Movies", "TV Shows", "Music", "Podcasts", "Audiobooks", "Live TV"];
 

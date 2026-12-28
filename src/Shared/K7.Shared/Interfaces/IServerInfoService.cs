@@ -13,7 +13,7 @@ public interface IServerInfoService
     Task<AuthenticationInfoDto?> GetAuthenticationInfoAsync(CancellationToken cancellationToken = default);
     Task<PasswordPolicyDto> GetPasswordPolicyAsync(CancellationToken cancellationToken = default);
     Task UpdatePasswordPolicyAsync(PasswordPolicyDto policy, CancellationToken cancellationToken = default);
-    Task<WatchStatsDto?> GetWatchStatsAsync(string? mediaType = null, string period = "month", DateTime? from = null, DateTime? to = null, CancellationToken cancellationToken = default);
+    Task<WatchStatsDto?> GetWatchStatsAsync(string? mediaType = null, string period = "month", DateTime? from = null, DateTime? to = null, string? timeZoneId = null, CancellationToken cancellationToken = default);
     Task<PlaybackHistoryPageDto?> GetPlaybackHistoryAsync(int page = 1, int pageSize = 25, string? mediaType = null, string period = "month", DateTime? from = null, DateTime? to = null, string? q = null, CancellationToken cancellationToken = default);
     Task ReassignPlaybackHistoryAsync(Guid referenceId, Guid? sharedProfileId, CancellationToken cancellationToken = default);
     Task DeletePlaybackHistoryAsync(Guid referenceId, CancellationToken cancellationToken = default);
@@ -29,7 +29,7 @@ public interface IServerInfoService
     Task<List<ActiveStreamDto>?> GetActiveStreamsAsync(CancellationToken cancellationToken = default);
     Task<ServerMetricsHistoryDto?> GetServerMetricsAsync(CancellationToken cancellationToken = default);
     Task<PlaybackHistoryPageDto?> GetAdminPlaybackHistoryAsync(int page = 1, int pageSize = 25, string? mediaType = null, Guid? userId = null, string period = "all", DateTime? from = null, DateTime? to = null, string? q = null, CancellationToken cancellationToken = default);
-    Task<WatchStatsDto?> GetAdminWatchStatsAsync(string? mediaType = null, string period = "month", Guid? userId = null, DateTime? from = null, DateTime? to = null, CancellationToken cancellationToken = default);
+    Task<WatchStatsDto?> GetAdminWatchStatsAsync(string? mediaType = null, string period = "month", Guid? userId = null, DateTime? from = null, DateTime? to = null, string? timeZoneId = null, CancellationToken cancellationToken = default);
 
     /// <summary>Requests and wishes figures of the signed-in account. Null when it may not read them.</summary>
     Task<DiscoveryStatsDto?> GetDiscoveryStatsAsync(string period = "month", DateTime? from = null, DateTime? to = null, CancellationToken cancellationToken = default);

@@ -69,6 +69,7 @@ internal sealed partial class UiApiJsonContext : JsonSerializerContext
 [JsonSerializable(typeof(MySpaceCollectionsPage.MySpaceCollectionsFilterState))]
 [JsonSerializable(typeof(MySpacePlaylistsPage.MySpacePlaylistsFilterState))]
 [JsonSerializable(typeof(MySpaceReviewsPage.MySpaceReviewsFilterState))]
+[JsonSerializable(typeof(SocialUserProfileView.SocialUserProfileFilterState))]
 internal sealed partial class UiPageFilterJsonContext : JsonSerializerContext
 {
 }

@@ -1,4 +1,4 @@
-<!-- english: 4019a672 -->
+<!-- english: 3a4bc968 -->
 
 # Goûts et suggestions
 
@@ -14,7 +14,7 @@ K7 calcule un profil de goûts pour chaque compte à partir de ses lectures et d
 | Album dont les morceaux sont passés | Le diminue |
 | Vidéo ouverte puis quittée rapidement | Aucun |
 
-**Mon profil** classe les genres, studios, réalisateurs, acteurs, artistes et décennies, avec la vidéo et la musique séparées. Il est privé par défaut et peut être [partagé](social.md).
+**Mon profil** le résume sur deux cartes, vidéos et musique : les genres préférés, puis quelques réalisateurs, acteurs, artistes et studios, et les décennies préférées. Il est privé par défaut et peut être [partagé](social.md).
 
 ## Lignes de suggestions
 

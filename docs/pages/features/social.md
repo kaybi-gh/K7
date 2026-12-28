@@ -20,7 +20,7 @@ A playlist or a collection can have its own rule, which replaces the general one
 
 ## Protection against spoilers
 
-**Blur reviews until the media has been watched** hides the text of the reviews of an unwatched title.
+**Hide reviews until the media has been watched** hides the text and the emoji of the reviews of an unwatched title.
 
 ## Visibility for administrators
 

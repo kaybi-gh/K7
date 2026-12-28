@@ -1,4 +1,4 @@
-<!-- english: df5bd349 -->
+<!-- english: 68a3345b -->
 
 # Social et confidentialité
 
@@ -22,7 +22,7 @@ Une playlist ou une collection peut avoir sa propre règle, qui remplace la règ
 
 ## Protection contre les divulgâchages
 
-**Flouter les avis tant que le média n'a pas été vu** masque le texte des avis d'un titre non vu.
+**Masquer les avis tant que le média n'a pas été vu** cache le texte et l'emoji des avis d'un titre non vu.
 
 ## Visibilité pour les administrateurs
 

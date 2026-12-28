@@ -58,7 +58,7 @@ Video and music are two tastes. Every affinity carries a `TasteDomain`: `Music` 
 
 People are counted twice. `TasteAffinityKind.Person` merges every role of a person (one title counts once, for the strongest role) and is what recommendations score on. `Director` (director or creator, two titles) and `Actor` (one of the first eight of the cast, three titles) hold the same credits split by role, for display: a profile sent to a client carries those two and never `Person`. Someone who directs and acts shows in both; writers only count in the merged kind.
 
-`GET /api/users/me/taste-profile` returns the positive affinities, video then music, strongest first in each kind, with a score from 0 to 1 against the strongest of that kind in its domain. Video shows genres, studios, networks, directors, actors and decades; music shows genres, artists and decades.
+`GET /api/users/me/taste-profile` returns the positive affinities, video then music, strongest first in each kind, with a score from 0 to 1 against the strongest of that kind in its domain. Video shows genres, studios, networks, directors, actors and decades; music shows genres, artists and decades. The profile page draws one `TasteDomainCard` per domain: the five strongest genres on an upright bar (the height of a part is its score), the other genres in a sentence, then the two strongest decades and up to three names of each other kind. It stays short on purpose: the statistics have the rankings.
 
 ## Scoring a title against the profile
 
@@ -80,7 +80,11 @@ The "Because you like" row uses the genre with the highest `affinity x rarity`, 
 
 ## Watch stats
 
-The stats page (`GetWatchStats`) is the factual side of the taste profile: counts over a period, no weighting. `WatchStatsCreditRankingsBuilder` ranks directors and creators, actors (cast order 0 to 7), studios, networks and decades for the movies and series played (`WatchStatsDto.TopDirectors` and the four lists after it, `TitleCountStatDto`). An episode counts for its serie: the ranking is on distinct titles, then on the time spent on them. Music never enters these lists. `TopGenres` reads the genres of the serie for an episode, since episodes carry no tags. The client shows them with `StatsCreditRankings`, on the personal page and in Admin.
+The stats page (`GetWatchStats`) is the factual side of the taste profile: counts over a period, no weighting. `WatchStatsCreditRankingsBuilder` ranks directors and creators, actors (cast order 0 to 7), studios, networks and decades for the movies and series played (`WatchStatsDto.TopDirectors` and the four lists after it, `TitleCountStatDto`). An episode counts for its serie: the ranking is on distinct titles, then on the time spent on them. Music never enters these lists. `TopGenres` reads the genres of the serie for an episode, since episodes carry no tags.
+
+`TotalWatchTimeMinutes` is the time of the period and `PreviousWatchTimeMinutes` the time of the period of the same length just before (null for all time, or when nothing was played then). Each day of `PlaysOverTime` carries its minutes. The client sends its IANA time zone (`timeZoneId`): days, hours and weekdays are those of the reader, UTC without it. `TopShows` tells how many episodes one account finished (`WatchedEpisodes` of `EpisodeCount`, specials left out), `TopUsers` ranks the accounts for the whole server only.
+
+`WatchStatsReport` renders all of it, for `WatchStats` and for `AdminStatsPanel`. "All" keeps what every type has in common (most played, types, devices, hours, weekdays, requests and wishes); music, movies and series each have their own blocks. An empty block is left out, and a column left alone takes the whole width. While new figures load, the previous ones stay on screen with the type they belong to.
 
 ## Media pages
 
@@ -93,7 +97,7 @@ The stats page (`GetWatchStats`) is the factual side of the taste profile: count
 
 Shared tags are weighted by rarity, people by role (director or creator 1, writer 0.5, first three actors 0.6, next five 0.3). The decade only lifts titles that already share something. Both rows go through `RecommendationEngine.FilterAsync` with `IncludePlayed`: same access rules as the home rows, played titles kept.
 
-Each row has a switch in the media page settings (`MediaPageSkinDto.HideSimilar`, `HideSamePerson`, per kind of page like the other media page settings, with server defaults in Admin). The page does not ask for a hidden row.
+Each row has a switch in the media page settings (`MediaPageSkinDto.Shows(row)`, stored as `HideSimilar` and `HideSamePerson`, per kind of page, with server defaults in Admin). The page does not ask for a hidden row.
 
 ## Sharing the taste profile
 

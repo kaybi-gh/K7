@@ -3,6 +3,7 @@ using K7.Clients.Shared.Mappings;
 using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Helpers;
 using K7.Clients.Shared.UI.Models;
+using K7.Clients.Shared.UI.Serialization;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos;
 using K7.Shared.Dtos.Entities;
@@ -19,20 +20,24 @@ public partial class SocialUserProfileView
     [Inject] private IK7DialogService DialogService { get; set; } = default!;
     [Inject] private IUserAdminService UserAdminService { get; set; } = default!;
     [Inject] private ILibraryService LibraryService { get; set; } = default!;
+    [Inject] private IPageFilterStorage PageFilterStorage { get; set; } = default!;
 
     [Parameter] public Func<CancellationToken, Task<SocialUserProfileDto?>> LoadProfileAsync { get; set; } = default!;
     [Parameter] public bool CanCopyPlaylist { get; set; }
     [Parameter] public Func<Guid, CancellationToken, Task<Guid>>? CopyPlaylistAsync { get; set; }
 
+    [SupplyParameterFromQuery(Name = TabParameter)] private string? TabName { get; set; }
+
     private SocialUserProfileDto? _profile;
     private bool _loading = true;
     private bool _canCopyPlaylist;
-    private Carousel? _reviewsCarousel;
+    private bool _reviewsAsList;
+    private List<ButtonGroupOption<bool>> _reviewViews = [];
     private List<SocialUserReviewViewDto> _recentReviews = [];
     private List<SocialUserPlaybackViewDto> _recentPlayback = [];
     private bool _showPlaybackSection;
     private bool _showTasteSection;
-    private List<TasteDomainGroup> _tasteDomains = [];
+    private List<TasteDomainView> _tasteDomains = [];
     private List<TabOption<ProfileTab>> _tabs = [];
     private ProfileTab _tab;
     private Guid? _studioGroupId;
@@ -42,16 +47,35 @@ public partial class SocialUserProfileView
     private readonly HashSet<Guid> _blurredReviewIds = [];
     private ReviewPreferencesDto _reviewPreferences = new();
 
+    private const string FilterStorageKey = ListFilterKeys.UserProfile;
+    private const string TabParameter = "tab";
     private const int MaxPlaybackItems = 10;
-    private const float PlaybackRowHeight = 48;
+    private const float PlaybackRowHeight = 64;
+    private const int MaxTasteNames = 3;
 
-    private string PlaybackTableHeight =>
-        FormattableString.Invariant($"calc(var(--k7-data-table-row-height) * {_recentPlayback.Count + 1})");
+    // What a card names next to the genres, in reading order.
+    private static readonly TasteAffinityKind[] _tasteFactKinds =
+    [
+        TasteAffinityKind.Decade,
+        TasteAffinityKind.Director,
+        TasteAffinityKind.Actor,
+        TasteAffinityKind.Artist,
+        TasteAffinityKind.Studio,
+        TasteAffinityKind.Network
+    ];
 
-    protected override async Task OnParametersSetAsync()
+    // Once per profile (the pages key this view on the user): another tab in the address is not
+    // another profile to load.
+    protected override async Task OnInitializedAsync()
     {
-        _loading = true;
         _canCopyPlaylist = CanCopyPlaylist && CopyPlaylistAsync is not null;
+        _reviewViews =
+        [
+            new(false, Icon: Phosphor.SquaresFour, Title: S["ViewModeGrid"]),
+            new(true, Icon: Phosphor.ListBullets, Title: S["ViewModeList"])
+        ];
+        _reviewsAsList = (await PageFilterStorage.LoadAsync(
+            FilterStorageKey, UiPageFilterJsonContext.Default.SocialUserProfileFilterState))?.ReviewsAsList ?? false;
         var me = await UserAdminService.GetCurrentUserAsync();
         _profile = await LoadProfileAsync(CancellationToken.None);
         _isOwnProfile = me?.Id is Guid viewerId && _profile?.Identity.LocalUserId == viewerId;
@@ -59,13 +83,14 @@ public partial class SocialUserProfileView
         _recentPlayback = _profile?.RecentPlayback.Take(MaxPlaybackItems).ToList() ?? [];
         _showPlaybackSection = _profile?.VisibleSections.PlaybackHistory ?? false;
         _recentReviews = _profile?.RecentReviews.ToList() ?? [];
-        // Video and music are two tastes, shown one under the other.
+        if (_profile?.TasteProfile?.Affinities.Count > 0)
+            await LoadBrowseGroupsAsync();
+
+        // Video and music are two tastes, each on its own card.
         _tasteDomains = _profile?.TasteProfile?.Affinities
             .GroupBy(a => a.Domain)
             .OrderBy(d => d.Key)
-            .Select(d => new TasteDomainGroup(
-                d.Key,
-                d.GroupBy(a => a.Kind).Select(g => new TasteGroup(g.Key, g.ToList())).ToList()))
+            .Select(ToView)
             .ToList() ?? [];
 
         // On their own profile a user sees the section even when empty, to learn it exists.
@@ -73,20 +98,43 @@ public partial class SocialUserProfileView
             || (_isOwnProfile && (_profile?.VisibleSections.TasteProfile ?? false));
 
         BuildTabs();
-        if (_tasteDomains.Count > 0)
-            await LoadBrowseGroupsAsync();
-
         await UpdateSpoilerStateAsync();
-
-        if (_reviewsCarousel is not null)
-            await _reviewsCarousel.NotifyItemsChangedAsync();
 
         _loading = false;
     }
 
-    private void OnTabChanged(ProfileTab tab) => _tab = tab;
+    private async Task SetReviewsAsListAsync(bool asList)
+    {
+        _reviewsAsList = asList;
+        await PageFilterStorage.SaveAsync(
+            FilterStorageKey,
+            new SocialUserProfileFilterState { ReviewsAsList = asList },
+            UiPageFilterJsonContext.Default.SocialUserProfileFilterState);
+    }
 
-    /// <summary>Only the tabs with something to show; the one in front stays when it still exists.</summary>
+    protected override void OnParametersSet()
+    {
+        if (!_loading)
+            _tab = TabOfAddress();
+    }
+
+    // The tab is in the address, so a reload or a link opens the same one. It replaces the entry
+    // of the history: back leaves the profile instead of going through its tabs.
+    private void OnTabChanged(ProfileTab tab)
+    {
+        _tab = tab;
+        NavigationManager.NavigateTo(
+            NavigationManager.GetUriWithQueryParameter(TabParameter, tab == _tabs[0].Value ? null : tab.ToString().ToLowerInvariant()),
+            replace: true);
+    }
+
+    /// <summary>The tab named in the address, or the first one when this profile does not have it.</summary>
+    private ProfileTab TabOfAddress() =>
+        Enum.TryParse<ProfileTab>(TabName, ignoreCase: true, out var tab) && _tabs.Any(t => t.Value == tab)
+            ? tab
+            : _tabs.Select(t => t.Value).FirstOrDefault();
+
+    /// <summary>Only the tabs with something to show.</summary>
     private void BuildTabs()
     {
         var tabs = new List<TabOption<ProfileTab>>();
@@ -102,8 +150,7 @@ public partial class SocialUserProfileView
             tabs.Add(new(ProfileTab.Retrospective, L["TabRetrospective"], Phosphor.PresentationChart));
 
         _tabs = tabs;
-        if (tabs.Count > 0 && tabs.All(t => t.Value != _tab))
-            _tab = tabs[0].Value;
+        _tab = TabOfAddress();
     }
 
     /// <summary>
@@ -139,8 +186,38 @@ public partial class SocialUserProfileView
         _ => null
     };
 
-    private static string GetTasteWidthClass(TasteAffinityDto affinity) =>
-        $"taste-row--w{Math.Clamp((int)Math.Ceiling(affinity.Score * 10), 1, 10)}";
+    private TasteDomainView ToView(IGrouping<TasteDomain, TasteAffinityDto> domain)
+    {
+        var genres = domain.Where(a => a.Kind == TasteAffinityKind.Genre).ToList();
+        var others = genres.Skip(TasteDomainCard.MaxGenres).Select(a => a.DisplayName).ToList();
+        var facts = _tasteFactKinds
+            .Select(kind => (Kind: kind, Affinities: domain.Where(a => a.Kind == kind).Take(MaxTasteNames).ToList()))
+            .Where(f => f.Affinities.Count > 0)
+            .Select(f => new TasteFact(
+                GetTasteKindLabel(f.Kind),
+                f.Kind == TasteAffinityKind.Decade
+                    ? [new TasteName(FormatTasteEra(f.Affinities))]
+                    : f.Affinities.Select(a => new TasteName(a.DisplayName, GetTasteHref(a))).ToList()))
+            .ToList();
+
+        return new TasteDomainView(
+            domain.Key,
+            genres.Take(TasteDomainCard.MaxGenres).Select(a => new TasteGenre(a.DisplayName, a.Score, FormatTasteCount(a))).ToList(),
+            others.Count == 0 ? null : string.Format(L["TasteOtherGenres"], string.Join(", ", others)),
+            facts);
+    }
+
+    /// <summary>The favourite decade, then the next one.</summary>
+    private string FormatTasteEra(List<TasteAffinityDto> decades) =>
+        decades.Count == 1
+            ? string.Format(L["TasteEraOne"], decades[0].DisplayName)
+            : string.Format(L["TasteEra"], decades[0].DisplayName, decades[1].DisplayName);
+
+    private string FormatTasteCount(TasteAffinityDto affinity)
+    {
+        var key = affinity.Domain == TasteDomain.Music ? "TasteAlbumCount" : "TasteItemCount";
+        return affinity.ItemCount == 1 ? L[$"{key}One"] : string.Format(L[key], affinity.ItemCount);
+    }
 
     private static string GetTasteDomainIcon(TasteDomain domain) =>
         domain == TasteDomain.Music ? Phosphor.MusicNotes : Phosphor.FilmStrip;
@@ -170,24 +247,8 @@ public partial class SocialUserProfileView
             : string.Format(L["TasteMusicBasisAlbums"], taste.MusicSampleSize);
     }
 
-    private static string GetTasteItemCountKey(TasteDomain domain) =>
-        domain == TasteDomain.Music ? "TasteAlbumCount" : "TasteItemCount";
-
-    private static string GetTasteKindIcon(TasteAffinityKind kind, TasteDomain domain) => kind switch
-    {
-        TasteAffinityKind.Genre when domain == TasteDomain.Music => Phosphor.VinylRecord,
-        TasteAffinityKind.Genre => Phosphor.MaskHappy,
-        TasteAffinityKind.Studio => Phosphor.Buildings,
-        TasteAffinityKind.Network => Phosphor.Television,
-        TasteAffinityKind.Director => Phosphor.FilmSlate,
-        TasteAffinityKind.Actor => Phosphor.Users,
-        TasteAffinityKind.Artist => Phosphor.MicrophoneStage,
-        _ => Phosphor.CalendarBlank
-    };
-
     private string GetTasteKindLabel(TasteAffinityKind kind) => kind switch
     {
-        TasteAffinityKind.Genre => L["TasteGenres"],
         TasteAffinityKind.Studio => L["TasteStudios"],
         TasteAffinityKind.Network => L["TasteNetworks"],
         TasteAffinityKind.Director => L["TasteDirectors"],
@@ -234,7 +295,7 @@ public partial class SocialUserProfileView
         }
     }
 
-    private bool IsReviewSpoilerBlurred(SocialUserReviewViewDto review) =>
+    private bool HidesSpoilers(SocialUserReviewViewDto review) =>
         !_isOwnProfile && _reviewPreferences.BlurReviewsForUnwatchedMedia && _blurredReviewIds.Contains(review.Id);
 
     private void OnPlaybackRowClick(SocialUserPlaybackViewDto entry)
@@ -300,7 +361,14 @@ public partial class SocialUserProfileView
         Retrospective
     }
 
-    private sealed record TasteGroup(TasteAffinityKind Kind, List<TasteAffinityDto> Affinities);
+    private sealed record TasteDomainView(
+        TasteDomain Domain,
+        List<TasteGenre> Genres,
+        string? OtherGenres,
+        List<TasteFact> Facts);
 
-    private sealed record TasteDomainGroup(TasteDomain Domain, List<TasteGroup> Groups);
+    internal sealed class SocialUserProfileFilterState
+    {
+        public bool ReviewsAsList { get; set; }
+    }
 }

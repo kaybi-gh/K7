@@ -19,9 +19,10 @@ public class GetAdminWatchStats : IEndpoint
             [FromQuery] Guid? userId = null,
             [FromQuery] DateTime? from = null,
             [FromQuery] DateTime? to = null,
+            [FromQuery] string? timeZoneId = null,
             CancellationToken cancellationToken = default) =>
         {
-            return await sender.Send(new GetWatchStatsQuery(mediaType, period, userId, GlobalStats: true, from, to), cancellationToken);
+            return await sender.Send(new GetWatchStatsQuery(mediaType, period, userId, GlobalStats: true, from, to, timeZoneId), cancellationToken);
         })
         .RequireAuthorization(Policies.AdminOnly)
         .WithName(type.Name)

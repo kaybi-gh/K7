@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="NoPlays" xml:space="preserve"><value>Aucune lecture sur cette période</value></data>
+  <data name="CaptionAll" xml:space="preserve"><value>de lecture</value></data>
+  <data name="CaptionServer" xml:space="preserve"><value>de lecture sur le serveur</value></data>
+  <data name="CaptionMusic" xml:space="preserve"><value>d'écoute</value></data>
+  <data name="CaptionMovies" xml:space="preserve"><value>de films</value></data>
+  <data name="CaptionShows" xml:space="preserve"><value>de séries</value></data>
+  <data name="TrendMore" xml:space="preserve"><value>{0} de plus que {1}</value></data>
+  <data name="TrendLess" xml:space="preserve"><value>{0} de moins que {1}</value></data>
+  <data name="BeforeWeek" xml:space="preserve"><value>la semaine d'avant</value></data>
+  <data name="BeforeMonth" xml:space="preserve"><value>le mois d'avant</value></data>
+  <data name="BeforeYear" xml:space="preserve"><value>l'année d'avant</value></data>
+  <data name="BeforePeriod" xml:space="preserve"><value>la période d'avant</value></data>
+  <data name="TimelineLabel" xml:space="preserve"><value>Temps passé sur la période, le plus long : {0}</value></data>
+  <data name="OnePlay" xml:space="preserve"><value>{0} lecture</value></data>
+  <data name="ManyPlay" xml:space="preserve"><value>{0} lectures</value></data>
+  <data name="OneTitle" xml:space="preserve"><value>{0} titre</value></data>
+  <data name="ManyTitle" xml:space="preserve"><value>{0} titres différents</value></data>
+  <data name="OneTrack" xml:space="preserve"><value>{0} titre</value></data>
+  <data name="ManyTrack" xml:space="preserve"><value>{0} titres</value></data>
+  <data name="OneArtist" xml:space="preserve"><value>{0} artiste</value></data>
+  <data name="ManyArtist" xml:space="preserve"><value>{0} artistes</value></data>
+  <data name="OneMovie" xml:space="preserve"><value>{0} film</value></data>
+  <data name="ManyMovie" xml:space="preserve"><value>{0} films</value></data>
+  <data name="OneEpisode" xml:space="preserve"><value>{0} épisode</value></data>
+  <data name="ManyEpisode" xml:space="preserve"><value>{0} épisodes</value></data>
+  <data name="OneShow" xml:space="preserve"><value>{0} série</value></data>
+  <data name="ManyShow" xml:space="preserve"><value>{0} séries</value></data>
+  <data name="MostPlayed" xml:space="preserve"><value>Les plus lus</value></data>
+  <data name="AllTypes" xml:space="preserve"><value>musique, films et séries</value></data>
+  <data name="Artists" xml:space="preserve"><value>Artistes</value></data>
+  <data name="Albums" xml:space="preserve"><value>Albums</value></data>
+  <data name="Tracks" xml:space="preserve"><value>Titres</value></data>
+  <data name="Movies" xml:space="preserve"><value>Films</value></data>
+  <data name="Shows" xml:space="preserve"><value>Séries</value></data>
+  <data name="Episodes" xml:space="preserve"><value>Épisodes</value></data>
+  <data name="Skipped" xml:space="preserve"><value>Souvent passés</value></data>
+  <data name="SkippedNote" xml:space="preserve"><value>avant la fin</value></data>
+  <data name="Directors" xml:space="preserve"><value>Réalisateurs</value></data>
+  <data name="Creators" xml:space="preserve"><value>Créateurs</value></data>
+  <data name="Actors" xml:space="preserve"><value>Acteurs</value></data>
+  <data name="Studios" xml:space="preserve"><value>Studios</value></data>
+  <data name="Networks" xml:space="preserve"><value>Chaînes</value></data>
+  <data name="Decades" xml:space="preserve"><value>Époques</value></data>
+  <data name="Decade" xml:space="preserve"><value>Années {0}</value></data>
+  <data name="Progress" xml:space="preserve"><value>Où vous en êtes</value></data>
+  <data name="ProgressServer" xml:space="preserve"><value>Où en est ce compte</value></data>
+  <data name="ProgressText" xml:space="preserve"><value>{0} sur {1} épisodes</value></data>
+  <data name="People" xml:space="preserve"><value>Qui regarde et écoute</value></data>
+  <data name="UnknownUser" xml:space="preserve"><value>Compte inconnu</value></data>
+  <data name="Genres" xml:space="preserve"><value>Genres</value></data>
+  <data name="Devices" xml:space="preserve"><value>Appareils</value></data>
+  <data name="Types" xml:space="preserve"><value>Ce que vous avez lancé</value></data>
+  <data name="TypesServer" xml:space="preserve"><value>Ce qui a été lancé</value></data>
+  <data name="TypeMusicTrack" xml:space="preserve"><value>Musique</value></data>
+  <data name="TypeMovie" xml:space="preserve"><value>Films</value></data>
+  <data name="TypeSerieEpisode" xml:space="preserve"><value>Séries</value></data>
+  <data name="AudioLanguages" xml:space="preserve"><value>Langues</value></data>
+  <data name="SubtitleLanguages" xml:space="preserve"><value>Sous-titres</value></data>
+  <data name="Resolutions" xml:space="preserve"><value>Résolution</value></data>
+  <data name="Playback" xml:space="preserve"><value>Lecture</value></data>
+  <data name="NotConverted" xml:space="preserve"><value>{0} sans conversion</value></data>
+  <data name="DecisionDirect" xml:space="preserve"><value>Directe</value></data>
+  <data name="DecisionTransmux" xml:space="preserve"><value>Transmux</value></data>
+  <data name="DecisionTranscode" xml:space="preserve"><value>Convertie</value></data>
+  <data name="DecisionUnknown" xml:space="preserve"><value>Inconnue</value></data>
+  <data name="Reasons" xml:space="preserve"><value>Pourquoi le serveur convertit</value></data>
+  <data name="ReasonVideocodec" xml:space="preserve"><value>Codec vidéo</value></data>
+  <data name="ReasonAudiocodec" xml:space="preserve"><value>Codec audio</value></data>
+  <data name="ReasonContainer" xml:space="preserve"><value>Conteneur</value></data>
+  <data name="ReasonHLSsegments" xml:space="preserve"><value>Segments HLS</value></data>
+  <data name="ReasonSubtitlesburnin" xml:space="preserve"><value>Sous-titres incrustés</value></data>
+  <data name="ReasonResolution" xml:space="preserve"><value>Résolution</value></data>
+  <data name="ReasonQualitydownscale" xml:space="preserve"><value>Qualité réduite</value></data>
+  <data name="Hours" xml:space="preserve"><value>Vos heures</value></data>
+  <data name="HoursServer" xml:space="preserve"><value>Heures</value></data>
+  <data name="MostlyAt" xml:space="preserve"><value>surtout vers {0}</value></data>
+  <data name="Days" xml:space="preserve"><value>Vos jours</value></data>
+  <data name="DaysServer" xml:space="preserve"><value>Jours</value></data>
+  <data name="MostlyOn" xml:space="preserve"><value>surtout le {0}</value></data>
+  <data name="Others" xml:space="preserve"><value>Autres</value></data>
+  <data name="Hour" xml:space="preserve"><value>{0} h</value></data>
+  <data name="Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="HoursOnly" xml:space="preserve"><value>{0} h</value></data>
+  <data name="HoursMinutes" xml:space="preserve"><value>{0} h {1}</value></data>
+  <data name="NoPlay" xml:space="preserve"><value>Aucune lecture</value></data>
+</root>

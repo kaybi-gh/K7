@@ -1,0 +1,48 @@
+@namespace K7.Clients.Shared.UI.Components
+
+@* Pictures first: posters, covers or portraits, with the count under each. *@
+<ol class="stats-cover-grid stats-cover-grid--@Shape.ToString().ToLowerInvariant()">
+    @foreach (var item in Items.Take(MaxItems))
+    {
+        <li>
+            <a class="stats-cover focusable @HoverClass" href="@item.Href" tabindex="0">
+                <span class="stats-cover__picture">
+                    @if (string.IsNullOrEmpty(item.ImageUrl))
+                    {
+                        <span class="stats-cover__placeholder"><K7Icon Icon="@PlaceholderIcon" /></span>
+                    }
+                    else
+                    {
+                        <K7Image Src="@item.ImageUrl" Alt="" Fluid="true" ObjectFit="cover" LoadingMode="K7ImageLoadingMode.Css" />
+                    }
+                </span>
+                <span class="stats-cover__name"><span class="stats-cover__name-inner">@item.Name</span></span>
+                <span class="stats-cover__detail">@item.Detail</span>
+            </a>
+        </li>
+    }
+</ol>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<StatsCover> Items { get; set; } = [];
+    [Parameter] public StatsCoverShape Shape { get; set; }
+    [Parameter] public int MaxItems { get; set; } = 10;
+
+    /// <summary>The card style preferences in effect: these pictures follow their common style.</summary>
+    [CascadingParameter] public MediaCardStyleContext? CardStyles { get; set; }
+
+    // Same hover and focus effect as the media cards and the cast. The outline is the default.
+    private string? HoverClass => MediaCardStyleContext.Resolve(CardStyles, null).Hover switch
+    {
+        CardHoverStyle.Zoom => "stats-cover--hover-zoom",
+        CardHoverStyle.Lift => "stats-cover--hover-lift",
+        _ => null
+    };
+
+    private string PlaceholderIcon => Shape switch
+    {
+        StatsCoverShape.Round => Phosphor.User,
+        StatsCoverShape.Square => Phosphor.MusicNotes,
+        _ => Phosphor.FilmStrip
+    };
+}

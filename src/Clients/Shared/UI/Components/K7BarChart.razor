@@ -1,0 +1,30 @@
+@namespace K7.Clients.Shared.UI.Components
+
+<div class="@RootClass" role="group" aria-label="@AriaLabel">
+    <div class="k7-bar-chart__plot">
+        @foreach (var bar in _bars)
+        {
+            <span class="@bar.Class" style="--bar-size: @bar.Size" role="img" aria-label="@bar.AriaLabel" tabindex="@bar.TabIndex">
+                <span class="k7-bar-chart__bar">
+                    @if (bar.Text is not null)
+                    {
+                        <ChartTip Text="@bar.Text" Caption="@bar.Caption" Position="bar.Position" />
+                    }
+                </span>
+                @if (LabelEachBar)
+                {
+                    <span class="k7-bar-chart__label">@bar.Label</span>
+                }
+            </span>
+        }
+    </div>
+    @if (!LabelEachBar)
+    {
+        <div class="@(_axis.Count > MaxCenteredBars ? "k7-bar-chart__axis k7-bar-chart__axis--dense" : "k7-bar-chart__axis")" aria-hidden="true">
+            @foreach (var label in _axis)
+            {
+                <span>@label</span>
+            }
+        </div>
+    }
+</div>

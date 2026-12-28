@@ -18,9 +18,10 @@ public class GetWatchStats : IEndpoint
             [FromQuery] string period = "month",
             [FromQuery] DateTime? from = null,
             [FromQuery] DateTime? to = null,
+            [FromQuery] string? timeZoneId = null,
             CancellationToken cancellationToken = default) =>
         {
-            return await sender.Send(new GetWatchStatsQuery(mediaType, period, From: from, To: to), cancellationToken);
+            return await sender.Send(new GetWatchStatsQuery(mediaType, period, From: from, To: to, TimeZoneId: timeZoneId), cancellationToken);
         })
         .RequireAuthorization(Policies.GuestOrAbove)
         .WithName(type.Name)

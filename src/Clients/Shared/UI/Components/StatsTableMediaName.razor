@@ -2,14 +2,23 @@
 @using K7.Clients.Shared.UI.Helpers
 
 <div class="library-table-title stats-table-media">
-    <TableMediaThumb ImageUrl="@ImageUrl"
+    <span class="stats-table-media__thumb">
+        <TableMediaThumb ImageUrl="@ImageUrl"
                      MediaType="@MediaType"
-                     Size="TableMediaThumbHelper.Size.Compact" />
-    <span class="stats-table-media__name">@Name</span>
+                     Size="TableMediaThumbHelper.Size.Standard" />
+    </span>
+    <span class="stats-table-media__text">
+        <span class="stats-table-media__name">@Name</span>
+        @if (!string.IsNullOrEmpty(Detail))
+        {
+            <span class="stats-table-media__detail">@Detail</span>
+        }
+    </span>
 </div>
 
 @code {
     [Parameter, EditorRequired] public string Name { get; set; } = default!;
+    [Parameter] public string? Detail { get; set; }
     [Parameter] public string? ImageUrl { get; set; }
     [Parameter] public string? MediaType { get; set; }
 }

@@ -1,0 +1,29 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.UI.Helpers
+@using K7.Shared.Dtos
+
+@* The most played titles: rank, picture, title, share of the first one, number of plays. *@
+<ol class="stats-top-list">
+    @foreach (var (item, index) in Items.Take(MaxRows).Select((item, index) => (item, index)))
+    {
+        <li class="@(index == 0 ? "stats-top-list__item stats-top-list__item--first" : "stats-top-list__item")">
+            <a class="stats-top-list__row focusable" href="@StatsMediaNavigation.GetHref(item)" tabindex="0">
+                <span class="stats-top-list__rank">@(index + 1)</span>
+                <StatsTableMediaName Name="@(item.Title ?? item.Name)"
+                                     Detail="@(item.Title is null ? null : item.Detail)"
+                                     ImageUrl="@item.ImageUrl"
+                                     MediaType="@item.MediaType" />
+                <span class="stats-top-list__bar" aria-hidden="true"><span style="width: @Percent(item)"></span></span>
+                <span class="stats-top-list__count">@item.PlayCount</span>
+            </a>
+        </li>
+    }
+</ol>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<TopItemDto> Items { get; set; } = [];
+    [Parameter] public int MaxRows { get; set; } = 10;
+
+    private string Percent(TopItemDto item) =>
+        (item.PlayCount * 100d / Math.Max(1, Items.Max(i => i.PlayCount))).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
+}

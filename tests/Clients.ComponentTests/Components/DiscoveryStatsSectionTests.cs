@@ -1,10 +1,8 @@
 using System.Globalization;
-using ApexCharts;
 using K7.Clients.Shared.UI.Components;
 using K7.Server.Domain.Enums;
 using K7.Shared.Dtos.Discovery;
 using K7.Shared.Interfaces;
-using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
@@ -28,9 +26,6 @@ public class DiscoveryStatsSectionTests
         _ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         _ctx.Services.AddSingleton(_server);
         _ctx.Services.AddSingleton(typeof(IStringLocalizer<>), typeof(KeyLocalizer<>));
-
-        // The chart draws through JavaScript: here it only has to be there or not.
-        _ctx.ComponentFactories.AddStub<ApexChart<ChartDataPoint>>("<div class=\"stub-chart\"></div>");
     }
 
     [TearDown]
@@ -80,10 +75,10 @@ public class DiscoveryStatsSectionTests
     };
 
     private static string Kpi(IRenderedComponent<DiscoveryStatsSection> cut, string testId) =>
-        cut.Find($"[data-testid='{testId}'] h4").TextContent.Trim();
+        cut.Find($"[data-testid='{testId}'] dd").TextContent.Trim();
 
     private static List<string> TableTitles(IRenderedComponent<DiscoveryStatsSection> cut) =>
-        cut.FindAll(".stats-top-grid h6").Select(h => h.TextContent.Trim()).ToList();
+        cut.FindAll(".discovery-stats__lists h6").Select(h => h.TextContent.Trim()).ToList();
 
     [Test]
     public void Render_ShouldShowTheFiguresOfTheAccount_WithoutTheServerRankings()
@@ -99,7 +94,7 @@ public class DiscoveryStatsSectionTests
         Kpi(cut, "discovery-stats-wishes-available").Should().Be("7");
         cut.Find("[data-testid='discovery-stats-wishes']").TextContent.Should().Contain("WishTitles").And.NotContain("WishTitlesServer");
         TableTitles(cut).Should().Equal("ByStatus", "ByType");
-        cut.FindAll(".stub-chart").Should().HaveCount(1);
+        cut.FindAll(".k7-bar-chart").Should().HaveCount(1);
         cut.Markup.Should().Contain("StatusAvailable").And.Contain("StatusPending").And.Contain("Movies").And.Contain("Series");
     }
 
@@ -113,18 +108,17 @@ public class DiscoveryStatsSectionTests
         TableTitles(cut).Should().Equal("ByStatus", "ByType", "ByHandling", "TopRequesters", "MostWanted");
         cut.Markup.Should().Contain("HandledAutomatically").And.Contain("HandledByHand").And.Contain("Ada").And.Contain("Severance (2022)");
         cut.Find("[data-testid='discovery-stats-wishes']").TextContent.Should().Contain("WishTitlesServer");
+        cut.FindAll("a.stats-bar-list__row").Select(a => a.GetAttribute("href")).Should().Contain(href => href!.Contains("requester="));
         _server.DidNotReceiveWithAnyArgs().GetDiscoveryStatsAsync();
     }
 
     [Test]
-    public void Render_ShouldOpenTheTitleOutsideTheCatalog_WhenAWantedTitleIsPressed()
+    public void Render_ShouldOpenTheTitleOutsideTheCatalog_WhenAWantedTitleIsOpened()
     {
         SetServer(Stats());
         var cut = _ctx.Render<DiscoveryStatsSection>(p => p.Add(c => c.Admin, true));
 
-        cut.Find("tr.stats-table-row--link").Click();
-
-        _ctx.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/discover/series/95396");
+        cut.FindAll("a.stats-bar-list__row--link")[^1].GetAttribute("href").Should().EndWith("/discover/series/95396");
     }
 
     [Test]
@@ -145,7 +139,7 @@ public class DiscoveryStatsSectionTests
         var cut = _ctx.Render<DiscoveryStatsSection>();
 
         cut.FindAll("[data-testid='discovery-stats-delay']").Should().BeEmpty();
-        cut.FindAll(".stub-chart").Should().BeEmpty();
+        cut.FindAll(".k7-bar-chart").Should().BeEmpty();
     }
 
     [Test]
@@ -156,8 +150,8 @@ public class DiscoveryStatsSectionTests
         var cut = _ctx.Render<DiscoveryStatsSection>();
 
         cut.FindAll("[data-testid='discovery-stats-requests']").Should().BeEmpty();
-        cut.FindAll(".stats-top-grid").Should().BeEmpty();
-        cut.FindAll(".stub-chart").Should().BeEmpty();
+        cut.FindAll(".discovery-stats__lists").Should().BeEmpty();
+        cut.FindAll(".k7-bar-chart").Should().BeEmpty();
         Kpi(cut, "discovery-stats-wishes").Should().Be("23");
     }
 

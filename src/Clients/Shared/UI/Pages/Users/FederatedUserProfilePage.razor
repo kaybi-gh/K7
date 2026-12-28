@@ -3,7 +3,8 @@
 @using K7.Shared.Dtos.Federation.Social
 @inject ISocialUserService SocialUserService
 
-<SocialUserProfileView LoadProfileAsync="LoadProfileAsync"
+<SocialUserProfileView @key="(PeerServerId, OriginUserId)"
+                        LoadProfileAsync="LoadProfileAsync"
                         CanCopyPlaylist="true"
                         CopyPlaylistAsync="CopyPlaylistAsync" />
 

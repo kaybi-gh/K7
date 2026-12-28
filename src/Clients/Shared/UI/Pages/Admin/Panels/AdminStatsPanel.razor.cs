@@ -1,9 +1,9 @@
-using K7.Clients.Shared.UI.Serialization;
-using ApexCharts;
+using K7.Clients.Shared.Helpers;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Helpers;
+using K7.Clients.Shared.UI.Serialization;
 using K7.Server.Domain.Enums;
 using K7.Shared;
 using K7.Shared.Dtos;
@@ -18,7 +18,6 @@ public partial class AdminStatsPanel
 
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IPageFilterStorage PageFilterStorage { get; set; } = default!;
-    [Inject] private IDeviceService DeviceService { get; set; } = default!;
 
     [SupplyParameterFromQuery(Name = "period")]
     public string? QueryPeriod { get; set; }
@@ -37,7 +36,9 @@ public partial class AdminStatsPanel
 
     private WatchStatsDto? _stats;
     private bool _loading = true;
-    private bool _isTv;
+    private string _shownPeriod = "month";
+    private string _shownMediaType = "";
+    private int _loadVersion;
     private string _selectedPeriod = "month";
     private string _selectedMediaType = "";
     private Guid? _selectedUserId;
@@ -46,54 +47,15 @@ public partial class AdminStatsPanel
     private List<UserDto> _users = [];
     private bool _pendingQuerySync;
 
-    private List<ChartDataPoint> _playsOverTimeData = [];
-    private List<ChartDataPoint> _hourData = [];
-    private List<ChartDataPoint> _dowData = [];
-    private List<ChartDataPoint> _genreData = [];
-    private List<ChartDataPoint> _deviceData = [];
-    private List<ChartDataPoint> _decisionData = [];
-    private List<ChartDataPoint> _resolutionData = [];
-
-    private List<StatsRankRow> _hourRankRows = [];
-    private List<StatsRankRow> _dowRankRows = [];
-    private List<StatsRankRow> _genreRankRows = [];
-    private List<StatsRankRow> _deviceRankRows = [];
-    private List<StatsRankRow> _decisionRankRows = [];
-    private List<StatsRankRow> _resolutionRankRows = [];
-    private List<StatsRankRow> _audioLangRankRows = [];
-    private List<StatsRankRow> _subtitleLangRankRows = [];
-    private List<StatsRankRow> _transcodeRankRows = [];
-
-    private readonly ApexChartOptions<ChartDataPoint> _areaChartOptions = CreateAreaChartOptions();
-    private readonly ApexChartOptions<ChartDataPoint> _barChartOptionsHour = CreateBarChartOptions();
-    private readonly ApexChartOptions<ChartDataPoint> _barChartOptionsDow = CreateBarChartOptions();
-    private readonly ApexChartOptions<ChartDataPoint> _donutChartOptionsGenre = CreateDonutChartOptions();
-    private readonly ApexChartOptions<ChartDataPoint> _donutChartOptionsDevice = CreateDonutChartOptions();
-    private readonly ApexChartOptions<ChartDataPoint> _donutChartOptionsDecision = CreateDonutChartOptions();
-    private readonly ApexChartOptions<ChartDataPoint> _donutChartOptionsResolution = CreateDonutChartOptions();
-
     private IReadOnlyList<ButtonGroupOption<string>> _periodOptions = [];
     private IReadOnlyList<ButtonGroupOption<string>> _mediaTypeOptions = [];
-
-    private string TopItemsLabel => _selectedMediaType switch
-    {
-        "MusicTrack" => L["TopTracks"],
-        "Movie" => L["TopMovies"],
-        "SerieEpisode" => L["TopEpisodes"],
-        _ => L["TopItems"]
-    };
-
-    private bool IsMusicOnly => _selectedMediaType == "MusicTrack";
 
     // The figures of the requests and the wishes follow the same custom period as the rest of the page.
     private DateTime? DiscoveryFrom => _selectedPeriod == "custom" ? _fromDate.ToDateTime(TimeOnly.MinValue) : null;
     private DateTime? DiscoveryTo => _selectedPeriod == "custom" ? _toDate.ToDateTime(TimeOnly.MaxValue) : null;
-    private bool ShowMusicRankings => _selectedMediaType is "" or "MusicTrack";
-    private bool ShowShowRankings => _selectedMediaType is "" or "SerieEpisode";
 
     protected override void OnInitialized()
     {
-        _isTv = DeviceService.CachedDeviceType == DeviceType.TV;
         _periodOptions =
         [
             new("week", Label: L["WeekShort"]),
@@ -113,7 +75,6 @@ public partial class AdminStatsPanel
 
     protected override async Task OnInitializedAsync()
     {
-        _isTv = await DeviceService.GetDeviceTypeAsync() == DeviceType.TV;
 
         try
         {
@@ -276,164 +237,41 @@ public partial class AdminStatsPanel
 
     private async Task FetchStatsAsync()
     {
-        _loading = true;
-        StateHasChanged();
+        // What is on screen stays there until the new figures come.
+        var version = ++_loadVersion;
+        var period = _selectedPeriod;
+        var mediaType = _selectedMediaType;
+        WatchStatsDto? stats;
 
         try
         {
-            var mediaTypeParam = string.IsNullOrEmpty(_selectedMediaType) ? null : _selectedMediaType;
+            var mediaTypeParam = string.IsNullOrEmpty(mediaType) ? null : mediaType;
             DateTime? from = null;
             DateTime? to = null;
 
-            if (_selectedPeriod == "custom")
+            if (period == "custom")
             {
                 from = _fromDate.ToDateTime(TimeOnly.MinValue);
                 to = _toDate.ToDateTime(TimeOnly.MaxValue);
             }
 
-            _stats = await K7ServerService.GetAdminWatchStatsAsync(mediaTypeParam, _selectedPeriod, _selectedUserId, from, to);
-            BuildChartData();
+            stats = await K7ServerService.GetAdminWatchStatsAsync(mediaTypeParam, period, _selectedUserId, from, to, RetrospectiveLinks.GetLocalTimeZoneId());
         }
         catch
         {
-            _stats = null;
+            stats = null;
         }
 
+        // A slower answer to older filters must not replace a newer one.
+        if (version != _loadVersion)
+            return;
+
+        _stats = stats;
+        _shownPeriod = period;
+        _shownMediaType = mediaType;
         _loading = false;
         StateHasChanged();
     }
-
-    private void BuildChartData()
-    {
-        if (_stats is null) return;
-
-        _playsOverTimeData = _isTv
-            ? []
-            : _stats.PlaysOverTime
-                .Select(p => new ChartDataPoint(p.Date.ToString("MM/dd"), p.Count))
-                .ToList();
-
-        _hourData = _stats.PlaysByHourOfDay
-            .Select(p => new ChartDataPoint($"{p.Hour}h", p.Count))
-            .ToList();
-
-        _dowData = _stats.PlaysByDayOfWeek
-            .Select(p => new ChartDataPoint(p.Name[..3], p.Count))
-            .ToList();
-
-        _genreData = _stats.TopGenres
-            .Take(8)
-            .Select(g => new ChartDataPoint(g.Genre, g.PlayCount))
-            .ToList();
-
-        _deviceData = _stats.TopDevices
-            .Take(6)
-            .Select(d => new ChartDataPoint(d.Name, d.PlayCount))
-            .ToList();
-
-        if (_stats.PlaybackDetails is { } pd)
-        {
-            _decisionData = pd.PlaybackDecisions
-                .Select(d => new ChartDataPoint(d.Label, d.Count))
-                .ToList();
-
-            _resolutionData = pd.TopResolutions
-                .Select(r => new ChartDataPoint(r.Label, r.Count))
-                .ToList();
-
-            _audioLangRankRows = pd.TopAudioLanguages
-                .Select(l => ToLanguageRankRow(l.Label, l.Count))
-                .ToList();
-            _subtitleLangRankRows = pd.TopSubtitleLanguages
-                .Select(l => ToLanguageRankRow(l.Label, l.Count))
-                .ToList();
-            _transcodeRankRows = pd.TopTranscodeReasons
-                .Select(r => new StatsRankRow(r.Label, r.Count.ToString()))
-                .ToList();
-        }
-        else
-        {
-            _decisionData = [];
-            _resolutionData = [];
-            _audioLangRankRows = [];
-            _subtitleLangRankRows = [];
-            _transcodeRankRows = [];
-        }
-
-        _hourRankRows = _hourData
-            .Where(d => d.Value > 0)
-            .Select(d => new StatsRankRow(d.Label, d.Value.ToString("0")))
-            .ToList();
-        _dowRankRows = _dowData
-            .Where(d => d.Value > 0)
-            .Select(d => new StatsRankRow(d.Label, d.Value.ToString("0")))
-            .ToList();
-        _genreRankRows = _genreData
-            .Select(d => new StatsRankRow(d.Label, d.Value.ToString("0")))
-            .ToList();
-        _deviceRankRows = _deviceData
-            .Select(d => new StatsRankRow(d.Label, d.Value.ToString("0")))
-            .ToList();
-        _decisionRankRows = _decisionData
-            .Select(d => new StatsRankRow(d.Label, d.Value.ToString("0")))
-            .ToList();
-        _resolutionRankRows = _resolutionData
-            .Select(d => new StatsRankRow(d.Label, d.Value.ToString("0")))
-            .ToList();
-    }
-
-    private static bool HasNonZeroData(List<ChartDataPoint> data) =>
-        data.Count > 0 && data.Any(d => d.Value > 0);
-
-    private static ApexChartOptions<ChartDataPoint> CreateAreaChartOptions() => new()
-    {
-        Chart = new Chart
-        {
-            Background = "transparent",
-            Toolbar = new Toolbar { Show = false },
-            Sparkline = new ChartSparkline { Enabled = false }
-        },
-        Stroke = new Stroke { Curve = Curve.Smooth, Width = 2 },
-        Fill = new Fill { Opacity = new Opacity(0.2) },
-        DataLabels = new DataLabels { Enabled = false },
-        Xaxis = new XAxis { Labels = new XAxisLabels { RotateAlways = false } },
-        Grid = new Grid { Show = false },
-        Theme = new Theme { Mode = Mode.Dark }
-    };
-
-    private static ApexChartOptions<ChartDataPoint> CreateBarChartOptions() => new()
-    {
-        Chart = new Chart
-        {
-            Background = "transparent",
-            Toolbar = new Toolbar { Show = false }
-        },
-        PlotOptions = new PlotOptions
-        {
-            Bar = new PlotOptionsBar { BorderRadius = 3, ColumnWidth = "60%" }
-        },
-        DataLabels = new DataLabels { Enabled = false },
-        Grid = new Grid { Show = false },
-        Yaxis = [new YAxis { Min = 0 }],
-        Theme = new Theme { Mode = Mode.Dark }
-    };
-
-    private static ApexChartOptions<ChartDataPoint> CreateDonutChartOptions() => new()
-    {
-        Chart = new Chart
-        {
-            Background = "transparent"
-        },
-        DataLabels = new DataLabels { Enabled = false },
-        Legend = new Legend { Position = LegendPosition.Bottom },
-        Theme = new Theme { Mode = Mode.Dark }
-    };
-
-    private static StatsRankRow ToLanguageRankRow(string code, int count) =>
-        new(
-            SupportedLanguages.FormatSelectLabel(code),
-            count.ToString(),
-            SupportedLanguages.FindByCode(code)?.CountryCode);
 
     private string? GetUserLabel(UserDto user) =>
         SystemUserLabel.ForUser(user, S) ?? user.DisplayName ?? user.UserName ?? user.Email;

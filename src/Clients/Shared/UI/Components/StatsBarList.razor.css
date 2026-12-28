@@ -1,0 +1,78 @@
+.stats-bar-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    /* The rows have air around them for hover and focus: their text lines up with the title. */
+    margin: 0 calc(-1 * var(--space-2));
+    padding: 0;
+    list-style: none;
+}
+
+.stats-bar-list__row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2);
+    border-radius: var(--radius-md);
+    color: inherit;
+    text-decoration: none;
+}
+
+.stats-bar-list__row:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+}
+
+@media (hover: hover) {
+    .stats-bar-list__row--link:hover {
+        background: color-mix(in srgb, var(--color-text) 8%, transparent);
+    }
+}
+
+.stats-bar-list__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.stats-bar-list__head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+}
+
+.stats-bar-list__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--font-semibold);
+}
+
+.stats-bar-list__text {
+    white-space: nowrap;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.stats-bar-list__bar {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+.stats-bar-list__bar > span {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--color-accent) 42%, var(--color-bg));
+}
+
+.stats-bar-list__item--first .stats-bar-list__bar > span {
+    background: var(--color-accent);
+}

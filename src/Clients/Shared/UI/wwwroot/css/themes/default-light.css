@@ -19,6 +19,13 @@
     --color-accent-fg:     #241a0c;
     /* Darker copper for text/icons on light surfaces (WCAG AA on --color-bg). */
     --color-accent-text:   #6e4b16;
+
+    /* Shares of a chart, after the accent: plum, sage, terracotta (never next to the gold), then a neutral. */
+    --color-chart-2:       #7d4f86;
+    --color-chart-3:       #3f7d6d;
+    --color-chart-4:       #a34a31;
+    --color-chart-other:   #8a8178;
+
     --color-primary:       #d9b060;
     --color-primary-hover: #e8c878;
     --color-on-primary:    var(--color-accent-fg);

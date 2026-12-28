@@ -1,0 +1,68 @@
+@namespace K7.Clients.Shared.UI.Components
+@using System.Globalization
+
+<section class="taste-domain">
+    <header class="taste-domain__header">
+        <span class="taste-domain__icon" aria-hidden="true">
+            <K7Icon Icon="@Icon" IconSize="@K7IconSize.Md" />
+        </span>
+        <div class="taste-domain__heading">
+            <h3 class="taste-domain__title">@Title</h3>
+            <p class="taste-domain__basis">@Basis</p>
+        </div>
+    </header>
+    <div class="taste-domain__body">
+        @if (Genres.Count > 0)
+        {
+            <div class="taste-domain__genres">
+                <ul class="taste-domain__bar" style="--taste-parts: @Genres.Count">
+                    @foreach (var (genre, index) in Genres.Select((genre, index) => (genre, index)))
+                    {
+                        <li class="taste-domain__genre taste-domain__genre--@(Math.Min(index + 1, NeutralTone)) k7-chart-hit focusable"
+                            style="flex-grow: @genre.Weight.ToString("0.###", CultureInfo.InvariantCulture)"
+                            tabindex="@(index == 0 ? 0 : -1)">
+                            <span class="taste-domain__part" aria-hidden="true"></span>
+                            <span class="taste-domain__genre-name">
+                                @genre.Label
+                                <ChartTip Text="@genre.CountText" Position="0" />
+                            </span>
+                            <span class="sr-only">@genre.CountText</span>
+                        </li>
+                    }
+                </ul>
+                @if (!string.IsNullOrEmpty(OtherGenres))
+                {
+                    <p class="taste-domain__others">@OtherGenres</p>
+                }
+            </div>
+        }
+        @if (Facts.Count > 0)
+        {
+            <dl class="taste-domain__facts">
+                @foreach (var fact in Facts)
+                {
+                    <div class="taste-domain__fact" @key="fact.Label">
+                        <dt>@fact.Label</dt>
+                        <dd>
+                            @foreach (var (name, index) in fact.Names.Select((name, index) => (name, index)))
+                            {
+                                @if (index > 0)
+                                {
+                                    @(", ")
+                                }
+                                @if (name.Href is not null)
+                                {
+                                    <a class="taste-domain__link focusable" href="@name.Href">@name.Label</a>
+                                }
+                                else
+                                {
+                                    @name.Label
+                                }
+                            }
+                        </dd>
+                    </div>
+                }
+            </dl>
+        }
+    </div>
+</section>

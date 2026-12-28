@@ -3,7 +3,7 @@
 @using K7.Shared.Dtos.Federation.Social
 @inject ISocialUserService SocialUserService
 
-<SocialUserProfileView LoadProfileAsync="LoadProfileAsync" />
+<SocialUserProfileView @key="UserId" LoadProfileAsync="LoadProfileAsync" />
 
 @code {
     [Parameter] public Guid UserId { get; set; }

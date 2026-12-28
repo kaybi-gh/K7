@@ -1,0 +1,98 @@
+.k7-share-bar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.k7-share-bar__track {
+    display: flex;
+    gap: 3px;
+    height: 14px;
+}
+
+.k7-share-bar__part {
+    flex: 1 1 0;
+    position: relative;
+    min-width: 6px;
+    border-radius: 3px;
+}
+
+/* A thin bar is hard to point at: the area around it counts too. */
+.k7-share-bar__track .k7-share-bar__part::before {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+}
+
+.k7-share-bar__part:focus {
+    outline: none;
+}
+
+.k7-share-bar__part:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    z-index: 1;
+}
+
+@media (hover: hover) {
+    .k7-share-bar__track .k7-share-bar__part:hover {
+        filter: brightness(1.15);
+    }
+}
+
+.k7-share-bar__part:first-child {
+    border-start-start-radius: 7px;
+    border-end-start-radius: 7px;
+}
+
+.k7-share-bar__part:last-child {
+    border-start-end-radius: 7px;
+    border-end-end-radius: 7px;
+}
+
+/* Quiet colours that belong with the accent, told apart by the colour blind too. The last one is
+   neutral: the fifth share, or the others put together. */
+.k7-share-bar__part--1 { background: var(--color-accent); }
+.k7-share-bar__part--2 { background: var(--color-chart-2); }
+.k7-share-bar__part--3 { background: var(--color-chart-3); }
+.k7-share-bar__part--4 { background: var(--color-chart-4); }
+.k7-share-bar__part--5 { background: var(--color-chart-other); }
+
+.k7-share-bar__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+}
+
+.k7-share-bar__legend li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.k7-share-bar__dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+}
+
+.k7-share-bar__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--font-semibold);
+}
+
+.k7-share-bar__percent {
+    white-space: nowrap;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+}

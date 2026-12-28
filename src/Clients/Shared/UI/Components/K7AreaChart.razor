@@ -1,0 +1,23 @@
+@namespace K7.Clients.Shared.UI.Components
+
+<div class="@($"k7-chart k7-area-chart {(_partLine.Length > 0 ? "k7-area-chart--whole" : "")} {Class}".Trim())" role="img" aria-label="@AriaLabel">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        @if (_line.Length > 0)
+        {
+            <path class="k7-area-chart__fill" d="@($"{_line}L100 100L0 100Z")" />
+            <path class="k7-area-chart__line" d="@_line" />
+        }
+        @if (_partLine.Length > 0)
+        {
+            <path class="k7-area-chart__fill k7-area-chart__fill--part" d="@($"{_partLine}L100 100L0 100Z")" />
+            <path class="k7-area-chart__line k7-area-chart__line--part" d="@_partLine" />
+        }
+    </svg>
+    @foreach (var hit in _hits)
+    {
+        <span class="k7-area-chart__hit k7-chart-hit" style="@hit.Style">
+            <span class="k7-area-chart__dot"></span>
+            <ChartTip Text="@hit.Text" Caption="@hit.Caption" Position="hit.Position" />
+        </span>
+    }
+</div>

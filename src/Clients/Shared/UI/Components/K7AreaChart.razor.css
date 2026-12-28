@@ -1,0 +1,78 @@
+.k7-area-chart {
+    position: relative;
+    width: 100%;
+    height: 120px;
+}
+
+.k7-area-chart > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+/* One column per value: a line shows which one is read. */
+.k7-area-chart__hit {
+    position: absolute;
+    inset-block: 0;
+    transform: translateX(-50%);
+}
+
+.k7-area-chart__hit:hover::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 50%;
+    width: 1px;
+    background: var(--color-border);
+}
+
+.k7-area-chart__dot {
+    position: absolute;
+    bottom: var(--chart-y);
+    left: 50%;
+    display: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    transform: translate(-50%, 50%);
+}
+
+.k7-area-chart__hit:hover .k7-area-chart__dot {
+    display: block;
+}
+
+/* Inside the chart when the curve is high, right above it otherwise. */
+.k7-area-chart__hit ::deep .k7-chart-tip {
+    bottom: min(calc(var(--chart-y) + 12px), calc(100% - 48px));
+}
+
+.k7-area-chart__line {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.k7-area-chart__fill {
+    fill: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+
+/* The whole steps back, the part it holds keeps the accent. */
+.k7-area-chart--whole .k7-area-chart__line:not(.k7-area-chart__line--part) {
+    stroke: var(--color-chart-other);
+}
+
+.k7-area-chart--whole .k7-area-chart__fill:not(.k7-area-chart__fill--part) {
+    fill: color-mix(in srgb, var(--color-chart-other) 12%, transparent);
+}
+
+.k7-area-chart--whole .k7-area-chart__fill--part {
+    fill: color-mix(in srgb, var(--color-accent) 26%, transparent);
+}
+
+.k7-area-chart--whole .k7-area-chart__dot {
+    background: var(--color-chart-other);
+}

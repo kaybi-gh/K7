@@ -346,6 +346,63 @@ public class GetWatchStatsQueryHandlerTests
         result.TotalWatchTimeHours.Should().Be(Math.Round(6000 / 3600.0, 1));
     }
 
+    [Test]
+    public async Task Handle_ShouldCompareTheTimeWithThePeriodBefore_AndOnlyWithIt()
+    {
+        AddSession(_movieId, 1800, DateTime.UtcNow.AddDays(-1));
+        AddSession(_movieId, 1200, DateTime.UtcNow.AddDays(-9));
+        AddSession(_movieId, 6000, DateTime.UtcNow.AddDays(-40));
+        await _context.SaveChangesAsync();
+
+        var week = await _handler.Handle(new GetWatchStatsQuery(Period: "week"), CancellationToken.None);
+        var all = await _handler.Handle(new GetWatchStatsQuery(Period: "all"), CancellationToken.None);
+
+        week.TotalWatchTimeMinutes.Should().Be(30);
+        week.PreviousWatchTimeMinutes.Should().Be(20);
+        week.PlaysOverTime.Sum(p => p.WatchTimeMinutes).Should().BeApproximately(30, 0.1);
+        all.PreviousWatchTimeMinutes.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Handle_ShouldLeaveOutTheComparison_WhenNothingWasPlayedBefore()
+    {
+        AddSession(_movieId, 1800, DateTime.UtcNow.AddDays(-1));
+        await _context.SaveChangesAsync();
+
+        var week = await _handler.Handle(new GetWatchStatsQuery(Period: "week"), CancellationToken.None);
+
+        week.PreviousWatchTimeMinutes.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Handle_ShouldReadTheHoursInTheTimeZoneOfTheReader()
+    {
+        AddSession(_movieId, 1800, new DateTime(2026, 1, 10, 23, 30, 0, DateTimeKind.Utc));
+        await _context.SaveChangesAsync();
+
+        var result = await _handler.Handle(new GetWatchStatsQuery(Period: "all", TimeZoneId: "Asia/Tokyo"), CancellationToken.None);
+
+        result.PlaysByHourOfDay.Single(h => h.Count > 0).Hour.Should().Be(8);
+        result.PlaysOverTime.Single(p => p.Count > 0).Date.Date.Should().Be(new DateTime(2026, 1, 11));
+    }
+
+    [Test]
+    public async Task Handle_ShouldCountTheShows_AndThePlaysOfEachType()
+    {
+        var (_, episodeIds) = AddSerie("Show", episodes: 2);
+        foreach (var episodeId in episodeIds)
+            AddCompletedSession(episodeId, 1200);
+        AddCompletedSession(_movieId, 1200);
+        await _context.SaveChangesAsync();
+
+        var result = await _handler.Handle(new GetWatchStatsQuery(Period: "all"), CancellationToken.None);
+
+        result.UniqueShowsPlayed.Should().Be(1);
+        result.UniqueArtistsPlayed.Should().Be(0);
+        result.PlaysByMediaType.Select(t => (t.MediaType, t.PlayCount)).Should().Equal(("SerieEpisode", 2), ("Movie", 1));
+        result.TopUsers.Should().BeEmpty();
+    }
+
     private Guid AddMovie(string title)
     {
         var id = Guid.NewGuid();
@@ -392,6 +449,9 @@ public class GetWatchStatsQueryHandlerTests
     }
 
     private void AddCompletedSession(Guid mediaId, double watchedSeconds) =>
+        AddSession(mediaId, watchedSeconds, DateTime.UtcNow.AddMinutes(-1));
+
+    private void AddSession(Guid mediaId, double watchedSeconds, DateTime completedAt) =>
         _context.MediaPlaybackSessions.Add(new MediaPlaybackSession
         {
             Id = Guid.NewGuid(),
@@ -399,8 +459,8 @@ public class GetWatchStatsQueryHandlerTests
             MediaId = mediaId,
             SessionId = Guid.NewGuid(),
             ReferenceId = Guid.NewGuid(),
-            StartedAt = DateTime.UtcNow.AddMinutes(-30),
-            CompletedAt = DateTime.UtcNow.AddMinutes(-1),
+            StartedAt = completedAt.AddSeconds(-watchedSeconds),
+            CompletedAt = completedAt,
             DurationSeconds = watchedSeconds,
             WatchedDurationSeconds = watchedSeconds,
             State = PlaybackState.Ended

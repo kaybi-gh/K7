@@ -1,0 +1,50 @@
+@namespace K7.Clients.Shared.UI.Components
+
+@* Names with a bar each: directors, decades, networks, accounts, progress in a serie. *@
+<ol class="stats-bar-list">
+    @foreach (var (row, index) in Rows.Take(MaxRows).Select((row, index) => (row, index)))
+    {
+        <li class="@(index == 0 ? "stats-bar-list__item stats-bar-list__item--first" : "stats-bar-list__item")">
+            @if (row.Href is not null)
+            {
+                <a class="stats-bar-list__row stats-bar-list__row--link focusable" href="@row.Href">@Content(row)</a>
+            }
+            else
+            {
+                <div class="stats-bar-list__row focusable" tabindex="0">@Content(row)</div>
+            }
+        </li>
+    }
+</ol>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<StatsBarRow> Rows { get; set; } = [];
+
+    /// <summary>Value of a full bar. The highest row when there is none.</summary>
+    [Parameter] public double? Max { get; set; }
+
+    [Parameter] public int MaxRows { get; set; } = 5;
+
+    private RenderFragment Content(StatsBarRow row) =>
+        @<text>
+            @if (row.UserId is { } userId)
+            {
+                <K7Avatar Size="sm" Image="@(row.ImageUrl ?? "")" Letter="@Initial(row.Name)" UserId="@userId" />
+            }
+            <span class="stats-bar-list__body">
+                <span class="stats-bar-list__head">
+                    <span class="stats-bar-list__name">@row.Name</span>
+                    <span class="stats-bar-list__text">@row.Text</span>
+                </span>
+                <span class="stats-bar-list__bar" aria-hidden="true"><span style="width: @Percent(row)"></span></span>
+            </span>
+        </text>;
+
+    private static string Initial(string name) => name.Length == 0 ? "?" : name[..1].ToUpperInvariant();
+
+    private string Percent(StatsBarRow row)
+    {
+        var max = Max ?? Rows.Max(r => r.Value);
+        return (max <= 0 ? 0 : Math.Clamp(row.Value / max * 100, 0, 100)).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
+    }
+}

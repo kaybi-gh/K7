@@ -1,0 +1,25 @@
+@namespace K7.Clients.Shared.UI.Components
+
+@* The value of a mark, above it. It shows when the .k7-chart-hit around it is hovered or focused. *@
+<span class="@($"k7-chart-tip {SideClass}".Trim())" aria-hidden="true">
+    <strong>@Text</strong>
+    @if (!string.IsNullOrEmpty(Caption))
+    {
+        <span>@Caption</span>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter] public string? Caption { get; set; }
+
+    /// <summary>Where the mark is along the chart, from 0 to 1: the text stays inside at both ends.</summary>
+    [Parameter] public double Position { get; set; } = 0.5;
+
+    private string SideClass => Position switch
+    {
+        < 0.25 => "k7-chart-tip--start",
+        > 0.75 => "k7-chart-tip--end",
+        _ => ""
+    };
+}

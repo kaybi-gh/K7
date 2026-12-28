@@ -1,0 +1,127 @@
+.k7-bar-chart {
+    --bar-chart-height: 110px;
+    min-width: 0;
+}
+
+.k7-bar-chart--large {
+    --bar-chart-height: 170px;
+}
+
+.k7-bar-chart__plot {
+    display: flex;
+    gap: clamp(2px, 0.4vw, 6px);
+}
+
+.k7-bar-chart__slot {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+}
+
+/* The bar sits at the bottom of a box of a fixed height: the labels never move. */
+.k7-bar-chart__bar {
+    position: relative;
+    width: 100%;
+    max-width: 24px;
+    height: var(--bar-chart-height);
+}
+
+.k7-bar-chart__bar::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: max(4px, var(--bar-size));
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--color-accent) 42%, var(--color-bg));
+}
+
+.k7-bar-chart__slot:focus {
+    outline: none;
+}
+
+.k7-bar-chart__slot:focus-visible .k7-bar-chart__bar::after {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+.k7-bar-chart__bar ::deep .k7-chart-tip {
+    bottom: calc(max(4px, var(--bar-size)) + 8px);
+}
+
+.k7-bar-chart__slot--highest .k7-bar-chart__bar::after {
+    background: var(--color-accent);
+}
+
+.k7-bar-chart__slot--empty .k7-bar-chart__bar::after {
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--color-text) 10%, transparent);
+}
+
+@media (hover: hover) {
+    .k7-bar-chart__slot:not(.k7-bar-chart__slot--empty):hover .k7-bar-chart__bar::after {
+        background: color-mix(in srgb, var(--color-accent) 75%, var(--color-text));
+    }
+}
+
+.k7-bar-chart__axis {
+    display: flex;
+    gap: clamp(2px, 0.4vw, 6px);
+    padding-top: var(--space-2);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+    white-space: nowrap;
+    color: var(--color-text-muted);
+}
+
+/* As wide as the bar above it, a longer label overflows on both sides. */
+.k7-bar-chart__axis span {
+    flex: 1 1 0;
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+    height: 1.4em;
+}
+
+/* Thin bars: the labels at both ends stay inside the chart. */
+.k7-bar-chart__axis--dense span:first-child {
+    justify-content: flex-start;
+}
+
+.k7-bar-chart__axis--dense span:last-child {
+    justify-content: flex-end;
+}
+
+.k7-bar-chart--labelled .k7-bar-chart__plot {
+    gap: var(--space-2);
+}
+
+.k7-bar-chart--labelled .k7-bar-chart__bar {
+    max-width: 44px;
+}
+
+.k7-bar-chart__label {
+    max-width: 100%;
+    padding-top: var(--space-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+.k7-bar-chart__slot--highest .k7-bar-chart__label {
+    font-weight: var(--font-semibold);
+    color: var(--color-text);
+}
+
+@media (max-width: 599.98px) {
+    .k7-bar-chart--large {
+        --bar-chart-height: 100px;
+    }
+
+    .k7-bar-chart {
+        --bar-chart-height: 90px;
+    }
+}

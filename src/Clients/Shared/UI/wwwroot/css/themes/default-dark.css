@@ -19,6 +19,13 @@
     --color-accent-hover:  #e8c878;
     --color-accent-fg:     #241a0c;
     --color-accent-text:   var(--color-accent);
+
+    /* Shares of a chart, after the accent: plum, sage, terracotta (never next to the gold), then a neutral. */
+    --color-chart-2:       #8f6299;
+    --color-chart-3:       #6aa592;
+    --color-chart-4:       #b4573f;
+    --color-chart-other:   #a39a8f;
+
     --color-primary:       #d9b060;
     --color-primary-hover: #e8c878;
     --color-on-primary:    var(--color-accent-fg);

@@ -12,7 +12,7 @@ K7 computes a taste profile for each account from its plays and ratings, and use
 | Album whose tracks are skipped | Decreases it |
 | Video opened then left quickly | None |
 
-**My profile** ranks genres, studios, directors, actors, artists and decades, with video and music apart. It is private by default and can be [shared](social.md).
+**My profile** sums it up on two cards, video and music: the favorite genres, then a few directors, actors, artists and studios, and the favorite decades. It is private by default and can be [shared](social.md).
 
 ## Suggestion rows
 

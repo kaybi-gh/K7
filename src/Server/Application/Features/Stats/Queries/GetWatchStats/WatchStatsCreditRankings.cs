@@ -1,3 +1,4 @@
+using K7.Server.Application.Common;
 using K7.Server.Application.Common.Interfaces;
 using K7.Server.Domain.Entities.Metadatas.PersonRoles;
 using K7.Server.Domain.Enums;
@@ -53,16 +54,17 @@ internal static class WatchStatsCreditRankingsBuilder
                 r.PersonId,
                 r.Type,
                 r.Person.Name,
+                PortraitId = r.Person.PortraitPicture != null ? r.Person.PortraitPicture.Id : (Guid?)null,
                 Job = ((CrewMember)r).Job
             })
             .ToListAsync(cancellationToken);
 
         var directors = roles
             .Where(r => r.Type == PersonRoleType.CrewMember && r.Job is not null && _directorJobs.Contains(r.Job))
-            .Select(r => new Credit(r.PersonId, r.PersonId.ToString(), r.Name, r.MediaId));
+            .Select(r => new Credit(r.PersonId, r.PersonId.ToString(), r.Name, r.MediaId, r.PortraitId));
         var actors = roles
             .Where(r => r.Type == PersonRoleType.Actor)
-            .Select(r => new Credit(r.PersonId, r.PersonId.ToString(), r.Name, r.MediaId));
+            .Select(r => new Credit(r.PersonId, r.PersonId.ToString(), r.Name, r.MediaId, r.PortraitId));
 
         var tags = await context.MediaMetadataTags
             .AsNoTracking()
@@ -113,6 +115,7 @@ internal static class WatchStatsCreditRankingsBuilder
                 {
                     first.Id,
                     first.Name,
+                    first.PictureId,
                     TitleCount = titles.Count,
                     Seconds = titles.Sum(id => titleSeconds[id])
                 };
@@ -125,10 +128,11 @@ internal static class WatchStatsCreditRankingsBuilder
             {
                 Id = x.Id,
                 Name = x.Name,
+                ImageUrl = MediaCoverPictureResolver.ToSmallPictureUrl(x.PictureId),
                 TitleCount = x.TitleCount,
                 WatchTimeHours = Math.Round(x.Seconds / 3600.0, 1)
             })
             .ToList();
 
-    private sealed record Credit(Guid? Id, string Key, string Name, Guid TitleId);
+    private sealed record Credit(Guid? Id, string Key, string Name, Guid TitleId, Guid? PictureId = null);
 }

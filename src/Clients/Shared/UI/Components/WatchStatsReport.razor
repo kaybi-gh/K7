@@ -1,0 +1,80 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<WatchStatsReport> L
+
+<div class="stats-report" data-testid="stats-report">
+    @if (Stats.TotalPlays == 0)
+    {
+        <K7EmptyState Icon="@Phosphor.ChartBar" Title="@L["NoPlays"]" />
+    }
+    else
+    {
+        <section class="stats-report__hero">
+            <div class="stats-report__figures">
+                <p class="stats-report__total" data-testid="stats-total">
+                    <strong>@FormatMinutes(_minutes)</strong>
+                    <span>@TotalCaption</span>
+                </p>
+                @if (_trend is not null)
+                {
+                    <p class="@(_trendUp ? "stats-report__trend stats-report__trend--up" : "stats-report__trend")" data-testid="stats-trend">
+                        <K7Icon Icon="@(_trendUp ? Phosphor.ArrowUp : Phosphor.ArrowDown)" />
+                        @_trend
+                    </p>
+                }
+                <p class="stats-report__summary" data-testid="stats-summary">@_summary</p>
+            </div>
+            @if (_timeline.Count > 1)
+            {
+                <K7BarChart Bars="_timeline" Large="true" AriaLabel="@_timelineLabel" />
+            }
+        </section>
+    }
+
+    @foreach (var pair in _pairs)
+    {
+        <div class="@(pair.Right.Count == 0 ? "stats-report__pair stats-report__pair--single" : "stats-report__pair")" @key="pair">
+            <div class="stats-report__column">
+                @foreach (var block in pair.Left)
+                {
+                    @block
+                }
+            </div>
+            @if (pair.Right.Count > 0)
+            {
+                <div class="stats-report__column">
+                    @foreach (var block in pair.Right)
+                    {
+                        @block
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private RenderFragment TopSection(string title, IReadOnlyList<TopItemDto> items, string? note = null, int rows = 10) =>
+        @<StatsSection Title="@title" Note="@note" TestId="stats-top">
+            <StatsTopList Items="items" MaxRows="rows" />
+        </StatsSection>;
+
+    private RenderFragment ShareSection(string title, IReadOnlyList<ShareItem> items, string? note = null) =>
+        @<StatsSection Title="@title" Note="@note" TestId="stats-share">
+            <K7ShareBar Items="items" OthersLabel="@L["Others"]" ValueText="PlaysText" />
+        </StatsSection>;
+
+    private RenderFragment BarSection(string title, IReadOnlyList<StatsBarRow> rows, double? max = null) =>
+        @<StatsSection Title="@title" TestId="stats-bars">
+            <StatsBarList Rows="rows" Max="max" />
+        </StatsSection>;
+
+    private RenderFragment CoverSection(string title, IReadOnlyList<StatsCover> covers, StatsCoverShape shape) =>
+        @<StatsSection Title="@title" TestId="stats-covers">
+            <StatsCoverGrid Items="covers" Shape="shape" />
+        </StatsSection>;
+
+    private RenderFragment ChartSection(string title, IReadOnlyList<ChartBar> bars, string note, bool labelEachBar) =>
+        @<StatsSection Title="@title" Note="@note" TestId="stats-chart">
+            <K7BarChart Bars="bars" LabelEachBar="labelEachBar" AriaLabel="@($"{title}, {note}")" />
+        </StatsSection>;
+}

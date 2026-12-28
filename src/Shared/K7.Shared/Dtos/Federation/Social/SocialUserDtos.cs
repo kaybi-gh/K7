@@ -45,6 +45,10 @@ public sealed record SocialUserPlaybackViewDto
     public MediaType? MediaType { get; init; }
     public string? MediaHref { get; init; }
     public string? ImageUrl { get; init; }
+    /// <summary>Artist, serie and episode code, or year.</summary>
+    public string? MediaDetail { get; init; }
+    /// <summary>Backdrop of a movie, when it has one.</summary>
+    public string? WideImageUrl { get; init; }
     public required DateTimeOffset EndedAt { get; init; }
 }
 

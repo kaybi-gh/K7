@@ -4,8 +4,25 @@ public sealed record WatchStatsDto
 {
     public string Period { get; init; } = "month";
     public double TotalWatchTimeHours { get; init; }
+
+    /// <summary>Same time as <see cref="TotalWatchTimeHours"/>, to the minute.</summary>
+    public int TotalWatchTimeMinutes { get; init; }
+
+    /// <summary>
+    /// Time over the period of the same length just before. Null without a start (all time) or
+    /// when nothing was played then.
+    /// </summary>
+    public int? PreviousWatchTimeMinutes { get; init; }
     public int TotalPlays { get; init; }
     public int UniqueItemsPlayed { get; init; }
+    public int UniqueArtistsPlayed { get; init; }
+    public int UniqueShowsPlayed { get; init; }
+
+    /// <summary>Plays of music, movies and episodes, the most played first.</summary>
+    public IReadOnlyList<MediaTypeStatDto> PlaysByMediaType { get; init; } = [];
+
+    /// <summary>Accounts by time spent. Only for the whole server.</summary>
+    public IReadOnlyList<UserStatDto> TopUsers { get; init; } = [];
     public IReadOnlyList<TopItemDto> TopItems { get; init; } = [];
     public IReadOnlyList<TopItemDto> TopSkippedItems { get; init; } = [];
     public IReadOnlyList<TopItemDto> TopArtists { get; init; } = [];
@@ -38,8 +55,25 @@ public sealed record TitleCountStatDto
     public required string Name { get; init; }
     public int TitleCount { get; init; }
 
+    /// <summary>Portrait of a person.</summary>
+    public string? ImageUrl { get; init; }
+
     /// <summary>Time spent on those titles over the period.</summary>
     public double WatchTimeHours { get; init; }
+}
+
+public sealed record MediaTypeStatDto
+{
+    public required string MediaType { get; init; }
+    public int PlayCount { get; init; }
+}
+
+public sealed record UserStatDto
+{
+    public Guid UserId { get; init; }
+    public string? Name { get; init; }
+    public int PlayCount { get; init; }
+    public int WatchTimeMinutes { get; init; }
 }
 
 public sealed record PlaybackDetailsStatsDto
@@ -61,6 +95,7 @@ public sealed record TimeSeriesPointDto
 {
     public required DateTime Date { get; init; }
     public int Count { get; init; }
+    public double WatchTimeMinutes { get; init; }
 }
 
 public sealed record DayOfWeekPointDto

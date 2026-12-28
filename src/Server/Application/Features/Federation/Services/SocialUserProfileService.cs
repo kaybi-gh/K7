@@ -866,6 +866,7 @@ public class SocialUserProfileReader(
             context,
             mediaIds,
             cancellationToken);
+        var rowDetails = await MediaRowDetailsResolver.GetByMediaIdAsync(context, mediaIds, cancellationToken);
 
         return sessions.Select(s => new SocialUserPlaybackViewDto
         {
@@ -874,6 +875,8 @@ public class SocialUserProfileReader(
             MediaType = s.Media?.Type,
             MediaHref = mediaHrefById.GetValueOrDefault(s.MediaId),
             ImageUrl = MediaCoverPictureResolver.ToSmallPictureUrl(coverPictureIds.GetValueOrDefault(s.MediaId)),
+            MediaDetail = rowDetails.GetValueOrDefault(s.MediaId)?.Detail,
+            WideImageUrl = rowDetails.GetValueOrDefault(s.MediaId)?.WideImageUrl,
             EndedAt = s.StoppedAt ?? s.LastUpdateAt ?? s.StartedAt
         }).ToList();
     }

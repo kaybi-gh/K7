@@ -85,49 +85,18 @@ else
                             </K7Button>
                         </div>
                     }
-                    @foreach (var domain in _tasteDomains)
-                    {
-                        <section class="taste-domain" @key="domain.Domain">
-                            <header class="taste-domain__header">
-                                <h3 class="taste-domain__title">
-                                    <K7Icon Icon="@GetTasteDomainIcon(domain.Domain)" IconSize="@K7IconSize.Sm" />
-                                    <span>@GetTasteDomainLabel(domain.Domain)</span>
-                                </h3>
-                                <p class="taste-domain__basis text-muted text-sm">@GetTasteDomainBasis(domain.Domain)</p>
-                            </header>
-                            <div class="social-user-profile__taste-grid">
-                                @foreach (var group in domain.Groups)
-                                {
-                                    <section class="taste-card" @key="group.Kind">
-                                        <h4 class="taste-card__title">
-                                            <K7Icon Icon="@GetTasteKindIcon(group.Kind, domain.Domain)" IconSize="@K7IconSize.Sm" />
-                                            <span>@GetTasteKindLabel(group.Kind)</span>
-                                        </h4>
-                                        <ol class="taste-card__list">
-                                            @foreach (var affinity in group.Affinities)
-                                            {
-                                                var href = GetTasteHref(affinity);
-                                                <li class="taste-row @GetTasteWidthClass(affinity)"
-                                                    @key="affinity.DisplayName"
-                                                    title="@string.Format(L[GetTasteItemCountKey(domain.Domain)], affinity.DisplayName, affinity.ItemCount)">
-                                                    @if (href is not null)
-                                                    {
-                                                        <a class="taste-row__name taste-row__name--link focusable" href="@href">@affinity.DisplayName</a>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="taste-row__name">@affinity.DisplayName</span>
-                                                    }
-                                                    <span class="taste-row__count text-muted text-sm">@affinity.ItemCount</span>
-                                                    <span class="taste-row__bar" aria-hidden="true"><span class="taste-row__fill"></span></span>
-                                                </li>
-                                            }
-                                        </ol>
-                                    </section>
-                                }
-                            </div>
-                        </section>
-                    }
+                    <div class="social-user-profile__taste-domains">
+                        @foreach (var domain in _tasteDomains)
+                        {
+                            <TasteDomainCard @key="domain.Domain"
+                                             Icon="@GetTasteDomainIcon(domain.Domain)"
+                                             Title="@GetTasteDomainLabel(domain.Domain)"
+                                             Basis="@GetTasteDomainBasis(domain.Domain)"
+                                             Genres="domain.Genres"
+                                             OtherGenres="@domain.OtherGenres"
+                                             Facts="domain.Facts" />
+                        }
+                    </div>
                 </div>
             }
             else
@@ -149,20 +118,27 @@ else
     <div class="social-user-profile__feed">
         @if (_recentReviews.Count > 0)
         {
-            <div class="media-reviews-section">
-                <Carousel @ref="_reviewsCarousel" Title="@L["RecentReviews"]" ShowLoopBack="false">
+            <section class="social-user-profile__section">
+                <header class="social-user-profile__reviews-head">
+                    <h2 class="social-user-profile__section-title">@L["RecentReviews"]</h2>
+                    <K7ButtonGroup TValue="bool"
+                                   Options="_reviewViews"
+                                   Value="_reviewsAsList"
+                                   ValueChanged="SetReviewsAsListAsync"
+                                   AriaLabel="@S["ViewMode"]" />
+                </header>
+                <div class="social-user-profile__reviews @(_reviewsAsList ? "social-user-profile__reviews--list" : null)">
                     @foreach (var review in _recentReviews)
                     {
-                        <CarouselItem @key="review.Id">
-                            <SocialUserReviewCard Review="review"
-                                                  Compact="true"
-                                                  IsSpoilerBlurred="@IsReviewSpoilerBlurred(review)"
-                                                  ActivateAriaLabel="@ReviewsL["OpenReview"]"
-                                                  OnActivate="() => OpenReviewAsync(review)" />
-                        </CarouselItem>
+                        <SocialUserReviewCard @key="review.Id"
+                                              Review="review"
+                                              Row="@_reviewsAsList"
+                                              HidesSpoilers="@HidesSpoilers(review)"
+                                              ActivateAriaLabel="@ReviewsL["OpenReview"]"
+                                              OnActivate="() => OpenReviewAsync(review)" />
                     }
-                </Carousel>
-            </div>
+                </div>
+            </section>
         }
     </div>
     }
@@ -246,9 +222,7 @@ else
                                  Items="_recentPlayback"
                                  ShowToolbar="false"
                                  Surface="false"
-                                 Striped="false"
                                  RowHeight="@PlaybackRowHeight"
-                                 Height="@PlaybackTableHeight"
                                  OnRowClick="OnPlaybackRowClick">
                         <K7DataColumn TItem="SocialUserPlaybackViewDto" Title="@L["Media"]" Hideable="false">
                             <CellTemplate Context="entry">
@@ -256,6 +230,10 @@ else
                                     var mediaHref = SocialUserNavigation.GetPlaybackHref(entry);
                                 }
                                 <LibraryTableMediaTitle ImageUrl="@entry.ImageUrl"
+                                                        WideImageUrl="@entry.WideImageUrl"
+                                                        Subtitle="@entry.MediaDetail"
+                                                        AlignThumbs="true"
+                                                        ThumbSize="TableMediaThumbHelper.Size.Large"
                                                         MediaType="@entry.MediaType?.ToString()"
                                                         Title="@(entry.MediaTitle ?? S["Untitled"])"
                                                         Href="@mediaHref"
@@ -264,12 +242,12 @@ else
                         </K7DataColumn>
                         <K7DataColumn TItem="SocialUserPlaybackViewDto" Title="@L["Type"]" Width="120px" VisibleOnMobile="false">
                             <CellTemplate Context="entry">
-                                <span class="text-sm">@FormatMediaType(entry.MediaType)</span>
+                                <span class="text-sm text-muted">@FormatMediaType(entry.MediaType)</span>
                             </CellTemplate>
                         </K7DataColumn>
-                        <K7DataColumn TItem="SocialUserPlaybackViewDto" Title="@L["Date"]" Width="160px">
+                        <K7DataColumn TItem="SocialUserPlaybackViewDto" Title="@L["Date"]" Width="136px">
                             <CellTemplate Context="entry">
-                                <span class="text-sm">@entry.EndedAt.ToLocalTime().ToString("g")</span>
+                                <PlaybackDateLabel Value="entry.EndedAt.UtcDateTime" />
                             </CellTemplate>
                         </K7DataColumn>
                     </K7DataTable>

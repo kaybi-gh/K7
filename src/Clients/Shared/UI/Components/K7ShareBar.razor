@@ -1,0 +1,30 @@
+@namespace K7.Clients.Shared.UI.Components
+
+<div class="@($"k7-chart k7-share-bar {Class}".Trim())">
+    <div class="k7-share-bar__track">
+        @foreach (var (part, index) in _parts.Select((part, index) => (part, index)))
+        {
+            <span class="@($"k7-share-bar__part k7-share-bar__part--{part.Tone} k7-chart-hit focusable")"
+                  style="flex-grow: @part.Weight"
+                  role="img"
+                  aria-label="@($"{part.Label}: {part.Text}")"
+                  tabindex="@(index == 0 ? 0 : -1)">
+                <ChartTip Text="@part.Text" Caption="@part.Label" Position="part.Position" />
+            </span>
+        }
+    </div>
+    <ul class="k7-share-bar__legend">
+        @foreach (var part in _parts)
+        {
+            <li>
+                <span class="k7-share-bar__dot k7-share-bar__part--@part.Tone" aria-hidden="true"></span>
+                @if (!string.IsNullOrEmpty(part.FlagCountryCode))
+                {
+                    <span class="fi fi-@part.FlagCountryCode" aria-hidden="true"></span>
+                }
+                <span class="k7-share-bar__name">@part.Label</span>
+                <span class="k7-share-bar__percent">@part.Detail</span>
+            </li>
+        }
+    </ul>
+</div>
