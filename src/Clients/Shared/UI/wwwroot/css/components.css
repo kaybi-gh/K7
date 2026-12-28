@@ -2071,7 +2071,7 @@ hr.k7-menu-divider { height: 1px; border: none; background: var(--k7-menu-hairli
 .k7-date-picker-trigger:hover {
   border-color: var(--color-primary);
 }
-.k7-date-picker-label { flex: 1; }
+.k7-date-picker-label { flex: 1; text-align: start; }
 .k7-date-picker-caret {
   font-size: var(--text-xs);
   color: var(--color-text-muted);
@@ -2211,6 +2211,10 @@ hr.k7-menu-divider { height: 1px; border: none; background: var(--k7-menu-hairli
     flex: 1 1 100%;
     width: 100%;
     max-width: none;
+  }
+
+  .data-page-toolbar > .k7-date-picker > .k7-date-picker-trigger {
+    width: 100%;
   }
 }
 

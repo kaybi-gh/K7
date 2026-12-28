@@ -1,4 +1,4 @@
-<!-- english: 9e5c0508 -->
+<!-- english: 930b46ba -->
 
 # Historique et statistiques
 
@@ -25,13 +25,15 @@ Une note s'applique à n'importe quel titre. Un avis ajoute un texte et un emoji
 
 Elles portent sur une période choisie :
 
-- temps par jour, par heure et par jour de la semaine ;
+- temps passé, comparé à la période précédente, par jour, par heure et par jour de la semaine ;
 - films, séries, artistes, albums et morceaux les plus lus, et morceaux les plus passés ;
-- genres, acteurs, réalisateurs, studios, décennies ;
+- genres, acteurs, réalisateurs, studios, décennies, et avancement dans chaque série ;
 - appareils, langues du son et des sous-titres, résolutions ;
 - demandes et envies : nombre satisfait et délai.
 
-L'administrateur dispose des mêmes statistiques pour tout le serveur, avec les motifs de transcodage.
+**Tout** montre ce qui est commun à tous les types. **Musique**, **Films** et **Séries** ont chacun leurs détails.
+
+L'administrateur dispose des mêmes statistiques pour tout le serveur, avec le temps de chaque compte et les motifs de transcodage.
 
 ## Correction de l'historique
 

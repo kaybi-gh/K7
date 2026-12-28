@@ -69,6 +69,8 @@
   <data name="Disc" xml:space="preserve"><value>Disc</value></data>
   <data name="Save" xml:space="preserve"><value>Save</value></data>
   <data name="Create" xml:space="preserve"><value>Create</value></data>
+  <data name="Today" xml:space="preserve"><value>Today</value></data>
+  <data name="Yesterday" xml:space="preserve"><value>Yesterday</value></data>
   <data name="MoreActions" xml:space="preserve"><value>More actions</value></data>
   <data name="Yes" xml:space="preserve"><value>Yes</value></data>
   <data name="No" xml:space="preserve"><value>No</value></data>

@@ -3,6 +3,7 @@ using K7.Server.Application.Common.Interfaces;
 using K7.Server.Application.Features.Stats.Queries.GetPlaybackHistory;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities.Medias;
+using K7.Server.Domain.Entities.Ratings;
 using K7.Server.Domain.Entities.Users;
 using K7.Server.Domain.Enums;
 using K7.Server.Infrastructure.Database.Context.Data;
@@ -121,6 +122,35 @@ public class GetPlaybackHistoryQueryHandlerTests
         result.Items.Should().HaveCount(2);
         result.Items.Should().Contain(i => i.ReferenceId == sharedReferenceId && i.SharedProfileName == "Couple" && i.CanReassign && i.CanDelete);
         result.Items.Should().Contain(i => i.ReferenceId == personalReferenceId && i.SharedProfileName == null && i.CanReassign && i.CanDelete);
+    }
+
+    [Test]
+    public async Task Handle_ShouldSplitTheNameFromTheDetail_WhenTheMediaIsAnEpisode()
+    {
+        var serie = new Serie { Id = Guid.NewGuid(), Title = "Show" };
+        var season = new SerieSeason { Id = Guid.NewGuid(), Serie = serie, SeasonNumber = 2, Title = "Season 2" };
+        var episode = new SerieEpisode { Id = Guid.NewGuid(), Serie = serie, Season = season, EpisodeNumber = 3, Title = "Pilot" };
+        _context.Medias.Add(episode);
+        _context.MediaPlaybackSessions.Add(new MediaPlaybackSession
+        {
+            Id = Guid.NewGuid(),
+            UserId = _userId,
+            MediaId = episode.Id,
+            SessionId = Guid.NewGuid(),
+            ReferenceId = Guid.NewGuid(),
+            StartedAt = DateTime.UtcNow.AddMinutes(-10),
+            StoppedAt = DateTime.UtcNow,
+            DurationSeconds = 1200,
+            WatchedDurationSeconds = 600,
+            State = PlaybackState.Ended
+        });
+        await _context.SaveChangesAsync();
+
+        var result = await _handler.Handle(new GetPlaybackHistoryQuery { Period = "all" }, CancellationToken.None);
+
+        var item = result.Items.Should().ContainSingle().Subject;
+        item.MediaName.Should().Be("Pilot");
+        item.MediaDetail.Should().Be("Show, S02E03");
     }
 
     [Test]
@@ -683,6 +713,28 @@ public class GetPlaybackHistoryQueryHandlerTests
             new GetPlaybackHistoryQuery { Period = "all", Search = "radiohead", MediaType = MediaType.Movie },
             CancellationToken.None);
         typed.Items.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Handle_ShouldGiveParentsAndRatingOfTheReader_WhenTheMediaIsATrack()
+    {
+        var artist = new MusicArtist { Id = Guid.NewGuid(), Title = "Radiohead" };
+        var album = new MusicAlbum { Id = Guid.NewGuid(), Title = "OK Computer", ArtistId = artist.Id, Artist = artist };
+        var track = new MusicTrack { Id = Guid.NewGuid(), Title = "Paranoid Android", AlbumId = album.Id, Album = album };
+        _context.Medias.AddRange(artist, album, track);
+        _context.Ratings.AddRange(
+            new UserRating { Id = Guid.NewGuid(), MediaId = track.Id, UserId = _userId, Value = 8 },
+            new UserRating { Id = Guid.NewGuid(), MediaId = track.Id, UserId = _otherUserId, Value = 2 });
+        AddSession(track.Id);
+        await _context.SaveChangesAsync();
+
+        var result = await _handler.Handle(new GetPlaybackHistoryQuery { Period = "all" }, CancellationToken.None);
+
+        var item = result.Items.Should().ContainSingle().Subject;
+        item.AlbumId.Should().Be(album.Id);
+        item.ArtistId.Should().Be(artist.Id);
+        item.UserRating.Should().Be(8);
+        item.MediaUrl.Should().Be($"/music/albums/{album.Id}#track-{track.Id}");
     }
 
     private void AddSession(Guid mediaId)

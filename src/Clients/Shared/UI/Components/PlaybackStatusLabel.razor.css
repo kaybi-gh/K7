@@ -1,0 +1,19 @@
+.playback-status-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+}
+
+.playback-status-label--completed {
+    color: var(--color-success);
+}
+
+.playback-status-label--skipped {
+    color: var(--color-text-muted);
+}
+
+.playback-status-label--incomplete {
+    color: var(--color-warning);
+}

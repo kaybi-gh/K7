@@ -1,0 +1,20 @@
+@* The usual menu of the media, then what can be done with this play. *@
+<div class="playback-history-menu" @onclick:stopPropagation="true">
+    <K7Menu Lazy="true" Title="@Model.Title" Subtitle="@Item.MediaDetail">
+        <ActivatorContent>
+            <K7IconButton Icon="@Phosphor.DotsThreeVertical" Size="sm" AriaLabel="@S["MoreActions"]" />
+        </ActivatorContent>
+        <HeaderActions>
+            <ShareMenuAction MediaId="Item.MediaId" MediaType="Model.MediaType" MediaTitle="@Model.Title" />
+        </HeaderActions>
+        <ChildContent>
+            <MediaCardContextMenu Model="Model"
+                                  Href="@Item.MediaUrl"
+                                  ShowPlay="@(!string.IsNullOrEmpty(Item.MediaUrl))"
+                                  ShowRating="_canRate"
+                                  ShowReview="@(_canRate && MediaCardMenuActions.SupportsReview(Model.MediaType))"
+                                  ShowOrganize="_canOrganize" />
+            @ChildContent
+        </ChildContent>
+    </K7Menu>
+</div>

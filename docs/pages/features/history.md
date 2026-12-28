@@ -23,13 +23,15 @@ A rating applies to any title. A review adds a text and an emoji to a rating. Bo
 
 They cover a chosen period:
 
-- time by day, by hour and by day of the week;
+- time spent, compared with the period before, by day, by hour and by day of the week;
 - most played movies, series, artists, albums and tracks, and most skipped tracks;
-- genres, actors, directors, studios, decades;
+- genres, actors, directors, studios, decades, and progress in each series;
 - devices, languages of the sound and of the subtitles, resolutions;
 - requests and wishes: number fulfilled and time taken.
 
-The administrator has the same statistics for the whole server, with the reasons for transcoding.
+**All** shows what is common to every type. **Music**, **Movies** and **Series** each have their own details.
+
+The administrator has the same statistics for the whole server, with the time of each account and the reasons for transcoding.
 
 ## Correction of the history
 

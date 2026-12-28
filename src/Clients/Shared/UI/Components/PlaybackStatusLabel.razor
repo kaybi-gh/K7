@@ -1,0 +1,16 @@
+@namespace K7.Clients.Shared.UI.Components
+@inject IStringLocalizer<PlaybackStatusLabel> L
+
+<span class="playback-status-label playback-status-label--@Variant">
+    <K7Icon Icon="@Icon" IconSize="@K7IconSize.Sm" />
+    @Label
+</span>
+
+@code {
+    [Parameter] public bool IsCompleted { get; set; }
+    [Parameter] public bool IsSkipped { get; set; }
+
+    private string Variant => IsCompleted ? "completed" : IsSkipped ? "skipped" : "incomplete";
+    private string Icon => IsCompleted ? Phosphor.Check : IsSkipped ? Phosphor.SkipForward : Phosphor.PauseCircle;
+    private string Label => IsCompleted ? L["Completed"] : IsSkipped ? L["Skipped"] : L["Incomplete"];
+}

@@ -1,10 +1,10 @@
-using K7.Clients.Shared.UI.Serialization;
 using K7.Clients.Shared.Enums;
 using K7.Clients.Shared.Interfaces;
 using K7.Clients.Shared.Models;
 using K7.Clients.Shared.UI.Components;
 using K7.Clients.Shared.UI.Components.Dialogs;
 using K7.Clients.Shared.UI.Helpers;
+using K7.Clients.Shared.UI.Serialization;
 using K7.Shared.Dtos;
 using Microsoft.AspNetCore.Components;
 
@@ -574,6 +574,8 @@ public partial class PlaybackHistory : IAsyncDisposable
     {
         if (_selectionMode)
             ToggleSelection(item);
+        else if (!string.IsNullOrEmpty(item.MediaUrl))
+            Navigation.NavigateTo(item.MediaUrl);
     }
 
     private bool IsSelected(Guid id) => _selectedIds.Contains(id);
@@ -590,14 +592,6 @@ public partial class PlaybackHistory : IAsyncDisposable
             if (_loadedItems.TryGetValue(id, out var item))
                 yield return item;
         }
-    }
-
-    private static string FormatDuration(double totalSeconds)
-    {
-        var ts = TimeSpan.FromSeconds(totalSeconds);
-        return ts.TotalHours >= 1
-            ? $"{(int)ts.TotalHours}h {ts.Minutes:D2}m"
-            : $"{ts.Minutes}m {ts.Seconds:D2}s";
     }
 
     private void OnColumnPickerClick() => _tableRef?.ToggleColumnPicker();

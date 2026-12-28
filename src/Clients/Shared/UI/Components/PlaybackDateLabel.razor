@@ -1,0 +1,14 @@
+@namespace K7.Clients.Shared.UI.Components
+@using K7.Clients.Shared.UI.Helpers
+@inject IStringLocalizer<SharedResource> S
+
+<span class="playback-date-label" title="@_local.ToString("g")"><span class="playback-date-label__day">@PlaybackHistoryFormat.Day(_local, DateTime.Now, S)</span>, @_local.ToString("t")</span>
+
+@code {
+    private DateTime _local;
+
+    /// <summary>When the playback started, in UTC.</summary>
+    [Parameter, EditorRequired] public DateTime Value { get; set; }
+
+    protected override void OnParametersSet() => _local = Value.ToLocalTime();
+}

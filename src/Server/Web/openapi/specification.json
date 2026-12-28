@@ -27673,6 +27673,18 @@
               "string"
             ]
           },
+          "mediaName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mediaDetail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "mediaType": {
             "type": [
               "null",
@@ -27685,6 +27697,45 @@
               "string"
             ]
           },
+          "serieId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "seasonNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "albumId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "artistId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "userRating": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
           "libraryName": {
             "type": [
               "null",
@@ -27692,6 +27743,12 @@
             ]
           },
           "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "wideImageUrl": {
             "type": [
               "null",
               "string"
@@ -27731,6 +27788,12 @@
             ]
           },
           "deviceClient": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "deviceType": {
             "type": [
               "null",
               "string"

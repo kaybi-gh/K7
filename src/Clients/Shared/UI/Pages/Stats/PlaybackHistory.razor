@@ -65,8 +65,8 @@
     </div>
 
     <div class="data-page-body">
-        <K7DataTable PersistenceKey="stats-playback-history" @key="_tableKey" TItem="PlaybackHistoryItemDto" ServerData="LoadServerDataAsync" @ref="_tableRef"
-                     RowHeight="48" ShowToolbar="false" Surface="false" Height="100%"
+        <K7DataTable PersistenceKey="stats-playback-history" @key="_tableKey" TItem="PlaybackHistoryItemDto" ServerData="LoadServerDataAsync" GlideItemLabel="@(item => GlideTileLabel.For(item.MediaName ?? item.MediaTitle, null))" @ref="_tableRef"
+                     RowHeight="64" PictureWidth="85" ShowToolbar="false" Surface="false" Height="100%"
                      RowClass="@(item => GetRowClass(item))"
                      OnRowClick="OnRowClick">
             <K7DataColumn TItem="PlaybackHistoryItemDto" Title="" Width="48px" Visible="@_selectionMode" Hideable="false" VisibleOnMobile="true">
@@ -80,26 +80,36 @@
                     }
                 </CellTemplate>
             </K7DataColumn>
-            <K7DataColumn TItem="PlaybackHistoryItemDto" Title="@L["Date"]" Width="140px">
-                <CellTemplate>
-                    <div class="playback-history-date-cell">
-                        <span>@context.StartedAt.ToLocalTime().ToString("dd/MM/yyyy")</span>
-                        <span class="text-muted">@context.StartedAt.ToLocalTime().ToString("HH:mm")</span>
-                    </div>
-                </CellTemplate>
-            </K7DataColumn>
             <K7DataColumn TItem="PlaybackHistoryItemDto" Title="@L["Title"]" Hideable="false">
                 <CellTemplate>
                     <LibraryTableMediaTitle ImageUrl="@context.ImageUrl"
+                                            WideImageUrl="@context.WideImageUrl"
                                             MediaType="@context.MediaType"
-                                            Title="@(context.MediaTitle ?? S["Untitled"])"
-                                            Href="@(_selectionMode ? null : context.MediaUrl)" />
+                                            Title="@(context.MediaName ?? context.MediaTitle ?? S["Untitled"])"
+                                            Subtitle="@(context.MediaName is null ? null : context.MediaDetail)"
+                                            AlignThumbs="true"
+                                            ThumbSize="TableMediaThumbHelper.Size.Large"
+                                            Href="@(_selectionMode ? null : context.MediaUrl)"
+                                            Parent="@(_selectionMode ? null : PlaybackHistoryFormat.Parent(context))"
+                                            SubtitleHref="@(_selectionMode ? null : PlaybackHistoryFormat.DetailUrl(context))">
+                        <span class="playback-history-phone-line">
+                            <PlaybackDateLabel Value="context.StartedAt" />
+                            <span>@PlaybackHistoryFormat.Duration(context.TotalWatchedSeconds)</span>
+                            @if (!context.IsCompleted)
+                            {
+                                <PlaybackStatusLabel IsSkipped="context.IsSkipped" />
+                            }
+                        </span>
+                    </LibraryTableMediaTitle>
                 </CellTemplate>
             </K7DataColumn>
             <K7DataColumn TItem="PlaybackHistoryItemDto" Title="@L["Type"]" Width="110px" VisibleOnMobile="false">
                 <CellTemplate>
-                    <span class="text-sm">@MediaTypeLabelHelper.Format(context.MediaType, S)</span>
+                    <span class="text-sm text-muted">@MediaTypeLabelHelper.Format(context.MediaType, S)</span>
                 </CellTemplate>
+            </K7DataColumn>
+            <K7DataColumn TItem="PlaybackHistoryItemDto" Title="@L["Date"]" Width="160px" VisibleOnMobile="false">
+                <CellTemplate><PlaybackDateLabel Value="context.StartedAt" /></CellTemplate>
             </K7DataColumn>
             <K7DataColumn TItem="PlaybackHistoryItemDto" Title="@L["SharedProfile"]" VisibleOnMobile="false">
                 <CellTemplate>
@@ -107,57 +117,44 @@
                     {
                         <K7Chip Size="sm" Color="secondary" Variant="outlined">@context.SharedProfileName</K7Chip>
                     }
-                    else
-                    {
-                        <span class="text-muted">-</span>
-                    }
                 </CellTemplate>
             </K7DataColumn>
-            <K7DataColumn TItem="PlaybackHistoryItemDto" Title="@L["Duration"]" Width="90px">
-                <CellTemplate>@FormatDuration(context.TotalWatchedSeconds)</CellTemplate>
+            <K7DataColumn TItem="PlaybackHistoryItemDto" Title="@L["Duration"]" Width="110px" VisibleOnMobile="false">
+                <CellTemplate><span class="text-sm text-muted">@PlaybackHistoryFormat.Duration(context.TotalWatchedSeconds)</span></CellTemplate>
             </K7DataColumn>
-            <K7DataColumn TItem="PlaybackHistoryItemDto" Title="@L["Device"]" Property="@(i => i.DeviceName ?? "-")" VisibleOnMobile="false" />
-            <K7DataColumn TItem="PlaybackHistoryItemDto" Title="@L["Status"]" Width="80px" VisibleOnMobile="false">
+            <K7DataColumn TItem="PlaybackHistoryItemDto" Title="@L["Device"]" VisibleOnMobile="false">
                 <CellTemplate>
-                    @if (context.IsCompleted)
+                    @if (!string.IsNullOrEmpty(context.DeviceName))
                     {
-                        <span title="@L["Completed"]">
-                            <K7Icon Icon="@Phosphor.CheckCircle" Style="color: var(--color-success);" IconSize="@K7IconSize.Sm" />
-                        </span>
-                    }
-                    else if (context.IsSkipped)
-                    {
-                        <span title="@L["Skipped"]">
-                            <K7Icon Icon="@Phosphor.SkipForward" Style="color: var(--color-text-muted);" IconSize="@K7IconSize.Sm" />
-                        </span>
-                    }
-                    else
-                    {
-                        <span title="@L["Incomplete"]">
-                            <K7Icon Icon="@Phosphor.PauseCircle" Style="color: var(--color-warning);" IconSize="@K7IconSize.Sm" />
+                        <span class="playback-history-device text-sm text-muted">
+                            <K7Icon Icon="@PlaybackHistoryFormat.DeviceIcon(context.DeviceType)" IconSize="@K7IconSize.Sm" />
+                            @context.DeviceName
                         </span>
                     }
                 </CellTemplate>
             </K7DataColumn>
-            <K7DataColumn TItem="PlaybackHistoryItemDto" Title="@L["Actions"]" Width="96px" Hideable="false" Visible="@(!_selectionMode)">
+            <K7DataColumn TItem="PlaybackHistoryItemDto" Title="@L["Status"]" Width="130px" VisibleOnMobile="false">
                 <CellTemplate>
-                    <div class="playback-history-actions" @onclick:stopPropagation="true">
-                        @if (context.CanReassign)
+                    <PlaybackStatusLabel IsCompleted="context.IsCompleted" IsSkipped="context.IsSkipped" />
+                </CellTemplate>
+            </K7DataColumn>
+            <K7DataColumn TItem="PlaybackHistoryItemDto" Title="" Key="actions" Width="56px" Hideable="false" Visible="@(!_selectionMode)">
+                <CellTemplate>
+                    <PlaybackHistoryMenu Item="context">
+                        @if (context.CanReassign || context.CanDelete)
                         {
-                            <K7IconButton Icon="@Phosphor.UserSwitch"
-                                          Size="sm"
-                                          AriaLabel="@L["ReassignAria"]"
-                                          OnClick="@(() => ReassignAsync(context))" />
+                            <K7MenuSection>
+                                @if (context.CanReassign)
+                                {
+                                    <K7MenuItem Icon="user-switch" OnClick="@(() => ReassignAsync(context))">@L["Reassign"]</K7MenuItem>
+                                }
+                                @if (context.CanDelete)
+                                {
+                                    <K7MenuItem Icon="trash" Danger="true" OnClick="@(() => DeleteAsync(context))">@L["DeleteSelected"]</K7MenuItem>
+                                }
+                            </K7MenuSection>
                         }
-                        @if (context.CanDelete)
-                        {
-                            <K7IconButton Icon="@Phosphor.Trash"
-                                          Size="sm"
-                                          Color="error"
-                                          AriaLabel="@L["DeleteAria"]"
-                                          OnClick="@(() => DeleteAsync(context))" />
-                        }
-                    </div>
+                    </PlaybackHistoryMenu>
                 </CellTemplate>
             </K7DataColumn>
         </K7DataTable>

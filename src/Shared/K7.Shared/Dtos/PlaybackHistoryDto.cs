@@ -5,16 +5,31 @@ public sealed record PlaybackHistoryItemDto
     public Guid ReferenceId { get; init; }
     public Guid MediaId { get; init; }
     public string? MediaTitle { get; init; }
+    /// <summary>Title of the media alone, without its serie or its artist. Null from an older server.</summary>
+    public string? MediaName { get; init; }
+    /// <summary>Artist, serie and episode code, or year.</summary>
+    public string? MediaDetail { get; init; }
     public string? MediaType { get; init; }
     public string? MediaUrl { get; init; }
+    /// <summary>Serie and season of an episode.</summary>
+    public Guid? SerieId { get; init; }
+    public int? SeasonNumber { get; init; }
+    /// <summary>Album and artist of a track.</summary>
+    public Guid? AlbumId { get; init; }
+    public Guid? ArtistId { get; init; }
+    /// <summary>Rating given by the one who reads the history, not by the one who played.</summary>
+    public int? UserRating { get; init; }
     public string? LibraryName { get; init; }
     public string? ImageUrl { get; init; }
+    /// <summary>Backdrop of a movie, when it has one.</summary>
+    public string? WideImageUrl { get; init; }
     public DateTime StartedAt { get; init; }
     public DateTime? StoppedAt { get; init; }
     public double TotalWatchedSeconds { get; init; }
     public int SegmentCount { get; init; }
     public string? DeviceName { get; init; }
     public string? DeviceClient { get; init; }
+    public string? DeviceType { get; init; }
     public bool IsCompleted { get; init; }
     public bool IsSkipped { get; init; }
     public string? UserName { get; init; }

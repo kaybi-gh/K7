@@ -1,0 +1,9 @@
+.playback-date-label {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    white-space: nowrap;
+}
+
+.playback-date-label__day {
+    color: var(--color-text);
+}

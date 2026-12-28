@@ -7,6 +7,7 @@ using K7.Server.Application.Common.Security;
 using K7.Server.Application.Common.Services;
 using K7.Server.Domain.Constants;
 using K7.Server.Domain.Entities.Medias;
+using K7.Server.Domain.Entities.Ratings;
 using K7.Server.Domain.Entities.Users;
 using K7.Server.Domain.Enums;
 using K7.Shared;
@@ -192,8 +193,21 @@ public class GetPlaybackHistoryQueryHandler(
             .Select(t => new TrackNav(
                 t.Id,
                 t.AlbumId,
+                t.ArtistId ?? t.Album!.ArtistId,
                 t.Artist != null ? t.Artist.Title : t.Album!.Artist!.Title))
             .ToDictionaryAsync(t => t.Id, cancellationToken);
+
+        var viewerRatings = currentUser.Id is { } raterId
+            ? await context.Ratings
+                .OfType<UserRating>()
+                .AsNoTracking()
+                .Where(r => r.UserId == raterId && mediaIds.Contains(r.MediaId))
+                .Select(r => new { r.MediaId, r.Value })
+                .ToListAsync(cancellationToken)
+            : [];
+        var ratingByMedia = viewerRatings
+            .GroupBy(r => r.MediaId)
+            .ToDictionary(g => g.Key, g => (int)g.First().Value);
 
         var libraryByMedia = await context.IndexedFiles
             .Where(f => f.MediaId != null && mediaIds.Contains(f.MediaId.Value))
@@ -207,11 +221,13 @@ public class GetPlaybackHistoryQueryHandler(
             mediaIds,
             cancellationToken);
 
+        var rowDetails = await MediaRowDetailsResolver.GetByMediaIdAsync(context, mediaIds, cancellationToken);
+
         var deviceIds = pagedGroups.Where(g => g.DeviceId.HasValue).Select(g => g.DeviceId!.Value).Distinct().ToList();
         var devices = deviceIds.Count > 0
             ? await context.Devices
                 .Where(d => deviceIds.Contains(d.Id))
-                .Select(d => new { d.Id, d.DeviceName, d.ClientType })
+                .Select(d => new { d.Id, d.DeviceName, d.ClientType, d.DeviceType })
                 .ToDictionaryAsync(d => d.Id, cancellationToken)
             : [];
 
@@ -330,6 +346,9 @@ public class GetPlaybackHistoryQueryHandler(
                 ReferenceId = g.ReferenceId,
                 MediaId = g.MediaId,
                 MediaTitle = FormatHistoryMediaTitle(media?.Title, media?.Type, episodeNav, trackNav),
+                MediaName = rowDetails.GetValueOrDefault(g.MediaId)?.Title,
+                MediaDetail = rowDetails.GetValueOrDefault(g.MediaId)?.Detail,
+                WideImageUrl = rowDetails.GetValueOrDefault(g.MediaId)?.WideImageUrl,
                 MediaType = media?.Type.ToString(),
                 MediaUrl = media is not null
                     ? MediaPageUrls.Build(
@@ -340,6 +359,11 @@ public class GetPlaybackHistoryQueryHandler(
                         episodeNav?.EpisodeNumber,
                         trackNav?.AlbumId)
                     : null,
+                SerieId = episodeNav?.SerieId,
+                SeasonNumber = episodeNav?.SeasonNumber,
+                AlbumId = trackNav?.AlbumId,
+                ArtistId = trackNav?.ArtistId,
+                UserRating = ratingByMedia.TryGetValue(g.MediaId, out var rating) ? rating : null,
                 LibraryName = libraryByMedia.GetValueOrDefault(g.MediaId),
                 ImageUrl = MediaCoverPictureResolver.ToSmallPictureUrl(coverPictureIds.GetValueOrDefault(g.MediaId)),
                 StartedAt = g.StartedAt,
@@ -348,6 +372,7 @@ public class GetPlaybackHistoryQueryHandler(
                 SegmentCount = g.SegmentCount,
                 DeviceName = g.DeviceId.HasValue && devices.TryGetValue(g.DeviceId.Value, out var dev) ? dev.DeviceName : null,
                 DeviceClient = g.DeviceId.HasValue && devices.TryGetValue(g.DeviceId.Value, out var devClient) ? devClient.ClientType.ToString() : null,
+                DeviceType = g.DeviceId.HasValue && devices.TryGetValue(g.DeviceId.Value, out var devType) ? devType.DeviceType.ToString() : null,
                 IsCompleted = g.IsCompleted,
                 IsSkipped = !g.IsCompleted && g.IsFinished && g.TotalWatchedSeconds < PlaybackSkipRules.MaxWatchedSeconds,
                 UserName = userNames.GetValueOrDefault(g.UserId),
@@ -492,5 +517,5 @@ public class GetPlaybackHistoryQueryHandler(
         int SeasonNumber,
         int EpisodeNumber);
 
-    private sealed record TrackNav(Guid Id, Guid AlbumId, string? ArtistTitle);
+    private sealed record TrackNav(Guid Id, Guid AlbumId, Guid? ArtistId, string? ArtistTitle);
 }

@@ -202,6 +202,10 @@
                 <K7DataColumn TItem="TrackRow" Title="Duration" Property="@(t => t.Duration)" Width="80px" />
             </K7DataTable>
         </div>
+        <div class="ds-stage">
+            <PlaybackStatusLabel IsCompleted="true" />
+            <PlaybackStatusLabel IsCompleted="false" />
+        </div>
     </section>
 
     <section id="k7-virtual-list" class="ds-section">
